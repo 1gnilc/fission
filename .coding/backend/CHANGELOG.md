@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 调整 `NAM-007`、`NAM-008` 和 `MDL-007`：新增和完整更新统一使用 `<Resource>Dto`，不再使用固化操作用途的 `Create<Resource>Dto` 或 `Update<Resource>Dto`。
 - 新增 `ENG-018`，要求实现前检索并优先复用项目、JDK、框架和现有依赖能力，禁止为简单功能重复实现或新增依赖。
 - 新增 `VAL-019`，统一请求体业务字段的 Service 显式校验入口，禁止 Controller 建立并行 JSR 303 校验路径。
 

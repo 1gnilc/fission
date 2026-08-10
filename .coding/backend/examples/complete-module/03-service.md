@@ -6,9 +6,9 @@
 public interface CatalogItemService {
     PageResult<CatalogItemVo> getCatalogItemPage(CatalogItemPageDto dto);
 
-    Long createCatalogItem(CreateCatalogItemDto dto);
+    Long createCatalogItem(CatalogItemDto dto);
 
-    void updateCatalogItem(UpdateCatalogItemDto dto);
+    void updateCatalogItem(CatalogItemDto dto);
 
     void removeCatalogItem(Long catalogItemId);
 }
@@ -52,7 +52,7 @@ public class CatalogItemServiceImpl
 
     @Transactional
     @Override
-    public Long createCatalogItem(CreateCatalogItemDto dto) {
+    public Long createCatalogItem(CatalogItemDto dto) {
         Guard.input(dto != null, messages.get("catalog.item.information.required"));
         normalize(dto);
         validateCandidate(dto.getCode(), dto.getName(), dto.getStatus(), dto.getDescription());
@@ -72,7 +72,7 @@ public class CatalogItemServiceImpl
 
     @Transactional
     @Override
-    public void updateCatalogItem(UpdateCatalogItemDto dto) {
+    public void updateCatalogItem(CatalogItemDto dto) {
         Guard.input(dto != null, messages.get("catalog.item.information.required"));
         Guard.input(dto.getCatalogItemId() != null, messages.get("catalog.item.selection.required"));
         normalize(dto);

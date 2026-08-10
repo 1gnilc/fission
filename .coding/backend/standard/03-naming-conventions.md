@@ -16,9 +16,9 @@
 
 `NAM-006 MUST` MyBatis Mapper 接口使用单数资源名 `<Resource>Dao`。不得在同一项目混用 `Dao`、`Mapper`、复数 DAO 等命名。
 
-`NAM-007 MUST` 持久化模型命名为 `<Resource>Bo`，输入模型命名为语义明确的 `<Operation><Resource>Dto` 或 `<Resource>Dto`，输出模型命名为 `<Resource>Vo`。
+`NAM-007 MUST` 持久化模型命名为 `<Resource>Bo`，资源输入模型命名为 `<Resource>Dto`，输出模型命名为 `<Resource>Vo`。新增和完整更新共用 `<Resource>Dto`，不得使用 `Create<Resource>Dto` 或 `Update<Resource>Dto` 将资源输入模型固化为单一操作。
 
-`NAM-008 MUST` 查询条件使用 `<Resource>QueryDto`，分页查询使用 `<Resource>PageDto`。只有创建和更新合同完全一致时才可共享 `<Resource>Dto`。
+`NAM-008 MUST` 查询条件使用 `<Resource>QueryDto`，分页查询使用 `<Resource>PageDto`。只有查询、分页、补丁或关系分配等具有独立协议语义的输入才使用对应的语义后缀或规范名称。
 
 `NAM-009 MUST` 枚举名称使用被分类概念的单数形式，例如 `MenuType`。不得添加无意义的 `Enum` 后缀。
 

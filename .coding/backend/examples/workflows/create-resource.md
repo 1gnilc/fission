@@ -3,7 +3,7 @@
 适用规则：`SVC-007`、`VAL-004`、`VAL-015`、`MDL-017`、`TXN-001`。
 
 ```text
-Controller 解析 Create DTO
+Controller 解析资源 DTO
     -> Service 开启事务
     -> 校验 DTO 非空
     -> 规范化普通字符串
@@ -19,7 +19,7 @@ Controller 解析 Create DTO
 
 ```java
 @Transactional
-public Long createResource(CreateResourceDto dto) {
+public Long createResource(ResourceDto dto) {
     Guard.input(dto != null, messages.get("module.resource.information.required"));
     normalizer.trimToNull(dto);
     validateCreate(dto);

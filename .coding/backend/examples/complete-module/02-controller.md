@@ -17,14 +17,14 @@ public class CatalogItemController {
     }
 
     @PostMapping
-    public ApiResponse<Long> createCatalogItem(@RequestBody CreateCatalogItemDto dto) {
+    public ApiResponse<Long> createCatalogItem(@RequestBody CatalogItemDto dto) {
         return ApiResponse.success(catalogItemService.createCatalogItem(dto));
     }
 
     @PutMapping("/{catalogItemId}")
     public ApiResponse<Void> updateCatalogItem(
             @PathVariable Long catalogItemId,
-            @RequestBody UpdateCatalogItemDto dto) {
+            @RequestBody CatalogItemDto dto) {
         // 路径 ID 是更新目标的唯一来源，不信任请求体中的另一个目标 ID。
         dto.setCatalogItemId(catalogItemId);
         catalogItemService.updateCatalogItem(dto);

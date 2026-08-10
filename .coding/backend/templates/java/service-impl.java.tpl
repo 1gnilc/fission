@@ -3,8 +3,7 @@ package {{basePackage}}.service.impl;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import {{basePackage}}.dao.{{resourceName}}Dao;
 import {{basePackage}}.entity.bo.{{resourceName}}Bo;
-import {{basePackage}}.entity.dto.Create{{resourceName}}Dto;
-import {{basePackage}}.entity.dto.Update{{resourceName}}Dto;
+import {{basePackage}}.entity.dto.{{resourceName}}Dto;
 import {{basePackage}}.event.{{resourceName}}ChangedEvent;
 import {{basePackage}}.service.{{resourceName}}Service;
 import com.example.support.Guard;
@@ -35,7 +34,7 @@ public class {{resourceName}}ServiceImpl
 
     @Transactional
     @Override
-    public Long create{{resourceName}}(Create{{resourceName}}Dto dto) {
+    public Long create{{resourceName}}({{resourceName}}Dto dto) {
         Guard.input(dto != null, messages.get("{{messagePrefix}}.information.required"));
         normalize(dto);
         validateCreate(dto);
@@ -49,7 +48,7 @@ public class {{resourceName}}ServiceImpl
 
     @Transactional
     @Override
-    public void update{{resourceName}}(Update{{resourceName}}Dto dto) {
+    public void update{{resourceName}}({{resourceName}}Dto dto) {
         Guard.input(dto != null, messages.get("{{messagePrefix}}.information.required"));
         Guard.input(dto.get{{resourceName}}Id() != null, messages.get("{{messagePrefix}}.selection.required"));
         normalize(dto);
@@ -89,7 +88,7 @@ public class {{resourceName}}ServiceImpl
         StringPropertyNormalizer.trimToNull(dto);
     }
 
-    private void validateCreate(Create{{resourceName}}Dto dto) {
+    private void validateCreate({{resourceName}}Dto dto) {
         validateFields(dto.getCode(), dto.getName());
     }
 
@@ -106,7 +105,7 @@ public class {{resourceName}}ServiceImpl
                 messages.get("{{messagePrefix}}.name.tooLong", MAX_NAME_LENGTH));
     }
 
-    private {{resourceName}}Bo toNewBo(Create{{resourceName}}Dto dto) {
+    private {{resourceName}}Bo toNewBo({{resourceName}}Dto dto) {
         {{resourceName}}Bo {{resourceVariable}} = new {{resourceName}}Bo();
         {{resourceVariable}}.setCode(dto.getCode());
         {{resourceVariable}}.setName(dto.getName());
@@ -115,7 +114,7 @@ public class {{resourceName}}ServiceImpl
 
     private void applyCompleteUpdate(
             {{resourceName}}Bo {{resourceVariable}},
-            Update{{resourceName}}Dto dto) {
+            {{resourceName}}Dto dto) {
         {{resourceVariable}}.setCode(dto.getCode());
         {{resourceVariable}}.setName(dto.getName());
     }
