@@ -1,10 +1,9 @@
 # Admin Application Instructions
 
-## Mandatory Frontend Coding Standard
+## Shared Frontend Standard
 
-- All code under `apps/admin` must follow the offline coding standard at [`../../.coding/frontend/`](../../.coding/frontend/README.md).
-- Read its `README.md` and applicable files under `standard/` before implementation or review. Treat `standard/` as the authoritative source; examples, templates, references, and checklists explain or apply those rules but do not override them.
-- Admin-specific domain context and ADRs may add to or override the portable standard when they document an explicit business or architectural constraint.
+- Before writing, changing, or reviewing frontend code, read and follow the portable [`Frontend Coding Standard`](../../.coding/frontend/README.md). All rules under its `standard/` directory apply to Admin code.
+- This file contains only Admin-specific additions and overrides. When an Admin-specific rule or an accepted ADR conflicts with the portable standard, the Admin-specific rule or ADR takes precedence.
 
 ## Domain
 
