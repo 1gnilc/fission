@@ -76,4 +76,4 @@ Admin System 对管理员账户、RBAC 资源、导航和动态国际化消息�
 
 **Customer Access Administration（客户访问管理）**：Admin 在不删除身份的情况下启用或禁用 Customer 的能力。禁用会撤销 Customer Session 并阻止 Customer 主动操作，同时保留已有财务记录、Provider 回调、Admin 处理和被动推荐效果。_避免使用_：Customer Deletion、Financial Freeze
 
-**Customer Administration（客户管理）**：通过分页列表和详情视图对现有 Customer 进行以读取为主的管理，并提供凭据、访问状态、Referral Reward Tier 和自动等级状态的专用操作。它不能创建或删除 Customer，也不能通用编辑身份、Profile、推荐或财务数据。_避免使用_：Customer CRUD
+**Customer Administration（客户管理）**：通过分页列表和详情视图对现有 Customer 进行以读取为主的管理，并提供凭据、访问状态、Referral Tier 和自动推荐等级状态的专用操作。它不能创建或删除 Customer，也不能通用编辑身份、Profile、推荐或财务数据。_避免使用_：Customer CRUD

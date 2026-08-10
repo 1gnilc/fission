@@ -74,4 +74,4 @@ The Admin System provides authenticated administration of administrator accounts
 
 **Customer Access Administration**: The Admin capability to enable or disable a Customer without deleting the identity. Disablement revokes Customer Sessions and blocks active Customer operations while leaving existing financial records, Provider callbacks, Admin processing, and passive referral effects intact. _Avoid_: Customer Deletion, Financial Freeze
 
-**Customer Administration**: Read-mostly management of existing Customers through a paginated list and detail view, with dedicated operations for credentials, access status, Referral Reward Tier, and automatic-tier state. It cannot create or delete Customers or generically edit identity, Profile, referral, or financial data. _Avoid_: Customer CRUD
+**Customer Administration**: Read-mostly management of existing Customers through a paginated list and detail view, with dedicated operations for credentials, access status, Referral Tier, and automatic Referral Tier state. It cannot create or delete Customers or generically edit identity, Profile, referral, or financial data. _Avoid_: Customer CRUD

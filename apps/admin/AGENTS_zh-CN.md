@@ -2,6 +2,11 @@
 
 [English](AGENTS.md)
 
+## 共享前端规范
+
+- 编写、修改或评审前端代码前，阅读并遵循可迁移的 [`前端编码规范`](../../.coding/frontend/README.md)。其 `standard/` 目录下的所有规则都适用于 Admin 代码。
+- 本文件只包含 Admin 特有的补充和覆盖规则。当 Admin 特有规则或已接受的 ADR 与可迁移规范冲突时，以 Admin 特有规则或 ADR 为准。
+
 ## 领域
 
 - 修改管理员、RBAC、菜单或动态国际化行为前，阅读 [`CONTEXT.md`](CONTEXT.md) 和根目录 [`docs/adr/`](../../docs/adr/) 中的相关 ADR。

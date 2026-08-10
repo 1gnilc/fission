@@ -12,7 +12,7 @@ The Mobile Application serves Customers independently of the administration syst
 
 **Customer Access Baseline Role**: The mandatory built-in `customer` role retained by every active Customer. _Avoid_: Customer Admin Role, Mobile User Role
 
-**Country Calling Code**: The international telephone prefix that qualifies a Customer's national phone number. Customer registration and login currently support only `+1` and `+234`; interface language is independent of this value. _Avoid_: Area Code, Registration Market, Language Code
+**Country Calling Code**: The international telephone prefix that qualifies a Customer's national phone number. Customer registration and login submit only the string codes `"1"` and `"234"`; interface language is independent of this value. _Avoid_: Area Code, Registration Market, Language Code
 
 **Customer Phone Identity**: The unique pairing of `dialCode` and a normalized national `phone`, used for registration and login. `phone` contains digits only for the national number; a Customer has no separate username or concatenated full-phone value. _Avoid_: Username, Full Phone String
 
@@ -20,9 +20,9 @@ The Mobile Application serves Customers independently of the administration syst
 
 **Customer Password Rule**: A Customer password is 8-64 characters, contains at least three of uppercase letters, lowercase letters, digits, and special characters, and contains no whitespace. It is stored with BCrypt and the same rule applies at registration and every password change. Customer self-service supports only authenticated current-password-to-new-password change; success revokes every Customer Session, and there is no forgotten-password recovery flow.
 
-**Customer Profile**: The Customer-maintained `nickname`, `avatar`, and optional `email`. It excludes Customer Phone Identity, Invitation Code, Referral Relationships, Referral Reward Tier, Customer Account Status, financial values, and login password.
+**Customer Profile**: The Customer-maintained `nickname`, `avatar`, and optional `email`. It excludes Customer Phone Identity, Invitation Code, Referral Relationships, Referral Tier, Customer Account Status, financial values, and login password.
 
-**Customer Account Status**: The enabled or disabled access state of a Customer. Disabled status revokes Customer Sessions and blocks login, refresh, and Customer-initiated operations, but does not delete the identity, cancel existing financial records, remove Referral Relationships, suppress passive Referral Rewards, pause Qualified Direct Referral counting, or pause automatic Referral Reward Tier Progression. Re-enabling requires a new login. A financial restriction is a distinct concern. _Avoid_: Reward Status, Financial Freeze
+**Customer Account Status**: The enabled or disabled access state of a Customer. Disabled status revokes Customer Sessions and blocks login, refresh, and Customer-initiated operations, but does not delete the identity, cancel existing financial records, remove Referral Relationships, suppress passive Referral Rewards, pause Qualified Direct Referral counting, or pause automatic Referral Tier Progression. Re-enabling requires a new login. A financial restriction is a distinct concern. _Avoid_: Reward Status, Financial Freeze
 
 ## Finance
 
@@ -82,11 +82,11 @@ The Mobile Application serves Customers independently of the administration syst
 
 ## Referrals
 
-**Referral Reward Tier**: A Customer's reward-rate tier, advanced by the number of Qualified Direct Referrals and used to calculate rewards on a direct referral's Deposits. The tiers are regular, gold, platinum, and diamond; regular has a zero Referral Tier Reward rate. _Avoid_: Membership Tier, Benefit Tier, Invitation Benefit Tier
+**Referral Tier**: A Customer's reward-rate tier, advanced by the number of Qualified Direct Referrals and used to calculate rewards on a direct referral's Deposits. The tiers are regular, gold, platinum, and diamond; regular has a zero Referral Tier Reward rate. _Avoid_: Referral Reward Tier, Membership Tier, Benefit Tier, Invitation Benefit Tier
 
-**Referral Reward Tier Progression**: An ascending progression from regular to gold to platinum to diamond. Each newly qualified direct referral increases the count by one and can advance the Customer by at most one tier.
+**Referral Tier Progression**: An ascending progression from regular to gold to platinum to diamond. Each newly qualified direct referral increases the count by one and can advance the Customer by at most one tier.
 
-**Managed Referral Reward Tier**: One of the three Admin-maintained Referral Reward Tiers: gold, platinum, or diamond. Regular is the Customer's implicit default and is not a managed tier record.
+**Managed Referral Tier**: One of the three Admin-maintained Referral Tiers: gold, platinum, or diamond. Regular is the Customer's implicit default and is not a managed tier record.
 
 **Qualified Direct Referral**: A directly referred Customer whose first successful Deposit, at any amount, has completed. Each Customer contributes at most once to the direct inviter's qualification count. A completed Deposit is final in the current scope.
 
@@ -98,9 +98,13 @@ The Mobile Application serves Customers independently of the administration syst
 
 **Referral Relationship**: One derived ancestry record from an ancestor Customer to a referred Customer at exactly L1, L2, or L3. The ancestor/referred pair is unique and supports team and reward queries without recursive traversal.
 
+**Team Customer**: A referred Customer viewed from one ancestor Customer's team. It is one `Referral Relationship` projection identified by the ancestor, referred Customer, and level, and is used for team-customer pagination. _Avoid_: Customer Team
+
+**Customer Team**: The aggregate of Team Customers owned by one Customer across L1, L2, and L3. It is the Customer-facing team resource, rather than one individual Team Customer relationship. _Avoid_: Team Customer
+
 **Referral Level Reward**: A Deposit-funded reward independently calculated for the depositor's L1, L2, and L3 referrers using the configured rate for each relationship level. _Avoid_: Level Rebate, Level Commission
 
-**Referral Tier Reward**: A Deposit-funded reward calculated only for the depositor's direct referrer using that referrer's current Referral Reward Tier rate. _Avoid_: Tier Rebate, Benefit Reward
+**Referral Tier Reward**: A Deposit-funded reward calculated only for the depositor's direct referrer using that referrer's current Referral Tier rate. _Avoid_: Tier Rebate, Benefit Reward
 
 **Deposit Completion**: The one-time atomic transition, initiated by a validated provider callback or Admin Deposit Completion, that marks the Payment Transaction completed and the Deposit paid, credits the Customer balance, records the balance ledger, applies both Referral Reward programs, and evaluates first-Deposit qualification. Repeated completion attempts cannot perform these effects again.
 
@@ -116,6 +120,6 @@ The Mobile Application serves Customers independently of the administration syst
 
 **Platform-Funded Referral Reward**: A Referral Level Reward or Referral Tier Reward credited by the platform in addition to the depositor's Deposit Credit. It never reduces the depositor's principal, gift, or balance credit, and no separate platform-funds balance gates its settlement.
 
-**Reward Settlement Order**: During Deposit Completion, the system credits the Deposit, records first-Deposit qualification, upgrades the direct referrer's Referral Reward Tier when a threshold is reached, and then calculates the Referral Level Reward and Referral Tier Reward using the resulting current tier and the latest committed reward-rate configuration read by that completion transaction.
+**Reward Settlement Order**: During Deposit Completion, the system credits the Deposit, records first-Deposit qualification, upgrades the direct referrer's Referral Tier when a threshold is reached, and then calculates the Referral Level Reward and Referral Tier Reward using the resulting current tier and the latest committed reward-rate configuration read by that completion transaction.
 
 **Referral Level Reward Rate**: One of the backend-owned Setting values that determines the L1, L2, or L3 rate for Referral Level Reward calculation. Mobile consumes displayed configuration through APIs and does not own the setting key.
