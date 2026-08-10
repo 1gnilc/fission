@@ -6,7 +6,7 @@
 
 ```java
 @Transactional
-public void updateResource(UpdateResourceDto dto) {
+public void updateResource(ResourceDto dto) {
     ResourceBo resource = validateAndBuildCandidate(dto);
     updateById(resource);
     eventPublisher.publishEvent(new ResourceChangedEvent(resource.getId()));

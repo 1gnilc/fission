@@ -9,7 +9,7 @@ class CatalogItemServiceImplTest {
         ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
         Messages messages = testMessages();
         CatalogItemServiceImpl service = spy(new CatalogItemServiceImpl(publisher, messages));
-        CreateCatalogItemDto dto = new CreateCatalogItemDto();
+        CatalogItemDto dto = new CatalogItemDto();
         dto.setCode("item-code");
         dto.setName("   ");
         dto.setStatus(CatalogItemStatus.ENABLED);

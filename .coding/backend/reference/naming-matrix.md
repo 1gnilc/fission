@@ -10,8 +10,7 @@
 | Service 实现 | `<Resource>ServiceImpl` | `CatalogItemServiceImpl` | `NAM-005` |
 | DAO | 单数 `<Resource>Dao` | `CatalogItemDao` | `NAM-006` |
 | BO | `<Resource>Bo` | `CatalogItemBo` | `NAM-007` |
-| 创建 DTO | `Create<Resource>Dto` | `CreateCatalogItemDto` | `NAM-007`、`MDL-007` |
-| 更新 DTO | `Update<Resource>Dto` | `UpdateCatalogItemDto` | `NAM-007`、`MDL-007` |
+| 新增/完整更新 DTO | `<Resource>Dto` | `CatalogItemDto` | `NAM-007`、`MDL-007` |
 | 查询 DTO | `<Resource>QueryDto` | `CatalogItemQueryDto` | `NAM-008` |
 | 分页 DTO | `<Resource>PageDto` | `CatalogItemPageDto` | `NAM-008` |
 | VO | `<Resource>Vo` | `CatalogItemVo` | `NAM-007` |

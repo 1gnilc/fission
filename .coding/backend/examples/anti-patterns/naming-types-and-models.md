@@ -12,7 +12,7 @@ class DataManager {
 
 ```java
 interface CatalogItemService {
-    CatalogItemVo createCatalogItem(CreateCatalogItemDto dto);
+    CatalogItemVo createCatalogItem(CatalogItemDto dto);
 }
 ```
 

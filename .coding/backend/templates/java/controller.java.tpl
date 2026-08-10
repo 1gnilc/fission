@@ -1,7 +1,6 @@
 package {{basePackage}}.controller;
 
-import {{basePackage}}.entity.dto.Create{{resourceName}}Dto;
-import {{basePackage}}.entity.dto.Update{{resourceName}}Dto;
+import {{basePackage}}.entity.dto.{{resourceName}}Dto;
 import {{basePackage}}.service.{{resourceName}}Service;
 import com.example.support.ApiResponse;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,14 +21,14 @@ public class {{resourceName}}Controller {
     }
 
     @PostMapping
-    public ApiResponse<Long> create{{resourceName}}(@RequestBody Create{{resourceName}}Dto dto) {
+    public ApiResponse<Long> create{{resourceName}}(@RequestBody {{resourceName}}Dto dto) {
         return ApiResponse.success({{resourceVariable}}Service.create{{resourceName}}(dto));
     }
 
     @PutMapping("/{{{resourceVariable}}Id}")
     public ApiResponse<Void> update{{resourceName}}(
             @PathVariable Long {{resourceVariable}}Id,
-            @RequestBody Update{{resourceName}}Dto dto) {
+            @RequestBody {{resourceName}}Dto dto) {
         dto.set{{resourceName}}Id({{resourceVariable}}Id);
         {{resourceVariable}}Service.update{{resourceName}}(dto);
         return ApiResponse.success();

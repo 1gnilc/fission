@@ -65,19 +65,11 @@ public class CatalogItemBo {
 
 BO 只表达持久化字段。`deleted`、`version` 和审计时间不进入写入 DTO。
 
-## 创建与完整更新 DTO
+## 资源输入 DTO
 
 ```java
 @Data
-public class CreateCatalogItemDto {
-    private String code;
-    private String name;
-    private CatalogItemStatus status;
-    private String description;
-}
-
-@Data
-public class UpdateCatalogItemDto {
+public class CatalogItemDto {
     private Long catalogItemId;
     private String code;
     private String name;
@@ -86,7 +78,7 @@ public class UpdateCatalogItemDto {
 }
 ```
 
-更新是完整更新：`description = null` 表示清空。若采用部分更新，应另建 `PatchCatalogItemDto` 并定义字段“未出现”和显式 `null` 的差异。
+新增和完整更新共用 `CatalogItemDto`；Service 在新增时允许 `catalogItemId` 为空，在更新时要求它存在。更新是完整更新：`description = null` 表示清空。若采用部分更新，应另建 `PatchCatalogItemDto` 并定义字段“未出现”和显式 `null` 的差异。
 
 ## 查询与分页 DTO
 
