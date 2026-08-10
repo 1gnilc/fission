@@ -1,0 +1,9 @@
+{{messagePrefix}}.information.required={{resourceDisplayName}} information is required.
+{{messagePrefix}}.selection.required=A {{resourceDisplayName}} must be selected.
+{{messagePrefix}}.code.required={{resourceDisplayName}} code is required.
+{{messagePrefix}}.code.exists=A {{resourceDisplayName}} with this code already exists.
+{{messagePrefix}}.code.tooLong={{resourceDisplayName}} code must not exceed {0} characters.
+{{messagePrefix}}.name.required={{resourceDisplayName}} name is required.
+{{messagePrefix}}.name.tooLong={{resourceDisplayName}} name must not exceed {0} characters.
+{{messagePrefix}}.update.notFound=The {{resourceDisplayName}} no longer exists. Refresh and try again.
+{{messagePrefix}}.remove.notFound=The {{resourceDisplayName}} no longer exists.

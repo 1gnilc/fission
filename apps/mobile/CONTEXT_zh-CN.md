@@ -22,9 +22,9 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 **Customer Password Rule（客户密码规则）**：Customer 密码长度为 8-64 个字符，必须至少包含大写字母、小写字母、数字和特殊字符这四类中的三类，并且不能包含空白。密码使用 BCrypt 存储，同一规则适用于注册和每次密码修改。Customer 自助服务只支持经过认证的“当前密码改为新密码”；成功后撤销全部 Customer Session，且不存在忘记密码找回流程。
 
-**Customer Profile（客户资料）**：由 Customer 维护的 `nickname`、`avatar` 和可选 `email`。它不包括 Customer Phone Identity、Invitation Code、Referral Relationship、Referral Reward Tier、Customer Account Status、财务值或登录密码。
+**Customer Profile（客户资料）**：由 Customer 维护的 `nickname`、`avatar` 和可选 `email`。它不包括 Customer Phone Identity、Invitation Code、Referral Relationship、Referral Tier、Customer Account Status、财务值或登录密码。
 
-**Customer Account Status（客户账户状态）**：Customer 的启用或禁用访问状态。禁用状态会撤销 Customer Session，并阻止登录、刷新和 Customer 主动操作，但不会删除身份、取消已有财务记录、移除 Referral Relationship、抑制被动 Referral Reward、暂停 Qualified Direct Referral 计数或暂停自动 Referral Reward Tier Progression。重新启用后必须重新登录。财务限制属于不同关注点。_避免使用_：Reward Status、Financial Freeze
+**Customer Account Status（客户账户状态）**：Customer 的启用或禁用访问状态。禁用状态会撤销 Customer Session，并阻止登录、刷新和 Customer 主动操作，但不会删除身份、取消已有财务记录、移除 Referral Relationship、抑制被动 Referral Reward、暂停 Qualified Direct Referral 计数或暂停自动 Referral Tier Progression。重新启用后必须重新登录。财务限制属于不同关注点。_避免使用_：Reward Status、Financial Freeze
 
 ## 财务
 
@@ -84,11 +84,11 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 ## 推荐
 
-**Referral Reward Tier（推荐奖励等级）**：Customer 的奖励费率等级，根据 Qualified Direct Referral 数量提升，并用于计算直接推荐人的 Deposit 奖励。等级包括 regular、gold、platinum 和 diamond；regular 的 Referral Tier Reward 费率为零。_避免使用_：Membership Tier、Benefit Tier、Invitation Benefit Tier
+**Referral Tier（推荐等级）**：Customer 的奖励费率等级，根据 Qualified Direct Referral 数量提升，并用于计算直接推荐人的 Deposit 奖励。等级包括 regular、gold、platinum 和 diamond；regular 的 Referral Tier Reward 费率为零。_避免使用_：Referral Reward Tier、Membership Tier、Benefit Tier、Invitation Benefit Tier
 
-**Referral Reward Tier Progression（推荐奖励等级进程）**：从 regular 到 gold、platinum、diamond 的上升进程。每个新 Qualified Direct Referral 使计数增加一，并且最多使 Customer 提升一个等级。
+**Referral Tier Progression（推荐等级进程）**：从 regular 到 gold、platinum、diamond 的上升进程。每个新 Qualified Direct Referral 使计数增加一，并且最多使 Customer 提升一个等级。
 
-**Managed Referral Reward Tier（受管理推荐奖励等级）**：由 Admin 维护的三个 Referral Reward Tier 之一：gold、platinum 或 diamond。Regular 是 Customer 的隐式默认等级，不是受管理的等级记录。
+**Managed Referral Tier（受管理推荐等级）**：由 Admin 维护的三个 Referral Tier 之一：gold、platinum 或 diamond。Regular 是 Customer 的隐式默认等级，不是受管理的等级记录。
 
 **Qualified Direct Referral（合格直接推荐）**：由某 Customer 直接推荐，且任意金额的首次成功 Deposit 已完成的 Customer。每个 Customer 对直接邀请人的合格计数最多贡献一次。在当前范围内，已完成 Deposit 是最终状态。
 
@@ -100,9 +100,13 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 **Referral Relationship（推荐关系）**：从祖先 Customer 到被推荐 Customer 的一条派生祖先记录，层级恰好为 L1、L2 或 L3。祖先/被推荐人组合唯一，支持无需递归遍历的团队和奖励查询。
 
+**Team Customer（团队客户）**：从某个祖先 Customer 的团队视角查看的被推荐 Customer。它是一个由祖先、被推荐 Customer 和层级共同标识的 `Referral Relationship` 投影，用于 Team Customer 分页。_避免使用_：Customer Team
+
+**Customer Team（客户团队）**：一个 Customer 在 L1、L2 和 L3 层级拥有的全部 Team Customer 聚合。它是面向 Customer 的团队资源，而不是单个 Team Customer 关系。_避免使用_：Team Customer
+
 **Referral Level Reward（推荐层级奖励）**：由 Deposit 提供资金，使用各关系层级配置费率，分别为充值人的 L1、L2 和 L3 推荐人计算的奖励。_避免使用_：Level Rebate、Level Commission
 
-**Referral Tier Reward（推荐等级奖励）**：由 Deposit 提供资金，只使用充值人直接推荐人的当前 Referral Reward Tier 费率为其计算的奖励。_避免使用_：Tier Rebate、Benefit Reward
+**Referral Tier Reward（推荐等级奖励）**：由 Deposit 提供资金，只使用充值人直接推荐人的当前 Referral Tier 费率为其计算的奖励。_避免使用_：Tier Rebate、Benefit Reward
 
 **Deposit Completion（充值完成）**：由已验证 Provider 回调或 Admin Deposit Completion 发起的一次性原子转换；它将 Payment Transaction 标记为已完成、将 Deposit 标记为已支付、增加 Customer 余额、记录余额账本、应用两种 Referral Reward 计划，并评估首次 Deposit 合格状态。重复完成尝试不能再次执行这些效果。
 
@@ -118,6 +122,6 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 **Platform-Funded Referral Reward（平台出资的推荐奖励）**：平台在充值人的 Deposit Credit 之外计入的 Referral Level Reward 或 Referral Tier Reward。它绝不会减少充值人的本金、赠送金额或余额入账金额，也不存在单独的平台资金余额来阻止其结算。
 
-**Reward Settlement Order（奖励结算顺序）**：Deposit Completion 期间，系统先计入 Deposit、记录首次 Deposit 合格状态、在达到门槛时提升直接推荐人的 Referral Reward Tier，然后使用由此得到的当前等级以及该完成事务读取的最新已提交奖励费率配置，计算 Referral Level Reward 和 Referral Tier Reward。
+**Reward Settlement Order（奖励结算顺序）**：Deposit Completion 期间，系统先计入 Deposit、记录首次 Deposit 合格状态、在达到门槛时提升直接推荐人的 Referral Tier，然后使用由此得到的当前等级以及该完成事务读取的最新已提交奖励费率配置，计算 Referral Level Reward 和 Referral Tier Reward。
 
 **Referral Level Reward Rate（推荐层级奖励费率）**：由后端拥有的 Setting 值之一，决定 L1、L2 或 L3 Referral Level Reward 的计算费率。Mobile 通过 API 使用展示配置，不拥有 Setting Key。
