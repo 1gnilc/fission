@@ -1,0 +1,21 @@
+{
+  "articles": {
+    "collaboration": {
+      "title": "Core Business - Digital Collaboration Platform"
+    },
+    "featured": {
+      "imageAlt": "Map of Nigeria",
+      "title": "The deep application of 5G technology in traditional industries is a major driver of economic growth."
+    },
+    "revenue": {
+      "title": "Core sources of economic revenue"
+    },
+    "victory": {
+      "title": "Choose Novum and succeed in life."
+    }
+  },
+  "byAuthor": "By {author}",
+  "listLabel": "Articles of interest",
+  "metaLabel": "Article information",
+  "views": "{count} views"
+}

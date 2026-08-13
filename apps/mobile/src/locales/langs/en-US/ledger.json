@@ -1,0 +1,15 @@
+{
+  "balanceAfter": "Balance after change",
+  "balanceDetails": "Balance details",
+  "depositRecords": "Deposit records",
+  "loadError": "Load failed. Tap to retry.",
+  "loading": "Loading...",
+  "noBalanceRecords": "No balance records",
+  "noDepositRecords": "No deposit records",
+  "noWithdrawalRecords": "No withdrawal records",
+  "noMoreRecords": "No more records",
+  "refreshSuccess": "Refreshed",
+  "registrationGift": "Registration gift",
+  "title": "Balance details",
+  "withdrawalRecords": "Withdrawal records"
+}

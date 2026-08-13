@@ -1,0 +1,12 @@
+{
+  "amountOptions": "Adadin ajiya",
+  "availableBalance": "Ma'aunin da ake da shi",
+  "credit": "Kuɗin da za a ƙara",
+  "gift": "Kyautar ajiya",
+  "giftValue": "Kyauta +{amount}",
+  "paymentChannel": "Hanyar biyan kuɗi",
+  "principal": "Asalin kuɗin ajiya",
+  "submit": "Ci gaba zuwa biya",
+  "submitUnavailable": "Ba a samun biyan kuɗi a wannan samfuri",
+  "title": "Ajiya"
+}

@@ -1,4 +1,39 @@
 {
   "title": "Kasuwa",
-  "subtitle": "Duba sabbin damammaki da ayyuka."
+  "subtitle": "Zaɓi tsarin na'ura kuma bi diddigin kuɗin shigarta.",
+  "device": "Na'ura",
+  "workingFor": "Lokacin aiki",
+  "days": "kwanaki",
+  "trialAmount": "Adadin shiga",
+  "balance": "Ma'auni",
+  "yesterdayEarnings": "Kuɗin jiya",
+  "totalEarnings": "Jimillar kuɗi",
+  "joinNow": "Shiga yanzu",
+  "startWork": "Fara aiki",
+  "atWork": "Tana aiki",
+  "transferOut": "Fitar da kuɗi",
+  "transferTitle": "Fitar da riba",
+  "transferAmount": "Adadin da za a fitar",
+  "availableBalance": "Ma'aunin da ake da shi",
+  "confirm": "Tabbatar",
+  "cancel": "Soke",
+  "insufficientBalance": "Babu ribar da za a iya fitarwa.",
+  "joined": "An shiga tsarin. Fara na'urar don ta yi aiki.",
+  "started": "An fara na'urar cikin nasara.",
+  "deviceOrders": {
+    "title": "Bayanan oda",
+    "totalIncome": "Jimillar kuɗin shiga",
+    "orderNumber": "Lambar oda",
+    "inProgress": "Ana gudanarwa",
+    "startedAt": "Lokacin farawa",
+    "endsAt": "Lokacin ƙarewa",
+    "deposit": "Adadin shiga",
+    "earnings": "Riba"
+  },
+  "deviceFundActivity": {
+    "title": "Bayanan kuɗi",
+    "transferOut": "Fitar da kuɗi",
+    "divide": "Rabon riba",
+    "transfer": "Shigar da kuɗi"
+  }
 }

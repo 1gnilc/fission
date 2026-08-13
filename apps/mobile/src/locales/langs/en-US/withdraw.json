@@ -1,0 +1,24 @@
+{
+  "amountOptions": "Withdrawal amount",
+  "availableBalance": "Available balance",
+  "beforeSubmitting": "Before submitting",
+  "cancel": "Cancel",
+  "feeAmount": "Withdrawal fee",
+  "feeRate": "Fee rate",
+  "netAmount": "Expected amount received",
+  "notices": [
+    "Withdrawals are reviewed during the configured processing window.",
+    "Choose one of the available withdrawal amount options.",
+    "The withdrawal fee is deducted from the requested amount.",
+    "Processing status will be available after a request is submitted.",
+    "Confirm the receiving account before submitting."
+  ],
+  "payeeAccount": "Payee account",
+  "paymentPassword": "Payment password",
+  "paymentPasswordPrompt": "Enter the six-digit payment password for this withdrawal account",
+  "requestedAmount": "Requested amount",
+  "selectAccount": "Select withdrawal account",
+  "submit": "Submit withdrawal",
+  "submitUnavailable": "Withdrawal submission is unavailable in this preview",
+  "title": "Withdraw"
+}

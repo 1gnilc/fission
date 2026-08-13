@@ -1,0 +1,21 @@
+{
+  "articles": {
+    "collaboration": {
+      "title": "Iṣẹ́ Pàtàkì - Pẹpẹ Ìfọwọ́sowọ́pọ̀ Onínọ́mbà"
+    },
+    "featured": {
+      "imageAlt": "Máàpù Nàìjíríà",
+      "title": "Ìlò jinlẹ̀ ti ìmọ̀ ẹ̀rọ 5G nínú àwọn ilé-iṣẹ́ ìbílẹ̀ jẹ́ agbára pàtàkì fún ìdàgbàsókè ọrọ̀ ajé."
+    },
+    "revenue": {
+      "title": "Àwọn orísun pàtàkì ti owó-wiwọle ọrọ̀ ajé"
+    },
+    "victory": {
+      "title": "Yan Novum kí o sì ṣàṣeyọrí nínú ayé."
+    }
+  },
+  "byAuthor": "Láti ọwọ́ {author}",
+  "listLabel": "Àwọn àpilẹ̀kọ àṣàyàn",
+  "metaLabel": "Àlàyé àpilẹ̀kọ",
+  "views": "Ìwò {count}"
+}

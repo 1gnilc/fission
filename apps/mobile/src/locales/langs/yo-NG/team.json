@@ -1,4 +1,59 @@
 {
   "title": "Ẹgbẹ́",
-  "subtitle": "Kọ́ àti ṣakoso nẹ́tíwọ́ọ̀kì oníbàárà rẹ."
+  "subtitle": "Kọ́ àti ṣakoso nẹ́tíwọ́ọ̀kì oníbàárà rẹ.",
+  "invitation": {
+    "caption": "Pín àlàyé ìpè láti mú ẹgbẹ́ rẹ dàgbà.",
+    "code": "Kóòdù ìpè",
+    "copied": "Ti dá ẹ̀dà",
+    "copyCode": "Da kóòdù ìpè",
+    "copyFailed": "A kò lè dá ẹ̀dà. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan síi.",
+    "copyLink": "Da ọ̀nà asopọ̀ ìpè",
+    "link": "Ọ̀nà asopọ̀ ìpè",
+    "title": "Àlàyé ìpè"
+  },
+  "summary": {
+    "depositCustomers": "Àwọn oníbàárà tó fi owó sí",
+    "teamSize": "Iye ọmọ ẹgbẹ́",
+    "title": "Àlàyé ẹgbẹ́",
+    "todayTeamSize": "Tuntun lónìí",
+    "todayValidSize": "Tó péye lónìí"
+  },
+  "customers": {
+    "caption": "Àwọn oníbàárà ẹgbẹ́ {level}",
+    "commission": "Kọmíṣọ̀nù",
+    "count": "Oníbàárà {count}",
+    "deposit": "Ìfi owó sí",
+    "joinedAt": "Darapọ̀",
+    "levels": "Ìpele oníbàárà ẹgbẹ́",
+    "registeredShort": "forúkọsílẹ̀",
+    "registeredValid": "Forúkọsílẹ̀ / péye",
+    "title": "Àwọn oníbàárà ẹgbẹ́",
+    "totalEarned": "Àpapọ̀ èrè",
+    "withdrawal": "Yíyọ owó"
+  },
+  "referralTier": {
+    "applicationRequirements": "Àwọn Ohun Tí A Béèrè fún Ìforúkọsílẹ̀ sí Ìpele Ìtọ́kasí {tier}:",
+    "benefits": "Àwọn Àǹfààní Ìpele Ìtọ́kasí {tier}:",
+    "canceledDowngradeNote": "(Àwọn àwòrán-iboju tí a béèrè gbọdọ̀ jẹ́ pínpín nínú ẹgbẹ́ lójoojúmọ́ fún àkọsílẹ̀ wíwà. Tí ẹni kan kò bá ṣe àkọsílẹ̀ wíwà fún ọjọ́ tó ju márùn-ún lọ, Ìpele Ìtọ́kasí {tier} rẹ̀ yóò parẹ́, a ó sì sọ ọ́ kalẹ̀ sí {downgradeTarget}.)",
+    "dailyCheckInRequirements": "Àwọn Ohun Tí A Béèrè fún Àkọsílẹ̀ Wíwà Ẹgbẹ́ Lójoojúmọ́:",
+    "dailyScreenshotRequirement": "1. Gbogbo àwọn olùkópa gbọdọ̀ pín àwọn àwòrán-iboju wọ̀nyí nínú ẹgbẹ́ lójoojúmọ́ láti jẹ́rìí òtítọ́ àkọọ́lẹ̀ pẹpẹ wọn:",
+    "goldBenefit": "Gba Ẹ̀bùn Ìpele Ìtọ́kasí {rate}% lórí gbogbo owó tí àwọn ẹni ìtọ́kasí L1 bá fi kún àkọọ́lẹ̀ wọn.",
+    "gold": "Wúrà",
+    "goldReferralTier": "Ìpele Ìtọ́kasí Wúrà",
+    "groupRequirement": "2. Ṣẹ̀dá ẹgbẹ́ tirẹ, fi gbogbo àwọn ẹni ìtọ́kasí L1 sínú ẹgbẹ́ náà, kí o sì yan alákóso gẹ́gẹ́ bí olùṣàkóso ẹgbẹ́.",
+    "incomeScreenshot": "Àwòrán-iboju ojú-ìwé owó-wiwọle pẹpẹ",
+    "inviteRequirement": "1. Pe àwọn ẹni ìtọ́kasí L1 tó péye {referrals}, tí wọ́n ti fi owó kún àkọọ́lẹ̀ wọn tẹ́lẹ̀.",
+    "limitedBenefit": "Gba Ẹ̀bùn Ìpele Ìtọ́kasí {rate}% lórí gbogbo owó tí àwọn ẹni ìtọ́kasí L1 bá fi kún àkọọ́lẹ̀ wọn.",
+    "diamond": "Dáyámọ́ńdì",
+    "platinum": "Pilatinọ́mù",
+    "referralBonus": "Ẹ̀bùn Ìpele Ìtọ́kasí",
+    "regularReferralTier": "Ìpele Ìtọ́kasí Deede",
+    "revokedDowngradeNote": "(Àwọn àwòrán-iboju tí a béèrè gbọdọ̀ jẹ́ pínpín nínú ẹgbẹ́ lójoojúmọ́ fún àkọsílẹ̀ wíwà. Tí ẹni kan kò bá ṣe àkọsílẹ̀ wíwà fún ọjọ́ tó ju márùn-ún lọ, a ó yọ Ìpele Ìtọ́kasí {tier} rẹ̀ kúrò, a ó sì sọ ọ́ kalẹ̀ sí {downgradeTarget}.)",
+    "screenshotRequirement": "3. Àwọn olùkópa tuntun gbọdọ̀ pín àwòrán-iboju ojú-ìwé àkọọ́lẹ̀ pẹpẹ wọn àti ẹ̀rí fífi owó kún àkọọ́lẹ̀/ìsanwó àṣeyọrí nínú ẹgbẹ́.",
+    "teamScreenshot": "Àwòrán-iboju ojú-ìwé ẹgbẹ́ pẹpẹ",
+    "title": "Ìpele Ìtọ́kasí",
+    "validL1Members": "Àwọn ẹni ìtọ́kasí L1 tó péye",
+    "withdrawalScreenshot": "Àwòrán-iboju ìmúdájú yíyọ owó lórí pẹpẹ",
+    "workScreenshot": "Àwòrán-iboju ojú-ìwé iṣẹ́ pẹpẹ"
+  }
 }

@@ -1,5 +1,22 @@
 {
-  "login": "Shiga",
-  "subtitle": "Samun damar abokin ciniki ta wayar hannu",
+  "notice": {
+    "confirm": "Tabbatar",
+    "title": "Sanarwa"
+  },
+  "appDownload": "Sauke manhaja",
+  "bannerAlt": "Hoton Novum {number}",
+  "carousel": "Fitattun bayanai",
+  "features": {
+    "channel": "Tasha",
+    "label": "Ayyuka",
+    "recharge": "Ajiya",
+    "service": "Sabis",
+    "withdrawal": "Cire kuɗi"
+  },
+  "invite": "Gayyaci abokai",
+  "news": {
+    "more": "Kara",
+    "title": "Labarai"
+  },
   "title": "Novum"
 }

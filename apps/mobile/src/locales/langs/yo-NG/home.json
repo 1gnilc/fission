@@ -1,5 +1,22 @@
 {
-  "login": "Wọlé",
-  "subtitle": "Ìráyè sí oníbàárà lórí alágbèéká",
+  "notice": {
+    "confirm": "Jẹ́rìí",
+    "title": "Ìkéde"
+  },
+  "appDownload": "Gba ohun èlò náà",
+  "bannerAlt": "Àwòrán Novum {number}",
+  "carousel": "Àkóónú àṣàyàn",
+  "features": {
+    "channel": "Ikànnì",
+    "label": "Àwọn iṣẹ́",
+    "recharge": "Fi owó kún àkọọ́lẹ̀",
+    "service": "Iṣẹ́ oníbàárà",
+    "withdrawal": "Yọ owó"
+  },
+  "invite": "Pe àwọn ọ̀rẹ́",
+  "news": {
+    "more": "Díẹ̀ sí i",
+    "title": "Ìròyìn"
+  },
   "title": "Novum"
 }

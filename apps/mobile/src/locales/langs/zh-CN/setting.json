@@ -1,0 +1,28 @@
+{
+  "avatar": "头像",
+  "cacheCleared": "缓存已清除",
+  "cacheConfirmation": "确定清除本地临时缓存吗？",
+  "chooseAvatar": "选择图片",
+  "clearCache": "清除缓存",
+  "edit": {
+    "avatar": "修改头像",
+    "cache": "清除缓存",
+    "email": "修改邮箱账号",
+    "gender": "修改性别",
+    "name": "修改姓名",
+    "nickname": "修改昵称"
+  },
+  "email": "邮箱账号",
+  "gender": "性别",
+  "genderOptions": {
+    "female": "女",
+    "male": "男",
+    "unknown": "未设置"
+  },
+  "groupLabel": "设置分组 {number}",
+  "name": "姓名",
+  "nickname": "昵称",
+  "notSet": "未设置",
+  "open": "打开个人设置",
+  "title": "个人设置"
+}

@@ -1,0 +1,23 @@
+{
+  "copyCode": "Kwafi lamba",
+  "copyCodeSuccess": "An kwafi Lambar Gayyata",
+  "copyFailure": "Ba a iya kwafawa ba. A sake gwadawa.",
+  "copyLink": "Kwafi hanya",
+  "copyLinkSuccess": "An kwafi hanyar gayyata",
+  "detailsTitle": "Bayanan gayyata",
+  "heading": "Gayyaci abokai. Gina tawagarka.",
+  "level1Commission": "Za ka sami {rate} na kowace ajiya da waɗanda aka gayyata a matakin L1 suka kammala, a matsayin kyautar gayyata.",
+  "level2Commission": "Za ka sami {rate} na kowace ajiya da waɗanda aka gayyata a matakin L2 suka kammala, a matsayin kyautar gayyata.",
+  "level3Commission": "Za ka sami {rate} na kowace ajiya da waɗanda aka gayyata a matakin L3 suka kammala, a matsayin kyautar gayyata.",
+  "qrAlt": "Lambar QR ta gayyata",
+  "qrUnavailable": "Babu lambar QR a yanzu",
+  "recommendationAction": "Dauki mataki ka gina tawagarka a nan.",
+  "recommendationGrowth": "kuɗin shigarka zai ƙaru sosai.",
+  "recommendationLead": "Za ka iya raba wannan aiki da karin mutane",
+  "recommendationLimit": "Karfin mutum daya yana da iyaka, amma idan",
+  "recommendationPlatform": "ta dandalin sada zumunta daban-daban.",
+  "recommendationScale": "mutane 100 ko 1000 suka shiga tare da kai,",
+  "recommendationTitle": "Hanyar Ba da Shawara",
+  "rewardNote": "Yawan masu amfani da ka tura, yawan ladan da za ka samu.",
+  "title": "Gayyaci abokai"
+}

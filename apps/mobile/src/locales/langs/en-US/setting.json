@@ -1,0 +1,28 @@
+{
+  "avatar": "Avatar",
+  "cacheCleared": "Cache cleared",
+  "cacheConfirmation": "Clear locally stored temporary data?",
+  "chooseAvatar": "Choose image",
+  "clearCache": "Clear cache",
+  "edit": {
+    "avatar": "Change avatar",
+    "cache": "Clear cache",
+    "email": "Change email account",
+    "gender": "Change gender",
+    "name": "Change name",
+    "nickname": "Change nickname"
+  },
+  "email": "Email account",
+  "gender": "Gender",
+  "genderOptions": {
+    "female": "Female",
+    "male": "Male",
+    "unknown": "Not specified"
+  },
+  "groupLabel": "Settings group {number}",
+  "name": "Name",
+  "nickname": "Nickname",
+  "notSet": "Not set",
+  "open": "Open personal settings",
+  "title": "Personal settings"
+}

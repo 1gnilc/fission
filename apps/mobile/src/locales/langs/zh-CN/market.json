@@ -1,4 +1,39 @@
 {
   "title": "市场",
-  "subtitle": "查看最新机会和动态。"
+  "subtitle": "选择设备计划并跟踪收益。",
+  "device": "设备",
+  "workingFor": "运行期限",
+  "days": "天",
+  "trialAmount": "加入金额",
+  "balance": "余额",
+  "yesterdayEarnings": "昨日收益",
+  "totalEarnings": "累计收益",
+  "joinNow": "立即加入",
+  "startWork": "开始工作",
+  "atWork": "工作中",
+  "transferOut": "转出",
+  "transferTitle": "转出收益",
+  "transferAmount": "转出金额",
+  "availableBalance": "可用余额",
+  "confirm": "确认",
+  "cancel": "取消",
+  "insufficientBalance": "当前暂无可转出的收益。",
+  "joined": "已加入计划，请启动设备开始工作。",
+  "started": "设备启动成功。",
+  "deviceOrders": {
+    "title": "订单记录",
+    "totalIncome": "总收益",
+    "orderNumber": "订单号",
+    "inProgress": "进行中",
+    "startedAt": "开始时间",
+    "endsAt": "结束时间",
+    "deposit": "加入金额",
+    "earnings": "收益"
+  },
+  "deviceFundActivity": {
+    "title": "资金明细",
+    "transferOut": "转出",
+    "divide": "收益结算",
+    "transfer": "资金转入"
+  }
 }

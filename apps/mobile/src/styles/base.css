@@ -21,6 +21,7 @@
   --color-warning: #e7c391;
   --color-danger: #fa3747;
   --color-error: #dd524d;
+  --color-info: #67d6c5;
   --color-text: #fff;
   --color-text-2: #8189a0;
   --color-text-3: #999;
@@ -35,6 +36,7 @@
   --radius-popup: 17px;
   --radius-round: 999px;
   --shadow-page: 0 0 0 1px rgb(255 255 255 / 8%);
+  --mobile-page-width: 480px;
   --mobile-tabbar-height: 56px;
   --mobile-tabbar-icon-size: 25px;
   --mobile-tabbar-font-size: 13px;
@@ -78,6 +80,7 @@
   --color-warning: #a86b12;
   --color-danger: #d92e3d;
   --color-error: #b42318;
+  --color-info: #1677a6;
   --color-text: #0d0f35;
   --color-text-2: #4b556b;
   --color-text-3: #7a8499;
@@ -87,6 +90,15 @@
   --color-focus: #6757d4;
   --color-overlay: rgb(13 15 53 / 55%);
   --shadow-page: 0 0 0 1px rgb(13 15 53 / 8%);
+  --van-number-keyboard-background: var(--color-surface-deep);
+  --van-number-keyboard-key-active-color: var(--color-surface-alt);
+  --van-number-keyboard-key-background: var(--color-surface);
+  --van-number-keyboard-title-color: var(--color-text-2);
+  --van-password-input-background: var(--color-field);
+  --van-password-input-cursor-color: var(--color-field-text);
+  --van-password-input-dot-color: var(--color-field-text);
+  --van-password-input-info-color: var(--color-text-2);
+  --van-password-input-text-color: var(--color-field-text);
 
   color-scheme: light;
 }
@@ -107,6 +119,7 @@
   --color-warning: #e7c391;
   --color-danger: #fa3747;
   --color-error: #dd524d;
+  --color-info: #67d6c5;
   --color-text: #fff;
   --color-text-2: #8189a0;
   --color-text-3: #999;
@@ -116,6 +129,15 @@
   --color-focus: #3b3d66;
   --color-overlay: rgb(13 15 53 / 72%);
   --shadow-page: 0 0 0 1px rgb(255 255 255 / 8%);
+  --van-number-keyboard-background: var(--color-nav);
+  --van-number-keyboard-key-active-color: var(--color-surface-alt);
+  --van-number-keyboard-key-background: var(--color-surface);
+  --van-number-keyboard-title-color: var(--color-text-2);
+  --van-password-input-background: var(--color-surface-deep);
+  --van-password-input-cursor-color: var(--color-text);
+  --van-password-input-dot-color: var(--color-text);
+  --van-password-input-info-color: var(--color-text-2);
+  --van-password-input-text-color: var(--color-text);
 
   color-scheme: dark;
 }

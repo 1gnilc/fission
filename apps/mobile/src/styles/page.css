@@ -1,49 +1,52 @@
-.page {
+:where(#app) .mobile-page {
   width: 100%;
-  max-width: 480px;
+  max-width: var(--mobile-page-width);
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  overflow: hidden;
+  overflow-x: hidden;
   color: var(--van-text-color);
   background: var(--van-background);
 }
 
-.page__content {
+:where(#app) .mobile-page .mobile-page__content {
   padding: 24px 16px max(24px, env(safe-area-inset-bottom));
 }
 
-.page__heading {
-  margin: 0;
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0;
-}
-
-.page__subtitle {
-  margin: 8px 0 0;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--van-text-color-2);
-}
-
-.page__actions {
+:where(#app) .mobile-page .mobile-page__actions {
   display: grid;
   gap: 12px;
   margin-top: 24px;
 }
 
-.page__empty {
+:where(#app) .mobile-page.mobile-page--empty {
   padding-top: 64px;
 }
 
-.page__form {
-  margin-top: 12px;
+:where(#app) .mobile-section-page .mobile-section-page__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - 146px);
+  padding: 32px 20px;
+}
+
+:where(#app) .mobile-section-page .mobile-section-page__icon {
+  font-size: 64px;
+  color: var(--color-primary);
+}
+
+:where(#app) .mobile-section-page .mobile-section-page__title {
+  margin: 20px 0 0;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: 0;
 }
 
 @media (min-width: 600px) {
-  .page {
-    box-shadow: 0 0 0 1px rgb(15 23 42 / 6%);
+  :where(#app) .mobile-page {
+    box-shadow: var(--shadow-page);
   }
 }

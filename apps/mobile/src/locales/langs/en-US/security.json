@@ -1,0 +1,16 @@
+{
+  "changeLoginPassword": "Change login password",
+  "changePaymentPassword": "Change payment password",
+  "confirmPassword": "Confirm new password",
+  "currentPassword": "Old password",
+  "loginPassword": "Login password",
+  "newPassword": "New password",
+  "options": "Security options",
+  "passwordMismatch": "Passwords do not match",
+  "passwordRule": "Use 8-64 characters with at least three of uppercase letters, lowercase letters, numbers, and symbols",
+  "paymentPassword": "Payment password",
+  "paymentPasswordMismatch": "Payment passwords do not match",
+  "submit": "Verify",
+  "title": "Security",
+  "updated": "Password updated"
+}

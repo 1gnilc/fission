@@ -1,0 +1,16 @@
+{
+  "changeLoginPassword": "Yí ọ̀rọ̀ aṣínà ìwọlé padà",
+  "changePaymentPassword": "Yí ọ̀rọ̀ aṣínà ìsanwó padà",
+  "confirmPassword": "Jẹ́rìí ọ̀rọ̀ aṣínà tuntun",
+  "currentPassword": "Ọ̀rọ̀ aṣínà àtijọ́",
+  "loginPassword": "Ọ̀rọ̀ aṣínà ìwọlé",
+  "newPassword": "Ọ̀rọ̀ aṣínà tuntun",
+  "options": "Àwọn àṣàyàn ààbò",
+  "passwordMismatch": "Àwọn ọ̀rọ̀ aṣínà kò bá ara wọn mu",
+  "passwordRule": "Lo àmì 8-64, pẹ̀lú ó kéré tán mẹ́ta lára lẹ́tà ńlá, lẹ́tà kékeré, nọ́mbà àti àmì àkànṣe",
+  "paymentPassword": "Ọ̀rọ̀ aṣínà ìsanwó",
+  "paymentPasswordMismatch": "Àwọn ọ̀rọ̀ aṣínà ìsanwó kò bá ara wọn mu",
+  "submit": "Jẹ́rìí",
+  "title": "Ààbò",
+  "updated": "A ti ṣàfikún ọ̀rọ̀ aṣínà tuntun"
+}

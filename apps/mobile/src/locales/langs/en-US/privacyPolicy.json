@@ -1,0 +1,28 @@
+{
+  "intro": "This policy explains how Novum collects, uses, and protects information when you use the Mobile Application.",
+  "label": "Your privacy",
+  "sections": {
+    "collection": {
+      "body": "We collect the Customer Phone Identity, account profile details, device and session information, and information you provide while using Customer services.",
+      "title": "Information we collect"
+    },
+    "contact": {
+      "body": "For privacy questions or requests, contact Novum Customer Service through the official service channel shown in the Mobile Application.",
+      "title": "Contact us"
+    },
+    "rights": {
+      "body": "You may ask us to review, correct, or remove profile information when the request is allowed by applicable requirements. We may retain records needed for security, legal, and financial obligations.",
+      "title": "Your choices"
+    },
+    "security": {
+      "body": "We use access controls, encrypted transport, and session protections appropriate to the information we process. No online service can guarantee absolute security.",
+      "title": "How we protect information"
+    },
+    "use": {
+      "body": "We use information to provide the Mobile Application, maintain Customer Sessions, secure accounts, support requests, prevent abuse, and meet legal or operational requirements.",
+      "title": "How we use information"
+    }
+  },
+  "title": "Privacy Policy",
+  "updated": "Last updated: August 11, 2026"
+}

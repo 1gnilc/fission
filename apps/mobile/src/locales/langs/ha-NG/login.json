@@ -1,9 +1,17 @@
 {
+  "dialCode": "Lambar ƙasa",
+  "heading": "Barka da dawowa",
+  "hidePassword": "Boye kalmar sirri",
+  "mode": "Shiga ta waya",
   "password": "Kalmar sirri",
+  "passwordPlaceholder": "Shigar da kalmar sirri",
   "passwordRequired": "Shigar da kalmar sirri",
+  "phone": "Lambar wayar hannu",
+  "phonePlaceholder": "Shigar da lambar wayarka",
+  "phoneRequired": "Shigar da lambar wayarka",
+  "register": "Kirkiri asusu",
+  "showPassword": "Nuna kalmar sirri",
   "submit": "Shiga",
   "success": "An shiga",
-  "title": "Shigar abokin ciniki",
-  "username": "Sunan mai amfani",
-  "usernameRequired": "Shigar da sunan mai amfani"
+  "title": "Shiga"
 }

@@ -11,6 +11,36 @@ const TestRoot = defineComponent({ name: 'TestRoot', render: () => null });
 const localeResources = import.meta.glob('../locales/langs/*/*.json', {
   eager: true,
 });
+const supportedLocales = ['en-US', 'zh-CN', 'ha-NG', 'yo-NG'] as const;
+
+function flattenMessages(
+  value: unknown,
+  prefix = '',
+  messages: Record<string, unknown> = {},
+) {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => {
+      flattenMessages(item, `${prefix}.${index}`, messages);
+    });
+    return messages;
+  }
+
+  if (value && typeof value === 'object') {
+    Object.entries(value).forEach(([key, item]) => {
+      flattenMessages(item, prefix ? `${prefix}.${key}` : key, messages);
+    });
+    return messages;
+  }
+
+  messages[prefix] = value;
+  return messages;
+}
+
+function getPlaceholders(value: unknown) {
+  return [...String(value).matchAll(/\{([^}]+)\}/g)]
+    .map((match) => match[1])
+    .toSorted();
+}
 
 describe('locale setup', () => {
   it('stores each message namespace in its own locale resource', () => {
@@ -28,6 +58,40 @@ describe('locale setup', () => {
     expect(Object.keys(localeResources)).not.toContain(
       '../locales/langs/zh-CN/common.json',
     );
+  });
+
+  it('keeps locale keys and interpolation placeholders aligned', () => {
+    const messagesByLocale = Object.fromEntries(
+      supportedLocales.map((locale) => {
+        const messages = Object.fromEntries(
+          Object.entries(localeResources)
+            .filter(([resourcePath]) =>
+              resourcePath.startsWith(`../locales/langs/${locale}/`),
+            )
+            .map(([resourcePath, module]) => [
+              resourcePath.slice(
+                `../locales/langs/${locale}/`.length,
+                -'.json'.length,
+              ),
+              (module as { default: unknown }).default,
+            ]),
+        );
+        return [locale, flattenMessages(messages)];
+      }),
+    ) as Record<(typeof supportedLocales)[number], Record<string, unknown>>;
+    const englishMessages = messagesByLocale['en-US'];
+    const englishKeys = Object.keys(englishMessages).toSorted();
+
+    for (const locale of supportedLocales.slice(1)) {
+      const localeMessages = messagesByLocale[locale];
+
+      expect(Object.keys(localeMessages).toSorted()).toEqual(englishKeys);
+      for (const key of englishKeys) {
+        expect(getPlaceholders(localeMessages[key])).toEqual(
+          getPlaceholders(englishMessages[key]),
+        );
+      }
+    }
   });
 
   it('loads and activates messages through coreSetup', async () => {

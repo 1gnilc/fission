@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { navBarProps } from 'vant';
@@ -36,6 +37,7 @@ const emit = defineEmits<{
 const attrs = useAttrs();
 const router = useRouter();
 const slots = useSlots();
+const { t } = useI18n();
 
 const navBarBindings = computed(() => {
   const { locale, ...bindings } = props;
@@ -43,7 +45,7 @@ const navBarBindings = computed(() => {
   return {
     ...bindings,
     ...attrs,
-    leftArrow: !locale && props.leftArrow,
+    leftArrow: false,
   };
 });
 
@@ -65,9 +67,18 @@ function onClickRight(event: MouseEvent) {
     @click-left="onClickLeft"
     @click-right="onClickRight"
   >
-    <template v-if="locale || $slots.left" #left>
+    <template v-if="locale || $slots.left || leftArrow" #left>
       <Locale v-if="locale" />
-      <slot v-else name="left"></slot>
+      <slot v-else-if="$slots.left" name="left"></slot>
+      <button
+        v-else
+        class="nav-bar__back"
+        type="button"
+        :aria-label="t('navigation.back')"
+        @click.stop="onClickLeft"
+      >
+        <van-icon name="arrow-left" aria-hidden="true" />
+      </button>
     </template>
     <template v-if="$slots.title" #title>
       <slot name="title"></slot>
@@ -77,3 +88,31 @@ function onClickRight(event: MouseEvent) {
     </template>
   </van-nav-bar>
 </template>
+
+<style scoped lang="scss">
+:deep(.van-nav-bar--fixed) {
+  left: 50%;
+  width: 100%;
+  max-width: var(--mobile-page-width);
+  transform: translateX(-50%);
+}
+
+.nav-bar__back {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  margin-left: calc(0px - var(--van-padding-md));
+  font-size: var(--van-nav-bar-arrow-size);
+  color: var(--van-nav-bar-icon-color);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+</style>

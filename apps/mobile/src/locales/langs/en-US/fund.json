@@ -1,4 +1,14 @@
 {
+  "account": "Fund account",
+  "accountSummary": "Fund overview",
+  "balance": "Account balance",
+  "balanceDetails": "Balance details",
+  "bank": "Bank cards",
+  "deposit": "Deposit",
+  "depositTotal": "Total deposits",
+  "quickActions": "Fund services",
+  "records": "Fund records",
   "title": "Fund",
-  "subtitle": "Review your fund activity in one place."
+  "withdraw": "Withdraw",
+  "withdrawalTotal": "Total withdrawals"
 }

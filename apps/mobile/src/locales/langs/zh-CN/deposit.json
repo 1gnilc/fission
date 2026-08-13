@@ -1,0 +1,12 @@
+{
+  "amountOptions": "充值金额",
+  "availableBalance": "可用余额",
+  "credit": "预计入账金额",
+  "gift": "充值赠送",
+  "giftValue": "赠送 +{amount}",
+  "paymentChannel": "支付通道",
+  "principal": "充值本金",
+  "submit": "前往支付",
+  "submitUnavailable": "当前预览暂不发起支付",
+  "title": "充值"
+}
