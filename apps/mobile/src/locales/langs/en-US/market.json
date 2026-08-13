@@ -1,4 +1,39 @@
 {
   "title": "Market",
-  "subtitle": "Track the latest opportunities and activity."
+  "subtitle": "Choose a device plan and track its earnings.",
+  "device": "Device",
+  "workingFor": "Working for",
+  "days": "days",
+  "trialAmount": "Trial amount",
+  "balance": "Balance",
+  "yesterdayEarnings": "Yesterday's earnings",
+  "totalEarnings": "Total earnings",
+  "joinNow": "Join now",
+  "startWork": "Start work",
+  "atWork": "At work",
+  "transferOut": "Transfer out",
+  "transferTitle": "Transfer earnings",
+  "transferAmount": "Transfer amount",
+  "availableBalance": "Available balance",
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "insufficientBalance": "No earnings are available to transfer.",
+  "joined": "Plan joined. Start the device to begin working.",
+  "started": "Device started successfully.",
+  "deviceOrders": {
+    "title": "Order log",
+    "totalIncome": "Total income",
+    "orderNumber": "Order number",
+    "inProgress": "In progress",
+    "startedAt": "Started at",
+    "endsAt": "Ends at",
+    "deposit": "Deposit",
+    "earnings": "Earnings"
+  },
+  "deviceFundActivity": {
+    "title": "Capital details",
+    "transferOut": "Transfer out",
+    "divide": "Divide",
+    "transfer": "Transfer"
+  }
 }

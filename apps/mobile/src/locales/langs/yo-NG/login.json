@@ -1,9 +1,17 @@
 {
+  "dialCode": "Koodu orílẹ̀-èdè",
+  "heading": "Káàbọ̀ padà",
+  "hidePassword": "Fi ọ̀rọ̀ aṣínà pamọ́",
+  "mode": "Wọlé nípa fóònù",
   "password": "Ọ̀rọ̀ aṣínà",
+  "passwordPlaceholder": "Tẹ ọ̀rọ̀ aṣínà rẹ",
   "passwordRequired": "Tẹ ọ̀rọ̀ aṣínà rẹ",
+  "phone": "Nọ́mbà fóònù alágbèéká",
+  "phonePlaceholder": "Tẹ nọ́mbà fóònù rẹ",
+  "phoneRequired": "Tẹ nọ́mbà fóònù rẹ",
+  "register": "Ṣẹ̀dá àkọọ́lẹ̀",
+  "showPassword": "Fihàn ọ̀rọ̀ aṣínà",
   "submit": "Wọlé",
   "success": "O ti wọlé",
-  "title": "Wíwọlé oníbàárà",
-  "username": "Orúkọ olumulo",
-  "usernameRequired": "Tẹ orúkọ olumulo rẹ"
+  "title": "Wọlé"
 }

@@ -1,0 +1,23 @@
+{
+  "copyCode": "Daakọ koodu",
+  "copyCodeSuccess": "A ti da kóòdù ìpè náà kọ́",
+  "copyFailure": "A kò lè dá ẹ̀dà. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",
+  "copyLink": "Da ọ̀nà asopọ̀ kọ́",
+  "copyLinkSuccess": "A ti da ọ̀nà asopọ̀ ìpè náà kọ́",
+  "detailsTitle": "Àlàyé ìpè",
+  "heading": "Pe àwọn ọ̀rẹ́. Kọ́ ẹgbẹ́ tirẹ.",
+  "level1Commission": "Ìwọ yóò gba {rate} nínú gbogbo owó tí àwọn ẹni ìtọ́kasí L1 bá fi kún àkọọ́lẹ̀ wọn ní àṣeyọrí, gẹ́gẹ́ bí ẹ̀bùn ìtọ́kasí.",
+  "level2Commission": "Ìwọ yóò gba {rate} nínú gbogbo owó tí àwọn ẹni ìtọ́kasí L2 bá fi kún àkọọ́lẹ̀ wọn ní àṣeyọrí, gẹ́gẹ́ bí ẹ̀bùn ìtọ́kasí.",
+  "level3Commission": "Ìwọ yóò gba {rate} nínú gbogbo owó tí àwọn ẹni ìtọ́kasí L3 bá fi kún àkọọ́lẹ̀ wọn ní àṣeyọrí, gẹ́gẹ́ bí ẹ̀bùn ìtọ́kasí.",
+  "qrAlt": "Kóòdù QR ìpè",
+  "qrUnavailable": "Kóòdù QR kò sí ní àkókò yìí",
+  "recommendationAction": "Gbé ìgbésẹ̀, kí o sì kọ́ ẹgbẹ́ tirẹ níbí.",
+  "recommendationGrowth": "owó-wiwọle rẹ yóò pọ̀ sí i gidigidi.",
+  "recommendationLead": "O lè pín iṣẹ́ yìí pẹ̀lú àwọn ènìyàn púpọ̀ sí i",
+  "recommendationLimit": "Agbára ẹni kan ní òpin, ṣùgbọ́n tí",
+  "recommendationPlatform": "lórí onírúurú pẹpẹ àjọlò.",
+  "recommendationScale": "ènìyàn 100 tàbí 1,000 bá darapọ̀ mọ́ ọ,",
+  "recommendationTitle": "Ọ̀nà Ìtọ́kasí",
+  "rewardNote": "Bí iye àwọn oníbàárà tí o ń tọ́ka sí ṣe ń pọ̀ sí i, bẹ́ẹ̀ ni ẹ̀bùn tí o máa gba yóò pọ̀ sí i.",
+  "title": "Pe àwọn ọ̀rẹ́"
+}

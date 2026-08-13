@@ -12,53 +12,73 @@ export {};
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AuthLayout: typeof import('./src/components/auth/auth-layout.vue')['default']
     Locale: typeof import('./src/components/locale/index.vue')['default']
-    LoginRequired: typeof import('./src/components/authentication/login-required.vue')['default']
     NavBar: typeof import('./src/components/nav-bar/index.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     Tabbar: typeof import('./src/components/tabbar/index.vue')['default']
     VanActionSheet: typeof import('vant/es')['ActionSheet']
     VanButton: typeof import('vant/es')['Button']
-    VanCell: typeof import('vant/es')['Cell']
-    VanCellGroup: typeof import('vant/es')['CellGroup']
+    VanCheckbox: typeof import('vant/es')['Checkbox']
     VanConfigProvider: typeof import('vant/es')['ConfigProvider']
+    VanDialog: typeof import('vant/es')['Dialog']
     VanEmpty: typeof import('vant/es')['Empty']
     VanField: typeof import('vant/es')['Field']
     VanForm: typeof import('vant/es')['Form']
     VanIcon: typeof import('vant/es')['Icon']
-    VanImage: typeof import('vant/es')['Image']
+    VanList: typeof import('vant/es')['List']
+    VanLoading: typeof import('vant/es')['Loading']
     VanNavBar: typeof import('vant/es')['NavBar']
+    VanNumberKeyboard: typeof import('vant/es')['NumberKeyboard']
+    VanPasswordInput: typeof import('vant/es')['PasswordInput']
+    VanPopup: typeof import('vant/es')['Popup']
+    VanPullRefresh: typeof import('vant/es')['PullRefresh']
     VanRadio: typeof import('vant/es')['Radio']
     VanRadioGroup: typeof import('vant/es')['RadioGroup']
-    VanSkeleton: typeof import('vant/es')['Skeleton']
+    VanSearch: typeof import('vant/es')['Search']
+    VanSwipe: typeof import('vant/es')['Swipe']
+    VanSwipeItem: typeof import('vant/es')['SwipeItem']
+    VanTab: typeof import('vant/es')['Tab']
     VanTabbar: typeof import('vant/es')['Tabbar']
     VanTabbarItem: typeof import('vant/es')['TabbarItem']
+    VanTabs: typeof import('vant/es')['Tabs']
+    VanUploader: typeof import('vant/es')['Uploader']
   }
 }
 
 // For TSX support
 declare global {
+  const AuthLayout: (typeof import('./src/components/auth/auth-layout.vue'))['default'];
   const Locale: (typeof import('./src/components/locale/index.vue'))['default'];
-  const LoginRequired: (typeof import('./src/components/authentication/login-required.vue'))['default'];
   const NavBar: (typeof import('./src/components/nav-bar/index.vue'))['default'];
   const RouterLink: (typeof import('vue-router'))['RouterLink'];
   const RouterView: (typeof import('vue-router'))['RouterView'];
   const Tabbar: (typeof import('./src/components/tabbar/index.vue'))['default'];
   const VanActionSheet: (typeof import('vant/es'))['ActionSheet'];
   const VanButton: (typeof import('vant/es'))['Button'];
-  const VanCell: (typeof import('vant/es'))['Cell'];
-  const VanCellGroup: (typeof import('vant/es'))['CellGroup'];
+  const VanCheckbox: (typeof import('vant/es'))['Checkbox'];
   const VanConfigProvider: (typeof import('vant/es'))['ConfigProvider'];
+  const VanDialog: (typeof import('vant/es'))['Dialog'];
   const VanEmpty: (typeof import('vant/es'))['Empty'];
   const VanField: (typeof import('vant/es'))['Field'];
   const VanForm: (typeof import('vant/es'))['Form'];
   const VanIcon: (typeof import('vant/es'))['Icon'];
-  const VanImage: (typeof import('vant/es'))['Image'];
+  const VanList: (typeof import('vant/es'))['List'];
+  const VanLoading: (typeof import('vant/es'))['Loading'];
   const VanNavBar: (typeof import('vant/es'))['NavBar'];
+  const VanNumberKeyboard: (typeof import('vant/es'))['NumberKeyboard'];
+  const VanPasswordInput: (typeof import('vant/es'))['PasswordInput'];
+  const VanPopup: (typeof import('vant/es'))['Popup'];
+  const VanPullRefresh: (typeof import('vant/es'))['PullRefresh'];
   const VanRadio: (typeof import('vant/es'))['Radio'];
   const VanRadioGroup: (typeof import('vant/es'))['RadioGroup'];
-  const VanSkeleton: (typeof import('vant/es'))['Skeleton'];
+  const VanSearch: (typeof import('vant/es'))['Search'];
+  const VanSwipe: (typeof import('vant/es'))['Swipe'];
+  const VanSwipeItem: (typeof import('vant/es'))['SwipeItem'];
+  const VanTab: (typeof import('vant/es'))['Tab'];
   const VanTabbar: (typeof import('vant/es'))['Tabbar'];
   const VanTabbarItem: (typeof import('vant/es'))['TabbarItem'];
+  const VanTabs: (typeof import('vant/es'))['Tabs'];
+  const VanUploader: (typeof import('vant/es'))['Uploader'];
 }

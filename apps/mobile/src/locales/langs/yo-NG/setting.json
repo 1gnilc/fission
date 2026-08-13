@@ -1,0 +1,28 @@
+{
+  "avatar": "Àwòrán prófáìlì",
+  "cacheCleared": "A ti pa dátà ìgbà díẹ̀ rẹ́",
+  "cacheConfirmation": "Ṣé o fẹ́ pa dátà ìgbà díẹ̀ tí a fi pamọ́ sínú ẹ̀rọ yìí?",
+  "chooseAvatar": "Yan àwòrán",
+  "clearCache": "Pa dátà ìgbà díẹ̀ rẹ́",
+  "edit": {
+    "avatar": "Yí àwòrán prófáìlì padà",
+    "cache": "Pa dátà ìgbà díẹ̀ rẹ́",
+    "email": "Yí àdírẹ́sì ímeèlì padà",
+    "gender": "Yí akọ tàbí abo padà",
+    "name": "Yí orúkọ padà",
+    "nickname": "Yí orúkọ àpèjáde padà"
+  },
+  "email": "Àdírẹ́sì ímeèlì",
+  "gender": "Akọ tàbí abo",
+  "genderOptions": {
+    "female": "Obìnrin",
+    "male": "Ọkùnrin",
+    "unknown": "Kò tíì yàn"
+  },
+  "groupLabel": "Ẹgbẹ́ ètò {number}",
+  "name": "Orúkọ",
+  "nickname": "Orúkọ àpèjáde",
+  "notSet": "Kò tíì ṣètò",
+  "open": "Ṣí ètò prófáìlì",
+  "title": "Ètò Prófáìlì"
+}

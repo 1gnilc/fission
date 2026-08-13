@@ -1,9 +1,17 @@
 {
+  "dialCode": "Country code",
+  "heading": "Welcome back",
+  "hidePassword": "Hide password",
+  "mode": "Mobile login",
   "password": "Password",
+  "passwordPlaceholder": "Enter your password",
   "passwordRequired": "Enter your password",
+  "phone": "Mobile phone number",
+  "phonePlaceholder": "Enter your mobile phone number",
+  "phoneRequired": "Enter your mobile phone number",
+  "register": "Create an account",
+  "showPassword": "Show password",
   "submit": "Sign in",
   "success": "Signed in",
-  "title": "Customer sign in",
-  "username": "Username",
-  "usernameRequired": "Enter your username"
+  "title": "Login"
 }

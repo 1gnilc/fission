@@ -1,0 +1,24 @@
+{
+  "amountOptions": "提现金额",
+  "availableBalance": "可提现余额",
+  "beforeSubmitting": "提交前须知",
+  "cancel": "取消",
+  "feeAmount": "提现手续费",
+  "feeRate": "手续费率",
+  "netAmount": "预计到账金额",
+  "notices": [
+    "提现将在配置的处理时间窗口内审核。",
+    "请从当前可用的提现金额选项中选择。",
+    "提现手续费将从申请金额中扣除。",
+    "申请提交后可查看后续处理状态。",
+    "提交前请确认收款账户信息无误。"
+  ],
+  "payeeAccount": "收款账户",
+  "paymentPassword": "支付密码",
+  "paymentPasswordPrompt": "请输入该提现账户的六位支付密码",
+  "requestedAmount": "申请金额",
+  "selectAccount": "选择提现账户",
+  "submit": "提交提现",
+  "submitUnavailable": "当前预览暂不提交提现申请",
+  "title": "提现"
+}

@@ -1,0 +1,15 @@
+{
+  "balanceAfter": "变动后余额",
+  "balanceDetails": "余额明细",
+  "depositRecords": "充值记录",
+  "loadError": "加载失败，点击重试",
+  "loading": "加载中...",
+  "noBalanceRecords": "暂无余额记录",
+  "noDepositRecords": "暂无充值记录",
+  "noWithdrawalRecords": "暂无提现记录",
+  "noMoreRecords": "没有更多记录了",
+  "refreshSuccess": "刷新成功",
+  "registrationGift": "注册赠送",
+  "title": "余额明细",
+  "withdrawalRecords": "提现记录"
+}

@@ -1,0 +1,24 @@
+{
+  "amountOptions": "Adadin cire kuɗi",
+  "availableBalance": "Kuɗin da za a iya cirewa",
+  "beforeSubmitting": "Kafin aikawa",
+  "cancel": "Soke",
+  "feeAmount": "Kuɗin cirewa",
+  "feeRate": "Kason kuɗin caji",
+  "netAmount": "Adadin da ake sa ran karba",
+  "notices": [
+    "Ana duba cire kuɗi a lokacin aiki da aka saita.",
+    "Zaɓi ɗaya daga cikin adadin cire kuɗi da ake da su.",
+    "Za a cire kuɗin caji daga adadin da aka nema.",
+    "Za a nuna matsayin aiki bayan an aika bukata.",
+    "Tabbatar da asusun karba kafin aikawa."
+  ],
+  "payeeAccount": "Asusun karba",
+  "paymentPassword": "Kalmar sirrin biyan kuɗi",
+  "paymentPasswordPrompt": "Shigar da kalmar sirri mai lambobi shida ta wannan asusun cire kuɗi",
+  "requestedAmount": "Adadin da aka nema",
+  "selectAccount": "Zaɓi asusun cire kuɗi",
+  "submit": "Aika buƙatar cire kuɗi",
+  "submitUnavailable": "Ba a aika buƙatar cire kuɗi a wannan samfuri",
+  "title": "Cire kuɗi"
+}

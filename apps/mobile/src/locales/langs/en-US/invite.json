@@ -1,0 +1,23 @@
+{
+  "copyCode": "Copy code",
+  "copyCodeSuccess": "Invitation Code copied",
+  "copyFailure": "Unable to copy. Please try again.",
+  "copyLink": "Copy link",
+  "copyLinkSuccess": "Invitation link copied",
+  "detailsTitle": "Invitation details",
+  "heading": "Invite friends. Build your team.",
+  "level1Commission": "You will receive {rate} of every successful deposit made by L1 referrals as a referral reward.",
+  "level2Commission": "You will receive {rate} of every successful deposit made by L2 referrals as a referral reward.",
+  "level3Commission": "You will receive {rate} of every successful deposit made by L3 referrals as a referral reward.",
+  "qrAlt": "Invitation QR code",
+  "qrUnavailable": "QR code is unavailable",
+  "recommendationAction": "Take action and build your own team here.",
+  "recommendationGrowth": "your earnings will increase dramatically.",
+  "recommendationLead": "You can share this job with more people",
+  "recommendationLimit": "One person's ability is limited, but if",
+  "recommendationPlatform": "through various social media platforms.",
+  "recommendationScale": "100 or 1000 people join you,",
+  "recommendationTitle": "Recommendation Method",
+  "rewardNote": "The more users you refer, the more rewards you will receive.",
+  "title": "Invite friends"
+}

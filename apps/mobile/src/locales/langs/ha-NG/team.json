@@ -1,4 +1,59 @@
 {
   "title": "Tawaga",
-  "subtitle": "Gina da sarrafa hanyar sadarwar abokan ciniki."
+  "subtitle": "Gina da sarrafa hanyar sadarwar abokan ciniki.",
+  "invitation": {
+    "caption": "Raba bayanan gayyata don fadada tawagarka.",
+    "code": "Lambar gayyata",
+    "copied": "An kwafa",
+    "copyCode": "Kwafi lambar gayyata",
+    "copyFailed": "Ba a iya kwafawa ba. A sake gwadawa.",
+    "copyLink": "Kwafi hanyar gayyata",
+    "link": "Hanyar gayyata",
+    "title": "Bayanan gayyata"
+  },
+  "summary": {
+    "depositCustomers": "Abokan ciniki masu ajiya",
+    "teamSize": "Girman tawaga",
+    "title": "Bayanan tawaga",
+    "todayTeamSize": "Sabbi yau",
+    "todayValidSize": "Masu inganci yau"
+  },
+  "customers": {
+    "caption": "Ana nuna abokan cinikin tawagar {level}",
+    "commission": "Kwamishan",
+    "count": "Abokan ciniki {count}",
+    "deposit": "Ajiya",
+    "joinedAt": "Ya shiga",
+    "levels": "Matakin abokin cinikin tawaga",
+    "registeredShort": "sun yi rajista",
+    "registeredValid": "Rajista / ingantattu",
+    "title": "Abokan cinikin tawaga",
+    "totalEarned": "Jimillar riba",
+    "withdrawal": "Cire kuɗi"
+  },
+  "referralTier": {
+    "applicationRequirements": "Sharuɗɗan Neman Matakin Gayyata na {tier}:",
+    "benefits": "Fa'idodin Matakin Gayyata na {tier}:",
+    "canceledDowngradeNote": "(Dole ne a raba hotunan da ake buƙata a cikin rukuni kowace rana domin rajistar halarta. Idan mutum bai yi rajistar halarta fiye da kwanaki 5 ba, za a soke Matakin Gayyata na {tier}, sannan a saukar da shi zuwa {downgradeTarget}.)",
+    "dailyCheckInRequirements": "Sharuɗɗan Rajistar Halartar Rukuni ta Kullum:",
+    "dailyScreenshotRequirement": "1. Dole ne duk mahalarta su raba waɗannan hotunan allo a cikin rukuni kowace rana domin tabbatar da sahihancin asusun dandalinsu:",
+    "goldBenefit": "Sami Kyautar Matakin Gayyata ta {rate}% daga ajiyar waɗanda ka gayyata a L1 kawai.",
+    "gold": "Zinariya",
+    "goldReferralTier": "Matakin Gayyata na Zinariya",
+    "groupRequirement": "2. Ƙirƙiri rukuninka, ƙara duk waɗanda ka gayyata a L1, sannan ka naɗa manaja a matsayin mai gudanarwa.",
+    "incomeScreenshot": "Hoton allo na shafin kuɗin shiga na dandali",
+    "inviteRequirement": "1. Gayyato waɗanda aka tabbatar da ingancinsu a L1 guda {referrals}, waɗanda suka riga suka kammala ajiya.",
+    "limitedBenefit": "Sami Kyautar Matakin Gayyata ta {rate}% daga ajiyar waɗanda ka gayyata a L1 kawai.",
+    "diamond": "Lu'u-lu'u",
+    "platinum": "Platinum",
+    "referralBonus": "Kyautar Matakin Gayyata",
+    "regularReferralTier": "Matakin Gayyata na Asali",
+    "revokedDowngradeNote": "(Dole ne a raba hotunan da ake buƙata a cikin rukuni kowace rana domin rajistar halarta. Idan mutum bai yi rajistar halarta fiye da kwanaki 5 ba, za a janye Matakin Gayyata na {tier}, sannan a saukar da shi zuwa {downgradeTarget}.)",
+    "screenshotRequirement": "3. Sabbin mahalarta dole ne su raba hotunan allo na shafin asusunsu da kuma shaidar nasarar ajiya/biya a cikin rukuni.",
+    "teamScreenshot": "Hoton allo na shafin tawaga na dandali",
+    "title": "Matakin Gayyata",
+    "validL1Members": "Ingantattun waɗanda aka gayyata a L1",
+    "withdrawalScreenshot": "Hoton allo na shafin tabbatar da cire kuɗi",
+    "workScreenshot": "Hoton allo na shafin aiki na dandali"
+  }
 }

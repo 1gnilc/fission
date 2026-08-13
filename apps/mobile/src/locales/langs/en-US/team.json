@@ -1,4 +1,59 @@
 {
   "title": "Team",
-  "subtitle": "Build and manage your customer network."
+  "subtitle": "Build and manage your customer network.",
+  "invitation": {
+    "caption": "Share your invitation details to grow your team.",
+    "code": "Invitation code",
+    "copied": "Copied",
+    "copyCode": "Copy invitation code",
+    "copyFailed": "Unable to copy. Please try again.",
+    "copyLink": "Copy invitation link",
+    "link": "Invitation link",
+    "title": "Invitation information"
+  },
+  "summary": {
+    "depositCustomers": "Customers with deposits",
+    "teamSize": "Team size",
+    "title": "Team information",
+    "todayTeamSize": "New today",
+    "todayValidSize": "Valid today"
+  },
+  "customers": {
+    "caption": "Showing {level} team customers",
+    "commission": "Commission",
+    "count": "{count} customers",
+    "deposit": "Deposits",
+    "joinedAt": "Joined",
+    "levels": "Team customer level",
+    "registeredShort": "registered",
+    "registeredValid": "Registered / valid",
+    "title": "Team customers",
+    "totalEarned": "Total earned",
+    "withdrawal": "Withdrawal"
+  },
+  "referralTier": {
+    "applicationRequirements": "{tier} Referral Tier Application Requirements:",
+    "benefits": "{tier} Referral Tier Benefits:",
+    "canceledDowngradeNote": "(The required screenshots must be shared in the group every day for check-in. If someone fails to check in for more than 5 days, their {tier} Referral Tier will be canceled and they will be downgraded to {downgradeTarget}.)",
+    "dailyCheckInRequirements": "Daily Group Check-in Requirements:",
+    "dailyScreenshotRequirement": "1. All participants must share the following screenshots in the group every day to verify the authenticity of their platform account:",
+    "goldBenefit": "Receive a {rate}% Referral Tier Reward on Deposits made by L1 referrals only.",
+    "gold": "Gold",
+    "goldReferralTier": "Gold Referral Tier",
+    "groupRequirement": "2. Create your own group, add all L1 referrals to the group, and set the manager as an administrator.",
+    "incomeScreenshot": "Platform income page screenshot",
+    "inviteRequirement": "1. Invite {referrals} valid L1 referrals who have already made a Deposit.",
+    "limitedBenefit": "Receive a {rate}% Referral Tier Reward on Deposits made by L1 referrals only.",
+    "diamond": "Diamond",
+    "platinum": "Platinum",
+    "referralBonus": "Referral Tier Reward",
+    "regularReferralTier": "the Regular Referral Tier",
+    "revokedDowngradeNote": "(The required screenshots must be shared in the group every day for check-in. If someone fails to check in for more than 5 days, their {tier} Referral Tier will be revoked and they will be downgraded to {downgradeTarget}.)",
+    "screenshotRequirement": "3. New participants must share screenshots of their personal platform account page and successful Deposit/payment in the group.",
+    "teamScreenshot": "Platform team page screenshot",
+    "title": "Referral Tier",
+    "validL1Members": "Valid L1 referrals",
+    "withdrawalScreenshot": "Platform withdrawal confirmation screenshot",
+    "workScreenshot": "Platform work page screenshot"
+  }
 }

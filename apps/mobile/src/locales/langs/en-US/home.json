@@ -1,5 +1,22 @@
 {
-  "login": "Sign in",
-  "subtitle": "Mobile customer access",
+  "notice": {
+    "confirm": "Confirm",
+    "title": "Notice"
+  },
+  "appDownload": "App download",
+  "bannerAlt": "Novum banner {number}",
+  "carousel": "Featured content",
+  "features": {
+    "channel": "Channel",
+    "label": "Services",
+    "recharge": "Deposit",
+    "service": "Service",
+    "withdrawal": "Withdrawal"
+  },
+  "invite": "Invite friends",
+  "news": {
+    "more": "More",
+    "title": "News"
+  },
   "title": "Novum"
 }

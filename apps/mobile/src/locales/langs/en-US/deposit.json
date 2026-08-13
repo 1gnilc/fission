@@ -1,0 +1,12 @@
+{
+  "amountOptions": "Deposit amount",
+  "availableBalance": "Available balance",
+  "credit": "Balance credit",
+  "gift": "Deposit gift",
+  "giftValue": "+{amount} gift",
+  "paymentChannel": "Payment channel",
+  "principal": "Deposit principal",
+  "submit": "Continue to payment",
+  "submitUnavailable": "Payment is unavailable in this preview",
+  "title": "Deposit"
+}

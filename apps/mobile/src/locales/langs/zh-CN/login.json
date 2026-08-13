@@ -1,9 +1,17 @@
 {
+  "dialCode": "国家区号",
+  "heading": "欢迎回来",
+  "hidePassword": "隐藏密码",
+  "mode": "手机号登录",
   "password": "密码",
+  "passwordPlaceholder": "请输入密码",
   "passwordRequired": "请输入密码",
+  "phone": "手机号",
+  "phonePlaceholder": "请输入手机号",
+  "phoneRequired": "请输入手机号",
+  "register": "创建账户",
+  "showPassword": "显示密码",
   "submit": "登录",
   "success": "登录成功",
-  "title": "客户登录",
-  "username": "用户名",
-  "usernameRequired": "请输入用户名"
+  "title": "登录"
 }

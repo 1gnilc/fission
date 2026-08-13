@@ -5,13 +5,13 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 
-import LoginRequired from '#/components/authentication/login-required.vue';
+import { AuthLayout } from '#/components/auth';
 import { BasicLayout } from '#/layouts';
 import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
 
 describe('basic layout', () => {
-  it('renders the matched page and the global login prompt', async () => {
+  it('renders the matched page through the authentication boundary', async () => {
     const layoutModule = await BasicLayout();
     const layout = layoutModule.default;
     const page = defineComponent({
@@ -43,6 +43,6 @@ describe('basic layout', () => {
 
     expect(wrapper.findComponent(layout).exists()).toBe(true);
     expect(wrapper.findComponent(page).exists()).toBe(true);
-    expect(wrapper.findComponent(LoginRequired).exists()).toBe(true);
+    expect(wrapper.findComponent(AuthLayout).exists()).toBe(true);
   });
 });

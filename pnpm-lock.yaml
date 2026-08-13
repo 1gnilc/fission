@@ -682,6 +682,9 @@ importers:
       pinia-plugin-persistedstate:
         specifier: 'catalog:'
         version: 4.7.1(@nuxt/kit@4.4.8(magicast@0.5.3))(pinia@3.0.4(typescript@6.0.3)(vue@3.5.38(typescript@6.0.3)))
+      qrcode:
+        specifier: 'catalog:'
+        version: 1.5.4
       secure-ls:
         specifier: 'catalog:'
         version: 2.0.0
@@ -704,6 +707,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.4
+      '@types/qrcode':
+        specifier: 'catalog:'
+        version: 1.5.6
       '@vant/auto-import-resolver':
         specifier: 'catalog:'
         version: 1.3.0

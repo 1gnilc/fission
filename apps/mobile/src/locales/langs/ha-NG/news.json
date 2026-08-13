@@ -1,0 +1,21 @@
+{
+  "articles": {
+    "collaboration": {
+      "title": "Babban Kasuwanci - Dandalin Haɗin Gwiwar Dijital"
+    },
+    "featured": {
+      "imageAlt": "Taswirar Najeriya",
+      "title": "Zurfin amfani da fasahar 5G a masana'antun gargajiya muhimmin ginshiƙi ne na ci gaban tattalin arziki."
+    },
+    "revenue": {
+      "title": "Manyan hanyoyin samun kuɗin shiga"
+    },
+    "victory": {
+      "title": "Zaɓi Novum domin samun nasara a rayuwa."
+    }
+  },
+  "byAuthor": "Daga {author}",
+  "listLabel": "Zaɓaɓɓun labarai",
+  "metaLabel": "Bayanan labarin",
+  "views": "An duba sau {count}"
+}

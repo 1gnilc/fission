@@ -1,8 +1,9 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { NavBar as VantNavBar } from 'vant';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Locale from '#/components/locale/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
@@ -15,6 +16,17 @@ vi.mock('#/components/locale/index.vue', () => ({
 }));
 
 enableAutoUnmount(afterEach);
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+});
+
+const i18n = createI18n({
+  legacy: false,
+  locale: 'en-US',
+  messages: { 'en-US': { navigation: { back: 'Back' } } },
+});
 
 describe('mobile nav bar', () => {
   it('forwards Vant props with fixed layout and safe area defaults', async () => {
@@ -27,7 +39,7 @@ describe('mobile nav bar', () => {
 
     const wrapper = mount(NavBar, {
       attrs: { 'aria-label': 'Page navigation' },
-      global: { plugins: [router] },
+      global: { plugins: [router, i18n] },
       props: {
         border: false,
         leftText: 'Back',
@@ -50,7 +62,7 @@ describe('mobile nav bar', () => {
     expect(vantNavBar.vm.$slots.left).toBeUndefined();
 
     const configurable = mount(NavBar, {
-      global: { plugins: [router] },
+      global: { plugins: [router, i18n] },
       props: {
         fixed: false,
         placeholder: false,
@@ -73,7 +85,7 @@ describe('mobile nav bar', () => {
     await router.isReady();
 
     const wrapper = mount(NavBar, {
-      global: { plugins: [router] },
+      global: { plugins: [router, i18n] },
       slots: {
         left: '<span class="custom-left">Left</span>',
         right: '<span class="custom-right">Right</span>',
@@ -99,7 +111,7 @@ describe('mobile nav bar', () => {
     await router.isReady();
     const back = vi.spyOn(router, 'back');
     const wrapper = mount(NavBar, {
-      global: { plugins: [router] },
+      global: { plugins: [router, i18n] },
       props: { leftArrow: true },
       slots: { left: '<span>Menu</span>' },
     });
@@ -121,7 +133,7 @@ describe('mobile nav bar', () => {
     const back = vi.spyOn(router, 'back');
 
     const localeBar = mount(NavBar, {
-      global: { plugins: [router], stubs: { Locale: true } },
+      global: { plugins: [router, i18n], stubs: { Locale: true } },
       props: { leftArrow: true, locale: true },
     });
     expect(localeBar.findComponent(Locale).exists()).toBe(true);
@@ -133,14 +145,15 @@ describe('mobile nav bar', () => {
     expect(localeBar.emitted('clickLeft')).toBeUndefined();
 
     const backBar = mount(NavBar, {
-      global: { plugins: [router] },
+      global: { plugins: [router, i18n] },
       props: { leftArrow: true, locale: false },
     });
     expect(backBar.findComponent(Locale).exists()).toBe(false);
-    expect(backBar.findComponent(VantNavBar).props('leftArrow')).toBe(true);
-    const event = new MouseEvent('click');
-    backBar.findComponent(VantNavBar).vm.$emit('clickLeft', event);
+    expect(backBar.findComponent(VantNavBar).props('leftArrow')).toBe(false);
+    const backButton = backBar.get('button[aria-label="Back"]');
+    expect(backButton.attributes('type')).toBe('button');
+    await backButton.trigger('click');
     expect(back).toHaveBeenCalledOnce();
-    expect(backBar.emitted('clickLeft')).toEqual([[event]]);
+    expect(backBar.emitted('clickLeft')).toHaveLength(1);
   });
 });

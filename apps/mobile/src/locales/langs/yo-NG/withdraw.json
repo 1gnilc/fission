@@ -1,0 +1,24 @@
+{
+  "amountOptions": "Iye owó yíyọ",
+  "availableBalance": "Ìwọ̀ntúnwọ̀nsì tí a lè yọ",
+  "beforeSubmitting": "Ṣáájú fífi ránṣẹ́",
+  "cancel": "Fagilé",
+  "feeAmount": "Owó iṣẹ́ yíyọ",
+  "feeRate": "Oṣuwọn owó iṣẹ́",
+  "netAmount": "Iye tí a retí láti gba",
+  "notices": [
+    "A ń ṣàyẹ̀wò ìbéèrè yíyọ owó láàárín àkókò iṣẹ́ tí a ṣètò.",
+    "Yan ọ̀kan lára iye yíyọ owó tó wà.",
+    "A ó yọ owó iṣẹ́ kúrò nínú iye tí o béèrè.",
+    "Ipò ìṣàkóso yóò hàn lẹ́yìn fífi ìbéèrè ránṣẹ́.",
+    "Jẹ́rìí àkọọ́lẹ̀ olùgbà ṣáájú fífi ránṣẹ́."
+  ],
+  "payeeAccount": "Àkọọ́lẹ̀ olùgbà",
+  "paymentPassword": "Ọ̀rọ̀ aṣínà ìsanwó",
+  "paymentPasswordPrompt": "Tẹ ọ̀rọ̀ aṣínà oní-nọ́mbà mẹ́fà fún àkọọ́lẹ̀ yíyọ owó yìí",
+  "requestedAmount": "Iye tí o béèrè",
+  "selectAccount": "Yan àkọọ́lẹ̀ yíyọ owó",
+  "submit": "Fi ìbéèrè yíyọ owó ránṣẹ́",
+  "submitUnavailable": "A kò lè fi ìbéèrè yíyọ owó ránṣẹ́ nínú àwòtẹ́lẹ̀ yìí",
+  "title": "Yọ owó"
+}

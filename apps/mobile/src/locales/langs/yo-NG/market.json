@@ -1,4 +1,39 @@
 {
   "title": "Ọjà",
-  "subtitle": "Tọpinpin àwọn àǹfààní àti ìṣe tuntun."
+  "subtitle": "Yan ètò ẹ̀rọ kí o sì tọpinpin èrè rẹ̀.",
+  "device": "Ẹ̀rọ",
+  "workingFor": "Àkókò iṣẹ́",
+  "days": "ọjọ́",
+  "trialAmount": "Iye ìdarapọ̀",
+  "balance": "Ìwọ̀ntúnwọ̀nsì",
+  "yesterdayEarnings": "Èrè àná",
+  "totalEarnings": "Àpapọ̀ èrè",
+  "joinNow": "Darapọ̀ báyìí",
+  "startWork": "Bẹ̀rẹ̀ iṣẹ́",
+  "atWork": "Ń ṣiṣẹ́",
+  "transferOut": "Gbé owó jáde",
+  "transferTitle": "Gbé èrè jáde",
+  "transferAmount": "Iye tí a ó gbé jáde",
+  "availableBalance": "Ìwọ̀ntúnwọ̀nsì tó wà",
+  "confirm": "Jẹ́rìí",
+  "cancel": "Fagilé",
+  "insufficientBalance": "Kò sí èrè láti gbé jáde.",
+  "joined": "O ti darapọ̀ mọ́ ètò náà. Bẹ̀rẹ̀ ẹ̀rọ láti ṣiṣẹ́.",
+  "started": "Ẹ̀rọ ti bẹ̀rẹ̀ ní àṣeyọrí.",
+  "deviceOrders": {
+    "title": "Àkọsílẹ̀ àwọn àṣẹ",
+    "totalIncome": "Àpapọ̀ owó tó wọlé",
+    "orderNumber": "Nọ́mbà àṣẹ",
+    "inProgress": "Ó ń lọ lọ́wọ́",
+    "startedAt": "Àkókò ìbẹ̀rẹ̀",
+    "endsAt": "Àkókò ìparí",
+    "deposit": "Iye ìdarapọ̀",
+    "earnings": "Èrè"
+  },
+  "deviceFundActivity": {
+    "title": "Àlàyé owó",
+    "transferOut": "Gbé owó jáde",
+    "divide": "Pín èrè",
+    "transfer": "Gbé owó wọlé"
+  }
 }

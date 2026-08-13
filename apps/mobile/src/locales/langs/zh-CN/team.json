@@ -1,4 +1,59 @@
 {
   "title": "团队",
-  "subtitle": "建立和管理您的客户网络。"
+  "subtitle": "建立和管理您的客户网络。",
+  "invitation": {
+    "caption": "分享邀请信息，拓展您的团队。",
+    "code": "邀请码",
+    "copied": "已复制",
+    "copyCode": "复制邀请码",
+    "copyFailed": "复制失败，请重试。",
+    "copyLink": "复制邀请链接",
+    "link": "邀请链接",
+    "title": "邀请信息"
+  },
+  "summary": {
+    "depositCustomers": "充值客户",
+    "teamSize": "团队人数",
+    "title": "团队信息",
+    "todayTeamSize": "今日新增",
+    "todayValidSize": "今日有效"
+  },
+  "customers": {
+    "caption": "正在显示 {level} 团队客户",
+    "commission": "佣金比例",
+    "count": "{count} 位客户",
+    "deposit": "充值",
+    "joinedAt": "加入时间",
+    "levels": "团队客户层级",
+    "registeredShort": "人注册",
+    "registeredValid": "注册 / 有效",
+    "title": "团队客户信息",
+    "totalEarned": "累计收益",
+    "withdrawal": "提现"
+  },
+  "referralTier": {
+    "applicationRequirements": "{tier} 推荐等级申请要求：",
+    "benefits": "{tier} 推荐等级权益：",
+    "canceledDowngradeNote": "（所需截图须每日分享到群组中完成打卡。连续超过 5 天未打卡者，其 {tier} 推荐等级将被取消，并降级至{downgradeTarget}。）",
+    "dailyCheckInRequirements": "每日群组打卡要求：",
+    "dailyScreenshotRequirement": "1. 所有参与者每天须在群组中分享以下截图，以验证其平台账户的真实性：",
+    "goldBenefit": "仅针对 L1 推荐客户的充值，享受 {rate}% 的推荐等级奖励。",
+    "gold": "黄金",
+    "goldReferralTier": "黄金推荐等级",
+    "groupRequirement": "2. 创建自己的群组，将所有 L1 推荐客户加入群组，并将经理设为管理员。",
+    "incomeScreenshot": "平台收益页面截图",
+    "inviteRequirement": "1. 邀请 {referrals} 位已完成充值的有效 L1 推荐客户。",
+    "limitedBenefit": "仅针对 L1 推荐客户的充值，享受 {rate}% 的推荐等级奖励。",
+    "diamond": "钻石",
+    "platinum": "铂金",
+    "referralBonus": "推荐等级奖励",
+    "regularReferralTier": "普通推荐等级",
+    "revokedDowngradeNote": "（所需截图须每日分享到群组中完成打卡。连续超过 5 天未打卡者，其 {tier} 推荐等级将被撤销，并降级至{downgradeTarget}。）",
+    "screenshotRequirement": "3. 新参与者须在群组中分享个人平台账户页面及充值/支付成功截图。",
+    "teamScreenshot": "平台团队页面截图",
+    "title": "推荐等级",
+    "validL1Members": "有效 L1 推荐客户",
+    "withdrawalScreenshot": "平台提现确认页面截图",
+    "workScreenshot": "平台工作页面截图"
+  }
 }

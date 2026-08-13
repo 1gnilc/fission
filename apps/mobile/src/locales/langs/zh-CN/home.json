@@ -1,5 +1,22 @@
 {
-  "login": "登录",
-  "subtitle": "移动端客户入口",
+  "notice": {
+    "confirm": "确认",
+    "title": "公告"
+  },
+  "appDownload": "下载应用",
+  "bannerAlt": "Novum 轮播图 {number}",
+  "carousel": "精选内容",
+  "features": {
+    "channel": "频道",
+    "label": "功能服务",
+    "recharge": "充值",
+    "service": "客服",
+    "withdrawal": "提现"
+  },
+  "invite": "邀请好友",
+  "news": {
+    "more": "更多",
+    "title": "新闻"
+  },
   "title": "Novum"
 }

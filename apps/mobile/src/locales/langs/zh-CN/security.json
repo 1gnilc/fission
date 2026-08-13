@@ -1,0 +1,16 @@
+{
+  "changeLoginPassword": "修改登录密码",
+  "changePaymentPassword": "修改支付密码",
+  "confirmPassword": "确认新密码",
+  "currentPassword": "旧密码",
+  "loginPassword": "登录密码",
+  "newPassword": "新密码",
+  "options": "安全选项",
+  "passwordMismatch": "两次输入的密码不一致",
+  "passwordRule": "密码为 8-64 位，且大写字母、小写字母、数字和特殊字符至少包含三种",
+  "paymentPassword": "支付密码",
+  "paymentPasswordMismatch": "两次输入的支付密码不一致",
+  "submit": "确认修改",
+  "title": "安全",
+  "updated": "密码已更新"
+}

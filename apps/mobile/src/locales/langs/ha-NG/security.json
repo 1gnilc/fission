@@ -1,0 +1,16 @@
+{
+  "changeLoginPassword": "Canja kalmar sirrin shiga",
+  "changePaymentPassword": "Canja kalmar sirrin biyan kuɗi",
+  "confirmPassword": "Tabbatar da sabuwar kalmar sirri",
+  "currentPassword": "Tsohuwar kalmar sirri",
+  "loginPassword": "Kalmar sirrin shiga",
+  "newPassword": "Sabuwar kalmar sirri",
+  "options": "Zaɓuɓɓukan tsaro",
+  "passwordMismatch": "Kalmomin sirrin ba su dace ba",
+  "passwordRule": "Yi amfani da haruffa 8-64 tare da aƙalla nau'i uku na manyan haruffa, ƙananan haruffa, lambobi da alamomi",
+  "paymentPassword": "Kalmar sirrin biyan kuɗi",
+  "paymentPasswordMismatch": "Kalmomin sirrin biyan kuɗin ba su dace ba",
+  "submit": "Tabbatar",
+  "title": "Tsaro",
+  "updated": "An sabunta kalmar sirri"
+}

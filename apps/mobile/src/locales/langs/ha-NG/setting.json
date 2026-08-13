@@ -1,0 +1,28 @@
+{
+  "avatar": "Hoton bayani",
+  "cacheCleared": "An share ma'ajiyar wucin gadi",
+  "cacheConfirmation": "A share bayanan wucin gadi da ke cikin na'urar?",
+  "chooseAvatar": "Zabi hoto",
+  "clearCache": "Share ma'ajiyar wucin gadi",
+  "edit": {
+    "avatar": "Canja hoton bayani",
+    "cache": "Share ma'ajiyar wucin gadi",
+    "email": "Canja adireshin imel",
+    "gender": "Canja jinsi",
+    "name": "Canja suna",
+    "nickname": "Canja sunan lakabi"
+  },
+  "email": "Adireshin imel",
+  "gender": "Jinsi",
+  "genderOptions": {
+    "female": "Mace",
+    "male": "Namiji",
+    "unknown": "Ba a fayyace ba"
+  },
+  "groupLabel": "Rukunin saituna {number}",
+  "name": "Suna",
+  "nickname": "Sunan lakabi",
+  "notSet": "Ba a saita ba",
+  "open": "Bude saitunan bayanan mutum",
+  "title": "Saitunan bayanan mutum"
+}

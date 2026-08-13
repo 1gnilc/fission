@@ -16,30 +16,111 @@ describe('router setup', () => {
     expect(rootRoute?.children?.map(({ path }) => path)).toEqual([
       '',
       'market',
+      'market/device-orders',
+      'market/device-fund-activity',
       'team',
       'fund',
+      'fund/deposit',
+      'fund/withdraw',
+      'fund/ledger',
       'my',
+      'my/setting',
+      'my/security',
+      'my/about-us',
+      'team/referral-tier/desc',
+      'my/bank-account',
+      'my/bank-account/edit',
+      'my/bank-account/options',
       'login',
+      'register',
+      'my/privacy-policy',
+      'invite',
+      'service',
+      'news',
+      'news/list',
       ':pathMatch(.*)*',
     ]);
     expect(rootRoute?.children?.map(({ name }) => name)).toEqual([
       'home',
       'market',
+      'market-device-orders',
+      'market-device-fund-activity',
       'team',
       'fund',
+      'deposit',
+      'withdraw',
+      'ledger',
       'my',
+      'my-setting',
+      'my-security',
+      'about-us',
+      'referral-tier-desc',
+      'bank-account',
+      'bank-account-edit',
+      'bank-account-options',
       'login',
+      'register',
+      'privacy-policy',
+      'invite',
+      'service',
+      'news',
+      'news-list',
       'not-found',
     ]);
     const children = rootRoute?.children ?? [];
     expect(
       children.find(({ name }) => name === 'market')?.meta?.requiresAuth,
     ).toBeUndefined();
-    for (const name of ['team', 'fund', 'my']) {
+    expect(
+      children.find(({ name }) => name === 'market-device-orders')?.meta
+        ?.tabbarActive,
+    ).toBe('market');
+    expect(
+      children.find(({ name }) => name === 'market-device-fund-activity')?.meta
+        ?.tabbarActive,
+    ).toBe('market');
+    expect(
+      children.find(({ name }) => name === 'invite')?.meta?.requiresAuth,
+    ).toBeUndefined();
+    expect(
+      children.find(({ name }) => name === 'about-us')?.meta?.requiresAuth,
+    ).toBeUndefined();
+    for (const name of [
+      'team',
+      'fund',
+      'deposit',
+      'withdraw',
+      'ledger',
+      'my',
+      'my-setting',
+      'my-security',
+      'bank-account',
+      'bank-account-edit',
+      'bank-account-options',
+    ]) {
       expect(
         children.find((route) => route.name === name)?.meta?.requiresAuth,
       ).toBe(true);
     }
+    expect(
+      children.find(({ name }) => name === 'my-setting')?.meta?.tabbarActive,
+    ).toBe('my');
+    expect(
+      children.find(({ name }) => name === 'my-security')?.meta?.tabbarActive,
+    ).toBe('my');
+    expect(
+      children.find(({ name }) => name === 'about-us')?.meta?.tabbarActive,
+    ).toBe('my');
+    expect(
+      children.find(({ name }) => name === 'referral-tier-desc')?.meta
+        ?.tabbarActive,
+    ).toBe('my');
+    expect(
+      children.find(({ name }) => name === 'login')?.meta?.tabbar,
+    ).toBeUndefined();
+    expect(
+      children.find(({ name }) => name === 'register')?.meta?.tabbar,
+    ).toBeUndefined();
   });
 
   it('synchronizes the localized page title', async () => {

@@ -1,4 +1,14 @@
 {
-  "title": "Kudi",
-  "subtitle": "Duba ayyukan kudinka a wuri guda."
+  "account": "Asusun kuɗi",
+  "accountSummary": "Takaitaccen kuɗi",
+  "balance": "Ma'aunin asusu",
+  "balanceDetails": "Bayanan ma'auni",
+  "bank": "Katunan banki",
+  "deposit": "Ajiya",
+  "depositTotal": "Jimillar asalin ajiya",
+  "quickActions": "Ayyukan kuɗi",
+  "records": "Bayanan kuɗi",
+  "title": "Kuɗi",
+  "withdraw": "Cire kuɗi",
+  "withdrawalTotal": "Jimillar kuɗin da aka cire"
 }

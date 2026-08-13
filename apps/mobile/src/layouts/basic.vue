@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
 
-import LoginRequired from '#/components/authentication/login-required.vue';
+import { AuthLayout } from '#/components/auth';
 import Tabbar from '#/components/tabbar/index.vue';
 
 const route = useRoute();
@@ -12,8 +12,7 @@ const route = useRoute();
     class="mobile-layout"
     :class="{ 'mobile-layout--tabbar': route.meta.tabbar }"
   >
-    <RouterView />
-    <LoginRequired />
+    <AuthLayout />
     <Tabbar v-if="route.meta.tabbar" />
   </div>
 </template>

@@ -1,0 +1,23 @@
+{
+  "copyCode": "复制邀请码",
+  "copyCodeSuccess": "邀请码已复制",
+  "copyFailure": "复制失败，请重试",
+  "copyLink": "复制链接",
+  "copyLinkSuccess": "邀请链接已复制",
+  "detailsTitle": "邀请信息",
+  "heading": "邀请好友，组建您的团队",
+  "level1Commission": "您将获得 L1 推荐客户每次成功充值金额的 {rate} 作为推荐奖励。",
+  "level2Commission": "您将获得 L2 推荐客户每次成功充值金额的 {rate} 作为推荐奖励。",
+  "level3Commission": "您将获得 L3 推荐客户每次成功充值金额的 {rate} 作为推荐奖励。",
+  "qrAlt": "邀请二维码",
+  "qrUnavailable": "二维码暂时无法生成",
+  "recommendationAction": "立即行动，在这里建立您自己的团队。",
+  "recommendationGrowth": "您的收入将大幅增加。",
+  "recommendationLead": "您可以与更多人分享这项工作",
+  "recommendationLimit": "个人能力有限，但如果有",
+  "recommendationPlatform": "通过各种社交媒体平台。",
+  "recommendationScale": "100 或 1000 人加入您，",
+  "recommendationTitle": "推荐方式",
+  "rewardNote": "您推荐的用户越多，获得的奖励就越多。",
+  "title": "邀请好友"
+}
