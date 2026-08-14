@@ -1,5 +1,4 @@
 import { mount } from '@vue/test-utils';
-import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
@@ -7,29 +6,31 @@ import { TabbarItem, Tabbar as VanTabbar } from 'vant';
 import { describe, expect, it } from 'vitest';
 
 import Tabbar from '#/components/tabbar/index.vue';
-import { setupI18n } from '#/locales';
+
+import { RouteStub } from './support/route-stub';
+import { setupTestI18n } from './support/setup-i18n';
 
 describe('mobile tabbar', () => {
   it('uses the confirmed five destinations', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { component: { template: '<main />' }, name: 'home', path: '/' },
+        { component: RouteStub, name: 'home', path: '/' },
         {
-          component: { template: '<main />' },
+          component: RouteStub,
           name: 'market',
           path: '/market',
         },
-        { component: { template: '<main />' }, name: 'team', path: '/team' },
-        { component: { template: '<main />' }, name: 'fund', path: '/fund' },
-        { component: { template: '<main />' }, name: 'my', path: '/my' },
+        { component: RouteStub, name: 'team', path: '/team' },
+        { component: RouteStub, name: 'fund', path: '/fund' },
+        { component: RouteStub, name: 'my', path: '/my' },
       ],
     });
     await router.push('/market');
     await router.isReady();
     const pinia = createPinia();
     setActivePinia(pinia);
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
     const wrapper = mount(Tabbar, {
       global: { plugins: [pinia, router, i18n] },
     });
@@ -45,7 +46,7 @@ describe('mobile tabbar', () => {
       history: createMemoryHistory(),
       routes: [
         {
-          component: { template: '<main />' },
+          component: RouteStub,
           meta: { tabbarActive: 'my' },
           name: 'my-setting',
           path: '/my/setting',
@@ -56,7 +57,7 @@ describe('mobile tabbar', () => {
     await router.isReady();
     const pinia = createPinia();
     setActivePinia(pinia);
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
     const wrapper = mount(Tabbar, {
       global: { plugins: [pinia, router, i18n] },
     });

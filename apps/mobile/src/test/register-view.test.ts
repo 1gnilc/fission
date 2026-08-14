@@ -1,14 +1,15 @@
 import { mount } from '@vue/test-utils';
-import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { ActionSheet } from 'vant';
 import { describe, expect, it } from 'vitest';
 
-import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
 import RegisterView from '#/views/my/register/index.vue';
+
+import { RouteStub } from './support/route-stub';
+import { setupTestI18n } from './support/setup-i18n';
 
 describe('register view', () => {
   it('renders the complete static registration form', async () => {
@@ -19,9 +20,9 @@ describe('register view', () => {
       history: createMemoryHistory(),
       routes: [
         { component: RegisterView, path: '/register' },
-        { component: { template: '<main>Login</main>' }, path: '/login' },
+        { component: RouteStub, path: '/login' },
         {
-          component: { template: '<main>Privacy</main>' },
+          component: RouteStub,
           name: 'privacy-policy',
           path: '/my/privacy-policy',
         },
@@ -29,7 +30,7 @@ describe('register view', () => {
     });
     await router.push({ path: '/register', query: { inviteCode: '012345' } });
     await router.isReady();
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
     const wrapper = mount(RegisterView, {
       global: { plugins: [pinia, router, i18n] },
     });
@@ -53,7 +54,7 @@ describe('register view', () => {
       routes: [
         { component: RegisterView, path: '/register' },
         {
-          component: { template: '<main>Privacy</main>' },
+          component: RouteStub,
           name: 'privacy-policy',
           path: '/my/privacy-policy',
         },
@@ -61,7 +62,7 @@ describe('register view', () => {
     });
     await router.push('/register');
     await router.isReady();
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
     const wrapper = mount(RegisterView, {
       global: { plugins: [pinia, router, i18n] },
     });

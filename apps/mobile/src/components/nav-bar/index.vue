@@ -19,6 +19,10 @@ const props = defineProps({
     default: false,
     type: Boolean,
   },
+  leftArrowFallback: {
+    default: '',
+    type: String,
+  },
   placeholder: {
     default: true,
     type: Boolean,
@@ -40,7 +44,7 @@ const slots = useSlots();
 const { t } = useI18n();
 
 const navBarBindings = computed(() => {
-  const { locale, ...bindings } = props;
+  const { leftArrowFallback, locale, ...bindings } = props;
 
   return {
     ...bindings,
@@ -53,7 +57,15 @@ function onClickLeft(event: MouseEvent) {
   if (props.locale) return;
 
   emit('clickLeft', event);
-  if (!slots.left && props.leftArrow) router.back();
+  if (!slots.left && props.leftArrow) {
+    if (router.options.history.state.back) {
+      router.back();
+    } else if (props.leftArrowFallback) {
+      void router.replace(props.leftArrowFallback);
+    } else {
+      router.back();
+    }
+  }
 }
 
 function onClickRight(event: MouseEvent) {

@@ -15,9 +15,13 @@
     "depositCustomers": "Àwọn oníbàárà tó fi owó sí",
     "teamSize": "Iye ọmọ ẹgbẹ́",
     "directRegistrations": "Ìforúkọsílẹ̀ taara",
+    "directQualified": "Taara / tó pé",
     "qualifiedReferrals": "Àwọn ìtọ́kasí tó pé",
     "referralTier": "Ìpele ìtọ́kasí",
     "autoTier": "Ìpele aládàáṣiṣẹ́",
+    "autoTierDisabled": "Pípà",
+    "autoTierEnabled": "Ṣíṣí",
+    "refresh": "Sọ àlàyé ẹgbẹ́ di tuntun",
     "title": "Àlàyé ẹgbẹ́",
     "todayTeamSize": "Tuntun lónìí",
     "todayValidSize": "Tó péye lónìí"
@@ -38,9 +42,12 @@
     "notQualified": "Kò péye",
     "loadMore": "Diẹ̀ síi",
     "empty": "Kò sí oníbàárà ẹgbẹ́",
+    "finished": "Kò sí oníbàárà ẹgbẹ́ míì",
+    "loading": "Ń kójọpọ̀...",
     "retry": "Gbìyànjú lẹ́ẹ̀kan síi"
   },
   "referralTier": {
+    "regular": "Deede",
     "applicationRequirements": "Àwọn Ohun Tí A Béèrè fún Ìforúkọsílẹ̀ sí Ìpele Ìtọ́kasí {tier}:",
     "benefits": "Àwọn Àǹfààní Ìpele Ìtọ́kasí {tier}:",
     "canceledDowngradeNote": "(Àwọn àwòrán-iboju tí a béèrè gbọdọ̀ jẹ́ pínpín nínú ẹgbẹ́ lójoojúmọ́ fún àkọsílẹ̀ wíwà. Tí ẹni kan kò bá ṣe àkọsílẹ̀ wíwà fún ọjọ́ tó ju márùn-ún lọ, Ìpele Ìtọ́kasí {tier} rẹ̀ yóò parẹ́, a ó sì sọ ọ́ kalẹ̀ sí {downgradeTarget}.)",

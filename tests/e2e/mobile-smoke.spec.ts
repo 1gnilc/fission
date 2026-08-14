@@ -4,11 +4,30 @@ import { expect, test } from 'playwright/test';
 
 const PASSWORD = 'Strong#456';
 
+interface ApiEnvelope<T = unknown> {
+  code: number;
+  data: T;
+}
+
 test('Customer registration, self-service, Team, and invitation sharing work on Mobile', async ({
   page,
 }) => {
   test.setTimeout(120_000);
   const phone = `7${String(Date.now()).slice(-10)}`;
+
+  const adminLogin = await page.request.post('/api/sys/admin/login', {
+    data: { password: '123456', username: 'admin' },
+  });
+  const adminSession = (await adminLogin.json()) as ApiEnvelope<{
+    accessToken: string;
+  }>;
+  expect(adminSession.code).toBe(0);
+  const settingUpdate = await page.request.post('/api/setting/reg/update', {
+    data: { regGiftAmount: '25.50' },
+    headers: { Authorization: `Bearer ${adminSession.data.accessToken}` },
+  });
+  const settingUpdateBody = (await settingUpdate.json()) as ApiEnvelope;
+  expect(settingUpdateBody.code).toBe(0);
 
   await page.goto('/#/team');
   await expect(page.getByText('Invitation information')).toHaveCount(0);
@@ -30,6 +49,11 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   expect(invitationCode).toMatch(/^(?!000000$)\d{6}$/u);
   const canonicalPath = `/#/register?inviteCode=${invitationCode}`;
   await expect(page.locator('.team-page__link')).toContainText(canonicalPath);
+
+  await page.goto('/#/fund');
+  await expect(page.locator('.fund-page__summary-value').first()).toHaveText(
+    '₦25.50',
+  );
 
   await page.goto('/#/my/setting');
   await expect(page.locator('.setting-page__identity')).toContainText(
@@ -76,7 +100,7 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
 
   await page.goto('/#/team');
   await expect(page.locator('.team-page__code')).toHaveText(invitationCode);
-  await page.getByRole('link', { name: 'Open invitation QR code' }).click();
+  await page.goto('/#/invite');
   await expect(page).toHaveURL(/\/#\/invite$/u);
   await expect(page.locator('.invite-page__link')).toContainText(canonicalPath);
   const qrImage = page.getByRole('img', { name: 'Invitation QR code' });
@@ -103,11 +127,16 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
       .click();
     currentLocale = locale;
     await expect(page.locator('.team-page__code')).toHaveText(invitationCode);
+    await page.goto('/#/fund');
+    await expect(page.locator('.fund-page__summary-value').first()).toHaveText(
+      '₦25.50',
+    );
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
+    await page.goto('/#/team');
   }
 });
 

@@ -72,7 +72,7 @@ describe('customer credential drawer', () => {
     );
   });
 
-  it('sends only Customer identity and new password then clears secrets on failure', async () => {
+  it('sends only Customer identity and keeps secrets available for retry on failure', async () => {
     const wrapper = shallowMount(PasswordDrawer);
 
     await expect(runtime.drawerOptions?.onConfirm()).rejects.toThrow(
@@ -84,8 +84,8 @@ describe('customer credential drawer', () => {
       'Replaced#456',
     );
     expect(runtime.formValues).toEqual({
-      confirmPassword: '',
-      newPassword: '',
+      confirmPassword: 'Replaced#456',
+      newPassword: 'Replaced#456',
     });
     wrapper.unmount();
   });

@@ -12,21 +12,21 @@ import { formatNairaString } from '#/utils/money';
 type TeamLevel = 1 | 2 | 3;
 
 interface TeamCustomer {
+  avatarUrl?: string;
   deposit: string;
   initial: string;
   joinedAt: string;
   key: string;
   name: string;
   phone: string;
+  qualified?: boolean;
   withdrawal: string;
 }
 
 interface TeamLevelSummary {
-  commissionRate: string;
   level: TeamLevel;
   registered: number;
-  totalEarned: string;
-  valid: number;
+  valid: null | number;
 }
 
 const activeLevel = ref<TeamLevel>(1);
@@ -34,7 +34,19 @@ const invitationCode = ref('');
 const router = useRouter();
 const { locale, t } = useI18n();
 const activeCustomers = ref<TeamCustomer[]>([]);
-const teamSize = ref('28');
+const membersCurrentPage = ref(0);
+const membersError = ref(false);
+const membersFinished = ref(false);
+const membersLoading = ref(false);
+const membersPending = ref(false);
+const membersRefreshing = ref(false);
+const overviewAvailable = ref(false);
+const overviewLoading = ref(false);
+const teamSize = ref('0');
+const directRegistrationCount = ref('0');
+const qualifiedReferralCount = ref('0');
+const referralTier = ref('regular');
+const autoTier = ref(false);
 const teamSummary = computed(
   () =>
     [
@@ -43,32 +55,42 @@ const teamSummary = computed(
         label: 'team.summary.teamSize',
         value: teamSize.value,
       },
-      { icon: 'passed', label: 'team.summary.depositCustomers', value: '16' },
-      { icon: 'add-o', label: 'team.summary.todayTeamSize', value: '3' },
-      { icon: 'fire-o', label: 'team.summary.todayValidSize', value: '2' },
+      {
+        icon: 'passed',
+        label: 'team.summary.directQualified',
+        value: `${directRegistrationCount.value} / ${qualifiedReferralCount.value}`,
+      },
+      {
+        icon: 'medal-o',
+        label: 'team.summary.referralTier',
+        value: formatReferralTier(referralTier.value),
+      },
+      {
+        icon: 'upgrade',
+        label: 'team.summary.autoTier',
+        value: t(
+          autoTier.value
+            ? 'team.summary.autoTierEnabled'
+            : 'team.summary.autoTierDisabled',
+        ),
+      },
     ] as const,
 );
 const teamLevels = reactive<Record<TeamLevel, TeamLevelSummary>>({
   1: {
-    commissionRate: '10%',
     level: 1,
-    registered: 12,
-    totalEarned: '3,400.00',
-    valid: 8,
+    registered: 0,
+    valid: 0,
   },
   2: {
-    commissionRate: '2%',
     level: 2,
-    registered: 9,
-    totalEarned: '620.00',
-    valid: 5,
+    registered: 0,
+    valid: null,
   },
   3: {
-    commissionRate: '1%',
     level: 3,
-    registered: 7,
-    totalEarned: '180.00',
-    valid: 3,
+    registered: 0,
+    valid: null,
   },
 });
 const teamLevelOptions = computed(() => Object.values(teamLevels));
@@ -90,12 +112,14 @@ function mapCustomer(
   key: string,
 ): TeamCustomer {
   return {
+    avatarUrl: customer.avatarUrl,
     deposit: formatAmount(customer.depositTotal),
     initial: [...customer.nickname][0] ?? '',
     joinedAt: customer.registrationTime,
     key,
     name: customer.nickname,
     phone: customer.phone,
+    qualified: customer.qualified,
     withdrawal: formatAmount(customer.withdrawTotal),
   };
 }
@@ -104,40 +128,100 @@ function formatAmount(value: string) {
   return formatNairaString(value, locale.value).replace(/^\D+/u, '');
 }
 
+function formatReferralTier(value: string) {
+  const tierKeys: Record<string, string> = {
+    diamond: 'team.referralTier.diamond',
+    gold: 'team.referralTier.gold',
+    platinum: 'team.referralTier.platinum',
+    regular: 'team.referralTier.regular',
+  };
+  return t(tierKeys[value] ?? 'team.referralTier.regular');
+}
+
 async function loadOverview() {
-  const overview = await getTeamOverview();
-  invitationCode.value = overview.invitationCode;
-  teamSize.value = overview.totalTeamSize;
-  teamLevels[1].registered = Number(overview.level1Count);
-  teamLevels[2].registered = Number(overview.level2Count);
-  teamLevels[3].registered = Number(overview.level3Count);
-  teamLevels[1].valid = Number(overview.qualifiedDirectReferralCount);
+  if (overviewLoading.value) return;
+  overviewLoading.value = true;
+  try {
+    const overview = await getTeamOverview();
+    invitationCode.value = overview.invitationCode;
+    teamSize.value = overview.totalTeamSize;
+    directRegistrationCount.value = overview.directRegistrationCount;
+    qualifiedReferralCount.value = overview.qualifiedDirectReferralCount;
+    referralTier.value = overview.referralTier ?? 'regular';
+    autoTier.value = overview.autoTier ?? false;
+    teamLevels[1].registered = Number(overview.level1Count);
+    teamLevels[2].registered = Number(overview.level2Count);
+    teamLevels[3].registered = Number(overview.level3Count);
+    teamLevels[1].valid = Number(overview.qualifiedDirectReferralCount);
+    overviewAvailable.value = true;
+  } catch {
+    // The shared request interceptor owns API failure feedback.
+  } finally {
+    overviewLoading.value = false;
+  }
 }
 
 let requestId = 0;
-async function loadMembers(level: TeamLevel) {
-  const id = ++requestId;
-  const firstPage = await getTeamCustomers(level, 1);
-  const pages = [firstPage];
-  for (let current = 2; current <= firstPage.totalPage; current += 1) {
-    if (id !== requestId || level !== activeLevel.value) return;
-    pages.push(await getTeamCustomers(level, current));
+async function loadMembers(refresh = false) {
+  if (membersPending.value) return;
+  if (!refresh && membersFinished.value) return;
+
+  const id = requestId;
+  const level = activeLevel.value;
+  const pageNumber = refresh ? 1 : membersCurrentPage.value + 1;
+  membersPending.value = true;
+  membersError.value = false;
+  if (refresh) {
+    membersRefreshing.value = true;
+  } else {
+    membersLoading.value = true;
   }
-  if (id !== requestId || level !== activeLevel.value) return;
-  activeCustomers.value = pages.flatMap((page) =>
-    page.list.map((customer, index) =>
-      mapCustomer(customer, `${page.currentPage}-${index}`),
-    ),
-  );
+
+  try {
+    const page = await getTeamCustomers(level, pageNumber);
+    if (id !== requestId || level !== activeLevel.value) return;
+
+    const customers = page.list.map((customer, index) =>
+      mapCustomer(customer, `${level}-${page.currentPage}-${index}`),
+    );
+    if (pageNumber === 1) {
+      activeCustomers.value = customers;
+    } else {
+      activeCustomers.value.push(...customers);
+    }
+    membersCurrentPage.value = page.currentPage;
+    membersFinished.value = page.currentPage >= page.totalPage;
+  } catch {
+    if (id === requestId && level === activeLevel.value) {
+      membersError.value = true;
+    }
+  } finally {
+    if (id === requestId && level === activeLevel.value) {
+      membersPending.value = false;
+      membersLoading.value = false;
+      membersRefreshing.value = false;
+    }
+  }
+}
+
+function resetMembers() {
+  requestId += 1;
+  activeCustomers.value = [];
+  membersCurrentPage.value = 0;
+  membersError.value = false;
+  membersFinished.value = false;
+  membersLoading.value = false;
+  membersPending.value = false;
+  membersRefreshing.value = false;
+  void loadMembers();
 }
 
 onMounted(() => {
-  void loadOverview().catch(() => undefined);
-  void loadMembers(activeLevel.value).catch(() => undefined);
+  void loadOverview();
+  resetMembers();
 });
-watch(activeLevel, (level) => {
-  activeCustomers.value = [];
-  void loadMembers(level).catch(() => undefined);
+watch(activeLevel, () => {
+  resetMembers();
 });
 
 async function copyInvitation(value: string) {
@@ -159,6 +243,24 @@ async function copyInvitation(value: string) {
 
     <div class="mobile-page__content team-page__content">
       <section
+        v-if="!overviewAvailable"
+        class="team-page__overview-status"
+        :aria-label="t('team.summary.title')"
+      >
+        <van-loading v-if="overviewLoading" />
+        <van-button
+          v-else
+          data-overview-retry
+          icon="replay"
+          size="small"
+          @click="loadOverview"
+        >
+          {{ t('team.customers.retry') }}
+        </van-button>
+      </section>
+
+      <section
+        v-if="overviewAvailable"
         class="team-page__invitation"
         :aria-label="t('team.invitation.title')"
       >
@@ -213,6 +315,7 @@ async function copyInvitation(value: string) {
       </section>
 
       <section
+        v-if="overviewAvailable"
         class="team-page__overview"
         :aria-label="t('team.summary.title')"
       >
@@ -226,6 +329,15 @@ async function copyInvitation(value: string) {
             </h2>
             <p class="team-page__section-caption">{{ t('team.subtitle') }}</p>
           </div>
+          <button
+            class="team-page__overview-refresh"
+            type="button"
+            :aria-label="t('team.summary.refresh')"
+            :title="t('team.summary.refresh')"
+            @click="loadOverview"
+          >
+            <van-icon name="replay" aria-hidden="true" />
+          </button>
         </div>
 
         <dl class="team-page__summary-grid">
@@ -304,52 +416,112 @@ async function copyInvitation(value: string) {
           <dl class="team-page__level-summary">
             <div class="team-page__level-metric">
               <dt>{{ t('team.customers.registeredValid') }}</dt>
-              <dd>{{ activeTeam.registered }}/{{ activeTeam.valid }}</dd>
+              <dd>
+                {{ activeTeam.registered }}/{{ activeTeam.valid ?? '--' }}
+              </dd>
             </div>
             <div class="team-page__level-metric">
               <dt>{{ t('team.customers.commission') }}</dt>
-              <dd>{{ activeTeam.commissionRate }}</dd>
+              <dd>--</dd>
             </div>
             <div class="team-page__level-metric">
               <dt>{{ t('team.customers.totalEarned') }}</dt>
-              <dd><span>₦</span>{{ activeTeam.totalEarned }}</dd>
+              <dd>--</dd>
             </div>
           </dl>
 
-          <div class="team-page__customer-list" aria-live="polite">
-            <article
-              v-for="customer in activeTeam.customers"
-              :key="customer.key"
-              class="team-page__customer"
+          <van-pull-refresh
+            v-model="membersRefreshing"
+            class="team-page__member-refresh"
+            :disabled="membersLoading"
+            @refresh="loadMembers(true)"
+          >
+            <van-list
+              v-model:error="membersError"
+              v-model:loading="membersLoading"
+              class="team-page__member-loader"
+              :error-text="t('team.customers.retry')"
+              :finished="membersFinished"
+              :finished-text="
+                activeTeam.customers.length ? t('team.customers.finished') : ''
+              "
+              :immediate-check="false"
+              :loading-text="t('team.customers.loading')"
+              @load="loadMembers()"
             >
-              <div class="team-page__customer-identity">
-                <span class="team-page__avatar" aria-hidden="true">
-                  {{ customer.initial }}
-                </span>
-                <div class="team-page__customer-copy">
-                  <h3 class="team-page__customer-name">{{ customer.name }}</h3>
-                  <p class="team-page__customer-phone">{{ customer.phone }}</p>
-                </div>
-                <span class="team-page__customer-level">
-                  L{{ activeLevel }}
-                </span>
+              <div class="team-page__customer-list" aria-live="polite">
+                <article
+                  v-for="customer in activeTeam.customers"
+                  :key="customer.key"
+                  class="team-page__customer"
+                >
+                  <div class="team-page__customer-identity">
+                    <span class="team-page__avatar" aria-hidden="true">
+                      <img
+                        v-if="customer.avatarUrl"
+                        :src="customer.avatarUrl"
+                        alt=""
+                      />
+                      <template v-else>{{ customer.initial }}</template>
+                    </span>
+                    <div class="team-page__customer-copy">
+                      <h3 class="team-page__customer-name">
+                        {{ customer.name }}
+                      </h3>
+                      <p class="team-page__customer-phone">
+                        {{ customer.phone }}
+                      </p>
+                      <span
+                        v-if="activeLevel === 1 && customer.qualified != null"
+                        class="team-page__customer-qualification"
+                        :class="{
+                          'team-page__customer-qualification--qualified':
+                            customer.qualified,
+                        }"
+                      >
+                        {{
+                          t(
+                            customer.qualified
+                              ? 'team.customers.qualified'
+                              : 'team.customers.notQualified',
+                          )
+                        }}
+                      </span>
+                    </div>
+                    <span class="team-page__customer-level">
+                      L{{ activeLevel }}
+                    </span>
+                  </div>
+                  <p class="team-page__joined-at">
+                    <van-icon name="clock-o" aria-hidden="true" />
+                    {{ t('team.customers.joinedAt') }} {{ customer.joinedAt }}
+                  </p>
+                  <dl class="team-page__customer-finance">
+                    <div>
+                      <dt>{{ t('team.customers.deposit') }}</dt>
+                      <dd><span>₦</span>{{ customer.deposit }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ t('team.customers.withdrawal') }}</dt>
+                      <dd><span>₦</span>{{ customer.withdrawal }}</dd>
+                    </div>
+                  </dl>
+                </article>
               </div>
-              <p class="team-page__joined-at">
-                <van-icon name="clock-o" aria-hidden="true" />
-                {{ t('team.customers.joinedAt') }} {{ customer.joinedAt }}
-              </p>
-              <dl class="team-page__customer-finance">
-                <div>
-                  <dt>{{ t('team.customers.deposit') }}</dt>
-                  <dd><span>₦</span>{{ customer.deposit }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('team.customers.withdrawal') }}</dt>
-                  <dd><span>₦</span>{{ customer.withdrawal }}</dd>
-                </div>
-              </dl>
-            </article>
-          </div>
+
+              <van-empty
+                v-if="
+                  membersFinished &&
+                  !membersLoading &&
+                  !membersError &&
+                  activeTeam.customers.length === 0
+                "
+                class="team-page__member-empty"
+                :description="t('team.customers.empty')"
+                image="search"
+              />
+            </van-list>
+          </van-pull-refresh>
         </div>
       </section>
     </div>
@@ -366,6 +538,7 @@ async function copyInvitation(value: string) {
 
   &__invitation,
   &__overview,
+  &__overview-status,
   &__customers {
     padding: 10px;
     background: var(--color-surface);
@@ -377,6 +550,32 @@ async function copyInvitation(value: string) {
     background:
       linear-gradient(135deg, rgb(251 111 48 / 16%), transparent 52%),
       var(--color-surface);
+  }
+
+  &__overview-status {
+    display: grid;
+    place-items: center;
+    min-height: 88px;
+  }
+
+  &__overview-refresh {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    margin-left: auto;
+    font-size: 16px;
+    color: var(--color-primary);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
   }
 
   &__section-heading {
@@ -661,6 +860,13 @@ async function copyInvitation(value: string) {
     color: var(--color-on-primary);
     background: var(--color-accent);
     border-radius: 50%;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+    }
   }
 
   &__customer-copy {
@@ -681,6 +887,17 @@ async function copyInvitation(value: string) {
     margin: 2px 0 0;
     font-size: 13px;
     color: var(--color-text-2);
+  }
+
+  &__customer-qualification {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--color-text-3);
+
+    &--qualified {
+      color: var(--color-success);
+    }
   }
 
   &__customer-level {
@@ -741,6 +958,7 @@ async function copyInvitation(value: string) {
 :root.van-theme-light .team-page {
   &__invitation,
   &__overview,
+  &__overview-status,
   &__customers {
     border-color: rgb(13 15 53 / 8%);
   }

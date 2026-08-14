@@ -15,6 +15,7 @@ import NavBar from '#/components/nav-bar/index.vue';
 import { resolveRedirect } from '#/router/redirect';
 import { useAuthStore } from '#/stores';
 import { SUPPORTED_DIAL_CODES } from '#/views/my/auth';
+import { isValidCustomerPassword } from '#/views/my/password';
 
 type DialCodeAction = ActionSheetAction & { value: DialCode };
 
@@ -81,7 +82,7 @@ async function submit() {
     showToast({ message: t('registration.inviteCodeInvalid'), type: 'fail' });
     return;
   }
-  if (!isValidPassword(form.password)) {
+  if (!isValidCustomerPassword(form.password)) {
     showToast({ message: t('registration.passwordRule'), type: 'fail' });
     return;
   }
@@ -121,17 +122,6 @@ async function submit() {
   } finally {
     submitting.value = false;
   }
-}
-
-function isValidPassword(password: string) {
-  if (password.length < 8 || password.length > 64 || /\s/u.test(password)) {
-    return false;
-  }
-  return (
-    [/[A-Z]/u, /[a-z]/u, /\d/u, /[^\dA-Za-z]/u].filter((pattern) =>
-      pattern.test(password),
-    ).length >= 3
-  );
 }
 </script>
 

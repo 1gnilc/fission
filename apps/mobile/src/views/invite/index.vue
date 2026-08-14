@@ -10,9 +10,9 @@ import posterBackgroundImage from '#/assets/images/banner/3.jpg';
 import NavBar from '#/components/nav-bar/index.vue';
 
 const commissionItems = [
-  { description: 'invite.level1Commission', rate: '10%' },
-  { description: 'invite.level2Commission', rate: '2%' },
-  { description: 'invite.level3Commission', rate: '1%' },
+  'invite.level1Commission',
+  'invite.level2Commission',
+  'invite.level3Commission',
 ] as const;
 
 const qrCodeDataUrl = ref('');
@@ -36,7 +36,7 @@ onMounted(async () => {
     const overview = await getTeamOverview();
     invitationCode.value = overview.invitationCode;
   } catch {
-    showToast({ message: t('request.networkError'), type: 'fail' });
+    // The shared request interceptor owns API failure feedback.
   }
 });
 
@@ -73,6 +73,7 @@ watch(
 
 async function copyInvitation(value: string, successMessage: string) {
   try {
+    if (!value) throw new Error('Invitation unavailable');
     if (!navigator.clipboard?.writeText)
       throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(value);
@@ -85,7 +86,7 @@ async function copyInvitation(value: string, successMessage: string) {
 
 <template>
   <main class="mobile-page invite-page">
-    <NavBar left-arrow fixed placeholder />
+    <NavBar left-arrow left-arrow-fallback="/team" fixed placeholder />
 
     <section class="invite-page__hero" aria-labelledby="invite-heading">
       <img
@@ -199,22 +200,11 @@ async function copyInvitation(value: string, successMessage: string) {
       <ul class="invite-page__commission-list">
         <li
           v-for="item in commissionItems"
-          :key="item.rate"
-          :aria-label="t(item.description, { rate: item.rate })"
+          :key="item"
+          :aria-label="t(item)"
           class="invite-page__commission-item"
         >
-          <i18n-t
-            class="invite-page__commission-description"
-            :keypath="item.description"
-            scope="global"
-            tag="span"
-          >
-            <template #rate>
-              <strong class="invite-page__commission-rate">
-                {{ item.rate }}
-              </strong>
-            </template>
-          </i18n-t>
+          <span class="invite-page__commission-description">{{ t(item) }}</span>
         </li>
       </ul>
       <p class="invite-page__reward-note">
@@ -494,23 +484,6 @@ async function copyInvitation(value: string, successMessage: string) {
     &:nth-child(3) {
       border-left-color: var(--color-success);
     }
-  }
-
-  &__commission-rate {
-    display: inline-block;
-    margin: 0 4px;
-    font-size: 28px;
-    line-height: 1;
-    vertical-align: middle;
-    color: var(--color-primary);
-  }
-
-  &__commission-item:nth-child(2) &__commission-rate {
-    color: var(--color-info);
-  }
-
-  &__commission-item:nth-child(3) &__commission-rate {
-    color: var(--color-success);
   }
 
   &__commission-description {

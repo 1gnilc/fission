@@ -9,6 +9,7 @@ import {
 } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
+import { isValidCustomerPassword } from '#/views/my/password';
 
 type PaymentPasswordField = 'confirm' | 'current' | 'next';
 type SecuritySection = 'login' | 'payment';
@@ -69,7 +70,7 @@ const title = computed(() => {
 const loginPasswordInvalid = computed(
   () =>
     loginPasswords.next.length > 0 &&
-    !isValidLoginPassword(loginPasswords.next),
+    !isValidCustomerPassword(loginPasswords.next),
 );
 const loginPasswordsMismatch = computed(
   () =>
@@ -79,7 +80,7 @@ const loginPasswordsMismatch = computed(
 const canSubmitLoginPassword = computed(
   () =>
     loginPasswords.current.length > 0 &&
-    isValidLoginPassword(loginPasswords.next) &&
+    isValidCustomerPassword(loginPasswords.next) &&
     loginPasswords.confirm === loginPasswords.next,
 );
 const paymentPasswordsMismatch = computed(
@@ -109,18 +110,6 @@ const keyboardTitle = computed(() => {
   return field ? t(field.label) : '';
 });
 
-function isValidLoginPassword(password: string) {
-  if (password.length < 8 || password.length > 64 || /\s/.test(password)) {
-    return false;
-  }
-
-  return (
-    [/[A-Z]/, /[a-z]/, /\d/, /[^\dA-Za-z]/].filter((pattern) =>
-      pattern.test(password),
-    ).length >= 3
-  );
-}
-
 function isTransportUnknown(error: unknown) {
   return !(error && typeof error === 'object' && 'response' in error);
 }
@@ -138,15 +127,17 @@ async function submitLoginPassword() {
       currentPassword: loginPasswords.current,
       newPassword: loginPasswords.next,
     });
-    Object.assign(loginPasswords, { confirm: '', current: '', next: '' });
-    showToast({ message: t('security.updated'), type: 'success' });
-    await router.replace({ name: 'my-security' });
   } catch (error) {
     if (isTransportUnknown(error)) {
       Object.assign(loginPasswords, { confirm: '', current: '', next: '' });
       showToast({ message: t('security.unknown'), type: 'fail' });
     }
+    return;
   }
+
+  Object.assign(loginPasswords, { confirm: '', current: '', next: '' });
+  showToast({ message: t('security.updated'), type: 'success' });
+  await router.replace({ name: 'my-security' });
 }
 
 async function submitPaymentPassword() {
@@ -159,18 +150,20 @@ async function submitPaymentPassword() {
         : undefined,
       newPassword: paymentPasswords.next,
     });
-    Object.assign(paymentPasswords, { confirm: '', current: '', next: '' });
-    showKeyboard.value = false;
-    showToast({ message: t('security.updated'), type: 'success' });
-    await auth.getUserInfo();
-    await router.replace({ name: 'my-security' });
   } catch (error) {
     if (isTransportUnknown(error)) {
       Object.assign(paymentPasswords, { confirm: '', current: '', next: '' });
       showKeyboard.value = false;
       showToast({ message: t('security.unknown'), type: 'fail' });
     }
+    return;
   }
+
+  Object.assign(paymentPasswords, { confirm: '', current: '', next: '' });
+  showKeyboard.value = false;
+  showToast({ message: t('security.updated'), type: 'success' });
+  await auth.getUserInfo().catch(() => undefined);
+  await router.replace({ name: 'my-security' });
 }
 </script>
 

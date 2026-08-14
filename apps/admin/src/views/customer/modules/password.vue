@@ -58,7 +58,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const values = await formApi.getValues<PasswordForm>();
     if (values.newPassword !== values.confirmPassword) {
       ElMessage.error($t('page.customer.validation.passwordMismatch'));
-      await clearSecrets();
       return;
     }
 
@@ -70,9 +69,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
       await replaceCustomerPassword(customerId, values.newPassword);
       ElMessage.success($t('page.customer.messages.passwordSuccess'));
       emit('success');
+      await clearSecrets();
       await drawerApi.close();
     } finally {
-      await clearSecrets();
       drawerApi.unlock();
     }
   },

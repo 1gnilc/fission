@@ -61,6 +61,18 @@ describe('security view', () => {
     expect(confirmPasswordInput.value).toBe('');
   });
 
+  it('accepts the backend Unicode Customer Password Rule', async () => {
+    const wrapper = await mountView('login');
+
+    await wrapper
+      .get('input[name="currentPassword"]')
+      .setValue('OldPassword1!');
+    await wrapper.get('input[name="newPassword"]').setValue('Ää12345#');
+    await wrapper.get('input[name="confirmPassword"]').setValue('Ää12345#');
+
+    expect(wrapper.findComponent(Button).props('disabled')).toBe(false);
+  });
+
   it('uses Vant password inputs and number keyboard for payment passwords', async () => {
     const wrapper = await mountView('payment');
     await flushPromises();

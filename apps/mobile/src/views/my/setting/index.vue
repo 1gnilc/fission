@@ -338,7 +338,7 @@ function formatPhoneIdentity() {
             block
             class="setting-page__save"
             :loading="saving"
-            :disabled="saving || !profile.nickname"
+            :disabled="saving || !profile.nickname || !profileDirty"
             type="primary"
             @click="saveProfile"
           >

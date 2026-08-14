@@ -7,7 +7,7 @@ import { Dialog, Field, Radio, RadioGroup, Uploader } from 'vant';
 import { describe, expect, it } from 'vitest';
 
 import { setupI18n } from '#/locales';
-import { usePreferences, useThemeStore } from '#/stores';
+import { useAuthStore, usePreferences, useThemeStore } from '#/stores';
 import SettingView from '#/views/my/setting/index.vue';
 
 describe('setting view', () => {
@@ -76,10 +76,30 @@ describe('setting view', () => {
     expect(uploader.props('resultType')).toBe('dataUrl');
   });
 
+  it('enables Profile Save only after a submitted field changes', async () => {
+    const wrapper = await mountView();
+    const save = wrapper.get('.setting-page__save');
+
+    expect(save.attributes('disabled')).toBeDefined();
+
+    await wrapper.get('[data-setting="nickname"]').trigger('click');
+    await nextTick();
+    await wrapper.findComponent(Field).setValue('Nova');
+    wrapper.findComponent(Dialog).vm.$emit('confirm');
+    await nextTick();
+
+    expect(save.attributes('disabled')).toBeUndefined();
+  });
+
   async function mountView() {
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');
+    useAuthStore().userInfo = {
+      dialCode: '234',
+      nickname: 'Customer',
+      phone: '80666888',
+    };
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ component: SettingView, path: '/my/setting' }],

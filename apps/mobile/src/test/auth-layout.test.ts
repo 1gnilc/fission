@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { createApp, defineComponent, h, nextTick, onUnmounted } from 'vue';
+import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthLayout } from '#/components/auth';
 import { setupI18n } from '#/locales';
 import { useAuthStore, usePreferences } from '#/stores';
+
+import { createRouteStub } from './support/route-stub';
 
 vi.mock('#/router', () => ({
   router: {
@@ -89,20 +91,18 @@ describe('auth layout', () => {
     const publicPageMounted = vi.fn();
     const protectedPageMounted = vi.fn();
     const protectedPageUnmounted = vi.fn();
-    const publicPage = defineComponent({
+    const publicPage = createRouteStub({
+      className: 'public-page',
       name: 'PublicPage',
-      setup() {
-        publicPageMounted();
-        return () => h('main', { class: 'public-page' }, 'Public');
-      },
+      onMounted: publicPageMounted,
+      text: 'Public',
     });
-    const protectedPage = defineComponent({
+    const protectedPage = createRouteStub({
+      className: 'protected-page',
       name: 'ProtectedPage',
-      setup() {
-        protectedPageMounted();
-        onUnmounted(protectedPageUnmounted);
-        return () => h('main', { class: 'protected-page' }, 'Protected');
-      },
+      onMounted: protectedPageMounted,
+      onUnmounted: protectedPageUnmounted,
+      text: 'Protected',
     });
     const router = createRouter({
       history: createMemoryHistory(),

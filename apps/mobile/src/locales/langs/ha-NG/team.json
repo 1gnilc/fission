@@ -15,9 +15,13 @@
     "depositCustomers": "Abokan ciniki masu ajiya",
     "teamSize": "Girman tawaga",
     "directRegistrations": "Rajista kai tsaye",
+    "directQualified": "Kai tsaye / ingantattu",
     "qualifiedReferrals": "Gayyata masu cancanta",
     "referralTier": "Matakin gayyata",
     "autoTier": "Mataki na atomatik",
+    "autoTierDisabled": "A kashe",
+    "autoTierEnabled": "A kunne",
+    "refresh": "Sabunta bayanan tawaga",
     "title": "Bayanan tawaga",
     "todayTeamSize": "Sabbi yau",
     "todayValidSize": "Masu inganci yau"
@@ -38,9 +42,12 @@
     "notQualified": "Ba a tabbatar ba",
     "loadMore": "Kara lodawa",
     "empty": "Babu abokan cinikin tawaga",
+    "finished": "Babu sauran abokan cinikin tawaga",
+    "loading": "Ana lodi...",
     "retry": "Sake gwadawa"
   },
   "referralTier": {
+    "regular": "Na asali",
     "applicationRequirements": "Sharuɗɗan Neman Matakin Gayyata na {tier}:",
     "benefits": "Fa'idodin Matakin Gayyata na {tier}:",
     "canceledDowngradeNote": "(Dole ne a raba hotunan da ake buƙata a cikin rukuni kowace rana domin rajistar halarta. Idan mutum bai yi rajistar halarta fiye da kwanaki 5 ba, za a soke Matakin Gayyata na {tier}, sannan a saukar da shi zuwa {downgradeTarget}.)",

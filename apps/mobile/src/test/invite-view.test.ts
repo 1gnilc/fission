@@ -1,13 +1,14 @@
-import { flushPromises, mount } from '@vue/test-utils';
-import { createApp } from 'vue';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
 import InviteView from '#/views/invite/index.vue';
+
+import { RouteStub } from './support/route-stub';
+import { setupTestI18n } from './support/setup-i18n';
 
 vi.mock('#/api/core', () => ({
   getTeamOverview: vi.fn().mockResolvedValue({ invitationCode: '123456' }),
@@ -18,6 +19,8 @@ const qrcode = vi.hoisted(() => ({
 }));
 
 vi.mock('qrcode', () => ({ default: qrcode }));
+
+enableAutoUnmount(afterEach);
 
 describe('invite view', () => {
   beforeEach(() => {
@@ -38,9 +41,9 @@ describe('invite view', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { component: { template: '<main />' }, name: 'home', path: '/' },
+        { component: RouteStub, name: 'home', path: '/' },
         {
-          component: { template: '<main />' },
+          component: RouteStub,
           name: 'register',
           path: '/register',
         },
@@ -49,7 +52,7 @@ describe('invite view', () => {
     });
     await router.push('/invite');
     await router.isReady();
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
     const wrapper = mount(InviteView, {
       global: {
         plugins: [pinia, router, i18n],
@@ -87,10 +90,11 @@ describe('invite view', () => {
         .findAll('.invite-page__commission-item')
         .map((item) => item.attributes('aria-label')),
     ).toEqual([
-      'You will receive 10% of every successful deposit made by L1 referrals as a referral reward.',
-      'You will receive 2% of every successful deposit made by L2 referrals as a referral reward.',
-      'You will receive 1% of every successful deposit made by L3 referrals as a referral reward.',
+      'A referral reward is earned from every successful deposit made by L1 referrals.',
+      'A referral reward is earned from every successful deposit made by L2 referrals.',
+      'A referral reward is earned from every successful deposit made by L3 referrals.',
     ]);
+    expect(wrapper.text()).not.toMatch(/(?:10|2|1)%/u);
     expect(wrapper.text()).toContain(
       'The more users you refer, the more rewards you will receive.',
     );
@@ -103,4 +107,57 @@ describe('invite view', () => {
       expect.stringContaining('/register?inviteCode=123456'),
     );
   });
+
+  it('returns to Team when opened without valid in-app history', async () => {
+    qrcode.toDataURL.mockResolvedValue('data:image/png;base64,invite');
+    const { router, wrapper } = await mountView('/invite');
+
+    await wrapper.get('.nav-bar__back').trigger('click');
+
+    await expect.poll(() => router.currentRoute.value.name).toBe('team');
+  });
+
+  it('returns to the previous in-app page when history is available', async () => {
+    qrcode.toDataURL.mockResolvedValue('data:image/png;base64,invite');
+    const { router, wrapper } = await mountView('/', '/invite');
+
+    await wrapper.get('.nav-bar__back').trigger('click');
+
+    await expect.poll(() => router.currentRoute.value.name).toBe('home');
+  });
+
+  async function mountView(...paths: string[]) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    usePreferences().setLocale('en-US');
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { component: RouteStub, name: 'home', path: '/' },
+        {
+          component: RouteStub,
+          name: 'register',
+          path: '/register',
+        },
+        { component: RouteStub, name: 'team', path: '/team' },
+        { component: InviteView, name: 'invite', path: '/invite' },
+      ],
+    });
+    if (paths.length === 1) {
+      await router.push(paths[0] ?? '/invite');
+    } else {
+      const [previousPath = '/', currentPath = '/invite'] = paths;
+      await router.push(previousPath);
+      await router.push({ path: currentPath, state: { back: previousPath } });
+    }
+    await router.isReady();
+    const i18n = await setupTestI18n();
+    const wrapper = mount(InviteView, {
+      global: {
+        plugins: [pinia, router, i18n],
+      },
+    });
+    await flushPromises();
+    return { router, wrapper };
+  }
 });

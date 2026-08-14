@@ -15,9 +15,13 @@
     "depositCustomers": "充值客户",
     "teamSize": "团队人数",
     "directRegistrations": "直接注册",
+    "directQualified": "直邀 / 达标",
     "qualifiedReferrals": "已达标直邀",
     "referralTier": "推荐等级",
     "autoTier": "自动升级",
+    "autoTierDisabled": "关闭",
+    "autoTierEnabled": "开启",
+    "refresh": "刷新团队信息",
     "title": "团队信息",
     "todayTeamSize": "今日新增",
     "todayValidSize": "今日有效"
@@ -38,9 +42,12 @@
     "notQualified": "未达标",
     "loadMore": "加载更多",
     "empty": "暂无团队客户",
+    "finished": "没有更多团队客户",
+    "loading": "加载中...",
     "retry": "重试"
   },
   "referralTier": {
+    "regular": "普通",
     "applicationRequirements": "{tier} 推荐等级申请要求：",
     "benefits": "{tier} 推荐等级权益：",
     "canceledDowngradeNote": "（所需截图须每日分享到群组中完成打卡。连续超过 5 天未打卡者，其 {tier} 推荐等级将被取消，并降级至{downgradeTarget}。）",

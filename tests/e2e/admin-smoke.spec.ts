@@ -265,9 +265,10 @@ test('Customer administration stays read-only and handles credential and detail 
   const viewDetailButton = page.getByRole('button', {
     name: /View detail|查看详情/,
   });
-  const customerActions = customerRow.locator(
-    '[data-slot="dropdown-menu-trigger"]',
-  );
+  const customerActionRow = page.getByRole('row').filter({
+    has: viewDetailButton,
+  });
+  const customerActions = customerActionRow.getByRole('button').last();
   await expect(customerRow).toContainText('+234 80666888');
   await expect(customerRow).toContainText('NGN 0.00');
   await expect(viewDetailButton).toBeVisible();

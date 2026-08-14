@@ -15,9 +15,13 @@
     "depositCustomers": "Customers with deposits",
     "teamSize": "Team size",
     "directRegistrations": "Direct registrations",
+    "directQualified": "Direct / qualified",
     "qualifiedReferrals": "Qualified referrals",
     "referralTier": "Referral tier",
     "autoTier": "Automatic tier",
+    "autoTierDisabled": "Off",
+    "autoTierEnabled": "On",
+    "refresh": "Refresh team information",
     "title": "Team information",
     "todayTeamSize": "New today",
     "todayValidSize": "Valid today"
@@ -38,9 +42,12 @@
     "notQualified": "Not qualified",
     "loadMore": "Load more",
     "empty": "No team customers",
+    "finished": "No more team customers",
+    "loading": "Loading...",
     "retry": "Retry"
   },
   "referralTier": {
+    "regular": "Regular",
     "applicationRequirements": "{tier} Referral Tier Application Requirements:",
     "benefits": "{tier} Referral Tier Benefits:",
     "canceledDowngradeNote": "(The required screenshots must be shared in the group every day for check-in. If someone fails to check in for more than 5 days, their {tier} Referral Tier will be canceled and they will be downgraded to {downgradeTarget}.)",
