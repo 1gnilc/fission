@@ -30,7 +30,12 @@ public class CustomerApiTestConfiguration {
             "09_customer_permissions.sql",
             "10_image.sql",
             "11_customer_finance.sql",
-            "12_customer_operations.sql"
+            "12_customer_operations.sql",
+            "13_customer_deposit.sql",
+            "14_customer_referral.sql",
+            "15_customer_withdrawal.sql",
+            "16_withdrawal_banks.sql",
+            "17_customer_finance_permissions.sql"
     };
 
     @Bean
@@ -53,6 +58,7 @@ public class CustomerApiTestConfiguration {
         Ip2LocationService service = mock(Ip2LocationService.class);
         when(service.getLocation()).thenReturn(
                 new Ip2LocationResult("203.0.113.7", "NG", "Lagos", "Lagos"));
+        when(service.getRequestIp()).thenReturn("203.0.113.7");
         return service;
     }
 

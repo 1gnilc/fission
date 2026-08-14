@@ -44,13 +44,13 @@ INSERT INTO customer_operation_permission_rename
     (old_code, new_code, new_target_identifier)
 VALUES
     ('GET:/customer/team/overview',
-     'GET:/team-customer/overview', '/team-customer/overview'),
+     'POST:/team-customer/overview', '/team-customer/overview'),
     ('POST:/customer/team/members/page',
      'POST:/team-customer/page', '/team-customer/page'),
     ('GET:/customer/{id}',
      'GET:/customer/info/{id}', '/customer/info/{id}'),
     ('GET:/setting/registration',
-     'GET:/setting/reg', '/setting/reg'),
+     'POST:/setting/reg', '/setting/reg'),
     ('POST:/setting/registration/update',
      'POST:/setting/reg/update', '/setting/reg/update');
 
@@ -190,13 +190,13 @@ CREATE TEMPORARY TABLE customer_operation_permission_seed (
 INSERT INTO customer_operation_permission_seed
     (code, target_identifier, target_qualifier, role_code)
 VALUES
-    ('GET:/setting/reg', '/setting/reg', 'GET', 'setting:manager'),
+    ('POST:/setting/reg', '/setting/reg', 'POST', 'setting:manager'),
     ('POST:/setting/reg/update', '/setting/reg/update', 'POST', 'setting:manager'),
     ('POST:/setting/log/page', '/setting/log/page', 'POST', 'setting:manager'),
     ('POST:/customer/profile/update', '/customer/profile/update', 'POST', 'customer'),
     ('POST:/customer/password/update', '/customer/password/update', 'POST', 'customer'),
     ('POST:/customer/payment-password/update', '/customer/payment-password/update', 'POST', 'customer'),
-    ('GET:/team-customer/overview', '/team-customer/overview', 'GET', 'customer'),
+    ('POST:/team-customer/overview', '/team-customer/overview', 'POST', 'customer'),
     ('POST:/team-customer/page', '/team-customer/page', 'POST', 'customer'),
     ('POST:/customer/page', '/customer/page', 'POST', 'customer:manager'),
     ('GET:/customer/info/{id}', '/customer/info/{id}', 'GET', 'customer:manager'),

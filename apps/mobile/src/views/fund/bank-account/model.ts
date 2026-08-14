@@ -1,7 +1,7 @@
 import { reactive } from 'vue';
 
 interface BankAccountDraft {
-  accountId?: number;
+  accountId?: string;
   accountNumber: string;
   bankCode: string;
   holder: string;
@@ -17,48 +17,13 @@ interface SavedBankAccount {
   accountNumber: string;
   bankCode: string;
   holder: string;
-  id: number;
+  available: boolean;
+  bankName: string;
+  id: string;
 }
 
-const bankOptions: BankOption[] = [
-  { code: '044', name: 'Access Bank' },
-  { code: '063', name: 'Access Bank (Diamond)' },
-  { code: '050', name: 'Ecobank Nigeria' },
-  { code: '070', name: 'Fidelity Bank' },
-  { code: '011', name: 'First Bank of Nigeria' },
-  { code: '214', name: 'First City Monument Bank' },
-  { code: '058', name: 'Guaranty Trust Bank' },
-  { code: '221', name: 'Jaiz Bank' },
-  { code: '50211', name: 'Kuda MFB' },
-  { code: '50515', name: 'Moniepoint MFB' },
-  { code: '999992', name: 'OPay' },
-  { code: '999991', name: 'PalmPay' },
-  { code: '076', name: 'Polaris Bank' },
-  { code: '101', name: 'Providus Bank' },
-  { code: '039', name: 'Stanbic IBTC Bank' },
-  { code: '232', name: 'Sterling Bank' },
-  { code: '100', name: 'SunTrust Bank' },
-  { code: '032', name: 'Union Bank of Nigeria' },
-  { code: '033', name: 'United Bank for Africa' },
-  { code: '215', name: 'Unity Bank' },
-  { code: '035', name: 'Wema Bank' },
-  { code: '057', name: 'Zenith Bank' },
-  { code: '120001', name: '9jaPay Microfinance Bank' },
-  { code: '090267', name: 'Kuda Microfinance Bank' },
-  { code: '058-GT', name: 'GT BANK' },
-  { code: '090551', name: 'FairMoney Microfinance Bank' },
-  { code: '090405', name: 'Moniepoint Microfinance Bank' },
-  { code: '090110', name: 'VFD Microfinance Bank' },
-];
-
-const savedBankAccounts = reactive<SavedBankAccount[]>([
-  {
-    accountNumber: '5514790707925347',
-    bankCode: '232',
-    holder: 'Segun Kazeem',
-    id: 1,
-  },
-]);
+const bankOptions = reactive<BankOption[]>([]);
+const savedBankAccounts = reactive<SavedBankAccount[]>([]);
 
 const bankAccountDraft = reactive<BankAccountDraft>({
   accountNumber: '',
@@ -77,31 +42,20 @@ function resetBankAccountDraft(account?: SavedBankAccount) {
   });
 }
 
-function saveBankAccountDraft() {
-  const account = {
-    accountNumber: bankAccountDraft.accountNumber.trim(),
-    bankCode: bankAccountDraft.bankCode,
-    holder: bankAccountDraft.holder.trim(),
-  };
-  const existingAccount = savedBankAccounts.find(
-    ({ id }) => id === bankAccountDraft.accountId,
-  );
+function replaceBankOptions(values: BankOption[]) {
+  bankOptions.splice(0, bankOptions.length, ...values);
+}
 
-  if (existingAccount) {
-    Object.assign(existingAccount, account);
-  } else {
-    const nextId = Math.max(0, ...savedBankAccounts.map(({ id }) => id)) + 1;
-    savedBankAccounts.push({ ...account, id: nextId });
-  }
-
-  resetBankAccountDraft();
+function replaceSavedBankAccounts(values: SavedBankAccount[]) {
+  savedBankAccounts.splice(0, savedBankAccounts.length, ...values);
 }
 
 export {
   bankAccountDraft,
   bankOptions,
+  replaceBankOptions,
+  replaceSavedBankAccounts,
   resetBankAccountDraft,
-  saveBankAccountDraft,
   savedBankAccounts,
 };
 export type { BankOption, SavedBankAccount };

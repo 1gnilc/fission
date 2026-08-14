@@ -1,12 +1,18 @@
 {
   "amountOptions": "充值金额",
   "availableBalance": "可用余额",
+  "catalogEmpty": "暂无可用充值金额",
+  "catalogRetry": "重试",
+  "channelEmpty": "暂无通道支持该金额",
+  "completed": "充值已完成",
   "credit": "预计入账金额",
   "gift": "充值赠送",
   "giftValue": "赠送 +{amount}",
   "paymentChannel": "支付通道",
   "principal": "充值本金",
   "submit": "前往支付",
+  "submitFailed": "支付未能发起。可用选项已刷新，请确认选择后再试。",
   "submitUnavailable": "当前预览暂不发起支付",
-  "title": "充值"
+  "title": "充值",
+  "unknownResult": "请求结果未知，请先查看充值记录后再发起新的支付。"
 }

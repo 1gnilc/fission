@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { ReferralTier } from '../model';
 
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
+import { getReferralTierRules, getTeamOverview, ReferralApi } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
 import {
@@ -16,6 +17,11 @@ import {
 
 const route = useRoute();
 const { t } = useI18n();
+const loading = ref(false);
+const loadError = ref(false);
+const rules = ref<ReferralApi.TierRule[]>([]);
+const currentTier = ref<ReferralApi.Tier>('REGULAR');
+const qualifiedDirectReferralCount = ref(0);
 
 const tier = computed<ReferralTier>(() => {
   const value = route.query.tier;
@@ -24,6 +30,68 @@ const tier = computed<ReferralTier>(() => {
 });
 const description = computed(() => REFERRAL_TIER_DESCRIPTIONS[tier.value]);
 const tierName = computed(() => t(description.value.name));
+const rule = computed(() =>
+  rules.value.find((item) => item.tier === tier.value.toUpperCase()),
+);
+const rate = computed(() => rule.value?.rate ?? '--');
+const referrals = computed(() => rule.value?.threshold ?? '--');
+
+function resolveTierStatus(index: number, currentIndex: number) {
+  if (index < currentIndex) return 'reached';
+  if (index === currentIndex) return 'current';
+  return 'unreached';
+}
+
+const tierStatuses = computed(() => {
+  const currentIndex = ReferralApi.Tiers.indexOf(currentTier.value);
+
+  return ReferralApi.Tiers.map((item, index) => {
+    const committedRule = rules.value.find((rule) => rule.tier === item);
+    const threshold = committedRule?.threshold ?? 0;
+    return {
+      count: qualifiedDirectReferralCount.value,
+      key: item,
+      name: `team.referralTier.${item.toLowerCase()}`,
+      progress:
+        threshold === 0
+          ? 100
+          : Math.min(
+              100,
+              Math.round(
+                (qualifiedDirectReferralCount.value / threshold) * 100,
+              ),
+            ),
+      rate: committedRule?.rate ?? '--',
+      status: resolveTierStatus(index, currentIndex),
+      threshold,
+    } as const;
+  });
+});
+
+async function loadRules() {
+  if (loading.value) return;
+  loading.value = true;
+  loadError.value = false;
+  try {
+    const [committedRules, overview] = await Promise.all([
+      getReferralTierRules(),
+      getTeamOverview(),
+    ]);
+    rules.value = committedRules;
+    currentTier.value = overview.referralTier ?? 'REGULAR';
+    qualifiedDirectReferralCount.value = Number(
+      overview.qualifiedDirectReferralCount,
+    );
+  } catch {
+    loadError.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => {
+  void loadRules();
+});
 </script>
 
 <template>
@@ -34,6 +102,21 @@ const tierName = computed(() => t(description.value.name));
     <NavBar left-arrow :title="tierName" />
 
     <div class="referral-tier-desc-page__content">
+      <div
+        v-if="loading || loadError"
+        class="referral-tier-desc-page__data-status"
+      >
+        <van-loading v-if="loading" />
+        <van-button
+          v-else
+          data-tier-retry
+          icon="replay"
+          size="small"
+          @click="loadRules"
+        >
+          {{ t('team.referralTier.retry') }}
+        </van-button>
+      </div>
       <header class="referral-tier-desc-page__hero">
         <div class="referral-tier-desc-page__identity">
           <img
@@ -54,24 +137,67 @@ const tierName = computed(() => t(description.value.name));
             <dt class="referral-tier-desc-page__metric-label">
               {{ t('team.referralTier.referralBonus') }}
             </dt>
-            <dd class="referral-tier-desc-page__metric-value">
-              {{ description.rate }}%
-            </dd>
+            <dd class="referral-tier-desc-page__metric-value">{{ rate }}%</dd>
           </div>
           <div class="referral-tier-desc-page__metric">
             <dt class="referral-tier-desc-page__metric-label">
               {{ t('team.referralTier.validL1Members') }}
             </dt>
             <dd class="referral-tier-desc-page__metric-value">
-              {{ description.referrals }}
+              {{ referrals }}
             </dd>
           </div>
         </dl>
 
         <p class="referral-tier-desc-page__benefit">
-          {{ t(description.benefit, { rate: description.rate }) }}
+          {{ t(description.benefit, { rate }) }}
         </p>
       </header>
+
+      <section
+        class="referral-tier-desc-page__status"
+        :aria-label="t('team.referralTier.progressTitle')"
+      >
+        <h2 class="referral-tier-desc-page__status-title">
+          {{ t('team.referralTier.progressTitle') }}
+        </h2>
+        <ol class="referral-tier-desc-page__status-list">
+          <li
+            v-for="item in tierStatuses"
+            :key="item.key"
+            class="referral-tier-desc-page__status-item"
+            :class="`referral-tier-desc-page__status-item--${item.status}`"
+            :data-tier-status="item.status"
+          >
+            <div class="referral-tier-desc-page__status-heading">
+              <strong>{{ t(item.name) }}</strong>
+              <span>{{ t(`team.referralTier.status.${item.status}`) }}</span>
+            </div>
+            <div class="referral-tier-desc-page__status-metrics">
+              <span>{{ item.rate }}%</span>
+              <span>
+                {{
+                  t('team.referralTier.progressCount', {
+                    count: item.count,
+                    threshold: item.threshold,
+                  })
+                }}
+              </span>
+            </div>
+            <van-progress
+              :percentage="item.progress"
+              :show-pivot="false"
+              stroke-width="5"
+            />
+          </li>
+        </ol>
+        <p class="referral-tier-desc-page__rule-note">
+          {{ t('team.referralTier.directReferralRule') }}
+        </p>
+        <p class="referral-tier-desc-page__rule-note">
+          {{ t('team.referralTier.noAutomaticDecrease') }}
+        </p>
+      </section>
 
       <article class="referral-tier-desc-page__details">
         <section class="referral-tier-desc-page__section">
@@ -86,7 +212,7 @@ const tierName = computed(() => t(description.value.name));
             <p class="referral-tier-desc-page__step">
               {{
                 t('team.referralTier.inviteRequirement', {
-                  referrals: description.referrals,
+                  referrals,
                 })
               }}
             </p>
@@ -168,6 +294,14 @@ const tierName = computed(() => t(description.value.name));
   &__content {
     min-height: calc(100dvh - var(--van-nav-bar-height));
     padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+
+  &__data-status {
+    display: grid;
+    place-items: center;
+    min-height: 56px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
   }
 
   &__hero {
@@ -270,6 +404,77 @@ const tierName = computed(() => t(description.value.name));
 
   &__details {
     padding: 0 18px;
+  }
+
+  &__status {
+    padding: 18px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  &__status-title {
+    margin: 0 0 12px;
+    font-size: 17px;
+    font-weight: 750;
+    line-height: 1.3;
+  }
+
+  &__status-list {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  &__status-item {
+    display: grid;
+    gap: 8px;
+    padding: 11px 12px;
+    background: var(--color-surface-deep);
+    border: 1px solid var(--color-border);
+    border-radius: 7px;
+
+    &--reached,
+    &--current {
+      border-color: color-mix(
+        in srgb,
+        var(--referral-tier-accent) 52%,
+        var(--color-border)
+      );
+    }
+
+    &--current {
+      background: var(--referral-tier-accent-soft);
+    }
+  }
+
+  &__status-heading,
+  &__status-metrics {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  &__status-heading strong {
+    font-size: 15px;
+  }
+
+  &__status-heading span,
+  &__status-metrics {
+    color: var(--color-text-2);
+  }
+
+  &__rule-note {
+    padding-left: 10px;
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--color-text-2);
+    border-left: 2px solid var(--referral-tier-accent);
   }
 
   &__section {

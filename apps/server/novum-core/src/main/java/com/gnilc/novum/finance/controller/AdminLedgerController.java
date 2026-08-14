@@ -1,0 +1,27 @@
+package com.gnilc.novum.finance.controller;
+
+import com.gnilc.common.utils.PageResult;
+import com.gnilc.common.utils.R;
+import com.gnilc.novum.finance.entity.dto.AdminLedgerPageDto;
+import com.gnilc.novum.finance.entity.vo.AdminLedgerVo;
+import com.gnilc.novum.finance.service.CustomerLedgerQueryService;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Admin 完整只读 Ledger API。 */
+@RestController
+@RequestMapping("/customer-ledger-admin")
+public class AdminLedgerController {
+    private final CustomerLedgerQueryService ledgerQueryService;
+
+    public AdminLedgerController(CustomerLedgerQueryService ledgerQueryService) {
+        this.ledgerQueryService = ledgerQueryService;
+    }
+
+    @PostMapping("/page")
+    public R<PageResult<AdminLedgerVo>> getPage(@RequestBody AdminLedgerPageDto dto) {
+        return R.success(ledgerQueryService.getAdminPage(dto));
+    }
+}

@@ -3,6 +3,8 @@
   "availableBalance": "Available balance",
   "beforeSubmitting": "Before submitting",
   "cancel": "Cancel",
+  "emptyAccounts": "No eligible withdrawal accounts",
+  "emptyAmounts": "No withdrawal amounts are available",
   "feeAmount": "Withdrawal fee",
   "feeRate": "Fee rate",
   "netAmount": "Expected amount received",
@@ -16,9 +18,13 @@
   "payeeAccount": "Payee account",
   "paymentPassword": "Payment password",
   "paymentPasswordPrompt": "Enter the six-digit payment password for this withdrawal account",
+  "processingWindow": "Processing window: {start}-{end}",
   "requestedAmount": "Requested amount",
+  "retry": "Retry",
   "selectAccount": "Select withdrawal account",
+  "setPaymentPassword": "Set your payment password before withdrawing",
   "submit": "Submit withdrawal",
-  "submitUnavailable": "Withdrawal submission is unavailable in this preview",
+  "submitted": "Withdrawal submitted",
+  "unknownResult": "The result is unknown. Check withdrawal history before trying again.",
   "title": "Withdraw"
 }

@@ -449,6 +449,50 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         return customerDao.decreaseBalance(customerId, formatAmount(amount)) == 1;
     }
 
+    /** 原子增加 Deposit Credit 与累计 Deposit Principal。 */
+    @Override
+    public boolean completeDepositBalance(
+            Long customerId,
+            BigDecimal credit,
+            BigDecimal principal) {
+        validateCustomerId(customerId);
+        return customerDao.completeDepositBalance(
+                customerId, formatAmount(credit), formatAmount(principal)) == 1;
+    }
+
+    @Override
+    public boolean markEverDeposited(Long customerId) {
+        validateCustomerId(customerId);
+        return customerDao.markEverDeposited(customerId) == 1;
+    }
+
+    @Override
+    public boolean incrementQualifiedCount(Long customerId) {
+        validateCustomerId(customerId);
+        return customerDao.incrementQualifiedCount(customerId) == 1;
+    }
+
+    @Override
+    public boolean updateAutomaticTier(
+            Long customerId,
+            String currentTier,
+            String nextTier) {
+        validateCustomerId(customerId);
+        return customerDao.updateAutomaticTier(customerId, currentTier, nextTier) == 1;
+    }
+
+    @Override
+    public List<CustomerBo> getReferralAncestors(Long teamCustomerId) {
+        validateCustomerId(teamCustomerId);
+        return customerDao.selectReferralAncestors(teamCustomerId);
+    }
+
+    @Override
+    public boolean increaseWithdrawTotal(Long customerId, BigDecimal amount) {
+        validateCustomerId(customerId);
+        return customerDao.increaseWithdrawTotal(customerId, formatAmount(amount)) == 1;
+    }
+
     /**
      * 按 Phone Identity 原值查询有效 Customer。
      */
@@ -535,7 +579,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         ledger.setRef(customerId.toString());
         ledger.setBalanceBefore(BigDecimal.ZERO.setScale(2));
         ledger.setBalanceAfter(formattedAmount);
-        Preconditions.checkError(customerLedgerService.save(ledger),
+        Preconditions.checkError(customerLedgerService.append(ledger),
                 messages.get("system.customer.balance.update.failed"));
     }
 

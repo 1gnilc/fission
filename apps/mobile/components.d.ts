@@ -23,6 +23,8 @@ declare module 'vue' {
     VanCheckbox: typeof import('vant/es')['Checkbox']
     VanConfigProvider: typeof import('vant/es')['ConfigProvider']
     VanDialog: typeof import('vant/es')['Dialog']
+    VanDropdownItem: typeof import('vant/es')['DropdownItem']
+    VanDropdownMenu: typeof import('vant/es')['DropdownMenu']
     VanEmpty: typeof import('vant/es')['Empty']
     VanField: typeof import('vant/es')['Field']
     VanForm: typeof import('vant/es')['Form']
@@ -30,9 +32,11 @@ declare module 'vue' {
     VanList: typeof import('vant/es')['List']
     VanLoading: typeof import('vant/es')['Loading']
     VanNavBar: typeof import('vant/es')['NavBar']
+    VanNoticeBar: typeof import('vant/es')['NoticeBar']
     VanNumberKeyboard: typeof import('vant/es')['NumberKeyboard']
     VanPasswordInput: typeof import('vant/es')['PasswordInput']
     VanPopup: typeof import('vant/es')['Popup']
+    VanProgress: typeof import('vant/es')['Progress']
     VanPullRefresh: typeof import('vant/es')['PullRefresh']
     VanRadio: typeof import('vant/es')['Radio']
     VanRadioGroup: typeof import('vant/es')['RadioGroup']
@@ -60,6 +64,8 @@ declare global {
   const VanCheckbox: (typeof import('vant/es'))['Checkbox'];
   const VanConfigProvider: (typeof import('vant/es'))['ConfigProvider'];
   const VanDialog: (typeof import('vant/es'))['Dialog'];
+  const VanDropdownItem: (typeof import('vant/es'))['DropdownItem'];
+  const VanDropdownMenu: (typeof import('vant/es'))['DropdownMenu'];
   const VanEmpty: (typeof import('vant/es'))['Empty'];
   const VanField: (typeof import('vant/es'))['Field'];
   const VanForm: (typeof import('vant/es'))['Form'];
@@ -67,9 +73,11 @@ declare global {
   const VanList: (typeof import('vant/es'))['List'];
   const VanLoading: (typeof import('vant/es'))['Loading'];
   const VanNavBar: (typeof import('vant/es'))['NavBar'];
+  const VanNoticeBar: (typeof import('vant/es'))['NoticeBar'];
   const VanNumberKeyboard: (typeof import('vant/es'))['NumberKeyboard'];
   const VanPasswordInput: (typeof import('vant/es'))['PasswordInput'];
   const VanPopup: (typeof import('vant/es'))['Popup'];
+  const VanProgress: (typeof import('vant/es'))['Progress'];
   const VanPullRefresh: (typeof import('vant/es'))['PullRefresh'];
   const VanRadio: (typeof import('vant/es'))['Radio'];
   const VanRadioGroup: (typeof import('vant/es'))['RadioGroup'];

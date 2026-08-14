@@ -2,6 +2,7 @@ package com.gnilc.novum.setting.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.exception.UnknownErrorException;
@@ -17,13 +18,27 @@ import com.gnilc.novum.setting.dao.SettingLogDao;
 import com.gnilc.novum.setting.entity.bo.SettingBo;
 import com.gnilc.novum.setting.entity.bo.SettingLogBo;
 import com.gnilc.novum.setting.entity.dto.RegSettingDto;
+import com.gnilc.novum.setting.entity.dto.PaymentSettingDto;
+import com.gnilc.novum.setting.entity.dto.ReferralLevelSettingDto;
 import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
+import com.gnilc.novum.setting.entity.dto.WithdrawalSettingDto;
 import com.gnilc.novum.setting.entity.vo.RegSettingVo;
+import com.gnilc.novum.setting.entity.vo.PaymentSettingVo;
+import com.gnilc.novum.setting.entity.vo.ReferralLevelSettingVo;
 import com.gnilc.novum.setting.entity.vo.SettingLogVo;
+import com.gnilc.novum.setting.entity.vo.WithdrawalSettingVo;
+import com.gnilc.novum.withdrawal.dao.WithdrawalAmountOptionDao;
+import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.math.BigDecimal;
+import java.time.LocalTime;
 
 /** 读取 typed Settings、管理 Reg Setting 并查询不可变 Setting Logs。 */
 @Service
@@ -32,6 +47,7 @@ public class SettingService {
     private final SettingLogDao settingLogDao;
     private final AdminService adminService;
     private final UserContextService userContextService;
+    private final WithdrawalAmountOptionDao withdrawalAmountOptionDao;
     private final I18nMessageService messages;
 
     /** 创建 Setting 应用服务。 */
@@ -40,11 +56,13 @@ public class SettingService {
             SettingLogDao settingLogDao,
             AdminService adminService,
             UserContextService userContextService,
+            WithdrawalAmountOptionDao withdrawalAmountOptionDao,
             I18nMessageService messages) {
         this.settingDao = settingDao;
         this.settingLogDao = settingLogDao;
         this.adminService = adminService;
         this.userContextService = userContextService;
+        this.withdrawalAmountOptionDao = withdrawalAmountOptionDao;
         this.messages = messages;
     }
 
@@ -74,6 +92,155 @@ public class SettingService {
         return result;
     }
 
+    /** 查询 Payment Setting；尚未配置 Redirect Origins 时返回空值。 */
+    public PaymentSettingVo getPaymentSetting() {
+        SettingBo setting = settingDao.selectById(
+                SettingKeys.PAYMENT_REDIRECT_ORIGINS.getName());
+        PaymentSettingVo result = new PaymentSettingVo();
+        if (setting != null) {
+            result.setRedirectOrigins(formatPaymentOrigins(setting.getValue()));
+        }
+        return result;
+    }
+
+    /** 一次性读取 L1-L3 Referral Level Reward rate。 */
+    public ReferralLevelRates getReferralLevelRates() {
+        List<SettingKey<BigDecimal>> keys = referralLevelKeys();
+        Map<String, SettingBo> byName = settingDao.selectByIds(
+                        keys.stream().map(SettingKey::getName).toList()).stream()
+                .collect(Collectors.toMap(SettingBo::getName, Function.identity()));
+        return new ReferralLevelRates(
+                parseStoredRate(keys.get(0), byName.get(keys.get(0).getName())),
+                parseStoredRate(keys.get(1), byName.get(keys.get(1).getName())),
+                parseStoredRate(keys.get(2), byName.get(keys.get(2).getName())));
+    }
+
+    public ReferralLevelSettingVo getReferralLevelSetting() {
+        ReferralLevelRates rates = getReferralLevelRates();
+        ReferralLevelSettingVo result = new ReferralLevelSettingVo();
+        result.setLevel1Rate(SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE.format(rates.level1()));
+        result.setLevel2Rate(SettingKeys.REFERRAL_LEVEL_REWARD_L2_RATE.format(rates.level2()));
+        result.setLevel3Rate(SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE.format(rates.level3()));
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public WithdrawalSettings getWithdrawalSettings() {
+        return new WithdrawalSettings(
+                get(SettingKeys.WITHDRAWAL_FEE_RATE),
+                get(SettingKeys.WITHDRAWAL_MIN_AMOUNT),
+                get(SettingKeys.WITHDRAWAL_MAX_AMOUNT),
+                get(SettingKeys.WITHDRAWAL_PROCESSING_START_TIME),
+                get(SettingKeys.WITHDRAWAL_PROCESSING_END_TIME));
+    }
+
+    public WithdrawalSettingVo getWithdrawalSetting() {
+        WithdrawalSettings values = getWithdrawalSettings();
+        WithdrawalSettingVo result = new WithdrawalSettingVo();
+        result.setFeeRate(SettingKeys.WITHDRAWAL_FEE_RATE.format(values.feeRate()));
+        result.setMinAmount(SettingKeys.WITHDRAWAL_MIN_AMOUNT.format(values.minAmount()));
+        result.setMaxAmount(SettingKeys.WITHDRAWAL_MAX_AMOUNT.format(values.maxAmount()));
+        result.setProcessingStart(SettingKeys.WITHDRAWAL_PROCESSING_START_TIME.format(
+                values.processingStart()));
+        result.setProcessingEnd(SettingKeys.WITHDRAWAL_PROCESSING_END_TIME.format(
+                values.processingEnd()));
+        return result;
+    }
+
+    @Transactional
+    public void updateWithdrawalSetting(WithdrawalSettingDto dto) {
+        Preconditions.checkArgument(dto != null,
+                messages.get("system.setting.withdrawal.required"));
+        List<SettingKey<?>> keys = List.of(
+                SettingKeys.WITHDRAWAL_FEE_RATE,
+                SettingKeys.WITHDRAWAL_MIN_AMOUNT,
+                SettingKeys.WITHDRAWAL_MAX_AMOUNT,
+                SettingKeys.WITHDRAWAL_PROCESSING_START_TIME,
+                SettingKeys.WITHDRAWAL_PROCESSING_END_TIME);
+        List<String> values = List.of(
+                canonicalValue(SettingKeys.WITHDRAWAL_FEE_RATE, dto.getFeeRate()),
+                canonicalValue(SettingKeys.WITHDRAWAL_MIN_AMOUNT, dto.getMinAmount()),
+                canonicalValue(SettingKeys.WITHDRAWAL_MAX_AMOUNT, dto.getMaxAmount()),
+                canonicalValue(SettingKeys.WITHDRAWAL_PROCESSING_START_TIME,
+                        dto.getProcessingStart()),
+                canonicalValue(SettingKeys.WITHDRAWAL_PROCESSING_END_TIME,
+                        dto.getProcessingEnd()));
+        BigDecimal min = SettingKeys.WITHDRAWAL_MIN_AMOUNT.parse(values.get(1));
+        BigDecimal max = SettingKeys.WITHDRAWAL_MAX_AMOUNT.parse(values.get(2));
+        Preconditions.checkArgument(min.signum() > 0 && max.compareTo(min) >= 0,
+                messages.get("system.setting.withdrawal.range.invalid"));
+        List<WithdrawalAmountOptionBo> options = withdrawalAmountOptionDao.selectList(
+                Wrappers.<WithdrawalAmountOptionBo>lambdaQuery());
+        Preconditions.checkArgument(options.stream().allMatch(option ->
+                        option.getAmount().compareTo(min) >= 0
+                                && option.getAmount().compareTo(max) <= 0),
+                messages.get("system.setting.withdrawal.options.outsideRange"));
+
+        List<SettingBo> changed = new ArrayList<>();
+        List<String> oldValues = new ArrayList<>();
+        for (int index = 0; index < keys.size(); index++) {
+            SettingKey<?> key = keys.get(index);
+            SettingBo setting = settingDao.selectByNameForUpdate(key.getName());
+            Preconditions.checkError(setting != null,
+                    messages.get("system.setting.value.missing"));
+            String oldValue = canonicalStoredValue(key, setting);
+            if (!oldValue.equals(values.get(index))) {
+                oldValues.add(oldValue);
+                setting.setValue(values.get(index));
+                changed.add(setting);
+            }
+        }
+        if (changed.isEmpty()) {
+            return;
+        }
+        AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
+        Preconditions.checkError(admin != null && admin.getId() != null,
+                messages.get("system.setting.admin.missing"));
+        for (int index = 0; index < changed.size(); index++) {
+            SettingBo setting = changed.get(index);
+            Preconditions.checkError(settingDao.updateById(setting) == 1,
+                    messages.get("system.setting.update.failed"));
+            appendSettingLog(setting.getName(), oldValues.get(index),
+                    setting.getValue(), admin.getId());
+        }
+    }
+
+    @Transactional
+    public void updateReferralLevelSetting(ReferralLevelSettingDto dto) {
+        Preconditions.checkArgument(dto != null,
+                messages.get("system.setting.referralLevel.required"));
+        List<SettingKey<BigDecimal>> keys = referralLevelKeys();
+        List<String> values = List.of(
+                canonicalRate(keys.get(0), dto.getLevel1Rate()),
+                canonicalRate(keys.get(1), dto.getLevel2Rate()),
+                canonicalRate(keys.get(2), dto.getLevel3Rate()));
+        List<SettingBo> changed = new ArrayList<>();
+        List<String> oldValues = new ArrayList<>();
+        for (int index = 0; index < keys.size(); index++) {
+            SettingKey<BigDecimal> key = keys.get(index);
+            SettingBo setting = settingDao.selectByNameForUpdate(key.getName());
+            String oldValue = key.format(parseStoredRate(key, setting));
+            if (!oldValue.equals(values.get(index))) {
+                oldValues.add(oldValue);
+                setting.setValue(values.get(index));
+                changed.add(setting);
+            }
+        }
+        if (changed.isEmpty()) {
+            return;
+        }
+        AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
+        Preconditions.checkError(admin != null && admin.getId() != null,
+                messages.get("system.setting.admin.missing"));
+        for (int index = 0; index < changed.size(); index++) {
+            SettingBo setting = changed.get(index);
+            Preconditions.checkError(settingDao.updateById(setting) == 1,
+                    messages.get("system.setting.update.failed"));
+            appendSettingLog(setting.getName(), oldValues.get(index),
+                    setting.getValue(), admin.getId());
+        }
+    }
+
     /** 更新 Reg Setting 并追加审计日志。 */
     @Transactional
     public void updateRegSetting(RegSettingDto dto) {
@@ -95,6 +262,43 @@ public class SettingService {
         setting.setValue(newValue);
         Preconditions.checkError(settingDao.updateById(setting) == 1,
                 messages.get("system.setting.update.failed"));
+
+        SettingLogBo log = new SettingLogBo();
+        log.setName(setting.getName());
+        log.setOldValue(oldValue);
+        log.setNewValue(newValue);
+        log.setAdminId(admin.getId());
+        Preconditions.checkError(settingLogDao.insert(log) == 1,
+                messages.get("system.setting.update.failed"));
+    }
+
+    /** 创建或更新已注册的 Payment Redirect Origins。 */
+    @Transactional
+    public void updatePaymentSetting(PaymentSettingDto dto) {
+        Preconditions.checkArgument(dto != null,
+                messages.get("system.setting.payment.required"));
+        String newValue = formatPaymentOrigins(dto.getRedirectOrigins());
+        SettingBo setting = settingDao.selectByNameForUpdate(
+                SettingKeys.PAYMENT_REDIRECT_ORIGINS.getName());
+        String oldValue = setting == null ? null : formatPaymentOrigins(setting.getValue());
+        if (newValue.equals(oldValue)) {
+            return;
+        }
+
+        AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
+        Preconditions.checkError(admin != null && admin.getId() != null,
+                messages.get("system.setting.admin.missing"));
+        if (setting == null) {
+            setting = new SettingBo();
+            setting.setName(SettingKeys.PAYMENT_REDIRECT_ORIGINS.getName());
+            setting.setValue(newValue);
+            Preconditions.checkError(settingDao.insert(setting) == 1,
+                    messages.get("system.setting.update.failed"));
+        } else {
+            setting.setValue(newValue);
+            Preconditions.checkError(settingDao.updateById(setting) == 1,
+                    messages.get("system.setting.update.failed"));
+        }
 
         SettingLogBo log = new SettingLogBo();
         log.setName(setting.getName());
@@ -163,6 +367,99 @@ public class SettingService {
             throw new UnknownErrorException(
                     messages.get("system.setting.value.invalid"), exception);
         }
+    }
+
+    private String formatPaymentOrigins(String value) {
+        try {
+            return SettingKeys.PAYMENT_REDIRECT_ORIGINS.format(
+                    SettingKeys.PAYMENT_REDIRECT_ORIGINS.parse(value));
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidArgumentException(
+                    messages.get("system.setting.payment.origins.invalid"), exception);
+        }
+    }
+
+    private List<SettingKey<BigDecimal>> referralLevelKeys() {
+        return List.of(
+                SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE,
+                SettingKeys.REFERRAL_LEVEL_REWARD_L2_RATE,
+                SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE);
+    }
+
+    private BigDecimal parseStoredRate(
+            SettingKey<BigDecimal> key,
+            SettingBo setting) {
+        Preconditions.checkError(setting != null,
+                messages.get("system.setting.value.missing"));
+        try {
+            BigDecimal value = key.parse(setting.getValue());
+            if (!key.format(value).equals(setting.getValue())) {
+                throw new IllegalArgumentException("Non-canonical stored Setting percentage");
+            }
+            return value;
+        } catch (IllegalArgumentException exception) {
+            throw new UnknownErrorException(
+                    messages.get("system.setting.value.invalid"), exception);
+        }
+    }
+
+    private String canonicalRate(SettingKey<BigDecimal> key, String value) {
+        try {
+            String formatted = key.format(key.parse(value));
+            if (!formatted.equals(value)) {
+                throw new IllegalArgumentException("Non-canonical Setting percentage");
+            }
+            return formatted;
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidArgumentException(
+                    messages.get("system.setting.percentage.invalid"), exception);
+        }
+    }
+
+    private <T> String canonicalValue(SettingKey<T> key, String value) {
+        try {
+            String formatted = key.format(key.parse(value));
+            if (!formatted.equals(value)) {
+                throw new IllegalArgumentException("Non-canonical Setting value");
+            }
+            return formatted;
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidArgumentException(
+                    messages.get("system.setting.withdrawal.value.invalid"), exception);
+        }
+    }
+
+    private String canonicalStoredValue(SettingKey<?> key, SettingBo setting) {
+        try {
+            return formatUnknownKey(key, setting.getValue());
+        } catch (IllegalArgumentException exception) {
+            throw new UnknownErrorException(
+                    messages.get("system.setting.value.invalid"), exception);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> String formatUnknownKey(SettingKey<?> key, String value) {
+        SettingKey<T> typedKey = (SettingKey<T>) key;
+        String formatted = typedKey.format(typedKey.parse(value));
+        if (!formatted.equals(value)) {
+            throw new IllegalArgumentException("Non-canonical stored Setting value");
+        }
+        return formatted;
+    }
+
+    private void appendSettingLog(
+            String name,
+            String oldValue,
+            String newValue,
+            Long adminId) {
+        SettingLogBo log = new SettingLogBo();
+        log.setName(name);
+        log.setOldValue(oldValue);
+        log.setNewValue(newValue);
+        log.setAdminId(adminId);
+        Preconditions.checkError(settingLogDao.insert(log) == 1,
+                messages.get("system.setting.update.failed"));
     }
 
     /** 将 Setting Log 持久化记录转换为输出。 */

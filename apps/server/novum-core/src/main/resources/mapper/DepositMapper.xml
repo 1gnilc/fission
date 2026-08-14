@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.novum.deposit.dao.DepositDao">
+    <sql id="adminDepositColumns">
+        d.id,
+        d.txn_id,
+        d.customer_id,
+        c.dial_code,
+        c.phone,
+        c.nickname,
+        d.channel_id,
+        d.channel_title,
+        CAST(d.principal AS CHAR) AS principal,
+        CAST(d.gift AS CHAR) AS gift,
+        CAST(d.credit AS CHAR) AS credit,
+        d.status,
+        p.source,
+        d.create_time,
+        d.paid_time
+    </sql>
+
+    <select id="selectAdminPage"
+            resultType="com.gnilc.novum.deposit.entity.vo.AdminDepositVo">
+        SELECT <include refid="adminDepositColumns"/>
+          FROM nv_deposit d
+          JOIN nv_customer c ON c.id = d.customer_id AND c.del = 0
+          JOIN nv_payment_transaction p ON p.deposit_id = d.id
+         <where>
+            <if test="query.txnId != null and query.txnId != ''">
+                AND d.txn_id = #{query.txnId}
+            </if>
+            <if test="query.dialCode != null and query.phone != null">
+                AND c.dial_code = #{query.dialCode}
+                AND c.phone = #{query.phone}
+            </if>
+            <if test="query.status != null">AND d.status = #{query.status}</if>
+            <if test="query.source != null">AND p.source = #{query.source}</if>
+            <if test="query.channelId != null">AND d.channel_id = #{query.channelId}</if>
+            <if test="query.principalMin != null">
+                AND d.principal &gt;= #{query.principalMin}
+            </if>
+            <if test="query.principalMax != null">
+                AND d.principal &lt;= #{query.principalMax}
+            </if>
+            <if test="query.createdFrom != null">
+                AND d.create_time &gt;= #{query.createdFrom}
+            </if>
+            <if test="query.createdTo != null">
+                AND d.create_time &lt; #{query.createdTo}
+            </if>
+            <if test="query.paidFrom != null">
+                AND d.paid_time IS NOT NULL AND d.paid_time &gt;= #{query.paidFrom}
+            </if>
+            <if test="query.paidTo != null">
+                AND d.paid_time IS NOT NULL AND d.paid_time &lt; #{query.paidTo}
+            </if>
+         </where>
+         ORDER BY d.create_time DESC, d.id DESC
+    </select>
+
+    <select id="selectAdminDetail"
+            resultType="com.gnilc.novum.deposit.entity.vo.AdminDepositDetailVo">
+        SELECT <include refid="adminDepositColumns"/>,
+               p.status AS transaction_status,
+               p.gateway,
+               p.code,
+               p.pay_url,
+               p.redirect_url,
+               p.callback_url,
+               p.admin_reason
+          FROM nv_deposit d
+          JOIN nv_customer c ON c.id = d.customer_id AND c.del = 0
+          JOIN nv_payment_transaction p ON p.deposit_id = d.id
+         WHERE d.txn_id = #{txnId}
+    </select>
+</mapper>

@@ -9,18 +9,26 @@ import { formatDateTime } from '@vben/utils';
 
 import {
   ElAlert,
+  ElButton,
   ElDescriptions,
   ElDescriptionsItem,
+  ElMessage,
+  ElMessageBox,
   ElTag,
 } from 'element-plus';
 
-import { getCustomerInfo } from '#/api';
+import {
+  enableCustomerAutomaticTier,
+  getCustomerInfo,
+  updateCustomerReferralTier,
+} from '#/api';
 import { $t } from '#/locales';
 
 const customerId = ref('');
 const detail = ref<CustomerApi.Detail>();
 const loading = ref(false);
 const failed = ref(false);
+const tierUpdating = ref(false);
 
 const [Drawer, drawerApi] = useVbenDrawer({
   footer: false,
@@ -71,6 +79,77 @@ const referralTierMessageKeys: Record<CustomerApi.ReferralTier, string> = {
 
 function formatReferralTier(tier: CustomerApi.ReferralTier | undefined) {
   return tier ? $t(referralTierMessageKeys[tier]) : '-';
+}
+
+async function updateReferralTier() {
+  const customer = detail.value;
+  if (!customer) return;
+  let value: string;
+  try {
+    const result = await ElMessageBox.prompt(
+      $t('page.customer.messages.referralTierPrompt'),
+      $t('page.customer.actions.updateReferralTier'),
+      {
+        inputPlaceholder: $t('page.customer.messages.referralTierInvalid'),
+        inputValidator: (input) =>
+          /^(?:REGULAR|GOLD|PLATINUM|DIAMOND)$/u.test(
+            input.trim().toUpperCase(),
+          )
+            ? true
+            : $t('page.customer.messages.referralTierInvalid'),
+        type: 'warning',
+      },
+    );
+    value = result.value.trim().toUpperCase();
+  } catch {
+    return;
+  }
+  if (!isCustomerReferralTier(value)) return;
+
+  tierUpdating.value = true;
+  try {
+    await updateCustomerReferralTier(customer.id, value);
+    ElMessage.success($t('page.customer.messages.referralTierSuccess'));
+    await load();
+  } finally {
+    tierUpdating.value = false;
+  }
+}
+
+async function enableAutomaticTier() {
+  const customer = detail.value;
+  if (!customer) return;
+  try {
+    await ElMessageBox.confirm(
+      $t('page.customer.messages.automaticTierConfirm', {
+        name: customer.nickname,
+      }),
+      $t('page.customer.actions.enableAutomaticTier'),
+      { type: 'warning' },
+    );
+  } catch {
+    return;
+  }
+
+  tierUpdating.value = true;
+  try {
+    await enableCustomerAutomaticTier(customer.id);
+    ElMessage.success($t('page.customer.messages.automaticTierSuccess'));
+    await load();
+  } finally {
+    tierUpdating.value = false;
+  }
+}
+
+function isCustomerReferralTier(
+  value: string,
+): value is CustomerApi.ReferralTier {
+  return (
+    value === 'REGULAR' ||
+    value === 'GOLD' ||
+    value === 'PLATINUM' ||
+    value === 'DIAMOND'
+  );
 }
 </script>
 
@@ -191,7 +270,34 @@ function formatReferralTier(tier: CustomerApi.ReferralTier | undefined) {
             >
               {{ display(detail.qualifiedCount) }}
             </ElDescriptionsItem>
+            <ElDescriptionsItem
+              :label="$t('page.customer.detail.automaticTier')"
+            >
+              {{
+                detail.autoTier
+                  ? $t('page.rbacCommon.enabled')
+                  : $t('page.rbacCommon.disabled')
+              }}
+            </ElDescriptionsItem>
           </ElDescriptions>
+          <div class="customer-detail__referral-actions">
+            <ElButton
+              v-access:code="'customer:referral-tier:update'"
+              :loading="tierUpdating"
+              @click="updateReferralTier"
+            >
+              {{ $t('page.customer.actions.updateReferralTier') }}
+            </ElButton>
+            <ElButton
+              v-access:code="'customer:referral-tier:automatic'"
+              :disabled="Boolean(detail.autoTier)"
+              :loading="tierUpdating"
+              type="primary"
+              @click="enableAutomaticTier"
+            >
+              {{ $t('page.customer.actions.enableAutomaticTier') }}
+            </ElButton>
+          </div>
         </section>
 
         <section class="customer-detail__section">
@@ -245,5 +351,12 @@ function formatReferralTier(tier: CustomerApi.ReferralTier | undefined) {
   margin: 0 0 0.75rem;
   font-size: 0.9375rem;
   font-weight: 600;
+}
+
+.customer-detail__referral-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
 }
 </style>

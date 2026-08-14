@@ -3,6 +3,9 @@ package com.gnilc.novum.setting;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.net.URI;
+import java.time.LocalTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -35,6 +38,54 @@ class SettingKeysTest {
                 .containsSame(SettingKeys.REG_GIFT_AMOUNT);
         assertThat(SettingKeys.find("reg_gift_amount")).isEmpty();
         assertThat(SettingKeys.find("UNKNOWN")).isEmpty();
-        assertThat(SettingKeys.names()).containsExactly("REG_GIFT_AMOUNT");
+        assertThat(SettingKeys.names()).contains(
+                "REG_GIFT_AMOUNT", "PAYMENT_REDIRECT_ORIGINS");
+    }
+
+    @Test
+    void paymentRedirectOriginsOwnCanonicalParsingAndFormatting() {
+        SettingKey<List<URI>> key = SettingKeys.PAYMENT_REDIRECT_ORIGINS;
+
+        assertThat(key.format(key.parse(
+                "https://mobile.example.com,http://localhost:6088")))
+                .isEqualTo("https://mobile.example.com,http://localhost:6088");
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> key.parse("https://Mobile.Example.com:443,http://localhost:6088"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> key.parse("https://mobile.example.com/path"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> key.parse("https://mobile.example.com,https://MOBILE.example.com"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> key.parse("http://mobile.example.com"));
+    }
+
+    @Test
+    void referralLevelRatesUseCanonicalTwoDecimalPercentages() {
+        assertThat(SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE.parse("10.00"))
+                .isEqualByComparingTo("10.00");
+        assertThat(SettingKeys.REFERRAL_LEVEL_REWARD_L2_RATE.format(new BigDecimal("2")))
+                .isEqualTo("2.00");
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE.parse("1.0"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE.parse("100.00"));
+        assertThat(SettingKeys.names()).contains(
+                "REFERRAL_LEVEL_REWARD_L1_RATE",
+                "REFERRAL_LEVEL_REWARD_L2_RATE",
+                "REFERRAL_LEVEL_REWARD_L3_RATE");
+    }
+
+    @Test
+    void withdrawalKeysOwnFeeRangeAndLiteralProcessingTimes() {
+        assertThat(SettingKeys.WITHDRAWAL_FEE_RATE.parse("0.00"))
+                .isEqualByComparingTo("0.00");
+        assertThat(SettingKeys.WITHDRAWAL_MIN_AMOUNT.parse("1000.00"))
+                .isEqualByComparingTo("1000.00");
+        assertThat(SettingKeys.WITHDRAWAL_PROCESSING_START_TIME.parse("09:00"))
+                .isEqualTo(LocalTime.of(9, 0));
+        assertThat(SettingKeys.WITHDRAWAL_PROCESSING_END_TIME.format(
+                LocalTime.of(12, 0))).isEqualTo("12:00");
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> SettingKeys.WITHDRAWAL_PROCESSING_START_TIME.parse("9:00"));
     }
 }

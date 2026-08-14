@@ -3,11 +3,16 @@ package com.gnilc.novum.setting.controller;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.novum.setting.entity.dto.RegSettingDto;
+import com.gnilc.novum.setting.entity.dto.PaymentSettingDto;
 import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
+import com.gnilc.novum.setting.entity.dto.ReferralLevelSettingDto;
+import com.gnilc.novum.setting.entity.dto.WithdrawalSettingDto;
 import com.gnilc.novum.setting.entity.vo.RegSettingVo;
+import com.gnilc.novum.setting.entity.vo.PaymentSettingVo;
 import com.gnilc.novum.setting.entity.vo.SettingLogVo;
+import com.gnilc.novum.setting.entity.vo.ReferralLevelSettingVo;
+import com.gnilc.novum.setting.entity.vo.WithdrawalSettingVo;
 import com.gnilc.novum.setting.service.SettingService;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,7 +32,7 @@ public class SettingController {
     }
 
     /** 查询 Reg Setting。 */
-    @GetMapping("/reg")
+    @PostMapping("/reg")
     public R<RegSettingVo> getRegSetting() {
         return R.success(settingService.getRegSetting());
     }
@@ -36,6 +41,39 @@ public class SettingController {
     @PostMapping("/reg/update")
     public R<?> updateRegSetting(@RequestBody RegSettingDto dto) {
         settingService.updateRegSetting(dto);
+        return R.success();
+    }
+
+    @PostMapping("/payment")
+    public R<PaymentSettingVo> getPaymentSetting() {
+        return R.success(settingService.getPaymentSetting());
+    }
+
+    @PostMapping("/payment/update")
+    public R<?> updatePaymentSetting(@RequestBody PaymentSettingDto dto) {
+        settingService.updatePaymentSetting(dto);
+        return R.success();
+    }
+
+    @PostMapping("/withdrawal")
+    public R<WithdrawalSettingVo> getWithdrawalSetting() {
+        return R.success(settingService.getWithdrawalSetting());
+    }
+
+    @PostMapping("/withdrawal/update")
+    public R<?> updateWithdrawalSetting(@RequestBody WithdrawalSettingDto dto) {
+        settingService.updateWithdrawalSetting(dto);
+        return R.success();
+    }
+
+    @PostMapping("/referral-level")
+    public R<ReferralLevelSettingVo> getReferralLevelSetting() {
+        return R.success(settingService.getReferralLevelSetting());
+    }
+
+    @PostMapping("/referral-level/update")
+    public R<?> updateReferralLevelSetting(@RequestBody ReferralLevelSettingDto dto) {
+        settingService.updateReferralLevelSetting(dto);
         return R.success();
     }
 

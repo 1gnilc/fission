@@ -1,0 +1,134 @@
+package com.gnilc.novum.deposit.controller;
+
+import com.gnilc.common.exception.InvalidArgumentException;
+import com.gnilc.common.utils.PageResult;
+import com.gnilc.novum.deposit.entity.vo.DepositCatalogVo;
+import com.gnilc.novum.deposit.entity.vo.DepositInitiateVo;
+import com.gnilc.novum.deposit.entity.vo.CustomerDepositVo;
+import com.gnilc.novum.deposit.entity.vo.DepositContinueVo;
+import com.gnilc.novum.deposit.entity.enums.DepositStatus;
+import com.gnilc.novum.deposit.service.DepositCatalogService;
+import com.gnilc.novum.deposit.service.DepositService;
+import com.gnilc.novum.support.ControllerTestSupport;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.util.List;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class DepositControllerTest {
+    private final DepositCatalogService catalog = mock(DepositCatalogService.class);
+    private final DepositService deposits = mock(DepositService.class);
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        mvc = MockMvcBuilders.standaloneSetup(new DepositController(catalog, deposits))
+                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
+                .build();
+    }
+
+    @Test
+    void catalogReturnsOnlyCustomerFacingAmountAndChannelFields() throws Exception {
+        DepositCatalogVo.Channel channel = new DepositCatalogVo.Channel();
+        channel.setId(11L);
+        channel.setTitle("Mobile Pay");
+        DepositCatalogVo.Amount amount = new DepositCatalogVo.Amount();
+        amount.setAmount("3000.00");
+        amount.setGift("200.00");
+        amount.setChannels(List.of(channel));
+        DepositCatalogVo response = new DepositCatalogVo();
+        response.setAmounts(List.of(amount));
+        when(catalog.getCatalog()).thenReturn(response);
+
+        mvc.perform(post("/deposit/catalog"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.amounts[0].amount").value("3000.00"))
+                .andExpect(jsonPath("$.data.amounts[0].channels[0].title")
+                        .value("Mobile Pay"))
+                .andExpect(jsonPath("$.data.amounts[0].channels[0].secret")
+                        .doesNotExist());
+
+        verify(catalog).getCatalog();
+    }
+
+    @Test
+    void initiateDelegatesTheCustomerInputAndReturnsThePaymentResult() throws Exception {
+        DepositInitiateVo result = new DepositInitiateVo();
+        result.setTxnId("PT20260814010203004000000");
+        result.setStatus(DepositStatus.PENDING);
+        result.setPayUrl("https://provider.test/pay/7");
+        when(deposits.initiate(any())).thenReturn(result);
+
+        mvc.perform(post("/deposit/initiate")
+                        .contentType("application/json")
+                        .content("""
+                                {"amount":"3000.00","channelId":9,
+                                 "redirectUrl":"https://mobile.example.test/fund/deposit"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.txnId")
+                        .value("PT20260814010203004000000"))
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.payUrl")
+                        .value("https://provider.test/pay/7"));
+
+        verify(deposits).initiate(org.mockito.ArgumentMatchers.argThat(dto ->
+                "3000.00".equals(dto.getAmount())
+                        && dto.getChannelId() == 9L
+                        && dto.getRedirectUrl().startsWith("https://mobile.example.test")));
+    }
+
+    @Test
+    void historyDetailAndContinueUseTransactionIdWithoutProviderDiagnostics() throws Exception {
+        CustomerDepositVo item = new CustomerDepositVo();
+        item.setTxnId("PT20260814010203004000000");
+        item.setPrincipal("3000.00");
+        item.setStatus(DepositStatus.PENDING);
+        item.setCanContinue(true);
+        when(deposits.getPage(any())).thenReturn(new PageResult<>(List.of(item), 1, 10, 1));
+        when(deposits.getDetail(item.getTxnId())).thenReturn(item);
+        DepositContinueVo continueResult = new DepositContinueVo();
+        continueResult.setPayUrl("https://provider.test/pay/7");
+        when(deposits.continuePayment(item.getTxnId())).thenReturn(continueResult);
+
+        mvc.perform(post("/deposit/page")
+                        .contentType("application/json")
+                        .content("{\"status\":\"PENDING\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].txnId").value(item.getTxnId()))
+                .andExpect(jsonPath("$.data.list[0].payUrl").doesNotExist());
+        mvc.perform(post("/deposit/info/{txnId}", item.getTxnId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.canContinue").value(true))
+                .andExpect(jsonPath("$.data.gateway").doesNotExist());
+        mvc.perform(post("/deposit/continue/{txnId}", item.getTxnId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.payUrl")
+                        .value("https://provider.test/pay/7"));
+    }
+
+    @Test
+    void malformedAndBusinessInvalidRequestsUseTheErrorEnvelope() throws Exception {
+        mvc.perform(post("/deposit/initiate")
+                        .contentType("application/json").content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+
+        when(deposits.initiate(any()))
+                .thenThrow(new InvalidArgumentException("Invalid deposit."));
+        mvc.perform(post("/deposit/initiate")
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(10001))
+                .andExpect(jsonPath("$.error").value("Invalid deposit."));
+    }
+}

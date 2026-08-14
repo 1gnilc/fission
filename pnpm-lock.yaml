@@ -1645,6 +1645,9 @@ importers:
       '@vben-core/composables':
         specifier: workspace:*
         version: link:../@core/composables
+      '@vben-core/shared':
+        specifier: workspace:*
+        version: link:../@core/base/shared
       vue:
         specifier: ^3.5.38
         version: 3.5.38(typescript@6.0.3)

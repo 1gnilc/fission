@@ -12,8 +12,6 @@ interface TierDescription {
   downgradeNote: string;
   downgradeTarget: string;
   name: string;
-  rate: number;
-  referrals: number;
 }
 
 const DEFAULT_REFERRAL_TIER: ReferralTier = 'gold';
@@ -29,8 +27,6 @@ const REFERRAL_TIER_DESCRIPTIONS: Record<ReferralTier, TierDescription> = {
     downgradeNote: 'team.referralTier.canceledDowngradeNote',
     downgradeTarget: 'team.referralTier.regularReferralTier',
     name: 'team.referralTier.gold',
-    rate: 13,
-    referrals: 3,
   },
   platinum: {
     applicationHeading: 'team.referralTier.applicationRequirements',
@@ -38,8 +34,6 @@ const REFERRAL_TIER_DESCRIPTIONS: Record<ReferralTier, TierDescription> = {
     downgradeNote: 'team.referralTier.revokedDowngradeNote',
     downgradeTarget: 'team.referralTier.goldReferralTier',
     name: 'team.referralTier.platinum',
-    rate: 16,
-    referrals: 10,
   },
   diamond: {
     applicationHeading: 'team.referralTier.applicationRequirements',
@@ -47,8 +41,6 @@ const REFERRAL_TIER_DESCRIPTIONS: Record<ReferralTier, TierDescription> = {
     downgradeNote: 'team.referralTier.revokedDowngradeNote',
     downgradeTarget: 'team.referralTier.platinum',
     name: 'team.referralTier.diamond',
-    rate: 20,
-    referrals: 20,
   },
 };
 

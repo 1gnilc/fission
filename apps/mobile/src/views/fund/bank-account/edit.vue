@@ -3,13 +3,27 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import NavBar from '#/components/nav-bar/index.vue';
+import axios from 'axios';
+import { showConfirmDialog } from 'vant';
 
-import { bankAccountDraft, bankOptions, saveBankAccountDraft } from './model';
+import {
+  createWithdrawalAccount,
+  removeWithdrawalAccount,
+  updateWithdrawalAccount,
+} from '#/api/core';
+import NavBar from '#/components/nav-bar/index.vue';
+import { useAuthStore } from '#/stores';
+
+import { bankAccountDraft, bankOptions, resetBankAccountDraft } from './model';
+
+type AccountOperation = 'remove' | 'save';
 
 const { t } = useI18n();
 const router = useRouter();
+const auth = useAuthStore();
 const paymentPassword = ref('');
+const operation = ref<AccountOperation>('save');
+const submitting = ref(false);
 const showPaymentKeyboard = ref(false);
 const showPaymentPasswordDialog = ref(false);
 const selectedBank = computed(() =>
@@ -33,9 +47,29 @@ function selectBank() {
   void router.push({ name: 'bank-account-options' });
 }
 
-function requestPaymentPassword() {
-  if (!canSubmit.value) return;
+async function requestPaymentPassword(
+  nextOperation: AccountOperation = 'save',
+) {
+  if (nextOperation === 'save' && !canSubmit.value) return;
+  if (auth.userInfo?.paymentPasswordSet === false) {
+    showToast({ message: t('bankAccount.setPaymentPassword'), type: 'fail' });
+    await router.push({ name: 'my-security-payment-password' });
+    return;
+  }
+  if (nextOperation === 'remove') {
+    try {
+      await showConfirmDialog({
+        cancelButtonText: t('bankAccount.cancel'),
+        confirmButtonText: t('bankAccount.delete'),
+        message: t('bankAccount.deleteConfirmation'),
+        title: t('bankAccount.delete'),
+      });
+    } catch {
+      return;
+    }
+  }
 
+  operation.value = nextOperation;
   paymentPassword.value = '';
   showPaymentPasswordDialog.value = true;
   showPaymentKeyboard.value = true;
@@ -47,20 +81,56 @@ function cancelPaymentPassword() {
   showPaymentPasswordDialog.value = false;
 }
 
-function saveVerifiedAccount() {
-  if (paymentPassword.value.length !== 6) return;
+async function saveVerifiedAccount() {
+  if (paymentPassword.value.length !== 6 || submitting.value) return;
 
-  paymentPassword.value = '';
+  submitting.value = true;
   showPaymentKeyboard.value = false;
-  showPaymentPasswordDialog.value = false;
-  saveBankAccountDraft();
-  showToast(t('bankAccount.saved'));
-  void router.replace({ name: 'bank-account' });
+  const secret = paymentPassword.value;
+  try {
+    if (operation.value === 'remove') {
+      if (!bankAccountDraft.accountId) return;
+      await removeWithdrawalAccount(bankAccountDraft.accountId, secret);
+      showToast({ message: t('bankAccount.deleted'), type: 'success' });
+    } else {
+      const data = {
+        accountNumber: bankAccountDraft.accountNumber
+          .replaceAll(/\s/gu, '')
+          .replaceAll(/[a-z]/g, (value) => value.toUpperCase()),
+        bankCode: bankAccountDraft.bankCode,
+        holder: bankAccountDraft.holder.trim().replaceAll(/\s+/gu, ' '),
+        paymentPassword: secret,
+      };
+      await (bankAccountDraft.accountId
+        ? updateWithdrawalAccount(bankAccountDraft.accountId, data)
+        : createWithdrawalAccount(data));
+      showToast({ message: t('bankAccount.saved'), type: 'success' });
+    }
+    resetBankAccountDraft();
+    await router.replace({ name: 'bank-account' });
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error) && !error.response) {
+      await router.replace({ name: 'bank-account' });
+    } else {
+      await auth.getUserInfo().catch(() => undefined);
+      if (auth.userInfo?.paymentPasswordSet === false) {
+        showToast({
+          message: t('bankAccount.setPaymentPassword'),
+          type: 'fail',
+        });
+        await router.push({ name: 'my-security-payment-password' });
+      }
+    }
+  } finally {
+    paymentPassword.value = '';
+    showPaymentPasswordDialog.value = false;
+    submitting.value = false;
+  }
 }
 
 watch(paymentPassword, (value) => {
   if (showPaymentPasswordDialog.value && value.length === 6) {
-    saveVerifiedAccount();
+    void saveVerifiedAccount();
   }
 });
 </script>
@@ -72,7 +142,7 @@ watch(paymentPassword, (value) => {
     <div class="mobile-page__content bank-account-edit__content">
       <form
         class="bank-account-edit__form"
-        @submit.prevent="requestPaymentPassword"
+        @submit.prevent="requestPaymentPassword()"
       >
         <div class="bank-account-edit__settings">
           <van-field
@@ -136,8 +206,19 @@ watch(paymentPassword, (value) => {
           :disabled="!canSubmit"
           native-type="submit"
           type="primary"
+          :loading="submitting"
         >
           {{ t('bankAccount.save') }}
+        </van-button>
+        <van-button
+          v-if="bankAccountDraft.mode === 'edit'"
+          block
+          class="bank-account-edit__delete"
+          :disabled="submitting"
+          type="danger"
+          @click="requestPaymentPassword('remove')"
+        >
+          {{ t('bankAccount.delete') }}
         </van-button>
       </form>
     </div>

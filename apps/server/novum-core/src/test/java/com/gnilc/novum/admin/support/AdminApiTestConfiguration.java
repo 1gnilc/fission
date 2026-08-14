@@ -45,6 +45,16 @@ public class AdminApiTestConfiguration {
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/12_customer_operations.sql"))
                     .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/13_customer_deposit.sql"))
+                    .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/14_customer_referral.sql"))
+                    .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/15_customer_withdrawal.sql"))
+                    .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/16_withdrawal_banks.sql"))
+                    .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/17_customer_finance_permissions.sql"))
+                    .execute(dataSource);
             jdbc.update("""
                     insert into az_role (del, create_time, code, name, built_in)
                     values (0, now(), 'limited', 'Limited', 0)

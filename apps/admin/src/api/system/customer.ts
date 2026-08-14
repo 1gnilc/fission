@@ -82,3 +82,19 @@ export function updateCustomerStatus(customerId: string, status: boolean) {
     status,
   });
 }
+
+export function updateCustomerReferralTier(
+  customerId: string,
+  tier: CustomerApi.ReferralTier,
+) {
+  return requestClient.post<null>(
+    `/customer-referral-tier/update/${encodeURIComponent(customerId)}`,
+    { tier },
+  );
+}
+
+export function enableCustomerAutomaticTier(customerId: string) {
+  return requestClient.post<null>(
+    `/customer-referral-tier/automatic/${encodeURIComponent(customerId)}`,
+  );
+}

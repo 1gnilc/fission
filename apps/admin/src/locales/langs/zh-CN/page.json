@@ -90,9 +90,11 @@
     },
     "actions": {
       "detail": "查看详情",
+      "enableAutomaticTier": "启用自动等级",
       "replacePassword": "重置密码",
       "resetPaymentPassword": "重置支付密码",
-      "retry": "重试"
+      "retry": "重试",
+      "updateReferralTier": "修改推荐等级"
     },
     "table": {
       "phone": "手机号",
@@ -131,6 +133,7 @@
       "invitationCode": "邀请码",
       "referralTier": "推荐等级",
       "qualifiedCount": "合格直推数",
+      "automaticTier": "自动等级进度",
       "regNetwork": "注册网络",
       "activeNetwork": "最近活跃网络",
       "referralTiers": {
@@ -151,11 +154,16 @@
       "passwordMismatch": "两次输入的密码不一致"
     },
     "messages": {
+      "automaticTierConfirm": "确定为“{name}”启用自动等级吗？客户可能立即升至当前已达标的最高等级，且不会自动降级。",
+      "automaticTierSuccess": "已启用自动等级",
       "detailFailed": "客户详情加载失败",
       "passwordSuccess": "客户密码已重置",
       "paymentPasswordResetConfirm": "确定将“{name}”的支付密码重置为未设置吗？系统不会生成替代密码，客户现有会话保持有效。",
       "paymentPasswordResetTitle": "重置支付密码",
       "paymentPasswordResetSuccess": "客户支付密码已重置",
+      "referralTierInvalid": "请输入 REGULAR、GOLD、PLATINUM 或 DIAMOND",
+      "referralTierPrompt": "请输入客户新的推荐等级",
+      "referralTierSuccess": "客户推荐等级已更新",
       "statusConfirm": "确定将“{name}”设为{status}吗？",
       "statusTitle": "修改客户状态",
       "statusSuccess": "客户状态已更新"
@@ -497,6 +505,156 @@
       "removeTitle": "删除菜单",
       "removeSuccess": "菜单已删除",
       "removeImpactConfirm": "确定删除“{name}”吗？将同时删除 {descendants} 个下级节点，并影响 {roles} 个角色的菜单授权。"
+    }
+  },
+  "finance": {
+    "common": {
+      "create": "新建",
+      "detail": "详情",
+      "edit": "编辑",
+      "empty": "暂无数据",
+      "remove": "删除",
+      "retry": "重试"
+    },
+    "depositAmount": {
+      "title": "充值金额选项"
+    },
+    "depositChannel": {
+      "title": "充值通道"
+    },
+    "depositSources": {
+      "ADMIN": "后台管理员",
+      "PROVIDER": "支付服务商"
+    },
+    "depositStatuses": {
+      "CANCELLED": "已取消",
+      "PAID": "已支付",
+      "PENDING": "待支付"
+    },
+    "deposit": {
+      "callbackLogs": "回调日志",
+      "complete": "手工完成",
+      "completeReason": "请输入管理员手工完成原因",
+      "detailTitle": "充值详情",
+      "payload": "原始载荷",
+      "title": "充值记录"
+    },
+    "fields": {
+      "amount": "金额（NGN）",
+      "appliedRange": "申请时间",
+      "balanceAfter": "变动后余额",
+      "balanceBefore": "变动前余额",
+      "bankAccount": "银行账户",
+      "callbackUrl": "回调 URL",
+      "channel": "通道",
+      "code": "代码",
+      "created": "创建时间",
+      "createdRange": "创建时间范围",
+      "credit": "入账金额",
+      "customer": "客户",
+      "dialCode": "国家区号",
+      "direction": "方向",
+      "fee": "手续费",
+      "feeRate": "手续费率",
+      "gateway": "网关地址",
+      "gift": "赠送金额（NGN）",
+      "maximum": "最大金额（NGN）",
+      "minimum": "最小金额（NGN）",
+      "name": "名称",
+      "message": "消息",
+      "netAmount": "实际到账",
+      "levelRate": "L{level} 推荐奖励比例",
+      "processingEnd": "处理结束时间",
+      "processingStart": "处理开始时间",
+      "phone": "手机号",
+      "paidRange": "付款时间",
+      "payUrl": "支付 URL",
+      "principal": "充值本金",
+      "rate": "奖励比例",
+      "reason": "原因",
+      "reference": "业务引用",
+      "remark": "备注",
+      "result": "结果",
+      "rangeEnd": "结束",
+      "rangeStart": "开始",
+      "reviewedRange": "审核时间",
+      "redirectOrigins": "支付跳转允许来源",
+      "redirectOriginsHint": "每行输入一个完整来源地址",
+      "redirectUrl": "跳转 URL",
+      "secret": "密钥",
+      "status": "状态",
+      "source": "来源",
+      "threshold": "达标直邀人数门槛",
+      "tier": "推荐等级",
+      "transactionId": "交易编号",
+      "transactionStatus": "交易状态",
+      "type": "类型",
+      "title": "客户展示标题",
+      "updated": "更新时间"
+    },
+    "messages": {
+      "actionConfirm": "确定执行该操作吗？",
+      "loadFailed": "数据加载失败",
+      "removeConfirm": "确定删除该记录吗？",
+      "removed": "记录已删除",
+      "saved": "记录已保存"
+    },
+    "ledger": {
+      "title": "客户余额账本"
+    },
+    "ledgerDirections": {
+      "EXPENSE": "支出",
+      "INCOME": "收入"
+    },
+    "ledgerTypes": {
+      "DEPOSIT": "充值本金",
+      "DEPOSIT_GIFT": "充值赠送",
+      "PENALTY": "罚金",
+      "REFERRAL_LEVEL_REWARD": "推荐层级奖励",
+      "REFERRAL_TIER_REWARD": "推荐等级奖励",
+      "REGISTRATION_GIFT": "注册赠送",
+      "WITHDRAWAL_HOLD": "提现冻结",
+      "WITHDRAWAL_RELEASE": "提现释放",
+      "WORK_EARNING": "工作收益"
+    },
+    "paymentSetting": {
+      "title": "支付设置"
+    },
+    "referralLevelSetting": {
+      "title": "分层推荐奖励设置"
+    },
+    "referralTier": {
+      "title": "推荐等级规则"
+    },
+    "validation": {
+      "decimal": "请输入保留两位小数的规范金额",
+      "redirectOriginsInvalid": "请输入不重复的 HTTPS 来源；仅 localhost 可使用 HTTP"
+    },
+    "withdrawalAmount": {
+      "title": "提现金额选项"
+    },
+    "withdrawalBank": {
+      "title": "提现银行"
+    },
+    "withdrawalSetting": {
+      "title": "提现设置"
+    },
+    "withdrawalStatuses": {
+      "APPROVED": "已批准",
+      "PAID": "已支付",
+      "PENDING": "待审核",
+      "REJECTED": "已拒绝"
+    },
+    "withdrawal": {
+      "approve": "审核通过",
+      "batchPaid": "将选中的已通过提现标记为已付款",
+      "detailTitle": "提现详情",
+      "editRemark": "编辑备注",
+      "paid": "标记已付款",
+      "reject": "驳回",
+      "rejectionReason": "驳回原因",
+      "remark": "管理员备注",
+      "title": "提现记录"
     }
   }
 }

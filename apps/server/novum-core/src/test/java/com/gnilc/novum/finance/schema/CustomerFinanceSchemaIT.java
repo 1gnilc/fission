@@ -148,13 +148,146 @@ class CustomerFinanceSchemaIT {
     }
 
     @Test
+    void depositSchemaCreatesDurableProviderAndBusinessRecordsWithoutGlobalRedirectOrigin() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+
+        assertThat(decimalDefinition("nv_deposit_amount_option", "amount"))
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
+        assertThat(decimalDefinition("nv_deposit", "principal"))
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
+        assertThat(columnDefinition("nv_payment_transaction", "txn_id"))
+                .containsEntry("data_type", "varchar")
+                .containsEntry("is_nullable", "NO");
+        assertThat(columnDefinition("nv_payment_callback_log", "raw_body"))
+                .containsEntry("data_type", "mediumtext")
+                .containsEntry("is_nullable", "NO");
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_setting WHERE name = 'PAYMENT_REDIRECT_ORIGINS'",
+                Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM information_schema.statistics
+                 WHERE table_schema = database()
+                   AND table_name = 'nv_payment_transaction'
+                   AND index_name IN ('uk_payment_txn_id', 'uk_payment_deposit')
+                """, Integer.class)).isEqualTo(2);
+    }
+
+    @Test
+    void referralAndWithdrawalSchemaInitializeTheConfirmedDataFoundation() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+        runScript("sql/schema/14_customer_referral.sql");
+        runScript("sql/schema/15_customer_withdrawal.sql");
+        runScript("sql/schema/16_withdrawal_banks.sql");
+
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_referral_tier", Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_withdrawal_bank", Integer.class)).isEqualTo(445);
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_withdrawal_amount_option", Integer.class))
+                .isEqualTo(10);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM nv_setting
+                 WHERE name IN (
+                    'WITHDRAWAL_FEE_RATE', 'WITHDRAWAL_MIN_AMOUNT',
+                    'WITHDRAWAL_MAX_AMOUNT', 'WITHDRAWAL_PROCESSING_START_TIME',
+                    'WITHDRAWAL_PROCESSING_END_TIME'
+                 )
+                """, Integer.class)).isEqualTo(5);
+        assertThat(columnDefinition("nv_customer", "ever_deposited"))
+                .containsEntry("data_type", "tinyint")
+                .containsEntry("is_nullable", "NO");
+    }
+
+    @Test
+    void financePermissionsAreIdempotentAndKeepCustomerAdminAndPublicAccessSeparate() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/12_customer_operations.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+        runScript("sql/schema/14_customer_referral.sql");
+        runScript("sql/schema/15_customer_withdrawal.sql");
+        runScript("sql/schema/16_withdrawal_banks.sql");
+        runScript("sql/schema/17_customer_finance_permissions.sql");
+        runScript("sql/schema/17_customer_finance_permissions.sql");
+
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_permission
+                 WHERE code = 'POST:/payment/callback/{txnId}'
+                   AND public_access = 1 AND del = 0
+                """, Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role_permission binding
+                  JOIN az_role role ON role.id = binding.role_id AND role.del = 0
+                  JOIN az_permission permission
+                    ON permission.id = binding.permission_id AND permission.del = 0
+                 WHERE role.code = 'customer'
+                   AND permission.code = 'POST:/withdrawal/submit'
+                   AND binding.del = 0
+                """, Integer.class)).isEqualTo(1);
+        assertThat(rolePermissionCount(
+                "finance:manager",
+                "POST:/withdrawal-account/list"))
+                .isZero();
+        assertThat(rolePermissionCount(
+                "finance:manager",
+                "POST:/withdrawal-admin/page"))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_menu
+                 WHERE name IN ('Finance', 'Deposit', 'Withdrawal', 'Ledger')
+                   AND del = 0
+                """, Integer.class)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_menu
+                 WHERE access_code LIKE '%:export' AND del = 0
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM (
+                       SELECT message_key
+                         FROM sys_i18n
+                        WHERE message_key LIKE 'menu.finance.%'
+                           OR message_key IN (
+                              'menu.system.paymentSetting.title',
+                              'menu.system.withdrawalSetting.title',
+                              'menu.system.referralLevelSetting.title',
+                              'menu.system.update',
+                              'menu.customer.updateReferralTier',
+                              'menu.customer.enableAutomaticTier')
+                        GROUP BY message_key
+                       HAVING COUNT(DISTINCT locale) <> 4
+                  ) incomplete_message
+                """, Integer.class)).isZero();
+    }
+
+    private int rolePermissionCount(String roleCode, String permissionCode) {
+        Integer count = jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role_permission binding
+                  JOIN az_role role ON role.id = binding.role_id AND role.del = 0
+                  JOIN az_permission permission
+                    ON permission.id = binding.permission_id AND permission.del = 0
+                 WHERE role.code = ?
+                   AND permission.code = ?
+                   AND binding.del = 0
+                """, Integer.class, roleCode, permissionCode);
+        return count == null ? 0 : count;
+    }
+
+    @Test
     void customerOperationRoutesAreIdempotentAndMigrateOldPermissions() {
         runScript("sql/schema/11_customer_finance.sql");
         runScript("sql/schema/12_customer_operations.sql");
         runScript("sql/schema/12_customer_operations.sql");
 
         assertThat(operationPermissionCount(
-                "GET:/team-customer/overview",
+                "POST:/team-customer/overview",
                 "POST:/team-customer/page",
                 "GET:/customer/info/{id}"))
                 .isEqualTo(3);
@@ -196,17 +329,17 @@ class CustomerFinanceSchemaIT {
         jdbc.update("""
                 UPDATE az_permission
                    SET code = CASE code
-                       WHEN 'GET:/team-customer/overview' THEN 'GET:/customer/team/overview'
+                       WHEN 'POST:/team-customer/overview' THEN 'GET:/customer/team/overview'
                        WHEN 'POST:/team-customer/page' THEN 'POST:/customer/team/members/page'
                        WHEN 'GET:/customer/info/{id}' THEN 'GET:/customer/{id}'
-                       WHEN 'GET:/setting/reg' THEN 'GET:/setting/registration'
+                       WHEN 'POST:/setting/reg' THEN 'GET:/setting/registration'
                        WHEN 'POST:/setting/reg/update' THEN 'POST:/setting/registration/update'
                    END,
                        name = CASE name
-                       WHEN 'GET:/team-customer/overview' THEN 'GET:/customer/team/overview'
+                       WHEN 'POST:/team-customer/overview' THEN 'GET:/customer/team/overview'
                        WHEN 'POST:/team-customer/page' THEN 'POST:/customer/team/members/page'
                        WHEN 'GET:/customer/info/{id}' THEN 'GET:/customer/{id}'
-                       WHEN 'GET:/setting/reg' THEN 'GET:/setting/registration'
+                       WHEN 'POST:/setting/reg' THEN 'GET:/setting/registration'
                        WHEN 'POST:/setting/reg/update' THEN 'POST:/setting/registration/update'
                    END,
                        target_identifier = CASE target_identifier
@@ -217,10 +350,10 @@ class CustomerFinanceSchemaIT {
                        WHEN '/setting/reg/update' THEN '/setting/registration/update'
                    END
                  WHERE code IN (
-                       'GET:/team-customer/overview',
+                       'POST:/team-customer/overview',
                        'POST:/team-customer/page',
                        'GET:/customer/info/{id}',
-                       'GET:/setting/reg',
+                       'POST:/setting/reg',
                        'POST:/setting/reg/update')
                 """);
 
@@ -259,7 +392,7 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/12_customer_operations.sql");
 
         assertThat(operationPermissionCount(
-                "GET:/team-customer/overview",
+                "POST:/team-customer/overview",
                 "POST:/team-customer/page",
                 "GET:/customer/info/{id}"))
                 .isEqualTo(3);
@@ -271,7 +404,7 @@ class CustomerFinanceSchemaIT {
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_permission
-                 WHERE code IN ('GET:/setting/reg', 'POST:/setting/reg/update')
+                 WHERE code IN ('POST:/setting/reg', 'POST:/setting/reg/update')
                    AND del = 0
                 """, Integer.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("""
@@ -464,6 +597,10 @@ class CustomerFinanceSchemaIT {
         jdbc.execute("DROP TRIGGER IF EXISTS nv_ledger_reject_delete");
         jdbc.execute("""
                 DROP TABLE IF EXISTS
+                    nv_withdrawal, nv_withdrawal_amount_option,
+                    nv_withdrawal_account, nv_withdrawal_bank, nv_referral_tier,
+                    nv_payment_callback_log, nv_payment_transaction, nv_deposit,
+                    nv_deposit_amount_option, nv_deposit_channel,
                     nv_customer_ledger, nv_setting_log, nv_setting,
                     sys_image, nv_team_customer, nv_customer, sys_i18n, sys_admin,
                     az_role_menu, az_role_permission, az_user_role,

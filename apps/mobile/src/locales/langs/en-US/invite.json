@@ -6,9 +6,10 @@
   "copyLinkSuccess": "Invitation link copied",
   "detailsTitle": "Invitation details",
   "heading": "Invite friends. Build your team.",
-  "level1Commission": "A referral reward is earned from every successful deposit made by L1 referrals.",
-  "level2Commission": "A referral reward is earned from every successful deposit made by L2 referrals.",
-  "level3Commission": "A referral reward is earned from every successful deposit made by L3 referrals.",
+  "level1Commission": "A {rate} referral reward is earned from every successful deposit made by L1 referrals.",
+  "level2Commission": "A {rate} referral reward is earned from every successful deposit made by L2 referrals.",
+  "level3Commission": "A {rate} referral reward is earned from every successful deposit made by L3 referrals.",
+  "loadError": "Invitation information is unavailable",
   "qrAlt": "Invitation QR code",
   "qrUnavailable": "QR code is unavailable",
   "recommendationAction": "Take action and build your own team here.",
@@ -18,6 +19,7 @@
   "recommendationPlatform": "through various social media platforms.",
   "recommendationScale": "100 or 1000 people join you,",
   "recommendationTitle": "Recommendation Method",
+  "retry": "Retry",
   "rewardNote": "The more users you refer, the more rewards you will receive.",
   "title": "Invite friends"
 }

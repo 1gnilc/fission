@@ -1,5 +1,7 @@
 import type { AxiosResponse, HttpResponse } from '@vben/request';
 
+import type { ReferralApi } from './referral';
+
 import { baseRequestClient, requestClient } from '#/api/request';
 
 export interface CustomerSession {
@@ -31,13 +33,27 @@ export interface CustomerRegistration {
 
 export interface TeamOverview {
   autoTier?: boolean;
+  depositCustomerCount: string;
   directRegistrationCount: string;
   invitationCode: string;
   level1Count: string;
+  level1CommissionRate: string;
+  level1TotalEarned: string;
   level2Count: string;
+  level2CommissionRate: string;
+  level2TotalEarned: string;
   level3Count: string;
+  level3CommissionRate: string;
+  level3TotalEarned: string;
   qualifiedDirectReferralCount: string;
-  referralTier?: string;
+  referralTier?: ReferralApi.Tier;
+  currentTierRate?: string;
+  highestTier?: boolean;
+  nextTier?: string;
+  nextTierRemaining?: string;
+  nextTierThreshold?: string;
+  todayTeamSize: string;
+  todayValidSize: string;
   totalTeamSize: string;
 }
 
@@ -121,7 +137,9 @@ export function updateCustomerPaymentPassword(data: {
 }
 
 export function getTeamOverview() {
-  return requestClient.get<TeamOverview>('/team-customer/overview');
+  return requestClient.post<TeamOverview>('/team-customer/overview', {
+    timezoneOffsetMinutes: -new Date().getTimezoneOffset(),
+  });
 }
 
 export function getTeamCustomers(level: 1 | 2 | 3, current = 1, size = 10) {

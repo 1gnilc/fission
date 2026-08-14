@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS nv_setting_log (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Setting Log ID',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     name varchar(191) NOT NULL COMMENT 'Setting 名称',
-    old_value varchar(4000) NOT NULL COMMENT '变更前规范值',
+    old_value varchar(4000) DEFAULT NULL COMMENT '变更前规范值；首次创建时为空',
     new_value varchar(4000) NOT NULL COMMENT '变更后规范值',
     admin_id bigint NOT NULL COMMENT '执行变更的 Admin ID',
     PRIMARY KEY (id),

@@ -9,6 +9,17 @@ import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
 import FundView from '#/views/fund/index.vue';
 
+const financeApi = vi.hoisted(() => ({
+  getCustomerLedgerPage: vi.fn(),
+  getDepositPage: vi.fn(),
+  getWithdrawalPage: vi.fn(),
+}));
+
+vi.mock('#/api/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#/api/core')>()),
+  ...financeApi,
+}));
+
 describe('fund view', () => {
   it('shows the account financial summary and fund navigation', async () => {
     const wrapper = await mountView();
@@ -62,6 +73,38 @@ describe('fund view', () => {
   });
 
   async function mountView() {
+    financeApi.getCustomerLedgerPage.mockReset().mockResolvedValue(
+      page([
+        {
+          amount: '1000.00',
+          balanceAfter: '1000.00',
+          balanceBefore: '0.00',
+          createTime: '2026-08-14T08:00:00Z',
+          direction: 'INCOME',
+          type: 'REGISTRATION_GIFT',
+        },
+        {
+          amount: '3000.00',
+          balanceAfter: '4000.00',
+          balanceBefore: '1000.00',
+          createTime: '2026-08-13T08:00:00Z',
+          direction: 'INCOME',
+          type: 'DEPOSIT',
+        },
+        {
+          amount: '1000.00',
+          balanceAfter: '3000.00',
+          balanceBefore: '4000.00',
+          createTime: '2026-08-12T08:00:00Z',
+          direction: 'EXPENSE',
+          type: 'WITHDRAWAL_HOLD',
+        },
+      ]),
+    );
+    financeApi.getDepositPage.mockReset().mockResolvedValue(page([]));
+    financeApi.getWithdrawalPage
+      .mockReset()
+      .mockRejectedValue(new Error('request failed'));
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');
@@ -84,5 +127,15 @@ describe('fund view', () => {
         plugins: [pinia, router, i18n],
       },
     });
+  }
+
+  function page<T>(list: T[]) {
+    return {
+      currentPage: 1,
+      list,
+      pageSize: 10,
+      totalCount: list.length,
+      totalPage: 1,
+    };
   }
 });
