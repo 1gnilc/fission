@@ -99,7 +99,7 @@ class TeamCustomerServiceTest {
         assertThat(result.getTotalCount()).isEqualTo(1L);
         assertThat(result.getCurrentPage()).isEqualTo(2L);
         assertThat(result.getList()).singleElement().satisfies(teamCustomer -> {
-            assertThat(teamCustomer.getNickname()).isEqualTo("😀***a");
+            assertThat(teamCustomer.getNickname()).isEqualTo("😀*****");
             assertThat(teamCustomer.getPhone()).isEqualTo("+234 ******4582");
             assertThat(teamCustomer.getDialCode()).isNull();
             assertThat(teamCustomer.getQualified()).isNull();

@@ -259,9 +259,9 @@ test('Customer administration stays read-only and handles credential and detail 
   page,
 }) => {
   await loginSuccessfully(page, 'admin', '123456');
-  await page.goto('/system/customer');
+  await page.goto('/customer');
 
-  const customerRow = rowContaining(page, 'E2E Inviter');
+  const customerRow = rowContaining(page, '80666888');
   const viewDetailButton = page.getByRole('button', {
     name: /View detail|查看详情/,
   });
@@ -271,7 +271,7 @@ test('Customer administration stays read-only and handles credential and detail 
   const resetPaymentPasswordButton = page.getByRole('button', {
     name: /Reset payment password|重置支付密码/,
   });
-  await expect(customerRow).toContainText('+234 8031234567');
+  await expect(customerRow).toContainText('+234 80666888');
   await expect(customerRow).toContainText('NGN 0.00');
   await expect(viewDetailButton).toBeVisible();
   await expect(replacePasswordButton).toBeVisible();

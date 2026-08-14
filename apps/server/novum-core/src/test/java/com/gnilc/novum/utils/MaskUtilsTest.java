@@ -15,7 +15,7 @@ class MaskUtilsTest {
     /** 补充平面字符按 Unicode Code Point 保留首字符。 */
     @Test
     void maskNicknameHandlesSupplementaryUnicodeCodePoints() {
-        assertThat(MaskUtils.maskNickname("😀Alpha")).isEqualTo("😀***a");
+        assertThat(MaskUtils.maskNickname("😀Alpha")).isEqualTo("😀*****");
     }
 
     /** 不足四位的本地手机号全部保留。 */

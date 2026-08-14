@@ -20,7 +20,7 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   await page.locator('input[name="phone"]').fill(phone);
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('input[name="confirmation"]').fill(PASSWORD);
-  await page.locator('input[name="inviteCode"]').fill('123456');
+  await page.locator('input[name="inviteCode"]').fill('666888');
   await page.getByText('I have read and agree to the').click();
   await page.getByRole('button', { name: 'Create account' }).click();
 
@@ -31,40 +31,47 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   const canonicalPath = `/#/register?inviteCode=${invitationCode}`;
   await expect(page.locator('.team-page__link')).toContainText(canonicalPath);
 
-  await page.goto('/#/my/profile');
-  await expect(page.locator('input[name="phoneIdentity"]')).toHaveValue(
+  await page.goto('/#/my/setting');
+  await expect(page.locator('.setting-page__identity')).toContainText(
     `+234 ${phone}`,
   );
+  await page.locator('[data-setting="nickname"]').click();
   await page.locator('input[name="nickname"]').fill('Mobile E2E');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^(Confirm|OK)$/ })
+    .click();
   await page.getByRole('button', { name: 'Back' }).click();
   const unsavedDialog = page.getByRole('dialog').filter({
-    hasText: 'Discard unsaved profile changes?',
+    hasText: 'You have unsaved profile changes. Discard them?',
   });
-  await unsavedDialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.locator('input[name="nickname"]')).toHaveValue(
+  await unsavedDialog.getByRole('button', { name: 'Stay' }).click();
+  await expect(page.locator('[data-setting="nickname"]')).toContainText(
     'Mobile E2E',
   );
   await page.getByRole('button', { name: 'Save profile' }).click();
-  await expect(page.getByText('Profile updated')).toBeVisible();
+  await expect(page.getByText('Profile saved')).toBeVisible();
 
-  await page.goto('/#/my/password');
+  await page.goto('/#/my/security/login-password');
   await page.locator('input[name="currentPassword"]').fill(PASSWORD);
   await page.locator('input[name="newPassword"]').fill(PASSWORD);
   await page.locator('input[name="confirmPassword"]').fill(PASSWORD);
   await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByText('Password updated')).toBeVisible();
-  await expect(page.locator('input[name="currentPassword"]')).toHaveValue('');
-  await expect(page).toHaveURL(/\/#\/my\/password$/u);
+  await expect(page).toHaveURL(/\/#\/my\/security$/u);
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
 
-  await page.goto('/#/my/payment-password');
-  await enterPaymentPassword(page, 'New payment password', '012345');
-  await enterPaymentPassword(page, 'Confirm new payment password', '012345');
+  await page.goto('/#/my/security/payment-password');
+  await enterPaymentPassword(page, 'New password', '012345');
+  await enterPaymentPassword(page, 'Confirm new password', '012345');
   const paymentPasswordSubmit = page.getByRole('button', { name: 'Verify' });
   await expect(paymentPasswordSubmit).toBeEnabled();
   await paymentPasswordSubmit.click();
   await expect(page.getByText('Password updated')).toBeVisible();
+  await expect(page).toHaveURL(/\/#\/my\/security$/u);
+  await page.goto('/#/my/security/payment-password');
   await expect(
-    page.getByRole('button', { name: 'Current payment password' }),
+    page.getByRole('button', { name: /Old password/u }),
   ).toBeVisible();
 
   await page.goto('/#/team');
@@ -77,18 +84,24 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   await expect(qrImage).toHaveAttribute('src', /^data:image\/png;base64,/u);
 
   await page.goto('/#/team');
-  await page.getByRole('link', { name: /L1/u }).click();
-  await expect(page).toHaveURL(/\/#\/team\/members\/L1$/u);
   await page.getByRole('tab', { name: 'L2' }).click();
-  await expect(page).toHaveURL(/\/#\/team\/members\/L2$/u);
-  await page.goBack();
   await expect(page).toHaveURL(/\/#\/team$/u);
+  await expect(page.getByRole('tab', { name: 'L2' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   await page.setViewportSize({ height: 740, width: 320 });
+  let currentLocale = 'English';
   for (const locale of ['简体中文', 'Hausa', 'Yorùbá', 'English']) {
-    await page.goto('/#/my/language');
-    await page.getByRole('radio', { name: locale }).click();
-    await page.goto('/#/team');
+    await page
+      .getByRole('button', { exact: true, name: currentLocale })
+      .click();
+    await page
+      .locator('.van-action-sheet__item')
+      .filter({ hasText: locale })
+      .click();
+    currentLocale = locale;
     await expect(page.locator('.team-page__code')).toHaveText(invitationCode);
     expect(
       await page.evaluate(
@@ -103,7 +116,7 @@ async function enterPaymentPassword(
   fieldName: string,
   value: string,
 ) {
-  await page.getByRole('button', { exact: true, name: fieldName }).click();
+  await page.getByRole('button', { name: fieldName }).click();
   for (const digit of value) {
     await page
       .locator('.van-number-keyboard')
