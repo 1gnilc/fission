@@ -116,7 +116,9 @@ async function enterPaymentPassword(
   fieldName: string,
   value: string,
 ) {
-  await page.getByRole('button', { name: fieldName }).click();
+  await page
+    .getByRole('button', { exact: true, name: `${fieldName} 0/6` })
+    .click();
   for (const digit of value) {
     await page
       .locator('.van-number-keyboard')

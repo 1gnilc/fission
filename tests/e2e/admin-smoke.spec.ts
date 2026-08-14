@@ -265,17 +265,13 @@ test('Customer administration stays read-only and handles credential and detail 
   const viewDetailButton = page.getByRole('button', {
     name: /View detail|查看详情/,
   });
-  const replacePasswordButton = page.getByRole('button', {
-    name: /Replace password|重置密码/,
-  });
-  const resetPaymentPasswordButton = page.getByRole('button', {
-    name: /Reset payment password|重置支付密码/,
-  });
+  const customerActions = customerRow.locator(
+    '[data-slot="dropdown-menu-trigger"]',
+  );
   await expect(customerRow).toContainText('+234 80666888');
   await expect(customerRow).toContainText('NGN 0.00');
   await expect(viewDetailButton).toBeVisible();
-  await expect(replacePasswordButton).toBeVisible();
-  await expect(resetPaymentPasswordButton).toBeVisible();
+  await expect(customerActions).toBeVisible();
   await expect(
     page.getByRole('button', { name: /Add Customer|新增客户/ }),
   ).toHaveCount(0);
@@ -291,7 +287,10 @@ test('Customer administration stays read-only and handles credential and detail 
   await detailDrawer.getByRole('button').first().click();
   await expect(detailDrawer).toBeHidden();
 
-  await replacePasswordButton.click();
+  await customerActions.click();
+  await page
+    .getByRole('menuitem', { name: /Replace password|重置密码/ })
+    .click();
   const passwordDrawer = page.getByRole('dialog').filter({
     hasText: /Replace Customer password|重置客户密码/,
   });
@@ -305,7 +304,12 @@ test('Customer administration stays read-only and handles credential and detail 
   expect(replaceBody.code).toBe(0);
   await expect(passwordDrawer).toBeHidden();
 
-  await resetPaymentPasswordButton.click();
+  await customerActions.click();
+  await page
+    .getByRole('menuitem', {
+      name: /Reset payment password|重置支付密码/,
+    })
+    .click();
   const resetDialog = page.getByRole('dialog').filter({
     hasText: /Reset payment password|重置支付密码/,
   });

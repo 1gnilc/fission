@@ -184,23 +184,27 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .then()
                 .statusCode(200)
                 .body("code", equalTo(0))
-                .body("data.size()", equalTo(3))
+                .body("data.size()", equalTo(4))
                 .body("data[0].name", equalTo("Dashboard"))
                 .body("data[0].path", equalTo("/dashboard"))
                 .body("data[0].component", equalTo("/dashboard/index"))
                 .body("data[0].meta.title", equalTo("menu.dashboard.title"))
                 .body("data[1].name", equalTo("System"))
                 .body("data[1].path", equalTo("/system"))
-                .body("data[1].children.size()", equalTo(9))
+                .body("data[1].children.size()", equalTo(8))
                 .body("data[1].children.name", contains(
                         "I18nMessage", "Admin", "Role", "Permission", "Menu", "Image",
-                        "RegSetting", "SettingLog", "Customer"))
+                        "RegSetting", "SettingLog"))
                 .body("data[1].children[0].path", equalTo("/system/i18n-message"))
                 .body("data[1].children[0].meta.title", equalTo("menu.i18nMessage.title"))
-                .body("data[2].name", equalTo("Profile"))
-                .body("data[2].path", equalTo("/profile"))
-                .body("data[2].meta.title", equalTo("menu.profile.title"))
-                .body("data[2].meta.hideInMenu", equalTo(true));
+                .body("data[2].name", equalTo("Customer"))
+                .body("data[2].path", equalTo("/customer"))
+                .body("data[2].component", equalTo("/customer/index"))
+                .body("data[2].meta.title", equalTo("menu.customer.title"))
+                .body("data[3].name", equalTo("Profile"))
+                .body("data[3].path", equalTo("/profile"))
+                .body("data[3].meta.title", equalTo("menu.profile.title"))
+                .body("data[3].meta.hideInMenu", equalTo(true));
     }
 
     @Test
