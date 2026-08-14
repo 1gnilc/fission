@@ -14,6 +14,10 @@
   "summary": {
     "depositCustomers": "Àwọn oníbàárà tó fi owó sí",
     "teamSize": "Iye ọmọ ẹgbẹ́",
+    "directRegistrations": "Ìforúkọsílẹ̀ taara",
+    "qualifiedReferrals": "Àwọn ìtọ́kasí tó pé",
+    "referralTier": "Ìpele ìtọ́kasí",
+    "autoTier": "Ìpele aládàáṣiṣẹ́",
     "title": "Àlàyé ẹgbẹ́",
     "todayTeamSize": "Tuntun lónìí",
     "todayValidSize": "Tó péye lónìí"
@@ -29,7 +33,12 @@
     "registeredValid": "Forúkọsílẹ̀ / péye",
     "title": "Àwọn oníbàárà ẹgbẹ́",
     "totalEarned": "Àpapọ̀ èrè",
-    "withdrawal": "Yíyọ owó"
+    "withdrawal": "Yíyọ owó",
+    "qualified": "Ó péye",
+    "notQualified": "Kò péye",
+    "loadMore": "Diẹ̀ síi",
+    "empty": "Kò sí oníbàárà ẹgbẹ́",
+    "retry": "Gbìyànjú lẹ́ẹ̀kan síi"
   },
   "referralTier": {
     "applicationRequirements": "Àwọn Ohun Tí A Béèrè fún Ìforúkọsílẹ̀ sí Ìpele Ìtọ́kasí {tier}:",
@@ -54,6 +63,9 @@
     "title": "Ìpele Ìtọ́kasí",
     "validL1Members": "Àwọn ẹni ìtọ́kasí L1 tó péye",
     "withdrawalScreenshot": "Àwòrán-iboju ìmúdájú yíyọ owó lórí pẹpẹ",
-    "workScreenshot": "Àwòrán-iboju ojú-ìwé iṣẹ́ pẹpẹ"
+    "workScreenshot": "Àwòrán-iboju ojú-ìwé iṣẹ́ pẹpẹ",
+    "loadMore": "Gbé síi",
+    "empty": "Kò sí oníbàárà ẹgbẹ́",
+    "retry": "Gbìyànjú lẹ́ẹ̀kansi"
   }
 }

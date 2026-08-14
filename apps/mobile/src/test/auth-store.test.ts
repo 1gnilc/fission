@@ -55,24 +55,27 @@ describe('useAuthStore', () => {
       refreshToken: 'refresh',
     });
     mocks.getCustomerUserInfo.mockResolvedValue({
-      id: '7',
       nickname: 'Customer',
-      roleCodes: ['customer'],
-      userId: '8',
-      username: 'customer',
+      dialCode: '234',
+      phone: '8012345678',
     });
     const auth = useAuthStore();
 
     const result = await auth.login({
       password: ' 123456 ',
-      username: ' customer ',
+      dialCode: ' +234 ',
+      phone: ' 8012345678 ',
     });
 
-    expect(mocks.login).toHaveBeenCalledWith('customer', '123456');
+    expect(mocks.login).toHaveBeenCalledWith(
+      ' +234 ',
+      ' 8012345678 ',
+      ' 123456 ',
+    );
     expect(auth.accessToken).toBe('access');
     expect(auth.refreshToken).toBe('refresh');
     expect(auth.authenticated).toBe(true);
-    expect(auth.userInfo?.username).toBe('customer');
+    expect(auth.userInfo?.phone).toBe('8012345678');
     expect(result.userInfo).toEqual(auth.userInfo);
     expect(auth.loginLoading).toBe(false);
   });
@@ -86,7 +89,7 @@ describe('useAuthStore', () => {
     const auth = useAuthStore();
 
     await expect(
-      auth.login({ password: '123456', username: 'customer' }),
+      auth.login({ dialCode: '+234', password: '123456', phone: '8012345678' }),
     ).rejects.toThrow('user info failed');
 
     expect(auth.accessToken).toBeNull();
@@ -119,12 +122,9 @@ describe('useAuthStore', () => {
     auth.setRefreshToken('refresh');
     auth.loginLoading = true;
     auth.userInfo = {
-      createTime: '2026-08-03T00:00:00Z',
-      id: '7',
       nickname: 'Customer',
-      roleCodes: ['customer'],
-      userId: '8',
-      username: 'customer',
+      dialCode: '234',
+      phone: '8012345678',
     };
     await nextTick();
 

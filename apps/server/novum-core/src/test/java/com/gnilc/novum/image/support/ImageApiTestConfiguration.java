@@ -16,7 +16,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class ImageApiTestConfiguration {
-
     @Bean
     @Primary
     TestS3Service testS3Service() {

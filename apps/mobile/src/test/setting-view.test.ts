@@ -14,12 +14,12 @@ describe('setting view', () => {
   it('keeps the reference settings and adds theme selection', async () => {
     const wrapper = await mountView();
 
-    expect(wrapper.findAll('.setting-page__item')).toHaveLength(7);
+    expect(wrapper.findAll('.setting-page__item')).toHaveLength(6);
     expect(wrapper.text()).toContain('头像');
     expect(wrapper.text()).toContain('昵称');
-    expect(wrapper.text()).toContain('姓名');
+    expect(wrapper.text()).not.toContain('姓名');
     expect(wrapper.text()).toContain('邮箱账号');
-    expect(wrapper.text()).toContain('性别');
+    expect(wrapper.text()).not.toContain('性别');
     expect(wrapper.text()).toContain('主题');
     expect(wrapper.get('[data-setting="theme"]').text()).toContain('跟随系统');
     expect(wrapper.text()).toContain('清除缓存');

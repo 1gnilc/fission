@@ -1,6 +1,8 @@
 {
   "account": "账户",
   "accountSummary": "账户概览",
+  "cancel": "取消",
+  "confirm": "确认",
   "balance": "账户余额",
   "balanceDetails": "余额明细",
   "bank": "银行卡",
@@ -11,6 +13,7 @@
   "gold": "黄金",
   "invite": "邀请好友",
   "logout": "退出登录",
+  "logoutConfirm": "确定要退出登录吗？",
   "lottery": "幸运抽奖",
   "messages": "站内信",
   "platinum": "铂金",

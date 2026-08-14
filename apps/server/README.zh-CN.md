@@ -77,6 +77,8 @@ S3 配置直接放在 `application-dev.yml` 和 `application-prod.yml` 的 `app.
 
 `application-dev.yml` 中的本地开发凭据仅用于当前工作环境，并通过 Git 的 `skip-worktree` 标记排除在交付内容之外。生产环境默认关闭 S3，必须配置独立的 endpoint、bucket、凭据和 public base URL 后才能启用；禁止把开发凭据复制到生产配置。
 
+生产环境的 Customer 位置解析要求 `IP2LOCATION_DB_PATH` 指向可读的 IP2Location LITE DB3 IPv6 BIN。BIN 属于部署数据，不得提交到仓库；开发和测试环境可以不配置，此时仍记录 Client IP，但位置字段为空。
+
 所有测试都放在所属模块的 `src/test` 下，不使用 `src/intg-test` source set。集成测试只使用一次性的 Testcontainers 服务，不使用 H2、本地服务或共享服务。测试命名、模块选择、数据清理和 HTTP 断言规则见必须遵循的[测试指南](../../docs/test/testing-guide.md)。
 
 ## 提交规范

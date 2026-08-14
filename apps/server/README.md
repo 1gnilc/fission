@@ -77,6 +77,8 @@ S3 values are configured directly under `app.s3` in `application-dev.yml` and `a
 
 Local development credentials in `application-dev.yml` are workstation-specific and excluded from delivery with Git's `skip-worktree` flag. Production S3 stays disabled until its own endpoint, bucket, credentials, and public base URL are configured; never copy development credentials into the production profile.
 
+Production Customer location lookup requires `IP2LOCATION_DB_PATH` to reference a readable IP2Location LITE DB3 IPv6 BIN. The BIN is deployment data and must not be committed; development and tests may omit it and will still record Client IP without location fields.
+
 All tests live under the owning module's `src/test`; there is no `src/intg-test` source set. Integration tests use disposable Testcontainers services, never H2, local services, or shared services. See the mandatory [testing guide](../../docs/test/testing-guide.md) for naming, module selection, cleanup, and HTTP assertion policy.
 
 ## Commit convention

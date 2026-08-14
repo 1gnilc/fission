@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import type { TeamCustomer as TeamCustomerResponse } from '#/api/core';
+
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
+import { getTeamCustomers, getTeamOverview } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
-import { STATIC_INVITATION_CODE } from '#/views/invite/model';
+import { formatNairaString } from '#/utils/money';
 
 type TeamLevel = 1 | 2 | 3;
 
 interface TeamCustomer {
   deposit: string;
+  initial: string;
   joinedAt: string;
+  key: string;
   name: string;
   phone: string;
   withdrawal: string;
@@ -18,46 +23,34 @@ interface TeamCustomer {
 
 interface TeamLevelSummary {
   commissionRate: string;
-  customers: TeamCustomer[];
   level: TeamLevel;
   registered: number;
   totalEarned: string;
   valid: number;
 }
 
-const teamSummary = [
-  { icon: 'friends-o', label: 'team.summary.teamSize', value: '28' },
-  { icon: 'passed', label: 'team.summary.depositCustomers', value: '16' },
-  { icon: 'add-o', label: 'team.summary.todayTeamSize', value: '3' },
-  { icon: 'fire-o', label: 'team.summary.todayValidSize', value: '2' },
-] as const;
-
-const teamLevels: Record<TeamLevel, TeamLevelSummary> = {
+const activeLevel = ref<TeamLevel>(1);
+const invitationCode = ref('');
+const router = useRouter();
+const { locale, t } = useI18n();
+const activeCustomers = ref<TeamCustomer[]>([]);
+const teamSize = ref('28');
+const teamSummary = computed(
+  () =>
+    [
+      {
+        icon: 'friends-o',
+        label: 'team.summary.teamSize',
+        value: teamSize.value,
+      },
+      { icon: 'passed', label: 'team.summary.depositCustomers', value: '16' },
+      { icon: 'add-o', label: 'team.summary.todayTeamSize', value: '3' },
+      { icon: 'fire-o', label: 'team.summary.todayValidSize', value: '2' },
+    ] as const,
+);
+const teamLevels = reactive<Record<TeamLevel, TeamLevelSummary>>({
   1: {
     commissionRate: '10%',
-    customers: [
-      {
-        deposit: '18,000.00',
-        joinedAt: '2026-08-11 14:32',
-        name: 'Amara O.',
-        phone: '080 **** 8271',
-        withdrawal: '2,000.00',
-      },
-      {
-        deposit: '10,000.00',
-        joinedAt: '2026-08-09 09:18',
-        name: 'Chinedu K.',
-        phone: '081 **** 3946',
-        withdrawal: '0.00',
-      },
-      {
-        deposit: '6,000.00',
-        joinedAt: '2026-08-06 18:45',
-        name: 'Fatima B.',
-        phone: '070 **** 6153',
-        withdrawal: '1,000.00',
-      },
-    ],
     level: 1,
     registered: 12,
     totalEarned: '3,400.00',
@@ -65,22 +58,6 @@ const teamLevels: Record<TeamLevel, TeamLevelSummary> = {
   },
   2: {
     commissionRate: '2%',
-    customers: [
-      {
-        deposit: '8,000.00',
-        joinedAt: '2026-08-08 16:06',
-        name: 'Emeka A.',
-        phone: '090 **** 1482',
-        withdrawal: '500.00',
-      },
-      {
-        deposit: '5,000.00',
-        joinedAt: '2026-08-04 11:27',
-        name: 'Blessing N.',
-        phone: '080 **** 7034',
-        withdrawal: '0.00',
-      },
-    ],
     level: 2,
     registered: 9,
     totalEarned: '620.00',
@@ -88,38 +65,84 @@ const teamLevels: Record<TeamLevel, TeamLevelSummary> = {
   },
   3: {
     commissionRate: '1%',
-    customers: [
-      {
-        deposit: '3,000.00',
-        joinedAt: '2026-08-02 20:14',
-        name: 'Tobi M.',
-        phone: '081 **** 5520',
-        withdrawal: '0.00',
-      },
-    ],
     level: 3,
     registered: 7,
     totalEarned: '180.00',
     valid: 3,
   },
-};
-const teamLevelOptions = Object.values(teamLevels);
-
-const activeLevel = ref<TeamLevel>(1);
-const router = useRouter();
-const { t } = useI18n();
-
-const activeTeam = computed(() => teamLevels[activeLevel.value]);
+});
+const teamLevelOptions = computed(() => Object.values(teamLevels));
+const activeTeam = computed(() => ({
+  ...teamLevels[activeLevel.value],
+  customers: activeCustomers.value,
+}));
 const invitationLink = computed(() => {
+  if (!invitationCode.value) return '';
   const href = router.resolve({
-    name: 'invite',
-    query: { inviteCode: STATIC_INVITATION_CODE },
+    name: 'register',
+    query: { inviteCode: invitationCode.value },
   }).href;
   return new URL(href, window.location.origin).href;
 });
 
+function mapCustomer(
+  customer: TeamCustomerResponse,
+  key: string,
+): TeamCustomer {
+  return {
+    deposit: formatAmount(customer.depositTotal),
+    initial: [...customer.nickname][0] ?? '',
+    joinedAt: customer.registrationTime,
+    key,
+    name: customer.nickname,
+    phone: customer.phone,
+    withdrawal: formatAmount(customer.withdrawTotal),
+  };
+}
+
+function formatAmount(value: string) {
+  return formatNairaString(value, locale.value).replace(/^\D+/u, '');
+}
+
+async function loadOverview() {
+  const overview = await getTeamOverview();
+  invitationCode.value = overview.invitationCode;
+  teamSize.value = overview.totalTeamSize;
+  teamLevels[1].registered = Number(overview.level1Count);
+  teamLevels[2].registered = Number(overview.level2Count);
+  teamLevels[3].registered = Number(overview.level3Count);
+  teamLevels[1].valid = Number(overview.qualifiedDirectReferralCount);
+}
+
+let requestId = 0;
+async function loadMembers(level: TeamLevel) {
+  const id = ++requestId;
+  const firstPage = await getTeamCustomers(level, 1);
+  const pages = [firstPage];
+  for (let current = 2; current <= firstPage.totalPage; current += 1) {
+    if (id !== requestId || level !== activeLevel.value) return;
+    pages.push(await getTeamCustomers(level, current));
+  }
+  if (id !== requestId || level !== activeLevel.value) return;
+  activeCustomers.value = pages.flatMap((page) =>
+    page.list.map((customer, index) =>
+      mapCustomer(customer, `${page.currentPage}-${index}`),
+    ),
+  );
+}
+
+onMounted(() => {
+  void loadOverview().catch(() => undefined);
+  void loadMembers(activeLevel.value).catch(() => undefined);
+});
+watch(activeLevel, (level) => {
+  activeCustomers.value = [];
+  void loadMembers(level).catch(() => undefined);
+});
+
 async function copyInvitation(value: string) {
   try {
+    if (!value) throw new Error('Invitation unavailable');
     if (!navigator.clipboard?.writeText)
       throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(value);
@@ -158,16 +181,14 @@ async function copyInvitation(value: string) {
             <span class="team-page__field-label">
               {{ t('team.invitation.code') }}
             </span>
-            <strong class="team-page__code">{{
-              STATIC_INVITATION_CODE
-            }}</strong>
+            <strong class="team-page__code">{{ invitationCode }}</strong>
             <button
               class="team-page__copy"
               type="button"
               data-copy="code"
               :aria-label="t('team.invitation.copyCode')"
               :title="t('team.invitation.copyCode')"
-              @click="copyInvitation(STATIC_INVITATION_CODE)"
+              @click="copyInvitation(invitationCode)"
             >
               <van-icon name="description" aria-hidden="true" />
             </button>
@@ -298,12 +319,12 @@ async function copyInvitation(value: string) {
           <div class="team-page__customer-list" aria-live="polite">
             <article
               v-for="customer in activeTeam.customers"
-              :key="customer.phone"
+              :key="customer.key"
               class="team-page__customer"
             >
               <div class="team-page__customer-identity">
                 <span class="team-page__avatar" aria-hidden="true">
-                  {{ customer.name.charAt(0) }}
+                  {{ customer.initial }}
                 </span>
                 <div class="team-page__customer-copy">
                   <h3 class="team-page__customer-name">{{ customer.name }}</h3>

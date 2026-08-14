@@ -26,6 +26,8 @@ describe('router setup', () => {
       'my',
       'my/setting',
       'my/security',
+      'my/security/login-password',
+      'my/security/payment-password',
       'my/about-us',
       'team/referral-tier/desc',
       'my/bank-account',
@@ -53,6 +55,8 @@ describe('router setup', () => {
       'my',
       'my-setting',
       'my-security',
+      'my-security-login-password',
+      'my-security-payment-password',
       'about-us',
       'referral-tier-desc',
       'bank-account',
@@ -81,7 +85,7 @@ describe('router setup', () => {
     ).toBe('market');
     expect(
       children.find(({ name }) => name === 'invite')?.meta?.requiresAuth,
-    ).toBeUndefined();
+    ).toBe(true);
     expect(
       children.find(({ name }) => name === 'about-us')?.meta?.requiresAuth,
     ).toBeUndefined();
@@ -104,17 +108,17 @@ describe('router setup', () => {
     }
     expect(
       children.find(({ name }) => name === 'my-setting')?.meta?.tabbarActive,
-    ).toBe('my');
+    ).toBeUndefined();
     expect(
       children.find(({ name }) => name === 'my-security')?.meta?.tabbarActive,
-    ).toBe('my');
+    ).toBeUndefined();
     expect(
       children.find(({ name }) => name === 'about-us')?.meta?.tabbarActive,
-    ).toBe('my');
+    ).toBeUndefined();
     expect(
       children.find(({ name }) => name === 'referral-tier-desc')?.meta
         ?.tabbarActive,
-    ).toBe('my');
+    ).toBeUndefined();
     expect(
       children.find(({ name }) => name === 'login')?.meta?.tabbar,
     ).toBeUndefined();

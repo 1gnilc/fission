@@ -113,7 +113,22 @@ class ImageServiceImplTest {
         assertThatThrownBy(() -> images.presign("image/png", MAX_SIZE + 1))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Image size must not exceed 3 MiB.");
+        assertThatThrownBy(() -> images.presign(" IMAGE/PNG ", 1024L))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Only JPEG, PNG, and WebP images are supported.");
         verify(s3Service, never()).presignUpload(any());
+    }
+
+    @Test
+    void finalizeLooksUpSubmittedObjectKeysWithoutChangingThem() {
+        String objectKey = " images/customer.webp ";
+        doReturn(null).when(images).getByObjectKey(objectKey);
+
+        assertThatThrownBy(() -> images.finalize(objectKey))
+                .isInstanceOf(IllegalConditionException.class)
+                .hasMessage("The image no longer exists. Refresh and try again.");
+
+        verify(s3Service, never()).getObjectMetadata(any());
     }
 
     @Test

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 
 import QRCode from 'qrcode';
 
+import { getTeamOverview } from '#/api/core';
 import posterBackgroundImage from '#/assets/images/banner/3.jpg';
 import NavBar from '#/components/nav-bar/index.vue';
-import { resolveInvitationCode } from '#/views/invite/model';
 
 const commissionItems = [
   { description: 'invite.level1Commission', rate: '10%' },
@@ -18,19 +18,26 @@ const commissionItems = [
 const qrCodeDataUrl = ref('');
 const qrCodeError = ref(false);
 const qrCodeLoading = ref(false);
-const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 
-const invitationCode = computed(() => {
-  return resolveInvitationCode(route.query.inviteCode);
-});
+const invitationCode = ref('');
 const invitationLink = computed(() => {
+  if (!invitationCode.value) return '';
   const href = router.resolve({
-    name: 'invite',
+    name: 'register',
     query: { inviteCode: invitationCode.value },
   }).href;
   return new URL(href, window.location.origin).href;
+});
+
+onMounted(async () => {
+  try {
+    const overview = await getTeamOverview();
+    invitationCode.value = overview.invitationCode;
+  } catch {
+    showToast({ message: t('request.networkError'), type: 'fail' });
+  }
 });
 
 watch(
@@ -42,6 +49,10 @@ watch(
     });
     qrCodeDataUrl.value = '';
     qrCodeError.value = false;
+    if (!link) {
+      qrCodeLoading.value = false;
+      return;
+    }
     qrCodeLoading.value = true;
     try {
       const dataUrl = await QRCode.toDataURL(link, {

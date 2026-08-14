@@ -10,20 +10,70 @@ export interface CustomerSession {
 export interface Customer {
   avatar?: string;
   avatarUrl?: string;
-  createTime: string;
-  id: string;
+  balance?: string;
+  currency?: string;
+  depositTotal?: string;
+  dialCode: string;
+  email?: string;
+  invitationCode?: string;
   nickname: string;
-  roleCodes: string[];
-  userId: string;
-  username: string;
+  paymentPasswordSet?: boolean;
+  phone: string;
+  withdrawTotal?: string;
+}
+
+export interface CustomerRegistration {
+  dialCode: string;
+  invitationCode: string;
+  password: string;
+  phone: string;
+}
+
+export interface TeamOverview {
+  autoTier?: boolean;
+  directRegistrationCount: string;
+  invitationCode: string;
+  level1Count: string;
+  level2Count: string;
+  level3Count: string;
+  qualifiedDirectReferralCount: string;
+  referralTier?: string;
+  totalTeamSize: string;
+}
+
+export interface TeamCustomer {
+  avatar?: string;
+  avatarUrl?: string;
+  depositTotal: string;
+  nickname: string;
+  phone: string;
+  qualified?: boolean;
+  registrationTime: string;
+  withdrawTotal: string;
+}
+
+export interface PageResult<T> {
+  currentPage: number;
+  list: T[];
+  pageSize: number;
+  totalCount: number;
+  totalPage: number;
 }
 
 const REFRESH_TOKEN_HEADER = 'X-Refresh-Token';
 
-export function login(username: string, password: string) {
+export function login(dialCode: string, phone: string, password: string) {
   return requestClient.post<CustomerSession>('/customer/login', {
+    dialCode: dialCode.replace(/^\+/, ''),
     password,
-    username,
+    phone,
+  });
+}
+
+export function register(data: CustomerRegistration) {
+  return requestClient.post<null>('/customer/register', {
+    ...data,
+    dialCode: data.dialCode.replace(/^\+/, ''),
   });
 }
 
@@ -46,4 +96,38 @@ export async function logout(refreshToken: string) {
 
 export function getCustomerUserInfo() {
   return requestClient.get<Customer>('/customer/user-info');
+}
+
+export function updateCustomerProfile(data: {
+  avatar?: null | string;
+  email?: null | string;
+  nickname: string;
+}) {
+  return requestClient.post<null>('/customer/profile/update', data);
+}
+
+export function updateCustomerPassword(data: {
+  currentPassword: string;
+  newPassword: string;
+}) {
+  return requestClient.post<null>('/customer/password/update', data);
+}
+
+export function updateCustomerPaymentPassword(data: {
+  currentPassword?: string;
+  newPassword: string;
+}) {
+  return requestClient.post<null>('/customer/payment-password/update', data);
+}
+
+export function getTeamOverview() {
+  return requestClient.get<TeamOverview>('/team-customer/overview');
+}
+
+export function getTeamCustomers(level: 1 | 2 | 3, current = 1, size = 10) {
+  return requestClient.post<PageResult<TeamCustomer>>('/team-customer/page', {
+    currentPage: current,
+    level,
+    pageSize: size,
+  });
 }

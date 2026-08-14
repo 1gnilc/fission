@@ -41,7 +41,11 @@ class RequiredRoleAssignmentIT {
         Long adminUserId = jdbc.queryForObject(
                 "select user_id from sys_admin where username = 'admin' and del = 0", Long.class);
         Long customerUserId = jdbc.queryForObject(
-                "select user_id from nv_customer where username = 'customer' and del = 0", Long.class);
+                """
+                select user_id
+                  from nv_customer
+                 where dial_code = '234' and phone = '8031234567' and del = 0
+                """, Long.class);
         Long adminRoleId = roleId("admin");
         Long customerRoleId = roleId("customer");
 

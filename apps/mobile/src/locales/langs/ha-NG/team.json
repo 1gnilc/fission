@@ -14,6 +14,10 @@
   "summary": {
     "depositCustomers": "Abokan ciniki masu ajiya",
     "teamSize": "Girman tawaga",
+    "directRegistrations": "Rajista kai tsaye",
+    "qualifiedReferrals": "Gayyata masu cancanta",
+    "referralTier": "Matakin gayyata",
+    "autoTier": "Mataki na atomatik",
     "title": "Bayanan tawaga",
     "todayTeamSize": "Sabbi yau",
     "todayValidSize": "Masu inganci yau"
@@ -29,7 +33,12 @@
     "registeredValid": "Rajista / ingantattu",
     "title": "Abokan cinikin tawaga",
     "totalEarned": "Jimillar riba",
-    "withdrawal": "Cire kuɗi"
+    "withdrawal": "Cire kuɗi",
+    "qualified": "An tabbatar",
+    "notQualified": "Ba a tabbatar ba",
+    "loadMore": "Kara lodawa",
+    "empty": "Babu abokan cinikin tawaga",
+    "retry": "Sake gwadawa"
   },
   "referralTier": {
     "applicationRequirements": "Sharuɗɗan Neman Matakin Gayyata na {tier}:",
@@ -54,6 +63,9 @@
     "title": "Matakin Gayyata",
     "validL1Members": "Ingantattun waɗanda aka gayyata a L1",
     "withdrawalScreenshot": "Hoton allo na shafin tabbatar da cire kuɗi",
-    "workScreenshot": "Hoton allo na shafin aiki na dandali"
+    "workScreenshot": "Hoton allo na shafin aiki na dandali",
+    "loadMore": "Kara lodawa",
+    "empty": "Babu abokan cinikin tawaga",
+    "retry": "Sake gwadawa"
   }
 }

@@ -14,6 +14,10 @@
   "summary": {
     "depositCustomers": "充值客户",
     "teamSize": "团队人数",
+    "directRegistrations": "直接注册",
+    "qualifiedReferrals": "已达标直邀",
+    "referralTier": "推荐等级",
+    "autoTier": "自动升级",
     "title": "团队信息",
     "todayTeamSize": "今日新增",
     "todayValidSize": "今日有效"
@@ -29,7 +33,12 @@
     "registeredValid": "注册 / 有效",
     "title": "团队客户信息",
     "totalEarned": "累计收益",
-    "withdrawal": "提现"
+    "withdrawal": "提现",
+    "qualified": "已达标",
+    "notQualified": "未达标",
+    "loadMore": "加载更多",
+    "empty": "暂无团队客户",
+    "retry": "重试"
   },
   "referralTier": {
     "applicationRequirements": "{tier} 推荐等级申请要求：",
@@ -54,6 +63,9 @@
     "title": "推荐等级",
     "validL1Members": "有效 L1 推荐客户",
     "withdrawalScreenshot": "平台提现确认页面截图",
-    "workScreenshot": "平台工作页面截图"
+    "workScreenshot": "平台工作页面截图",
+    "loadMore": "加载更多",
+    "empty": "暂无团队客户",
+    "retry": "重试"
   }
 }

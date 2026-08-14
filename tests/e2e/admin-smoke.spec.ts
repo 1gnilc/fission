@@ -255,6 +255,120 @@ test('baseline administrators cannot see or call management capabilities', async
   expect(removeBody.code).toBe(0);
 });
 
+test('Customer administration stays read-only and handles credential and detail workflows', async ({
+  page,
+}) => {
+  await loginSuccessfully(page, 'admin', '123456');
+  await page.goto('/system/customer');
+
+  const customerRow = rowContaining(page, 'E2E Inviter');
+  const viewDetailButton = page.getByRole('button', {
+    name: /View detail|查看详情/,
+  });
+  const replacePasswordButton = page.getByRole('button', {
+    name: /Replace password|重置密码/,
+  });
+  const resetPaymentPasswordButton = page.getByRole('button', {
+    name: /Reset payment password|重置支付密码/,
+  });
+  await expect(customerRow).toContainText('+234 8031234567');
+  await expect(customerRow).toContainText('NGN 0.00');
+  await expect(viewDetailButton).toBeVisible();
+  await expect(replacePasswordButton).toBeVisible();
+  await expect(resetPaymentPasswordButton).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Add Customer|新增客户/ }),
+  ).toHaveCount(0);
+
+  await viewDetailButton.click();
+  const detailDrawer = page.getByRole('dialog').filter({
+    hasText: /Customer detail|客户详情/,
+  });
+  await expect(detailDrawer).toContainText(/Registration network|注册网络/);
+  await expect(detailDrawer).toContainText('127.0.0.1');
+  await expect(detailDrawer).not.toContainText(/\$2[aby]\$|Strong#123/u);
+  await expect(detailDrawer.locator('input[type="password"]')).toHaveCount(0);
+  await detailDrawer.getByRole('button').first().click();
+  await expect(detailDrawer).toBeHidden();
+
+  await replacePasswordButton.click();
+  const passwordDrawer = page.getByRole('dialog').filter({
+    hasText: /Replace Customer password|重置客户密码/,
+  });
+  await passwordDrawer.getByLabel(/New password|新密码/).fill('Ää12345#');
+  await passwordDrawer.getByLabel(/Confirm password|确认密码/).fill('Ää12345#');
+  const replaceResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/api/customer/password/replace'),
+  );
+  await passwordDrawer.getByRole('button', { name: /Confirm|确认/ }).click();
+  const replaceBody = await readApiResponse(await replaceResponsePromise);
+  expect(replaceBody.code).toBe(0);
+  await expect(passwordDrawer).toBeHidden();
+
+  await resetPaymentPasswordButton.click();
+  const resetDialog = page.getByRole('dialog').filter({
+    hasText: /Reset payment password|重置支付密码/,
+  });
+  await expect(resetDialog).toContainText(
+    /No replacement password will be generated|系统不会生成替代密码/,
+  );
+  const resetResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/api/customer/payment-password/reset'),
+  );
+  await resetDialog
+    .getByRole('button', { name: /^(OK|Confirm|确定|确认)$/ })
+    .click();
+  const resetBody = await readApiResponse(await resetResponsePromise);
+  expect(resetBody.code).toBe(0);
+
+  const statusSwitch = customerRow.getByRole('switch');
+  const statusControl = customerRow.locator('.el-switch');
+  await expect(statusSwitch).toBeChecked();
+  await statusControl.click();
+  const disableResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/api/customer/status/update'),
+  );
+  await page
+    .getByRole('dialog')
+    .filter({ hasText: /Change Customer status|修改客户状态/ })
+    .getByRole('button', { name: /^(OK|Confirm|确定|确认)$/ })
+    .click();
+  const disableBody = await readApiResponse(await disableResponsePromise);
+  expect(disableBody.code).toBe(0);
+  await expect(statusSwitch).not.toBeChecked();
+
+  await statusControl.click();
+  const enableResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/api/customer/status/update'),
+  );
+  await page
+    .getByRole('dialog')
+    .filter({ hasText: /Change Customer status|修改客户状态/ })
+    .getByRole('button', { name: /^(OK|Confirm|确定|确认)$/ })
+    .click();
+  const enableBody = await readApiResponse(await enableResponsePromise);
+  expect(enableBody.code).toBe(0);
+  await expect(statusSwitch).toBeChecked();
+
+  await page.route(/\/api\/customer\/info\/\d+$/, async (route) => {
+    await route.fulfill({
+      body: JSON.stringify({ code: 50_000, error: 'test failure' }),
+      contentType: 'application/json',
+      status: 500,
+    });
+  });
+  await viewDetailButton.click();
+  const failedDetailDrawer = page.getByRole('dialog').filter({
+    hasText: /Customer detail|客户详情/,
+  });
+  await expect(failedDetailDrawer).toContainText(
+    /Customer detail could not be loaded|客户详情加载失败/,
+  );
+  await expect(
+    failedDetailDrawer.getByRole('button', { name: /Retry|重试/ }),
+  ).toBeVisible();
+});
+
 test('a dynamic Message Key is created without overwriting an existing resource', async ({
   page,
 }) => {

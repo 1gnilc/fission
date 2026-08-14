@@ -2,8 +2,6 @@ import type { Customer } from '#/api/core';
 
 import { computed, ref } from 'vue';
 
-import { trimToNull } from '@vben/utils/shared';
-
 import { defineStore } from 'pinia';
 
 import {
@@ -14,8 +12,9 @@ import {
 import { router } from '#/router';
 
 interface LoginParams {
+  dialCode: string;
   password: string;
-  username: string;
+  phone: string;
 }
 
 type Token = null | string;
@@ -31,21 +30,33 @@ export const useAuthStore = defineStore(
     const authenticated = computed(() => Boolean(accessToken.value));
 
     async function login(params: LoginParams) {
+      const previousSession = {
+        accessToken: accessToken.value,
+        refreshToken: refreshToken.value,
+        userInfo: userInfo.value,
+      };
       try {
         loginLoading.value = true;
-        const credentials = trimToNull({ ...params });
         const session = await loginCustomer(
-          credentials.username,
-          credentials.password,
+          params.dialCode,
+          params.phone,
+          params.password,
         );
         setAccessToken(session.accessToken);
         setRefreshToken(session.refreshToken);
         try {
           await getUserInfo();
         } catch (error) {
-          $reset();
+          accessToken.value = previousSession.accessToken;
+          refreshToken.value = previousSession.refreshToken;
+          userInfo.value = previousSession.userInfo;
           throw error;
         }
+      } catch (error) {
+        accessToken.value = previousSession.accessToken;
+        refreshToken.value = previousSession.refreshToken;
+        userInfo.value = previousSession.userInfo;
+        throw error;
       } finally {
         loginLoading.value = false;
       }

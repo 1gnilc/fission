@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0021
+---
+
 # Define Customer session access records
 
 Create one built-in role with `code = 'customer'`, `name = '客户'`, `remark = '客户基础角色'`, and `built_in = 1`, and ensure every active `nv_customer` row has an active `az_user_role` binding to it. Initialization restores a logically deleted role or missing binding, while RBAC management cannot rename or delete the built-in role. Every role replacement and unbind entry point rejects removal of the `customer` binding instead of silently restoring it. Enforce the Admin and Customer requirements through an extensible role-assignment policy owned by the shared RBAC assignment boundary, with the Novum application supplying account-specific rules. This phase creates no `az_menu` or `az_role_menu` records for Customer.

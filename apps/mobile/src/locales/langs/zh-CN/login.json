@@ -9,6 +9,7 @@
   "phone": "手机号",
   "phonePlaceholder": "请输入手机号",
   "phoneRequired": "请输入手机号",
+  "registrationSucceeded": "注册成功，请登录。",
   "register": "创建账户",
   "showPassword": "显示密码",
   "submit": "登录",

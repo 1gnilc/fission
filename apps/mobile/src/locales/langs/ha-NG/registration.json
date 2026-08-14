@@ -16,6 +16,7 @@
   "password": "Kalmar sirri",
   "passwordMismatch": "Kalmomin sirri ba su yi daidai ba",
   "passwordPlaceholder": "Haruffa 8-64 masu nau'i iri-iri",
+  "passwordRule": "Yi amfani da haruffa 8-64 tare da aƙalla nau'i uku na manyan haruffa, ƙananan haruffa, lambobi da alamomi",
   "passwordRequired": "Kirkiri kalmar sirri",
   "phone": "Lambar wayar hannu",
   "phonePlaceholder": "Shigar da lambar wayarka",
@@ -24,9 +25,5 @@
   "showPassword": "Nuna kalmar sirri",
   "submit": "Kirkiri asusu",
   "title": "Rajista",
-  "unavailable": "Ba a bude rajista ba tukuna",
-  "verificationCode": "Lambar tabbatarwa",
-  "verificationCodeInvalid": "Shigar da lambar tabbatarwa mai lamba hudu",
-  "verificationCodePlaceholder": "Shigar da lambar tabbatarwa",
-  "verificationCodeRequired": "Shigar da lambar tabbatarwa"
+  "unavailable": "Ba a bude rajista ba tukuna"
 }

@@ -20,7 +20,6 @@ export const routes: RouteRecordRaw[] = [
       {
         component: () => import('#/views/market/device-orders.vue'),
         meta: {
-          tabbar: true,
           tabbarActive: 'market',
           title: 'market.deviceOrders.title',
         },
@@ -30,7 +29,6 @@ export const routes: RouteRecordRaw[] = [
       {
         component: () => import('#/views/market/device-fund-activity.vue'),
         meta: {
-          tabbar: true,
           tabbarActive: 'market',
           title: 'market.deviceFundActivity.title',
         },
@@ -77,8 +75,6 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('#/views/my/setting/index.vue'),
         meta: {
           requiresAuth: true,
-          tabbar: true,
-          tabbarActive: 'my',
           title: 'setting.title',
         },
         name: 'my-setting',
@@ -88,18 +84,26 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('#/views/my/security/index.vue'),
         meta: {
           requiresAuth: true,
-          tabbar: true,
-          tabbarActive: 'my',
           title: 'security.title',
         },
         name: 'my-security',
         path: 'my/security',
       },
       {
+        component: () => import('#/views/my/security/index.vue'),
+        meta: { requiresAuth: true, title: 'security.changeLoginPassword' },
+        name: 'my-security-login-password',
+        path: 'my/security/login-password',
+      },
+      {
+        component: () => import('#/views/my/security/index.vue'),
+        meta: { requiresAuth: true, title: 'security.changePaymentPassword' },
+        name: 'my-security-payment-password',
+        path: 'my/security/payment-password',
+      },
+      {
         component: () => import('#/views/my/about-us/index.vue'),
         meta: {
-          tabbar: true,
-          tabbarActive: 'my',
           title: 'aboutUs.title',
         },
         name: 'about-us',
@@ -108,8 +112,6 @@ export const routes: RouteRecordRaw[] = [
       {
         component: () => import('#/views/team/referral-tier/desc/index.vue'),
         meta: {
-          tabbar: true,
-          tabbarActive: 'my',
           title: 'team.referralTier.title',
         },
         name: 'referral-tier-desc',
@@ -153,7 +155,7 @@ export const routes: RouteRecordRaw[] = [
       },
       {
         component: () => import('#/views/invite/index.vue'),
-        meta: { title: 'invite.title' },
+        meta: { requiresAuth: true, title: 'invite.title' },
         name: 'invite',
         path: 'invite',
       },

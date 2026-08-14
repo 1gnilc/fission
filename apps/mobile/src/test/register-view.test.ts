@@ -34,13 +34,13 @@ describe('register view', () => {
       global: { plugins: [pinia, router, i18n] },
     });
 
-    expect(wrapper.findAll('.van-field input')).toHaveLength(5);
+    expect(wrapper.findAll('.van-field input')).toHaveLength(4);
     expect(
       (wrapper.find('input[name="inviteCode"]').element as HTMLInputElement)
         .value,
     ).toBe('012345');
     expect(wrapper.find('[role="checkbox"]').exists()).toBe(true);
-    expect(wrapper.text()).toContain('3 6 8 4');
+    expect(wrapper.text()).not.toContain('3 6 8 4');
     expect(wrapper.text()).toContain('隐私政策');
   });
 

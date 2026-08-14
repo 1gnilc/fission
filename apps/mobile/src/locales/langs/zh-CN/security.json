@@ -12,5 +12,6 @@
   "paymentPasswordMismatch": "两次输入的支付密码不一致",
   "submit": "确认修改",
   "title": "安全",
-  "updated": "密码已更新"
+  "updated": "密码已更新",
+  "unknown": "结果未知，请重试"
 }

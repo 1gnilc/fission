@@ -49,65 +49,60 @@ class CustomerSchemaIT {
     }
 
     @Test
-    void customerSchemaCreatesTheDefaultIdentityAndMandatoryRole() {
+    void customerSchemaCreatesTopLevelCustomerAndMandatoryRole() {
         runScript("sql/schema/02_admin.sql");
         runScript("sql/schema/08_customer.sql");
 
         assertThat(columnNames("nv_customer")).containsExactly(
-                "id", "del", "create_time", "update_time", "user_id", "username",
-                "password", "nickname", "avatar", "status");
+                "id", "del", "create_time", "update_time", "user_id", "dial_code",
+                "phone", "password", "payment_password", "nickname", "avatar", "email",
+                "status", "balance",
+                "deposit_total", "withdraw_total", "qualified_count", "referral_tier",
+                "auto_tier", "invitation_code", "referrer_id", "reg_ip",
+                "reg_country_code", "reg_region", "reg_city", "active_ip",
+                "active_country_code", "active_region", "active_city");
         assertThat(indexNames("nv_customer")).containsExactlyInAnyOrder(
-                "PRIMARY", "uk_username", "uk_user_id", "idx_status");
-        assertThat(count("nv_customer", "username = 'customer' AND del = 0 AND status = 1"))
-                .isEqualTo(1);
+                "PRIMARY", "uk_phone_identity", "uk_user_id", "uk_invitation_code",
+                "idx_referrer", "idx_status");
+        assertThat(columnNames("nv_team_customer")).containsExactly(
+                "id", "create_time", "customer_id", "team_customer_id", "level", "qualified");
+        assertThat(indexNames("nv_team_customer")).containsExactlyInAnyOrder(
+                "PRIMARY", "uk_team_customer", "uk_team_customer_level", "idx_customer_level");
+        assertThat(count("nv_customer", "1 = 1")).isEqualTo(1);
+        assertThat(jdbc.queryForMap("""
+                SELECT dial_code, phone, nickname, invitation_code, referrer_id,
+                       status, del, password
+                  FROM nv_customer
+                 WHERE dial_code = '234' AND phone = '80666888'
+                """))
+                .containsEntry("dial_code", "234")
+                .containsEntry("phone", "80666888")
+                .containsEntry("nickname", "80666888")
+                .containsEntry("invitation_code", "666888")
+                .containsEntry("referrer_id", null)
+                .containsEntry("status", true)
+                .containsEntry("del", 0)
+                .containsEntry(
+                        "password",
+                        "$2a$10$4pdFGuDEbVtQW63i6pucoeH9qLq8NizXTdjjOZSa.VNsYU3BMqzPu");
         assertThat(count("az_role", "code = 'customer' AND del = 0 AND built_in = 1"))
                 .isEqualTo(1);
-        assertThat(defaultRoleBindingCount()).isEqualTo(1);
-        assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*)
-                  FROM nv_customer customer
-                  JOIN sys_admin admin ON admin.user_id = customer.user_id
-                 WHERE customer.username = 'customer'
-                   AND admin.username = 'admin'
-                """, Integer.class)).isZero();
+        assertThat(customerRoleBindingCount()).isEqualTo(1);
     }
 
     @Test
-    void customerSchemaIsIdempotentAndRestoresManagedBaselineData() {
+    void customerSchemaIsIdempotentAndRestoresTopLevelCustomerAndRole() {
         runScript("sql/schema/08_customer.sql");
-        Long userId = jdbc.queryForObject(
-                "SELECT user_id FROM nv_customer WHERE username = 'customer'", Long.class);
-        jdbc.update("UPDATE az_user_role SET del = 1 WHERE user_id = ?", userId);
-        jdbc.update("UPDATE az_user SET del = 1 WHERE id = ?", userId);
         jdbc.update("UPDATE az_role SET del = 1, built_in = 0 WHERE code = 'customer'");
-        jdbc.update("""
-                UPDATE nv_customer
-                   SET del = 1,
-                       status = 0,
-                       password = 'operator-managed-hash',
-                       nickname = 'Operator Managed',
-                       avatar = 'images/2026/08/05/customer.png'
-                 WHERE username = 'customer'
-                """);
 
         runScript("sql/schema/08_customer.sql");
         runScript("sql/schema/08_customer.sql");
 
         assertThat(count("az_role", "code = 'customer' AND del = 0 AND built_in = 1"))
                 .isEqualTo(1);
-        assertThat(count("az_user", "id = " + userId + " AND del = 0")).isEqualTo(1);
-        assertThat(defaultRoleBindingCount()).isEqualTo(1);
-        assertThat(defaultRoleBindingTotalCount()).isEqualTo(1);
-        assertThat(jdbc.queryForMap("""
-                SELECT password, nickname, avatar, status, del
-                  FROM nv_customer
-                 WHERE username = 'customer'
-                """))
-                .containsEntry("password", "operator-managed-hash")
-                .containsEntry("nickname", "Operator Managed")
-                .containsEntry("avatar", "images/2026/08/05/customer.png")
-                .containsEntry("status", true)
-                .containsEntry("del", 0);
+        assertThat(count("nv_customer", "1 = 1")).isEqualTo(1);
+        assertThat(count("nv_customer", "invitation_code = '666888' AND referrer_id IS NULL")).isEqualTo(1);
+        assertThat(customerRoleBindingCount()).isEqualTo(1);
     }
 
     @Test
@@ -121,11 +116,12 @@ class CustomerSchemaIT {
                   FROM az_permission
                  WHERE code IN (
                        'POST:/customer/login',
+                       'POST:/customer/register',
                        'POST:/customer/refresh',
                        'POST:/customer/logout')
                    AND public_access = 1
                    AND built_in = 1
-                """, Integer.class)).isEqualTo(3);
+                """, Integer.class)).isEqualTo(4);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_permission
@@ -170,28 +166,14 @@ class CustomerSchemaIT {
                 "SELECT COUNT(*) FROM " + table + " WHERE " + where, Integer.class);
     }
 
-    private int defaultRoleBindingCount() {
+    private int customerRoleBindingCount() {
         return jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_user_role binding
                   JOIN nv_customer customer ON customer.user_id = binding.user_id
                   JOIN az_role role ON role.id = binding.role_id
-                 WHERE customer.username = 'customer'
-                   AND customer.del = 0
-                   AND role.code = 'customer'
-                   AND role.del = 0
+                 WHERE role.code = 'customer'
                    AND binding.del = 0
-                """, Integer.class);
-    }
-
-    private int defaultRoleBindingTotalCount() {
-        return jdbc.queryForObject("""
-                SELECT COUNT(*)
-                  FROM az_user_role binding
-                  JOIN nv_customer customer ON customer.user_id = binding.user_id
-                  JOIN az_role role ON role.id = binding.role_id
-                 WHERE customer.username = 'customer'
-                   AND role.code = 'customer'
                 """, Integer.class);
     }
 
@@ -202,6 +184,7 @@ class CustomerSchemaIT {
     private void dropSchema() {
         jdbc.execute("""
                 DROP TABLE IF EXISTS
+                    nv_team_customer,
                     nv_customer,
                     sys_admin,
                     az_role_menu,

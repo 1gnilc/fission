@@ -45,3 +45,7 @@ The Server establishes identities, evaluates access to protected targets, and en
 ## Client Network Identity
 
 **Client IP**: The IP recorded for a Customer request. Resolve the first valid address in `X-Forwarded-For`; if absent or invalid, use the Servlet remote address; if neither is valid, use `unknown`. _Avoid_: Proxy IP
+
+## Input Values
+
+**Client Business String**: A string submitted through a Customer or Admin API as business data. The backend validates the exact submitted value against the owning field's permitted characters, length, and complete format, then persists an accepted value unchanged; it does not trim, case-fold, or reformat it. Whitespace has no special normalization rule and fails only when the field format excludes that character. `null`, empty, and whitespace-only values remain distinct. _Avoid_: Normalized Input

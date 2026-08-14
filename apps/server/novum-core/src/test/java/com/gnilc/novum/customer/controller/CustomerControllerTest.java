@@ -4,8 +4,11 @@ import com.gnilc.common.exception.AuthenticationFailedException;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
 import com.gnilc.common.exception.UnauthorizedException;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.novum.customer.entity.dto.CustomerLoginDto;
+import com.gnilc.novum.customer.entity.dto.CustomerPaymentPasswordChangeDto;
+import com.gnilc.novum.customer.entity.vo.CustomerInfoVo;
 import com.gnilc.novum.customer.entity.vo.CustomerTokenVo;
-import com.gnilc.novum.customer.entity.vo.CustomerVo;
+import com.gnilc.novum.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.novum.customer.service.CustomerService;
 import com.gnilc.novum.image.service.ImageService;
 import com.gnilc.novum.image.support.ObjectKeyToUrlProcessor;
@@ -20,6 +23,9 @@ import java.util.List;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,6 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class CustomerControllerTest {
     private final CustomerService service = mock(CustomerService.class);
+    private final CustomerPaymentPasswordService paymentPasswordService =
+            mock(CustomerPaymentPasswordService.class);
     private final ImageService imageService = mock(ImageService.class);
     private MockMvc mvc;
 
@@ -38,7 +46,7 @@ class CustomerControllerTest {
         source.setDefaultEncoding("UTF-8");
         I18nMessageService messages = new I18nMessageService(source, "en-US");
         mvc = MockMvcBuilders.standaloneSetup(
-                new CustomerController(service))
+                new CustomerController(service, paymentPasswordService))
                 .setControllerAdvice(
                         new RestExceptionHandlingConfiguration.RestExceptionControllerAdvice(messages),
                         new ObjectKeyToUrlProcessor(imageService))
@@ -46,21 +54,41 @@ class CustomerControllerTest {
     }
 
     @Test
-    void loginReturnsTokensOrTheSharedCredentialFailure() throws Exception {
-        when(service.login("customer", "secret"))
+    void registrationAndLoginUsePhoneIdentityContracts() throws Exception {
+        when(service.login(any(CustomerLoginDto.class)))
                 .thenReturn(CustomerTokenVo.of("access", "refresh"));
-        doThrow(new AuthenticationFailedException("Incorrect username or password."))
-                .when(service).login(null, null);
+        doThrow(new AuthenticationFailedException("Incorrect phone number or password."))
+                .when(service).login(argThat(dto -> dto != null && dto.getPhone() == null));
+
+        mvc.perform(post("/customer/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "dialCode":"234",
+                                  "phone":"8031234567",
+                                  "password":"Strong#123",
+                                  "invitationCode":"123456"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data").doesNotExist())
+                .andExpect(jsonPath("$.accessToken").doesNotExist());
 
         mvc.perform(post("/customer/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"customer\",\"password\":\"secret\"}"))
+                        .content("""
+                                {
+                                  "dialCode":"234",
+                                  "phone":"8031234567",
+                                  "password":"secret"
+                                }
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accessToken").value("access"));
 
         mvc.perform(post("/customer/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(20001))
-                .andExpect(jsonPath("$.error").value("Incorrect username or password."));
+                .andExpect(jsonPath("$.error").value("Incorrect phone number or password."));
     }
 
     @Test
@@ -86,10 +114,11 @@ class CustomerControllerTest {
 
     @Test
     void userInfoReturnsTheCustomerContract() throws Exception {
-        CustomerVo customer = new CustomerVo();
+        CustomerInfoVo customer = new CustomerInfoVo();
         customer.setId(7L);
         customer.setUserId(8L);
-        customer.setUsername("customer");
+        customer.setDialCode("234");
+        customer.setPhone("8031234567");
         customer.setNickname("Customer");
         customer.setAvatar("images/2026/08/05/customer.webp");
         customer.setRoleCodes(List.of("customer"));
@@ -99,14 +128,32 @@ class CustomerControllerTest {
 
         mvc.perform(get("/customer/user-info"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.id").value(7))
-                .andExpect(jsonPath("$.data.username").value("customer"))
+                .andExpect(jsonPath("$.data.id").doesNotExist())
+                .andExpect(jsonPath("$.data.dialCode").value("234"))
+                .andExpect(jsonPath("$.data.phone").value("8031234567"))
+                .andExpect(jsonPath("$.data.username").doesNotExist())
                 .andExpect(jsonPath("$.data.avatar")
                         .value("images/2026/08/05/customer.webp"))
                 .andExpect(jsonPath("$.data.avatarUrl")
                         .value("https://images.example.test/images/2026/08/05/customer.webp"))
-                .andExpect(jsonPath("$.data.roleCodes[0]").value("customer"))
+                .andExpect(jsonPath("$.data.roleCodes").doesNotExist())
                 .andExpect(jsonPath("$.data.password").doesNotExist())
                 .andExpect(jsonPath("$.data.status").doesNotExist());
+    }
+
+    /** Customer 支付密码修改路由绑定独立操作 DTO。 */
+    @Test
+    void paymentPasswordUpdateUsesDedicatedChangeDto() throws Exception {
+        mvc.perform(post("/customer/payment-password/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"123456","newPassword":"654321"}
+                                """))
+                .andExpect(status().isOk());
+
+        verify(paymentPasswordService).changePaymentPassword(
+                argThat((CustomerPaymentPasswordChangeDto dto) ->
+                "123456".equals(dto.getCurrentPassword())
+                        && "654321".equals(dto.getNewPassword())));
     }
 }

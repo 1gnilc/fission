@@ -25,6 +25,25 @@ WHERE NOT EXISTS (
 UPDATE az_permission
 SET del = 0,
     name = code,
+    target_identifier = '/customer/register',
+    target_qualifier = 'POST',
+    public_access = 1,
+    built_in = 1
+WHERE code = 'POST:/customer/register';
+
+INSERT INTO az_permission (
+    del, create_time, update_time, code, name, target_identifier,
+    target_qualifier, public_access, built_in
+)
+SELECT 0, UTC_TIMESTAMP(6), NULL, 'POST:/customer/register', 'POST:/customer/register',
+       '/customer/register', 'POST', 1, 1
+WHERE NOT EXISTS (
+    SELECT 1 FROM az_permission WHERE code = 'POST:/customer/register'
+);
+
+UPDATE az_permission
+SET del = 0,
+    name = code,
     target_identifier = '/customer/refresh',
     target_qualifier = 'POST',
     public_access = 1,

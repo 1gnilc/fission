@@ -14,6 +14,10 @@
   "summary": {
     "depositCustomers": "Customers with deposits",
     "teamSize": "Team size",
+    "directRegistrations": "Direct registrations",
+    "qualifiedReferrals": "Qualified referrals",
+    "referralTier": "Referral tier",
+    "autoTier": "Automatic tier",
     "title": "Team information",
     "todayTeamSize": "New today",
     "todayValidSize": "Valid today"
@@ -29,7 +33,12 @@
     "registeredValid": "Registered / valid",
     "title": "Team customers",
     "totalEarned": "Total earned",
-    "withdrawal": "Withdrawal"
+    "withdrawal": "Withdrawal",
+    "qualified": "Qualified",
+    "notQualified": "Not qualified",
+    "loadMore": "Load more",
+    "empty": "No team customers",
+    "retry": "Retry"
   },
   "referralTier": {
     "applicationRequirements": "{tier} Referral Tier Application Requirements:",
@@ -54,6 +63,9 @@
     "title": "Referral Tier",
     "validL1Members": "Valid L1 referrals",
     "withdrawalScreenshot": "Platform withdrawal confirmation screenshot",
-    "workScreenshot": "Platform work page screenshot"
+    "workScreenshot": "Platform work page screenshot",
+    "loadMore": "Load more",
+    "empty": "No team customers",
+    "retry": "Retry"
   }
 }

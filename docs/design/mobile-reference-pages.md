@@ -87,7 +87,7 @@ The login credentials and account-specific values observed during capture are in
 ### Ledger And Histories
 
 - Reuse compact chronological rows and lightweight filters.
-- Keep Deposit history, Withdrawal history, and the Customer Balance Ledger as distinct domain views even if they share presentation components.
+- Keep Deposit history, Withdrawal history, and the Customer Ledger as distinct domain views even if they share presentation components.
 - Use Novum's confirmed statuses and ledger type labels; source terms such as `To be reviewed`, `Transfer rebate`, and `commission` are not canonical.
 - Show signed amount, resulting balance, business label, and timestamp without exposing the Admin-only ledger remark.
 

@@ -22,3 +22,6 @@ All repository ADRs live in this directory, including decisions scoped to a sing
 - [0018: Inject request error messages at the application boundary](0018-inject-request-error-messages-at-the-application-boundary.md)
 - [0019: Manage images by S3 object key](0019-manage-images-by-s3-object-key.md)
 - [0020: Require Customer registration](0020-require-customer-registration.md)
+- [0021: Use invited Customer Phone Identities](0021-use-invited-customer-phone-identities.md)
+- [0022: Validate client business strings without normalization](0022-validate-client-business-strings-without-normalization.md)
+- [0023: Initialize the top-level Customer inviter](0023-initialize-top-level-customer-inviter.md)

@@ -24,12 +24,16 @@ describe('mobile request client', () => {
 
   it('delegates anonymous requests to the server', async () => {
     const adapter = vi.fn(async (config: AxiosRequestConfig) =>
-      response(config, { code: 0, data: { username: 'customer' } }),
+      response(config, {
+        code: 0,
+        data: { dialCode: '234', phone: '8012345678' },
+      }),
     );
     requestClient.instance.defaults.adapter = adapter;
 
     await expect(getCustomerUserInfo()).resolves.toEqual({
-      username: 'customer',
+      dialCode: '234',
+      phone: '8012345678',
     });
 
     expect(adapter).toHaveBeenCalledOnce();
@@ -149,7 +153,7 @@ describe('mobile request client', () => {
     requestClient.instance.defaults.adapter = sessionAdapter;
     baseRequestClient.instance.defaults.adapter = baseAdapter;
 
-    await expect(login('customer', '123456')).resolves.toEqual({
+    await expect(login('+234', '8012345678', '123456')).resolves.toEqual({
       accessToken: 'access',
       refreshToken: 'refresh',
     });
@@ -192,7 +196,8 @@ describe('mobile request client', () => {
       nickname: 'Customer',
       roleCodes: ['customer'],
       userId: '8',
-      username: 'customer',
+      dialCode: '234',
+      phone: '8012345678',
     };
   }
 });

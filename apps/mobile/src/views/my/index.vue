@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import type { ReferralTier } from '#/views/team/referral-tier/model';
 
+import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+
+import { showConfirmDialog } from 'vant';
 
 import actionBalanceImage from '#/assets/images/my/action-balance.png';
 import actionBankImage from '#/assets/images/my/action-bank.png';
@@ -15,6 +18,7 @@ import menuPasswordImage from '#/assets/images/my/menu-password.png';
 import profileBackdropImage from '#/assets/images/my/profile-backdrop.png';
 import supportImage from '#/assets/images/my/support.png';
 import NavBar from '#/components/nav-bar/index.vue';
+import { useAuthStore } from '#/stores';
 import {
   REFERRAL_TIER_ICONS,
   REFERRAL_TIERS,
@@ -27,12 +31,19 @@ interface QuickAction {
 }
 
 const { t } = useI18n();
+const auth = useAuthStore();
 
-const accountSummary = [
-  { amount: '1,000.00', label: 'my.balance' },
-  { amount: '0.00', label: 'my.depositTotal' },
-  { amount: '0.00', label: 'my.withdrawalTotal' },
-];
+const accountSummary = computed(() => [
+  { amount: auth.userInfo?.balance ?? '0.00', label: 'my.balance' },
+  { amount: auth.userInfo?.depositTotal ?? '0.00', label: 'my.depositTotal' },
+  {
+    amount: auth.userInfo?.withdrawTotal ?? '0.00',
+    label: 'my.withdrawalTotal',
+  },
+]);
+onMounted(() => {
+  if (auth.authenticated) void auth.getUserInfo().catch(() => undefined);
+});
 
 const quickActions: QuickAction[] = [
   {
@@ -87,6 +98,20 @@ const tiers = REFERRAL_TIERS.map((tier) => ({
   ...tierItems[tier],
   to: { name: 'referral-tier-desc', query: { tier } },
 }));
+
+async function logout() {
+  try {
+    await showConfirmDialog({
+      cancelButtonText: t('my.cancel'),
+      confirmButtonText: t('my.confirm'),
+      message: t('my.logoutConfirm'),
+      title: t('my.logout'),
+    });
+  } catch {
+    return;
+  }
+  await auth.logout(false);
+}
 </script>
 
 <template>
@@ -104,9 +129,18 @@ const tiers = REFERRAL_TIERS.map((tier) => ({
           :aria-label="t('setting.open')"
           to="/my/setting"
         >
-          <span aria-hidden="true">N</span>
+          <img
+            v-if="auth.userInfo?.avatarUrl"
+            class="setting-page__avatar-image"
+            :src="auth.userInfo?.avatarUrl"
+          />
+          <span v-else aria-hidden="true">N</span>
         </RouterLink>
-        <strong class="my-page__account-number">080 **** 1234</strong>
+        <strong class="my-page__account-number">{{
+          auth.userInfo
+            ? `+${auth.userInfo.dialCode} ${auth.userInfo.phone}`
+            : '-'
+        }}</strong>
         <button
           class="my-page__support"
           type="button"
@@ -184,7 +218,7 @@ const tiers = REFERRAL_TIERS.map((tier) => ({
         </RouterLink>
       </section>
 
-      <button class="my-page__logout" type="button">
+      <button class="my-page__logout" type="button" @click="logout">
         {{ t('my.logout') }}
       </button>
     </div>
@@ -220,6 +254,7 @@ const tiers = REFERRAL_TIERS.map((tier) => ({
     place-items: center;
     width: 58px;
     height: 58px;
+    overflow: hidden;
     font-size: 25px;
     font-weight: 750;
     color: #fff;

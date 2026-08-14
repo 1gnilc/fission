@@ -9,6 +9,10 @@ import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
 import InviteView from '#/views/invite/index.vue';
 
+vi.mock('#/api/core', () => ({
+  getTeamOverview: vi.fn().mockResolvedValue({ invitationCode: '123456' }),
+}));
+
 const qrcode = vi.hoisted(() => ({
   toDataURL: vi.fn(),
 }));
@@ -35,6 +39,11 @@ describe('invite view', () => {
       history: createMemoryHistory(),
       routes: [
         { component: { template: '<main />' }, name: 'home', path: '/' },
+        {
+          component: { template: '<main />' },
+          name: 'register',
+          path: '/register',
+        },
         { component: InviteView, name: 'invite', path: '/invite' },
       ],
     });
@@ -50,19 +59,18 @@ describe('invite view', () => {
     await flushPromises();
 
     expect(qrcode.toDataURL).toHaveBeenCalledWith(
-      expect.stringContaining('/invite?inviteCode=123456'),
+      expect.stringContaining('/register?inviteCode=123456'),
       expect.objectContaining({ errorCorrectionLevel: 'H', margin: 4 }),
     );
     expect(wrapper.get('.invite-page__qr-image').attributes('src')).toBe(
       'data:image/png;base64,invite',
     );
     expect(wrapper.text()).toContain('123456');
-    expect(wrapper.text()).toContain('/invite?inviteCode=123456');
+    expect(wrapper.text()).toContain('/register?inviteCode=123456');
     expect(wrapper.text()).not.toContain('Get Invitation Reward');
     expect(wrapper.text()).not.toContain('Invitation details');
     expect(wrapper.text()).not.toContain('Invitation Code');
     expect(wrapper.text()).not.toContain('Invitation Link');
-    expect(wrapper.text()).not.toContain('Recommendation Method');
     expect(wrapper.text()).not.toContain('Referral Commission:');
     expect(wrapper.text()).toContain('You can share this job with more people');
     expect(wrapper.text()).toContain('through various social media platforms.');
@@ -92,15 +100,7 @@ describe('invite view', () => {
 
     await wrapper.get('[data-copy="link"]').trigger('click');
     expect(writeText).toHaveBeenLastCalledWith(
-      expect.stringContaining('/invite?inviteCode=123456'),
-    );
-
-    await router.push('/invite?inviteCode=654321');
-    await flushPromises();
-    expect(wrapper.text()).toContain('654321');
-    expect(qrcode.toDataURL).toHaveBeenLastCalledWith(
-      expect.stringContaining('/invite?inviteCode=654321'),
-      expect.any(Object),
+      expect.stringContaining('/register?inviteCode=123456'),
     );
   });
 });

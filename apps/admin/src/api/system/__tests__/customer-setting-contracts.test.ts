@@ -1,0 +1,87 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  getCustomerInfo,
+  getCustomerPage,
+  getRegSetting,
+  getSettingLogPage,
+  replaceCustomerPassword,
+  resetCustomerPaymentPassword,
+  updateCustomerStatus,
+  updateRegSetting,
+} from '..';
+
+const request = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+
+vi.mock('#/api/request', () => ({ requestClient: request }));
+
+describe('customer and Setting API contracts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    request.get.mockResolvedValue(undefined);
+    request.post.mockResolvedValue(undefined);
+  });
+
+  it('uses grouped Reg Setting and immutable log query contracts', async () => {
+    await getRegSetting();
+    await updateRegSetting({ regGiftAmount: '25.50' });
+    await getSettingLogPage({
+      adminId: '7',
+      createTimeFrom: '2026-08-01T00:00:00Z',
+      createTimeTo: '2026-09-01T00:00:00Z',
+      currentPage: 2,
+      name: 'REG_GIFT_AMOUNT',
+      pageSize: 20,
+    });
+
+    expect(request.get).toHaveBeenCalledWith('/setting/reg');
+    expect(request.post.mock.calls).toEqual([
+      ['/setting/reg/update', { regGiftAmount: '25.50' }],
+      [
+        '/setting/log/page',
+        {
+          adminId: '7',
+          createTimeFrom: '2026-08-01T00:00:00Z',
+          createTimeTo: '2026-09-01T00:00:00Z',
+          currentPage: 2,
+          name: 'REG_GIFT_AMOUNT',
+          pageSize: 20,
+        },
+      ],
+    ]);
+  });
+
+  it('keeps Customer administration read-only outside dedicated actions', async () => {
+    await getCustomerPage({
+      currentPage: 1,
+      dialCode: '234',
+      pageSize: 20,
+      phone: '8031234567',
+      status: true,
+    });
+    await getCustomerInfo('7/unsafe');
+    await replaceCustomerPassword('7', 'Replaced#456');
+    await resetCustomerPaymentPassword('7');
+    await updateCustomerStatus('7', false);
+
+    expect(request.get).toHaveBeenCalledWith('/customer/info/7%2Funsafe');
+    expect(request.post.mock.calls).toEqual([
+      [
+        '/customer/page',
+        {
+          currentPage: 1,
+          dialCode: '234',
+          pageSize: 20,
+          phone: '8031234567',
+          status: true,
+        },
+      ],
+      [
+        '/customer/password/replace',
+        { customerId: '7', newPassword: 'Replaced#456' },
+      ],
+      ['/customer/payment-password/reset', { customerId: '7' }],
+      ['/customer/status/update', { customerId: '7', status: false }],
+    ]);
+  });
+});

@@ -11,6 +11,7 @@ import {
   isDate,
   isDayjsObject,
   setCurrentTimezone,
+  toUtcInstant,
 } from '../date';
 
 dayjs.extend(utc);
@@ -84,6 +85,34 @@ describe('dateUtils', () => {
 
       setCurrentTimezone('America/New_York');
       expect(formatDateTime(sampleISO)).toBe('2024-10-30 08:34:56');
+    });
+  });
+
+  describe('toUtcInstant', () => {
+    it('should interpret a local datetime in the selected timezone', () => {
+      setCurrentTimezone('Asia/Shanghai');
+
+      expect(toUtcInstant('2026-08-01 08:00:00')).toBe(
+        '2026-08-01T00:00:00.000Z',
+      );
+    });
+
+    it('should preserve an instant with an explicit timezone offset', () => {
+      expect(toUtcInstant('2026-08-01T08:00:00+08:00')).toBe(
+        '2026-08-01T00:00:00.000Z',
+      );
+    });
+
+    it('should support an explicit source timezone', () => {
+      expect(toUtcInstant('2026-08-01 08:00:00', 'America/New_York')).toBe(
+        '2026-08-01T12:00:00.000Z',
+      );
+    });
+
+    it('should return undefined for empty or invalid values', () => {
+      expect(toUtcInstant()).toBeUndefined();
+      expect(toUtcInstant('')).toBeUndefined();
+      expect(toUtcInstant('not-a-date')).toBeUndefined();
     });
   });
 

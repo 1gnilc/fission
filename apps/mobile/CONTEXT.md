@@ -14,11 +14,13 @@ The Mobile Application serves Customers independently of the administration syst
 
 **Country Calling Code**: The international telephone prefix that qualifies a Customer's national phone number. Customer registration and login submit only the string codes `"1"` and `"234"`; interface language is independent of this value. _Avoid_: Area Code, Registration Market, Language Code
 
-**Customer Phone Identity**: The unique pairing of `dialCode` and a normalized national `phone`, used for registration and login. `phone` contains digits only for the national number; a Customer has no separate username or concatenated full-phone value. _Avoid_: Username, Full Phone String
+**Customer Phone Identity**: The unique pairing of `dialCode` and a national `phone`, used for registration and login. `phone` contains digits only for the national number and is validated and stored exactly as submitted; a Customer has no separate username or concatenated full-phone value. _Avoid_: Username, Full Phone String
 
-**Phone Validation**: Backend validation of a Customer Phone Identity using Google libphonenumber and the country rule implied by `dialCode`. Mobile limits selection to supported dialing codes but does not own the final validity decision.
+**Phone Validation**: Backend validation that `dialCode` and `phone` contain only the permitted digits and lengths, without trimming or inferring a national numbering plan. Mobile limits selection to supported dialing codes but does not own the final validity decision.
 
-**Customer Password Rule**: A Customer password is 8-64 characters, contains at least three of uppercase letters, lowercase letters, digits, and special characters, and contains no whitespace. It is stored with BCrypt and the same rule applies at registration and every password change. Customer self-service supports only authenticated current-password-to-new-password change; success revokes every Customer Session, and there is no forgotten-password recovery flow.
+**Customer Password Rule**: A Customer password is 8-64 characters, contains at least three of uppercase letters, lowercase letters, digits, and special characters, and contains no whitespace. It is stored with BCrypt and the same rule applies at registration and every password change. Customer self-service supports only authenticated current-password-to-new-password change; a successful change keeps existing Customer Sessions, and there is no forgotten-password recovery flow.
+
+**Customer Payment Password**: One nullable six-digit ASCII credential owned by a Customer and shared by every protected finance operation. Initial setup requires only a new value; later changes require the current value. Five consecutive failures across all verification scenarios lock it for 30 minutes, while successful verification or an Admin reset clears the shared failure and lock state. Admin reset returns it to the unset state and never chooses a replacement. _Avoid_: Withdrawal Account Payment Password, Withdrawal PIN
 
 **Customer Profile**: The Customer-maintained `nickname`, `avatar`, and optional `email`. It excludes Customer Phone Identity, Invitation Code, Referral Relationships, Referral Tier, Customer Account Status, financial values, and login password.
 
@@ -56,9 +58,7 @@ The Mobile Application serves Customers independently of the administration syst
 
 **Withdrawal**: A Customer's request to remove funds from their balance through a Withdrawal Account. The Chinese product label remains “提现”; the later bank-payment action is a Payout. _Avoid_: Cash Out, Payout
 
-**Withdrawal Account**: One of a Customer's saved cardholder, bank, account-number, and payment-password combinations used to submit a Withdrawal. A Customer may own multiple Withdrawal Accounts, and each account has its own independent payment password. Deleting one releases its Bank Account Identity; a later binding is a new Withdrawal Account rather than restoration of the deleted one.
-
-**Withdrawal Account Payment Password**: The six-digit credential owned by one Withdrawal Account and required to submit a Withdrawal or change that account's details or password. It can be changed only by proving the current value, has no reset workflow, and is temporarily locked for that account after five consecutive failures. _Avoid_: Customer Payment Password, Withdrawal PIN
+**Withdrawal Account**: One of a Customer's saved cardholder, bank, and account-number combinations used to submit a Withdrawal. It contains no payment-password field or hash; protected operations verify the owning Customer's shared Customer Payment Password. Deleting one releases its Bank Account Identity; a later binding is a new Withdrawal Account rather than restoration of the deleted one.
 
 **Bank Account Identity**: The pairing of a Withdrawal Bank code and a country-neutral bank account identifier, globally unique among active Withdrawal Accounts. Deletion releases it for an independent binding by any Customer; the account identifier does not assume a fixed national format. _Avoid_: Account Number alone
 
@@ -79,6 +79,34 @@ The Mobile Application serves Customers independently of the administration syst
 **Withdrawal Account Snapshot**: The immutable account-holder, bank, and account-number facts copied by the backend from the Customer's selected Withdrawal Account when a Withdrawal is submitted. Later account changes or deletion do not alter it.
 
 **Payout**: The operational act of sending an approved Withdrawal to the Customer's bank account. In the current scope it is performed manually outside Novum after export. _Avoid_: Withdrawal
+
+## Market
+
+**Earning Product**: A purchasable Market offering with a Product Category, Product Level, period, principal amount, Daily Earning Rate, Managed Image, and enabled or disabled state. Code and page identifiers use `product`. _Avoid_: Device, Device Plan, Investment Product
+
+**Product Category**: The grouping that owns and organizes Earning Products. Its globally unique business identifier is the Product Category Code; an Earning Product has no independent code. _Avoid_: Product Type, Category Type
+
+**Product Level**: The Earning Product's integer level within one Product Category. It is distinct from Referral Level. _Avoid_: VIP Level, Device Level
+
+**Daily Earning Rate**: The percentage used to calculate one Work Date's earning from an order's principal amount. The result follows the Financial Amount Rule and has a `0.01` NGN minimum.
+
+**Customer Earning Product Order**: The Customer's time-bounded purchase record for one Earning Product. Its principal remains in the order permanently; only generated Earning Balance can be transferred out. _Avoid_: Device Order, Investment Order
+
+**Product Order Number**: The globally unique, immutable, server-generated display identity of a Customer Earning Product Order. Code uses `orderNo`; it encodes no Customer, Product, or date semantics. _Avoid_: Transaction Number
+
+**Customer Earning Product Ledger Entry**: An append-only record of one order-related `TRANSFER_IN`, `EARNING`, or `TRANSFER_OUT`. It retains immutable order, Customer, Product, and Product Level associations and remains distinct from the Customer Balance Ledger. _Avoid_: Device Fund Activity, Generic Transaction
+
+**Earning Balance**: The cumulative earning amount belonging to an order that has not been transferred into the Customer's available balance. It excludes the order principal. _Avoid_: Wallet Balance, Withdrawal Balance
+
+**Purchase**: The Customer operation that verifies Customer Payment Password, deducts the Earning Product amount from available balance, and creates a Customer Earning Product Order. Code and API operation names use `purchase`. _Avoid_: Join, Activate, Subscribe
+
+**Complete Work**: The Customer operation that claims the current UTC Work Date's earning for one in-progress order. It can succeed once per order and Work Date; code and API operation names use `completeWork`, while the page may label it “开始工作”. _Avoid_: Start Device, Activate Plan, Daily Check-in
+
+**Work Date**: The UTC calendar date on which one Customer Earning Product Order can complete work at most once. Customer-local timezones do not change this boundary. _Avoid_: Rolling 24-hour Window, Local Work Date
+
+**Used Product**: An Earning Product for which at least one Customer Earning Product Order has been successfully created. Use is permanent, prevents Product deletion, and makes its period, amount, and Daily Earning Rate immutable while name, image, and status remain editable.
+
+**Order Status**: The derived lifecycle state of a Customer Earning Product Order: `IN_PROGRESS` before `endTime`, and `EXPIRED` at or after `endTime`. `endTime` is authoritative; status is not independently persisted.
 
 ## Referrals
 

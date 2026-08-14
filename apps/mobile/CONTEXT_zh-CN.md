@@ -16,11 +16,11 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 **Country Calling Code（国际区号）**：限定 Customer 本地手机号的国际电话前缀。Customer 注册和登录当前只支持 `+1` 和 `+234`；界面语言与该值相互独立。_避免使用_：Area Code、Registration Market、Language Code
 
-**Customer Phone Identity（客户手机号身份）**：`dialCode` 与归一化本地 `phone` 的唯一组合，用于注册和登录。`phone` 只包含本地号码数字；Customer 没有单独的用户名或拼接后的完整手机号值。_避免使用_：Username、Full Phone String
+**Customer Phone Identity（客户手机号身份）**：`dialCode` 与本地 `phone` 的唯一组合，用于注册和登录。`phone` 只包含本地号码数字，并按提交原值校验和存储；Customer 没有单独的用户名或拼接后的完整手机号值。_避免使用_：Username、Full Phone String
 
-**Phone Validation（手机号校验）**：后端使用 Google libphonenumber 和 `dialCode` 隐含的国家规则校验 Customer Phone Identity。Mobile 将选择范围限制在受支持区号内，但不拥有最终有效性决策。
+**Phone Validation（手机号校验）**：后端按原值校验 `dialCode` 与 `phone` 是否只包含允许的数字并满足长度限制，不做 trim，也不推断国家号码规划。Mobile 将选择范围限制在受支持区号内，但不拥有最终有效性决策。
 
-**Customer Password Rule（客户密码规则）**：Customer 密码长度为 8-64 个字符，必须至少包含大写字母、小写字母、数字和特殊字符这四类中的三类，并且不能包含空白。密码使用 BCrypt 存储，同一规则适用于注册和每次密码修改。Customer 自助服务只支持经过认证的“当前密码改为新密码”；成功后撤销全部 Customer Session，且不存在忘记密码找回流程。
+**Customer Password Rule（客户密码规则）**：Customer 密码长度为 8-64 个字符，必须至少包含大写字母、小写字母、数字和特殊字符这四类中的三类，并且不能包含空白。密码使用 BCrypt 存储，同一规则适用于注册和每次密码修改。Customer 自助服务只支持经过认证的“当前密码改为新密码”；成功后保留现有 Customer Session，且不存在忘记密码找回流程。
 
 **Customer Profile（客户资料）**：由 Customer 维护的 `nickname`、`avatar` 和可选 `email`。它不包括 Customer Phone Identity、Invitation Code、Referral Relationship、Referral Tier、Customer Account Status、财务值或登录密码。
 
@@ -81,6 +81,34 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 **Withdrawal Account Snapshot（提现账户快照）**：提交 Withdrawal 时，后端从 Customer 所选 Withdrawal Account 复制的不可变账户持有人、银行和账号事实。之后修改或删除账户都不会改变该快照。
 
 **Payout（打款）**：将已批准 Withdrawal 发送到 Customer 银行账户的运营操作。在当前范围内，它在导出后于 Novum 外部手工执行。_避免使用_：Withdrawal
+
+## Market
+
+**Earning Product（收益产品）**：Market 中可购买的产品，具有 Product Category、Product Level、周期、本金金额、Daily Earning Rate、Managed Image 和启用或禁用状态。代码和页面标识使用 `product`。_避免使用_：设备、设备计划、投资产品
+
+**Product Category（产品分类）**：拥有并组织 Earning Product 的分类。其全局唯一业务标识是 Product Category Code；Earning Product 自身没有独立编码。_避免使用_：Product Type、Category Type
+
+**Product Level（产品等级）**：Earning Product 在一个 Product Category 中的整数等级。它不同于 Referral Level。_避免使用_：VIP Level、Device Level
+
+**Daily Earning Rate（每日收益率）**：从订单本金计算一个 Work Date 收益的百分比。计算结果遵循 Financial Amount Rule，最低为 `0.01` NGN。
+
+**Customer Earning Product Order（客户收益产品订单）**：Customer 一次购买 Earning Product 后形成的有期限记录。本金永久留在订单中；只有已产生的 Earning Balance 可以转出。_避免使用_：Device Order、Investment Order
+
+**Product Order Number（产品订单号）**：由服务端生成、全局唯一且不可变的 Customer Earning Product Order 展示标识。代码使用 `orderNo`，它不编码 Customer、Product 或日期语义。_避免使用_：Transaction Number
+
+**Customer Earning Product Ledger Entry（客户收益产品流水）**：订单的一次 `TRANSFER_IN`、`EARNING` 或 `TRANSFER_OUT` 的仅追加记录。它保留不可变的订单、Customer、Product 和 Product Level 关联，并且与 Customer Balance Ledger 不同。_避免使用_：Device Fund Activity、Generic Transaction
+
+**Earning Balance（收益余额）**：属于一个订单、尚未转入 Customer 可用余额的累计收益金额。它不包括订单本金。_避免使用_：Wallet Balance、Withdrawal Balance
+
+**Purchase（购买）**：验证 Customer Payment Password、从 Customer 可用余额扣除 Earning Product 金额并创建 Customer Earning Product Order 的 Customer 操作。代码和 API 操作名使用 `purchase`。_避免使用_：Join、Activate、Subscribe
+
+**Complete Work（完成工作任务）**：为一个进行中订单领取当前 UTC Work Date 收益的 Customer 操作。每个订单和 Work Date 最多成功一次；代码和 API 操作名使用 `completeWork`，页面可显示“开始工作”。_避免使用_：Start Device、Activate Plan、Daily Check-in
+
+**Work Date（工作自然日）**：一个 Customer Earning Product Order 最多完成一次工作的 UTC 日历日期。Customer 本地时区不改变该边界。_避免使用_：滚动 24 小时窗口、Local Work Date
+
+**Used Product（已被使用的 Product）**：历史上至少成功创建过一个 Customer Earning Product Order 的 Earning Product。已被使用是永久事实，会阻止删除 Product，并冻结其周期、金额和 Daily Earning Rate；名称、图片和状态仍可修改。
+
+**Order Status（订单状态）**：Customer Earning Product Order 的派生生命周期状态：`endTime` 之前为 `IN_PROGRESS`，等于或晚于 `endTime` 时为 `EXPIRED`。`endTime` 是权威事实；状态不独立持久化。
 
 ## 推荐
 

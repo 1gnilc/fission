@@ -32,10 +32,10 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
+/** 基于 S3 Object 的 Managed Image 生命周期实现。 */
 @Service
 public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements ImageService {
     private static final Logger log = LoggerFactory.getLogger(ImageServiceImpl.class);
@@ -49,6 +49,7 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
     private final I18nMessageService messages;
     private final Clock clock;
 
+    /** 创建 Managed Image 服务。 */
     public ImageServiceImpl(
             S3Service s3Service,
             S3Properties properties,
@@ -60,11 +61,11 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
         this.clock = clock;
     }
 
+    /** 创建 Managed Image 上传签名。 */
     @Override
     @Transactional
     public ImagePresignVo presign(String contentType, Long contentLength) {
-        String normalizedContentType = StringUtils.trimToEmpty(contentType).toLowerCase(Locale.ROOT);
-        Preconditions.checkArgument(EXTENSIONS.containsKey(normalizedContentType),
+        Preconditions.checkArgument(EXTENSIONS.containsKey(contentType),
                 messages.get("system.image.contentType.unsupported"));
         Preconditions.checkArgument(contentLength != null && contentLength > 0,
                 messages.get("system.image.contentLength.invalid"));
@@ -72,16 +73,16 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
                 messages.get("system.image.contentLength.tooLarge"));
 
         Instant now = clock.instant();
-        String objectKey = createObjectKey(normalizedContentType, now);
+        String objectKey = createObjectKey(contentType, now);
         S3UploadSignature signature = s3Service.presignUpload(new S3UploadRequest(
                 objectKey,
-                normalizedContentType,
+                contentType,
                 contentLength,
                 properties.getPresignExpiry()));
 
         ImageBo image = new ImageBo();
         image.setObjectKey(objectKey);
-        image.setContentType(normalizedContentType);
+        image.setContentType(contentType);
         image.setContentLength(contentLength);
         image.setStatus(ImageStatus.PENDING);
         image.setExpiresAt(now.plus(properties.getPendingRetention()));
@@ -96,12 +97,13 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
         return result;
     }
 
+    /** 校验上传对象并完成 Managed Image。 */
     @Override
     @Transactional
     public ImageVo finalize(String objectKey) {
-        String normalizedObjectKey = StringUtils.trimToNull(objectKey);
-        Preconditions.checkArgument(normalizedObjectKey != null, messages.get("system.image.objectKey.required"));
-        ImageBo image = getByObjectKey(normalizedObjectKey);
+        Preconditions.checkArgument(StringUtils.isNotEmpty(objectKey),
+                messages.get("system.image.objectKey.required"));
+        ImageBo image = getByObjectKey(objectKey);
         Preconditions.checkCondition(image != null, messages.get("system.image.notFound"));
         if (image.getStatus() == ImageStatus.READY) {
             return toVo(image);
@@ -109,13 +111,13 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
         Preconditions.checkCondition(image.getExpiresAt() == null || clock.instant().isBefore(image.getExpiresAt()),
                 messages.get("system.image.upload.expired"));
 
-        S3ObjectMetadata metadata = s3Service.getObjectMetadata(normalizedObjectKey);
+        S3ObjectMetadata metadata = s3Service.getObjectMetadata(objectKey);
         boolean matches = metadata != null
                 && image.getContentType().equalsIgnoreCase(StringUtils.trimToEmpty(metadata.getContentType()))
                 && image.getContentLength() == metadata.getContentLength()
                 && metadata.getContentLength() <= properties.getMaxFileSize();
         if (!matches) {
-            s3Service.deleteObject(normalizedObjectKey);
+            s3Service.deleteObject(objectKey);
             throw new IllegalConditionException(messages.get("system.image.metadata.mismatch"));
         }
 
@@ -125,6 +127,7 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
         return toVo(image);
     }
 
+    /** 分页查询已完成的 Managed Images。 */
     @Override
     public PageResult<ImageVo> getImagePage(PageParams params) {
         IPage<ImageBo> page = lambdaQuery()
@@ -134,6 +137,7 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
         return PageResult.of(page, page.getRecords().stream().map(this::toVo).toList());
     }
 
+    /** 删除指定 Managed Image 及其对象。 */
     @Override
     @Transactional
     public void removeImage(Long id) {
@@ -144,15 +148,28 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
         removeById(id);
     }
 
+    /** 根据 Object Key 生成公开地址。 */
     @Override
     public String getUrl(String objectKey) {
         return S3UrlUtils.getUrl(properties.getPublicBaseUrl(), objectKey);
     }
 
+    /** 判断 Object Key 是否对应 Ready Managed Image。 */
+    @Override
+    public boolean isReady(String objectKey) {
+        return StringUtils.isNotEmpty(objectKey)
+                && lambdaQuery()
+                .eq(ImageBo::getObjectKey, objectKey)
+                .eq(ImageBo::getStatus, ImageStatus.READY)
+                .exists();
+    }
+
+    /** 按 Object Key 查询 Managed Image。 */
     ImageBo getByObjectKey(String objectKey) {
         return lambdaQuery().eq(ImageBo::getObjectKey, objectKey).one();
     }
 
+    /** 清理已过期的 Pending Managed Images。 */
     @Scheduled(
             cron = "${app.s3.cleanup-cron:0 0 3 * * *}",
             zone = "${app.s3.cleanup-zone:UTC}")
@@ -172,12 +189,14 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
         }
     }
 
+    /** 创建按 UTC 日期分区的唯一 Object Key。 */
     private String createObjectKey(String contentType, Instant now) {
         LocalDate date = now.atZone(ZoneOffset.UTC).toLocalDate();
         return "images/" + date.format(DateTimeFormatter.ofPattern("yyyy/MM/dd"))
                 + "/" + UUID.randomUUID() + "." + EXTENSIONS.get(contentType);
     }
 
+    /** 将 Managed Image 持久化记录转换为输出。 */
     private ImageVo toVo(ImageBo image) {
         ImageVo result = new ImageVo();
         result.setId(image.getId());

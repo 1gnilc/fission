@@ -164,14 +164,16 @@ class AdminServiceIT {
     }
 
     @Test
-    void updateKeepsPasswordWhenPasswordIsBlankOrNull() {
+    void updateRejectsBlankPasswordAndKeepsPasswordWhenNull() {
         admins.createAdmin(admin("password-kept", "Initial#123", List.of()));
         AdminBo stored = admins.getAdminByUsername("password-kept");
 
         AdminDto blankPassword = new AdminDto();
         blankPassword.setId(stored.getId());
         blankPassword.setPassword("  ");
-        admins.updateAdmin(blankPassword);
+        assertThatThrownBy(() -> admins.updateAdmin(blankPassword))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessageContaining("Password must be 8 to 32 characters");
         assertThat(admins.login("password-kept", "Initial#123")).isNotNull();
 
         AdminDto nullPassword = new AdminDto();
@@ -273,7 +275,7 @@ class AdminServiceIT {
     }
 
     @Test
-    void createDefaultsBlankHomePathToDashboard() {
+    void createDefaultsMissingHomePathAndRejectsBlankHomePath() {
         AdminDto missing = admin("home-missing", "Strong#123", List.of());
         missing.setHomePath(null);
         admins.createAdmin(missing);
@@ -282,9 +284,9 @@ class AdminServiceIT {
 
         AdminDto blank = admin("home-blank", "Strong#123", List.of());
         blank.setHomePath("  ");
-        admins.createAdmin(blank);
-        assertThat(admins.getAdminByUsername("home-blank").getHomePath())
-                .isEqualTo("/dashboard");
+        assertThatThrownBy(() -> admins.createAdmin(blank))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Home path format is invalid.");
     }
 
     @Test

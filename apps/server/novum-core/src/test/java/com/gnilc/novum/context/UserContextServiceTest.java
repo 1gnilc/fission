@@ -1,9 +1,11 @@
-package com.gnilc.novum.auth;
+package com.gnilc.novum.context;
 
 import com.gnilc.auth.authn.context.DefaultAccessPrincipal;
 import com.gnilc.common.exception.InvalidArgumentException;
+import com.gnilc.common.i18n.I18nMessageService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -11,25 +13,34 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class AccessPrincipalUtilsTest {
+class UserContextServiceTest {
+    private final UserContextService userContextService = new UserContextService(messages());
+
     @AfterEach
     void clearRequestContext() {
         RequestContextHolder.resetRequestAttributes();
     }
 
     @Test
-    void getUserIdReadsTheCurrentAccessPrincipal() {
+    void exposesTheTrustedUserId() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setUserPrincipal(DefaultAccessPrincipal.of(42L));
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 
-        assertThat(AccessPrincipalUtils.getUserId()).isEqualTo(42L);
+        assertThat(userContextService.getUserId()).isEqualTo(42L);
     }
 
     @Test
-    void getUserIdRejectsAnUnauthenticatedRequest() {
-        assertThatThrownBy(AccessPrincipalUtils::getUserId)
+    void rejectsAnUnauthenticatedRequest() {
+        assertThatThrownBy(userContextService::getUserId)
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Your session is no longer valid. Sign in again.");
+                .hasMessage("Your login has expired. Please sign in again.");
+    }
+
+    private static I18nMessageService messages() {
+        ResourceBundleMessageSource source = new ResourceBundleMessageSource();
+        source.setBasename("i18n/system/messages");
+        source.setDefaultEncoding("UTF-8");
+        return new I18nMessageService(source, "en-US");
     }
 }

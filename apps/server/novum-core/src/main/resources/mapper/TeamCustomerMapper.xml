@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.novum.customer.dao.TeamCustomerDao">
+    <select id="getOverviewCounts"
+            resultType="com.gnilc.novum.customer.entity.bo.TeamOverviewCounts">
+        SELECT COALESCE(SUM(level = 1), 0) AS direct_registration_count,
+               COALESCE(SUM(level = 1 AND qualified = 1), 0)
+                   AS qualified_direct_referral_count,
+               COUNT(*) AS total_team_size,
+               COALESCE(SUM(level = 1), 0) AS level1_count,
+               COALESCE(SUM(level = 2), 0) AS level2_count,
+               COALESCE(SUM(level = 3), 0) AS level3_count
+          FROM nv_team_customer
+         WHERE customer_id = #{customerId}
+    </select>
+
+    <select id="getTeamCustomerPage"
+            resultType="com.gnilc.novum.customer.entity.vo.TeamCustomerVo">
+        SELECT member.avatar,
+               member.nickname,
+               member.dial_code,
+               member.phone,
+               member.create_time AS registration_time,
+               member.deposit_total,
+               member.withdraw_total,
+               relationship.qualified
+          FROM nv_team_customer relationship
+          JOIN nv_customer member
+            ON member.id = relationship.team_customer_id
+           AND member.del = 0
+         WHERE relationship.customer_id = #{customerId}
+           AND relationship.level = #{level}
+         ORDER BY member.create_time DESC, member.id DESC
+    </select>
+</mapper>

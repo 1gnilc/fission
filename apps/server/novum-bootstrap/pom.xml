@@ -57,6 +57,8 @@
                     <include>08_customer.sql</include>
                     <include>09_customer_permissions.sql</include>
                     <include>10_image.sql</include>
+                    <include>11_customer_finance.sql</include>
+                    <include>12_customer_operations.sql</include>
                 </includes>
             </testResource>
         </testResources>

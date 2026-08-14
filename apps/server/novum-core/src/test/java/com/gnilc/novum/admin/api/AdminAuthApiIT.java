@@ -191,9 +191,10 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .body("data[0].meta.title", equalTo("menu.dashboard.title"))
                 .body("data[1].name", equalTo("System"))
                 .body("data[1].path", equalTo("/system"))
-                .body("data[1].children.size()", equalTo(6))
+                .body("data[1].children.size()", equalTo(9))
                 .body("data[1].children.name", contains(
-                        "I18nMessage", "Admin", "Role", "Permission", "Menu", "Image"))
+                        "I18nMessage", "Admin", "Role", "Permission", "Menu", "Image",
+                        "RegSetting", "SettingLog", "Customer"))
                 .body("data[1].children[0].path", equalTo("/system/i18n-message"))
                 .body("data[1].children[0].meta.title", equalTo("menu.i18nMessage.title"))
                 .body("data[2].name", equalTo("Profile"))
@@ -317,8 +318,8 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                           "username": "hijacked",
                           "password": "Changed#456",
                           "nickname": "Updated Administrator",
-                          "avatar": "  ",
-                          "desc": " ",
+                          "avatar": null,
+                          "desc": null,
                           "homePath": "/hijacked",
                           "status": false,
                           "roleCodes": []
@@ -356,7 +357,7 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .then()
                 .statusCode(200)
                 .body("code", equalTo(10001))
-                .body("error", equalTo("Nickname is required."));
+                .body("error", equalTo("Nickname format is invalid."));
     }
 
     @Test

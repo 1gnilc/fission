@@ -1,15 +1,26 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
+import {
+  updateCustomerPassword,
+  updateCustomerPaymentPassword,
+} from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
+import { useAuthStore } from '#/stores';
 
 type PaymentPasswordField = 'confirm' | 'current' | 'next';
 type SecuritySection = 'login' | 'payment';
 
 const route = useRoute();
+const router = useRouter();
+const auth = useAuthStore();
 const { t } = useI18n();
+
+onMounted(() => {
+  if (auth.authenticated) void auth.getUserInfo().catch(() => undefined);
+});
 
 const loginPasswords = reactive({
   confirm: '',
@@ -46,8 +57,9 @@ const paymentFields: Array<{
 ];
 
 const section = computed<SecuritySection | undefined>(() => {
-  const mode = route.query.mode;
-  return mode === 'login' || mode === 'payment' ? mode : undefined;
+  if (route.name === 'my-security-login-password') return 'login';
+  if (route.name === 'my-security-payment-password') return 'payment';
+  return undefined;
 });
 const title = computed(() => {
   if (section.value === 'login') return t('security.changeLoginPassword');
@@ -77,9 +89,10 @@ const paymentPasswordsMismatch = computed(
 );
 const canSubmitPaymentPassword = computed(
   () =>
-    Object.values(paymentPasswords).every(
-      (password) => password.length === 6,
-    ) && paymentPasswords.confirm === paymentPasswords.next,
+    paymentPasswords.next.length === 6 &&
+    paymentPasswords.confirm === paymentPasswords.next &&
+    (!auth.userInfo?.paymentPasswordSet ||
+      paymentPasswords.current.length === 6),
 );
 const activePaymentPassword = computed({
   get: () => paymentPasswords[activePaymentField.value],
@@ -108,24 +121,56 @@ function isValidLoginPassword(password: string) {
   );
 }
 
+function isTransportUnknown(error: unknown) {
+  return !(error && typeof error === 'object' && 'response' in error);
+}
+
 function selectPaymentField(field: PaymentPasswordField) {
   activePaymentField.value = field;
   showKeyboard.value = true;
 }
 
-function submitLoginPassword() {
+async function submitLoginPassword() {
   if (!canSubmitLoginPassword.value) return;
 
-  Object.assign(loginPasswords, { confirm: '', current: '', next: '' });
-  showToast({ message: t('security.updated'), type: 'success' });
+  try {
+    await updateCustomerPassword({
+      currentPassword: loginPasswords.current,
+      newPassword: loginPasswords.next,
+    });
+    Object.assign(loginPasswords, { confirm: '', current: '', next: '' });
+    showToast({ message: t('security.updated'), type: 'success' });
+    await router.replace({ name: 'my-security' });
+  } catch (error) {
+    if (isTransportUnknown(error)) {
+      Object.assign(loginPasswords, { confirm: '', current: '', next: '' });
+      showToast({ message: t('security.unknown'), type: 'fail' });
+    }
+  }
 }
 
-function submitPaymentPassword() {
+async function submitPaymentPassword() {
   if (!canSubmitPaymentPassword.value) return;
 
-  Object.assign(paymentPasswords, { confirm: '', current: '', next: '' });
-  showKeyboard.value = false;
-  showToast({ message: t('security.updated'), type: 'success' });
+  try {
+    await updateCustomerPaymentPassword({
+      currentPassword: auth.userInfo?.paymentPasswordSet
+        ? paymentPasswords.current
+        : undefined,
+      newPassword: paymentPasswords.next,
+    });
+    Object.assign(paymentPasswords, { confirm: '', current: '', next: '' });
+    showKeyboard.value = false;
+    showToast({ message: t('security.updated'), type: 'success' });
+    await auth.getUserInfo();
+    await router.replace({ name: 'my-security' });
+  } catch (error) {
+    if (isTransportUnknown(error)) {
+      Object.assign(paymentPasswords, { confirm: '', current: '', next: '' });
+      showKeyboard.value = false;
+      showToast({ message: t('security.unknown'), type: 'fail' });
+    }
+  }
 }
 </script>
 
@@ -150,7 +195,12 @@ function submitPaymentPassword() {
           :key="item.section"
           class="security-page__entry"
           :data-security-section="item.section"
-          :to="{ name: 'my-security', query: { mode: item.section } }"
+          :to="{
+            name:
+              item.section === 'login'
+                ? 'my-security-login-password'
+                : 'my-security-payment-password',
+          }"
         >
           <span class="security-page__entry-icon" aria-hidden="true">
             <van-icon :name="item.icon" />
@@ -232,30 +282,36 @@ function submitPaymentPassword() {
             :key="item.field"
             class="security-page__payment-field"
           >
-            <span class="security-page__payment-label">
-              {{ t(item.label) }}
-            </span>
-            <div
-              class="security-page__pin-control"
-              role="button"
-              tabindex="0"
-              :aria-label="`${t(item.label)} ${paymentPasswords[item.field].length}/6`"
-              @click="selectPaymentField(item.field)"
-              @keydown.enter.prevent="selectPaymentField(item.field)"
-              @keydown.space.prevent="selectPaymentField(item.field)"
+            <template
+              v-if="
+                auth.userInfo?.paymentPasswordSet || item.field !== 'current'
+              "
             >
-              <van-password-input
-                class="security-page__pin"
-                :error-info="
-                  item.field === 'confirm' && paymentPasswordsMismatch
-                    ? t('security.paymentPasswordMismatch')
-                    : ''
-                "
-                :focused="showKeyboard && activePaymentField === item.field"
-                :value="paymentPasswords[item.field]"
-                @focus="selectPaymentField(item.field)"
-              />
-            </div>
+              <span class="security-page__payment-label">
+                {{ t(item.label) }}
+              </span>
+              <div
+                class="security-page__pin-control"
+                role="button"
+                tabindex="0"
+                :aria-label="`${t(item.label)} ${paymentPasswords[item.field].length}/6`"
+                @click="selectPaymentField(item.field)"
+                @keydown.enter.prevent="selectPaymentField(item.field)"
+                @keydown.space.prevent="selectPaymentField(item.field)"
+              >
+                <van-password-input
+                  class="security-page__pin"
+                  :error-info="
+                    item.field === 'confirm' && paymentPasswordsMismatch
+                      ? t('security.paymentPasswordMismatch')
+                      : ''
+                  "
+                  :focused="showKeyboard && activePaymentField === item.field"
+                  :value="paymentPasswords[item.field]"
+                  @focus="selectPaymentField(item.field)"
+                />
+              </div>
+            </template>
           </div>
         </section>
 

@@ -69,15 +69,25 @@
 
 ### `08_customer.sql`
 
-创建 `nv_customer` 表、内置 `customer` 角色和默认 Customer，并恢复其独立 RBAC 用户与必需角色绑定。默认用户名为 `customer`，初始密码为 `123456`。重复执行会恢复默认 Customer、RBAC 用户、角色和绑定的有效状态，但保留已有密码、昵称和头像。
+创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色，并初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点。
+
+默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、密码 `aA80666888..`、邀请码 `666888`。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
 
 ### `09_customer_permissions.sql`
 
-初始化 Customer 登录、刷新、退出三条公开权限，以及绑定到 `customer` 角色的当前信息查询权限。本脚本不创建菜单，依赖 `08_customer.sql`。
+初始化 Customer 注册、登录、刷新、退出四条公开权限，以及绑定到 `customer` 角色的当前信息查询权限。本脚本不创建菜单，依赖 `08_customer.sql`。
 
 ### `10_image.sql`
 
 创建 `sys_image` 托管图片表，统一将 Admin 与 Customer 的 `avatar` 字段定义为 S3 对象键，并清理开发阶段遗留的绝对 URL。脚本还会初始化图片直传、确认、分页和删除权限，创建内置 `image:manager` 角色及图片管理菜单，并把该角色授予默认 Admin User。Admin 与 Customer 基线角色只能请求签名和确认上传，图片列表与删除只授予 `image:manager`。
+
+### `11_customer_finance.sql`
+
+创建 typed Setting、不可变 Setting Log 和 Customer Ledger，并初始化 `REG_GIFT_AMOUNT=0.00`。Setting Log 和 Ledger 的更新、删除由 MySQL Trigger 拒绝；执行账号必须拥有 `TRIGGER` 权限。启用 binary logging 且数据库未信任函数创建者时，还需由数据库管理员按平台安全策略配置 `log_bin_trust_function_creators`，普通应用账号不应获得 `SUPER` 权限。
+
+### `12_customer_operations.sql`
+
+初始化 Reg Setting、Setting Log 和 Customer 管理的内置角色、后端权限、菜单、按钮访问码及中英文动态菜单标题，并补齐 Customer 自助、在线状态和 Team API 权限。Customer 管理作为顶层 `/customer` 入口，旧 Finance 工作区和旧 CustomerList 菜单会被停用。默认 `admin` 账号获得 `setting:manager` 和 `customer:manager` 角色。
 
 ## 首次部署
 
@@ -104,6 +114,10 @@ mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/09_customer_permissions.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/10_image.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/11_customer_finance.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/12_customer_operations.sql
 ```
 
 执行前确认目标数据库：
@@ -117,8 +131,9 @@ SELECT DATABASE();
 ```sql
 SHOW TABLES;
 SELECT id, username, status FROM sys_admin WHERE username = 'admin' AND del = 0;
-SELECT id, username, status FROM nv_customer WHERE username = 'customer' AND del = 0;
-SELECT id, code, built_in FROM az_role WHERE code = 'admin' AND del = 0;
+SELECT id, code, built_in FROM az_role
+WHERE code IN ('admin', 'customer', 'setting:manager', 'customer:manager') AND del = 0;
+SELECT name, value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT';
 ```
 
 ## 已有数据库升级
@@ -135,9 +150,11 @@ SELECT id, code, built_in FROM az_role WHERE code = 'admin' AND del = 0;
 - `05_admin_permissions.sql` 会规范化 6 项当前用户权限的公开状态并补齐有效 `admin` 角色绑定，其他已有权限字段保持不变；
 - `06_i18n.sql` 会恢复国际化内置角色、菜单和默认关系，但不会覆盖已有翻译值；
 - `07_rbac_admin.sql` 会补齐 `built_in` 字段、恢复 RBAC 管理内置资源与关系、收紧管理接口公开状态，但不会覆盖已有动态翻译值；
-- `08_customer.sql` 会恢复默认 Customer、独立 RBAC 用户、内置角色和必需绑定，但不会覆盖已有密码、昵称或头像；
+- `08_customer.sql` 会创建 Customer、客户团队成员关系及其约束，初始化或恢复顶层 Customer `234/80666888`，并恢复内置 `customer` 角色及其绑定；
 - `09_customer_permissions.sql` 会恢复四条 Customer 权限和当前信息角色绑定，不创建菜单；
 - `10_image.sql` 会恢复图片表、内置图片管理资源及默认管理员绑定，并清理头像字段中的开发阶段绝对 URL；
+- `11_customer_finance.sql` 会恢复 Reg Gift Setting 和不可变审计 Trigger，但不会覆盖已有 Setting 值或 Ledger；
+- `12_customer_operations.sql` 会恢复 Setting、Customer 和 Team 的内置角色、权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 
@@ -152,9 +169,9 @@ deploy/sql/<script>.sql -> sql/schema/<script>.sql
 当前测试加载方式如下：
 
 - `gnilc-auth-rbac` 的 `RbacSchemaIT` 验证 `01_rbac.sql`、`03_framework_permissions.sql` 和 `04_rbac_permissions.sql`，其他模块集成测试只加载 `01_rbac.sql`；
-- `novum-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `10_image.sql`，包括上一版结构补列与重复执行；共享应用集成测试按 `01` 至 `10` 顺序初始化；
-- `novum-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `10_image.sql`，确保全库清理后框架、RBAC、Admin、Customer、国际化和图片权限均恢复到真实部署基线；
-- `novum-bootstrap` 只验证最终应用组合和启动，不再复制或执行部署 SQL。
+- `novum-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `12_customer_operations.sql`，包括上一版结构补列、不可变 Trigger 与重复执行；共享应用集成测试按 `01` 至 `12` 顺序初始化；
+- `novum-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `12_customer_operations.sql`，确保全库清理后框架、RBAC、Admin、Customer、Setting、Finance、国际化和图片权限均恢复到真实部署基线；
+- `novum-bootstrap` 会复制并按 `01` 至 `12` 顺序执行部署 SQL，以验证最终应用组合和启动。
 
 测试数据库固定为 Testcontainers 创建的 `gnilc_auth_test`，测试不会使用 H2、本机 MySQL、开发数据库或共享数据库。
 
@@ -169,7 +186,7 @@ mvn verify
 ## 安全要求
 
 - 不要把数据库密码写入 SQL、文档、脚本参数或提交记录；使用客户端交互式密码输入或安全的凭据管理方式。
-- Admin 当前用户相关的 6 项权限默认要求 `admin` 角色；Customer 当前信息要求 `customer` 角色；后台管理员、角色、权限和菜单管理接口要求 `rbac:manager` 角色；只有登录、刷新和退出等会话端点保持公开访问。
+- Admin 当前用户相关的 6 项权限默认要求 `admin` 角色；Customer 自助和 Team 接口要求 `customer` 角色；Reg Setting 与 Setting Log 要求 `setting:manager`，Customer 管理要求 `customer:manager`；后台管理员、角色、权限和菜单管理接口要求 `rbac:manager`；只有注册、登录、刷新和退出等会话端点保持公开访问。
 - 不要在共享数据库或未备份的现有数据库上试运行初始化脚本。
 - 自动化测试只能连接由 Testcontainers 管理的临时数据库。
 - 本目录只处理 MySQL 结构和基础数据，不负责 Redis 初始化。

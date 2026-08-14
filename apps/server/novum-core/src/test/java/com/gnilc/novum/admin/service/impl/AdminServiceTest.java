@@ -25,6 +25,7 @@ import com.gnilc.novum.admin.entity.bo.AdminBo;
 import com.gnilc.novum.admin.entity.dto.AdminDto;
 import com.gnilc.novum.admin.entity.vo.AdminVo;
 import com.gnilc.novum.admin.event.AdminEvent;
+import com.gnilc.novum.context.UserContextService;
 import com.gnilc.novum.session.AdminSessionManager;
 import com.gnilc.novum.session.SessionTokenPair;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -113,6 +114,7 @@ class AdminServiceTest {
                 users,
                 userRoles,
                 eventPublisher,
+                new UserContextService(messages),
                 messages));
         lenient().when(cacheService.getUserInfo(any(), any()))
                 .thenAnswer(invocation -> ((Supplier<AdminVo>) invocation.getArgument(1)).get());
@@ -231,9 +233,9 @@ class AdminServiceTest {
         AdminDto profile = new AdminDto();
         profile.setId(999L);
         profile.setUsername("other");
-        profile.setNickname("  Updated Admin  ");
-        profile.setAvatar("  ");
-        profile.setDesc(" ");
+        profile.setNickname("Updated Admin");
+        profile.setAvatar("images/admin.webp");
+        profile.setDesc("Operations lead");
         profile.setHomePath("/other");
         profile.setStatus(false);
 
@@ -249,6 +251,8 @@ class AdminServiceTest {
         assertThat(wrapper.getSqlSegment()).contains("id");
         assertThat(lambdaUpdate.getParamNameValuePairs())
                 .containsValue("Updated Admin")
+                .containsValue("images/admin.webp")
+                .containsValue("Operations lead")
                 .containsValue(ADMIN_ID);
         verify(eventPublisher).publishEvent(new AdminEvent(AdminEvent.Action.UPDATE, USER_ID));
     }
@@ -273,6 +277,18 @@ class AdminServiceTest {
         assertThatThrownBy(() -> admins.updateProfile(profile))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Description must be at most 500 characters.");
+        verify(adminDao, never()).update(isNull(), any());
+    }
+
+    @Test
+    void updateProfileRejectsNicknameOutsideItsTextFormat() {
+        AdminDto profile = new AdminDto();
+        profile.setNickname(" Updated Admin ");
+
+        assertThatThrownBy(() -> admins.updateProfile(profile))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Nickname format is invalid.");
+
         verify(adminDao, never()).update(isNull(), any());
     }
 
@@ -400,7 +416,7 @@ class AdminServiceTest {
 
         assertThatThrownBy(() -> admins.createAdmin(create))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Nickname is required.");
+                .hasMessage("Nickname format is invalid.");
         verify(users, never()).createUser();
     }
 

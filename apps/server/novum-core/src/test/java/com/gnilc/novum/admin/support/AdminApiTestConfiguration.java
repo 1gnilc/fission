@@ -1,6 +1,7 @@
 package com.gnilc.novum.admin.support;
 
 import com.gnilc.auth.authz.rbac.provider.cache.PermissionCacheService;
+import com.gnilc.novum.customer.support.CustomerApiTestConfiguration;
 import com.gnilc.test.cleanup.BaselineDataSeeder;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -40,6 +41,10 @@ public class AdminApiTestConfiguration {
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/10_image.sql"))
                     .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/11_customer_finance.sql"))
+                    .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/12_customer_operations.sql"))
+                    .execute(dataSource);
             jdbc.update("""
                     insert into az_role (del, create_time, code, name, built_in)
                     values (0, now(), 'limited', 'Limited', 0)
@@ -56,6 +61,7 @@ public class AdminApiTestConfiguration {
                     insert into az_user_role (del, create_time, user_id, role_id)
                     values (0, now(), ?, ?)
                     """, LIMITED_USER_ID, limitedRoleId);
+            CustomerApiTestConfiguration.seedInviter(jdbc, 910_001L);
             cacheService.resetAll();
         };
     }
