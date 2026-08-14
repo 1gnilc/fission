@@ -2,7 +2,7 @@ package com.gnilc.novum.admin.cache;
 
 import com.gnilc.novum.admin.entity.dto.AdminDto;
 import com.gnilc.novum.admin.service.AdminService;
-import com.gnilc.novum.auth.AccessPrincipalUtils;
+import com.gnilc.novum.context.UserContextService;
 import com.gnilc.novum.support.SystemContainerContextInitializer;
 import com.gnilc.novum.support.SystemTestApplication;
 import org.junit.jupiter.api.AfterEach;
@@ -51,6 +51,8 @@ class AdminCacheTransactionIT {
     private JdbcTemplate jdbc;
     @Autowired
     private PlatformTransactionManager transactionManager;
+    @Autowired
+    private UserContextService userContextService;
 
     private TransactionTemplate transactions;
 
@@ -117,7 +119,7 @@ class AdminCacheTransactionIT {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setUserPrincipal(com.gnilc.auth.authn.context.DefaultAccessPrincipal.of(userId));
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-        assertThat(AccessPrincipalUtils.getUserId()).isEqualTo(userId);
+        assertThat(userContextService.getUserId()).isEqualTo(userId);
     }
 
     private void deleteAdmin() {

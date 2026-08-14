@@ -30,6 +30,7 @@ public final class SharedTestContainers {
             .withDatabaseName(DATABASE_NAME)
             .withUsername("test")
             .withPassword("test")
+            .withCommand("--log-bin-trust-function-creators=1")
             .withEnv("TZ", "Asia/Shanghai");
 
     private static final GenericContainer<?> REDIS = new GenericContainer<>(
@@ -38,6 +39,7 @@ public final class SharedTestContainers {
 
     private static final Set<String> INITIALIZED_SCHEMAS = new HashSet<>();
 
+    /** 禁止实例化共享测试容器工具。 */
     private SharedTestContainers() {
     }
 
@@ -88,18 +90,21 @@ public final class SharedTestContainers {
         }
     }
 
+    /** 确保共享 MySQL 容器已启动。 */
     private static void ensureMySqlRunning() {
         if (!MYSQL.isRunning()) {
             MYSQL.start();
         }
     }
 
+    /** 确保共享 Redis 容器已启动。 */
     private static void ensureRedisRunning() {
         if (!REDIS.isRunning()) {
             REDIS.start();
         }
     }
 
+    /** 为 JDBC URL 增加 UTC Session 参数。 */
     private static String utcJdbcUrl(String jdbcUrl) {
         String separator = jdbcUrl.contains("?") ? "&" : "?";
         return jdbcUrl + separator

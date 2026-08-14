@@ -1,0 +1,77 @@
+package com.gnilc.novum.customer.controller;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.common.config.LongNumberJacksonConfiguration;
+import com.gnilc.novum.customer.entity.vo.CustomerDetailVo;
+import com.gnilc.novum.customer.service.CustomerPaymentPasswordService;
+import com.gnilc.novum.customer.service.CustomerService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Customer Administration 传输合同测试。 */
+class CustomerAdministrationControllerTest {
+    private final CustomerService customerService = mock(CustomerService.class);
+    private final CustomerPaymentPasswordService paymentPasswordService =
+            mock(CustomerPaymentPasswordService.class);
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        Jackson2ObjectMapperBuilder builder = new Jackson2ObjectMapperBuilder();
+        new LongNumberJacksonConfiguration().longNumberJacksonCustomizer().customize(builder);
+        ObjectMapper objectMapper = builder.build();
+        mvc = MockMvcBuilders.standaloneSetup(new CustomerAdministrationController(
+                        customerService, paymentPasswordService))
+                .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
+                .build();
+    }
+
+    @Test
+    void administrationRoutesUseDedicatedResponseAndWriteTypes() throws Exception {
+        CustomerDetailVo customer = new CustomerDetailVo();
+        customer.setId(7L);
+        when(customerService.getCustomerInfo(7L)).thenReturn(customer);
+
+        mvc.perform(get("/customer/info/7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value("7"));
+        mvc.perform(post("/customer/password/replace")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"customerId":7,"newPassword":"Replaced#456"}
+                                """))
+                .andExpect(status().isOk());
+        mvc.perform(post("/customer/payment-password/reset")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/customer/status/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7,\"status\":false}"))
+                .andExpect(status().isOk());
+
+        verify(customerService).getCustomerInfo(7L);
+        verify(customerService).replacePassword(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && "Replaced#456".equals(dto.getNewPassword())));
+        verify(paymentPasswordService).resetPaymentPassword(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())));
+        verify(customerService).updateStatus(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && Boolean.FALSE.equals(dto.getStatus())));
+    }
+}

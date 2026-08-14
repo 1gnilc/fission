@@ -1,6 +1,8 @@
 {
   "account": "Account",
   "accountSummary": "Account summary",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
   "balance": "Account balance",
   "balanceDetails": "Balance details",
   "bank": "Bank cards",
@@ -11,6 +13,7 @@
   "gold": "Gold",
   "invite": "Invite friends",
   "logout": "Sign out",
+  "logoutConfirm": "Are you sure you want to sign out?",
   "lottery": "Lucky draw",
   "messages": "Messages",
   "platinum": "Platinum",

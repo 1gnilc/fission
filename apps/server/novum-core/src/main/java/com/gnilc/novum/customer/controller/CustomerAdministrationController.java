@@ -1,0 +1,68 @@
+package com.gnilc.novum.customer.controller;
+
+import com.gnilc.common.utils.PageResult;
+import com.gnilc.common.utils.R;
+import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordReplacementDto;
+import com.gnilc.novum.customer.entity.dto.CustomerPageDto;
+import com.gnilc.novum.customer.entity.dto.CustomerPaymentPasswordResetDto;
+import com.gnilc.novum.customer.entity.dto.CustomerStatusDto;
+import com.gnilc.novum.customer.entity.vo.CustomerDetailVo;
+import com.gnilc.novum.customer.entity.vo.CustomerSummaryVo;
+import com.gnilc.novum.customer.service.CustomerPaymentPasswordService;
+import com.gnilc.novum.customer.service.CustomerService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Customer Administration API。 */
+@RestController
+@RequestMapping("/customer")
+public class CustomerAdministrationController {
+    private final CustomerService customerService;
+    private final CustomerPaymentPasswordService paymentPasswordService;
+
+    /** 创建 Customer Administration Controller。 */
+    public CustomerAdministrationController(
+            CustomerService customerService,
+            CustomerPaymentPasswordService paymentPasswordService) {
+        this.customerService = customerService;
+        this.paymentPasswordService = paymentPasswordService;
+    }
+
+    /** 分页查询 Customer 摘要。 */
+    @PostMapping("/page")
+    public R<PageResult<CustomerSummaryVo>> getCustomerPage(
+            @RequestBody CustomerPageDto dto) {
+        return R.success(customerService.getCustomerPage(dto));
+    }
+
+    /** 查询指定 Customer 详情。 */
+    @GetMapping("/info/{id}")
+    public R<CustomerDetailVo> getCustomerInfo(@PathVariable("id") Long id) {
+        return R.success(customerService.getCustomerInfo(id));
+    }
+
+    /** 替换指定 Customer 登录密码。 */
+    @PostMapping("/password/replace")
+    public R<?> replacePassword(@RequestBody CustomerLoginPasswordReplacementDto dto) {
+        customerService.replacePassword(dto);
+        return R.success();
+    }
+
+    /** 将指定 Customer 支付密码重置为未设置状态。 */
+    @PostMapping("/payment-password/reset")
+    public R<?> resetPaymentPassword(@RequestBody CustomerPaymentPasswordResetDto dto) {
+        paymentPasswordService.resetPaymentPassword(dto);
+        return R.success();
+    }
+
+    /** 更新指定 Customer Account Status。 */
+    @PostMapping("/status/update")
+    public R<?> updateStatus(@RequestBody CustomerStatusDto dto) {
+        customerService.updateStatus(dto);
+        return R.success();
+    }
+}

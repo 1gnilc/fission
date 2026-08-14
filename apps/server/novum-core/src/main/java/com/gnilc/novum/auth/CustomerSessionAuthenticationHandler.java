@@ -6,6 +6,8 @@ import com.gnilc.auth.authn.servlet.context.ServletAuthenticationContext;
 import com.gnilc.auth.authn.servlet.handler.ServletAuthenticationHandler;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.novum.session.CustomerSessionManager;
+import com.gnilc.novum.customer.entity.bo.CustomerBo;
+import com.gnilc.novum.customer.service.CustomerService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.LocaleResolver;
@@ -26,22 +28,28 @@ public class CustomerSessionAuthenticationHandler implements ServletAuthenticati
     private final CustomerSessionManager sessionManager;
     private final I18nMessageService messages;
     private final LocaleResolver localeResolver;
+    private final CustomerService customerService;
 
+    /** 创建 Customer Session 认证处理器。 */
     public CustomerSessionAuthenticationHandler(
             CustomerSessionManager sessionManager,
+            CustomerService customerService,
             I18nMessageService messages,
             LocaleResolver localeResolver) {
         this.sessionManager = sessionManager;
+        this.customerService = customerService;
         this.messages = messages;
         this.localeResolver = localeResolver;
     }
 
+    /** 判断请求是否携带 Customer Access Token。 */
     @Override
     public boolean supports(ServletAuthenticationContext context) {
         String credentials = resolveBearerCredentials(context.getRequest());
         return credentials != null && sessionManager.supportsAccessToken(credentials.trim());
     }
 
+    /** 认证 Customer Access Token 和 Customer Account Status。 */
     @Override
     public AuthenticationResult authenticate(ServletAuthenticationContext context) {
         String accessToken = resolveBearerToken(context.getRequest());
@@ -49,17 +57,25 @@ public class CustomerSessionAuthenticationHandler implements ServletAuthenticati
             return invalidAccessToken(context);
         }
         Long userId = sessionManager.validateAccessToken(accessToken);
-        return userId == null
-                ? invalidAccessToken(context)
-                : AuthenticationResult.authenticated(DefaultAccessPrincipal.of(userId));
+        if (userId == null) {
+            return invalidAccessToken(context);
+        }
+        CustomerBo customer = customerService.getCustomerByUserId(userId);
+        if (customer == null || !Boolean.TRUE.equals(customer.getStatus())) {
+            sessionManager.cleanupUserSessions(userId);
+            return invalidAccessToken(context);
+        }
+        return AuthenticationResult.authenticated(DefaultAccessPrincipal.of(userId));
     }
 
+    /** 创建本地化的 Access Token 认证失败结果。 */
     private AuthenticationResult invalidAccessToken(ServletAuthenticationContext context) {
         return AuthenticationResult.failed(messages.get(
                 INVALID_ACCESS_TOKEN_MESSAGE,
                 localeResolver.resolveLocale(context.getRequest())));
     }
 
+    /** 读取 Bearer Scheme 后的原始凭据。 */
     private String resolveBearerCredentials(HttpServletRequest request) {
         String authorization = request.getHeader(AUTHORIZATION_HEADER);
         if (authorization == null) {
@@ -69,6 +85,7 @@ public class CustomerSessionAuthenticationHandler implements ServletAuthenticati
         return matcher.matches() ? matcher.group(1) : null;
     }
 
+    /** 读取格式严格有效的 Bearer Token。 */
     private String resolveBearerToken(HttpServletRequest request) {
         String authorization = request.getHeader(AUTHORIZATION_HEADER);
         if (authorization == null) {

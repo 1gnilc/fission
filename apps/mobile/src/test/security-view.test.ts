@@ -1,14 +1,20 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { Button, NumberKeyboard, PasswordInput } from 'vant';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
-import { usePreferences } from '#/stores';
+import { useAuthStore, usePreferences } from '#/stores';
 import SecurityView from '#/views/my/security/index.vue';
+
+vi.mock('#/api/core', () => ({
+  updateCustomerPassword: vi.fn().mockResolvedValue(undefined),
+  updateCustomerPaymentPassword: vi.fn().mockResolvedValue(undefined),
+  getCustomerUserInfo: vi.fn().mockResolvedValue({ paymentPasswordSet: true }),
+}));
 
 describe('security view', () => {
   it('shows login and payment password entries', async () => {
@@ -19,10 +25,10 @@ describe('security view', () => {
     expect(wrapper.text()).toContain('支付密码');
     expect(
       wrapper.get('[data-security-section="login"]').attributes('href'),
-    ).toBe('/my/security?mode=login');
+    ).toBe('/my/security/login-password');
     expect(
       wrapper.get('[data-security-section="payment"]').attributes('href'),
-    ).toBe('/my/security?mode=payment');
+    ).toBe('/my/security/payment-password');
   });
 
   it('changes a login password with old, new, and confirmation fields', async () => {
@@ -55,8 +61,21 @@ describe('security view', () => {
     expect(confirmPasswordInput.value).toBe('');
   });
 
+  it('accepts the backend Unicode Customer Password Rule', async () => {
+    const wrapper = await mountView('login');
+
+    await wrapper
+      .get('input[name="currentPassword"]')
+      .setValue('OldPassword1!');
+    await wrapper.get('input[name="newPassword"]').setValue('Ää12345#');
+    await wrapper.get('input[name="confirmPassword"]').setValue('Ää12345#');
+
+    expect(wrapper.findComponent(Button).props('disabled')).toBe(false);
+  });
+
   it('uses Vant password inputs and number keyboard for payment passwords', async () => {
     const wrapper = await mountView('payment');
+    await flushPromises();
     const passwordInputs = wrapper.findAllComponents(PasswordInput);
     const keyboard = wrapper.findComponent(NumberKeyboard);
 
@@ -99,6 +118,9 @@ describe('security view', () => {
   async function mountView(mode?: 'login' | 'payment') {
     const pinia = createPinia();
     setActivePinia(pinia);
+    if (mode === 'payment') {
+      useAuthStore().setAccessToken('access');
+    }
     usePreferences().setLocale('zh-CN');
     const router = createRouter({
       history: createMemoryHistory(),
@@ -108,9 +130,21 @@ describe('security view', () => {
           name: 'my-security',
           path: '/my/security',
         },
+        {
+          component: SecurityView,
+          name: 'my-security-login-password',
+          path: '/my/security/login-password',
+        },
+        {
+          component: SecurityView,
+          name: 'my-security-payment-password',
+          path: '/my/security/payment-password',
+        },
       ],
     });
-    await router.push({ path: '/my/security', query: mode ? { mode } : {} });
+    await router.push({
+      name: mode ? `my-security-${mode}-password` : 'my-security',
+    });
     await router.isReady();
     const i18n = await setupI18n(createApp({}));
     return mount(SecurityView, {

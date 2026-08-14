@@ -25,6 +25,7 @@
         <mysql.test.image>mysql:8.4.0</mysql.test.image>
         <redis.test.image>redis:8-alpine</redis.test.image>
         <rest-assured.version>5.5.6</rest-assured.version>
+        <ip2location.version>8.13.0</ip2location.version>
         <s3.sdk.version>2.51.0</s3.sdk.version>
     </properties>
 
@@ -68,6 +69,12 @@
                 <groupId>io.rest-assured</groupId>
                 <artifactId>rest-assured</artifactId>
                 <version>${rest-assured.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.ip2location</groupId>
+                <artifactId>ip2location-java</artifactId>
+                <version>${ip2location.version}</version>
             </dependency>
 
             <dependency>

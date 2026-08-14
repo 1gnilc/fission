@@ -16,6 +16,7 @@
   "password": "Password",
   "passwordMismatch": "Passwords do not match",
   "passwordPlaceholder": "8-64 characters with mixed types",
+  "passwordRule": "Use 8-64 characters with at least three of uppercase letters, lowercase letters, numbers, and symbols",
   "passwordRequired": "Set a password",
   "phone": "Mobile phone number",
   "phonePlaceholder": "Enter your mobile phone number",
@@ -24,9 +25,5 @@
   "showPassword": "Show password",
   "submit": "Create account",
   "title": "Register",
-  "unavailable": "Registration is not available yet",
-  "verificationCode": "Verification code",
-  "verificationCodeInvalid": "Enter the four-digit verification code",
-  "verificationCodePlaceholder": "Enter the verification code",
-  "verificationCodeRequired": "Enter the verification code"
+  "unavailable": "Registration is not available yet"
 }

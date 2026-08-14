@@ -12,5 +12,6 @@
   "paymentPasswordMismatch": "Payment passwords do not match",
   "submit": "Verify",
   "title": "Security",
-  "updated": "Password updated"
+  "updated": "Password updated",
+  "unknown": "The result is unknown. Please try again."
 }

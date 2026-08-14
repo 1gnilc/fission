@@ -3,21 +3,18 @@ import type { UploaderFileListItem } from 'vant';
 
 import type { Theme } from '#/stores';
 
-import { computed, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onBeforeRouteLeave } from 'vue-router';
 
+import { showConfirmDialog } from 'vant';
+
+import { updateCustomerProfile } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
-import { useThemeStore } from '#/stores';
+import { uploadImage } from '#/composables/use-image-upload';
+import { useAuthStore, useThemeStore } from '#/stores';
 
-type Gender = 'female' | 'male' | 'unknown';
-type SettingKey =
-  | 'avatar'
-  | 'cache'
-  | 'email'
-  | 'gender'
-  | 'name'
-  | 'nickname'
-  | 'theme';
+type SettingKey = 'avatar' | 'cache' | 'email' | 'nickname' | 'theme';
 
 interface SettingItem {
   accent: string;
@@ -33,20 +30,23 @@ interface ThemeOption {
 
 interface Profile {
   avatar: string;
+  avatarUrl: string;
   email: string;
-  gender: Gender;
-  name: string;
   nickname: string;
+  phone: string;
+  dialCode: string;
 }
 
 const { t } = useI18n();
+const auth = useAuthStore();
 const themeStore = useThemeStore();
 const profile = reactive<Profile>({
   avatar: '',
+  avatarUrl: '',
+  dialCode: '',
   email: '',
-  gender: 'unknown',
-  name: '',
-  nickname: '8065865312',
+  nickname: '',
+  phone: '',
 });
 const settingGroups: SettingItem[][] = [
   [
@@ -62,26 +62,14 @@ const settingGroups: SettingItem[][] = [
       key: 'nickname',
       label: 'setting.nickname',
     },
-  ],
-  [
-    {
-      accent: 'var(--color-warning)',
-      icon: 'contact-o',
-      key: 'name',
-      label: 'setting.name',
-    },
     {
       accent: 'var(--color-info)',
       icon: 'envelop-o',
       key: 'email',
       label: 'setting.email',
     },
-    {
-      accent: 'var(--color-accent)',
-      icon: 'friends-o',
-      key: 'gender',
-      label: 'setting.gender',
-    },
+  ],
+  [
     {
       accent: 'var(--color-warning)',
       icon: 'setting-o',
@@ -103,8 +91,9 @@ const themeOptions: ThemeOption[] = [
 ];
 const activeSetting = ref<SettingKey>();
 const showDialog = ref(false);
+const saving = ref(false);
+const savedProfile = reactive({ avatar: '', email: '', nickname: '' });
 const draftText = ref('');
-const draftGender = ref<Gender>('unknown');
 const avatarFiles = ref<UploaderFileListItem[]>([]);
 const dialogTitle = computed(() => {
   if (!activeSetting.value) return '';
@@ -113,8 +102,31 @@ const dialogTitle = computed(() => {
     : t(`setting.edit.${activeSetting.value}`);
 });
 const isTextSetting = computed(() =>
-  ['email', 'name', 'nickname'].includes(activeSetting.value ?? ''),
+  ['email', 'nickname'].includes(activeSetting.value ?? ''),
 );
+
+onMounted(() => {
+  const customer = auth.userInfo;
+  if (customer) applyCustomer(customer);
+  if (auth.authenticated) {
+    void auth
+      .getUserInfo()
+      .then(applyCustomer)
+      .catch(() => undefined);
+  }
+});
+
+function applyCustomer(customer: NonNullable<typeof auth.userInfo>) {
+  profile.avatar = customer.avatar ?? '';
+  profile.avatarUrl = customer.avatarUrl ?? '';
+  profile.dialCode = customer.dialCode;
+  profile.email = customer.email ?? '';
+  profile.nickname = customer.nickname;
+  profile.phone = customer.phone;
+  savedProfile.avatar = profile.avatar;
+  savedProfile.email = profile.email;
+  savedProfile.nickname = profile.nickname;
+}
 
 function getSettingValue(key: SettingKey) {
   switch (key) {
@@ -126,12 +138,6 @@ function getSettingValue(key: SettingKey) {
     }
     case 'email': {
       return profile.email || t('setting.notSet');
-    }
-    case 'gender': {
-      return t(`setting.genderOptions.${profile.gender}`);
-    }
-    case 'name': {
-      return profile.name || t('setting.notSet');
     }
     case 'nickname': {
       return profile.nickname;
@@ -147,19 +153,11 @@ function openSetting(key: SettingKey) {
 
   switch (key) {
     case 'avatar': {
-      avatarFiles.value = profile.avatar ? [{ url: profile.avatar }] : [];
+      avatarFiles.value = profile.avatarUrl ? [{ url: profile.avatarUrl }] : [];
       break;
     }
     case 'email': {
       draftText.value = profile.email;
-      break;
-    }
-    case 'gender': {
-      draftGender.value = profile.gender;
-      break;
-    }
-    case 'name': {
-      draftText.value = profile.name;
       break;
     }
     case 'nickname': {
@@ -171,11 +169,25 @@ function openSetting(key: SettingKey) {
   showDialog.value = true;
 }
 
-function confirmSetting() {
+async function confirmSetting() {
   switch (activeSetting.value) {
     case 'avatar': {
       const [avatar] = avatarFiles.value;
-      profile.avatar = avatar?.content ?? avatar?.url ?? '';
+      if (!avatar) {
+        profile.avatar = '';
+        profile.avatarUrl = '';
+      } else if (avatar.file) {
+        saving.value = true;
+        try {
+          const image = await uploadImage(avatar.file);
+          profile.avatar = image.objectKey;
+          profile.avatarUrl = image.url;
+        } catch {
+          showToast({ message: t('setting.avatarUploadFailed'), type: 'fail' });
+        } finally {
+          saving.value = false;
+        }
+      }
       break;
     }
     case 'cache': {
@@ -183,25 +195,74 @@ function confirmSetting() {
       break;
     }
     case 'email': {
-      profile.email = draftText.value.trim();
-      break;
-    }
-    case 'gender': {
-      profile.gender = draftGender.value;
-      break;
-    }
-    case 'name': {
-      profile.name = draftText.value.trim();
+      profile.email = draftText.value;
       break;
     }
     case 'nickname': {
-      profile.nickname = draftText.value.trim();
+      profile.nickname = draftText.value;
       break;
     }
     case 'theme': {
       break;
     }
   }
+}
+
+async function saveProfile() {
+  if (
+    saving.value ||
+    !profile.nickname ||
+    (profile.avatar === savedProfile.avatar &&
+      profile.email === savedProfile.email &&
+      profile.nickname === savedProfile.nickname)
+  )
+    return;
+  saving.value = true;
+  try {
+    const nickname = profile.nickname;
+    const email = profile.email;
+    await updateCustomerProfile({
+      avatar: profile.avatar || null,
+      email: email || null,
+      nickname,
+    });
+    await auth.getUserInfo().then(applyCustomer);
+    showToast({ message: t('setting.saved'), type: 'success' });
+  } catch {
+    // Keep the edited profile values so the customer can correct and retry.
+  } finally {
+    saving.value = false;
+  }
+}
+
+const profileDirty = computed(
+  () =>
+    profile.avatar !== savedProfile.avatar ||
+    profile.email !== savedProfile.email ||
+    profile.nickname !== savedProfile.nickname,
+);
+onBeforeRouteLeave(async () => {
+  if (!profileDirty.value || saving.value) return true;
+  try {
+    await showConfirmDialog({
+      cancelButtonText: t('setting.stay'),
+      confirmButtonText: t('setting.discard'),
+      message: t('setting.unsavedChanges'),
+      title: t('setting.title'),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+});
+onBeforeUnmount(() => {
+  avatarFiles.value = [];
+});
+
+function formatPhoneIdentity() {
+  return profile.dialCode
+    ? `+${profile.dialCode} ${profile.phone}`
+    : profile.phone;
 }
 </script>
 
@@ -210,50 +271,81 @@ function confirmSetting() {
     <NavBar left-arrow :title="t('setting.title')" />
 
     <div class="mobile-page__content setting-page__content">
-      <section
-        v-for="(group, groupIndex) in settingGroups"
-        :key="groupIndex"
-        class="setting-page__group"
-        :aria-label="t('setting.groupLabel', { number: groupIndex + 1 })"
-      >
-        <button
-          v-for="item in group"
-          :key="item.key"
-          class="setting-page__item"
-          :class="{ 'setting-page__item--avatar': item.key === 'avatar' }"
-          :data-setting="item.key"
-          :style="{ '--setting-item-accent': item.accent }"
-          type="button"
-          @click="openSetting(item.key)"
+      <template v-for="(group, groupIndex) in settingGroups" :key="groupIndex">
+        <section
+          class="setting-page__group"
+          :aria-label="t('setting.groupLabel', { number: groupIndex + 1 })"
         >
-          <span class="setting-page__item-icon" aria-hidden="true">
-            <van-icon :name="item.icon" />
-          </span>
-          <span class="setting-page__item-copy">
-            <span class="setting-page__item-label">{{ t(item.label) }}</span>
-            <span
-              v-if="getSettingValue(item.key)"
-              class="setting-page__item-value"
-            >
-              {{ getSettingValue(item.key) }}
+          <button
+            v-for="item in group"
+            :key="item.key"
+            class="setting-page__item"
+            :class="{ 'setting-page__item--avatar': item.key === 'avatar' }"
+            :data-setting="item.key"
+            :style="{ '--setting-item-accent': item.accent }"
+            type="button"
+            @click="openSetting(item.key)"
+          >
+            <span class="setting-page__item-icon" aria-hidden="true">
+              <van-icon :name="item.icon" />
             </span>
-          </span>
-          <span v-if="item.key === 'avatar'" class="setting-page__avatar">
-            <img
-              v-if="profile.avatar"
-              class="setting-page__avatar-image"
-              :src="profile.avatar"
-              alt=""
+            <span class="setting-page__item-copy">
+              <span class="setting-page__item-label">{{ t(item.label) }}</span>
+              <span
+                v-if="getSettingValue(item.key)"
+                class="setting-page__item-value"
+              >
+                {{ getSettingValue(item.key) }}
+              </span>
+            </span>
+            <span v-if="item.key === 'avatar'" class="setting-page__avatar">
+              <img
+                v-if="profile.avatarUrl"
+                class="setting-page__avatar-image"
+                :src="profile.avatarUrl"
+                alt=""
+              />
+              <span v-else class="setting-page__avatar-fallback">N</span>
+            </span>
+            <van-icon
+              class="setting-page__item-arrow"
+              name="arrow"
+              aria-hidden="true"
             />
-            <span v-else class="setting-page__avatar-fallback">N</span>
-          </span>
-          <van-icon
-            class="setting-page__item-arrow"
-            name="arrow"
-            aria-hidden="true"
-          />
-        </button>
-      </section>
+          </button>
+        </section>
+        <template v-if="groupIndex === 0">
+          <section class="setting-page__group setting-page__identity">
+            <div class="setting-page__item setting-page__item--readonly">
+              <span class="setting-page__item-icon" aria-hidden="true">
+                <van-icon name="phone-o" />
+              </span>
+              <span class="setting-page__item-copy">
+                <span class="setting-page__item-label">{{
+                  t('setting.phone')
+                }}</span>
+                <span class="setting-page__item-value">{{
+                  formatPhoneIdentity()
+                }}</span>
+              </span>
+              <span class="setting-page__readonly-label">{{
+                t('setting.readOnly')
+              }}</span>
+            </div>
+          </section>
+
+          <van-button
+            block
+            class="setting-page__save"
+            :loading="saving"
+            :disabled="saving || !profile.nickname || !profileDirty"
+            type="primary"
+            @click="saveProfile"
+          >
+            {{ t('setting.save') }}
+          </van-button>
+        </template>
+      </template>
     </div>
 
     <van-dialog
@@ -285,22 +377,6 @@ function confirmSetting() {
           :placeholder="dialogTitle"
           :type="activeSetting === 'email' ? 'email' : 'text'"
         />
-
-        <van-radio-group
-          v-else-if="activeSetting === 'gender'"
-          v-model="draftGender"
-          class="setting-page__radio-options"
-        >
-          <van-radio class="setting-page__radio-option" name="female">
-            {{ t('setting.genderOptions.female') }}
-          </van-radio>
-          <van-radio class="setting-page__radio-option" name="male">
-            {{ t('setting.genderOptions.male') }}
-          </van-radio>
-          <van-radio class="setting-page__radio-option" name="unknown">
-            {{ t('setting.genderOptions.unknown') }}
-          </van-radio>
-        </van-radio-group>
 
         <van-radio-group
           v-else-if="activeSetting === 'theme'"

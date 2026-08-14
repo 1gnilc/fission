@@ -1,0 +1,50 @@
+package com.gnilc.novum.finance.entity.bo;
+
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.gnilc.novum.finance.entity.enums.LedgerDirection;
+import com.gnilc.novum.finance.entity.enums.LedgerType;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+/** 不可变 Customer Ledger Entry。 */
+@Data
+@TableName("nv_customer_ledger")
+public class CustomerLedgerBo {
+    /** Ledger Entry 主键。 */
+    @TableId(type = IdType.AUTO)
+    private Long id;
+
+    /** Ledger Entry 创建时间。 */
+    @TableField(fill = FieldFill.INSERT)
+    private Instant createTime;
+
+    /** 发生余额变化的 Customer ID。 */
+    private Long customerId;
+
+    /** 本次余额变化的正数金额。 */
+    private BigDecimal amount;
+
+    /** 余额变化方向。 */
+    private LedgerDirection direction;
+
+    /** Ledger Entry 业务类型。 */
+    private LedgerType type;
+
+    /** 关联业务记录引用。 */
+    private String ref;
+
+    /** 余额变化前金额。 */
+    private BigDecimal balanceBefore;
+
+    /** 余额变化后金额。 */
+    private BigDecimal balanceAfter;
+
+    /** Ledger Entry 可选备注。 */
+    private String remark;
+}

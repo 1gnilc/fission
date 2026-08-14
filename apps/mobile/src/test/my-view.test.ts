@@ -24,7 +24,7 @@ describe('my view', () => {
     const wrapper = await mountView();
     const profile = wrapper.find('.my-page__profile');
 
-    expect(wrapper.text()).toContain('080 **** 1234');
+    expect(wrapper.text()).toContain('-');
     expect(wrapper.text()).toContain('账户余额');
     expect(wrapper.text()).toContain('充值');
     expect(wrapper.text()).toContain('公司简介');

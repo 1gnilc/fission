@@ -39,6 +39,29 @@ export function formatDateTime(time?: FormatDate) {
   return formatDate(time, 'YYYY-MM-DD HH:mm:ss');
 }
 
+export function toUtcInstant(
+  time?: FormatDate,
+  sourceTimezone = getCurrentTimezone(),
+) {
+  if (time === undefined || time === null || time === '') {
+    return undefined;
+  }
+
+  if (typeof time !== 'string') {
+    const date = dayjs.isDayjs(time) ? time : dayjs(time);
+    return date.isValid() ? date.toISOString() : undefined;
+  }
+
+  try {
+    const date = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(time)
+      ? dayjs(time)
+      : dayjs.tz(time, sourceTimezone);
+    return date.isValid() ? date.toISOString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function isDate(value: any): value is Date {
   return value instanceof Date;
 }

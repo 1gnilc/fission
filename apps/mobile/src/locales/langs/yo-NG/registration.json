@@ -16,6 +16,7 @@
   "password": "Ọ̀rọ̀ aṣínà",
   "passwordMismatch": "Àwọn ọ̀rọ̀ aṣínà kò bá ara wọn mu",
   "passwordPlaceholder": "Ààmì 8-64 pẹ̀lú oríṣiríṣi",
+  "passwordRule": "Lo àmì 8-64, pẹ̀lú ó kéré tán mẹ́ta lára lẹ́tà ńlá, lẹ́tà kékeré, nọ́mbà àti àmì àkànṣe",
   "passwordRequired": "Ṣètò ọ̀rọ̀ aṣínà",
   "phone": "Nọ́mbà fóònù alágbèéká",
   "phonePlaceholder": "Tẹ nọ́mbà fóònù rẹ",
@@ -24,9 +25,5 @@
   "showPassword": "Fihàn ọ̀rọ̀ aṣínà",
   "submit": "Ṣẹ̀dá àkọọ́lẹ̀",
   "title": "Ìforúkọsílẹ̀",
-  "unavailable": "Ìforúkọsílẹ̀ kò tíì sí",
-  "verificationCode": "Koodu ìmúdájú",
-  "verificationCodeInvalid": "Tẹ koodu ìmúdájú oni-nọ́mbà mẹ́rin",
-  "verificationCodePlaceholder": "Tẹ koodu ìmúdájú",
-  "verificationCodeRequired": "Tẹ koodu ìmúdájú"
+  "unavailable": "Ìforúkọsílẹ̀ kò tíì sí"
 }

@@ -1,0 +1,489 @@
+package com.gnilc.novum.finance.schema;
+
+import com.gnilc.novum.support.SystemTestApplication;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
+import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
+
+import javax.sql.DataSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase.Replace.NONE;
+
+@JdbcTest
+@ActiveProfiles("test")
+@AutoConfigureTestDatabase(replace = NONE)
+@ContextConfiguration(classes = SystemTestApplication.class)
+@Testcontainers
+@SuppressWarnings("resource")
+class CustomerFinanceSchemaIT {
+    @Container
+    @ServiceConnection
+    private static final MySQLContainer<?> MYSQL = new MySQLContainer<>(DockerImageName.parse(
+            System.getProperty("app.test.mysql.image", "mysql:8.4.0")))
+            .withDatabaseName("novum_customer_finance_schema_test")
+            .withUsername("test")
+            .withPassword("test")
+            .withCommand("--log-bin-trust-function-creators=1");
+
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private DataSource dataSource;
+
+    @BeforeEach
+    void createBaseline() {
+        dropSchema();
+        for (int index = 1; index <= 10; index++) {
+            runScript(String.format("sql/schema/%02d_%s.sql", index, scriptName(index)));
+        }
+    }
+
+    @Test
+    void financeSchemaInitializesCanonicalSettingWithoutAuditLog() {
+        runScript("sql/schema/11_customer_finance.sql");
+
+        assertThat(jdbc.queryForObject(
+                "SELECT value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT'",
+                String.class)).isEqualTo("0.00");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_setting_log", Integer.class))
+                .isZero();
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO nv_setting (name, value)
+                VALUES ('REG_GIFT_AMOUNT', '1.00')
+                """)).isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    void financeSchemaMigratesTheLegacyRegGiftSettingAndAuditLog() {
+        runScript("sql/schema/11_customer_finance.sql");
+        jdbc.update("DELETE FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT'");
+        jdbc.update("INSERT INTO nv_setting (name, value) VALUES ('REGISTRATION_GIFT_AMOUNT', '18.75')");
+        jdbc.update("""
+                INSERT INTO nv_setting_log (
+                    create_time, name, old_value, new_value, admin_id
+                ) VALUES (UTC_TIMESTAMP(6), 'REGISTRATION_GIFT_AMOUNT', '0.00', '18.75', 1)
+                """);
+
+        runScript("sql/schema/11_customer_finance.sql");
+
+        assertThat(jdbc.queryForObject(
+                "SELECT value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT'",
+                String.class)).isEqualTo("18.75");
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_setting WHERE name = 'REGISTRATION_GIFT_AMOUNT'",
+                Integer.class)).isZero();
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_setting_log WHERE name = 'REG_GIFT_AMOUNT'",
+                Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void customerAndLedgerAmountsUseFixedTwoDecimalStorage() {
+        runScript("sql/schema/11_customer_finance.sql");
+
+        assertThat(decimalDefinition("nv_customer", "balance"))
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
+        assertThat(decimalDefinition("nv_customer_ledger", "amount"))
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
+        assertThat(decimalDefinition("nv_customer_ledger", "balance_after"))
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
+    }
+
+    @Test
+    void ledgerUsesStringReferencesAndAllowsDifferentTypesForOneReference() {
+        runScript("sql/schema/11_customer_finance.sql");
+        seedCustomer();
+
+        assertThat(columnDefinition("nv_customer_ledger", "ref"))
+                .containsEntry("data_type", "varchar")
+                .containsEntry("is_nullable", "NO");
+        insertLedger("REGISTRATION_GIFT", "41");
+        assertThatThrownBy(() -> insertLedger("REGISTRATION_GIFT", "41"))
+                .isInstanceOf(RuntimeException.class);
+        insertLedger("DEPOSIT", "PT20260814010203004123456");
+
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_customer_ledger", Integer.class))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void settingLogsAndLedgerEntriesRejectMutation() {
+        runScript("sql/schema/11_customer_finance.sql");
+        seedCustomer();
+        jdbc.update("""
+                INSERT INTO nv_setting_log (
+                    create_time, name, old_value, new_value, admin_id
+                ) VALUES (UTC_TIMESTAMP(6), 'REG_GIFT_AMOUNT', '0.00', '1.00', 1)
+                """);
+        insertLedger("REGISTRATION_GIFT", "41");
+
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE nv_setting_log SET new_value = '2.00'"))
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM nv_setting_log"))
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE nv_customer_ledger SET remark = 'changed'"))
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM nv_customer_ledger"))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    void customerOperationRoutesAreIdempotentAndMigrateOldPermissions() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/12_customer_operations.sql");
+        runScript("sql/schema/12_customer_operations.sql");
+
+        assertThat(operationPermissionCount(
+                "GET:/team-customer/overview",
+                "POST:/team-customer/page",
+                "GET:/customer/info/{id}"))
+                .isEqualTo(3);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_permission
+                 WHERE code IN (
+                       'POST:/customer/payment-password/update',
+                       'POST:/customer/payment-password/reset')
+                   AND del = 0
+                """, Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_menu
+                 WHERE name = 'CustomerResetPaymentPassword'
+                   AND access_code = 'customer:payment-password:reset'
+                   AND del = 0
+                """, Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role_permission binding
+                  JOIN az_role role ON role.id = binding.role_id AND role.del = 0
+                  JOIN az_permission permission
+                    ON permission.id = binding.permission_id AND permission.del = 0
+                 WHERE role.code = 'customer:manager'
+                   AND permission.code = 'POST:/customer/payment-password/reset'
+                   AND binding.del = 0
+                """, Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role_menu binding
+                  JOIN az_role role ON role.id = binding.role_id AND role.del = 0
+                  JOIN az_menu menu ON menu.id = binding.menu_id AND menu.del = 0
+                 WHERE role.code = 'customer:manager'
+                   AND menu.name = 'CustomerResetPaymentPassword'
+                   AND binding.del = 0
+                """, Integer.class)).isEqualTo(1);
+
+        jdbc.update("""
+                UPDATE az_permission
+                   SET code = CASE code
+                       WHEN 'GET:/team-customer/overview' THEN 'GET:/customer/team/overview'
+                       WHEN 'POST:/team-customer/page' THEN 'POST:/customer/team/members/page'
+                       WHEN 'GET:/customer/info/{id}' THEN 'GET:/customer/{id}'
+                       WHEN 'GET:/setting/reg' THEN 'GET:/setting/registration'
+                       WHEN 'POST:/setting/reg/update' THEN 'POST:/setting/registration/update'
+                   END,
+                       name = CASE name
+                       WHEN 'GET:/team-customer/overview' THEN 'GET:/customer/team/overview'
+                       WHEN 'POST:/team-customer/page' THEN 'POST:/customer/team/members/page'
+                       WHEN 'GET:/customer/info/{id}' THEN 'GET:/customer/{id}'
+                       WHEN 'GET:/setting/reg' THEN 'GET:/setting/registration'
+                       WHEN 'POST:/setting/reg/update' THEN 'POST:/setting/registration/update'
+                   END,
+                       target_identifier = CASE target_identifier
+                       WHEN '/team-customer/overview' THEN '/customer/team/overview'
+                       WHEN '/team-customer/page' THEN '/customer/team/members/page'
+                       WHEN '/customer/info/{id}' THEN '/customer/{id}'
+                       WHEN '/setting/reg' THEN '/setting/registration'
+                       WHEN '/setting/reg/update' THEN '/setting/registration/update'
+                   END
+                 WHERE code IN (
+                       'GET:/team-customer/overview',
+                       'POST:/team-customer/page',
+                       'GET:/customer/info/{id}',
+                       'GET:/setting/reg',
+                       'POST:/setting/reg/update')
+                """);
+
+        jdbc.update("""
+                UPDATE az_menu
+                   SET name = CASE name
+                       WHEN 'RegSetting' THEN 'RegistrationSetting'
+                       WHEN 'RegSettingUpdate' THEN 'RegistrationSettingUpdate'
+                   END,
+                       path = CASE path
+                       WHEN '/system/reg-setting' THEN '/system/registration-setting'
+                       ELSE path
+                   END,
+                       access_code = CASE access_code
+                       WHEN 'setting:reg:update' THEN 'setting:registration:update'
+                       ELSE access_code
+                   END,
+                       title = CASE title
+                       WHEN 'menu.system.regSetting.title' THEN 'menu.system.registrationSetting.title'
+                       WHEN 'menu.system.regSetting.update' THEN 'menu.system.registrationSetting.update'
+                       ELSE title
+                   END
+                 WHERE name IN ('RegSetting', 'RegSettingUpdate')
+                """);
+        jdbc.update("""
+                UPDATE sys_i18n
+                   SET message_key = CASE message_key
+                       WHEN 'menu.system.regSetting.title' THEN 'menu.system.registrationSetting.title'
+                       WHEN 'menu.system.regSetting.update' THEN 'menu.system.registrationSetting.update'
+                   END
+                 WHERE message_key IN (
+                       'menu.system.regSetting.title',
+                       'menu.system.regSetting.update')
+                """);
+
+        runScript("sql/schema/12_customer_operations.sql");
+
+        assertThat(operationPermissionCount(
+                "GET:/team-customer/overview",
+                "POST:/team-customer/page",
+                "GET:/customer/info/{id}"))
+                .isEqualTo(3);
+        assertThat(operationPermissionCount(
+                "GET:/customer/team/overview",
+                "POST:/customer/team/members/page",
+                "GET:/customer/{id}"))
+                .isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_permission
+                 WHERE code IN ('GET:/setting/reg', 'POST:/setting/reg/update')
+                   AND del = 0
+                """, Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_permission
+                 WHERE code IN (
+                       'GET:/setting/registration',
+                       'POST:/setting/registration/update')
+                   AND del = 0
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_menu
+                 WHERE name IN ('RegSetting', 'RegSettingUpdate')
+                   AND del = 0
+                """, Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_menu
+                 WHERE name IN ('RegistrationSetting', 'RegistrationSettingUpdate')
+                   AND del = 0
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM sys_i18n
+                 WHERE message_key IN (
+                       'menu.system.regSetting.title',
+                       'menu.system.regSetting.update')
+                """, Integer.class)).isEqualTo(4);
+    }
+
+    @Test
+    void customerOperationMenusRemoveRetiredPagesAndPromoteCustomerToRoot() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/12_customer_operations.sql");
+
+        Long systemMenuId = jdbc.queryForObject(
+                "SELECT id FROM az_menu WHERE name = 'System'", Long.class);
+        jdbc.update("""
+                UPDATE az_menu
+                   SET pid = ?,
+                       path = '/system/customer',
+                       title = 'menu.system.customer.title'
+                 WHERE name = 'Customer'
+                """, systemMenuId);
+        jdbc.update("""
+                UPDATE az_menu
+                   SET title = CASE name
+                       WHEN 'CustomerReplacePassword' THEN 'menu.system.customer.replacePassword'
+                       WHEN 'CustomerResetPaymentPassword' THEN 'menu.system.customer.resetPaymentPassword'
+                       WHEN 'CustomerUpdateStatus' THEN 'menu.system.customer.updateStatus'
+                       ELSE title
+                   END
+                 WHERE name IN (
+                       'CustomerReplacePassword',
+                       'CustomerResetPaymentPassword',
+                       'CustomerUpdateStatus')
+                """);
+        jdbc.update("""
+                INSERT INTO az_menu (
+                    del, create_time, pid, type, status, name, path, component,
+                    affix_tab, hide_in_menu, `order`, title, built_in
+                ) VALUES
+                    (0, UTC_TIMESTAMP(6), 0, 'catalog', 1, 'Finance', '/finance',
+                     'BasicLayout', 0, 0, 999, 'menu.finance.title', 1),
+                    (0, UTC_TIMESTAMP(6), 0, 'menu', 1, 'CustomerList', '/customer/list',
+                     '/customer/list/index', 0, 0, 998, 'menu.customer.list.title', 1)
+                """);
+        jdbc.update("""
+                INSERT INTO az_menu (
+                    del, create_time, pid, type, status, name, path, component,
+                    affix_tab, hide_in_menu, `order`, title, built_in
+                )
+                SELECT 0, UTC_TIMESTAMP(6), id, 'menu', 1, 'DepositOperations',
+                       '/finance/deposit-operations', '/finance/deposit-operations/index',
+                       0, 0, 1, 'menu.finance.depositOperations.title', 1
+                  FROM az_menu
+                 WHERE name = 'Finance'
+                """);
+
+        runScript("sql/schema/12_customer_operations.sql");
+
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_menu
+                 WHERE name IN ('Finance', 'DepositOperations', 'CustomerList')
+                   AND del = 0
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForMap("""
+                SELECT pid, path, component, title
+                  FROM az_menu
+                 WHERE name = 'Customer'
+                   AND del = 0
+                """))
+                .containsEntry("pid", 0L)
+                .containsEntry("path", "/customer")
+                .containsEntry("component", "/customer/index")
+                .containsEntry("title", "menu.customer.title");
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role_menu binding
+                  JOIN az_role role ON role.id = binding.role_id
+                  JOIN az_menu menu ON menu.id = binding.menu_id
+                 WHERE role.code = 'customer:manager'
+                   AND menu.name = 'System'
+                   AND binding.del = 0
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role_menu binding
+                  JOIN az_role role ON role.id = binding.role_id
+                  JOIN az_menu menu ON menu.id = binding.menu_id
+                 WHERE role.code = 'customer:manager'
+                   AND menu.name = 'Customer'
+                   AND binding.del = 0
+                """, Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM sys_i18n
+                 WHERE message_key LIKE 'menu.system.customer.%'
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM sys_i18n
+                 WHERE message_key LIKE 'menu.customer.%'
+                """, Integer.class)).isEqualTo(8);
+    }
+
+    private int operationPermissionCount(String first, String second, String third) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_permission
+                 WHERE code IN (?, ?, ?)
+                   AND del = 0
+                """, Integer.class, first, second, third);
+    }
+
+    private java.util.Map<String, Object> columnDefinition(String table, String column) {
+        return jdbc.queryForMap("""
+                SELECT data_type, is_nullable
+                  FROM information_schema.columns
+                 WHERE table_schema = database()
+                   AND table_name = ?
+                   AND column_name = ?
+                """, table, column);
+    }
+
+    private java.util.Map<String, Object> decimalDefinition(String table, String column) {
+        return jdbc.queryForMap("""
+                SELECT numeric_precision, numeric_scale
+                  FROM information_schema.columns
+                 WHERE table_schema = database()
+                   AND table_name = ?
+                   AND column_name = ?
+                """, table, column);
+    }
+
+    private void seedCustomer() {
+        jdbc.update("INSERT INTO az_user (id, del, create_time) VALUES (41, 0, UTC_TIMESTAMP(6))");
+        jdbc.update("""
+                INSERT INTO nv_customer (
+                    id, del, create_time, user_id, dial_code, phone, password, nickname,
+                    status, invitation_code, reg_ip
+                ) VALUES (
+                    41, 0, UTC_TIMESTAMP(6), 41, '234', '8031234567', 'hash', 'Customer',
+                    1, '123456', '127.0.0.1'
+                )
+                """);
+    }
+
+    private void insertLedger(String type, String ref) {
+        jdbc.update("""
+                INSERT INTO nv_customer_ledger (
+                    create_time, customer_id, amount, direction, type, ref,
+                    balance_before, balance_after, remark
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 41, 1.00, 'INCOME', ?, ?, 0.00, 1.00, NULL
+                )
+                """, type, ref);
+    }
+
+    private void runScript(String path) {
+        new ResourceDatabasePopulator(new ClassPathResource(path)).execute(dataSource);
+    }
+
+    private void dropSchema() {
+        jdbc.execute("DROP TRIGGER IF EXISTS nv_setting_log_reject_update");
+        jdbc.execute("DROP TRIGGER IF EXISTS nv_setting_log_reject_delete");
+        jdbc.execute("DROP TRIGGER IF EXISTS nv_ledger_reject_update");
+        jdbc.execute("DROP TRIGGER IF EXISTS nv_ledger_reject_delete");
+        jdbc.execute("""
+                DROP TABLE IF EXISTS
+                    nv_customer_ledger, nv_setting_log, nv_setting,
+                    sys_image, nv_team_customer, nv_customer, sys_i18n, sys_admin,
+                    az_role_menu, az_role_permission, az_user_role,
+                    az_menu, az_permission, az_user, az_role
+                """);
+    }
+
+    private static String scriptName(int index) {
+        return switch (index) {
+            case 1 -> "rbac";
+            case 2 -> "admin";
+            case 3 -> "framework_permissions";
+            case 4 -> "rbac_permissions";
+            case 5 -> "admin_permissions";
+            case 6 -> "i18n";
+            case 7 -> "rbac_admin";
+            case 8 -> "customer";
+            case 9 -> "customer_permissions";
+            case 10 -> "image";
+            default -> throw new IllegalArgumentException();
+        };
+    }
+}

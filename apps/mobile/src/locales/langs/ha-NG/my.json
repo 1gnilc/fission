@@ -1,6 +1,8 @@
 {
   "account": "Asusu",
   "accountSummary": "Takaitaccen asusu",
+  "cancel": "Soke",
+  "confirm": "Tabbatar",
   "balance": "Ma'aunin asusu",
   "balanceDetails": "Bayanan ma'auni",
   "bank": "Katunan banki",
@@ -11,6 +13,7 @@
   "gold": "Zinariya",
   "invite": "Gayyaci abokai",
   "logout": "Fita",
+  "logoutConfirm": "Ka tabbata kana son fita?",
   "lottery": "Cacar sa'a",
   "messages": "Sakonnin ciki",
   "platinum": "Platinum",

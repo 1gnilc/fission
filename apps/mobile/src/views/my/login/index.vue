@@ -3,7 +3,7 @@ import type { ActionSheetAction } from 'vant';
 
 import type { DialCode } from '#/views/my/auth';
 
-import { reactive, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -11,6 +11,8 @@ import HeroImage from '#/assets/images/banner/2.jpg';
 import Logo from '#/assets/images/logo/logo-alt.png';
 import Locale from '#/components/locale/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
+import { resolveRedirect } from '#/router/redirect';
+import { useAuthStore } from '#/stores';
 import { SUPPORTED_DIAL_CODES } from '#/views/my/auth';
 
 type DialCodeAction = ActionSheetAction & { value: DialCode };
@@ -27,6 +29,22 @@ const showDialCodes = ref(false);
 const dialCode = ref<DialCode>('+234');
 const showPassword = ref(false);
 const { t } = useI18n();
+const auth = useAuthStore();
+const submitting = ref(false);
+onMounted(() => {
+  if (route.query.registration === 'succeeded') {
+    showToast({ message: t('login.registrationSucceeded'), type: 'success' });
+  }
+  if (
+    typeof route.query.dialCode === 'string' &&
+    SUPPORTED_DIAL_CODES.includes(route.query.dialCode as DialCode)
+  ) {
+    dialCode.value = route.query.dialCode.startsWith('+')
+      ? (route.query.dialCode as DialCode)
+      : (`+${route.query.dialCode}` as DialCode);
+  }
+  if (typeof route.query.phone === 'string') form.phone = route.query.phone;
+});
 const heroStyle = {
   backgroundImage: `linear-gradient(135deg, rgb(8 30 48 / 24%), rgb(8 30 48 / 86%)), url(${HeroImage})`,
 };
@@ -43,13 +61,28 @@ async function openRegistration() {
   });
 }
 
-function submit() {
+async function submit() {
+  if (submitting.value) return;
   if (!form.phone.trim()) {
     showToast({ message: t('login.phoneRequired'), type: 'fail' });
     return;
   }
   if (!form.password) {
     showToast({ message: t('login.passwordRequired'), type: 'fail' });
+    return;
+  }
+  submitting.value = true;
+  try {
+    await auth.login({
+      dialCode: dialCode.value,
+      password: form.password,
+      phone: form.phone,
+    });
+    await router.replace(resolveRedirect(route.query.redirect));
+  } catch {
+    // The request interceptor presents the localized business error.
+  } finally {
+    submitting.value = false;
   }
 }
 </script>
@@ -163,6 +196,8 @@ function submit() {
             <van-button
               class="login-page__primary"
               block
+              :loading="submitting"
+              :disabled="submitting"
               native-type="submit"
               type="primary"
             >

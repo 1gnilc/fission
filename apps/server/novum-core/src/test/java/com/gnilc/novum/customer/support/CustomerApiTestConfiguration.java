@@ -1,13 +1,21 @@
 package com.gnilc.novum.customer.support;
 
 import com.gnilc.auth.authz.rbac.provider.cache.PermissionCacheService;
+import com.gnilc.novum.common.ip2.Ip2LocationResult;
+import com.gnilc.novum.common.ip2.Ip2LocationService;
 import com.gnilc.test.cleanup.BaselineDataSeeder;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import javax.sql.DataSource;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class CustomerApiTestConfiguration {
@@ -20,7 +28,9 @@ public class CustomerApiTestConfiguration {
             "07_rbac_admin.sql",
             "08_customer.sql",
             "09_customer_permissions.sql",
-            "10_image.sql"
+            "10_image.sql",
+            "11_customer_finance.sql",
+            "12_customer_operations.sql"
     };
 
     @Bean
@@ -32,7 +42,42 @@ public class CustomerApiTestConfiguration {
                 new ResourceDatabasePopulator(new ClassPathResource("sql/schema/" + script))
                         .execute(dataSource);
             }
+            seedInviter(new JdbcTemplate(dataSource), 900_001L);
             cacheService.resetAll();
         };
+    }
+
+    @Bean
+    @Primary
+    Ip2LocationService customerApiIp2LocationService() {
+        Ip2LocationService service = mock(Ip2LocationService.class);
+        when(service.getLocation()).thenReturn(
+                new Ip2LocationResult("203.0.113.7", "NG", "Lagos", "Lagos"));
+        return service;
+    }
+
+    public static void seedInviter(JdbcTemplate jdbc, long id) {
+        String password = new BCryptPasswordEncoder().encode("Strong#123");
+        jdbc.update("""
+                INSERT INTO az_user (id, del, create_time, update_time)
+                VALUES (?, 0, UTC_TIMESTAMP(6), NULL)
+                """, id);
+        jdbc.update("""
+                INSERT INTO nv_customer (
+                    id, del, create_time, update_time, user_id, dial_code, phone,
+                    password, nickname, avatar, status, invitation_code, referrer_id,
+                    reg_ip, reg_country_code, reg_region, reg_city
+                ) VALUES (
+                    ?, 0, UTC_TIMESTAMP(6), NULL, ?, '234', '8031234567',
+                    ?, 'Inviter', NULL, 1, '123456', NULL,
+                    '127.0.0.1', 'unknown', 'unknown', 'unknown'
+                )
+                """, id, id, password);
+        jdbc.update("""
+                INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
+                SELECT 0, UTC_TIMESTAMP(6), NULL, ?, id
+                  FROM az_role
+                 WHERE code = 'customer' AND del = 0
+                """, id);
     }
 }

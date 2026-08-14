@@ -1,8 +1,35 @@
 // cspell:ignore Dfailsafe Dsurefire
+import { readFileSync } from 'node:fs';
+
 import { defineConfig, devices } from 'playwright/test';
 
-const backendUrl = 'http://127.0.0.1:3766';
-const frontendUrl = 'http://127.0.0.1:5877';
+function readEnvPort(path: string, name: string) {
+  const value = readFileSync(path, 'utf8')
+    .split(/\r?\n/u)
+    .find((line) => line.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+  if (!value || !/^\d+$/u.test(value)) {
+    throw new Error(`${name} must be configured in ${path}.`);
+  }
+  return value;
+}
+
+function readBackendPort() {
+  const application = readFileSync(
+    'apps/server/novum-bootstrap/src/main/resources/application.yml',
+    'utf8',
+  );
+  const value = /^server:\s*\n\s+port:\s*(\d+)\s*$/mu.exec(application)?.[1];
+  if (!value) throw new Error('server.port must be configured.');
+  return value;
+}
+
+const backendPort = readBackendPort();
+const adminPort = readEnvPort('apps/admin/.env.development', 'VITE_PORT');
+const mobilePort = readEnvPort('apps/mobile/.env.development', 'VITE_APP_PORT');
+const backendUrl = `http://127.0.0.1:${backendPort}`;
+const adminUrl = `http://127.0.0.1:${adminPort}`;
+const mobileUrl = `http://127.0.0.1:${mobilePort}`;
 
 export default defineConfig({
   expect: { timeout: 10_000 },
@@ -12,9 +39,19 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   testDir: './tests/e2e',
   timeout: 45_000,
+  projects: [
+    {
+      name: 'admin',
+      testMatch: 'admin-smoke.spec.ts',
+      use: { ...devices['Desktop Chrome'], baseURL: adminUrl },
+    },
+    {
+      name: 'mobile',
+      testMatch: 'mobile-smoke.spec.ts',
+      use: { ...devices['Pixel 5'], baseURL: mobileUrl },
+    },
+  ],
   use: {
-    ...devices['Desktop Chrome'],
-    baseURL: frontendUrl,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
@@ -28,10 +65,16 @@ export default defineConfig({
       url: `${backendUrl}/api/sys/admin/user-info`,
     },
     {
-      command: `pnpm exec cross-env E2E_API_TARGET=${backendUrl} pnpm --filter=@app/admin exec vite --mode development --host 127.0.0.1 --port 5877`,
+      command: `pnpm exec cross-env E2E_API_TARGET=${backendUrl} pnpm --filter=@app/admin run dev --host 127.0.0.1`,
       reuseExistingServer: false,
       timeout: 120_000,
-      url: frontendUrl,
+      url: adminUrl,
+    },
+    {
+      command: 'pnpm --filter=@app/mobile run dev --host 127.0.0.1',
+      reuseExistingServer: false,
+      timeout: 120_000,
+      url: mobileUrl,
     },
   ],
   workers: 1,

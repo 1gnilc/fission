@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import actionBalanceImage from '#/assets/images/my/action-balance.png';
@@ -7,6 +8,8 @@ import actionDepositImage from '#/assets/images/my/action-deposit.png';
 import actionWithdrawImage from '#/assets/images/my/action-withdraw.png';
 import profileBackdropImage from '#/assets/images/my/profile-backdrop.png';
 import NavBar from '#/components/nav-bar/index.vue';
+import { useAuthStore } from '#/stores';
+import { formatNairaString } from '#/utils/money';
 import LedgerRecords from '#/views/fund/ledger/records.vue';
 
 interface FundAction {
@@ -15,13 +18,39 @@ interface FundAction {
   to: string;
 }
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
+const auth = useAuthStore();
+const refreshing = ref(false);
 
-const accountSummary = [
-  { amount: '1,000.00', label: 'fund.balance' },
-  { amount: '0.00', label: 'fund.depositTotal' },
-  { amount: '0.00', label: 'fund.withdrawalTotal' },
-];
+const accountSummary = computed(() => [
+  { amount: auth.userInfo?.balance ?? '0.00', label: 'fund.balance' },
+  { amount: auth.userInfo?.depositTotal ?? '0.00', label: 'fund.depositTotal' },
+  {
+    amount: auth.userInfo?.withdrawTotal ?? '0.00',
+    label: 'fund.withdrawalTotal',
+  },
+]);
+onMounted(() => {
+  if (auth.authenticated) {
+    void auth.getUserInfo().catch(() => {
+      showToast({ message: t('request.networkError'), type: 'fail' });
+    });
+  }
+});
+
+function formatMoney(value: string) {
+  return formatNairaString(value, locale.value);
+}
+async function refresh() {
+  refreshing.value = true;
+  try {
+    await auth.getUserInfo();
+  } catch {
+    showToast({ message: t('request.networkError'), type: 'fail' });
+  } finally {
+    refreshing.value = false;
+  }
+}
 
 const fundActions: FundAction[] = [
   {
@@ -51,50 +80,57 @@ const fundActions: FundAction[] = [
   <main class="mobile-page fund-page">
     <NavBar locale :title="t('fund.title')" />
 
-    <div class="mobile-page__content fund-page__content">
-      <section
-        class="fund-page__account"
-        :aria-label="t('fund.accountSummary')"
-        :style="{ backgroundImage: `url(${profileBackdropImage})` }"
-      >
-        <header class="fund-page__account-header">
-          <span class="fund-page__avatar" aria-hidden="true">N</span>
-          <div class="fund-page__account-identity">
-            <span class="fund-page__account-label">{{
-              t('fund.account')
-            }}</span>
-            <strong class="fund-page__account-number">080 **** 1234</strong>
-          </div>
-          <span class="fund-page__currency-code">NGN</span>
-        </header>
-
-        <dl class="fund-page__summary">
-          <div
-            v-for="item in accountSummary"
-            :key="item.label"
-            class="fund-page__summary-item"
-          >
-            <dt class="fund-page__summary-label">{{ t(item.label) }}</dt>
-            <dd class="fund-page__summary-value">
-              <span class="fund-page__summary-currency">₦</span>
-              <span>{{ item.amount }}</span>
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <nav class="fund-page__actions" :aria-label="t('fund.quickActions')">
-        <RouterLink
-          v-for="action in fundActions"
-          :key="action.label"
-          class="fund-page__action"
-          :to="action.to"
+    <van-pull-refresh v-model="refreshing" @refresh="refresh">
+      <div class="mobile-page__content fund-page__content">
+        <section
+          class="fund-page__account"
+          :aria-label="t('fund.accountSummary')"
+          :style="{ backgroundImage: `url(${profileBackdropImage})` }"
         >
-          <img class="fund-page__action-icon" :src="action.icon" alt="" />
-          <span class="fund-page__action-label">{{ t(action.label) }}</span>
-        </RouterLink>
-      </nav>
-    </div>
+          <header class="fund-page__account-header">
+            <span class="fund-page__avatar" aria-hidden="true">N</span>
+            <div class="fund-page__account-identity">
+              <span class="fund-page__account-label">{{
+                t('fund.account')
+              }}</span>
+              <strong class="fund-page__account-number">
+                {{
+                  auth.userInfo
+                    ? `+${auth.userInfo.dialCode} ${auth.userInfo.phone}`
+                    : '-'
+                }}
+              </strong>
+            </div>
+            <span class="fund-page__currency-code">NGN</span>
+          </header>
+
+          <dl class="fund-page__summary">
+            <div
+              v-for="item in accountSummary"
+              :key="item.label"
+              class="fund-page__summary-item"
+            >
+              <dt class="fund-page__summary-label">{{ t(item.label) }}</dt>
+              <dd class="fund-page__summary-value">
+                <span>{{ formatMoney(item.amount) }}</span>
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <nav class="fund-page__actions" :aria-label="t('fund.quickActions')">
+          <RouterLink
+            v-for="action in fundActions"
+            :key="action.label"
+            class="fund-page__action"
+            :to="action.to"
+          >
+            <img class="fund-page__action-icon" :src="action.icon" alt="" />
+            <span class="fund-page__action-label">{{ t(action.label) }}</span>
+          </RouterLink>
+        </nav>
+      </div>
+    </van-pull-refresh>
 
     <section class="fund-page__history" :aria-label="t('fund.records')">
       <header class="fund-page__history-header">

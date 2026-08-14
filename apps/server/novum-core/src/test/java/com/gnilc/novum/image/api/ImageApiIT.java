@@ -221,7 +221,13 @@ class ImageApiIT extends AdminApiTestSupport {
     private String loginAsCustomer() {
         return given()
                 .contentType(ContentType.JSON)
-                .body("{\"username\":\"customer\",\"password\":\"123456\"}")
+                .body("""
+                        {
+                          "dialCode":"234",
+                          "phone":"8031234567",
+                          "password":"Strong#123"
+                        }
+                        """)
                 .post("/api/customer/login")
                 .then()
                 .statusCode(200)

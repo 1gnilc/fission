@@ -1,19 +1,26 @@
-import { flushPromises, mount } from '@vue/test-utils';
-import { createApp } from 'vue';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
 import InviteView from '#/views/invite/index.vue';
+
+import { RouteStub } from './support/route-stub';
+import { setupTestI18n } from './support/setup-i18n';
+
+vi.mock('#/api/core', () => ({
+  getTeamOverview: vi.fn().mockResolvedValue({ invitationCode: '123456' }),
+}));
 
 const qrcode = vi.hoisted(() => ({
   toDataURL: vi.fn(),
 }));
 
 vi.mock('qrcode', () => ({ default: qrcode }));
+
+enableAutoUnmount(afterEach);
 
 describe('invite view', () => {
   beforeEach(() => {
@@ -34,13 +41,18 @@ describe('invite view', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { component: { template: '<main />' }, name: 'home', path: '/' },
+        { component: RouteStub, name: 'home', path: '/' },
+        {
+          component: RouteStub,
+          name: 'register',
+          path: '/register',
+        },
         { component: InviteView, name: 'invite', path: '/invite' },
       ],
     });
     await router.push('/invite');
     await router.isReady();
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
     const wrapper = mount(InviteView, {
       global: {
         plugins: [pinia, router, i18n],
@@ -50,19 +62,18 @@ describe('invite view', () => {
     await flushPromises();
 
     expect(qrcode.toDataURL).toHaveBeenCalledWith(
-      expect.stringContaining('/invite?inviteCode=123456'),
+      expect.stringContaining('/register?inviteCode=123456'),
       expect.objectContaining({ errorCorrectionLevel: 'H', margin: 4 }),
     );
     expect(wrapper.get('.invite-page__qr-image').attributes('src')).toBe(
       'data:image/png;base64,invite',
     );
     expect(wrapper.text()).toContain('123456');
-    expect(wrapper.text()).toContain('/invite?inviteCode=123456');
+    expect(wrapper.text()).toContain('/register?inviteCode=123456');
     expect(wrapper.text()).not.toContain('Get Invitation Reward');
     expect(wrapper.text()).not.toContain('Invitation details');
     expect(wrapper.text()).not.toContain('Invitation Code');
     expect(wrapper.text()).not.toContain('Invitation Link');
-    expect(wrapper.text()).not.toContain('Recommendation Method');
     expect(wrapper.text()).not.toContain('Referral Commission:');
     expect(wrapper.text()).toContain('You can share this job with more people');
     expect(wrapper.text()).toContain('through various social media platforms.');
@@ -79,10 +90,11 @@ describe('invite view', () => {
         .findAll('.invite-page__commission-item')
         .map((item) => item.attributes('aria-label')),
     ).toEqual([
-      'You will receive 10% of every successful deposit made by L1 referrals as a referral reward.',
-      'You will receive 2% of every successful deposit made by L2 referrals as a referral reward.',
-      'You will receive 1% of every successful deposit made by L3 referrals as a referral reward.',
+      'A referral reward is earned from every successful deposit made by L1 referrals.',
+      'A referral reward is earned from every successful deposit made by L2 referrals.',
+      'A referral reward is earned from every successful deposit made by L3 referrals.',
     ]);
+    expect(wrapper.text()).not.toMatch(/(?:10|2|1)%/u);
     expect(wrapper.text()).toContain(
       'The more users you refer, the more rewards you will receive.',
     );
@@ -92,15 +104,60 @@ describe('invite view', () => {
 
     await wrapper.get('[data-copy="link"]').trigger('click');
     expect(writeText).toHaveBeenLastCalledWith(
-      expect.stringContaining('/invite?inviteCode=123456'),
-    );
-
-    await router.push('/invite?inviteCode=654321');
-    await flushPromises();
-    expect(wrapper.text()).toContain('654321');
-    expect(qrcode.toDataURL).toHaveBeenLastCalledWith(
-      expect.stringContaining('/invite?inviteCode=654321'),
-      expect.any(Object),
+      expect.stringContaining('/register?inviteCode=123456'),
     );
   });
+
+  it('returns to Team when opened without valid in-app history', async () => {
+    qrcode.toDataURL.mockResolvedValue('data:image/png;base64,invite');
+    const { router, wrapper } = await mountView('/invite');
+
+    await wrapper.get('.nav-bar__back').trigger('click');
+
+    await expect.poll(() => router.currentRoute.value.name).toBe('team');
+  });
+
+  it('returns to the previous in-app page when history is available', async () => {
+    qrcode.toDataURL.mockResolvedValue('data:image/png;base64,invite');
+    const { router, wrapper } = await mountView('/', '/invite');
+
+    await wrapper.get('.nav-bar__back').trigger('click');
+
+    await expect.poll(() => router.currentRoute.value.name).toBe('home');
+  });
+
+  async function mountView(...paths: string[]) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    usePreferences().setLocale('en-US');
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { component: RouteStub, name: 'home', path: '/' },
+        {
+          component: RouteStub,
+          name: 'register',
+          path: '/register',
+        },
+        { component: RouteStub, name: 'team', path: '/team' },
+        { component: InviteView, name: 'invite', path: '/invite' },
+      ],
+    });
+    if (paths.length === 1) {
+      await router.push(paths[0] ?? '/invite');
+    } else {
+      const [previousPath = '/', currentPath = '/invite'] = paths;
+      await router.push(previousPath);
+      await router.push({ path: currentPath, state: { back: previousPath } });
+    }
+    await router.isReady();
+    const i18n = await setupTestI18n();
+    const wrapper = mount(InviteView, {
+      global: {
+        plugins: [pinia, router, i18n],
+      },
+    });
+    await flushPromises();
+    return { router, wrapper };
+  }
 });

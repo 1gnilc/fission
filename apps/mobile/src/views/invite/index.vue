@@ -1,36 +1,43 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 
 import QRCode from 'qrcode';
 
+import { getTeamOverview } from '#/api/core';
 import posterBackgroundImage from '#/assets/images/banner/3.jpg';
 import NavBar from '#/components/nav-bar/index.vue';
-import { resolveInvitationCode } from '#/views/invite/model';
 
 const commissionItems = [
-  { description: 'invite.level1Commission', rate: '10%' },
-  { description: 'invite.level2Commission', rate: '2%' },
-  { description: 'invite.level3Commission', rate: '1%' },
+  'invite.level1Commission',
+  'invite.level2Commission',
+  'invite.level3Commission',
 ] as const;
 
 const qrCodeDataUrl = ref('');
 const qrCodeError = ref(false);
 const qrCodeLoading = ref(false);
-const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 
-const invitationCode = computed(() => {
-  return resolveInvitationCode(route.query.inviteCode);
-});
+const invitationCode = ref('');
 const invitationLink = computed(() => {
+  if (!invitationCode.value) return '';
   const href = router.resolve({
-    name: 'invite',
+    name: 'register',
     query: { inviteCode: invitationCode.value },
   }).href;
   return new URL(href, window.location.origin).href;
+});
+
+onMounted(async () => {
+  try {
+    const overview = await getTeamOverview();
+    invitationCode.value = overview.invitationCode;
+  } catch {
+    // The shared request interceptor owns API failure feedback.
+  }
 });
 
 watch(
@@ -42,6 +49,10 @@ watch(
     });
     qrCodeDataUrl.value = '';
     qrCodeError.value = false;
+    if (!link) {
+      qrCodeLoading.value = false;
+      return;
+    }
     qrCodeLoading.value = true;
     try {
       const dataUrl = await QRCode.toDataURL(link, {
@@ -62,6 +73,7 @@ watch(
 
 async function copyInvitation(value: string, successMessage: string) {
   try {
+    if (!value) throw new Error('Invitation unavailable');
     if (!navigator.clipboard?.writeText)
       throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(value);
@@ -74,7 +86,7 @@ async function copyInvitation(value: string, successMessage: string) {
 
 <template>
   <main class="mobile-page invite-page">
-    <NavBar left-arrow fixed placeholder />
+    <NavBar left-arrow left-arrow-fallback="/team" fixed placeholder />
 
     <section class="invite-page__hero" aria-labelledby="invite-heading">
       <img
@@ -188,22 +200,11 @@ async function copyInvitation(value: string, successMessage: string) {
       <ul class="invite-page__commission-list">
         <li
           v-for="item in commissionItems"
-          :key="item.rate"
-          :aria-label="t(item.description, { rate: item.rate })"
+          :key="item"
+          :aria-label="t(item)"
           class="invite-page__commission-item"
         >
-          <i18n-t
-            class="invite-page__commission-description"
-            :keypath="item.description"
-            scope="global"
-            tag="span"
-          >
-            <template #rate>
-              <strong class="invite-page__commission-rate">
-                {{ item.rate }}
-              </strong>
-            </template>
-          </i18n-t>
+          <span class="invite-page__commission-description">{{ t(item) }}</span>
         </li>
       </ul>
       <p class="invite-page__reward-note">
@@ -483,23 +484,6 @@ async function copyInvitation(value: string, successMessage: string) {
     &:nth-child(3) {
       border-left-color: var(--color-success);
     }
-  }
-
-  &__commission-rate {
-    display: inline-block;
-    margin: 0 4px;
-    font-size: 28px;
-    line-height: 1;
-    vertical-align: middle;
-    color: var(--color-primary);
-  }
-
-  &__commission-item:nth-child(2) &__commission-rate {
-    color: var(--color-info);
-  }
-
-  &__commission-item:nth-child(3) &__commission-rate {
-    color: var(--color-success);
   }
 
   &__commission-description {

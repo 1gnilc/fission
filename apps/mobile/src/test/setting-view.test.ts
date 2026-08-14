@@ -7,19 +7,19 @@ import { Dialog, Field, Radio, RadioGroup, Uploader } from 'vant';
 import { describe, expect, it } from 'vitest';
 
 import { setupI18n } from '#/locales';
-import { usePreferences, useThemeStore } from '#/stores';
+import { useAuthStore, usePreferences, useThemeStore } from '#/stores';
 import SettingView from '#/views/my/setting/index.vue';
 
 describe('setting view', () => {
   it('keeps the reference settings and adds theme selection', async () => {
     const wrapper = await mountView();
 
-    expect(wrapper.findAll('.setting-page__item')).toHaveLength(7);
+    expect(wrapper.findAll('.setting-page__item')).toHaveLength(6);
     expect(wrapper.text()).toContain('头像');
     expect(wrapper.text()).toContain('昵称');
-    expect(wrapper.text()).toContain('姓名');
+    expect(wrapper.text()).not.toContain('姓名');
     expect(wrapper.text()).toContain('邮箱账号');
-    expect(wrapper.text()).toContain('性别');
+    expect(wrapper.text()).not.toContain('性别');
     expect(wrapper.text()).toContain('主题');
     expect(wrapper.get('[data-setting="theme"]').text()).toContain('跟随系统');
     expect(wrapper.text()).toContain('清除缓存');
@@ -76,10 +76,30 @@ describe('setting view', () => {
     expect(uploader.props('resultType')).toBe('dataUrl');
   });
 
+  it('enables Profile Save only after a submitted field changes', async () => {
+    const wrapper = await mountView();
+    const save = wrapper.get('.setting-page__save');
+
+    expect(save.attributes('disabled')).toBeDefined();
+
+    await wrapper.get('[data-setting="nickname"]').trigger('click');
+    await nextTick();
+    await wrapper.findComponent(Field).setValue('Nova');
+    wrapper.findComponent(Dialog).vm.$emit('confirm');
+    await nextTick();
+
+    expect(save.attributes('disabled')).toBeUndefined();
+  });
+
   async function mountView() {
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');
+    useAuthStore().userInfo = {
+      dialCode: '234',
+      nickname: 'Customer',
+      phone: '80666888',
+    };
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ component: SettingView, path: '/my/setting' }],

@@ -1,24 +1,80 @@
--- 客户身份初始化脚本。
+-- Customer 身份与团队成员当前版本空库结构。
 -- 依赖先执行 01 至 07。
 
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS nv_customer (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Customer ID',
     del tinyint NOT NULL DEFAULT '0' COMMENT '删除标记',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
     user_id bigint NOT NULL COMMENT 'RBAC 全局用户 ID',
-    username varchar(320) NOT NULL COMMENT '登录用户名',
+    dial_code varchar(3) NOT NULL COMMENT '国家电话区号，不包含加号',
+    phone varchar(15) NOT NULL COMMENT '仅含数字的本地手机号',
     password varchar(100) NOT NULL COMMENT 'BCrypt 密码哈希',
+    payment_password varchar(100) DEFAULT NULL COMMENT 'Customer 支付密码 BCrypt 哈希',
     nickname varchar(255) NOT NULL COMMENT '昵称',
-    avatar varchar(500) DEFAULT NULL COMMENT '头像地址',
+    avatar varchar(500) DEFAULT NULL COMMENT '头像对象键',
+    email varchar(255) DEFAULT NULL COMMENT '可选邮箱',
     status tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
+    balance decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT '可用 NGN 余额',
+    deposit_total decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT '累计已付 Deposit Principal',
+    withdraw_total decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT '累计已付 Withdrawal 金额',
+    qualified_count bigint NOT NULL DEFAULT '0' COMMENT 'Qualified Direct Referral 数量',
+    referral_tier varchar(16) NOT NULL DEFAULT 'REGULAR' COMMENT '当前 Referral Tier',
+    auto_tier tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否自动进行 Referral Tier Progression',
+    invitation_code char(6) NOT NULL COMMENT '不可变邀请码',
+    referrer_id bigint DEFAULT NULL COMMENT '不可变直接推荐人 Customer ID',
+    reg_ip varchar(45) NOT NULL COMMENT '注册 Client IP',
+    reg_country_code varchar(16) NOT NULL DEFAULT 'unknown' COMMENT '注册 IP 的国家代码或 unknown',
+    reg_region varchar(255) NOT NULL DEFAULT 'unknown' COMMENT '注册 IP 的地区或 unknown',
+    reg_city varchar(255) NOT NULL DEFAULT 'unknown' COMMENT '注册 IP 的城市或 unknown',
+    active_ip varchar(45) DEFAULT NULL COMMENT '最近离线到在线转换的 Client IP',
+    active_country_code varchar(16) DEFAULT NULL COMMENT 'Active IP 的国家代码或 unknown',
+    active_region varchar(255) DEFAULT NULL COMMENT 'Active IP 的地区或 unknown',
+    active_city varchar(255) DEFAULT NULL COMMENT 'Active IP 的城市或 unknown',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_username (username),
+    UNIQUE KEY uk_phone_identity (dial_code, phone),
     UNIQUE KEY uk_user_id (user_id),
+    UNIQUE KEY uk_invitation_code (invitation_code),
+    KEY idx_referrer (referrer_id),
     KEY idx_status (status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Customer';
+
+SET @customer_payment_password_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'nv_customer'
+      AND column_name = 'payment_password'
+);
+SET @customer_payment_password_ddl := IF(
+    @customer_payment_password_exists = 0,
+    'ALTER TABLE nv_customer ADD COLUMN payment_password varchar(100) DEFAULT NULL COMMENT ''Customer 支付密码 BCrypt 哈希'' AFTER password',
+    'SELECT 1'
+);
+PREPARE customer_payment_password_statement FROM @customer_payment_password_ddl;
+EXECUTE customer_payment_password_statement;
+DEALLOCATE PREPARE customer_payment_password_statement;
+
+UPDATE nv_customer
+SET payment_password = NULL
+WHERE payment_password IS NOT NULL
+  AND TRIM(payment_password) = '';
+
+CREATE TABLE IF NOT EXISTS nv_team_customer (
+    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Team Customer ID',
+    create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
+    customer_id bigint NOT NULL COMMENT '团队所属 Customer ID',
+    team_customer_id bigint NOT NULL COMMENT '团队成员 Customer ID',
+    level tinyint NOT NULL COMMENT '团队成员层级，1 至 3',
+    qualified tinyint(1) NOT NULL DEFAULT '0' COMMENT 'L1 Team Customer 是否已成为 Qualified Direct Referral',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_team_customer (customer_id, team_customer_id),
+    UNIQUE KEY uk_team_customer_level (team_customer_id, level),
+    KEY idx_customer_level (customer_id, level),
+    CONSTRAINT ck_team_customer_level CHECK (level BETWEEN 1 AND 3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Customer 团队成员';
 
 UPDATE az_role
 SET del = 0,
@@ -33,10 +89,13 @@ WHERE NOT EXISTS (
     SELECT 1 FROM az_role WHERE code = 'customer'
 );
 
+-- Initialize the top-level Customer that owns the first invitation branch.
+-- The password is BCrypt for: aA80666888..
 SET @default_customer_existing_user_id := (
     SELECT user_id
     FROM nv_customer
-    WHERE username = 'customer'
+    WHERE dial_code = '234'
+      AND phone = '80666888'
     LIMIT 1
 );
 
@@ -56,42 +115,38 @@ SET @default_customer_user_id := COALESCE(
     LAST_INSERT_ID()
 );
 
+UPDATE az_user
+SET del = 0,
+    update_time = UTC_TIMESTAMP(6)
+WHERE id = @default_customer_user_id;
+
 INSERT INTO nv_customer (
-    del, create_time, update_time, user_id, username, password,
-    nickname, avatar, status
+    del, create_time, update_time, user_id, dial_code, phone, password,
+    nickname, status, invitation_code, referrer_id, reg_ip,
+    reg_country_code, reg_region, reg_city
 )
 SELECT
-    0,
-    UTC_TIMESTAMP(6),
-    NULL,
-    @default_customer_user_id,
-    'customer',
-    '$2y$10$vjUNB/mAmPcweognGYbnyOeeQQzjL5DCQeThxucH1pC6nJfskup7G',
-    '客户',
-    NULL,
-    1
-WHERE @default_customer_existing_user_id IS NULL;
+    0, UTC_TIMESTAMP(6), NULL, @default_customer_user_id, '234', '80666888',
+    '$2a$10$4pdFGuDEbVtQW63i6pucoeH9qLq8NizXTdjjOZSa.VNsYU3BMqzPu',
+    '80666888', 1, '666888', NULL, '127.0.0.1',
+    'unknown', 'unknown', 'unknown'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM nv_customer
+    WHERE dial_code = '234'
+      AND phone = '80666888'
+);
 
 UPDATE nv_customer
 SET del = 0,
-    status = 1
-WHERE username = 'customer'
-  AND (del <> 0 OR status <> 1);
+    status = 1,
+    invitation_code = '666888',
+    referrer_id = NULL,
+    update_time = UTC_TIMESTAMP(6)
+WHERE dial_code = '234'
+  AND phone = '80666888';
 
-INSERT INTO az_user (id, del, create_time, update_time)
-SELECT customer.user_id, 0, UTC_TIMESTAMP(6), NULL
-FROM nv_customer customer
-LEFT JOIN az_user user ON user.id = customer.user_id
-WHERE customer.del = 0
-  AND user.id IS NULL;
-
-UPDATE az_user user
-JOIN nv_customer customer ON customer.user_id = user.id
-SET user.del = 0
-WHERE customer.del = 0
-  AND user.del <> 0;
-
-SET @customer_role_id := (
+SET @default_customer_role_id := (
     SELECT id
     FROM az_role
     WHERE code = 'customer'
@@ -99,32 +154,24 @@ SET @customer_role_id := (
     LIMIT 1
 );
 
-UPDATE az_user_role binding
-JOIN (
-    SELECT candidate.user_id, candidate.role_id, MIN(candidate.id) AS id
-    FROM az_user_role candidate
-    JOIN nv_customer customer ON customer.user_id = candidate.user_id
-    LEFT JOIN az_user_role active_binding
-        ON active_binding.user_id = candidate.user_id
-        AND active_binding.role_id = candidate.role_id
-        AND active_binding.del = 0
-    WHERE customer.del = 0
-      AND candidate.role_id = @customer_role_id
-      AND candidate.del <> 0
-      AND active_binding.id IS NULL
-    GROUP BY candidate.user_id, candidate.role_id
-) existing_binding ON existing_binding.id = binding.id
-SET binding.del = 0,
-    binding.update_time = UTC_TIMESTAMP(6);
+UPDATE az_user_role
+SET del = 0,
+    update_time = UTC_TIMESTAMP(6)
+WHERE user_id = @default_customer_user_id
+  AND role_id = @default_customer_role_id
+  AND del <> 0
+ORDER BY id
+LIMIT 1;
 
 INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, customer.user_id, @customer_role_id
-FROM nv_customer customer
-WHERE customer.del = 0
-  AND @customer_role_id IS NOT NULL
+SELECT 0, UTC_TIMESTAMP(6), NULL,
+       @default_customer_user_id, @default_customer_role_id
+WHERE @default_customer_user_id IS NOT NULL
+  AND @default_customer_role_id IS NOT NULL
   AND NOT EXISTS (
       SELECT 1
-      FROM az_user_role binding
-      WHERE binding.user_id = customer.user_id
-        AND binding.role_id = @customer_role_id
+      FROM az_user_role
+      WHERE user_id = @default_customer_user_id
+        AND role_id = @default_customer_role_id
+        AND del = 0
   );

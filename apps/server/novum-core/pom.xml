@@ -29,6 +29,13 @@
         </dependency>
 
         <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter-test</artifactId>
+            <version>${mybatis-plus.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
             <groupId>com.gnilc.novum</groupId>
             <artifactId>gnilc-test-support</artifactId>
             <scope>test</scope>
@@ -50,6 +57,11 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.ip2location</groupId>
+            <artifactId>ip2location-java</artifactId>
         </dependency>
 
         <dependency>
@@ -115,6 +127,8 @@
                     <include>08_customer.sql</include>
                     <include>09_customer_permissions.sql</include>
                     <include>10_image.sql</include>
+                    <include>11_customer_finance.sql</include>
+                    <include>12_customer_operations.sql</include>
                 </includes>
             </testResource>
         </testResources>

@@ -23,5 +23,11 @@ class SystemMessageBundleTest {
         assertThat(messages.get(
                 "system.image.contentLength.tooLarge", Locale.forLanguageTag("yo-NG")))
                 .isEqualTo("Iwọn aworan ko gbọdọ kọja 3 MiB.");
+        assertThat(messages.get(
+                "system.customer.login.invalidCredentials", Locale.forLanguageTag("ha-NG")))
+                .isEqualTo("Lambar waya ko kalmar sirri ba daidai ba ce.");
+        assertThat(messages.get(
+                "system.customer.login.invalidCredentials", Locale.forLanguageTag("yo-NG")))
+                .isEqualTo("Nọ́ńbà fóònù tàbí ọ̀rọ̀ aṣínà kò tọ́.");
     }
 }

@@ -4,6 +4,8 @@ import com.gnilc.auth.authn.handler.AuthenticationResult;
 import com.gnilc.auth.authn.servlet.context.ServletAuthenticationContext;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.novum.session.CustomerSessionManager;
+import com.gnilc.novum.customer.entity.bo.CustomerBo;
+import com.gnilc.novum.customer.service.CustomerService;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -17,8 +19,10 @@ import static org.mockito.Mockito.when;
 
 class CustomerSessionAuthenticationHandlerTest {
     private final CustomerSessionManager sessions = mock(CustomerSessionManager.class);
+    private final CustomerService customers = mock(CustomerService.class);
     private final CustomerSessionAuthenticationHandler handler =
-            new CustomerSessionAuthenticationHandler(sessions, messages(), AuthLocaleTestSupport.localeResolver());
+            new CustomerSessionAuthenticationHandler(
+                    sessions, customers, messages(), AuthLocaleTestSupport.localeResolver());
 
     @Test
     void supportsOnlyCustomerSessionTokens() {
@@ -33,6 +37,9 @@ class CustomerSessionAuthenticationHandlerTest {
     void validCustomerTokenCreatesTheGlobalRbacPrincipal() {
         MockHttpServletRequest request = request("Bearer customer.7.valid");
         when(sessions.validateAccessToken("customer.7.valid")).thenReturn(84L);
+        CustomerBo customer = new CustomerBo();
+        customer.setStatus(true);
+        when(customers.getCustomerByUserId(84L)).thenReturn(customer);
 
         AuthenticationResult result = handler.authenticate(context(request));
 
@@ -51,6 +58,20 @@ class CustomerSessionAuthenticationHandlerTest {
 
         assertThat(result.isAuthenticated()).isFalse();
         assertThat(result.getReason()).isEqualTo("访问令牌无效或已过期。");
+    }
+
+    @Test
+    void disabledCustomerTokenIsRejectedAndAllSessionsAreRevoked() {
+        when(sessions.validateAccessToken("customer.7.valid")).thenReturn(84L);
+        CustomerBo customer = new CustomerBo();
+        customer.setStatus(false);
+        when(customers.getCustomerByUserId(84L)).thenReturn(customer);
+
+        AuthenticationResult result = handler.authenticate(
+                context("Bearer customer.7.valid"));
+
+        assertThat(result.isAuthenticated()).isFalse();
+        org.mockito.Mockito.verify(sessions).cleanupUserSessions(84L);
     }
 
     private ServletAuthenticationContext context(String authorization) {

@@ -47,6 +47,120 @@
     "accessCodes": "按钮访问码",
     "emptyAccessCodes": "暂无按钮访问码"
   },
+  "regSetting": {
+    "title": "注册设置",
+    "form": {
+      "giftAmount": "注册赠金金额（NGN）"
+    },
+    "actions": {
+      "retry": "重试"
+    },
+    "validation": {
+      "giftAmount": "请输入 0 至 17 位整数和最多两位小数"
+    },
+    "messages": {
+      "loadFailed": "注册设置加载失败",
+      "saveSuccess": "注册设置已保存"
+    }
+  },
+  "settingLog": {
+    "title": "设置日志",
+    "filters": {
+      "name": "名称",
+      "adminId": "管理员 ID",
+      "from": "开始时间",
+      "to": "结束时间",
+      "currentTimezone": "当前时区"
+    },
+    "table": {
+      "name": "设置",
+      "oldValue": "旧值",
+      "newValue": "新值",
+      "adminId": "管理员 ID",
+      "createTime": "创建时间"
+    }
+  },
+  "customer": {
+    "title": "客户管理",
+    "filters": {
+      "dialCode": "区号",
+      "phone": "手机号",
+      "nickname": "昵称",
+      "status": "账户状态"
+    },
+    "actions": {
+      "detail": "查看详情",
+      "replacePassword": "重置密码",
+      "resetPaymentPassword": "重置支付密码",
+      "retry": "重试"
+    },
+    "table": {
+      "phone": "手机号",
+      "nickname": "昵称",
+      "balance": "余额",
+      "depositTotal": "累计入金",
+      "withdrawTotal": "累计出金",
+      "regNetwork": "注册网络信息",
+      "activeNetwork": "活跃网络信息",
+      "status": "状态",
+      "createTime": "注册时间"
+    },
+    "drawer": {
+      "detailTitle": "客户详情",
+      "passwordTitle": "重置客户密码"
+    },
+    "form": {
+      "newPassword": "新密码",
+      "confirmPassword": "确认密码"
+    },
+    "detail": {
+      "phone": "手机号",
+      "nickname": "昵称",
+      "email": "邮箱",
+      "status": "账户状态",
+      "paymentPassword": "支付密码",
+      "paymentPasswordSet": "已设置",
+      "paymentPasswordUnset": "未设置",
+      "online": "在线状态",
+      "onlineValue": "在线",
+      "offlineValue": "离线",
+      "created": "注册时间",
+      "balance": "可用余额",
+      "depositTotal": "累计入金",
+      "withdrawTotal": "累计出金",
+      "invitationCode": "邀请码",
+      "referralTier": "推荐等级",
+      "qualifiedCount": "合格直推数",
+      "regNetwork": "注册网络",
+      "activeNetwork": "最近活跃网络",
+      "referralTiers": {
+        "regular": "普通",
+        "gold": "黄金",
+        "platinum": "铂金",
+        "diamond": "钻石"
+      },
+      "sections": {
+        "identity": "身份信息",
+        "account": "账户状态与资金",
+        "referral": "邀请与推荐",
+        "network": "网络信息"
+      }
+    },
+    "validation": {
+      "password": "密码需为 8 至 64 个字符，不含空白，并至少包含大写、小写、数字和特殊字符中的三类",
+      "passwordMismatch": "两次输入的密码不一致"
+    },
+    "messages": {
+      "detailFailed": "客户详情加载失败",
+      "passwordSuccess": "客户密码已重置",
+      "paymentPasswordResetConfirm": "确定将“{name}”的支付密码重置为未设置吗？系统不会生成替代密码，客户现有会话保持有效。",
+      "paymentPasswordResetTitle": "重置支付密码",
+      "paymentPasswordResetSuccess": "客户支付密码已重置",
+      "statusConfirm": "确定将“{name}”设为{status}吗？",
+      "statusTitle": "修改客户状态",
+      "statusSuccess": "客户状态已更新"
+    }
+  },
   "i18nMessage": {
     "title": "国际化消息管理",
     "newMessagePlaceholder": "新增国际化消息",

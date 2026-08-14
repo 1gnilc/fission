@@ -7,11 +7,15 @@ import { reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
+import { register } from '#/api/core';
 import HeroImage from '#/assets/images/banner/2.jpg';
 import Logo from '#/assets/images/logo/logo-alt.png';
 import Locale from '#/components/locale/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
+import { resolveRedirect } from '#/router/redirect';
+import { useAuthStore } from '#/stores';
 import { SUPPORTED_DIAL_CODES } from '#/views/my/auth';
+import { isValidCustomerPassword } from '#/views/my/password';
 
 type DialCodeAction = ActionSheetAction & { value: DialCode };
 
@@ -20,7 +24,6 @@ interface RegistrationForm {
   inviteCode: string;
   password: string;
   phone: string;
-  verificationCode: string;
 }
 
 const route = useRoute();
@@ -31,7 +34,6 @@ const form = reactive<RegistrationForm>({
     typeof route.query.inviteCode === 'string' ? route.query.inviteCode : '',
   password: '',
   phone: '',
-  verificationCode: '',
 });
 const dialCode = ref<DialCode>('+234');
 const showDialCodes = ref(false);
@@ -39,6 +41,8 @@ const showPassword = ref(false);
 const showConfirmation = ref(false);
 const agreed = ref(false);
 const { t } = useI18n();
+const auth = useAuthStore();
+const submitting = ref(false);
 const heroStyle = {
   backgroundImage: `linear-gradient(135deg, rgb(8 30 48 / 24%), rgb(8 30 48 / 86%)), url(${HeroImage})`,
 };
@@ -55,13 +59,13 @@ async function openLogin() {
   });
 }
 
-function submit() {
+async function submit() {
+  if (submitting.value) return;
   const requiredFields: Array<[boolean, string]> = [
     [!form.phone.trim(), t('registration.phoneRequired')],
     [!form.password, t('registration.passwordRequired')],
     [!form.confirmation, t('registration.confirmPasswordRequired')],
     [!form.inviteCode, t('registration.inviteCodeRequired')],
-    [!form.verificationCode, t('registration.verificationCodeRequired')],
     [!agreed.value, t('registration.agreementRequired')],
   ];
   const missingField = requiredFields.find(([missing]) => missing);
@@ -78,15 +82,46 @@ function submit() {
     showToast({ message: t('registration.inviteCodeInvalid'), type: 'fail' });
     return;
   }
-  if (!/^[0-9]{4}$/u.test(form.verificationCode)) {
-    showToast({
-      message: t('registration.verificationCodeInvalid'),
-      type: 'fail',
-    });
+  if (!isValidCustomerPassword(form.password)) {
+    showToast({ message: t('registration.passwordRule'), type: 'fail' });
     return;
   }
-
-  showToast({ message: t('registration.unavailable'), type: 'fail' });
+  submitting.value = true;
+  try {
+    await register({
+      dialCode: dialCode.value,
+      invitationCode: form.inviteCode,
+      password: form.password,
+      phone: form.phone,
+    });
+    const password = form.password;
+    try {
+      await auth.login({
+        dialCode: dialCode.value,
+        password,
+        phone: form.phone,
+      });
+      form.password = '';
+      form.confirmation = '';
+      await router.replace(resolveRedirect(route.query.redirect));
+    } catch {
+      form.password = '';
+      form.confirmation = '';
+      await router.replace({
+        path: '/login',
+        query: {
+          dialCode: dialCode.value,
+          phone: form.phone,
+          registration: 'succeeded',
+          ...(route.query.redirect ? { redirect: route.query.redirect } : {}),
+        },
+      });
+    }
+  } catch {
+    // The request interceptor presents the localized business error.
+  } finally {
+    submitting.value = false;
+  }
 }
 </script>
 
@@ -252,32 +287,6 @@ function submit() {
             />
           </div>
 
-          <div class="register-page__field-group">
-            <label
-              class="register-page__field-label"
-              for="register-verification"
-            >
-              {{ t('registration.verificationCode') }}
-            </label>
-            <van-field
-              id="register-verification"
-              v-model="form.verificationCode"
-              class="register-page__field"
-              clearable
-              inputmode="numeric"
-              maxlength="4"
-              name="verificationCode"
-              :placeholder="t('registration.verificationCodePlaceholder')"
-              type="digit"
-            >
-              <template #button>
-                <span class="register-page__captcha" aria-label="3684">
-                  3 6 8 4
-                </span>
-              </template>
-            </van-field>
-          </div>
-
           <van-checkbox
             v-model="agreed"
             class="register-page__check-row"
@@ -297,6 +306,8 @@ function submit() {
             <van-button
               class="register-page__primary"
               block
+              :loading="submitting"
+              :disabled="submitting"
               native-type="submit"
               type="primary"
             >
@@ -545,22 +556,6 @@ function submit() {
     border: 0;
     border-radius: 0;
     box-shadow: none;
-  }
-
-  &__captcha {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 68px;
-    height: 32px;
-    padding: 0 9px;
-    font-size: 15px;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-accent);
-    letter-spacing: 3px;
-    background: #fff;
-    border-radius: 8px;
   }
 
   &__check-row {

@@ -1,14 +1,15 @@
 import { mount } from '@vue/test-utils';
-import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { ActionSheet } from 'vant';
 import { describe, expect, it, vi } from 'vitest';
 
-import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
 import LoginView from '#/views/my/login/index.vue';
+
+import { RouteStub } from './support/route-stub';
+import { setupTestI18n } from './support/setup-i18n';
 
 vi.mock('#/router', () => ({
   router: { currentRoute: { value: { fullPath: '/' } } },
@@ -23,12 +24,12 @@ describe('login view', () => {
       history: createMemoryHistory(),
       routes: [
         { component: LoginView, path: '/login' },
-        { component: { template: '<main>Register</main>' }, path: '/register' },
+        { component: RouteStub, path: '/register' },
       ],
     });
     await router.push('/login');
     await router.isReady();
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
     const wrapper = mount(LoginView, {
       global: {
         plugins: [pinia, router, i18n],
@@ -51,7 +52,7 @@ describe('login view', () => {
     });
     await router.push('/login');
     await router.isReady();
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
     const wrapper = mount(LoginView, {
       global: { plugins: [pinia, router, i18n] },
     });

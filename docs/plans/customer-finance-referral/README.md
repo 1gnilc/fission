@@ -14,7 +14,7 @@
 - The current Customer implementation is a minimal baseline with `username`, password, nickname, avatar, status, login, refresh, logout, and `GET /customer/user-info`; the confirmed target model removes `username` in favor of Customer Phone Identity.
 - The current Customer record references the global RBAC user through `user_id` and retains the mandatory built-in `customer` role.
 - Registration, phone identity, email, balances, invitations, Referral Rewards, deposits, withdrawals, ledger entries, IP metadata, and online presence are not implemented yet.
-- The existing default bootstrap Customer and its automatic recovery behavior will be removed. ADR 0020 supersedes ADR 0016; the built-in `customer` role and mandatory role binding remain.
+- Ordinary Customer accounts remain invitation-only. The single top-level Customer invitation root is initialized by the DDL under ADR-0023; the built-in `customer` role and mandatory role binding remain.
 
 ## Canonical Terminology
 
@@ -30,7 +30,7 @@ The following source terms have been normalized to the confirmed canonical langu
 | 奖金比例、返利 | Split into two confirmed reward programs | Referral Level Reward / 推荐层级奖励; Referral Tier Reward / 推荐等级奖励 |
 | 邀请有效人数、邀请充值人数 | One direct referral contributes once after satisfying the confirmed Deposit rule | Qualified Direct Referral / 有效直接推荐客户 |
 | 充值交易 | Confirmed provider-facing lifecycle, distinct from the Deposit | Payment Transaction / 支付交易 |
-| 客户流水 | Immutable balance movement record | Customer Balance Ledger Entry / 客户余额流水 |
+| 客户流水 | Immutable balance movement record | Customer Ledger Entry / 客户余额流水 |
 | 业务配置 | Runtime business rules stored as name/value pairs | Setting / 业务配置项 |
 
 ## Field Naming
@@ -55,7 +55,7 @@ Entity and domain terms stay explicit, such as `ReferralRewardTier` and `Payment
 | Deposit | `customerId`, `amount`, `gift`, `credit`, `txnId`, `channelId`, `paidAt`, `status` |
 | PaymentTransaction | `txnId`, `channelId`, `channelTitle`, `channelName`, `gateway`, `code`, `secret`, `status`, `source`, `reason`, `payUrl`, `redirectUrl`, `callbackUrl`, `completedAt` |
 | PaymentCallbackLog | `txnId`, `payload`, `result`, `message`, `ip`, `httpStatus`, `truncated`, `receivedAt` |
-| CustomerBalanceLedger | `customerId`, `amount`, `direction`, `type`, `refId`, `before`, `after`, `remark` |
+| CustomerLedger | `customerId`, `amount`, `direction`, `type`, `refId`, `before`, `after`, `remark` |
 | Setting | `name`, `value` |
 | SettingLog | `name`, `oldValue`, `newValue`, `adminId` |
 
@@ -111,7 +111,7 @@ Entity and domain terms stay explicit, such as `ReferralRewardTier` and `Payment
 - The submitted Invitation Code must belong to an existing, enabled Customer.
 - The current scope does not attempt to determine whether two different phone identities belong to the same natural person. It does not use IP address, device fingerprinting, phone similarity, or identity verification to detect multi-account self-referral.
 - A new Customer has no prior invitation relationships, and invitation binding is immutable after registration; the normal registration workflow therefore cannot create an invitation cycle.
-- Every Customer is created through registration; the system has no bootstrap Customer account or automatic Customer-account recovery path.
+- Every non-root Customer is created through registration. The initialized top-level Customer exists only as the invitation root and does not provide an alternate registration path or automatic recovery behavior for other accounts.
 - Registration binds the new Customer to the inviter and materializes invitation relationships up to three levels.
 - Frontend and backend both support the same two Country Calling Codes: `+1` and `+234`.
 - Hausa and Yoruba are interface languages only. They do not create distinct phone regions, Customer identities, phone-validation rules, or business markets.
@@ -621,7 +621,7 @@ Entity and domain terms stay explicit, such as `ReferralRewardTier` and `Payment
 - Do not create a Payment Callback Log without an existing transaction. Write only `txnId`, request IP, body byte count, and outcome to the application security log, excluding payload and request headers.
 - “Retain every callback attempt” applies only to requests associated with an existing Payment Transaction.
 
-## Customer Balance Ledger
+## Customer Ledger
 
 ### Currency
 
@@ -661,7 +661,7 @@ Entity and domain terms stay explicit, such as `ReferralRewardTier` and `Payment
 - The calling business workflow owns Customer locking, sufficient-balance validation, balance calculation, and balance mutation. The Ledger module only appends the supplied record in that caller-owned transaction.
 - `remark` is nullable immutable supplemental text supplied only by the calling business workflow. Trim it, accept at most 500 Unicode characters, reject control characters, and return it only to Admin.
 - Current automatic workflows use null `remark` rather than duplicating facts derivable from `type` or `refId`; Customers cannot submit or modify it.
-- The Customer Balance Ledger is append-only: no existing entry may be updated or deleted.
+- The Customer Ledger is append-only: no existing entry may be updated or deleted.
 - Every balance change updates the Customer balance and inserts its ledger entry in the same database transaction.
 - Admin workflows provide ledger query and export only; they do not edit or delete ledger entries.
 
@@ -673,7 +673,7 @@ Entity and domain terms stay explicit, such as `ReferralRewardTier` and `Payment
 - Initial required settings include registration gift, withdrawal fee, withdrawal time window, minimum withdrawal amount, maximum withdrawal amount, and Payment Redirect Origins.
 - Confirmed Referral Level Reward settings are `REFERRAL_LEVEL_REWARD_L1_RATE`, `REFERRAL_LEVEL_REWARD_L2_RATE`, and `REFERRAL_LEVEL_REWARD_L3_RATE`.
 - Store the Payment Redirect Origin allowlist under `PAYMENT_REDIRECT_ORIGINS` as one string containing origins separated by ASCII commas.
-- The complete current registry contains exactly `REGISTRATION_GIFT_AMOUNT`, `WITHDRAWAL_FEE_RATE`, `WITHDRAWAL_PROCESSING_START_TIME`, `WITHDRAWAL_PROCESSING_END_TIME`, `WITHDRAWAL_MIN_AMOUNT`, `WITHDRAWAL_MAX_AMOUNT`, `PAYMENT_REDIRECT_ORIGINS`, `REFERRAL_LEVEL_REWARD_L1_RATE`, `REFERRAL_LEVEL_REWARD_L2_RATE`, and `REFERRAL_LEVEL_REWARD_L3_RATE`.
+- The complete current registry contains exactly `REG_GIFT_AMOUNT`, `WITHDRAWAL_FEE_RATE`, `WITHDRAWAL_PROCESSING_START_TIME`, `WITHDRAWAL_PROCESSING_END_TIME`, `WITHDRAWAL_MIN_AMOUNT`, `WITHDRAWAL_MAX_AMOUNT`, `PAYMENT_REDIRECT_ORIGINS`, `REFERRAL_LEVEL_REWARD_L1_RATE`, `REFERRAL_LEVEL_REWARD_L2_RATE`, and `REFERRAL_LEVEL_REWARD_L3_RATE`.
 - Treat amount and rate keys as `BigDecimal`, processing-time keys as `LocalTime`, and `PAYMENT_REDIRECT_ORIGINS` as a normalized `List<URI>`.
 - Normalize percentage Setting values to two-fraction-digit strings. Persist percentage columns outside Setting as `DECIMAL(5,2)`, use `BigDecimal` in Java, and return rates as two-fraction-digit API strings.
 - Keep the database schema limited to `name` and string `value`; do not add a persisted type column.
@@ -684,7 +684,7 @@ Entity and domain terms stay explicit, such as `ReferralRewardTier` and `Payment
 - Do not cache Settings in Redis or process memory. Batch-load every key required by one workflow, parse each value once, and reuse it only within that workflow.
 - A committed Admin update becomes visible to the next database read without cache invalidation or a stale-value window.
 - Missing or invalid stored values produce stable business errors rather than silent defaults.
-- Initialize `REGISTRATION_GIFT_AMOUNT` to canonical value `0.00`. Registration still succeeds at zero and creates neither a balance credit nor a `REGISTRATION_GIFT` ledger entry.
+- Initialize `REG_GIFT_AMOUNT` to canonical value `0.00`. Registration still succeeds at zero and creates neither a balance credit nor a `REGISTRATION_GIFT` ledger entry.
 - Initialize `WITHDRAWAL_FEE_RATE` to canonical value `0.00`; the default fee is zero and `netAmount` equals the requested Withdrawal amount.
 - Initialize Referral Level Reward rates to canonical percentage values `10.00` for L1, `2.00` for L2, and `1.00` for L3.
 - Initialize `WITHDRAWAL_MIN_AMOUNT` to `1000.00` and `WITHDRAWAL_MAX_AMOUNT` to `1000000.00`.
@@ -767,14 +767,14 @@ Confirmed flow requirements:
 - View a paginated history containing only the current Customer's Deposits, optionally filtered by one Deposit status and always ordered by `createTime DESC, id DESC`.
 - Open a Deposit by `txnId`; when it remains `PENDING` and has a persisted `payUrl`, allow the Customer to continue payment.
 - Do not expose Deposit Channel execution configuration, Payment Callback Logs, or other Provider diagnostics to Mobile.
-- View a paginated Customer Balance Ledger containing only the authenticated Customer's entries, optionally filtered by `direction` and one ledger `type`.
+- View a paginated Customer Ledger containing only the authenticated Customer's entries, optionally filtered by `direction` and one ledger `type`.
 - Use the existing independent Mobile architecture, Vant component library, static routes, and Customer Session contract.
 
 ### Primary Navigation
 
 - Keep the existing five primary tabs: `Home`, `Market`, `Team`, `Fund`, and `My`.
 - `Team` owns invitation sharing, team data, Referral Reward Tier status, and tier progression.
-- `Fund` is a fully functional finance workspace for Customer balance, Deposit initiation, Withdrawal submission, Deposit history, Withdrawal history, and the Customer Balance Ledger. Do not copy the reference site's unopened Fund placeholder.
+- `Fund` is a fully functional finance workspace for Customer balance, Deposit initiation, Withdrawal submission, Deposit history, Withdrawal history, and the Customer Ledger. Do not copy the reference site's unopened Fund placeholder.
 - `My` owns Customer Profile, Withdrawal Accounts, Customer login-password change, interface language, and logout.
 - Preserve the existing `Home` and `Market` module boundaries. This finance and referral scope does not invent or redefine their work-business behavior.
 - Login, registration, detail, and submission screens are secondary routes rather than primary tabs.
@@ -874,10 +874,10 @@ Confirmed flow requirements:
 
 ### Fund Routes
 
-- Use `Fund Overview` as the `Fund` primary-tab page. It presents the Customer's available balance and entries to Deposit initiation, Withdrawal submission, Deposit history, Withdrawal history, and the Customer Balance Ledger.
+- Use `Fund Overview` as the `Fund` primary-tab page. It presents the Customer's available balance and entries to Deposit initiation, Withdrawal submission, Deposit history, Withdrawal history, and the Customer Ledger.
 - Provide `Deposit Initiation`, `Deposit History`, and `Deposit Details` secondary routes. Address Deposit Details by `txnId` and allow continuation only under the confirmed pending-Deposit rule.
 - Provide `Withdrawal Submission`, `Withdrawal History`, and `Withdrawal Details` secondary routes. Withdrawal Details presents the confirmed immutable account snapshot, amount values, lifecycle state, and Customer-visible review outcome.
-- Provide a separate `Balance Ledger` secondary route. Do not merge Deposit history, Withdrawal history, and Customer Balance Ledger into one domain view.
+- Provide a separate `Balance Ledger` secondary route. Do not merge Deposit history, Withdrawal history, and Customer Ledger into one domain view.
 - Do not expose a Customer-facing Payment Transaction, Payment Callback Log, or payment-diagnostics route.
 - Hide the primary tab bar on every Fund secondary route, and return from them to `Fund Overview`.
 
@@ -886,7 +886,7 @@ Confirmed flow requirements:
 - Present available balance as the primary value, formatted in NGN with two fractional digits.
 - Present `depositTotal` as cumulative paid Deposit Principal, excluding Deposit Gift and every reward, and `withdrawTotal` as cumulative requested amount of `PAID` Withdrawals only.
 - Provide primary actions for Deposit and Withdrawal.
-- Provide separate entries to Deposit History, Withdrawal History, and Customer Balance Ledger.
+- Provide separate entries to Deposit History, Withdrawal History, and Customer Ledger.
 - Refresh the Customer finance summary on page entry and through pull-to-refresh by reusing `GET /customer/user-info`, including its confirmed Customer Online Presence behavior.
 - Do not display a frozen balance; non-final Withdrawals remain the source of truth for held funds.
 - Do not display worked amount, work earnings, or a cumulative Referral Reward value.
@@ -1222,9 +1222,9 @@ Confirmed flow requirements:
 - A completed Deposit, its balance credit, first-Deposit qualification, and both Referral Reward programs are final.
 - Payment cancellation exists only before Deposit Completion and never produces completed financial effects.
 
-### D027: Keep The Customer Balance Ledger Append-Only
+### D027: Keep The Customer Ledger Append-Only
 
-- Customer Balance Ledger entries are immutable after insertion and cannot be deleted.
+- Customer Ledger entries are immutable after insertion and cannot be deleted.
 - Every balance-changing workflow atomically writes a new ledger entry together with the Customer balance update.
 - There is no refund, reversal, or ledger-correction workflow in the current scope.
 - Admin workflows can query and export ledger entries but cannot edit or delete them.
@@ -2008,7 +2008,7 @@ Confirmed flow requirements:
 
 ### D128: Reference Each Ledger Entry By Its Originating Business Record
 
-- Add non-null string field `refId` to Customer Balance Ledger and let ledger `type` determine the referenced resource; do not add a redundant `refType`.
+- Add non-null string field `refId` to Customer Ledger and let ledger `type` determine the referenced resource; do not add a redundant `refType`.
 - Map Deposit Principal, Deposit Gift, Referral Level Reward, and Referral Tier Reward entries to Payment Transaction `txnId`.
 - Map Withdrawal Hold and Withdrawal Release to Customer Withdrawal ID, and Registration Gift to Customer ID.
 - Reserve `PENALTY` and `WORK_EARNING` for their corresponding business-record IDs, but add no producer while those modules remain undefined.
@@ -2017,7 +2017,7 @@ Confirmed flow requirements:
 
 ### D129: Persist Ledger Direction
 
-- Store `direction` on every Customer Balance Ledger row as `INCOME` or `EXPENSE`; do not treat it as presentation-only derived data.
+- Store `direction` on every Customer Ledger row as `INCOME` or `EXPENSE`; do not treat it as presentation-only derived data.
 - Require business code to keep `direction` consistent with `type`. A contradictory pair is a code defect, not a supported business state.
 - Map `DEPOSIT`, `DEPOSIT_GIFT`, `WITHDRAWAL_RELEASE`, `REGISTRATION_GIFT`, `WORK_EARNING`, `REFERRAL_LEVEL_REWARD`, and `REFERRAL_TIER_REWARD` to `INCOME`.
 - Map `WITHDRAWAL_HOLD` and `PENALTY` to `EXPENSE`.
@@ -2025,7 +2025,7 @@ Confirmed flow requirements:
 
 ### D130: Keep Ledger Type-Direction Validation In Business Code
 
-- Do not add a database `CHECK` constraint for the Customer Balance Ledger `type` and `direction` mapping.
+- Do not add a database `CHECK` constraint for the Customer Ledger `type` and `direction` mapping.
 - Treat an inconsistent pair as an application-code defect and require the owning balance workflow to validate the pair before persistence.
 - The database persists the supplied canonical values and does not provide a fallback for this code error.
 
@@ -2040,7 +2040,7 @@ Confirmed flow requirements:
 
 ### D132: Derive Ledger Titles From Type
 
-- Do not persist or return a free-form `title` field on Customer Balance Ledger.
+- Do not persist or return a free-form `title` field on Customer Ledger.
 - Treat ledger `type` as the canonical title identity and let Mobile and Admin map it through their own localization resources.
 - Changing a Customer's locale changes the displayed ledger title; do not freeze one locale's rendered text in a ledger row.
 - Keep nullable `remark` only for entry-specific supplemental information that cannot be derived from `type` or `refId`.
@@ -2055,7 +2055,7 @@ Confirmed flow requirements:
 
 ### D134: Expose Only The Customer's Own Ledger To Mobile
 
-- Provide a paginated Mobile Customer Balance Ledger list scoped exclusively to the authenticated Customer; never accept a caller-supplied `customerId`.
+- Provide a paginated Mobile Customer Ledger list scoped exclusively to the authenticated Customer; never accept a caller-supplied `customerId`.
 - Support optional `direction` and one optional ledger `type`. Do not add amount or time filters in the current scope.
 - Use fixed order `createTime DESC, id DESC` and the repository's `currentPage` and `pageSize` pagination contract.
 - Do not provide a separate ledger detail endpoint because each immutable list row carries the complete Mobile representation.
@@ -2070,7 +2070,7 @@ Confirmed flow requirements:
 
 ### D136: Keep Admin Ledger Filters Focused
 
-- Apply the same filter object to the paginated Admin Customer Balance Ledger list and Ledger Export.
+- Apply the same filter object to the paginated Admin Customer Ledger list and Ledger Export.
 - Support exact Customer `dialCode` plus `phone`, one `direction`, one ledger `type`, and exact `refId`.
 - Require `dialCode` and `phone` together when filtering by Customer identity; do not interpret either field alone.
 - Support independent minimum and maximum `amount` filters.
@@ -2116,14 +2116,14 @@ Confirmed flow requirements:
 
 ### D141: Register Only The Current Setting Keys
 
-- Register exactly these ten current keys: `REGISTRATION_GIFT_AMOUNT`, `WITHDRAWAL_FEE_RATE`, `WITHDRAWAL_PROCESSING_START_TIME`, `WITHDRAWAL_PROCESSING_END_TIME`, `WITHDRAWAL_MIN_AMOUNT`, `WITHDRAWAL_MAX_AMOUNT`, `PAYMENT_REDIRECT_ORIGINS`, `REFERRAL_LEVEL_REWARD_L1_RATE`, `REFERRAL_LEVEL_REWARD_L2_RATE`, and `REFERRAL_LEVEL_REWARD_L3_RATE`.
-- Use `REGISTRATION_GIFT_AMOUNT` as the canonical registration-gift setting name.
+- Register exactly these ten current keys: `REG_GIFT_AMOUNT`, `WITHDRAWAL_FEE_RATE`, `WITHDRAWAL_PROCESSING_START_TIME`, `WITHDRAWAL_PROCESSING_END_TIME`, `WITHDRAWAL_MIN_AMOUNT`, `WITHDRAWAL_MAX_AMOUNT`, `PAYMENT_REDIRECT_ORIGINS`, `REFERRAL_LEVEL_REWARD_L1_RATE`, `REFERRAL_LEVEL_REWARD_L2_RATE`, and `REFERRAL_LEVEL_REWARD_L3_RATE`.
+- Use `REG_GIFT_AMOUNT` as the canonical registration-gift setting name.
 - Declare amount and percentage-rate values as `BigDecimal`, processing times as `LocalTime`, and redirect origins as normalized `List<URI>`.
 - Do not create unused placeholder keys. A future setting requires both a new typed `SettingKey<T>` and registry entry.
 
 ### D142: Default Registration Gift To Zero
 
-- Initialize `REGISTRATION_GIFT_AMOUNT` as canonical string `0.00`.
+- Initialize `REG_GIFT_AMOUNT` as canonical string `0.00`.
 - Let registration complete normally when the value is zero, without changing Customer balance or creating a `REGISTRATION_GIFT` Ledger entry.
 - Allow Admin to set a positive value later through the validated Setting workflow.
 
@@ -2170,7 +2170,7 @@ Confirmed flow requirements:
 ### D149: Use One Monetary Precision Across The Domain
 
 - Store every NGN amount as `DECIMAL(19,2)` and represent it in Java with `BigDecimal`.
-- Apply this precision to Customer balance and cumulative amounts, Deposit, Withdrawal, Customer Balance Ledger, amount options, rewards, and monetary Setting values.
+- Apply this precision to Customer balance and cumulative amounts, Deposit, Withdrawal, Customer Ledger, amount options, rewards, and monetary Setting values.
 - Support values through `99999999999999999.99` and reject larger values at the owning validation boundary.
 - Reject Customer or Admin monetary input with more than two fractional digits; do not silently round submitted values.
 - Use the confirmed `HALF_UP` rule only when an arithmetic result must be reduced to two fractional digits.
@@ -2347,7 +2347,7 @@ Confirmed flow requirements:
 - Use `Fund Overview` for available balance and entry points to the finance workflows and records.
 - Provide separate Deposit initiation, history, and detail routes; address Deposit Details by `txnId` and apply the confirmed continue-payment rule there.
 - Provide separate Withdrawal submission, history, and detail routes using the confirmed Customer-visible Withdrawal data.
-- Keep the Customer Balance Ledger as its own route rather than merging it with either business-record history.
+- Keep the Customer Ledger as its own route rather than merging it with either business-record history.
 - Do not provide Customer-facing Payment Transaction, Callback Log, or payment-diagnostics routes.
 - Hide the primary tab bar on Fund secondary routes and return from them to `Fund Overview`.
 
@@ -2424,7 +2424,7 @@ Confirmed flow requirements:
 ### D181: Keep Fund Overview Focused On Available Funds
 
 - Lead with NGN available balance and show only cumulative paid Deposit Principal and cumulative `PAID` Withdrawal amount as supporting totals.
-- Provide Deposit, Withdrawal, Deposit History, Withdrawal History, and Customer Balance Ledger entry points.
+- Provide Deposit, Withdrawal, Deposit History, Withdrawal History, and Customer Ledger entry points.
 - Refresh through `GET /customer/user-info` on entry and pull-to-refresh so the existing online-presence rule remains authoritative.
 - Do not invent frozen balance, mix in work or reward totals, or duplicate recent-record lists on the overview.
 

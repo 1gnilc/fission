@@ -47,6 +47,120 @@
     "accessCodes": "Button Access Codes",
     "emptyAccessCodes": "No button access codes"
   },
+  "regSetting": {
+    "title": "Reg Setting",
+    "form": {
+      "giftAmount": "Registration gift amount (NGN)"
+    },
+    "actions": {
+      "retry": "Retry"
+    },
+    "validation": {
+      "giftAmount": "Enter 0 to 17 integer digits and at most two decimal places"
+    },
+    "messages": {
+      "loadFailed": "Reg Setting could not be loaded",
+      "saveSuccess": "Reg Setting saved"
+    }
+  },
+  "settingLog": {
+    "title": "Setting Logs",
+    "filters": {
+      "name": "Name",
+      "adminId": "Administrator ID",
+      "from": "Start time",
+      "to": "End time",
+      "currentTimezone": "Current timezone"
+    },
+    "table": {
+      "name": "Setting",
+      "oldValue": "Old value",
+      "newValue": "New value",
+      "adminId": "Administrator ID",
+      "createTime": "Created"
+    }
+  },
+  "customer": {
+    "title": "Customers",
+    "filters": {
+      "dialCode": "Calling code",
+      "phone": "Phone number",
+      "nickname": "Nickname",
+      "status": "Account status"
+    },
+    "actions": {
+      "detail": "View detail",
+      "replacePassword": "Replace password",
+      "resetPaymentPassword": "Reset payment password",
+      "retry": "Retry"
+    },
+    "table": {
+      "phone": "Phone number",
+      "nickname": "Nickname",
+      "balance": "Balance",
+      "depositTotal": "Total deposits",
+      "withdrawTotal": "Total withdrawals",
+      "regNetwork": "Registration network",
+      "activeNetwork": "Active network",
+      "status": "Status",
+      "createTime": "Registered"
+    },
+    "drawer": {
+      "detailTitle": "Customer detail",
+      "passwordTitle": "Replace Customer password"
+    },
+    "form": {
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password"
+    },
+    "detail": {
+      "phone": "Phone number",
+      "nickname": "Nickname",
+      "email": "Email",
+      "status": "Account status",
+      "paymentPassword": "Payment password",
+      "paymentPasswordSet": "Set",
+      "paymentPasswordUnset": "Not set",
+      "online": "Online Presence",
+      "onlineValue": "Online",
+      "offlineValue": "Offline",
+      "created": "Registered",
+      "balance": "Available balance",
+      "depositTotal": "Total deposits",
+      "withdrawTotal": "Total withdrawals",
+      "invitationCode": "Invitation Code",
+      "referralTier": "Referral tier",
+      "qualifiedCount": "Qualified direct referrals",
+      "regNetwork": "Registration network",
+      "activeNetwork": "Active network",
+      "referralTiers": {
+        "regular": "Regular",
+        "gold": "Gold",
+        "platinum": "Platinum",
+        "diamond": "Diamond"
+      },
+      "sections": {
+        "identity": "Identity",
+        "account": "Account and funds",
+        "referral": "Invitation and referrals",
+        "network": "Network information"
+      }
+    },
+    "validation": {
+      "password": "Use 8 to 64 characters, no whitespace, and at least three of uppercase, lowercase, numbers, and special characters",
+      "passwordMismatch": "The passwords do not match"
+    },
+    "messages": {
+      "detailFailed": "Customer detail could not be loaded",
+      "passwordSuccess": "Customer password replaced",
+      "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set? No replacement password will be generated and Customer Sessions remain active.",
+      "paymentPasswordResetTitle": "Reset payment password",
+      "paymentPasswordResetSuccess": "Customer payment password reset",
+      "statusConfirm": "Set {name} to {status}?",
+      "statusTitle": "Change Customer status",
+      "statusSuccess": "Customer status updated"
+    }
+  },
   "i18nMessage": {
     "title": "I18n Messages",
     "newMessagePlaceholder": "Create an internationalization message",

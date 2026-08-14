@@ -66,7 +66,7 @@ Admin System 对管理员账户、RBAC 资源、导航和动态国际化消息�
 
 **Deposit Export（充值导出）**：符合当前 Admin 筛选条件的全部 Deposit 的 `.xlsx` 表示，由后端生成并直接作为导出响应返回。空结果属于业务错误，不会创建文件。
 
-**Ledger Export（账本导出）**：符合当前 Admin 筛选条件的全部 Customer Balance Ledger 条目的 `.xlsx` 表示，由后端生成并直接作为导出响应返回。空结果属于业务错误，不会创建文件。
+**Ledger Export（账本导出）**：符合当前 Admin 筛选条件的全部 Customer Ledger 条目的 `.xlsx` 表示，由后端生成并直接作为导出响应返回。空结果属于业务错误，不会创建文件。
 
 **Admin Deposit Completion（管理员完成充值）**：Admin 财务操作，通过与已验证 Provider 回调相同的 Deposit Completion 工作流，手动确认符合条件的 Deposit 已支付。它不是 Provider 回调。_避免使用_：Manual Callback、Callback Repair
 

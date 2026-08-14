@@ -1,6 +1,8 @@
 {
   "account": "Àkọọ́lẹ̀",
   "accountSummary": "Àkópò àkọọ́lẹ̀",
+  "cancel": "Fagilee",
+  "confirm": "Jẹrisi",
   "balance": "Ìwọ̀ntúnwọ̀nsì àkọọ́lẹ̀",
   "balanceDetails": "Àlàyé ìwọ̀ntúnwọ̀nsì",
   "bank": "Àwọn káàdì báńkì",
@@ -11,6 +13,7 @@
   "gold": "Wúrà",
   "invite": "Pe àwọn ọ̀rẹ́",
   "logout": "Jáde",
+  "logoutConfirm": "Ṣé o dájú pé o fẹ́ jáde?",
   "lottery": "Eré oríire",
   "messages": "Àwọn ìfiránṣẹ́",
   "platinum": "Pilatinọ́mù",
