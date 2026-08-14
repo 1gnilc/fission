@@ -166,8 +166,8 @@ describe('setting administration pages', () => {
 
     expect(runtime.api.getSettingLogPage).toHaveBeenCalledWith({
       adminId: '7',
-      createTimeFrom: '2026-08-01T00:00:00.000Z',
-      createTimeTo: '2026-09-01T00:00:00.000Z',
+      createTimeFrom: new Date('2026-08-01T08:00:00').toISOString(),
+      createTimeTo: new Date('2026-09-01T08:00:00').toISOString(),
       currentPage: 2,
       name: 'REG_GIFT_AMOUNT',
       pageSize: 20,
