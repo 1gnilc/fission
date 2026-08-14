@@ -9,15 +9,23 @@ import com.gnilc.novum.customer.dao.TeamCustomerDao;
 import com.gnilc.novum.customer.entity.bo.CustomerBo;
 import com.gnilc.novum.customer.entity.bo.TeamOverviewCounts;
 import com.gnilc.novum.customer.entity.dto.TeamCustomerPageDto;
+import com.gnilc.novum.customer.entity.dto.TeamOverviewDto;
 import com.gnilc.novum.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.novum.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.novum.customer.service.impl.TeamCustomerServiceImpl;
+import com.gnilc.novum.referral.dao.ReferralTierDao;
+import com.gnilc.novum.referral.entity.bo.ReferralTierBo;
+import com.gnilc.novum.setting.service.ReferralLevelRates;
+import com.gnilc.novum.setting.service.SettingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
-import java.time.Instant;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,8 +41,12 @@ import static org.mockito.Mockito.doReturn;
 
 /** Team Customer 业务查询测试。 */
 class TeamCustomerServiceTest {
+    private static final Clock CLOCK = Clock.fixed(
+            Instant.parse("2026-08-14T00:30:00Z"), ZoneOffset.UTC);
     private final TeamCustomerDao teamCustomerDao = mock(TeamCustomerDao.class);
     private final CustomerContextService customerContextService = mock(CustomerContextService.class);
+    private final ReferralTierDao referralTierDao = mock(ReferralTierDao.class);
+    private final SettingService settingService = mock(SettingService.class);
     private TeamCustomerServiceImpl teamCustomerService;
 
     /** 创建使用英文消息的 Team Customer 服务。 */
@@ -46,7 +58,10 @@ class TeamCustomerServiceTest {
         teamCustomerService = spy(new TeamCustomerServiceImpl(
                 teamCustomerDao,
                 customerContextService,
-                new I18nMessageService(source, "en-US")));
+                referralTierDao,
+                settingService,
+                new I18nMessageService(source, "en-US"),
+                CLOCK));
     }
 
     /** Team Overview 使用当前 Customer 和持久化聚合计数。 */
@@ -60,16 +75,68 @@ class TeamCustomerServiceTest {
         counts.setLevel1Count(2L);
         counts.setLevel2Count(1L);
         counts.setLevel3Count(1L);
+        counts.setDepositCustomerCount(3L);
+        counts.setTodayTeamSize(2L);
+        counts.setTodayValidSize(1L);
+        counts.setLevel1TotalEarned(new BigDecimal("3400.00"));
+        counts.setLevel2TotalEarned(new BigDecimal("620.00"));
+        counts.setLevel3TotalEarned(new BigDecimal("180.00"));
         when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
-        when(teamCustomerDao.getOverviewCounts(41L)).thenReturn(counts);
+        when(teamCustomerDao.getOverviewCounts(
+                41L,
+                LocalDateTime.parse("2026-08-13T16:00:00"),
+                LocalDateTime.parse("2026-08-14T16:00:00"))).thenReturn(counts);
+        when(referralTierDao.selectManaged()).thenReturn(List.of(
+                tier("GOLD", 3L, "13.00", 1),
+                tier("PLATINUM", 10L, "16.00", 2),
+                tier("DIAMOND", 20L, "20.00", 3)));
+        when(settingService.getReferralLevelRates()).thenReturn(
+                new ReferralLevelRates(
+                        new BigDecimal("10.00"),
+                        new BigDecimal("2.00"),
+                        new BigDecimal("1.00")));
 
-        TeamOverviewVo overview = teamCustomerService.getTeamOverview();
+        TeamOverviewDto dto = new TeamOverviewDto();
+        dto.setTimezoneOffsetMinutes(480);
+        TeamOverviewVo overview = teamCustomerService.getTeamOverview(dto);
 
         assertThat(overview.getDirectRegistrationCount()).isEqualTo(2L);
         assertThat(overview.getQualifiedDirectReferralCount()).isEqualTo(1L);
         assertThat(overview.getTotalTeamSize()).isEqualTo(4L);
+        assertThat(overview.getDepositCustomerCount()).isEqualTo(3L);
+        assertThat(overview.getTodayTeamSize()).isEqualTo(2L);
+        assertThat(overview.getTodayValidSize()).isEqualTo(1L);
         assertThat(overview.getInvitationCode()).isEqualTo("123456");
-        verify(teamCustomerDao).getOverviewCounts(41L);
+        assertThat(overview.getCurrentTierRate()).isEqualTo("13.00");
+        assertThat(overview.getNextTier()).isEqualTo("PLATINUM");
+        assertThat(overview.getNextTierThreshold()).isEqualTo(10L);
+        assertThat(overview.getNextTierRemaining()).isEqualTo(9L);
+        assertThat(overview.getLevel1CommissionRate()).isEqualTo("10.00");
+        assertThat(overview.getLevel2CommissionRate()).isEqualTo("2.00");
+        assertThat(overview.getLevel3CommissionRate()).isEqualTo("1.00");
+        assertThat(overview.getLevel1TotalEarned()).isEqualTo("3400.00");
+        assertThat(overview.getLevel2TotalEarned()).isEqualTo("620.00");
+        assertThat(overview.getLevel3TotalEarned()).isEqualTo("180.00");
+        verify(teamCustomerDao).getOverviewCounts(
+                41L,
+                LocalDateTime.parse("2026-08-13T16:00:00"),
+                LocalDateTime.parse("2026-08-14T16:00:00"));
+    }
+
+    /** Team Overview 拒绝缺失或超出真实时区范围的偏移。 */
+    @Test
+    void getTeamOverviewRejectsInvalidTimezoneOffsetBeforeReadingCustomer() {
+        for (Integer offset : new Integer[]{null, -721, 841}) {
+            TeamOverviewDto dto = new TeamOverviewDto();
+            dto.setTimezoneOffsetMinutes(offset);
+
+            assertThatThrownBy(() -> teamCustomerService.getTeamOverview(dto))
+                    .isInstanceOf(InvalidArgumentException.class)
+                    .hasMessage("Timezone offset must be between -720 and 840 minutes.");
+        }
+
+        verify(customerContextService, never()).requireCurrentCustomer();
+        verify(teamCustomerDao, never()).getOverviewCounts(any(), any(), any());
     }
 
     /** Team Customer 分页在输出边界完成隐私脱敏。 */
@@ -159,6 +226,18 @@ class TeamCustomerServiceTest {
         customer.setId(41L);
         customer.setInvitationCode("123456");
         customer.setStatus(true);
+        customer.setReferralTier("GOLD");
+        customer.setAutoTier(true);
         return customer;
+    }
+
+    private ReferralTierBo tier(
+            String name, long threshold, String rate, int sortOrder) {
+        ReferralTierBo tier = new ReferralTierBo();
+        tier.setTier(name);
+        tier.setThreshold(threshold);
+        tier.setRate(new BigDecimal(rate));
+        tier.setSortOrder(sortOrder);
+        return tier;
     }
 }

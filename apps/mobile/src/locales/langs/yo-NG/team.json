@@ -21,6 +21,10 @@
     "autoTier": "Ìpele aládàáṣiṣẹ́",
     "autoTierDisabled": "Pípà",
     "autoTierEnabled": "Ṣíṣí",
+    "currentRate": "{tier} · {rate}%",
+    "highestTier": "O ti dé ìpele ìtọ́kasí tó ga jù",
+    "nextProgress": "Ìpele tó kàn {tier}: {count} / {threshold}",
+    "remaining": "{count} ló kù",
     "refresh": "Sọ àlàyé ẹgbẹ́ di tuntun",
     "title": "Àlàyé ẹgbẹ́",
     "todayTeamSize": "Tuntun lónìí",
@@ -73,6 +77,15 @@
     "workScreenshot": "Àwòrán-iboju ojú-ìwé iṣẹ́ pẹpẹ",
     "loadMore": "Gbé síi",
     "empty": "Kò sí oníbàárà ẹgbẹ́",
-    "retry": "Gbìyànjú lẹ́ẹ̀kansi"
+    "retry": "Gbìyànjú lẹ́ẹ̀kansi",
+    "progressTitle": "Ìlọsíwájú ìpele ìtọ́kasí",
+    "progressCount": "{count} / {threshold}",
+    "directReferralRule": "Àwọn ẹni ìtọ́kasí tààrà tó péye nìkan ni a kà sí ìlọsíwájú ìpele.",
+    "noAutomaticDecrease": "Ìpele ìtọ́kasí lè ga sókè láìfọwọ́ṣe, ṣùgbọ́n kì í lọ sílẹ̀ láìfọwọ́ṣe.",
+    "status": {
+      "reached": "Ti dé",
+      "current": "Lọ́wọ́lọ́wọ́",
+      "unreached": "Kò tíì dé"
+    }
   }
 }

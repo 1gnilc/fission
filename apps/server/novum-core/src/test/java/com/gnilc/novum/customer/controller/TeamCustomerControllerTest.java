@@ -2,6 +2,7 @@ package com.gnilc.novum.customer.controller;
 
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.novum.customer.entity.dto.TeamCustomerPageDto;
+import com.gnilc.novum.customer.entity.dto.TeamOverviewDto;
 import com.gnilc.novum.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.novum.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.novum.customer.service.TeamCustomerService;
@@ -15,7 +16,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -39,12 +39,19 @@ class TeamCustomerControllerTest {
         overview.setInvitationCode("123456");
         TeamCustomerVo teamCustomer = new TeamCustomerVo();
         teamCustomer.setNickname("A****");
-        when(teamCustomerService.getTeamOverview()).thenReturn(overview);
+        when(teamCustomerService.getTeamOverview(argThat(
+                dto -> dto != null
+                        && Integer.valueOf(480).equals(dto.getTimezoneOffsetMinutes()))))
+                .thenReturn(overview);
         when(teamCustomerService.getTeamCustomerPage(argThat(
                 dto -> dto != null && Integer.valueOf(2).equals(dto.getLevel()))))
                 .thenReturn(new PageResult<>(java.util.List.of(teamCustomer), 1, 20, 1));
 
-        mvc.perform(get("/team-customer/overview"))
+        mvc.perform(post("/team-customer/overview")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"timezoneOffsetMinutes":480}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.invitationCode").value("123456"));
         mvc.perform(post("/team-customer/page")
@@ -55,7 +62,9 @@ class TeamCustomerControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.list[0].nickname").value("A****"));
 
-        verify(teamCustomerService).getTeamOverview();
+        verify(teamCustomerService).getTeamOverview(argThat(
+                dto -> dto != null
+                        && Integer.valueOf(480).equals(dto.getTimezoneOffsetMinutes())));
         verify(teamCustomerService).getTeamCustomerPage(argThat(
                 dto -> dto != null && Integer.valueOf(2).equals(dto.getLevel())));
     }

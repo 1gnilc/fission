@@ -6,9 +6,10 @@
   "copyLinkSuccess": "邀请链接已复制",
   "detailsTitle": "邀请信息",
   "heading": "邀请好友，组建您的团队",
-  "level1Commission": "L1 推荐客户每次成功充值都会产生推荐奖励。",
-  "level2Commission": "L2 推荐客户每次成功充值都会产生推荐奖励。",
-  "level3Commission": "L3 推荐客户每次成功充值都会产生推荐奖励。",
+  "level1Commission": "L1 推荐客户每次成功充值都会产生 {rate} 推荐奖励。",
+  "level2Commission": "L2 推荐客户每次成功充值都会产生 {rate} 推荐奖励。",
+  "level3Commission": "L3 推荐客户每次成功充值都会产生 {rate} 推荐奖励。",
+  "loadError": "邀请信息暂时无法加载",
   "qrAlt": "邀请二维码",
   "qrUnavailable": "二维码暂时无法生成",
   "recommendationAction": "立即行动，在这里建立您自己的团队。",
@@ -18,6 +19,7 @@
   "recommendationPlatform": "通过各种社交媒体平台。",
   "recommendationScale": "100 或 1000 人加入您，",
   "recommendationTitle": "推荐方式",
+  "retry": "重试",
   "rewardNote": "您推荐的用户越多，获得的奖励就越多。",
   "title": "邀请好友"
 }

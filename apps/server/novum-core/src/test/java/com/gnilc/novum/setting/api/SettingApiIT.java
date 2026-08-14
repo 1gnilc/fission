@@ -38,7 +38,7 @@ class SettingApiIT extends AdminApiTestSupport {
         TokenPair pair = loginAsDefaultAdmin();
 
         given().header("Authorization", bearer(pair.getAccessToken()))
-                .get("/api/setting/reg")
+                .post("/api/setting/reg")
                 .then().statusCode(200)
                 .body("data.regGiftAmount", equalTo("0.00"));
 
@@ -101,7 +101,7 @@ class SettingApiIT extends AdminApiTestSupport {
         TokenPair pair = loginAsLimitedAdmin();
 
         given().header("Authorization", bearer(pair.getAccessToken()))
-                .get("/api/setting/reg")
+                .post("/api/setting/reg")
                 .then().statusCode(403);
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)

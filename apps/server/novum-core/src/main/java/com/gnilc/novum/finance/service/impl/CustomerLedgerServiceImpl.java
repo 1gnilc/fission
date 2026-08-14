@@ -4,10 +4,47 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.novum.finance.dao.CustomerLedgerDao;
 import com.gnilc.novum.finance.entity.bo.CustomerLedgerBo;
 import com.gnilc.novum.finance.service.CustomerLedgerService;
+import com.gnilc.novum.finance.entity.enums.LedgerDirection;
+import com.gnilc.novum.finance.entity.enums.LedgerType;
 import org.springframework.stereotype.Service;
 
 /** Customer Ledger 持久化服务实现。 */
 @Service
 public class CustomerLedgerServiceImpl extends ServiceImpl<CustomerLedgerDao, CustomerLedgerBo>
         implements CustomerLedgerService {
+    @Override
+    public boolean append(CustomerLedgerBo entry) {
+        if (!isValid(entry)) {
+            throw new IllegalArgumentException("Invalid Customer Ledger Entry");
+        }
+        return save(entry);
+    }
+
+    private boolean isValid(CustomerLedgerBo entry) {
+        if (entry == null || entry.getCustomerId() == null
+                || entry.getType() == null || entry.getDirection() == null
+                || entry.getAmount() == null || entry.getAmount().signum() <= 0
+                || entry.getAmount().scale() > 2
+                || entry.getBalanceBefore() == null || entry.getBalanceBefore().signum() < 0
+                || entry.getBalanceAfter() == null || entry.getBalanceAfter().signum() < 0
+                || entry.getRef() == null || entry.getRef().isEmpty()) {
+            return false;
+        }
+        LedgerDirection expected = expectedDirection(entry.getType());
+        if (entry.getDirection() != expected) {
+            return false;
+        }
+        return expected == LedgerDirection.INCOME
+                ? entry.getBalanceBefore().add(entry.getAmount())
+                        .compareTo(entry.getBalanceAfter()) == 0
+                : entry.getBalanceBefore().subtract(entry.getAmount())
+                        .compareTo(entry.getBalanceAfter()) == 0;
+    }
+
+    private LedgerDirection expectedDirection(LedgerType type) {
+        return switch (type) {
+            case WITHDRAWAL_HOLD, PENALTY -> LedgerDirection.EXPENSE;
+            default -> LedgerDirection.INCOME;
+        };
+    }
 }

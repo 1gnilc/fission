@@ -21,6 +21,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +35,10 @@ import static org.assertj.core.api.Assertions.assertThat;
         initializers = SystemContainerContextInitializer.class)
 @Transactional
 class TeamCustomerMapperIT {
+    private static final LocalDateTime TODAY_START =
+            LocalDateTime.parse("2026-01-01T00:00:00");
+    private static final LocalDateTime TOMORROW_START =
+            LocalDateTime.parse("2027-01-01T00:00:00");
     /** Customer 持久化依赖。 */
     @Autowired
     private CustomerDao customerDao;
@@ -51,7 +56,8 @@ class TeamCustomerMapperIT {
     void getOverviewCountsReturnsZeroForAnEmptyTeam() {
         CustomerBo root = insertCustomer("8050000001", "100001", 9101L);
 
-        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(root.getId());
+        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
+                root.getId(), TODAY_START, TOMORROW_START);
 
         assertThat(counts.getDirectRegistrationCount()).isZero();
         assertThat(counts.getQualifiedDirectReferralCount()).isZero();
@@ -59,6 +65,12 @@ class TeamCustomerMapperIT {
         assertThat(counts.getLevel1Count()).isZero();
         assertThat(counts.getLevel2Count()).isZero();
         assertThat(counts.getLevel3Count()).isZero();
+        assertThat(counts.getDepositCustomerCount()).isZero();
+        assertThat(counts.getTodayTeamSize()).isZero();
+        assertThat(counts.getTodayValidSize()).isZero();
+        assertThat(counts.getLevel1TotalEarned()).isEqualByComparingTo("0.00");
+        assertThat(counts.getLevel2TotalEarned()).isEqualByComparingTo("0.00");
+        assertThat(counts.getLevel3TotalEarned()).isEqualByComparingTo("0.00");
     }
 
     /** Overview 按层级和 L1 Qualification 聚合 Team Customer。 */
@@ -78,7 +90,8 @@ class TeamCustomerMapperIT {
                  WHERE customer_id = ? AND team_customer_id = ?
                 """, root.getId(), levelOne.getId());
 
-        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(root.getId());
+        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
+                root.getId(), TODAY_START, TOMORROW_START);
 
         assertThat(counts.getDirectRegistrationCount()).isEqualTo(2L);
         assertThat(counts.getQualifiedDirectReferralCount()).isEqualTo(1L);
@@ -86,6 +99,70 @@ class TeamCustomerMapperIT {
         assertThat(counts.getLevel1Count()).isEqualTo(2L);
         assertThat(counts.getLevel2Count()).isEqualTo(1L);
         assertThat(counts.getLevel3Count()).isZero();
+        assertThat(counts.getTodayTeamSize()).isEqualTo(3L);
+    }
+
+    /** Overview 按触发 Deposit 所属层级聚合 Referral Level Reward。 */
+    @Test
+    void getOverviewCountsAttributesReferralLevelRewardsToTeamLevels() {
+        CustomerBo root = insertCustomer("8050000015", "100015", 9115L);
+        CustomerBo levelOne = insertCustomer("8050000016", "100016", 9116L);
+        CustomerBo levelTwo = insertCustomer("8050000017", "100017", 9117L);
+        insertRelationships(List.of(
+                relationship(root, levelOne, 1),
+                relationship(root, levelTwo, 2)));
+        insertPaidDeposit(levelOne, "TEAM-LEVEL-1");
+        insertPaidDeposit(levelTwo, "TEAM-LEVEL-2");
+        insertReward(root, "TEAM-LEVEL-1", "REFERRAL_LEVEL_REWARD", "100.25");
+        insertReward(root, "TEAM-LEVEL-2", "REFERRAL_LEVEL_REWARD", "20.50");
+        insertReward(root, "TEAM-LEVEL-1", "REFERRAL_TIER_REWARD", "13.00");
+
+        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
+                root.getId(), TODAY_START, TOMORROW_START);
+
+        assertThat(counts.getLevel1TotalEarned()).isEqualByComparingTo("100.25");
+        assertThat(counts.getLevel2TotalEarned()).isEqualByComparingTo("20.50");
+        assertThat(counts.getLevel3TotalEarned()).isEqualByComparingTo("0.00");
+        assertThat(counts.getDepositCustomerCount()).isEqualTo(2L);
+        assertThat(counts.getTodayTeamSize()).isEqualTo(2L);
+        assertThat(counts.getTodayValidSize()).isEqualTo(2L);
+    }
+
+    /** Overview 使用调用方提供的 UTC 日界线统计本地“今日”。 */
+    @Test
+    void getOverviewCountsUsesProvidedDayBoundaries() {
+        CustomerBo root = insertCustomer("8050000018", "100018", 9118L);
+        CustomerBo beforeStart = insertCustomer("8050000019", "100019", 9119L);
+        CustomerBo inDay = insertCustomer("8050000020", "100020", 9120L);
+        insertRelationships(List.of(
+                relationship(root, beforeStart, 1),
+                relationship(root, inDay, 1)));
+        insertPaidDeposit(beforeStart, "TEAM-BEFORE-DAY");
+        insertPaidDeposit(inDay, "TEAM-IN-DAY");
+        jdbcTemplate.update("""
+                UPDATE nv_customer
+                   SET create_time = CASE id
+                       WHEN ? THEN '2026-08-13 23:59:59.000000'
+                       ELSE '2026-08-14 00:00:00.000000'
+                   END
+                 WHERE id IN (?, ?)
+                """, beforeStart.getId(), beforeStart.getId(), inDay.getId());
+        jdbcTemplate.update("""
+                UPDATE nv_deposit
+                   SET paid_time = CASE txn_id
+                       WHEN 'TEAM-BEFORE-DAY' THEN '2026-08-13 23:59:59.000000'
+                       ELSE '2026-08-14 00:00:00.000000'
+                   END
+                 WHERE txn_id IN ('TEAM-BEFORE-DAY', 'TEAM-IN-DAY')
+                """);
+
+        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
+                root.getId(),
+                LocalDateTime.parse("2026-08-14T00:00:00"),
+                LocalDateTime.parse("2026-08-15T00:00:00"));
+
+        assertThat(counts.getTodayTeamSize()).isEqualTo(1L);
+        assertThat(counts.getTodayValidSize()).isEqualTo(1L);
     }
 
     /** 分页查询隔离所属 Customer 和层级，并按注册时间和 ID 倒序。 */
@@ -152,6 +229,29 @@ class TeamCustomerMapperIT {
         for (TeamCustomerBo relationship : relationships) {
             assertThat(teamCustomerDao.insert(relationship)).isEqualTo(1);
         }
+    }
+
+    private void insertPaidDeposit(CustomerBo customer, String txnId) {
+        jdbcTemplate.update("""
+                INSERT INTO nv_deposit (
+                    create_time, customer_id, txn_id, channel_id, channel_title,
+                    principal, gift, credit, status, paid_time
+                ) VALUES (UTC_TIMESTAMP(6), ?, ?, 1, 'Test Channel',
+                          100.00, 0.00, 100.00, 'PAID', UTC_TIMESTAMP(6))
+                """, customer.getId(), txnId);
+    }
+
+    private void insertReward(
+            CustomerBo customer,
+            String ref,
+            String type,
+            String amount) {
+        jdbcTemplate.update("""
+                INSERT INTO nv_customer_ledger (
+                    create_time, customer_id, amount, direction, type, ref,
+                    balance_before, balance_after
+                ) VALUES (UTC_TIMESTAMP(6), ?, ?, 'INCOME', ?, ?, 0.00, ?)
+                """, customer.getId(), amount, type, ref, amount);
     }
 
     /** 仅加载 Team Customer Mapper 测试所需的持久化配置。 */

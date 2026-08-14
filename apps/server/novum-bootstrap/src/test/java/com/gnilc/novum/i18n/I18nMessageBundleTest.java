@@ -19,6 +19,7 @@ class I18nMessageBundleTest {
             "i18n/common/messages",
             "i18n/rbac/messages",
             "i18n/system/messages");
+    private static final List<String> LOCALES = List.of("en_US", "ha_NG", "yo_NG", "zh_CN");
 
     @Test
     void everyBackendBundleHasMatchingLocalesAndUniqueOwnership() throws Exception {
@@ -26,8 +27,9 @@ class I18nMessageBundleTest {
 
         for (String basename : BASENAMES) {
             Set<String> defaults = keys(basename + ".properties");
-            assertThat(keys(basename + "_zh_CN.properties")).isEqualTo(defaults);
-            assertThat(keys(basename + "_en_US.properties")).isEqualTo(defaults);
+            for (String locale : LOCALES) {
+                assertThat(keys(basename + "_" + locale + ".properties")).isEqualTo(defaults);
+            }
             for (String key : defaults) {
                 assertThat(owners.putIfAbsent(key, basename))
                         .as("message key %s must have one owning module", key)

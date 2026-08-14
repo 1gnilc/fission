@@ -2,6 +2,8 @@ package com.gnilc.novum.customer.entity.bo;
 
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /** Team Overview 聚合查询结果。 */
 @Data
 public class TeamOverviewCounts {
@@ -22,4 +24,22 @@ public class TeamOverviewCounts {
 
     /** L3 团队人数。 */
     private Long level3Count;
+
+    /** L1-L3 中已完成至少一次 Deposit 的 Customer 数量。 */
+    private Long depositCustomerCount;
+
+    /** UTC 当日注册的 L1-L3 Customer 数量。 */
+    private Long todayTeamSize;
+
+    /** UTC 当日首次完成 Deposit 的 L1-L3 Customer 数量。 */
+    private Long todayValidSize;
+
+    /** L1 Referral Level Reward 累计收益。 */
+    private BigDecimal level1TotalEarned;
+
+    /** L2 Referral Level Reward 累计收益。 */
+    private BigDecimal level2TotalEarned;
+
+    /** L3 Referral Level Reward 累计收益。 */
+    private BigDecimal level3TotalEarned;
 }

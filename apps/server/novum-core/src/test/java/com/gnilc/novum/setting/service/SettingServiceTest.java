@@ -14,7 +14,12 @@ import com.gnilc.novum.setting.dao.SettingLogDao;
 import com.gnilc.novum.setting.entity.bo.SettingBo;
 import com.gnilc.novum.setting.entity.bo.SettingLogBo;
 import com.gnilc.novum.setting.entity.dto.RegSettingDto;
+import com.gnilc.novum.setting.entity.dto.PaymentSettingDto;
 import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
+import com.gnilc.novum.setting.entity.dto.ReferralLevelSettingDto;
+import com.gnilc.novum.setting.entity.dto.WithdrawalSettingDto;
+import com.gnilc.novum.withdrawal.dao.WithdrawalAmountOptionDao;
+import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -30,12 +35,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.mockito.ArgumentCaptor;
 
 class SettingServiceTest {
     private final SettingDao settingDao = mock(SettingDao.class);
     private final SettingLogDao settingLogDao = mock(SettingLogDao.class);
     private final AdminService adminService = mock(AdminService.class);
     private final UserContextService userContextService = mock(UserContextService.class);
+    private final WithdrawalAmountOptionDao withdrawalAmountOptionDao =
+            mock(WithdrawalAmountOptionDao.class);
     private SettingService settings;
 
     @BeforeEach
@@ -48,6 +56,7 @@ class SettingServiceTest {
                 settingLogDao,
                 adminService,
                 userContextService,
+                withdrawalAmountOptionDao,
                 new I18nMessageService(source, "en-US"));
     }
 
@@ -127,6 +136,105 @@ class SettingServiceTest {
                 .hasMessage("The configured Setting is missing.");
     }
 
+    @Test
+    void firstPaymentSettingSaveCreatesTheRegisteredKeyAndAuditsNullOldValue() {
+        when(settingDao.selectByNameForUpdate(
+                SettingKeys.PAYMENT_REDIRECT_ORIGINS.getName())).thenReturn(null);
+        when(settingDao.insert(any(SettingBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        PaymentSettingDto dto = new PaymentSettingDto();
+        dto.setRedirectOrigins("https://mobile.example.com,http://localhost:6088");
+
+        settings.updatePaymentSetting(dto);
+
+        ArgumentCaptor<SettingBo> settingCaptor = ArgumentCaptor.forClass(SettingBo.class);
+        verify(settingDao).insert(settingCaptor.capture());
+        assertThat(settingCaptor.getValue().getName()).isEqualTo("PAYMENT_REDIRECT_ORIGINS");
+        assertThat(settingCaptor.getValue().getValue())
+                .isEqualTo("https://mobile.example.com,http://localhost:6088");
+        ArgumentCaptor<SettingLogBo> logCaptor = ArgumentCaptor.forClass(SettingLogBo.class);
+        verify(settingLogDao).insert(logCaptor.capture());
+        assertThat(logCaptor.getValue().getOldValue()).isNull();
+        assertThat(logCaptor.getValue().getNewValue())
+                .isEqualTo("https://mobile.example.com,http://localhost:6088");
+    }
+
+    @Test
+    void paymentSettingQueryRepresentsMissingConfigurationWithoutFallback() {
+        when(settingDao.selectById(SettingKeys.PAYMENT_REDIRECT_ORIGINS.getName()))
+                .thenReturn(null);
+
+        assertThat(settings.getPaymentSetting().getRedirectOrigins()).isNull();
+    }
+
+    @Test
+    void referralLevelRatesUpdateAtomicallyAndLogOnlyChangedValues() {
+        SettingBo l1 = setting("REFERRAL_LEVEL_REWARD_L1_RATE", "10.00");
+        SettingBo l2 = setting("REFERRAL_LEVEL_REWARD_L2_RATE", "2.00");
+        SettingBo l3 = setting("REFERRAL_LEVEL_REWARD_L3_RATE", "1.00");
+        when(settingDao.selectByNameForUpdate(l1.getName())).thenReturn(l1);
+        when(settingDao.selectByNameForUpdate(l2.getName())).thenReturn(l2);
+        when(settingDao.selectByNameForUpdate(l3.getName())).thenReturn(l3);
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        ReferralLevelSettingDto dto = new ReferralLevelSettingDto();
+        dto.setLevel1Rate("11.00");
+        dto.setLevel2Rate("2.00");
+        dto.setLevel3Rate("1.50");
+
+        settings.updateReferralLevelSetting(dto);
+
+        assertThat(l1.getValue()).isEqualTo("11.00");
+        assertThat(l2.getValue()).isEqualTo("2.00");
+        assertThat(l3.getValue()).isEqualTo("1.50");
+        verify(settingLogDao, org.mockito.Mockito.times(2))
+                .insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void withdrawalSettingRejectsRangesThatExcludeAnExistingAmountOption() {
+        stubWithdrawalSettings();
+        WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
+        option.setAmount(new BigDecimal("5000.00"));
+        when(withdrawalAmountOptionDao.selectList(any())).thenReturn(java.util.List.of(option));
+        WithdrawalSettingDto dto = withdrawalSetting();
+        dto.setMaxAmount("4000.00");
+
+        assertThatThrownBy(() -> settings.updateWithdrawalSetting(dto))
+                .isInstanceOf(InvalidArgumentException.class);
+
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void withdrawalSettingUpdatesTheGroupAndLogsOnlyChangedValues() {
+        stubWithdrawalSettings();
+        when(withdrawalAmountOptionDao.selectList(any())).thenReturn(java.util.List.of());
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        WithdrawalSettingDto dto = withdrawalSetting();
+        dto.setFeeRate("1.50");
+        dto.setProcessingEnd("18:30");
+
+        settings.updateWithdrawalSetting(dto);
+
+        verify(settingDao, org.mockito.Mockito.times(2)).updateById(any(SettingBo.class));
+        verify(settingLogDao, org.mockito.Mockito.times(2)).insert(any(SettingLogBo.class));
+    }
+
     @SuppressWarnings("unchecked")
     @Test
     void settingLogQueryRejectsUnknownNamesAndInvalidHalfOpenRanges() {
@@ -162,9 +270,36 @@ class SettingServiceTest {
     }
 
     private SettingBo setting(String value) {
+        return setting(SettingKeys.REG_GIFT_AMOUNT.getName(), value);
+    }
+
+    private SettingBo setting(String name, String value) {
         SettingBo setting = new SettingBo();
-        setting.setName(SettingKeys.REG_GIFT_AMOUNT.getName());
+        setting.setName(name);
         setting.setValue(value);
         return setting;
+    }
+
+    private void stubWithdrawalSettings() {
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_FEE_RATE"))
+                .thenReturn(setting("WITHDRAWAL_FEE_RATE", "0.00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_MIN_AMOUNT"))
+                .thenReturn(setting("WITHDRAWAL_MIN_AMOUNT", "1000.00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_MAX_AMOUNT"))
+                .thenReturn(setting("WITHDRAWAL_MAX_AMOUNT", "1000000.00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_PROCESSING_START_TIME"))
+                .thenReturn(setting("WITHDRAWAL_PROCESSING_START_TIME", "09:00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_PROCESSING_END_TIME"))
+                .thenReturn(setting("WITHDRAWAL_PROCESSING_END_TIME", "12:00"));
+    }
+
+    private WithdrawalSettingDto withdrawalSetting() {
+        WithdrawalSettingDto dto = new WithdrawalSettingDto();
+        dto.setFeeRate("0.00");
+        dto.setMinAmount("1000.00");
+        dto.setMaxAmount("1000000.00");
+        dto.setProcessingStart("09:00");
+        dto.setProcessingEnd("12:00");
+        return dto;
     }
 }

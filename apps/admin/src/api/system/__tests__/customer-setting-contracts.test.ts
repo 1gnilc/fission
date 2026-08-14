@@ -34,8 +34,8 @@ describe('customer and Setting API contracts', () => {
       pageSize: 20,
     });
 
-    expect(request.get).toHaveBeenCalledWith('/setting/reg');
     expect(request.post.mock.calls).toEqual([
+      ['/setting/reg'],
       ['/setting/reg/update', { regGiftAmount: '25.50' }],
       [
         '/setting/log/page',

@@ -15,12 +15,26 @@ vi.mock('#/api/core', () => ({
   getTeamOverview: vi.fn().mockResolvedValue({
     autoTier: true,
     directRegistrationCount: '12',
+    depositCustomerCount: '16',
     invitationCode: '123456',
     level1Count: '12',
+    level1CommissionRate: '10.00',
+    level1TotalEarned: '3400.00',
     level2Count: '9',
+    level2CommissionRate: '2.00',
+    level2TotalEarned: '620.00',
     level3Count: '7',
+    level3CommissionRate: '1.00',
+    level3TotalEarned: '180.00',
     qualifiedDirectReferralCount: '8',
-    referralTier: 'regular',
+    referralTier: 'GOLD',
+    currentTierRate: '13.00',
+    highestTier: false,
+    nextTier: 'PLATINUM',
+    nextTierRemaining: '2',
+    nextTierThreshold: '10',
+    todayTeamSize: '3',
+    todayValidSize: '2',
     totalTeamSize: '28',
   }),
   getTeamCustomers: vi.fn().mockImplementation((level: number) =>
@@ -56,12 +70,26 @@ describe('team view', () => {
     vi.mocked(getTeamOverview).mockReset().mockResolvedValue({
       autoTier: true,
       directRegistrationCount: '12',
+      depositCustomerCount: '16',
       invitationCode: '123456',
       level1Count: '12',
+      level1CommissionRate: '10.00',
+      level1TotalEarned: '3400.00',
       level2Count: '9',
+      level2CommissionRate: '2.00',
+      level2TotalEarned: '620.00',
       level3Count: '7',
+      level3CommissionRate: '1.00',
+      level3TotalEarned: '180.00',
       qualifiedDirectReferralCount: '8',
-      referralTier: 'regular',
+      referralTier: 'GOLD',
+      currentTierRate: '13.00',
+      highestTier: false,
+      nextTier: 'PLATINUM',
+      nextTierRemaining: '2',
+      nextTierThreshold: '10',
+      todayTeamSize: '3',
+      todayValidSize: '2',
       totalTeamSize: '28',
     });
     vi.mocked(getTeamCustomers)
@@ -135,17 +163,23 @@ describe('team view', () => {
     expect(wrapper.text()).toContain('Invitation information');
     expect(wrapper.text()).toContain('123456');
     expect(wrapper.text()).toContain('Team size');
-    expect(wrapper.text()).toContain('Direct / qualified');
-    expect(wrapper.text()).toContain('Referral tier');
-    expect(wrapper.text()).toContain('Automatic tier');
+    expect(wrapper.text()).toContain('Customers with deposits');
+    expect(wrapper.text()).toContain('New today');
+    expect(wrapper.text()).toContain('Valid today');
     expect(wrapper.findAll('[role="tab"]')).toHaveLength(3);
     expect(wrapper.get('[role="tabpanel"]').text()).toContain('😀*****');
     expect(wrapper.get('[role="tabpanel"]').text()).toContain('Amara O.');
     expect(wrapper.get('[role="tabpanel"]').text()).toContain('12/8');
-    expect(wrapper.text()).toContain('12 / 8');
-    expect(wrapper.text()).toContain('Regular');
+    expect(wrapper.text()).toContain('16');
+    expect(wrapper.text()).toContain('Gold');
+    expect(wrapper.text()).toContain('13.00%');
+    expect(wrapper.text()).toContain('8 / 10');
     expect(wrapper.text()).toContain('On');
-    expect(wrapper.text()).not.toContain('10%');
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain('10.00%');
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain('₦3,400.00');
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain(
+      '2026-08-01 08:00:00',
+    );
     expect(wrapper.get('[role="tabpanel"]').text()).toContain('Qualified');
     expect(wrapper.get('.team-page__avatar img').attributes('src')).toBe(
       'https://images.example.test/customer.webp',
@@ -160,7 +194,8 @@ describe('team view', () => {
     );
     expect(wrapper.get('[role="tabpanel"]').text()).toContain('Emeka A.');
     expect(wrapper.get('[role="tabpanel"]').text()).toContain('Blessing N.');
-    expect(wrapper.get('[role="tabpanel"]').text()).not.toContain('2%');
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain('2.00%');
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain('₦620.00');
     expect(wrapper.get('[role="tabpanel"]').text()).not.toContain('Qualified');
     expect(wrapper.get('[role="tabpanel"]').text()).not.toContain('Amara O.');
     expect(getTeamCustomers).toHaveBeenCalledWith(2, 1);
@@ -245,12 +280,26 @@ describe('team view', () => {
       .mockResolvedValueOnce({
         autoTier: true,
         directRegistrationCount: '12',
+        depositCustomerCount: '16',
         invitationCode: '123456',
         level1Count: '12',
+        level1CommissionRate: '10.00',
+        level1TotalEarned: '3400.00',
         level2Count: '9',
+        level2CommissionRate: '2.00',
+        level2TotalEarned: '620.00',
         level3Count: '7',
+        level3CommissionRate: '1.00',
+        level3TotalEarned: '180.00',
         qualifiedDirectReferralCount: '8',
-        referralTier: 'regular',
+        referralTier: 'GOLD',
+        currentTierRate: '13.00',
+        highestTier: false,
+        nextTier: 'PLATINUM',
+        nextTierRemaining: '2',
+        nextTierThreshold: '10',
+        todayTeamSize: '3',
+        todayValidSize: '2',
         totalTeamSize: '28',
       });
 

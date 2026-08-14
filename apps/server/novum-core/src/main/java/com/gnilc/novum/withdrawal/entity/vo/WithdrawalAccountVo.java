@@ -1,0 +1,14 @@
+package com.gnilc.novum.withdrawal.entity.vo;
+
+import lombok.Data;
+
+/** Customer 可见的 Withdrawal Account。 */
+@Data
+public class WithdrawalAccountVo {
+    private Long id;
+    private String holder;
+    private String accountNumber;
+    private String bankCode;
+    private String bankName;
+    private Boolean available;
+}

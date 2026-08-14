@@ -270,7 +270,7 @@ class CustomerServiceImplTest {
         when(settingService.get(SettingKeys.REG_GIFT_AMOUNT))
                 .thenReturn(new BigDecimal("25.00"));
         when(customerDao.increaseBalance(99L, new BigDecimal("25.00"))).thenReturn(1);
-        when(customerLedgerService.save(any(CustomerLedgerBo.class))).thenReturn(true);
+        when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
         CustomerRegistrationDto registration = new CustomerRegistrationDto();
         registration.setDialCode("234");
         registration.setPhone("8051234567");
@@ -282,7 +282,7 @@ class CustomerServiceImplTest {
         verify(settingService).get(SettingKeys.REG_GIFT_AMOUNT);
         verify(customerDao).increaseBalance(99L, new BigDecimal("25.00"));
         ArgumentCaptor<CustomerLedgerBo> ledger = ArgumentCaptor.forClass(CustomerLedgerBo.class);
-        verify(customerLedgerService).save(ledger.capture());
+        verify(customerLedgerService).append(ledger.capture());
         assertThat(ledger.getValue().getCustomerId()).isEqualTo(99L);
         assertThat(ledger.getValue().getAmount()).isEqualByComparingTo("25.00");
         assertThat(ledger.getValue().getDirection()).isEqualTo(LedgerDirection.INCOME);

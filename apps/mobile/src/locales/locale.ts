@@ -1,13 +1,18 @@
+import type { SupportedLocale } from '@vben-core/shared/constants';
+
+import {
+  FALLBACK_LOCALE,
+  SUPPORTED_LOCALES,
+} from '@vben-core/shared/constants';
+
 import enUSFlag from '#/assets/flags/en-US.png';
 import haNGFlag from '#/assets/flags/ha-NG.png';
 import yoNGFlag from '#/assets/flags/yo-NG.png';
 import zhCNFlag from '#/assets/flags/zh-CN.png';
 
-const SUPPORTED_LOCALES = ['en-US', 'zh-CN', 'ha-NG', 'yo-NG'] as const;
+type AppLocale = SupportedLocale;
 
-type AppLocale = (typeof SUPPORTED_LOCALES)[number];
-
-const DEFAULT_LOCALE: AppLocale = 'en-US';
+const DEFAULT_LOCALE: AppLocale = FALLBACK_LOCALE;
 
 interface LocaleItem {
   flags: string;

@@ -1,0 +1,13 @@
+package com.gnilc.novum.setting.entity.vo;
+
+import lombok.Data;
+
+/** Withdrawal Setting 组输出。 */
+@Data
+public class WithdrawalSettingVo {
+    private String feeRate;
+    private String minAmount;
+    private String maxAmount;
+    private String processingStart;
+    private String processingEnd;
+}

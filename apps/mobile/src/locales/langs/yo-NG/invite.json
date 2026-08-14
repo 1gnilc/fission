@@ -6,9 +6,10 @@
   "copyLinkSuccess": "A ti da ọ̀nà asopọ̀ ìpè náà kọ́",
   "detailsTitle": "Àlàyé ìpè",
   "heading": "Pe àwọn ọ̀rẹ́. Kọ́ ẹgbẹ́ tirẹ.",
-  "level1Commission": "Gbogbo owó tí àwọn ẹni ìtọ́kasí L1 bá fi kún àkọọ́lẹ̀ wọn ní àṣeyọrí máa ń mú ẹ̀bùn ìtọ́kasí wá.",
-  "level2Commission": "Gbogbo owó tí àwọn ẹni ìtọ́kasí L2 bá fi kún àkọọ́lẹ̀ wọn ní àṣeyọrí máa ń mú ẹ̀bùn ìtọ́kasí wá.",
-  "level3Commission": "Gbogbo owó tí àwọn ẹni ìtọ́kasí L3 bá fi kún àkọọ́lẹ̀ wọn ní àṣeyọrí máa ń mú ẹ̀bùn ìtọ́kasí wá.",
+  "level1Commission": "Gbogbo owó tí àwọn ẹni ìtọ́kasí L1 bá fi kún àkọọ́lẹ̀ wọn ní àṣeyọrí máa ń mú ẹ̀bùn ìtọ́kasí {rate} wá.",
+  "level2Commission": "Gbogbo owó tí àwọn ẹni ìtọ́kasí L2 bá fi kún àkọọ́lẹ̀ wọn ní àṣeyọrí máa ń mú ẹ̀bùn ìtọ́kasí {rate} wá.",
+  "level3Commission": "Gbogbo owó tí àwọn ẹni ìtọ́kasí L3 bá fi kún àkọọ́lẹ̀ wọn ní àṣeyọrí máa ń mú ẹ̀bùn ìtọ́kasí {rate} wá.",
+  "loadError": "A kò lè gba àlàyé ìpè",
   "qrAlt": "Kóòdù QR ìpè",
   "qrUnavailable": "Kóòdù QR kò sí ní àkókò yìí",
   "recommendationAction": "Gbé ìgbésẹ̀, kí o sì kọ́ ẹgbẹ́ tirẹ níbí.",
@@ -18,6 +19,7 @@
   "recommendationPlatform": "lórí onírúurú pẹpẹ àjọlò.",
   "recommendationScale": "ènìyàn 100 tàbí 1,000 bá darapọ̀ mọ́ ọ,",
   "recommendationTitle": "Ọ̀nà Ìtọ́kasí",
+  "retry": "Gbìyànjú lẹ́ẹ̀kan sí i",
   "rewardNote": "Bí iye àwọn oníbàárà tí o ń tọ́ka sí ṣe ń pọ̀ sí i, bẹ́ẹ̀ ni ẹ̀bùn tí o máa gba yóò pọ̀ sí i.",
   "title": "Pe àwọn ọ̀rẹ́"
 }

@@ -80,7 +80,9 @@ class TeamApiIT extends ApiTestSupport {
         String accessToken = login("8031234567", "Strong#123");
 
         given().header("Authorization", bearer(accessToken))
-                .get("/api/team-customer/overview")
+                .contentType(ContentType.JSON)
+                .body(Map.of("timezoneOffsetMinutes", 480))
+                .post("/api/team-customer/overview")
                 .then().statusCode(200)
                 .body("data.directRegistrationCount", equalTo("2"))
                 .body("data.qualifiedDirectReferralCount", equalTo("1"))
@@ -135,7 +137,9 @@ class TeamApiIT extends ApiTestSupport {
         String levelOneAccessToken = login("8051234581", "Strong#456");
 
         given().header("Authorization", bearer(levelOneAccessToken))
-                .get("/api/team-customer/overview")
+                .contentType(ContentType.JSON)
+                .body(Map.of("timezoneOffsetMinutes", 480))
+                .post("/api/team-customer/overview")
                 .then().statusCode(200)
                 .body("data.directRegistrationCount", equalTo("1"))
                 .body("data.totalTeamSize", equalTo("2"))

@@ -12,7 +12,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
         "com.gnilc.novum.finance.dao",
         "com.gnilc.novum.image.dao",
         "com.gnilc.novum.i18n.dao",
-        "com.gnilc.novum.setting.dao"
+        "com.gnilc.novum.setting.dao",
+        "com.gnilc.novum.deposit.dao",
+        "com.gnilc.novum.referral.dao",
+        "com.gnilc.novum.withdrawal.dao"
 })
 public class NovumBootApplication {
     /** 启动 Novum Server。 */

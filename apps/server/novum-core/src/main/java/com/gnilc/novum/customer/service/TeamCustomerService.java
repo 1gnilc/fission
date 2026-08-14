@@ -2,6 +2,7 @@ package com.gnilc.novum.customer.service;
 
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.novum.customer.entity.dto.TeamCustomerPageDto;
+import com.gnilc.novum.customer.entity.dto.TeamOverviewDto;
 import com.gnilc.novum.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.novum.customer.entity.vo.TeamOverviewVo;
 
@@ -13,8 +14,10 @@ public interface TeamCustomerService {
     void createRelationships(List<Long> ancestorCustomerIds, Long referredCustomerId);
 
     /** 查询当前 Customer 的 Team Overview。 */
-    TeamOverviewVo getTeamOverview();
+    TeamOverviewVo getTeamOverview(TeamOverviewDto dto);
 
     /** 分页查询当前 Customer 指定层级的 Team Customers。 */
     PageResult<TeamCustomerVo> getTeamCustomerPage(TeamCustomerPageDto dto);
+
+    boolean qualifyDirect(Long customerId, Long teamCustomerId);
 }

@@ -1,12 +1,18 @@
 {
   "amountOptions": "Adadin ajiya",
   "availableBalance": "Ma'aunin da ake da shi",
+  "catalogEmpty": "Babu adadin ajiya da ake da shi",
+  "catalogRetry": "Sake gwadawa",
+  "channelEmpty": "Babu hanyar biyan kuɗi da ke goyan bayan wannan adadin",
+  "completed": "An kammala ajiya",
   "credit": "Kuɗin da za a ƙara",
   "gift": "Kyautar ajiya",
   "giftValue": "Kyauta +{amount}",
   "paymentChannel": "Hanyar biyan kuɗi",
   "principal": "Asalin kuɗin ajiya",
   "submit": "Ci gaba zuwa biya",
+  "submitFailed": "Ba a iya fara biyan kuɗi ba. An sabunta zaɓuɓɓuka; duba zaɓinka sannan ka sake gwadawa.",
   "submitUnavailable": "Ba a samun biyan kuɗi a wannan samfuri",
-  "title": "Ajiya"
+  "title": "Ajiya",
+  "unknownResult": "Ba a san sakamakon ba. Duba tarihin ajiya kafin ka fara wani biyan kuɗi."
 }

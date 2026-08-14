@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getReferralLevelRates, getTeamOverview } from '#/api/core';
 import { usePreferences } from '#/stores';
 import InviteView from '#/views/invite/index.vue';
 
@@ -11,6 +12,11 @@ import { RouteStub } from './support/route-stub';
 import { setupTestI18n } from './support/setup-i18n';
 
 vi.mock('#/api/core', () => ({
+  getReferralLevelRates: vi.fn().mockResolvedValue({
+    level1Rate: '10.00',
+    level2Rate: '2.00',
+    level3Rate: '1.00',
+  }),
   getTeamOverview: vi.fn().mockResolvedValue({ invitationCode: '123456' }),
 }));
 
@@ -25,6 +31,29 @@ enableAutoUnmount(afterEach);
 describe('invite view', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getTeamOverview).mockResolvedValue({
+      directRegistrationCount: '0',
+      depositCustomerCount: '12',
+      invitationCode: '123456',
+      level1CommissionRate: '10.00',
+      level1Count: '0',
+      level1TotalEarned: '0.00',
+      level2CommissionRate: '2.00',
+      level2Count: '0',
+      level2TotalEarned: '0.00',
+      level3CommissionRate: '1.00',
+      level3Count: '0',
+      level3TotalEarned: '0.00',
+      qualifiedDirectReferralCount: '0',
+      todayTeamSize: '5',
+      todayValidSize: '3',
+      totalTeamSize: '0',
+    });
+    vi.mocked(getReferralLevelRates).mockResolvedValue({
+      level1Rate: '10.00',
+      level2Rate: '2.00',
+      level3Rate: '1.00',
+    });
   });
 
   it('generates an invitation QR code and copies invitation details', async () => {
@@ -70,6 +99,24 @@ describe('invite view', () => {
     );
     expect(wrapper.text()).toContain('123456');
     expect(wrapper.text()).toContain('/register?inviteCode=123456');
+    expect(
+      wrapper.get('[data-invite-summary="deposit-customers"]').text(),
+    ).toContain('Customers with deposits');
+    expect(
+      wrapper.get('[data-invite-summary="deposit-customers"]').text(),
+    ).toContain('12');
+    expect(wrapper.get('[data-invite-summary="new-today"]').text()).toContain(
+      'New today',
+    );
+    expect(wrapper.get('[data-invite-summary="new-today"]').text()).toContain(
+      '5',
+    );
+    expect(wrapper.get('[data-invite-summary="valid-today"]').text()).toContain(
+      'Valid today',
+    );
+    expect(wrapper.get('[data-invite-summary="valid-today"]').text()).toContain(
+      '3',
+    );
     expect(wrapper.text()).not.toContain('Get Invitation Reward');
     expect(wrapper.text()).not.toContain('Invitation details');
     expect(wrapper.text()).not.toContain('Invitation Code');
@@ -90,11 +137,13 @@ describe('invite view', () => {
         .findAll('.invite-page__commission-item')
         .map((item) => item.attributes('aria-label')),
     ).toEqual([
-      'A referral reward is earned from every successful deposit made by L1 referrals.',
-      'A referral reward is earned from every successful deposit made by L2 referrals.',
-      'A referral reward is earned from every successful deposit made by L3 referrals.',
+      'A 10.00% referral reward is earned from every successful deposit made by L1 referrals.',
+      'A 2.00% referral reward is earned from every successful deposit made by L2 referrals.',
+      'A 1.00% referral reward is earned from every successful deposit made by L3 referrals.',
     ]);
-    expect(wrapper.text()).not.toMatch(/(?:10|2|1)%/u);
+    expect(wrapper.text()).toContain('10.00%');
+    expect(wrapper.text()).toContain('2.00%');
+    expect(wrapper.text()).toContain('1.00%');
     expect(wrapper.text()).toContain(
       'The more users you refer, the more rewards you will receive.',
     );
@@ -108,13 +157,15 @@ describe('invite view', () => {
     );
   });
 
-  it('returns to Team when opened without valid in-app history', async () => {
+  it('keeps the ordinary router back behavior without a custom fallback', async () => {
     qrcode.toDataURL.mockResolvedValue('data:image/png;base64,invite');
     const { router, wrapper } = await mountView('/invite');
+    const back = vi.spyOn(router, 'back');
 
     await wrapper.get('.nav-bar__back').trigger('click');
 
-    await expect.poll(() => router.currentRoute.value.name).toBe('team');
+    expect(back).toHaveBeenCalledOnce();
+    expect(router.currentRoute.value.name).not.toBe('team');
   });
 
   it('returns to the previous in-app page when history is available', async () => {

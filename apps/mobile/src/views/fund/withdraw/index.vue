@@ -1,65 +1,86 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import type { FinanceApi } from '#/api/core';
+
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 
+import axios from 'axios';
+
+import {
+  getWithdrawalAccounts,
+  getWithdrawalConfig,
+  submitWithdrawal,
+} from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
-
-import { bankOptions, savedBankAccounts } from '../bank-account/model';
-
-const AVAILABLE_BALANCE = 1000;
-const WITHDRAWAL_FEE_RATE = 0.25;
-const withdrawalAmountOptions = [
-  1000, 3000, 5000, 10_000, 30_000, 50_000, 100_000, 300_000, 500_000,
-  1_000_000,
-];
+import { useAuthStore } from '#/stores';
+import {
+  compareMoneyStrings,
+  formatNairaString,
+  multiplyMoneyByPercentage,
+  subtractMoneyStrings,
+} from '#/utils/money';
 
 const { locale, t } = useI18n();
+const router = useRouter();
+const auth = useAuthStore();
 const accountSheetOpen = ref(false);
+const accounts = ref<FinanceApi.WithdrawalAccount[]>([]);
+const config = ref<FinanceApi.WithdrawalConfig>();
+const dataError = ref(false);
+const dataLoading = ref(false);
 const paymentPassword = ref('');
-const selectedAccountId = ref(savedBankAccounts[0]?.id);
-const selectedAmount = ref(withdrawalAmountOptions[0] ?? 0);
+const refreshing = ref(false);
+const selectedAccountId = ref<string>();
+const selectedAmount = ref('0.00');
 const showPaymentKeyboard = ref(false);
 const showPaymentPasswordDialog = ref(false);
+const submitting = ref(false);
 const selectedAccount = computed(() =>
-  savedBankAccounts.find(({ id }) => id === selectedAccountId.value),
+  accounts.value.find(({ id }) => id === selectedAccountId.value),
 );
-const selectedBank = computed(() =>
-  bankOptions.find(({ code }) => code === selectedAccount.value?.bankCode),
+const availableBalance = computed(() => auth.userInfo?.balance ?? '0.00');
+const feeAmount = computed(() =>
+  config.value
+    ? multiplyMoneyByPercentage(selectedAmount.value, config.value.feeRate)
+    : '0.00',
 );
-const feeAmount = computed(() => selectedAmount.value * WITHDRAWAL_FEE_RATE);
-const netAmount = computed(() => selectedAmount.value - feeAmount.value);
+const netAmount = computed(() =>
+  compareMoneyStrings(selectedAmount.value, feeAmount.value) > 0
+    ? subtractMoneyStrings(selectedAmount.value, feeAmount.value)
+    : '0.00',
+);
 const canSubmit = computed(
   () =>
-    Boolean(selectedAccount.value) && selectedAmount.value <= AVAILABLE_BALANCE,
-);
-const moneyFormatter = computed(
-  () =>
-    new Intl.NumberFormat(locale.value, {
-      currency: 'NGN',
-      currencyDisplay: 'narrowSymbol',
-      minimumFractionDigits: 2,
-      style: 'currency',
-    }),
+    Boolean(config.value) &&
+    Boolean(selectedAccount.value) &&
+    !submitting.value &&
+    !isAmountUnavailable(selectedAmount.value),
 );
 const percentFormatter = computed(
   () =>
     new Intl.NumberFormat(locale.value, {
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 2,
       style: 'percent',
     }),
 );
 
-function formatMoney(amount: number) {
-  return moneyFormatter.value.format(amount);
+function formatMoney(amount: string) {
+  return formatNairaString(amount, locale.value);
 }
 
-function selectAccount(accountId: number) {
+function selectAccount(accountId: string) {
   selectedAccountId.value = accountId;
   accountSheetOpen.value = false;
 }
 
-function requestPaymentPassword() {
+async function requestPaymentPassword() {
   if (!canSubmit.value) return;
+  if (auth.userInfo?.paymentPasswordSet === false) {
+    showToast({ message: t('withdraw.setPaymentPassword'), type: 'fail' });
+    await router.push({ name: 'my-security-payment-password' });
+    return;
+  }
 
   paymentPassword.value = '';
   showPaymentPasswordDialog.value = true;
@@ -72,18 +93,106 @@ function cancelPaymentPassword() {
   showPaymentPasswordDialog.value = false;
 }
 
-function submitVerifiedWithdrawal() {
-  if (paymentPassword.value.length !== 6) return;
-
-  paymentPassword.value = '';
-  showPaymentKeyboard.value = false;
-  showPaymentPasswordDialog.value = false;
-  showToast({ message: t('withdraw.submitUnavailable'), type: 'fail' });
+function isAmountUnavailable(amount: string) {
+  if (!config.value) return true;
+  const fee = multiplyMoneyByPercentage(amount, config.value.feeRate);
+  return (
+    compareMoneyStrings(amount, availableBalance.value) > 0 ||
+    compareMoneyStrings(amount, fee) <= 0
+  );
 }
+
+function restoreSelections(
+  nextAccounts: FinanceApi.WithdrawalAccount[],
+  nextAmounts: string[],
+) {
+  selectedAccountId.value = nextAccounts.some(
+    ({ id }) => id === selectedAccountId.value,
+  )
+    ? selectedAccountId.value
+    : nextAccounts[0]?.id;
+  selectedAmount.value = nextAmounts.includes(selectedAmount.value)
+    ? selectedAmount.value
+    : (nextAmounts[0] ?? '0.00');
+}
+
+async function loadData(refresh = false) {
+  if (dataLoading.value) return;
+  dataLoading.value = true;
+  refreshing.value = refresh;
+  dataError.value = false;
+  try {
+    const [nextConfig, nextAccounts] = await Promise.all([
+      getWithdrawalConfig(),
+      getWithdrawalAccounts(),
+      auth.getUserInfo(),
+    ]);
+    config.value = nextConfig;
+    accounts.value = nextAccounts.filter(({ available }) => available);
+    restoreSelections(accounts.value, nextConfig.amounts);
+  } catch {
+    dataError.value = true;
+  } finally {
+    dataLoading.value = false;
+    refreshing.value = false;
+  }
+}
+
+async function submitVerifiedWithdrawal() {
+  if (
+    paymentPassword.value.length !== 6 ||
+    submitting.value ||
+    !selectedAccountId.value ||
+    !canSubmit.value
+  ) {
+    return;
+  }
+
+  submitting.value = true;
+  showPaymentKeyboard.value = false;
+  const secret = paymentPassword.value;
+  let submitted = false;
+  let transportUnknown = false;
+  try {
+    await submitWithdrawal({
+      accountId: selectedAccountId.value,
+      amount: selectedAmount.value,
+      paymentPassword: secret,
+    });
+    submitted = true;
+  } catch (error: unknown) {
+    transportUnknown = axios.isAxiosError(error) && !error.response;
+    if (!transportUnknown) {
+      await loadData();
+    }
+  } finally {
+    paymentPassword.value = '';
+    showPaymentPasswordDialog.value = false;
+    submitting.value = false;
+  }
+
+  if (transportUnknown) {
+    showToast({ message: t('withdraw.unknownResult'), type: 'fail' });
+    await router.replace({ name: 'ledger', query: { tab: 'withdrawal' } });
+    return;
+  }
+  if (!submitted) {
+    if (auth.userInfo?.paymentPasswordSet === false) {
+      await router.push({ name: 'my-security-payment-password' });
+    }
+    return;
+  }
+
+  await auth.getUserInfo().catch(() => undefined);
+  showToast({ message: t('withdraw.submitted'), type: 'success' });
+  await router.replace({ name: 'ledger', query: { tab: 'withdrawal' } });
+}
+
+onMounted(() => void loadData());
 
 watch(paymentPassword, (value) => {
   if (showPaymentPasswordDialog.value && value.length === 6) {
-    submitVerifiedWithdrawal();
+    void submitVerifiedWithdrawal();
   }
 });
 </script>
@@ -92,134 +201,165 @@ watch(paymentPassword, (value) => {
   <main class="mobile-page withdraw-page">
     <NavBar left-arrow :title="t('withdraw.title')" />
 
-    <div class="mobile-page__content withdraw-page__content">
-      <section
-        class="withdraw-page__balance"
-        :aria-label="t('withdraw.availableBalance')"
-      >
-        <span class="withdraw-page__balance-icon" aria-hidden="true">
-          <van-icon name="balance-o" />
-        </span>
-        <span class="withdraw-page__balance-copy">
-          <span class="withdraw-page__eyebrow">
-            {{ t('withdraw.availableBalance') }}
-          </span>
-          <strong class="withdraw-page__balance-value">
-            {{ formatMoney(AVAILABLE_BALANCE) }}
-          </strong>
-        </span>
-        <span class="withdraw-page__currency">NGN</span>
-      </section>
-
-      <form
-        class="withdraw-page__form"
-        @submit.prevent="requestPaymentPassword"
-      >
-        <section class="withdraw-page__section">
-          <h1 class="withdraw-page__section-title">
-            {{ t('withdraw.payeeAccount') }}
-          </h1>
-          <button
-            class="withdraw-page__account"
-            type="button"
-            @click="accountSheetOpen = true"
-          >
-            <span class="withdraw-page__account-icon" aria-hidden="true">
-              <van-icon name="balance-o" />
-            </span>
-            <span class="withdraw-page__account-copy">
-              <strong class="withdraw-page__account-bank">
-                {{ selectedBank?.name ?? t('withdraw.selectAccount') }}
-              </strong>
-              <span v-if="selectedAccount" class="withdraw-page__account-meta">
-                {{ selectedAccount.holder }} ·
-                {{ selectedAccount.accountNumber }}
-              </span>
-            </span>
-            <van-icon
-              class="withdraw-page__account-arrow"
-              name="arrow"
-              aria-hidden="true"
-            />
-          </button>
-        </section>
-
-        <section class="withdraw-page__section">
-          <h2 class="withdraw-page__section-title">
-            {{ t('withdraw.amountOptions') }}
-          </h2>
-          <div
-            class="withdraw-page__amount-grid"
-            :aria-label="t('withdraw.amountOptions')"
-            role="group"
-          >
-            <button
-              v-for="amount in withdrawalAmountOptions"
-              :key="amount"
-              class="withdraw-page__amount-option"
-              :class="{
-                'withdraw-page__amount-option--selected':
-                  amount === selectedAmount,
-              }"
-              type="button"
-              :aria-pressed="amount === selectedAmount"
-              :disabled="amount > AVAILABLE_BALANCE"
-              @click="selectedAmount = amount"
-            >
-              {{ formatMoney(amount) }}
-            </button>
-          </div>
-        </section>
-
-        <dl class="withdraw-page__summary">
-          <div class="withdraw-page__summary-row">
-            <dt>{{ t('withdraw.requestedAmount') }}</dt>
-            <dd>{{ formatMoney(selectedAmount) }}</dd>
-          </div>
-          <div class="withdraw-page__summary-row">
-            <dt>{{ t('withdraw.feeRate') }}</dt>
-            <dd>{{ percentFormatter.format(WITHDRAWAL_FEE_RATE) }}</dd>
-          </div>
-          <div class="withdraw-page__summary-row">
-            <dt>{{ t('withdraw.feeAmount') }}</dt>
-            <dd>−{{ formatMoney(feeAmount) }}</dd>
-          </div>
-          <div
-            class="withdraw-page__summary-row withdraw-page__summary-row--total"
-          >
-            <dt>{{ t('withdraw.netAmount') }}</dt>
-            <dd>{{ formatMoney(netAmount) }}</dd>
-          </div>
-        </dl>
-
+    <van-pull-refresh v-model="refreshing" @refresh="loadData(true)">
+      <div class="mobile-page__content withdraw-page__content">
+        <van-loading v-if="dataLoading && !config" />
         <van-button
-          block
-          class="withdraw-page__submit"
-          :disabled="!canSubmit"
-          native-type="submit"
-          type="primary"
+          v-else-if="dataError && !config"
+          icon="replay"
+          size="small"
+          @click="loadData()"
         >
-          {{ t('withdraw.submit') }}
+          {{ t('withdraw.retry') }}
         </van-button>
-      </form>
-
-      <section
-        class="withdraw-page__notices"
-        aria-labelledby="withdraw-notices"
-      >
-        <h2 id="withdraw-notices" class="withdraw-page__notice-title">
-          {{ t('withdraw.beforeSubmitting') }}
-        </h2>
-        <ol class="withdraw-page__notice-list">
-          <li v-for="index in 5" :key="index" class="withdraw-page__notice">
-            <span class="withdraw-page__notice-number" aria-hidden="true">
-              {{ index }}
+        <section
+          class="withdraw-page__balance"
+          :aria-label="t('withdraw.availableBalance')"
+        >
+          <span class="withdraw-page__balance-icon" aria-hidden="true">
+            <van-icon name="balance-o" />
+          </span>
+          <span class="withdraw-page__balance-copy">
+            <span class="withdraw-page__eyebrow">
+              {{ t('withdraw.availableBalance') }}
             </span>
-            <span>{{ t(`withdraw.notices.${index - 1}`) }}</span>
-          </li>
-        </ol>
-      </section>
-    </div>
+            <strong class="withdraw-page__balance-value">
+              {{ formatMoney(availableBalance) }}
+            </strong>
+          </span>
+          <span class="withdraw-page__currency">NGN</span>
+        </section>
+
+        <form
+          class="withdraw-page__form"
+          @submit.prevent="requestPaymentPassword"
+        >
+          <section class="withdraw-page__section">
+            <h1 class="withdraw-page__section-title">
+              {{ t('withdraw.payeeAccount') }}
+            </h1>
+            <button
+              class="withdraw-page__account"
+              type="button"
+              @click="accountSheetOpen = true"
+            >
+              <span class="withdraw-page__account-icon" aria-hidden="true">
+                <van-icon name="balance-o" />
+              </span>
+              <span class="withdraw-page__account-copy">
+                <strong class="withdraw-page__account-bank">
+                  {{ selectedAccount?.bankName ?? t('withdraw.selectAccount') }}
+                </strong>
+                <span
+                  v-if="selectedAccount"
+                  class="withdraw-page__account-meta"
+                >
+                  {{ selectedAccount.holder }} ·
+                  {{ selectedAccount.accountNumber }}
+                </span>
+              </span>
+              <van-icon
+                class="withdraw-page__account-arrow"
+                name="arrow"
+                aria-hidden="true"
+              />
+            </button>
+          </section>
+
+          <section class="withdraw-page__section">
+            <h2 class="withdraw-page__section-title">
+              {{ t('withdraw.amountOptions') }}
+            </h2>
+            <div
+              class="withdraw-page__amount-grid"
+              :aria-label="t('withdraw.amountOptions')"
+              role="group"
+            >
+              <button
+                v-for="amount in config?.amounts ?? []"
+                :key="amount"
+                class="withdraw-page__amount-option"
+                :class="{
+                  'withdraw-page__amount-option--selected':
+                    amount === selectedAmount,
+                }"
+                type="button"
+                :aria-pressed="amount === selectedAmount"
+                :disabled="isAmountUnavailable(amount)"
+                @click="selectedAmount = amount"
+              >
+                {{ formatMoney(amount) }}
+              </button>
+            </div>
+            <van-empty
+              v-if="config && config.amounts.length === 0"
+              :description="t('withdraw.emptyAmounts')"
+            />
+          </section>
+
+          <dl class="withdraw-page__summary">
+            <div class="withdraw-page__summary-row">
+              <dt>{{ t('withdraw.requestedAmount') }}</dt>
+              <dd>{{ formatMoney(selectedAmount) }}</dd>
+            </div>
+            <div class="withdraw-page__summary-row">
+              <dt>{{ t('withdraw.feeRate') }}</dt>
+              <dd>
+                {{
+                  percentFormatter.format(Number(config?.feeRate ?? 0) / 100)
+                }}
+              </dd>
+            </div>
+            <div class="withdraw-page__summary-row">
+              <dt>{{ t('withdraw.feeAmount') }}</dt>
+              <dd>−{{ formatMoney(feeAmount) }}</dd>
+            </div>
+            <div
+              class="withdraw-page__summary-row withdraw-page__summary-row--total"
+            >
+              <dt>{{ t('withdraw.netAmount') }}</dt>
+              <dd>{{ formatMoney(netAmount) }}</dd>
+            </div>
+          </dl>
+
+          <van-button
+            block
+            class="withdraw-page__submit"
+            :disabled="!canSubmit"
+            :loading="submitting"
+            native-type="submit"
+            type="primary"
+          >
+            {{ t('withdraw.submit') }}
+          </van-button>
+        </form>
+
+        <section
+          class="withdraw-page__notices"
+          aria-labelledby="withdraw-notices"
+        >
+          <h2 id="withdraw-notices" class="withdraw-page__notice-title">
+            {{ t('withdraw.beforeSubmitting') }}
+          </h2>
+          <p v-if="config" class="withdraw-page__processing-window">
+            {{
+              t('withdraw.processingWindow', {
+                end: config.processingEnd,
+                start: config.processingStart,
+              })
+            }}
+          </p>
+          <ol class="withdraw-page__notice-list">
+            <li v-for="index in 5" :key="index" class="withdraw-page__notice">
+              <span class="withdraw-page__notice-number" aria-hidden="true">
+                {{ index }}
+              </span>
+              <span>{{ t(`withdraw.notices.${index - 1}`) }}</span>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </van-pull-refresh>
 
     <van-action-sheet
       v-model:show="accountSheetOpen"
@@ -231,7 +371,7 @@ watch(paymentPassword, (value) => {
     >
       <div class="withdraw-page__account-options">
         <button
-          v-for="account in savedBankAccounts"
+          v-for="account in accounts"
           :key="account.id"
           class="withdraw-page__account-option"
           type="button"
@@ -240,10 +380,7 @@ watch(paymentPassword, (value) => {
         >
           <span class="withdraw-page__account-option-copy">
             <strong>
-              {{
-                bankOptions.find(({ code }) => code === account.bankCode)
-                  ?.name ?? account.bankCode
-              }}
+              {{ account.bankName }}
             </strong>
             <span>{{ account.holder }} · {{ account.accountNumber }}</span>
           </span>
@@ -255,6 +392,10 @@ watch(paymentPassword, (value) => {
           />
         </button>
       </div>
+      <van-empty
+        v-if="accounts.length === 0"
+        :description="t('withdraw.emptyAccounts')"
+      />
     </van-action-sheet>
 
     <van-dialog

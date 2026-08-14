@@ -21,6 +21,10 @@
     "autoTier": "Automatic tier",
     "autoTierDisabled": "Off",
     "autoTierEnabled": "On",
+    "currentRate": "{tier} · {rate}%",
+    "highestTier": "Highest referral tier reached",
+    "nextProgress": "Next {tier}: {count} / {threshold}",
+    "remaining": "{count} remaining",
     "refresh": "Refresh team information",
     "title": "Team information",
     "todayTeamSize": "New today",
@@ -73,6 +77,15 @@
     "workScreenshot": "Platform work page screenshot",
     "loadMore": "Load more",
     "empty": "No team customers",
-    "retry": "Retry"
+    "retry": "Retry",
+    "progressTitle": "Referral tier progress",
+    "progressCount": "{count} / {threshold}",
+    "directReferralRule": "Only qualified direct referrals count toward tier progress.",
+    "noAutomaticDecrease": "The referral tier may increase automatically but never decreases automatically.",
+    "status": {
+      "reached": "Reached",
+      "current": "Current",
+      "unreached": "Not reached"
+    }
   }
 }

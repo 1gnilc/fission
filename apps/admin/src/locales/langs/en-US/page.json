@@ -90,9 +90,11 @@
     },
     "actions": {
       "detail": "View detail",
+      "enableAutomaticTier": "Enable automatic tier",
       "replacePassword": "Replace password",
       "resetPaymentPassword": "Reset payment password",
-      "retry": "Retry"
+      "retry": "Retry",
+      "updateReferralTier": "Change referral tier"
     },
     "table": {
       "phone": "Phone number",
@@ -131,6 +133,7 @@
       "invitationCode": "Invitation Code",
       "referralTier": "Referral tier",
       "qualifiedCount": "Qualified direct referrals",
+      "automaticTier": "Automatic tier progression",
       "regNetwork": "Registration network",
       "activeNetwork": "Active network",
       "referralTiers": {
@@ -151,11 +154,16 @@
       "passwordMismatch": "The passwords do not match"
     },
     "messages": {
+      "automaticTierConfirm": "Enable automatic tier progression for {name}? The Customer may immediately rise to the highest currently qualified tier and will never be lowered.",
+      "automaticTierSuccess": "Automatic tier progression enabled",
       "detailFailed": "Customer detail could not be loaded",
       "passwordSuccess": "Customer password replaced",
       "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set? No replacement password will be generated and Customer Sessions remain active.",
       "paymentPasswordResetTitle": "Reset payment password",
       "paymentPasswordResetSuccess": "Customer payment password reset",
+      "referralTierInvalid": "Enter REGULAR, GOLD, PLATINUM, or DIAMOND",
+      "referralTierPrompt": "Enter the Customer's new referral tier",
+      "referralTierSuccess": "Customer referral tier updated",
       "statusConfirm": "Set {name} to {status}?",
       "statusTitle": "Change Customer status",
       "statusSuccess": "Customer status updated"
@@ -497,6 +505,156 @@
       "removeTitle": "Delete menu",
       "removeSuccess": "Menu deleted",
       "removeImpactConfirm": "Delete {name}? This also deletes {descendants} descendant nodes and affects menu grants for {roles} roles."
+    }
+  },
+  "finance": {
+    "common": {
+      "create": "Create",
+      "detail": "Details",
+      "edit": "Edit",
+      "empty": "No data",
+      "remove": "Delete",
+      "retry": "Retry"
+    },
+    "depositAmount": {
+      "title": "Deposit amount options"
+    },
+    "depositChannel": {
+      "title": "Deposit channels"
+    },
+    "depositSources": {
+      "ADMIN": "Admin",
+      "PROVIDER": "Provider"
+    },
+    "depositStatuses": {
+      "CANCELLED": "Cancelled",
+      "PAID": "Paid",
+      "PENDING": "Pending"
+    },
+    "deposit": {
+      "callbackLogs": "Callback logs",
+      "complete": "Complete",
+      "completeReason": "Enter the reason for Admin completion",
+      "detailTitle": "Deposit details",
+      "payload": "Payload",
+      "title": "Deposits"
+    },
+    "fields": {
+      "amount": "Amount (NGN)",
+      "appliedRange": "Application time",
+      "balanceAfter": "Balance after",
+      "balanceBefore": "Balance before",
+      "bankAccount": "Bank account",
+      "callbackUrl": "Callback URL",
+      "channel": "Channel",
+      "code": "Code",
+      "created": "Created",
+      "createdRange": "Creation time",
+      "credit": "Credit",
+      "customer": "Customer",
+      "dialCode": "Calling code",
+      "direction": "Direction",
+      "fee": "Fee",
+      "feeRate": "Fee rate",
+      "gateway": "Gateway",
+      "gift": "Gift (NGN)",
+      "maximum": "Maximum amount (NGN)",
+      "minimum": "Minimum amount (NGN)",
+      "name": "Name",
+      "message": "Message",
+      "netAmount": "Net amount",
+      "levelRate": "L{level} referral reward rate",
+      "processingEnd": "Processing end",
+      "processingStart": "Processing start",
+      "phone": "Phone",
+      "paidRange": "Paid time",
+      "payUrl": "Pay URL",
+      "principal": "Principal",
+      "rate": "Rate",
+      "reason": "Reason",
+      "reference": "Business reference",
+      "remark": "Remark",
+      "result": "Result",
+      "rangeEnd": "To",
+      "rangeStart": "From",
+      "reviewedRange": "Review time",
+      "redirectOrigins": "Allowed payment redirect origins",
+      "redirectOriginsHint": "Enter one absolute origin per line",
+      "redirectUrl": "Redirect URL",
+      "secret": "Secret",
+      "status": "Status",
+      "source": "Source",
+      "threshold": "Qualified direct referral threshold",
+      "tier": "Referral tier",
+      "transactionId": "Transaction ID",
+      "transactionStatus": "Transaction status",
+      "type": "Type",
+      "title": "Customer title",
+      "updated": "Updated"
+    },
+    "messages": {
+      "actionConfirm": "Confirm this operation?",
+      "loadFailed": "Data could not be loaded",
+      "removeConfirm": "Delete this record?",
+      "removed": "Record deleted",
+      "saved": "Record saved"
+    },
+    "ledger": {
+      "title": "Customer balance ledger"
+    },
+    "ledgerDirections": {
+      "EXPENSE": "Expense",
+      "INCOME": "Income"
+    },
+    "ledgerTypes": {
+      "DEPOSIT": "Deposit principal",
+      "DEPOSIT_GIFT": "Deposit gift",
+      "PENALTY": "Penalty",
+      "REFERRAL_LEVEL_REWARD": "Referral level reward",
+      "REFERRAL_TIER_REWARD": "Referral tier reward",
+      "REGISTRATION_GIFT": "Registration gift",
+      "WITHDRAWAL_HOLD": "Withdrawal hold",
+      "WITHDRAWAL_RELEASE": "Withdrawal release",
+      "WORK_EARNING": "Work earning"
+    },
+    "paymentSetting": {
+      "title": "Payment settings"
+    },
+    "referralLevelSetting": {
+      "title": "Referral level reward settings"
+    },
+    "referralTier": {
+      "title": "Referral tier rules"
+    },
+    "validation": {
+      "decimal": "Enter a canonical amount with two decimal places",
+      "redirectOriginsInvalid": "Enter unique HTTPS origins only; HTTP is allowed only for localhost"
+    },
+    "withdrawalAmount": {
+      "title": "Withdrawal amount options"
+    },
+    "withdrawalBank": {
+      "title": "Withdrawal banks"
+    },
+    "withdrawalSetting": {
+      "title": "Withdrawal settings"
+    },
+    "withdrawalStatuses": {
+      "APPROVED": "Approved",
+      "PAID": "Paid",
+      "PENDING": "Pending",
+      "REJECTED": "Rejected"
+    },
+    "withdrawal": {
+      "approve": "Approve",
+      "batchPaid": "Mark selected approved withdrawals paid",
+      "detailTitle": "Withdrawal details",
+      "editRemark": "Edit remark",
+      "paid": "Mark paid",
+      "reject": "Reject",
+      "rejectionReason": "Rejection reason",
+      "remark": "Admin remark",
+      "title": "Withdrawals"
     }
   }
 }
