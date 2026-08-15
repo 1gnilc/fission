@@ -55,6 +55,8 @@ public class AdminApiTestConfiguration {
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/17_customer_finance_permissions.sql"))
                     .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/18_content.sql"))
+                    .execute(dataSource);
             jdbc.update("""
                     insert into az_role (del, create_time, code, name, built_in)
                     values (0, now(), 'limited', 'Limited', 0)

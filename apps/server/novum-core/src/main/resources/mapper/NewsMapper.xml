@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.novum.content.dao.NewsDao">
+    <select id="selectAdminPage" resultType="com.gnilc.novum.content.entity.bo.NewsBo">
+        SELECT news.*
+        FROM nv_news news
+        WHERE news.del = 0
+        <if test="query.enabled != null">
+            AND news.enabled = #{query.enabled}
+        </if>
+        <if test="query.publicationTimeFrom != null">
+            AND news.publication_time &gt;= #{query.publicationTimeFrom}
+        </if>
+        <if test="query.publicationTimeTo != null">
+            AND news.publication_time &lt;= #{query.publicationTimeTo}
+        </if>
+        <if test="query.title != null and query.title.trim() != ''">
+            AND EXISTS (
+                SELECT 1
+                FROM nv_news_variant variant
+                WHERE variant.news_id = news.id
+                  AND variant.title LIKE CONCAT('%', #{query.title}, '%')
+            )
+        </if>
+        ORDER BY news.publication_time DESC, news.id DESC
+    </select>
+</mapper>

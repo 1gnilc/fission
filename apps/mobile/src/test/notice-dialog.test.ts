@@ -11,6 +11,7 @@ describe('notice dialog', () => {
   it('renders externally supplied rich text and closes through v-model', async () => {
     const wrapper = mount(NoticeDialog, {
       props: {
+        closeText: 'Close',
         confirmText: 'Got it',
         content: richText,
         modelValue: true,

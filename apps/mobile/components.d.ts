@@ -41,6 +41,7 @@ declare module 'vue' {
     VanRadio: typeof import('vant/es')['Radio']
     VanRadioGroup: typeof import('vant/es')['RadioGroup']
     VanSearch: typeof import('vant/es')['Search']
+    VanSkeleton: typeof import('vant/es')['Skeleton']
     VanSwipe: typeof import('vant/es')['Swipe']
     VanSwipeItem: typeof import('vant/es')['SwipeItem']
     VanTab: typeof import('vant/es')['Tab']
@@ -82,6 +83,7 @@ declare global {
   const VanRadio: (typeof import('vant/es'))['Radio'];
   const VanRadioGroup: (typeof import('vant/es'))['RadioGroup'];
   const VanSearch: (typeof import('vant/es'))['Search'];
+  const VanSkeleton: (typeof import('vant/es'))['Skeleton'];
   const VanSwipe: (typeof import('vant/es'))['Swipe'];
   const VanSwipeItem: (typeof import('vant/es'))['SwipeItem'];
   const VanTab: (typeof import('vant/es'))['Tab'];

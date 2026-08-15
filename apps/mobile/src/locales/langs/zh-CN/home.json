@@ -1,7 +1,9 @@
 {
   "notice": {
+    "close": "关闭公告",
     "confirm": "确认",
-    "title": "公告"
+    "title": "公告",
+    "unavailable": "公告暂时不可用"
   },
   "appDownload": "下载应用",
   "bannerAlt": "Novum 轮播图 {number}",
@@ -16,7 +18,15 @@
   "invite": "邀请好友",
   "news": {
     "more": "更多",
+    "placeholder": "期待更多新闻",
     "title": "新闻"
+  },
+  "states": {
+    "pull": "下拉刷新",
+    "refreshing": "正在刷新...",
+    "release": "释放刷新",
+    "retry": "重试",
+    "unavailable": "暂时不可用"
   },
   "title": "Novum"
 }

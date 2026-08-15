@@ -15,7 +15,17 @@
     }
   },
   "byAuthor": "Daga {author}",
+  "empty": "Babu labarai tukuna.",
+  "finished": "Babu sauran labarai",
   "listLabel": "Zaɓaɓɓun labarai",
+  "loadFailed": "Ba a iya loda labarai ba.",
+  "loadMoreFailed": "Lodawa ta gaza. Taɓa don sake gwadawa.",
+  "loading": "Ana loda labarai...",
   "metaLabel": "Bayanan labarin",
+  "pull": "Ja ƙasa don sabuntawa",
+  "refreshing": "Ana sabuntawa...",
+  "release": "Saki don sabuntawa",
+  "retry": "Sake gwadawa",
+  "unavailable": "Wannan labarin ba ya samuwa.",
   "views": "An duba sau {count}"
 }

@@ -169,7 +169,7 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('#/views/home/news/index.vue'),
         meta: { title: 'home.news.title' },
         name: 'news',
-        path: 'news',
+        path: 'news/:id',
       },
       {
         component: () => import('#/views/home/news/list.vue'),

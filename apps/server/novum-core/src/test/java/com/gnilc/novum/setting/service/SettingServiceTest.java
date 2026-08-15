@@ -13,6 +13,7 @@ import com.gnilc.novum.setting.dao.SettingDao;
 import com.gnilc.novum.setting.dao.SettingLogDao;
 import com.gnilc.novum.setting.entity.bo.SettingBo;
 import com.gnilc.novum.setting.entity.bo.SettingLogBo;
+import com.gnilc.novum.setting.entity.dto.CustomerSupportSettingsDto;
 import com.gnilc.novum.setting.entity.dto.RegSettingDto;
 import com.gnilc.novum.setting.entity.dto.PaymentSettingDto;
 import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
@@ -29,10 +30,13 @@ import java.time.Instant;
 import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.ArgumentCaptor;
@@ -216,6 +220,88 @@ class SettingServiceTest {
     }
 
     @Test
+    void customerSupportReadReturnsOnlyTheThreeCurrentSettingsUnchanged() {
+        when(settingDao.selectById(SettingKeys.TELEGRAM_SUPPORT_LINK.getName()))
+                .thenReturn(setting(SettingKeys.TELEGRAM_SUPPORT_LINK.getName(),
+                        "https://t.me/SupportCaseSensitive"));
+        when(settingDao.selectById(SettingKeys.TELEGRAM_CHANNEL_LINK.getName()))
+                .thenReturn(null);
+        when(settingDao.selectById(SettingKeys.SUPPORT_HOURS.getName()))
+                .thenReturn(setting(SettingKeys.SUPPORT_HOURS.getName(),
+                        " Mon–Fri 09:00–18:00 "));
+
+        var result = settings.getCustomerSupportSettings();
+
+        assertThat(result.getTelegramSupportLink())
+                .isEqualTo("https://t.me/SupportCaseSensitive");
+        assertThat(result.getTelegramChannelLink()).isNull();
+        assertThat(result.getSupportHours()).isEqualTo(" Mon–Fri 09:00–18:00 ");
+    }
+
+    @Test
+    void customerSupportUpdatePreservesValidatedStringsAndAuditsEachChange() {
+        SettingBo channel = setting(
+                SettingKeys.TELEGRAM_CHANNEL_LINK.getName(),
+                "https://t.me/old_channel");
+        SettingBo hours = setting(SettingKeys.SUPPORT_HOURS.getName(), "Old hours");
+        when(settingDao.selectByNameForUpdate(any())).thenAnswer(invocation -> switch (
+                invocation.<String>getArgument(0)) {
+            case "TELEGRAM_SUPPORT_LINK" -> null;
+            case "TELEGRAM_CHANNEL_LINK" -> channel;
+            case "SUPPORT_HOURS" -> hours;
+            default -> throw new AssertionError("Unexpected Setting name");
+        });
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(userContextService.getUserId()).thenReturn(84L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        when(settingDao.insert(any(SettingBo.class))).thenReturn(1);
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        CustomerSupportSettingsDto dto = new CustomerSupportSettingsDto();
+        dto.setTelegramSupportLink("https://t.me/SupportCaseSensitive");
+        dto.setTelegramChannelLink("https://t.me/New_Channel");
+        dto.setSupportHours(" Mon–Fri 09:00–18:00 ");
+
+        settings.updateCustomerSupportSettings(dto);
+
+        verify(settingDao).insert(argThat((SettingBo setting) ->
+                SettingKeys.TELEGRAM_SUPPORT_LINK.getName().equals(setting.getName())
+                        && dto.getTelegramSupportLink().equals(setting.getValue())));
+        assertThat(channel.getValue()).isEqualTo(dto.getTelegramChannelLink());
+        assertThat(hours.getValue()).isEqualTo(dto.getSupportHours());
+        verify(settingLogDao, times(3)).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportUpdateRejectsNonTelegramLinksBeforeLockingRows() {
+        CustomerSupportSettingsDto dto = new CustomerSupportSettingsDto();
+        dto.setTelegramSupportLink("https://example.com/support");
+        dto.setSupportHours("Always open");
+
+        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Telegram links must use HTTPS on t.me with a destination path "
+                        + "and no credentials or custom port.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+    }
+
+    @Test
+    void customerSupportUpdateRejectsWhitespaceOnlySupportHoursWithoutWriting() {
+        CustomerSupportSettingsDto dto = customerSupportSettings(null, null, " \t\n ");
+
+        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Support Hours must be a non-empty display string.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+    }
+
+    @Test
     void withdrawalSettingUpdatesTheGroupAndLogsOnlyChangedValues() {
         stubWithdrawalSettings();
         when(withdrawalAmountOptionDao.selectList(any())).thenReturn(java.util.List.of());
@@ -233,6 +319,84 @@ class SettingServiceTest {
 
         verify(settingDao, org.mockito.Mockito.times(2)).updateById(any(SettingBo.class));
         verify(settingLogDao, org.mockito.Mockito.times(2)).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportUpdateAcceptsExactly4000SupportHourCodePoints() {
+        String supportHours = "😀".repeat(4000);
+        when(settingDao.selectByNameForUpdate(any())).thenAnswer(invocation -> switch (
+                invocation.<String>getArgument(0)) {
+            case "SUPPORT_HOURS" -> setting(SettingKeys.SUPPORT_HOURS.getName(), supportHours);
+            case "TELEGRAM_SUPPORT_LINK", "TELEGRAM_CHANNEL_LINK" -> null;
+            default -> throw new AssertionError("Unexpected Setting name");
+        });
+        CustomerSupportSettingsDto dto = customerSupportSettings(null, null, supportHours);
+
+        assertThatCode(() -> settings.updateCustomerSupportSettings(dto))
+                .doesNotThrowAnyException();
+
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportUpdateRejects4001SupportHourCodePointsWithoutWriting() {
+        CustomerSupportSettingsDto dto = customerSupportSettings(
+                null,
+                null,
+                "😀".repeat(4001));
+
+        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Support Hours must be a non-empty display string.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportUpdateAcceptsExactly4000TelegramLinkCodePoints() {
+        String telegramLink = "https://t.me/" + "a".repeat(3987);
+        when(settingDao.selectByNameForUpdate(any())).thenAnswer(invocation -> switch (
+                invocation.<String>getArgument(0)) {
+            case "TELEGRAM_SUPPORT_LINK" -> setting(
+                    SettingKeys.TELEGRAM_SUPPORT_LINK.getName(), telegramLink);
+            case "TELEGRAM_CHANNEL_LINK" -> null;
+            case "SUPPORT_HOURS" -> setting(SettingKeys.SUPPORT_HOURS.getName(), "Always open");
+            default -> throw new AssertionError("Unexpected Setting name");
+        });
+        CustomerSupportSettingsDto dto = customerSupportSettings(
+                telegramLink,
+                null,
+                "Always open");
+
+        assertThatCode(() -> settings.updateCustomerSupportSettings(dto))
+                .doesNotThrowAnyException();
+
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportUpdateRejects4001TelegramLinkCodePointsWithoutWriting() {
+        CustomerSupportSettingsDto dto = customerSupportSettings(
+                "https://t.me/" + "a".repeat(3988),
+                null,
+                "Always open");
+
+        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Telegram links must use HTTPS on t.me with a destination path "
+                        + "and no credentials or custom port.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
     }
 
     @SuppressWarnings("unchecked")
@@ -271,6 +435,17 @@ class SettingServiceTest {
 
     private SettingBo setting(String value) {
         return setting(SettingKeys.REG_GIFT_AMOUNT.getName(), value);
+    }
+
+    private CustomerSupportSettingsDto customerSupportSettings(
+            String supportLink,
+            String channelLink,
+            String supportHours) {
+        CustomerSupportSettingsDto result = new CustomerSupportSettingsDto();
+        result.setTelegramSupportLink(supportLink);
+        result.setTelegramChannelLink(channelLink);
+        result.setSupportHours(supportHours);
+        return result;
     }
 
     private SettingBo setting(String name, String value) {

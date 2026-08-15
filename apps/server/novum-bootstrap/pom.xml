@@ -64,6 +64,7 @@
                     <include>15_customer_withdrawal.sql</include>
                     <include>16_withdrawal_banks.sql</include>
                     <include>17_customer_finance_permissions.sql</include>
+                    <include>18_content.sql</include>
                 </includes>
             </testResource>
         </testResources>

@@ -36,10 +36,28 @@ class SettingKeysTest {
     void registryIsTheOnlySupportedNameSource() {
         assertThat(SettingKeys.find("REG_GIFT_AMOUNT"))
                 .containsSame(SettingKeys.REG_GIFT_AMOUNT);
+        assertThat(SettingKeys.find("TELEGRAM_SUPPORT_LINK"))
+                .containsSame(SettingKeys.TELEGRAM_SUPPORT_LINK);
+        assertThat(SettingKeys.find("TELEGRAM_CHANNEL_LINK"))
+                .containsSame(SettingKeys.TELEGRAM_CHANNEL_LINK);
+        assertThat(SettingKeys.find("SUPPORT_HOURS"))
+                .containsSame(SettingKeys.SUPPORT_HOURS);
         assertThat(SettingKeys.find("reg_gift_amount")).isEmpty();
         assertThat(SettingKeys.find("UNKNOWN")).isEmpty();
-        assertThat(SettingKeys.names()).contains(
-                "REG_GIFT_AMOUNT", "PAYMENT_REDIRECT_ORIGINS");
+        assertThat(SettingKeys.names()).containsExactlyInAnyOrder(
+                "REG_GIFT_AMOUNT",
+                "TELEGRAM_SUPPORT_LINK",
+                "TELEGRAM_CHANNEL_LINK",
+                "SUPPORT_HOURS",
+                "PAYMENT_REDIRECT_ORIGINS",
+                "REFERRAL_LEVEL_REWARD_L1_RATE",
+                "REFERRAL_LEVEL_REWARD_L2_RATE",
+                "REFERRAL_LEVEL_REWARD_L3_RATE",
+                "WITHDRAWAL_FEE_RATE",
+                "WITHDRAWAL_MIN_AMOUNT",
+                "WITHDRAWAL_MAX_AMOUNT",
+                "WITHDRAWAL_PROCESSING_START_TIME",
+                "WITHDRAWAL_PROCESSING_END_TIME");
     }
 
     @Test

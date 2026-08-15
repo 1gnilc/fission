@@ -2,6 +2,7 @@
 defineOptions({ name: 'NoticeDialog' });
 
 defineProps<{
+  closeText: string;
   confirmText: string;
   content: string;
   modelValue: boolean;
@@ -36,6 +37,14 @@ function close() {
         <van-icon name="volume-o" size="20" />
       </span>
       <h2 class="notice-dialog__title">{{ title }}</h2>
+      <button
+        class="notice-dialog__close"
+        type="button"
+        :aria-label="closeText"
+        @click="close"
+      >
+        <van-icon name="cross" aria-hidden="true" />
+      </button>
     </header>
 
     <div class="notice-dialog__body">
@@ -98,12 +107,35 @@ function close() {
   }
 
   &__title {
+    flex: 1;
+    min-width: 0;
     margin: 0;
     font-size: 18px;
     font-weight: 600;
     line-height: 1.4;
     color: var(--color-text);
     text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  &__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 20px;
+    color: var(--color-text);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
   }
 
   &__body {

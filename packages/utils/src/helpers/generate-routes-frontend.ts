@@ -1,7 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router';
 
-import type { RouteMeta } from '@vben-core/typings';
-
 import { filterTree, mapTree } from '@vben-core/shared/utils';
 
 /**
@@ -36,8 +34,8 @@ async function generateRoutesByFrontend(
  * @param access
  */
 function hasAuthority(route: RouteRecordRaw, access: string[]) {
-  const authority = (route.meta as RouteMeta | undefined)?.authority;
-  if (!authority) {
+  const authority = route.meta?.authority;
+  if (!Array.isArray(authority)) {
     return true;
   }
   const canAccess = access.some((value) => authority.includes(value));

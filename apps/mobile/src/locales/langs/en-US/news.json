@@ -15,7 +15,17 @@
     }
   },
   "byAuthor": "By {author}",
+  "empty": "No news is available yet.",
+  "finished": "No more news",
   "listLabel": "Articles of interest",
+  "loadFailed": "News could not be loaded.",
+  "loadMoreFailed": "Loading failed. Tap to retry.",
+  "loading": "Loading news...",
   "metaLabel": "Article information",
+  "pull": "Pull to refresh",
+  "refreshing": "Refreshing...",
+  "release": "Release to refresh",
+  "retry": "Retry",
+  "unavailable": "This news is no longer available.",
   "views": "{count} views"
 }

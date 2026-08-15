@@ -2,15 +2,17 @@ package com.gnilc.novum.setting.controller;
 
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
-import com.gnilc.novum.setting.entity.dto.RegSettingDto;
+import com.gnilc.novum.setting.entity.dto.CustomerSupportSettingsDto;
 import com.gnilc.novum.setting.entity.dto.PaymentSettingDto;
-import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
+import com.gnilc.novum.setting.entity.dto.RegSettingDto;
 import com.gnilc.novum.setting.entity.dto.ReferralLevelSettingDto;
+import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
 import com.gnilc.novum.setting.entity.dto.WithdrawalSettingDto;
-import com.gnilc.novum.setting.entity.vo.RegSettingVo;
+import com.gnilc.novum.setting.entity.vo.CustomerSupportSettingsVo;
 import com.gnilc.novum.setting.entity.vo.PaymentSettingVo;
-import com.gnilc.novum.setting.entity.vo.SettingLogVo;
+import com.gnilc.novum.setting.entity.vo.RegSettingVo;
 import com.gnilc.novum.setting.entity.vo.ReferralLevelSettingVo;
+import com.gnilc.novum.setting.entity.vo.SettingLogVo;
 import com.gnilc.novum.setting.entity.vo.WithdrawalSettingVo;
 import com.gnilc.novum.setting.service.SettingService;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -74,6 +76,20 @@ public class SettingController {
     @PostMapping("/referral-level/update")
     public R<?> updateReferralLevelSetting(@RequestBody ReferralLevelSettingDto dto) {
         settingService.updateReferralLevelSetting(dto);
+        return R.success();
+    }
+
+    /** Query Customer Support Settings for administration. */
+    @PostMapping("/customer-support/query")
+    public R<CustomerSupportSettingsVo> getCustomerSupportSettings() {
+        return R.success(settingService.getCustomerSupportSettings());
+    }
+
+    /** Replace the complete Customer Support Settings group. */
+    @PostMapping("/customer-support/update")
+    public R<?> updateCustomerSupportSettings(
+            @RequestBody CustomerSupportSettingsDto dto) {
+        settingService.updateCustomerSupportSettings(dto);
         return R.success();
     }
 

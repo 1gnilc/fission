@@ -1,7 +1,9 @@
 {
   "notice": {
+    "close": "Rufe sanarwa",
     "confirm": "Tabbatar",
-    "title": "Sanarwa"
+    "title": "Sanarwa",
+    "unavailable": "Sanarwa ba ta samuwa na ɗan lokaci."
   },
   "appDownload": "Sauke manhaja",
   "bannerAlt": "Hoton Novum {number}",
@@ -16,7 +18,15 @@
   "invite": "Gayyaci abokai",
   "news": {
     "more": "Kara",
+    "placeholder": "Ana sa ran karin labarai",
     "title": "Labarai"
+  },
+  "states": {
+    "pull": "Ja ƙasa don sabuntawa",
+    "refreshing": "Ana sabuntawa...",
+    "release": "Saki don sabuntawa",
+    "retry": "Sake gwadawa",
+    "unavailable": "Ba ya samuwa na ɗan lokaci"
   },
   "title": "Novum"
 }

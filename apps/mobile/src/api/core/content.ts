@@ -1,0 +1,71 @@
+import type { PageResult } from './customer';
+
+import { requestClient } from '#/api/request';
+
+export namespace ContentApi {
+  export interface NewsPageParams {
+    currentPage: number;
+    pageSize: number;
+  }
+
+  export interface BannerCarouselItem {
+    id: string;
+    imageUrl: string;
+  }
+
+  export interface NewsSummary {
+    coverImageUrl: string;
+    id: string;
+    publicationTime: string;
+    title: string;
+    viewCount: string;
+  }
+
+  export interface NewsDetail extends NewsSummary {
+    author: string;
+    body: string;
+  }
+
+  export interface AnnouncementDetail {
+    body: string;
+    id: string;
+    title: string;
+  }
+
+  export interface CustomerSupportSettings {
+    supportHours: string;
+    telegramChannelLink: null | string;
+    telegramSupportLink: null | string;
+  }
+}
+
+export function getEnabledBanners() {
+  return requestClient.post<ContentApi.BannerCarouselItem[]>(
+    '/banner/enabled/list',
+  );
+}
+
+export function getEnabledNewsPage(params: ContentApi.NewsPageParams) {
+  return requestClient.post<PageResult<ContentApi.NewsSummary>>(
+    '/news/enabled/page',
+    params,
+  );
+}
+
+export function getEnabledNewsDetail(newsId: string) {
+  return requestClient.post<ContentApi.NewsDetail>(
+    `/news/enabled/detail/${encodeURIComponent(newsId)}`,
+  );
+}
+
+export function getEnabledAnnouncement() {
+  return requestClient.post<ContentApi.AnnouncementDetail | null>(
+    '/announcement/enabled/current',
+  );
+}
+
+export function getCustomerSupportSettings() {
+  return requestClient.post<ContentApi.CustomerSupportSettings>(
+    '/content/customer-support',
+  );
+}

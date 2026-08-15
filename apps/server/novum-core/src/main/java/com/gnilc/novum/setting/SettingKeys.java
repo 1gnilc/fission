@@ -34,6 +34,12 @@ public final class SettingKeys {
             "REG_GIFT_AMOUNT",
             SettingKeys::parseAmount,
             SettingKeys::formatAmount);
+    public static final SettingKey<String> TELEGRAM_SUPPORT_LINK = new SettingKey<>(
+            "TELEGRAM_SUPPORT_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    public static final SettingKey<String> TELEGRAM_CHANNEL_LINK = new SettingKey<>(
+            "TELEGRAM_CHANNEL_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    public static final SettingKey<String> SUPPORT_HOURS = new SettingKey<>(
+            "SUPPORT_HOURS", SettingKeys::parseText, SettingKeys::formatText);
 
     public static final SettingKey<List<URI>> PAYMENT_REDIRECT_ORIGINS = new SettingKey<>(
             "PAYMENT_REDIRECT_ORIGINS",
@@ -60,6 +66,9 @@ public final class SettingKeys {
 
     private static final Map<String, SettingKey<?>> KEYS_BY_NAME = Map.ofEntries(
             Map.entry(REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT),
+            Map.entry(TELEGRAM_SUPPORT_LINK.getName(), TELEGRAM_SUPPORT_LINK),
+            Map.entry(TELEGRAM_CHANNEL_LINK.getName(), TELEGRAM_CHANNEL_LINK),
+            Map.entry(SUPPORT_HOURS.getName(), SUPPORT_HOURS),
             Map.entry(PAYMENT_REDIRECT_ORIGINS.getName(), PAYMENT_REDIRECT_ORIGINS),
             Map.entry(REFERRAL_LEVEL_REWARD_L1_RATE.getName(), REFERRAL_LEVEL_REWARD_L1_RATE),
             Map.entry(REFERRAL_LEVEL_REWARD_L2_RATE.getName(), REFERRAL_LEVEL_REWARD_L2_RATE),
@@ -222,5 +231,16 @@ public final class SettingKeys {
         } catch (URISyntaxException exception) {
             throw new IllegalArgumentException("Invalid redirect origin", exception);
         }
+    }
+
+    private static String parseText(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("Invalid Setting text");
+        }
+        return value;
+    }
+
+    private static String formatText(String value) {
+        return parseText(value);
     }
 }

@@ -28,7 +28,7 @@ function generateMenus(
     const path = finalRoutesMap[route.name as string] ?? route.path ?? '';
 
     const { meta: routeMeta, name: routeName, redirect, children = [] } = route;
-    const meta: RouteMeta = { title: '', ...routeMeta };
+    const meta = (routeMeta ?? {}) as Partial<RouteMeta>;
     const {
       activeIcon,
       badge,
@@ -59,10 +59,10 @@ function generateMenus(
     }
 
     // 确定最终路径
-    const resultPath =
-      hideChildrenInMenu && typeof redirect === 'string'
-        ? redirect
-        : link || path;
+    let resultPath = link || path;
+    if (hideChildrenInMenu) {
+      resultPath = typeof redirect === 'string' ? redirect : path;
+    }
 
     return {
       activeIcon,

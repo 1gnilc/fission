@@ -1,7 +1,9 @@
 {
   "notice": {
+    "close": "Close announcement",
     "confirm": "Confirm",
-    "title": "Notice"
+    "title": "Notice",
+    "unavailable": "Announcement is temporarily unavailable."
   },
   "appDownload": "App download",
   "bannerAlt": "Novum banner {number}",
@@ -16,7 +18,15 @@
   "invite": "Invite friends",
   "news": {
     "more": "More",
+    "placeholder": "More news coming soon",
     "title": "News"
+  },
+  "states": {
+    "pull": "Pull to refresh",
+    "refreshing": "Refreshing...",
+    "release": "Release to refresh",
+    "retry": "Retry",
+    "unavailable": "Temporarily unavailable"
   },
   "title": "Novum"
 }
