@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication(scanBasePackages = "com.gnilc.novum.inspector")
 @MapperScan({
         "com.gnilc.novum.admin.dao",
+        "com.gnilc.novum.content.dao",
         "com.gnilc.novum.customer.dao",
         "com.gnilc.novum.finance.dao",
         "com.gnilc.novum.image.dao",

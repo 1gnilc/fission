@@ -18,9 +18,18 @@ public final class SettingKeys {
             "REG_GIFT_AMOUNT",
             SettingKeys::parseAmount,
             SettingKeys::formatAmount);
+    public static final SettingKey<String> TELEGRAM_SUPPORT_LINK = new SettingKey<>(
+            "TELEGRAM_SUPPORT_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    public static final SettingKey<String> TELEGRAM_CHANNEL_LINK = new SettingKey<>(
+            "TELEGRAM_CHANNEL_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    public static final SettingKey<String> SUPPORT_HOURS = new SettingKey<>(
+            "SUPPORT_HOURS", SettingKeys::parseText, SettingKeys::formatText);
 
     private static final Map<String, SettingKey<?>> KEYS_BY_NAME = Map.of(
-            REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT);
+            REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT,
+            TELEGRAM_SUPPORT_LINK.getName(), TELEGRAM_SUPPORT_LINK,
+            TELEGRAM_CHANNEL_LINK.getName(), TELEGRAM_CHANNEL_LINK,
+            SUPPORT_HOURS.getName(), SUPPORT_HOURS);
     private static final List<String> NAMES = List.copyOf(KEYS_BY_NAME.keySet());
 
     /** 禁止实例化 Setting 注册表。 */
@@ -57,5 +66,16 @@ public final class SettingKeys {
             throw new IllegalArgumentException("Invalid Setting amount");
         }
         return value.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    private static String parseText(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("Invalid Setting text");
+        }
+        return value;
+    }
+
+    private static String formatText(String value) {
+        return parseText(value);
     }
 }

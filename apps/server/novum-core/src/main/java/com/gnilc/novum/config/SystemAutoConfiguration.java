@@ -45,6 +45,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
         "com.gnilc.novum.admin",
         "com.gnilc.novum.auth",
         "com.gnilc.novum.authz",
+        "com.gnilc.novum.content",
         "com.gnilc.novum.customer",
         "com.gnilc.novum.finance",
         "com.gnilc.novum.image",

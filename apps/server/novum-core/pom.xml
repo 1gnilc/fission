@@ -96,6 +96,12 @@
         </dependency>
 
         <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.18.3</version>
+        </dependency>
+
+        <dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
         </dependency>
@@ -129,6 +135,7 @@
                     <include>10_image.sql</include>
                     <include>11_customer_finance.sql</include>
                     <include>12_customer_operations.sql</include>
+                    <include>13_content.sql</include>
                 </includes>
             </testResource>
         </testResources>

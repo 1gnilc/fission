@@ -498,5 +498,144 @@
       "removeSuccess": "Menu deleted",
       "removeImpactConfirm": "Delete {name}? This also deletes {descendants} descendant nodes and affects menu grants for {roles} roles."
     }
+  },
+  "customerSupport": {
+    "title": "Customer Support Settings",
+    "actions": { "retry": "Retry" },
+    "form": {
+      "supportLink": "Telegram Support Link",
+      "channelLink": "Telegram Channel Link",
+      "supportHours": "Support Hours"
+    },
+    "validation": {
+      "telegramLink": "Enter a secure t.me link with a destination path",
+      "supportHours": "Enter the Support Hours display text"
+    },
+    "messages": {
+      "loadFailed": "Customer Support Settings could not be loaded",
+      "saveSuccess": "Customer Support Settings saved"
+    }
+  },
+  "banner": {
+    "title": "Banners",
+    "actions": { "create": "Create banner" },
+    "table": {
+      "image": "Banner image",
+      "sort": "Display order",
+      "status": "Status",
+      "createTime": "Created"
+    },
+    "form": {
+      "image": "Managed Image",
+      "imageHint": "New Banners start disabled with display order zero.",
+      "currentImage": "Current Banner image",
+      "sort": "Display order"
+    },
+    "drawer": {
+      "createTitle": "Create banner",
+      "editTitle": "Edit banner"
+    },
+    "validation": {
+      "imageInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
+      "singleImage": "Select one Banner image",
+      "imageRequired": "Select a Banner image"
+    },
+    "messages": {
+      "saveSuccess": "Banner saved",
+      "statusConfirm": "Change this Banner's visibility?",
+      "statusTitle": "Change Banner status",
+      "statusSuccess": "Banner status updated",
+      "removeConfirm": "Delete this Banner without deleting its Managed Image?",
+      "removeSuccess": "Banner deleted"
+    }
+  },
+  "contentCommon": {
+    "locales": {
+      "en-US": "English",
+      "ha-NG": "Hausa",
+      "yo-NG": "Yoruba"
+    }
+  },
+  "news": {
+    "title": "News",
+    "actions": {
+      "create": "Create News",
+      "viewCount": "Set view count"
+    },
+    "filters": {
+      "title": "Search titles",
+      "status": "Status",
+      "from": "Published from",
+      "to": "Published to"
+    },
+    "table": {
+      "cover": "Cover Image",
+      "title": "English title",
+      "publicationTime": "Publication Time",
+      "viewCount": "View Count",
+      "status": "Status"
+    },
+    "form": {
+      "cover": "Cover Image",
+      "currentCover": "Current Cover Image",
+      "publicationTime": "Publication Time",
+      "title": "Title",
+      "body": "Body",
+      "bodyPlaceholder": "Write the News Body"
+    },
+    "drawer": {
+      "createTitle": "Create News",
+      "editTitle": "Edit News"
+    },
+    "validation": {
+      "coverInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
+      "coverRequired": "Select a Cover Image",
+      "variantIncomplete": "English is required; optional translations need both Title and Body",
+      "uploadPending": "Wait for Body image uploads to finish",
+      "viewCount": "Enter a non-negative integer"
+    },
+    "messages": {
+      "bodyImageUploadFailed": "Body image upload failed. Try again.",
+      "saveSuccess": "News saved",
+      "statusConfirm": "Change this News record's visibility?",
+      "statusTitle": "Change News status",
+      "statusSuccess": "News status updated",
+      "viewCountPrompt": "Set the absolute View Count",
+      "viewCountTitle": "Set View Count",
+      "viewCountSuccess": "View Count updated",
+      "removeConfirm": "Delete this News record without deleting its Managed Images?",
+      "removeSuccess": "News deleted"
+    }
+  },
+  "announcement": {
+    "title": "Announcements",
+    "actions": { "create": "Create announcement" },
+    "table": {
+      "title": "English title",
+      "status": "Status",
+      "createTime": "Created"
+    },
+    "form": {
+      "title": "Title",
+      "body": "Body",
+      "bodyPlaceholder": "Write the Announcement Body"
+    },
+    "drawer": {
+      "createTitle": "Create announcement",
+      "editTitle": "Edit announcement"
+    },
+    "validation": {
+      "variantIncomplete": "English is required; optional translations need both Title and Body",
+      "uploadPending": "Wait for Body image uploads to finish"
+    },
+    "messages": {
+      "bodyImageUploadFailed": "Body image upload failed. Try again.",
+      "saveSuccess": "Announcement saved",
+      "statusConfirm": "Change this Announcement's visibility?",
+      "statusTitle": "Change Announcement status",
+      "statusSuccess": "Announcement status updated",
+      "removeConfirm": "Delete this Announcement without deleting its Managed Images?",
+      "removeSuccess": "Announcement deleted"
+    }
   }
 }

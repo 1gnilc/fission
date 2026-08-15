@@ -498,5 +498,144 @@
       "removeSuccess": "菜单已删除",
       "removeImpactConfirm": "确定删除“{name}”吗？将同时删除 {descendants} 个下级节点，并影响 {roles} 个角色的菜单授权。"
     }
+  },
+  "customerSupport": {
+    "title": "客户支持设置",
+    "actions": { "retry": "重试" },
+    "form": {
+      "supportLink": "Telegram 客服链接",
+      "channelLink": "Telegram 频道链接",
+      "supportHours": "支持时间"
+    },
+    "validation": {
+      "telegramLink": "请输入包含目标路径的安全 t.me 链接",
+      "supportHours": "请输入支持时间展示文本"
+    },
+    "messages": {
+      "loadFailed": "客户支持设置加载失败",
+      "saveSuccess": "客户支持设置已保存"
+    }
+  },
+  "banner": {
+    "title": "Banner 管理",
+    "actions": { "create": "新增 Banner" },
+    "table": {
+      "image": "Banner 图片",
+      "sort": "展示顺序",
+      "status": "状态",
+      "createTime": "创建时间"
+    },
+    "form": {
+      "image": "托管图片",
+      "imageHint": "新 Banner 默认禁用，展示顺序为零。",
+      "currentImage": "当前 Banner 图片",
+      "sort": "展示顺序"
+    },
+    "drawer": {
+      "createTitle": "新增 Banner",
+      "editTitle": "编辑 Banner"
+    },
+    "validation": {
+      "imageInvalid": "请选择不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+      "singleImage": "只能选择一张 Banner 图片",
+      "imageRequired": "请选择 Banner 图片"
+    },
+    "messages": {
+      "saveSuccess": "Banner 已保存",
+      "statusConfirm": "确定修改此 Banner 的可见状态吗？",
+      "statusTitle": "修改 Banner 状态",
+      "statusSuccess": "Banner 状态已更新",
+      "removeConfirm": "确定删除此 Banner 且保留其托管图片吗？",
+      "removeSuccess": "Banner 已删除"
+    }
+  },
+  "contentCommon": {
+    "locales": {
+      "en-US": "英语",
+      "ha-NG": "豪萨语",
+      "yo-NG": "约鲁巴语"
+    }
+  },
+  "news": {
+    "title": "新闻管理",
+    "actions": {
+      "create": "新增新闻",
+      "viewCount": "设置浏览量"
+    },
+    "filters": {
+      "title": "搜索标题",
+      "status": "状态",
+      "from": "发布时间从",
+      "to": "发布时间到"
+    },
+    "table": {
+      "cover": "封面图片",
+      "title": "英文标题",
+      "publicationTime": "发布时间",
+      "viewCount": "浏览量",
+      "status": "状态"
+    },
+    "form": {
+      "cover": "封面图片",
+      "currentCover": "当前封面图片",
+      "publicationTime": "发布时间",
+      "title": "标题",
+      "body": "正文",
+      "bodyPlaceholder": "请输入新闻正文"
+    },
+    "drawer": {
+      "createTitle": "新增新闻",
+      "editTitle": "编辑新闻"
+    },
+    "validation": {
+      "coverInvalid": "请选择不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+      "coverRequired": "请选择封面图片",
+      "variantIncomplete": "英文必填；可选翻译必须同时填写标题和正文",
+      "uploadPending": "请等待正文图片上传完成",
+      "viewCount": "请输入非负整数"
+    },
+    "messages": {
+      "bodyImageUploadFailed": "正文图片上传失败，请重试。",
+      "saveSuccess": "新闻已保存",
+      "statusConfirm": "确定修改此新闻的可见状态吗？",
+      "statusTitle": "修改新闻状态",
+      "statusSuccess": "新闻状态已更新",
+      "viewCountPrompt": "设置绝对浏览量",
+      "viewCountTitle": "设置浏览量",
+      "viewCountSuccess": "浏览量已更新",
+      "removeConfirm": "确定删除此新闻且保留其托管图片吗？",
+      "removeSuccess": "新闻已删除"
+    }
+  },
+  "announcement": {
+    "title": "公告管理",
+    "actions": { "create": "新增公告" },
+    "table": {
+      "title": "英文标题",
+      "status": "状态",
+      "createTime": "创建时间"
+    },
+    "form": {
+      "title": "标题",
+      "body": "正文",
+      "bodyPlaceholder": "请输入公告正文"
+    },
+    "drawer": {
+      "createTitle": "新增公告",
+      "editTitle": "编辑公告"
+    },
+    "validation": {
+      "variantIncomplete": "英文必填；可选翻译必须同时填写标题和正文",
+      "uploadPending": "请等待正文图片上传完成"
+    },
+    "messages": {
+      "bodyImageUploadFailed": "正文图片上传失败，请重试。",
+      "saveSuccess": "公告已保存",
+      "statusConfirm": "确定修改此公告的可见状态吗？",
+      "statusTitle": "修改公告状态",
+      "statusSuccess": "公告状态已更新",
+      "removeConfirm": "确定删除此公告且保留其托管图片吗？",
+      "removeSuccess": "公告已删除"
+    }
   }
 }

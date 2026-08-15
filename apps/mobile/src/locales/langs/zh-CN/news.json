@@ -15,7 +15,17 @@
     }
   },
   "byAuthor": "作者：{author}",
+  "empty": "暂无新闻",
+  "finished": "没有更多新闻了",
   "listLabel": "精选文章",
+  "loadFailed": "新闻加载失败",
+  "loadMoreFailed": "加载失败，点击重试",
+  "loading": "正在加载新闻...",
   "metaLabel": "文章信息",
+  "pull": "下拉刷新",
+  "refreshing": "正在刷新...",
+  "release": "释放刷新",
+  "retry": "重试",
+  "unavailable": "新闻已不可见",
   "views": "浏览 {count}"
 }

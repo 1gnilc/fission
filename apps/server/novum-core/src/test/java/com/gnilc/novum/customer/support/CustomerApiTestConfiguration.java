@@ -30,7 +30,8 @@ public class CustomerApiTestConfiguration {
             "09_customer_permissions.sql",
             "10_image.sql",
             "11_customer_finance.sql",
-            "12_customer_operations.sql"
+            "12_customer_operations.sql",
+            "13_content.sql"
     };
 
     @Bean

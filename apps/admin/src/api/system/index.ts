@@ -1,4 +1,5 @@
 export * from './admin';
+export * from './content';
 export * from './customer';
 export * from './i18n-message';
 export * from './image';

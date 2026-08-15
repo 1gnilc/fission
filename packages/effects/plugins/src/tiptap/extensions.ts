@@ -120,7 +120,7 @@ function createUploadProcess(
       });
       editor.view.dispatch(transaction);
     })
-    .then((url: string) => {
+    .then(({ objectKey, url }) => {
       if (editor.isDestroyed) {
         URL.revokeObjectURL(blobUrl);
         return;
@@ -143,6 +143,7 @@ function createUploadProcess(
 
       const transaction = editor.state.tr.setNodeMarkup(currentPos, undefined, {
         ...node.attrs,
+        'data-object-key': objectKey,
         'data-upload-progress': null,
         'data-uploading': null,
         src: url,
@@ -183,6 +184,14 @@ function createCustomImage(
     addAttributes() {
       return {
         ...this.parent?.(),
+        'data-object-key': {
+          default: null,
+          parseHTML: (element) => element.dataset.objectKey,
+          renderHTML: (attributes) =>
+            attributes['data-object-key']
+              ? { 'data-object-key': attributes['data-object-key'] }
+              : {},
+        },
         'data-upload-progress': {
           default: null,
           parseHTML: (element) => element.dataset.uploadProgress,

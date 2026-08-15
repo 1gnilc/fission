@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getCustomerInfo,
   getCustomerPage,
+  getCustomerSupportSettings,
   getRegSetting,
   getSettingLogPage,
   replaceCustomerPassword,
   resetCustomerPaymentPassword,
   updateCustomerStatus,
+  updateCustomerSupportSettings,
   updateRegSetting,
 } from '..';
 
@@ -48,6 +50,22 @@ describe('customer and Setting API contracts', () => {
           pageSize: 20,
         },
       ],
+    ]);
+  });
+
+  it('replaces Customer Support Settings as one fixed group', async () => {
+    const settings = {
+      supportHours: '10:00 - 22:00',
+      telegramChannelLink: null,
+      telegramSupportLink: 'https://t.me/Novum009',
+    };
+
+    await getCustomerSupportSettings();
+    await updateCustomerSupportSettings(settings);
+
+    expect(request.post.mock.calls).toEqual([
+      ['/setting/customer-support/query'],
+      ['/setting/customer-support/update', settings],
     ]);
   });
 

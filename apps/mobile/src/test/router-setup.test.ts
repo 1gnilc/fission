@@ -38,7 +38,7 @@ describe('router setup', () => {
       'my/privacy-policy',
       'invite',
       'service',
-      'news',
+      'news/:id',
       'news/list',
       ':pathMatch(.*)*',
     ]);

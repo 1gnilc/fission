@@ -1,11 +1,16 @@
 {
-  "availability": "Customer service is online daily from 10:00 AM to 10:00 PM.",
+  "availabilityValue": "Customer service hours: {hours}.",
   "brandAlt": "Novum customer service",
   "contactHint": "If Telegram does not open after selecting Online Services, close Telegram, reopen it, and try again.",
   "linksLabel": "Customer service links",
+  "pull": "Pull to refresh",
+  "refreshing": "Refreshing...",
+  "release": "Release to refresh",
+  "retry": "Retry",
   "noticeTitle": "Service information",
   "officialChannel": "Novum Official Channel",
   "onlineServices": "Online Services",
   "title": "Service",
-  "workingHours": "Working Hours: 10:00 - 22:00"
+  "unavailable": "Customer Support is temporarily unavailable.",
+  "workingHoursValue": "Working Hours: {hours}"
 }

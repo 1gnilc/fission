@@ -21,7 +21,8 @@ public final class SystemModuleContextInitializer
                 "sql/schema/09_customer_permissions.sql",
                 "sql/schema/10_image.sql",
                 "sql/schema/11_customer_finance.sql",
-                "sql/schema/12_customer_operations.sql");
+                "sql/schema/12_customer_operations.sql",
+                "sql/schema/13_content.sql");
         TestPropertyValues.of(
                 "server.servlet.context-path=/api",
                 "spring.messages.basename=i18n/common/messages,i18n/rbac/messages,i18n/system/messages",

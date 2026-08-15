@@ -12,8 +12,14 @@ export namespace SettingApi {
     createTime: string;
     id: string;
     name: string;
-    newValue: string;
-    oldValue: string;
+    newValue: null | string;
+    oldValue: null | string;
+  }
+
+  export interface CustomerSupportSettings {
+    supportHours: string;
+    telegramChannelLink: null | string;
+    telegramSupportLink: null | string;
   }
 
   export interface SettingLogQuery extends PageParams {
@@ -37,4 +43,16 @@ export function getSettingLogPage(params?: SettingApi.SettingLogQuery) {
     '/setting/log/page',
     params,
   );
+}
+
+export function getCustomerSupportSettings() {
+  return requestClient.post<SettingApi.CustomerSupportSettings>(
+    '/setting/customer-support/query',
+  );
+}
+
+export function updateCustomerSupportSettings(
+  data: SettingApi.CustomerSupportSettings,
+) {
+  return requestClient.post<null>('/setting/customer-support/update', data);
 }

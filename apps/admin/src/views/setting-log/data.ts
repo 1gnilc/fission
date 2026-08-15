@@ -15,6 +15,18 @@ export function useGridFormSchema(): VbenFormSchema[] {
             label: 'REG_GIFT_AMOUNT',
             value: 'REG_GIFT_AMOUNT',
           },
+          {
+            label: 'SUPPORT_HOURS',
+            value: 'SUPPORT_HOURS',
+          },
+          {
+            label: 'TELEGRAM_CHANNEL_LINK',
+            value: 'TELEGRAM_CHANNEL_LINK',
+          },
+          {
+            label: 'TELEGRAM_SUPPORT_LINK',
+            value: 'TELEGRAM_SUPPORT_LINK',
+          },
         ],
       },
       fieldName: 'name',
