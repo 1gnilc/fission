@@ -45,6 +45,8 @@ public class AdminApiTestConfiguration {
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/12_customer_operations.sql"))
                     .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/13_market.sql"))
+                    .execute(dataSource);
             jdbc.update("""
                     insert into az_role (del, create_time, code, name, built_in)
                     values (0, now(), 'limited', 'Limited', 0)

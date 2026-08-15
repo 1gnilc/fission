@@ -1,5 +1,13 @@
 const MONEY_PATTERN = /^(\d+)(?:\.(\d{1,2}))?$/u;
 
+export function parseNairaMinorUnits(value: string) {
+  const match = MONEY_PATTERN.exec(value);
+  if (!match) return undefined;
+  const integer = match[1] ?? '0';
+  const fraction = (match[2] ?? '').padEnd(2, '0');
+  return BigInt(integer) * 100n + BigInt(fraction);
+}
+
 /** Formats a canonical decimal string without converting it to a floating point number. */
 export function formatNairaString(value: string, locale: string) {
   const match = MONEY_PATTERN.exec(value);

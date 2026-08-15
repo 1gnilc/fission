@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
         "com.gnilc.novum.finance.dao",
         "com.gnilc.novum.image.dao",
         "com.gnilc.novum.i18n.dao",
+        "com.gnilc.novum.market.dao",
         "com.gnilc.novum.setting.dao"
 })
 public class NovumBootApplication {

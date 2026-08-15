@@ -411,6 +411,78 @@
       "publicTitle": "Confirm public access"
     }
   },
+  "marketCommon": {
+    "createTime": "Created",
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "marketCategory": {
+    "title": "Product Categories",
+    "actions": {
+      "create": "Create category"
+    },
+    "table": {
+      "name": "Name",
+      "code": "Product code"
+    },
+    "form": {
+      "name": "Name",
+      "code": "Product code"
+    },
+    "validation": {
+      "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
+      "code": "Use 1 to 64 uppercase letters, digits, or underscores, starting with a letter"
+    },
+    "drawer": {
+      "createTitle": "Create product category",
+      "editTitle": "Edit product category"
+    },
+    "messages": {
+      "saveSuccess": "Product category saved",
+      "removeConfirm": "Delete product category {name}?",
+      "removeSuccess": "Product category deleted"
+    }
+  },
+  "marketProduct": {
+    "title": "Earning Products",
+    "actions": {
+      "create": "Create product"
+    },
+    "table": {
+      "image": "Image",
+      "name": "Name",
+      "category": "Category",
+      "level": "Level",
+      "amount": "Amount (NGN)",
+      "dailyEarningRate": "Daily rate (%)",
+      "periodDays": "Period (days)",
+      "status": "Status"
+    },
+    "form": {
+      "image": "Managed image",
+      "name": "Name",
+      "category": "Product category",
+      "level": "Product level",
+      "amount": "Amount (NGN)",
+      "dailyEarningRate": "Daily earning rate (%)",
+      "periodDays": "Period (days)",
+      "status": "Enabled"
+    },
+    "validation": {
+      "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
+      "amount": "Enter an amount from 0.01 to 9999999999.99 with at most two decimal places",
+      "dailyEarningRate": "Enter a daily rate from 0.01 to 100.00 with at most two decimal places"
+    },
+    "drawer": {
+      "createTitle": "Create earning product",
+      "editTitle": "Edit earning product"
+    },
+    "messages": {
+      "saveSuccess": "Earning product saved",
+      "removeConfirm": "Delete earning product {name}?",
+      "removeSuccess": "Earning product deleted"
+    }
+  },
   "systemMenu": {
     "title": "Menus",
     "root": "Root",

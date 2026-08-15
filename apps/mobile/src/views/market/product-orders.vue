@@ -1,98 +1,173 @@
 <script setup lang="ts">
+import type { ProductOrder } from '#/api/core';
+
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import DeviceImage from '#/assets/images/market/device-vip-1.png';
+import { getProductOrderPage } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
+import { formatNairaString } from '#/utils/money';
 
 const { locale, t } = useI18n();
-const deviceOrder = {
-  deposit: 3000,
-  earnings: 1350,
-  endedAt: '2027-08-03',
-  id: '26071517233613818',
-  startedAt: '2026-07-15 17:23:36',
-  vipLevel: 1,
-};
+const HISTORY_PAGE_SIZE = 100;
+const loadFailed = ref(false);
+const loading = ref(true);
+const orders = ref<ProductOrder[]>([]);
+const totalEarnings = computed(() => sumAmounts(orders.value));
 
-function formatMoney(value: number) {
-  return `₦${new Intl.NumberFormat(locale.value, {
-    maximumFractionDigits: 0,
-    minimumFractionDigits: 0,
-  }).format(value)}`;
+onMounted(() => void loadOrders());
+
+async function loadOrders() {
+  loading.value = true;
+  loadFailed.value = false;
+  try {
+    const loaded: ProductOrder[] = [];
+    let currentPage = 1;
+    let totalPage = 1;
+    do {
+      const page = await getProductOrderPage({
+        currentPage,
+        pageSize: HISTORY_PAGE_SIZE,
+      });
+      loaded.push(...page.list);
+      totalPage = page.totalPage;
+      currentPage += 1;
+    } while (currentPage <= totalPage);
+    orders.value = loaded;
+  } catch {
+    loadFailed.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
+
+function formatMoney(value: string) {
+  return formatNairaString(value, locale.value);
+}
+
+function formatUtc(value: string) {
+  const formatted = new Intl.DateTimeFormat(locale.value, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(value));
+  return `${formatted} UTC`;
+}
+
+function statusLabel(order: ProductOrder) {
+  return t(
+    order.status === 'IN_PROGRESS'
+      ? 'market.productOrders.inProgress'
+      : 'market.productOrders.expired',
+  );
+}
+
+function sumAmounts(values: ProductOrder[]) {
+  let total = 0n;
+  for (const order of values) {
+    const [integer = '0', fraction = ''] = order.earnedAmount.split('.');
+    total += BigInt(integer) * 100n + BigInt(fraction.padEnd(2, '0'));
+  }
+  const integer = total / 100n;
+  const fraction = String(total % 100n).padStart(2, '0');
+  return `${integer}.${fraction}`;
 }
 </script>
 
 <template>
-  <main class="mobile-page device-orders-page">
-    <NavBar left-arrow :title="t('market.deviceOrders.title')" />
+  <main class="mobile-page product-orders-page">
+    <NavBar left-arrow :title="t('market.productOrders.title')" />
 
     <section
-      class="device-orders-page__summary"
-      :aria-label="t('market.deviceOrders.totalIncome')"
+      class="product-orders-page__summary"
+      :aria-label="t('market.productOrders.totalEarnings')"
     >
       <div>
-        <span class="device-orders-page__summary-label">
-          {{ t('market.deviceOrders.totalIncome') }}
+        <span class="product-orders-page__summary-label">
+          {{ t('market.productOrders.totalEarnings') }}
         </span>
-        <strong class="device-orders-page__summary-value">
-          {{ formatMoney(0) }}
+        <strong class="product-orders-page__summary-value">
+          {{ formatMoney(totalEarnings) }}
         </strong>
       </div>
-      <span class="device-orders-page__signal" aria-hidden="true">
+      <span class="product-orders-page__signal" aria-hidden="true">
         <i></i><i></i><i></i><i></i>
       </span>
     </section>
 
-    <section class="device-orders-page__records">
-      <article class="device-orders-page__order">
-        <header class="device-orders-page__order-header">
+    <section v-if="loading" class="product-orders-page__state">
+      <van-loading vertical>{{ t('market.loading') }}</van-loading>
+    </section>
+    <section v-else-if="loadFailed" class="product-orders-page__state">
+      <van-empty :description="t('market.loadFailed')">
+        <van-button size="small" type="primary" @click="loadOrders">
+          {{ t('market.retry') }}
+        </van-button>
+      </van-empty>
+    </section>
+    <section v-else-if="orders.length === 0" class="product-orders-page__state">
+      <van-empty :description="t('market.productOrders.empty')" />
+    </section>
+    <section v-else class="product-orders-page__records">
+      <article
+        v-for="order in orders"
+        :key="order.id"
+        class="product-orders-page__order"
+      >
+        <header class="product-orders-page__order-header">
           <div>
-            <span class="device-orders-page__order-label">
-              {{ t('market.deviceOrders.orderNumber') }}
+            <span class="product-orders-page__order-label">
+              {{ t('market.productOrders.orderNumber') }}
             </span>
-            <strong class="device-orders-page__order-number">
-              {{ deviceOrder.id }}
+            <strong class="product-orders-page__order-number">
+              {{ order.orderNo }}
             </strong>
           </div>
-          <span class="device-orders-page__status">
+          <span
+            class="product-orders-page__status"
+            :class="{
+              'product-orders-page__status--expired':
+                order.status === 'EXPIRED',
+            }"
+          >
             <span aria-hidden="true"></span>
-            {{ t('market.deviceOrders.inProgress') }}
+            {{ statusLabel(order) }}
           </span>
         </header>
 
-        <div class="device-orders-page__device">
-          <figure class="device-orders-page__device-art">
-            <img
-              :src="DeviceImage"
-              :alt="`${t('market.device')} ${deviceOrder.vipLevel}`"
-            />
+        <div class="product-orders-page__product">
+          <figure class="product-orders-page__product-art">
+            <img :src="order.product.imageUrl" :alt="order.product.name" />
           </figure>
-          <div class="device-orders-page__device-info">
-            <span class="device-orders-page__device-index">NODE 01</span>
-            <h1 class="device-orders-page__device-title">
-              {{ t('market.device') }} {{ deviceOrder.vipLevel }}
+          <div class="product-orders-page__product-info">
+            <span class="product-orders-page__product-index">
+              {{ t('market.productLevel') }}
+              {{ String(order.product.level).padStart(2, '0') }}
+            </span>
+            <h1 class="product-orders-page__product-title">
+              {{ order.product.name }}
             </h1>
-            <dl class="device-orders-page__schedule">
+            <dl class="product-orders-page__schedule">
               <div>
-                <dt>{{ t('market.deviceOrders.startedAt') }}</dt>
-                <dd>{{ deviceOrder.startedAt }}</dd>
+                <dt>{{ t('market.productOrders.startedAt') }}</dt>
+                <dd>{{ formatUtc(order.startTime) }}</dd>
               </div>
               <div>
-                <dt>{{ t('market.deviceOrders.endsAt') }}</dt>
-                <dd>{{ deviceOrder.endedAt }}</dd>
+                <dt>{{ t('market.productOrders.endsAt') }}</dt>
+                <dd>{{ formatUtc(order.endTime) }}</dd>
               </div>
             </dl>
           </div>
         </div>
 
-        <dl class="device-orders-page__figures">
+        <dl class="product-orders-page__figures">
           <div>
-            <dt>{{ t('market.deviceOrders.deposit') }}</dt>
-            <dd>{{ formatMoney(deviceOrder.deposit) }}</dd>
+            <dt>{{ t('market.productOrders.principal') }}</dt>
+            <dd>{{ formatMoney(order.amount) }}</dd>
           </div>
           <div>
-            <dt>{{ t('market.deviceOrders.earnings') }}</dt>
-            <dd>{{ formatMoney(deviceOrder.earnings) }}</dd>
+            <dt>{{ t('market.productOrders.earnings') }}</dt>
+            <dd>{{ formatMoney(order.earnedAmount) }}</dd>
           </div>
         </dl>
       </article>
@@ -101,7 +176,7 @@ function formatMoney(value: number) {
 </template>
 
 <style scoped lang="scss">
-.device-orders-page {
+.product-orders-page {
   min-height: 100dvh;
   padding-bottom: 20px;
   background: var(--color-canvas);
@@ -181,7 +256,16 @@ function formatMoney(value: number) {
     }
   }
 
+  &__state {
+    display: grid;
+    place-items: center;
+    min-height: 260px;
+    padding: 20px 12px;
+  }
+
   &__records {
+    display: grid;
+    gap: 12px;
     padding: 0 12px;
   }
 
@@ -252,20 +336,26 @@ function formatMoney(value: number) {
     span {
       width: 6px;
       height: 6px;
-      background: var(--color-info);
+      background: currentcolor;
       border-radius: 50%;
       box-shadow: 0 0 0 3px rgb(103 214 197 / 10%);
     }
+
+    &--expired {
+      color: var(--color-text-2);
+      background: rgb(128 128 128 / 8%);
+      border-color: rgb(128 128 128 / 18%);
+    }
   }
 
-  &__device {
+  &__product {
     display: grid;
     grid-template-columns: 104px minmax(0, 1fr);
     gap: 12px;
     padding: 11px 13px;
   }
 
-  &__device-art {
+  &__product-art {
     display: grid;
     place-items: center;
     width: 104px;
@@ -284,11 +374,11 @@ function formatMoney(value: number) {
     }
   }
 
-  &__device-info {
+  &__product-info {
     min-width: 0;
   }
 
-  &__device-index {
+  &__product-index {
     display: inline-block;
     margin-bottom: 3px;
     font-size: 13px;
@@ -297,11 +387,12 @@ function formatMoney(value: number) {
     color: var(--color-info);
   }
 
-  &__device-title {
+  &__product-title {
     margin: 0 0 7px;
     font-size: 24px;
     font-weight: 750;
     line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   &__schedule {
@@ -358,19 +449,20 @@ function formatMoney(value: number) {
       font-weight: 800;
       line-height: 1.2;
       color: var(--color-info);
+      overflow-wrap: anywhere;
     }
   }
 }
 
 @media (max-width: 359px) {
-  .device-orders-page {
-    &__device {
+  .product-orders-page {
+    &__product {
       grid-template-columns: 92px minmax(0, 1fr);
       gap: 10px;
       padding: 10px 12px;
     }
 
-    &__device-art {
+    &__product-art {
       width: 92px;
       height: 92px;
     }
