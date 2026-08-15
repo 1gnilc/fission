@@ -52,6 +52,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
         "com.gnilc.novum.finance",
         "com.gnilc.novum.image",
         "com.gnilc.novum.i18n",
+        "com.gnilc.novum.market",
         "com.gnilc.novum.referral",
         "com.gnilc.novum.session",
         "com.gnilc.novum.setting",

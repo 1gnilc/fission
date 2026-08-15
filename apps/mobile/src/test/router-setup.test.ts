@@ -16,8 +16,8 @@ describe('router setup', () => {
     expect(rootRoute?.children?.map(({ path }) => path)).toEqual([
       '',
       'market',
-      'market/device-orders',
-      'market/device-fund-activity',
+      'market/product-orders',
+      'market/product-ledger',
       'team',
       'fund',
       'fund/deposit',
@@ -45,8 +45,8 @@ describe('router setup', () => {
     expect(rootRoute?.children?.map(({ name }) => name)).toEqual([
       'home',
       'market',
-      'market-device-orders',
-      'market-device-fund-activity',
+      'market-product-orders',
+      'market-product-ledger',
       'team',
       'fund',
       'deposit',
@@ -76,13 +76,21 @@ describe('router setup', () => {
       children.find(({ name }) => name === 'market')?.meta?.requiresAuth,
     ).toBeUndefined();
     expect(
-      children.find(({ name }) => name === 'market-device-orders')?.meta
+      children.find(({ name }) => name === 'market-product-orders')?.meta
         ?.tabbarActive,
     ).toBe('market');
     expect(
-      children.find(({ name }) => name === 'market-device-fund-activity')?.meta
+      children.find(({ name }) => name === 'market-product-ledger')?.meta
         ?.tabbarActive,
     ).toBe('market');
+    expect(
+      children.find(({ name }) => name === 'market-product-orders')?.meta
+        ?.requiresAuth,
+    ).toBe(true);
+    expect(
+      children.find(({ name }) => name === 'market-product-ledger')?.meta
+        ?.requiresAuth,
+    ).toBe(true);
     expect(
       children.find(({ name }) => name === 'invite')?.meta?.requiresAuth,
     ).toBe(true);

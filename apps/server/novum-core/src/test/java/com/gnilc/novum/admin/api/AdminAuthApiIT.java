@@ -184,7 +184,7 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .then()
                 .statusCode(200)
                 .body("code", equalTo(0))
-                .body("data.size()", equalTo(6))
+                .body("data.size()", equalTo(7))
                 .body("data[0].name", equalTo("Dashboard"))
                 .body("data[0].path", equalTo("/dashboard"))
                 .body("data[0].component", equalTo("/dashboard/index"))
@@ -202,23 +202,27 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .body("data[2].children.name", contains("Banner", "News", "Announcement"))
                 .body("data[2].children.path", contains(
                         "/content/banner", "/content/news", "/content/announcement"))
-                .body("data[3].name", equalTo("Customer"))
-                .body("data[3].path", equalTo("/customer"))
-                .body("data[3].component", equalTo("/customer/index"))
-                .body("data[3].meta.title", equalTo("menu.customer.title"))
-                .body("data[4].name", equalTo("System"))
-                .body("data[4].path", equalTo("/system"))
-                .body("data[4].children.size()", equalTo(12))
-                .body("data[4].children.name", contains(
+                .body("data[3].name", equalTo("MarketManagement"))
+                .body("data[3].path", equalTo("/market-management"))
+                .body("data[3].meta.title", equalTo("menu.market.title"))
+                .body("data[3].children.name", contains("ProductCategory", "Product"))
+                .body("data[4].name", equalTo("Customer"))
+                .body("data[4].path", equalTo("/customer"))
+                .body("data[4].component", equalTo("/customer/index"))
+                .body("data[4].meta.title", equalTo("menu.customer.title"))
+                .body("data[5].name", equalTo("System"))
+                .body("data[5].path", equalTo("/system"))
+                .body("data[5].children.size()", equalTo(12))
+                .body("data[5].children.name", contains(
                         "I18nMessage", "Admin", "Role", "Permission", "Menu", "Image",
                         "RegSetting", "PaymentSetting", "WithdrawalSetting",
                         "ReferralLevelSetting", "SettingLog", "CustomerSupportSetting"))
-                .body("data[4].children[0].path", equalTo("/system/i18n-message"))
-                .body("data[4].children[0].meta.title", equalTo("menu.i18nMessage.title"))
-                .body("data[5].name", equalTo("Profile"))
-                .body("data[5].path", equalTo("/profile"))
-                .body("data[5].meta.title", equalTo("menu.profile.title"))
-                .body("data[5].meta.hideInMenu", equalTo(true));
+                .body("data[5].children[0].path", equalTo("/system/i18n-message"))
+                .body("data[5].children[0].meta.title", equalTo("menu.i18nMessage.title"))
+                .body("data[6].name", equalTo("Profile"))
+                .body("data[6].path", equalTo("/profile"))
+                .body("data[6].meta.title", equalTo("menu.profile.title"))
+                .body("data[6].meta.hideInMenu", equalTo(true));
     }
 
     @Test

@@ -419,6 +419,78 @@
       "publicTitle": "确认公开访问"
     }
   },
+  "marketCommon": {
+    "createTime": "创建时间",
+    "enabled": "启用",
+    "disabled": "禁用"
+  },
+  "marketCategory": {
+    "title": "产品分类",
+    "actions": {
+      "create": "新增分类"
+    },
+    "table": {
+      "name": "分类名称",
+      "code": "产品编码"
+    },
+    "form": {
+      "name": "分类名称",
+      "code": "产品编码"
+    },
+    "validation": {
+      "name": "请输入 1 至 100 个字符，且不能包含首尾空格或控制字符",
+      "code": "请输入 1 至 64 位大写字母、数字或下划线，并以字母开头"
+    },
+    "drawer": {
+      "createTitle": "新增产品分类",
+      "editTitle": "修改产品分类"
+    },
+    "messages": {
+      "saveSuccess": "产品分类已保存",
+      "removeConfirm": "确定删除产品分类“{name}”吗？",
+      "removeSuccess": "产品分类已删除"
+    }
+  },
+  "marketProduct": {
+    "title": "收益产品",
+    "actions": {
+      "create": "新增产品"
+    },
+    "table": {
+      "image": "图片",
+      "name": "产品名称",
+      "category": "产品分类",
+      "level": "产品等级",
+      "amount": "金额（NGN）",
+      "dailyEarningRate": "每日收益比例（%）",
+      "periodDays": "周期（天）",
+      "status": "状态"
+    },
+    "form": {
+      "image": "托管图片",
+      "name": "产品名称",
+      "category": "产品分类",
+      "level": "产品等级",
+      "amount": "金额（NGN）",
+      "dailyEarningRate": "每日收益比例（%）",
+      "periodDays": "周期（天）",
+      "status": "启用状态"
+    },
+    "validation": {
+      "name": "请输入 1 至 100 个字符，且不能包含首尾空格或控制字符",
+      "amount": "请输入 0.01 至 9999999999.99，最多两位小数",
+      "dailyEarningRate": "请输入 0.01 至 100.00，最多两位小数"
+    },
+    "drawer": {
+      "createTitle": "新增收益产品",
+      "editTitle": "修改收益产品"
+    },
+    "messages": {
+      "saveSuccess": "收益产品已保存",
+      "removeConfirm": "确定删除收益产品“{name}”吗？",
+      "removeSuccess": "收益产品已删除"
+    }
+  },
   "systemMenu": {
     "title": "菜单管理",
     "root": "根菜单",

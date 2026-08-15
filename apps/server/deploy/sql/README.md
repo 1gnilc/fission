@@ -89,6 +89,10 @@
 
 初始化 Reg Setting、Setting Log 和 Customer 管理的内置角色、后端权限、菜单、按钮访问码及中英文动态菜单标题，并补齐 Customer 自助、在线状态和 Team API 权限。Customer 管理作为顶层 `/customer` 入口，旧 Finance 工作区和旧 CustomerList 菜单会被停用。默认 `admin` 账号获得 `setting:manager` 和 `customer:manager` 角色。
 
+### `19_market.sql`
+
+创建 Product Category、Product、Customer Earning Product Order 和不可变 Customer Earning Product Ledger Entry 表，初始化 Market 管理角色、Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API 权限。Product Category 与未使用 Product 由专用 Mapper 物理删除；Product Ledger 的更新和删除由 MySQL Trigger 拒绝，执行账号必须满足与 `11_customer_finance.sql` 相同的 Trigger 权限要求。
+
 ## 首次部署
 
 准备一个空的 MySQL 8 数据库，并按以下顺序执行：
@@ -118,6 +122,8 @@ mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/11_customer_finance.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/12_customer_operations.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/19_market.sql
 ```
 
 执行前确认目标数据库：
@@ -134,6 +140,7 @@ SELECT id, username, status FROM sys_admin WHERE username = 'admin' AND del = 0;
 SELECT id, code, built_in FROM az_role
 WHERE code IN ('admin', 'customer', 'setting:manager', 'customer:manager') AND del = 0;
 SELECT name, value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT';
+SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 ```
 
 ## 已有数据库升级
@@ -155,6 +162,7 @@ SELECT name, value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT';
 - `10_image.sql` 会恢复图片表、内置图片管理资源及默认管理员绑定，并清理头像字段中的开发阶段绝对 URL；
 - `11_customer_finance.sql` 会恢复 Reg Gift Setting 和不可变审计 Trigger，但不会覆盖已有 Setting 值或 Ledger；
 - `12_customer_operations.sql` 会恢复 Setting、Customer 和 Team 的内置角色、权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
+- `19_market.sql` 会恢复 Market 管理角色、权限、菜单、默认管理员绑定和 Product Ledger 不可变 Trigger，但不会覆盖已有动态翻译值或删除 Market 业务数据；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 
@@ -169,9 +177,9 @@ deploy/sql/<script>.sql -> sql/schema/<script>.sql
 当前测试加载方式如下：
 
 - `gnilc-auth-rbac` 的 `RbacSchemaIT` 验证 `01_rbac.sql`、`03_framework_permissions.sql` 和 `04_rbac_permissions.sql`，其他模块集成测试只加载 `01_rbac.sql`；
-- `novum-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `12_customer_operations.sql`，包括上一版结构补列、不可变 Trigger 与重复执行；共享应用集成测试按 `01` 至 `12` 顺序初始化；
-- `novum-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `12_customer_operations.sql`，确保全库清理后框架、RBAC、Admin、Customer、Setting、Finance、国际化和图片权限均恢复到真实部署基线；
-- `novum-bootstrap` 会复制并按 `01` 至 `12` 顺序执行部署 SQL，以验证最终应用组合和启动。
+- `novum-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `19_market.sql`，包括上一版结构补列、不可变 Trigger 与重复执行；共享应用集成测试按 `01` 至 `19` 顺序初始化；
+- `novum-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `19_market.sql`，确保全库清理后框架、RBAC、Admin、Customer、Setting、Finance、国际化、图片、Content 和 Market 权限均恢复到真实部署基线；
+- `novum-bootstrap` 会复制并按 `01` 至 `19` 顺序执行部署 SQL，以验证最终应用组合和启动。
 
 测试数据库固定为 Testcontainers 创建的 `gnilc_auth_test`，测试不会使用 H2、本机 MySQL、开发数据库或共享数据库。
 

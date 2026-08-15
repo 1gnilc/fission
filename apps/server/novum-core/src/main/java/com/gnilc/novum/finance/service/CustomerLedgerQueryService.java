@@ -24,7 +24,7 @@ import java.util.Set;
 @Service
 public class CustomerLedgerQueryService {
     private static final Set<LedgerType> EXPENSE_TYPES = Set.of(
-            LedgerType.WITHDRAWAL_HOLD, LedgerType.PENALTY);
+            LedgerType.WITHDRAWAL_HOLD, LedgerType.PENALTY, LedgerType.PRODUCT_PURCHASE);
 
     private final CustomerLedgerService ledger;
     private final CustomerLedgerDao ledgerDao;

@@ -1,196 +1,235 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import type {
+  Product,
+  ProductCustomerSummary,
+  ProductOrderBalance,
+} from '#/api/core';
+
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import DeviceVip1 from '#/assets/images/market/device-vip-1.png';
-import DeviceVip2 from '#/assets/images/market/device-vip-2.png';
-import DeviceVip3 from '#/assets/images/market/device-vip-3.png';
-import DeviceVip4 from '#/assets/images/market/device-vip-4.png';
-import DeviceVip5 from '#/assets/images/market/device-vip-5.png';
-import DeviceVip6 from '#/assets/images/market/device-vip-6.png';
-import DeviceVip7 from '#/assets/images/market/device-vip-7.png';
-import DeviceVip8 from '#/assets/images/market/device-vip-8.png';
-import DeviceVip9 from '#/assets/images/market/device-vip-9.png';
-import DeviceVip10 from '#/assets/images/market/device-vip-10.png';
+import {
+  completeWork,
+  getProductList,
+  getProductSummaryList,
+  purchaseProduct,
+  transferProductEarnings,
+} from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
+import { useAuthStore } from '#/stores';
+import { formatNairaString, parseNairaMinorUnits } from '#/utils/money';
 
-type PlanStatus = 'available' | 'ready' | 'working';
+type ProductActionStatus = 'available' | 'completed' | 'disabled' | 'ready';
+type PendingOperation =
+  | { amount: string; orderId: string; type: 'transfer' }
+  | { productId: string; type: 'purchase' };
 
-interface DevicePlan {
-  balance: number;
-  deposit: number;
-  earningsTotal: number;
-  earningsYesterday: number;
-  id: number;
-  image: string;
-  term: number;
-  vipLevel: number;
-}
+const EMPTY_SUMMARY: ProductCustomerSummary = {
+  activeOrderId: null,
+  earnedAmount: '0.00',
+  earningBalance: '0.00',
+  productId: '',
+  withdrawableOrders: [],
+  workCompletedToday: false,
+  yesterdayEarnings: '0.00',
+};
 
 const { locale, t } = useI18n();
+const auth = useAuthStore();
+const loading = ref(true);
+const loadFailed = ref(false);
+const operationProductId = ref<string>();
+const paymentPassword = ref('');
+const pendingOperation = ref<PendingOperation>();
+const products = ref<Product[]>([]);
+const summaries = ref<ProductCustomerSummary[]>([]);
 const showTransfer = ref(false);
+const showPaymentPasswordDialog = ref(false);
+const showPaymentKeyboard = ref(false);
 const router = useRouter();
-const selectedPlan = ref<DevicePlan>();
-const transferAmount = ref(0);
-const planStatus = reactive<Record<number, PlanStatus>>({});
+const selectedOrderId = ref('');
+const selectedProduct = ref<Product>();
+const submittingPassword = ref(false);
+const transferAmount = ref('');
 
-const devicePlans: DevicePlan[] = [
-  {
-    balance: 0,
-    deposit: 3000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 14,
-    image: DeviceVip1,
-    term: 365,
-    vipLevel: 1,
-  },
-  {
-    balance: 0,
-    deposit: 10_000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 15,
-    image: DeviceVip2,
-    term: 365,
-    vipLevel: 2,
-  },
-  {
-    balance: 0,
-    deposit: 30_000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 16,
-    image: DeviceVip3,
-    term: 365,
-    vipLevel: 3,
-  },
-  {
-    balance: 0,
-    deposit: 90_000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 17,
-    image: DeviceVip4,
-    term: 365,
-    vipLevel: 4,
-  },
-  {
-    balance: 0,
-    deposit: 250_000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 18,
-    image: DeviceVip5,
-    term: 365,
-    vipLevel: 5,
-  },
-  {
-    balance: 0,
-    deposit: 800_000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 19,
-    image: DeviceVip6,
-    term: 365,
-    vipLevel: 6,
-  },
-  {
-    balance: 0,
-    deposit: 2_000_000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 20,
-    image: DeviceVip7,
-    term: 365,
-    vipLevel: 7,
-  },
-  {
-    balance: 0,
-    deposit: 3_000_000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 21,
-    image: DeviceVip8,
-    term: 365,
-    vipLevel: 8,
-  },
-  {
-    balance: 0,
-    deposit: 4_000_000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 22,
-    image: DeviceVip9,
-    term: 365,
-    vipLevel: 9,
-  },
-  {
-    balance: 0,
-    deposit: 5_000_000,
-    earningsTotal: 0,
-    earningsYesterday: 0,
-    id: 23,
-    image: DeviceVip10,
-    term: 365,
-    vipLevel: 10,
-  },
-];
+const summaryByProduct = computed(
+  () => new Map(summaries.value.map((summary) => [summary.productId, summary])),
+);
 
-function formatMoney(value: number) {
-  const formattedValue = new Intl.NumberFormat(locale.value, {
-    maximumFractionDigits: 0,
-    minimumFractionDigits: 0,
-  }).format(value);
+const selectedOrder = computed(() =>
+  selectedSummary().withdrawableOrders.find(
+    (order) => order.orderId === selectedOrderId.value,
+  ),
+);
 
-  return `₦${formattedValue}`;
+onMounted(() => void loadMarket());
+
+watch(paymentPassword, async (value) => {
+  if (value.length !== 6 || submittingPassword.value) return;
+  const operation = pendingOperation.value;
+  if (!operation) return;
+  submittingPassword.value = true;
+  try {
+    if (operation.type === 'purchase') {
+      await purchaseProduct(operation.productId, value);
+      showToast({ message: t('market.purchaseSuccess'), type: 'success' });
+    } else {
+      await transferProductEarnings(operation.orderId, operation.amount, value);
+      showToast({ message: t('market.transferSuccess'), type: 'success' });
+      showTransfer.value = false;
+    }
+    closePaymentPassword();
+    await Promise.all([loadSummaries(), auth.getUserInfo()]);
+  } catch {
+    paymentPassword.value = '';
+  } finally {
+    submittingPassword.value = false;
+    operationProductId.value = undefined;
+  }
+});
+
+function formatMoney(value: string) {
+  return formatNairaString(value, locale.value);
 }
 
-function getPlanStatus(plan: DevicePlan): PlanStatus {
-  return planStatus[plan.id] ?? 'available';
+function summaryFor(product: Product) {
+  return summaryByProduct.value.get(product.id) ?? EMPTY_SUMMARY;
 }
 
-function getActionLabel(plan: DevicePlan) {
-  const status = getPlanStatus(plan);
+function selectedSummary() {
+  return selectedProduct.value
+    ? summaryFor(selectedProduct.value)
+    : EMPTY_SUMMARY;
+}
+
+function getProductStatus(product: Product): ProductActionStatus {
+  const summary = summaryFor(product);
+  if (summary.activeOrderId) {
+    return summary.workCompletedToday ? 'completed' : 'ready';
+  }
+  return product.status === 'DISABLED' ? 'disabled' : 'available';
+}
+
+function getActionLabel(product: Product) {
+  const status = getProductStatus(product);
   if (status === 'ready') return t('market.startWork');
-  if (status === 'working') return t('market.atWork');
-  return t('market.joinNow');
+  if (status === 'completed') return t('market.workCompleted');
+  if (status === 'disabled') return t('market.disabled');
+  return t('market.purchase');
 }
 
-function activatePlan(plan: DevicePlan) {
-  const status = getPlanStatus(plan);
-  if (status === 'working') return;
+async function loadMarket() {
+  loading.value = true;
+  loadFailed.value = false;
+  try {
+    products.value = await getProductList();
+    if (auth.authenticated) await loadSummaries();
+  } catch {
+    loadFailed.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
 
-  if (status === 'available') {
-    planStatus[plan.id] = 'ready';
-    showToast({ message: t('market.joined'), type: 'success' });
+async function loadSummaries() {
+  summaries.value = auth.authenticated ? await getProductSummaryList() : [];
+}
+
+async function requireAuthentication() {
+  if (auth.authenticated) return true;
+  await router.push({
+    name: 'login',
+    query: { redirect: encodeURIComponent('/market') },
+  });
+  return false;
+}
+
+async function onProductAction(product: Product) {
+  if (!(await requireAuthentication())) return;
+  const summary = summaryFor(product);
+  if (summary.activeOrderId) {
+    if (summary.workCompletedToday) return;
+    operationProductId.value = product.id;
+    try {
+      await completeWork(summary.activeOrderId);
+      showToast({ message: t('market.workSuccess'), type: 'success' });
+      await loadSummaries();
+    } finally {
+      operationProductId.value = undefined;
+    }
     return;
   }
-
-  planStatus[plan.id] = 'working';
-  showToast({ message: t('market.started'), type: 'success' });
+  if (product.status === 'DISABLED') return;
+  operationProductId.value = product.id;
+  openPaymentPassword({ productId: product.id, type: 'purchase' });
 }
 
-async function openDeviceFundActivity(plan: DevicePlan) {
+async function openProductLedger(product: Product) {
+  if (!(await requireAuthentication())) return;
   await router.push({
-    name: 'market-device-fund-activity',
-    query: { id: plan.id },
+    name: 'market-product-ledger',
+    query: { productId: product.id },
   });
 }
 
-async function openDeviceOrders() {
-  await router.push({ name: 'market-device-orders' });
+async function openProductOrders() {
+  await router.push({ name: 'market-product-orders' });
 }
 
-function openTransfer(plan: DevicePlan) {
-  selectedPlan.value = plan;
-  transferAmount.value = 0;
+async function openTransfer(product: Product) {
+  if (!(await requireAuthentication())) return;
+  const orders = summaryFor(product).withdrawableOrders;
+  if (orders.length === 0) {
+    showToast({ message: t('market.insufficientBalance'), type: 'fail' });
+    return;
+  }
+  selectedProduct.value = product;
+  selectedOrderId.value = orders[0]?.orderId ?? '';
+  transferAmount.value = '';
   showTransfer.value = true;
 }
 
 function confirmTransfer() {
-  showToast({ message: t('market.insufficientBalance'), type: 'fail' });
+  const order = selectedOrder.value;
+  const amount = parseNairaMinorUnits(transferAmount.value);
+  const earningBalance = order
+    ? parseNairaMinorUnits(order.earningBalance)
+    : undefined;
+  if (
+    !order ||
+    amount === undefined ||
+    amount < 1n ||
+    earningBalance === undefined ||
+    amount > earningBalance
+  ) {
+    showToast({ message: t('market.invalidTransferAmount'), type: 'fail' });
+    return;
+  }
+  openPaymentPassword({
+    amount: transferAmount.value,
+    orderId: order.orderId,
+    type: 'transfer',
+  });
+}
+
+function openPaymentPassword(operation: PendingOperation) {
+  pendingOperation.value = operation;
+  paymentPassword.value = '';
+  showPaymentPasswordDialog.value = true;
+  showPaymentKeyboard.value = true;
+}
+
+function closePaymentPassword() {
+  showPaymentPasswordDialog.value = false;
+  showPaymentKeyboard.value = false;
+  paymentPassword.value = '';
+  pendingOperation.value = undefined;
+  operationProductId.value = undefined;
+}
+
+function orderLabel(order: ProductOrderBalance) {
+  return `${order.orderNo} · ${formatMoney(order.earningBalance)}`;
 }
 </script>
 
@@ -201,71 +240,90 @@ function confirmTransfer() {
         <button
           class="market-page__orders-button"
           type="button"
-          :aria-label="t('market.deviceOrders.title')"
-          :title="t('market.deviceOrders.title')"
-          @click="openDeviceOrders"
+          :aria-label="t('market.productOrders.title')"
+          :title="t('market.productOrders.title')"
+          @click="openProductOrders"
         >
           <van-icon name="orders-o" aria-hidden="true" />
         </button>
       </template>
     </NavBar>
 
-    <section class="market-page__plans" :aria-label="t('market.title')">
+    <section v-if="loading" class="market-page__state">
+      <van-loading vertical>{{ t('market.loading') }}</van-loading>
+    </section>
+    <section v-else-if="loadFailed" class="market-page__state">
+      <van-empty :description="t('market.loadFailed')">
+        <van-button size="small" type="primary" @click="loadMarket">
+          {{ t('market.retry') }}
+        </van-button>
+      </van-empty>
+    </section>
+    <section v-else-if="products.length === 0" class="market-page__state">
+      <van-empty :description="t('market.empty')" />
+    </section>
+    <section v-else class="market-page__plans" :aria-label="t('market.title')">
       <article
-        v-for="plan in devicePlans"
-        :key="plan.id"
+        v-for="product in products"
+        :key="product.id"
         class="market-page__plan"
       >
-        <header class="market-page__device-header">
-          <div class="market-page__device-identity">
-            <span class="market-page__device-index">
-              {{ String(plan.vipLevel).padStart(2, '0') }}
+        <header class="market-page__product-header">
+          <div class="market-page__product-identity">
+            <span class="market-page__product-index">
+              {{ String(product.level).padStart(2, '0') }}
             </span>
-            <h2 class="market-page__device-title">
-              {{ t('market.device') }} {{ plan.vipLevel }}
+            <h2 class="market-page__product-title">
+              {{ product.name }}
             </h2>
           </div>
           <span class="market-page__term">
             <span class="market-page__status-light" aria-hidden="true"></span>
-            {{ plan.term }} {{ t('market.days') }}
+            {{ product.periodDays }} {{ t('market.days') }}
           </span>
         </header>
 
-        <div class="market-page__device-main">
-          <figure class="market-page__device-art">
-            <img
-              :src="plan.image"
-              :alt="`${t('market.device')} ${plan.vipLevel}`"
-              loading="lazy"
-            />
+        <div class="market-page__product-main">
+          <figure class="market-page__product-art">
+            <img :src="product.imageUrl" :alt="product.name" loading="lazy" />
           </figure>
 
           <div class="market-page__access">
             <p class="market-page__access-label">
-              {{ t('market.trialAmount') }}
+              {{ t('market.productAmount') }}
             </p>
             <strong class="market-page__price">
-              {{ formatMoney(plan.deposit) }}
+              {{ formatMoney(product.amount) }}
             </strong>
             <button
-              class="market-page__activate"
+              class="market-page__action"
               :class="{
-                'market-page__activate--working':
-                  getPlanStatus(plan) === 'working',
+                'market-page__action--working':
+                  getProductStatus(product) === 'completed',
               }"
               type="button"
-              :disabled="getPlanStatus(plan) === 'working'"
-              @click="activatePlan(plan)"
+              :disabled="
+                getProductStatus(product) === 'completed' ||
+                getProductStatus(product) === 'disabled' ||
+                operationProductId === product.id
+              "
+              @click="onProductAction(product)"
             >
+              <van-loading
+                v-if="operationProductId === product.id"
+                color="currentColor"
+                size="18"
+              />
               <van-icon
+                v-else
                 :name="
-                  getPlanStatus(plan) === 'working'
+                  getProductStatus(product) === 'completed'
                     ? 'checked'
                     : 'play-circle-o'
                 "
                 aria-hidden="true"
               />
-              <span>{{ getActionLabel(plan) }}</span>
+              <span>{{ getActionLabel(product) }}</span>
             </button>
           </div>
         </div>
@@ -273,15 +331,15 @@ function confirmTransfer() {
         <dl class="market-page__stats">
           <div class="market-page__stat">
             <dt>{{ t('market.balance') }}</dt>
-            <dd>{{ formatMoney(plan.balance) }}</dd>
+            <dd>{{ formatMoney(summaryFor(product).earningBalance) }}</dd>
           </div>
           <div class="market-page__stat">
             <dt>{{ t('market.yesterdayEarnings') }}</dt>
-            <dd>{{ formatMoney(plan.earningsYesterday) }}</dd>
+            <dd>{{ formatMoney(summaryFor(product).yesterdayEarnings) }}</dd>
           </div>
           <div class="market-page__stat">
             <dt>{{ t('market.totalEarnings') }}</dt>
-            <dd>{{ formatMoney(plan.earningsTotal) }}</dd>
+            <dd>{{ formatMoney(summaryFor(product).earnedAmount) }}</dd>
           </div>
         </dl>
 
@@ -289,15 +347,15 @@ function confirmTransfer() {
           <button
             class="market-page__utility"
             type="button"
-            @click="openDeviceFundActivity(plan)"
+            @click="openProductLedger(product)"
           >
             <van-icon name="balance-list-o" aria-hidden="true" />
-            <span>{{ t('market.deviceFundActivity.title') }}</span>
+            <span>{{ t('market.productLedger.title') }}</span>
           </button>
           <button
             class="market-page__utility"
             type="button"
-            @click="openTransfer(plan)"
+            @click="openTransfer(product)"
           >
             <van-icon name="exchange" aria-hidden="true" />
             <span>{{ t('market.transferOut') }}</span>
@@ -315,14 +373,30 @@ function confirmTransfer() {
     round
     safe-area-inset-bottom
   >
-    <section v-if="selectedPlan" class="market-page__sheet-content">
+    <section v-if="selectedProduct" class="market-page__sheet-content">
       <h2 class="market-page__sheet-title">
         {{ t('market.transferTitle') }}
       </h2>
       <div class="market-page__transfer-balance">
         <span>{{ t('market.availableBalance') }}</span>
-        <strong>{{ formatMoney(selectedPlan.balance) }}</strong>
+        <strong>{{ formatMoney(selectedSummary().earningBalance) }}</strong>
       </div>
+      <fieldset class="market-page__order-options">
+        <legend>{{ t('market.selectOrder') }}</legend>
+        <label
+          v-for="order in selectedSummary().withdrawableOrders"
+          :key="order.orderId"
+          class="market-page__order-option"
+        >
+          <input
+            v-model="selectedOrderId"
+            type="radio"
+            name="market-transfer-order"
+            :value="order.orderId"
+          />
+          <span>{{ orderLabel(order) }}</span>
+        </label>
+      </fieldset>
       <label class="market-page__transfer-label" for="market-transfer-amount">
         {{ t('market.transferAmount') }}
       </label>
@@ -330,15 +404,12 @@ function confirmTransfer() {
         <span class="market-page__amount-currency" aria-hidden="true">₦</span>
         <input
           id="market-transfer-amount"
-          v-model.number="transferAmount"
+          v-model="transferAmount"
           class="market-page__amount-input"
           autocomplete="off"
-          inputmode="numeric"
+          inputmode="decimal"
           name="transferAmount"
-          :max="selectedPlan.balance"
-          min="0"
-          step="1"
-          type="number"
+          type="text"
         />
       </div>
       <div class="market-page__sheet-actions">
@@ -351,6 +422,44 @@ function confirmTransfer() {
       </div>
     </section>
   </van-popup>
+
+  <van-dialog
+    v-model:show="showPaymentPasswordDialog"
+    class="market-page__verification-dialog"
+    :cancel-button-text="t('market.cancel')"
+    show-cancel-button
+    :show-confirm-button="false"
+    :title="t('market.paymentPassword')"
+    @cancel="closePaymentPassword"
+  >
+    <div class="market-page__verification">
+      <p>{{ t('market.paymentPasswordPrompt') }}</p>
+      <div
+        class="market-page__pin-control"
+        role="button"
+        tabindex="0"
+        :aria-label="`${t('market.paymentPassword')} ${paymentPassword.length}/6`"
+        @click="showPaymentKeyboard = true"
+        @keydown.enter.prevent="showPaymentKeyboard = true"
+        @keydown.space.prevent="showPaymentKeyboard = true"
+      >
+        <van-password-input
+          :focused="showPaymentKeyboard"
+          :value="paymentPassword"
+          @focus="showPaymentKeyboard = true"
+        />
+      </div>
+    </div>
+  </van-dialog>
+
+  <van-number-keyboard
+    v-model="paymentPassword"
+    :maxlength="6"
+    :show="showPaymentPasswordDialog && showPaymentKeyboard"
+    :title="t('market.paymentPassword')"
+    :z-index="2100"
+    @blur="showPaymentKeyboard = false"
+  />
 </template>
 
 <style scoped lang="scss">
@@ -405,7 +514,14 @@ function confirmTransfer() {
     }
   }
 
-  &__device-header {
+  &__state {
+    display: grid;
+    place-items: center;
+    min-height: 280px;
+    padding: 24px 12px;
+  }
+
+  &__product-header {
     display: flex;
     gap: 12px;
     align-items: center;
@@ -416,14 +532,14 @@ function confirmTransfer() {
     border-bottom: 1px solid rgb(103 214 197 / 16%);
   }
 
-  &__device-identity {
+  &__product-identity {
     display: flex;
     gap: 10px;
     align-items: center;
     min-width: 0;
   }
 
-  &__device-index {
+  &__product-index {
     display: grid;
     flex: 0 0 auto;
     place-items: center;
@@ -437,7 +553,7 @@ function confirmTransfer() {
     border-radius: 4px;
   }
 
-  &__device-title {
+  &__product-title {
     min-width: 0;
     margin: 0;
     overflow: hidden;
@@ -471,7 +587,7 @@ function confirmTransfer() {
     box-shadow: 0 0 0 3px rgb(103 214 197 / 12%);
   }
 
-  &__device-main {
+  &__product-main {
     display: grid;
     grid-template-columns: 108px minmax(0, 1fr);
     gap: 12px;
@@ -479,7 +595,7 @@ function confirmTransfer() {
     padding: 12px;
   }
 
-  &__device-art {
+  &__product-art {
     display: grid;
     place-items: center;
     width: 108px;
@@ -519,7 +635,7 @@ function confirmTransfer() {
     overflow-wrap: anywhere;
   }
 
-  &__activate {
+  &__action {
     display: flex;
     gap: 7px;
     align-items: center;
@@ -680,6 +796,45 @@ function confirmTransfer() {
     font-weight: 700;
   }
 
+  &__order-options {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    margin: 18px 0 0;
+    border: 0;
+
+    legend {
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+  }
+
+  &__order-option {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 42px;
+    padding: 8px 10px;
+    cursor: pointer;
+    background: var(--color-field);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-field);
+
+    input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--color-primary);
+    }
+
+    span {
+      min-width: 0;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+  }
+
   &__amount-field {
     display: flex;
     align-items: center;
@@ -736,16 +891,37 @@ function confirmTransfer() {
     gap: 10px;
     margin-top: 22px;
   }
+
+  &__verification {
+    padding: 0 18px 18px;
+
+    p {
+      margin: 0 0 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--color-text-2);
+      text-align: center;
+    }
+  }
+
+  &__pin-control {
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+  }
 }
 
 @media (max-width: 359px) {
   .market-page {
-    &__device-main {
+    &__product-main {
       grid-template-columns: 92px minmax(0, 1fr);
       gap: 8px;
     }
 
-    &__device-art {
+    &__product-art {
       width: 92px;
       height: 92px;
     }

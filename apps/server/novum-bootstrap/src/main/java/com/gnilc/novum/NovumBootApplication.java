@@ -15,6 +15,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
         "com.gnilc.novum.i18n.dao",
         "com.gnilc.novum.setting.dao",
         "com.gnilc.novum.deposit.dao",
+        "com.gnilc.novum.market.dao",
         "com.gnilc.novum.referral.dao",
         "com.gnilc.novum.withdrawal.dao"
 })

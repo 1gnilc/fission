@@ -18,22 +18,24 @@ export const routes: RouteRecordRaw[] = [
         path: 'market',
       },
       {
-        component: () => import('#/views/market/device-orders.vue'),
+        component: () => import('#/views/market/product-orders.vue'),
         meta: {
+          requiresAuth: true,
           tabbarActive: 'market',
-          title: 'market.deviceOrders.title',
+          title: 'market.productOrders.title',
         },
-        name: 'market-device-orders',
-        path: 'market/device-orders',
+        name: 'market-product-orders',
+        path: 'market/product-orders',
       },
       {
-        component: () => import('#/views/market/device-fund-activity.vue'),
+        component: () => import('#/views/market/product-ledger.vue'),
         meta: {
+          requiresAuth: true,
           tabbarActive: 'market',
-          title: 'market.deviceFundActivity.title',
+          title: 'market.productLedger.title',
         },
-        name: 'market-device-fund-activity',
-        path: 'market/device-fund-activity',
+        name: 'market-product-ledger',
+        path: 'market/product-ledger',
       },
       {
         component: () => import('#/views/team/index.vue'),

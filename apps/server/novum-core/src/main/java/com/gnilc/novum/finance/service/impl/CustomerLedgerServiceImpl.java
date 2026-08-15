@@ -43,7 +43,7 @@ public class CustomerLedgerServiceImpl extends ServiceImpl<CustomerLedgerDao, Cu
 
     private LedgerDirection expectedDirection(LedgerType type) {
         return switch (type) {
-            case WITHDRAWAL_HOLD, PENALTY -> LedgerDirection.EXPENSE;
+            case WITHDRAWAL_HOLD, PENALTY, PRODUCT_PURCHASE -> LedgerDirection.EXPENSE;
             default -> LedgerDirection.INCOME;
         };
     }

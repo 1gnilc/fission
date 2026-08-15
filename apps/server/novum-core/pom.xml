@@ -141,6 +141,7 @@
                     <include>16_withdrawal_banks.sql</include>
                     <include>17_customer_finance_permissions.sql</include>
                     <include>18_content.sql</include>
+                    <include>19_market.sql</include>
                 </includes>
             </testResource>
         </testResources>
