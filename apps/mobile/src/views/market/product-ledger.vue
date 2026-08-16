@@ -5,6 +5,8 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
+import { formatDateTime } from '@vben/utils';
+
 import { getProductLedgerEntryPage } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 import { formatNairaString } from '#/utils/money';
@@ -47,15 +49,6 @@ async function loadLedger() {
 function formatAmount(entry: ProductLedgerEntry) {
   const sign = entry.type === 'TRANSFER_OUT' ? '−' : '+';
   return `${sign}${formatNairaString(entry.amount, locale.value)}`;
-}
-
-function formatUtc(value: string) {
-  const formatted = new Intl.DateTimeFormat(locale.value, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(value));
-  return `${formatted} UTC`;
 }
 
 function entryLabel(type: ProductLedgerType) {
@@ -110,8 +103,11 @@ function entryModifier(type: ProductLedgerType) {
               <span class="product-ledger-page__entry-type">
                 {{ entryLabel(entry.type) }}
               </span>
-              <time class="product-ledger-page__entry-time">
-                {{ formatUtc(entry.createTime) }}
+              <time
+                class="product-ledger-page__entry-time"
+                :datetime="entry.createTime"
+              >
+                {{ formatDateTime(entry.createTime) }}
               </time>
             </div>
             <strong class="product-ledger-page__amount">

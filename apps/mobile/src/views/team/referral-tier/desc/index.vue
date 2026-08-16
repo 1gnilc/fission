@@ -47,7 +47,7 @@ const tierStatuses = computed(() => {
 
   return ReferralApi.Tiers.map((item, index) => {
     const committedRule = rules.value.find((rule) => rule.tier === item);
-    const threshold = committedRule?.threshold ?? 0;
+    const threshold = Number(committedRule?.threshold ?? 0);
     return {
       count: qualifiedDirectReferralCount.value,
       key: item,

@@ -4,6 +4,8 @@ import type { ProductOrder } from '#/api/core';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { formatDateTime } from '@vben/utils';
+
 import { getProductOrderPage } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 import { formatNairaString } from '#/utils/money';
@@ -43,15 +45,6 @@ async function loadOrders() {
 
 function formatMoney(value: string) {
   return formatNairaString(value, locale.value);
-}
-
-function formatUtc(value: string) {
-  const formatted = new Intl.DateTimeFormat(locale.value, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(value));
-  return `${formatted} UTC`;
 }
 
 function statusLabel(order: ProductOrder) {
@@ -150,11 +143,11 @@ function sumAmounts(values: ProductOrder[]) {
             <dl class="product-orders-page__schedule">
               <div>
                 <dt>{{ t('market.productOrders.startedAt') }}</dt>
-                <dd>{{ formatUtc(order.startTime) }}</dd>
+                <dd>{{ formatDateTime(order.startTime) }}</dd>
               </div>
               <div>
                 <dt>{{ t('market.productOrders.endsAt') }}</dt>
-                <dd>{{ formatUtc(order.endTime) }}</dd>
+                <dd>{{ formatDateTime(order.endTime) }}</dd>
               </div>
             </dl>
           </div>

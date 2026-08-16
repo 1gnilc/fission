@@ -44,6 +44,14 @@ describe('my view', () => {
     );
   });
 
+  it('opens Customer service from the support icon', async () => {
+    const wrapper = await mountView();
+
+    expect(wrapper.get('.my-page__support').attributes('href')).toBe(
+      '/service',
+    );
+  });
+
   it('opens bank accounts from My Bank Cards', async () => {
     const wrapper = await mountView();
     const bankEntry = wrapper
@@ -122,6 +130,7 @@ describe('my view', () => {
           name: 'referral-tier-desc',
           path: '/team/referral-tier/desc',
         },
+        { component: { template: '<div />' }, path: '/service' },
       ],
     });
     await router.push('/my');

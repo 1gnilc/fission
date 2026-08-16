@@ -6,7 +6,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
-import { usePreferences } from '#/stores';
+import { useAuthStore, usePreferences } from '#/stores';
 import FundView from '#/views/fund/index.vue';
 
 const financeApi = vi.hoisted(() => ({
@@ -33,10 +33,11 @@ describe('fund view', () => {
     expect(wrapper.text()).toContain('累计提现');
   });
 
-  it('reuses the ledger tabs and record presentation', async () => {
+  it('shows only ledger records in the Fund records section', async () => {
     const wrapper = await mountView();
 
-    expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(3);
+    expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(0);
+    expect(wrapper.find('.ledger-records__filters').exists()).toBe(false);
     expect(wrapper.get('.ledger-records').classes()).toContain(
       'ledger-records--embedded',
     );
@@ -47,17 +48,8 @@ describe('fund view', () => {
     });
     expect(wrapper.text()).toContain('注册赠送');
     expect(wrapper.text()).toContain('+₦1,000.00');
-
-    await wrapper.findAll('.ledger-records__tab')[1]?.trigger('click');
-    await vi.waitFor(() => {
-      expect(wrapper.text()).toContain('暂无充值记录');
-    });
-    expect(wrapper.findAll('.ledger-records__record')).toHaveLength(0);
-
-    await wrapper.findAll('.ledger-records__tab')[2]?.trigger('click');
-    await vi.waitFor(() => {
-      expect(wrapper.text()).toContain('加载失败，点击重试');
-    });
+    expect(financeApi.getDepositPage).not.toHaveBeenCalled();
+    expect(financeApi.getWithdrawalPage).not.toHaveBeenCalled();
   });
 
   it('opens the existing financial workflows', async () => {
@@ -72,7 +64,33 @@ describe('fund view', () => {
     ]);
   });
 
-  async function mountView() {
+  it('shrinks long formatted amounts to keep totals visible', async () => {
+    const wrapper = await mountView({
+      balance: '99999.99',
+      depositTotal: '100000.00',
+      withdrawTotal: '100000000.00',
+    });
+    const values = wrapper.findAll('.fund-page__summary-value');
+
+    expect(values.map((value) => value.text())).toEqual([
+      '₦99,999.99',
+      '₦100,000.00',
+      '₦100,000,000.00',
+    ]);
+    expect(values[0]?.classes()).not.toContain(
+      'fund-page__summary-value--compact',
+    );
+    expect(values[1]?.classes()).toContain('fund-page__summary-value--compact');
+    expect(values[2]?.classes()).toContain(
+      'fund-page__summary-value--condensed',
+    );
+  });
+
+  async function mountView(amounts?: {
+    balance: string;
+    depositTotal: string;
+    withdrawTotal: string;
+  }) {
     financeApi.getCustomerLedgerPage.mockReset().mockResolvedValue(
       page([
         {
@@ -107,6 +125,14 @@ describe('fund view', () => {
       .mockRejectedValue(new Error('request failed'));
     const pinia = createPinia();
     setActivePinia(pinia);
+    if (amounts) {
+      useAuthStore().userInfo = {
+        ...amounts,
+        dialCode: '234',
+        nickname: 'Amina',
+        phone: '8012345678',
+      };
+    }
     usePreferences().setLocale('zh-CN');
     const router = createRouter({
       history: createMemoryHistory(),

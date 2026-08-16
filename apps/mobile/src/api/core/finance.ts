@@ -12,6 +12,7 @@ export namespace FinanceApi {
   ] as const;
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [
+    'COMPANY_REWARD',
     'DEPOSIT',
     'DEPOSIT_GIFT',
     'WITHDRAWAL_HOLD',
@@ -21,6 +22,8 @@ export namespace FinanceApi {
     'WORK_EARNING',
     'REFERRAL_LEVEL_REWARD',
     'REFERRAL_TIER_REWARD',
+    'PRODUCT_PURCHASE',
+    'PRODUCT_EARNING_TRANSFER',
   ] as const;
 
   export type DepositStatus = (typeof DepositStatuses)[number];

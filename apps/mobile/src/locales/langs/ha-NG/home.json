@@ -6,7 +6,7 @@
     "unavailable": "Sanarwa ba ta samuwa na ɗan lokaci."
   },
   "appDownload": "Sauke manhaja",
-  "bannerAlt": "Hoton Novum {number}",
+  "bannerAlt": "Hoton Quality Integration {number}",
   "carousel": "Fitattun bayanai",
   "features": {
     "channel": "Tasha",
@@ -28,5 +28,5 @@
     "retry": "Sake gwadawa",
     "unavailable": "Ba ya samuwa na ɗan lokaci"
   },
-  "title": "Novum"
+  "title": "Quality Integration"
 }

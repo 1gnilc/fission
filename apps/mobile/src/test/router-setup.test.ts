@@ -21,7 +21,9 @@ describe('router setup', () => {
       'team',
       'fund',
       'fund/deposit',
+      'fund/deposit/records',
       'fund/withdraw',
+      'fund/withdraw/records',
       'fund/ledger',
       'my',
       'my/setting',
@@ -50,7 +52,9 @@ describe('router setup', () => {
       'team',
       'fund',
       'deposit',
+      'deposit-records',
       'withdraw',
+      'withdraw-records',
       'ledger',
       'my',
       'my-setting',
@@ -101,7 +105,9 @@ describe('router setup', () => {
       'team',
       'fund',
       'deposit',
+      'deposit-records',
       'withdraw',
+      'withdraw-records',
       'ledger',
       'my',
       'my-setting',
@@ -145,15 +151,17 @@ describe('router setup', () => {
     await setupRouter(app);
     await nextTick();
 
-    expect(document.title).toBe('Novum - Novum Mobile');
+    expect(document.title).toBe(
+      'Quality Integration - Quality Integration Mobile',
+    );
 
     await router.push('/my');
     await nextTick();
-    expect(document.title).toBe('我的 - Novum Mobile');
+    expect(document.title).toBe('我的 - Quality Integration Mobile');
 
     preferences.setLocale('en-US');
     await loadLocaleMessages('en-US');
     await nextTick();
-    expect(document.title).toBe('My - Novum Mobile');
+    expect(document.title).toBe('My - Quality Integration Mobile');
   });
 });

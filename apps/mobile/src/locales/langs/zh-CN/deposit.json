@@ -10,6 +10,7 @@
   "giftValue": "赠送 +{amount}",
   "paymentChannel": "支付通道",
   "principal": "充值本金",
+  "records": "充值记录",
   "submit": "前往支付",
   "submitFailed": "支付未能发起。可用选项已刷新，请确认选择后再试。",
   "submitUnavailable": "当前预览暂不发起支付",

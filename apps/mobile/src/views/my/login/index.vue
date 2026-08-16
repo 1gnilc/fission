@@ -109,7 +109,7 @@ async function submit() {
             <img :src="Logo" :alt="t('home.title')" />
           </span>
           <div>
-            <span class="login-page__brand-name">Novum</span>
+            <span class="login-page__brand-name">{{ t('home.title') }}</span>
             <h1 class="login-page__heading">{{ t('login.heading') }}</h1>
           </div>
         </div>

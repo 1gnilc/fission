@@ -1,6 +1,6 @@
 {
   "availabilityValue": "Customer service hours: {hours}.",
-  "brandAlt": "Novum customer service",
+  "brandAlt": "Quality Integration customer service",
   "contactHint": "If Telegram does not open after selecting Online Services, close Telegram, reopen it, and try again.",
   "linksLabel": "Customer service links",
   "pull": "Pull to refresh",
@@ -8,7 +8,7 @@
   "release": "Release to refresh",
   "retry": "Retry",
   "noticeTitle": "Service information",
-  "officialChannel": "Novum Official Channel",
+  "officialChannel": "Quality Integration Official Channel",
   "onlineServices": "Online Services",
   "title": "Service",
   "unavailable": "Customer Support is temporarily unavailable.",

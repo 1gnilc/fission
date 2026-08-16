@@ -173,7 +173,7 @@ async function submitVerifiedWithdrawal() {
 
   if (transportUnknown) {
     showToast({ message: t('withdraw.unknownResult'), type: 'fail' });
-    await router.replace({ name: 'ledger', query: { tab: 'withdrawal' } });
+    await router.replace({ name: 'withdraw-records' });
     return;
   }
   if (!submitted) {
@@ -185,7 +185,7 @@ async function submitVerifiedWithdrawal() {
 
   await auth.getUserInfo().catch(() => undefined);
   showToast({ message: t('withdraw.submitted'), type: 'success' });
-  await router.replace({ name: 'ledger', query: { tab: 'withdrawal' } });
+  await router.replace({ name: 'withdraw-records' });
 }
 
 onMounted(() => void loadData());
@@ -199,7 +199,17 @@ watch(paymentPassword, (value) => {
 
 <template>
   <main class="mobile-page withdraw-page">
-    <NavBar left-arrow :title="t('withdraw.title')" />
+    <NavBar left-arrow :title="t('withdraw.title')">
+      <template #right>
+        <RouterLink
+          class="withdraw-page__records"
+          :to="{ name: 'withdraw-records' }"
+          :aria-label="t('withdraw.records')"
+        >
+          <van-icon name="records-o" aria-hidden="true" />
+        </RouterLink>
+      </template>
+    </NavBar>
 
     <van-pull-refresh v-model="refreshing" @refresh="loadData(true)">
       <div class="mobile-page__content withdraw-page__content">
@@ -444,6 +454,16 @@ watch(paymentPassword, (value) => {
 
 <style scoped lang="scss">
 .withdraw-page {
+  &__records {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: calc(0px - var(--van-padding-md));
+    font-size: 23px;
+    color: var(--van-nav-bar-icon-color);
+  }
+
   &__content,
   &__form,
   &__section,

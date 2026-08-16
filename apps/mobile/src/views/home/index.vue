@@ -20,12 +20,14 @@ import rechargeImage from '#/assets/images/nav/recharge.png';
 import serviceImage from '#/assets/images/nav/service.png';
 import withdrawalImage from '#/assets/images/nav/withdraw.png';
 import NavBar from '#/components/nav-bar/index.vue';
+import { useHomeStore } from '#/stores';
 import NoticeDialog from '#/views/components/notice/index.vue';
 
 const HOME_NEWS_SLOT_COUNT = 4;
 
 const { t } = useI18n();
 const router = useRouter();
+const homeStore = useHomeStore();
 
 const announcement = ref<ContentApi.AnnouncementDetail | null>(null);
 const banners = ref<ContentApi.BannerCarouselItem[]>([]);
@@ -82,7 +84,10 @@ async function loadAnnouncement() {
   announcementFailed.value = false;
   try {
     announcement.value = await getEnabledAnnouncement();
-    announcementOpen.value = announcement.value !== null;
+    if (announcement.value && !homeStore.announcementShown) {
+      announcementOpen.value = true;
+      homeStore.markAnnouncementShown();
+    }
   } catch {
     announcementFailed.value = true;
   }
@@ -619,6 +624,7 @@ onMounted(refreshHome);
     font-weight: 500;
     line-height: 19px;
     letter-spacing: 0;
+    word-break: break-all;
   }
 
   &__support-sheet {

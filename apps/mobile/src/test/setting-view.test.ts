@@ -1,16 +1,32 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import {
+  createMemoryHistory,
+  createRouter,
+  createWebHashHistory,
+  RouterView,
+} from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { Dialog, Field, Radio, RadioGroup, Uploader } from 'vant';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { useAuthStore, usePreferences, useThemeStore } from '#/stores';
 import SettingView from '#/views/my/setting/index.vue';
 
+const dialogMocks = vi.hoisted(() => ({
+  showConfirmDialog: vi.fn(),
+}));
+
+vi.mock('vant', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vant')>()),
+  showConfirmDialog: dialogMocks.showConfirmDialog,
+}));
+
 describe('setting view', () => {
+  afterEach(() => vi.clearAllMocks());
+
   it('keeps the reference settings and adds theme selection', async () => {
     const wrapper = await mountView();
 
@@ -21,7 +37,7 @@ describe('setting view', () => {
     expect(wrapper.text()).toContain('邮箱账号');
     expect(wrapper.text()).not.toContain('性别');
     expect(wrapper.text()).toContain('主题');
-    expect(wrapper.get('[data-setting="theme"]').text()).toContain('跟随系统');
+    expect(wrapper.get('[data-setting="theme"]').text()).toContain('深色');
     expect(wrapper.text()).toContain('清除缓存');
   });
 
@@ -89,6 +105,59 @@ describe('setting view', () => {
     await nextTick();
 
     expect(save.attributes('disabled')).toBeUndefined();
+  });
+
+  it('keeps repeated canceled back navigation on the setting route', async () => {
+    dialogMocks.showConfirmDialog.mockRejectedValue('cancel');
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    usePreferences().setLocale('zh-CN');
+    useAuthStore().userInfo = {
+      dialCode: '234',
+      nickname: 'Customer',
+      phone: '80666888',
+    };
+    const router = createRouter({
+      history: createWebHashHistory(),
+      routes: [
+        { component: { template: '<main>My</main>' }, path: '/my' },
+        { component: SettingView, path: '/my/setting' },
+      ],
+    });
+    await router.replace('/my');
+    await router.push('/my/setting');
+    await router.isReady();
+    const i18n = await setupI18n(createApp({}));
+    const wrapper = mount(
+      { components: { RouterView }, template: '<RouterView />' },
+      {
+        global: { plugins: [pinia, router, i18n] },
+      },
+    );
+
+    await wrapper.get('[data-setting="nickname"]').trigger('click');
+    await nextTick();
+    await wrapper.findComponent(Field).setValue('Nova');
+    wrapper.findComponent(Dialog).vm.$emit('confirm');
+    await nextTick();
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await wrapper.get('button[aria-label="返回"]').trigger('click');
+      await flushPromises();
+      await vi.waitFor(() => {
+        expect(dialogMocks.showConfirmDialog).toHaveBeenCalledTimes(
+          attempt + 1,
+        );
+        expect(router.currentRoute.value.fullPath).toBe('/my/setting');
+        expect(window.location.hash).toBe('#/my/setting');
+      });
+    }
+
+    expect(dialogMocks.showConfirmDialog).toHaveBeenLastCalledWith(
+      expect.objectContaining({ closeOnPopstate: false }),
+    );
+    wrapper.unmount();
+    router.options.history.destroy();
   });
 
   async function mountView() {

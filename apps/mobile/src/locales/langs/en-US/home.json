@@ -6,7 +6,7 @@
     "unavailable": "Announcement is temporarily unavailable."
   },
   "appDownload": "App download",
-  "bannerAlt": "Novum banner {number}",
+  "bannerAlt": "Quality Integration banner {number}",
   "carousel": "Featured content",
   "features": {
     "channel": "Channel",
@@ -28,5 +28,5 @@
     "retry": "Retry",
     "unavailable": "Temporarily unavailable"
   },
-  "title": "Novum"
+  "title": "Quality Integration"
 }

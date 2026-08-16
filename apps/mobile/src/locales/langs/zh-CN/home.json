@@ -6,7 +6,7 @@
     "unavailable": "公告暂时不可用"
   },
   "appDownload": "下载应用",
-  "bannerAlt": "Novum 轮播图 {number}",
+  "bannerAlt": "Quality Integration 轮播图 {number}",
   "carousel": "精选内容",
   "features": {
     "channel": "频道",
@@ -28,5 +28,5 @@
     "retry": "重试",
     "unavailable": "暂时不可用"
   },
-  "title": "Novum"
+  "title": "Quality Integration"
 }

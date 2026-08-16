@@ -1,6 +1,12 @@
+import type { RouterHistory } from 'vue-router';
+
 import { flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import {
+  createMemoryHistory,
+  createRouter,
+  createWebHistory,
+} from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { Dialog, List, NumberKeyboard, PasswordInput } from 'vant';
@@ -132,6 +138,45 @@ describe('bank account views', () => {
     expect(router.currentRoute.value.name).toBe('bank-account');
   });
 
+  it('does not accumulate list entries in history after repeated saves', async () => {
+    window.history.replaceState({}, '', '/');
+    const history = createWebHistory();
+    const { router, wrapper } = await mountView(
+      BankAccountEdit,
+      '/my/bank-account/edit',
+      ['/my', '/my/bank-account'],
+      history,
+    );
+
+    for (const [index, accountNumber] of [
+      '0123456789',
+      '9876543210',
+    ].entries()) {
+      if (index > 0) {
+        await router.push({ name: 'bank-account-edit' });
+      }
+      await wrapper.get('input[name="holder"]').setValue('Amina Bello');
+      await wrapper.get('input[name="accountNumber"]').setValue(accountNumber);
+      bankAccountDraft.bankCode = '057';
+      await nextTick();
+
+      await wrapper.get('.bank-account-edit__form').trigger('submit');
+      wrapper
+        .findComponent(NumberKeyboard)
+        .vm.$emit('update:modelValue', '123456');
+      await flushPromises();
+
+      expect(router.currentRoute.value.name).toBe('bank-account');
+    }
+
+    router.back();
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe('/my');
+    history.destroy();
+    window.history.replaceState({}, '', '/');
+  });
+
   it('directs an unset Customer to the Customer payment-password page', async () => {
     const { router, wrapper } = await mountView(
       BankAccountEdit,
@@ -200,7 +245,7 @@ describe('bank account views', () => {
     const { wrapper } = await mountView(
       BankAccountOptions,
       '/my/bank-account/options',
-      '/my/bank-account/edit',
+      ['/my/bank-account/edit'],
     );
 
     expect(wrapper.findAll('.bank-account-options__bank--list')).toHaveLength(
@@ -229,7 +274,8 @@ describe('bank account views', () => {
   async function mountView(
     component: typeof BankAccountEdit,
     path: string,
-    previousPath?: string,
+    previousPaths: string[] = [],
+    history: RouterHistory = createMemoryHistory(),
   ) {
     resetBankAccountDraft();
     replaceBankOptions([]);
@@ -243,8 +289,13 @@ describe('bank account views', () => {
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');
     const router = createRouter({
-      history: createMemoryHistory(),
+      history,
       routes: [
+        {
+          component: { template: '<div />' },
+          name: 'my',
+          path: '/my',
+        },
         {
           component: BankAccountList,
           name: 'bank-account',
@@ -267,7 +318,9 @@ describe('bank account views', () => {
         },
       ],
     });
-    if (previousPath) await router.push(previousPath);
+    for (const previousPath of previousPaths) {
+      await router.push(previousPath);
+    }
     await router.push(path);
     await router.isReady();
     const i18n = await setupI18n(createApp({}));

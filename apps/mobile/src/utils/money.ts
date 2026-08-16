@@ -1,12 +1,20 @@
-const MONEY_PATTERN = /^(\d+)(?:\.(\d{1,2}))?$/u;
-const PERCENTAGE_PATTERN = /^(\d+)(?:\.(\d{1,2}))?$/u;
+const DECIMAL_PATTERN = /^(\d+)(?:\.(\d+))?$/u;
 
-function parseScaled(value: string, pattern: RegExp) {
-  const match = pattern.exec(value);
-  if (!match) throw new TypeError('Invalid decimal value.');
-  return (
-    BigInt(match[1] ?? '0') * 100n + BigInt((match[2] ?? '').padEnd(2, '0'))
-  );
+function parseDecimalParts(value: string) {
+  const match = DECIMAL_PATTERN.exec(value);
+  if (!match) return undefined;
+  const fraction = (match[2] ?? '').replace(/0+$/u, '');
+  if (fraction.length > 2) return undefined;
+  return {
+    fraction: fraction.padEnd(2, '0'),
+    integer: match[1] ?? '0',
+  };
+}
+
+function parseScaled(value: string) {
+  const parts = parseDecimalParts(value);
+  if (!parts) throw new TypeError('Invalid decimal value.');
+  return BigInt(parts.integer) * 100n + BigInt(parts.fraction);
 }
 
 function formatCents(value: bigint) {
@@ -17,45 +25,36 @@ function formatCents(value: bigint) {
 }
 
 export function addMoneyStrings(left: string, right: string) {
-  return formatCents(
-    parseScaled(left, MONEY_PATTERN) + parseScaled(right, MONEY_PATTERN),
-  );
+  return formatCents(parseScaled(left) + parseScaled(right));
 }
 
 export function subtractMoneyStrings(left: string, right: string) {
-  return formatCents(
-    parseScaled(left, MONEY_PATTERN) - parseScaled(right, MONEY_PATTERN),
-  );
+  return formatCents(parseScaled(left) - parseScaled(right));
 }
 
 export function compareMoneyStrings(left: string, right: string) {
-  const difference =
-    parseScaled(left, MONEY_PATTERN) - parseScaled(right, MONEY_PATTERN);
+  const difference = parseScaled(left) - parseScaled(right);
   if (difference === 0n) return 0;
   return difference < 0n ? -1 : 1;
 }
 
 export function multiplyMoneyByPercentage(amount: string, rate: string) {
-  const numerator =
-    parseScaled(amount, MONEY_PATTERN) * parseScaled(rate, PERCENTAGE_PATTERN);
+  const numerator = parseScaled(amount) * parseScaled(rate);
   return formatCents((numerator + 5000n) / 10_000n);
 }
 
 export function parseNairaMinorUnits(value: string) {
-  const match = MONEY_PATTERN.exec(value);
-  if (!match) return undefined;
-  const integer = match[1] ?? '0';
-  const fraction = (match[2] ?? '').padEnd(2, '0');
-  return BigInt(integer) * 100n + BigInt(fraction);
+  const parts = parseDecimalParts(value);
+  if (!parts) return undefined;
+  return BigInt(parts.integer) * 100n + BigInt(parts.fraction);
 }
 
-/** Formats a canonical decimal string without converting it to a floating point number. */
+/** Formats a decimal string without converting it to a floating point number. */
 export function formatNairaString(value: string, locale: string) {
-  const match = MONEY_PATTERN.exec(value);
-  if (!match) return '₦0.00';
+  const decimal = parseDecimalParts(value);
+  if (!decimal) return '₦0.00';
 
-  const integer = match[1] ?? '0';
-  const fraction = (match[2] ?? '').padEnd(2, '0');
+  const { fraction, integer } = decimal;
   const parts = new Intl.NumberFormat(locale).formatToParts(1000);
   const group = parts.find((part) => part.type === 'group')?.value ?? ',';
   const currency =

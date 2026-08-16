@@ -12,17 +12,10 @@
   "createdAt": "创建时间",
   "credit": "预计入账",
   "deposit": "充值",
-  "depositRecords": "充值记录",
   "detailError": "详情加载失败。",
   "details": {
     "deposit": "充值详情",
     "withdrawal": "提现详情"
-  },
-  "direction": "收支方向",
-  "directions": {
-    "all": "全部",
-    "EXPENSE": "支出",
-    "INCOME": "收入"
   },
   "fee": "手续费",
   "gift": "赠送金额",
@@ -53,12 +46,13 @@
   },
   "title": "余额明细",
   "transactionId": "交易编号",
-  "type": "类型",
   "types": {
-    "all": "全部类型",
+    "COMPANY_REWARD": "公司奖励",
     "DEPOSIT": "充值本金",
     "DEPOSIT_GIFT": "充值赠送",
     "PENALTY": "罚款",
+    "PRODUCT_EARNING_TRANSFER": "收益产品收益转入余额",
+    "PRODUCT_PURCHASE": "收益产品购买",
     "REFERRAL_LEVEL_REWARD": "推荐层级奖励",
     "REFERRAL_TIER_REWARD": "推荐等级奖励",
     "REGISTRATION_GIFT": "注册赠送",
@@ -66,6 +60,5 @@
     "WITHDRAWAL_RELEASE": "提现退回",
     "WORK_EARNING": "工作收益"
   },
-  "withdrawal": "提现",
-  "withdrawalRecords": "提现记录"
+  "withdrawal": "提现"
 }

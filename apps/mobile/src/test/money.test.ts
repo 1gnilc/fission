@@ -5,6 +5,7 @@ import {
   compareMoneyStrings,
   formatNairaString,
   multiplyMoneyByPercentage,
+  parseNairaMinorUnits,
   subtractMoneyStrings,
 } from '#/utils/money';
 
@@ -19,10 +20,16 @@ describe('formatNairaString', () => {
   it('normalizes a missing fractional part to two decimal places', () => {
     expect(formatNairaString('0', 'en-US')).toBe('₦0.00');
     expect(formatNairaString('12.5', 'en-US')).toBe('₦12.50');
+    expect(formatNairaString('12.12000', 'en-US')).toBe('₦12.12');
   });
 });
 
 describe('money arithmetic', () => {
+  it('accepts trailing zeros beyond two decimal places', () => {
+    expect(parseNairaMinorUnits('12.12000')).toBe(1212n);
+    expect(parseNairaMinorUnits('12.12100')).toBeUndefined();
+  });
+
   it('keeps canonical two-decimal calculations out of floating point', () => {
     expect(addMoneyStrings('3000.00', '200.50')).toBe('3200.50');
     expect(subtractMoneyStrings('1000.00', '2.50')).toBe('997.50');

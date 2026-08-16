@@ -44,7 +44,7 @@ describe('news views', () => {
     setCurrentTimezone('UTC');
     api.getEnabledNewsDetail.mockResolvedValue({
       ...summary,
-      author: 'Novum',
+      author: 'Quality Integration',
       body: '<p><strong>Backend Body</strong></p>',
     });
     api.getEnabledNewsPage.mockResolvedValue({
@@ -65,6 +65,16 @@ describe('news views', () => {
     expect(source).not.toMatch(/#[\da-f]{3,8}/i);
   });
 
+  it('renders detail images at full width with their natural height', () => {
+    expect(newsViewSource).toMatch(
+      /&__image\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/s,
+    );
+    expect(newsViewSource).toMatch(
+      /:deep\(img\)\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/s,
+    );
+    expect(newsViewSource).not.toMatch(/&__media\s*\{[^}]*aspect-ratio:/s);
+  });
+
   it('loads localized News detail with author, local time, views and Body', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
@@ -80,7 +90,9 @@ describe('news views', () => {
 
     expect(api.getEnabledNewsDetail).toHaveBeenCalledWith('7');
     expect(wrapper.get('.news-page__title').text()).toBe('Dynamic News title');
-    expect(wrapper.get('.news-page__meta').text()).toContain('By Novum');
+    expect(wrapper.get('.news-page__meta').text()).toContain(
+      'By Quality Integration',
+    );
     expect(wrapper.get('.news-page__meta').text()).toContain(
       '2026-01-12 10:15:30',
     );

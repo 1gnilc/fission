@@ -1,0 +1,167 @@
+import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { createApp } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
+
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { setupI18n } from '#/locales';
+import { usePreferences } from '#/stores';
+import DepositRecordsView from '#/views/fund/deposit/records.vue';
+import WithdrawalRecordsView from '#/views/fund/withdraw/records.vue';
+
+const financeApi = vi.hoisted(() => ({
+  continueDeposit: vi.fn(),
+  getCustomerLedgerPage: vi.fn(),
+  getDeposit: vi.fn(),
+  getDepositPage: vi.fn(),
+  getWithdrawal: vi.fn(),
+  getWithdrawalPage: vi.fn(),
+}));
+
+vi.mock('#/api/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#/api/core')>()),
+  ...financeApi,
+}));
+
+const deposit = {
+  canContinue: false,
+  channelTitle: 'Mock channel',
+  createTime: '2026-08-14T08:00:00Z',
+  credit: '3100.00',
+  gift: '100.00',
+  principal: '3000.00',
+  status: 'PAID' as const,
+  txnId: 'PT20260814010203004000000',
+};
+const withdrawal = {
+  accountNumber: '5514790707925347',
+  amount: '1000.00',
+  bankCode: '057',
+  bankName: 'Sterling Bank',
+  createTime: '2026-08-14T08:00:00Z',
+  fee: '250.00',
+  holder: 'Amina Bello',
+  id: '501',
+  netAmount: '750.00',
+  status: 'APPROVED' as const,
+};
+
+enableAutoUnmount(afterEach);
+
+describe('finance record views', () => {
+  beforeEach(() => {
+    financeApi.continueDeposit.mockReset();
+    financeApi.getCustomerLedgerPage.mockReset();
+    financeApi.getDeposit.mockReset().mockResolvedValue(deposit);
+    financeApi.getDepositPage.mockReset().mockResolvedValue(page([deposit]));
+    financeApi.getWithdrawal.mockReset().mockResolvedValue(withdrawal);
+    financeApi.getWithdrawalPage
+      .mockReset()
+      .mockResolvedValue(page([withdrawal]));
+  });
+
+  it('switches Deposit status with tabs and opens Deposit details', async () => {
+    const wrapper = await mountView(
+      DepositRecordsView,
+      '/fund/deposit/records',
+    );
+
+    expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(4);
+    expect(financeApi.getDepositPage).toHaveBeenCalledWith(1, 10, undefined);
+    expect(financeApi.getCustomerLedgerPage).not.toHaveBeenCalled();
+
+    await wrapper.findAll('.ledger-records__tab')[1]?.trigger('click');
+    await vi.waitFor(() => {
+      expect(financeApi.getDepositPage).toHaveBeenLastCalledWith(
+        1,
+        10,
+        'PENDING',
+      );
+    });
+
+    await wrapper.get('.ledger-records__record').trigger('click');
+    await vi.waitFor(() => {
+      expect(financeApi.getDeposit).toHaveBeenCalledWith(deposit.txnId);
+    });
+    expect(wrapper.text()).toContain('充值详情');
+    expect(wrapper.text()).toContain(deposit.txnId);
+  });
+
+  it('switches Withdrawal status with tabs and opens Withdrawal details', async () => {
+    const wrapper = await mountView(
+      WithdrawalRecordsView,
+      '/fund/withdraw/records',
+    );
+
+    expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(5);
+    expect(financeApi.getWithdrawalPage).toHaveBeenCalledWith(1, 10, undefined);
+    expect(financeApi.getCustomerLedgerPage).not.toHaveBeenCalled();
+
+    await wrapper.findAll('.ledger-records__tab')[2]?.trigger('click');
+    await vi.waitFor(() => {
+      expect(financeApi.getWithdrawalPage).toHaveBeenLastCalledWith(
+        1,
+        10,
+        'APPROVED',
+      );
+    });
+
+    await wrapper.get('.ledger-records__record').trigger('click');
+    await vi.waitFor(() => {
+      expect(financeApi.getWithdrawal).toHaveBeenCalledWith(withdrawal.id);
+    });
+    expect(wrapper.text()).toContain('提现详情');
+    expect(wrapper.text()).toContain(withdrawal.accountNumber);
+  });
+
+  async function mountView(component: typeof DepositRecordsView, path: string) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    usePreferences().setLocale('zh-CN');
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          component: DepositRecordsView,
+          name: 'deposit-records',
+          path: '/fund/deposit/records',
+        },
+        {
+          component: WithdrawalRecordsView,
+          name: 'withdraw-records',
+          path: '/fund/withdraw/records',
+        },
+        {
+          component: { template: '<main />' },
+          name: 'deposit',
+          path: '/fund/deposit',
+        },
+      ],
+    });
+    await router.push(path);
+    await router.isReady();
+    const i18n = await setupI18n(createApp({}));
+
+    const wrapper = mount(component, {
+      global: {
+        plugins: [pinia, router, i18n],
+        stubs: { teleport: true },
+      },
+    });
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('.ledger-records__record')).toHaveLength(1);
+    });
+    return wrapper;
+  }
+
+  function page<T>(list: T[]) {
+    return {
+      currentPage: 1,
+      list,
+      pageSize: 10,
+      totalCount: list.length,
+      totalPage: 1,
+    };
+  }
+});

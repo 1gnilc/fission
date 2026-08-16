@@ -12,17 +12,10 @@
   "createdAt": "Created at",
   "credit": "Expected credit",
   "deposit": "Deposit",
-  "depositRecords": "Deposit records",
   "detailError": "Details could not be loaded.",
   "details": {
     "deposit": "Deposit details",
     "withdrawal": "Withdrawal details"
-  },
-  "direction": "Direction",
-  "directions": {
-    "all": "All",
-    "EXPENSE": "Expense",
-    "INCOME": "Income"
   },
   "fee": "Fee",
   "gift": "Gift",
@@ -44,7 +37,7 @@
   "reviewedAt": "Reviewed at",
   "status": "Status",
   "statuses": {
-    "all": "All statuses",
+    "all": "All",
     "APPROVED": "Approved",
     "CANCELLED": "Cancelled",
     "PAID": "Paid",
@@ -53,12 +46,13 @@
   },
   "title": "Balance details",
   "transactionId": "Transaction ID",
-  "type": "Type",
   "types": {
-    "all": "All types",
+    "COMPANY_REWARD": "Company reward",
     "DEPOSIT": "Deposit principal",
     "DEPOSIT_GIFT": "Deposit gift",
     "PENALTY": "Penalty",
+    "PRODUCT_EARNING_TRANSFER": "Product earnings transfer",
+    "PRODUCT_PURCHASE": "Product purchase",
     "REFERRAL_LEVEL_REWARD": "Referral level reward",
     "REFERRAL_TIER_REWARD": "Referral tier reward",
     "REGISTRATION_GIFT": "Registration gift",
@@ -66,6 +60,5 @@
     "WITHDRAWAL_RELEASE": "Withdrawal release",
     "WORK_EARNING": "Work earning"
   },
-  "withdrawal": "Withdrawal",
-  "withdrawalRecords": "Withdrawal records"
+  "withdrawal": "Withdrawal"
 }

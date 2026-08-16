@@ -6,7 +6,7 @@ export namespace ReferralApi {
 
   export interface TierRule {
     rate: string;
-    threshold: number;
+    threshold: string;
     tier: Tier;
   }
 

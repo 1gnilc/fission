@@ -79,7 +79,7 @@ async function submitDeposit() {
   if (!canSubmit.value) return;
   submitting.value = true;
   submissionError.value = false;
-  let historyQuery: undefined | { tab: 'deposit'; txnId?: string };
+  let historyQuery: undefined | { txnId?: string };
   try {
     const href = router.resolve({
       name: 'deposit',
@@ -93,14 +93,14 @@ async function submitDeposit() {
     if (result.status === 'PAID') {
       showToast({ message: t('deposit.completed'), type: 'success' });
       await auth.getUserInfo();
-      historyQuery = { tab: 'deposit', txnId: result.txnId };
+      historyQuery = { txnId: result.txnId };
     } else if (result.payUrl) {
       window.location.assign(result.payUrl);
     }
   } catch (error: unknown) {
     if (axios.isAxiosError(error) && !error.response) {
       showToast({ message: t('deposit.unknownResult'), type: 'fail' });
-      historyQuery = { tab: 'deposit' };
+      historyQuery = {};
     } else {
       await loadCatalog();
       submissionError.value = true;
@@ -109,7 +109,7 @@ async function submitDeposit() {
     submitting.value = false;
   }
   if (historyQuery) {
-    await router.replace({ name: 'ledger', query: historyQuery });
+    await router.replace({ name: 'deposit-records', query: historyQuery });
   }
 }
 
@@ -124,9 +124,7 @@ onMounted(() => {
     void auth
       .getUserInfo()
       .catch(() => undefined)
-      .then(() =>
-        router.replace({ name: 'ledger', query: { tab: 'deposit' } }),
-      );
+      .then(() => router.replace({ name: 'deposit-records' }));
     return;
   }
   void loadCatalog();
@@ -136,7 +134,17 @@ onMounted(() => {
 
 <template>
   <main class="mobile-page deposit-page">
-    <NavBar left-arrow :title="t('deposit.title')" />
+    <NavBar left-arrow :title="t('deposit.title')">
+      <template #right>
+        <RouterLink
+          class="deposit-page__records"
+          :to="{ name: 'deposit-records' }"
+          :aria-label="t('deposit.records')"
+        >
+          <van-icon name="records-o" aria-hidden="true" />
+        </RouterLink>
+      </template>
+    </NavBar>
 
     <form
       class="mobile-page__content deposit-page__content"
@@ -279,6 +287,16 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .deposit-page {
+  &__records {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: calc(0px - var(--van-padding-md));
+    font-size: 23px;
+    color: var(--van-nav-bar-icon-color);
+  }
+
   &__content,
   &__section,
   &__channels {

@@ -19,6 +19,7 @@
   "paymentPassword": "支付密码",
   "paymentPasswordPrompt": "请输入该提现账户的六位支付密码",
   "processingWindow": "处理时间：{start}-{end}",
+  "records": "提现记录",
   "requestedAmount": "申请金额",
   "retry": "重试",
   "selectAccount": "选择提现账户",

@@ -19,6 +19,7 @@
   "paymentPassword": "Payment password",
   "paymentPasswordPrompt": "Enter the six-digit payment password for this withdrawal account",
   "processingWindow": "Processing window: {start}-{end}",
+  "records": "Withdrawal records",
   "requestedAmount": "Requested amount",
   "retry": "Retry",
   "selectAccount": "Select withdrawal account",

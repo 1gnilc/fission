@@ -12,17 +12,10 @@
   "createdAt": "Àkókò ìṣẹ̀dá",
   "credit": "Owó tí a ń retí",
   "deposit": "Fífi owó kún",
-  "depositRecords": "Àkọsílẹ̀ fífi owó kún àkọọ́lẹ̀",
   "detailError": "A kò le ko àlàyé wọlé.",
   "details": {
     "deposit": "Àlàyé fífi owó kún",
     "withdrawal": "Àlàyé yíyọ owó"
-  },
-  "direction": "Ìtọ́sọ́nà owó",
-  "directions": {
-    "all": "Gbogbo",
-    "EXPENSE": "Ìnáwó",
-    "INCOME": "Owó wọlé"
   },
   "fee": "Owó iṣẹ́",
   "gift": "Ẹ̀bùn",
@@ -53,12 +46,13 @@
   },
   "title": "Àlàyé ìwọ̀ntúnwọ̀nsì",
   "transactionId": "Nọ́ńbà ìdúnàádúrà",
-  "type": "Irú",
   "types": {
-    "all": "Gbogbo irú",
+    "COMPANY_REWARD": "Ẹ̀san ilé-iṣẹ́",
     "DEPOSIT": "Owó fífi kún",
     "DEPOSIT_GIFT": "Ẹ̀bùn fífi owó kún",
     "PENALTY": "Ìtanràn",
+    "PRODUCT_EARNING_TRANSFER": "Gbigbe èrè ọjà sí ìwọ̀ntúnwọ̀nsì",
+    "PRODUCT_PURCHASE": "Ríra ọjà",
     "REFERRAL_LEVEL_REWARD": "Ẹ̀san ipele ìtọ́kasí",
     "REFERRAL_TIER_REWARD": "Ẹ̀san ipò ìtọ́kasí",
     "REGISTRATION_GIFT": "Ẹ̀bùn ìforúkọsílẹ̀",
@@ -66,6 +60,5 @@
     "WITHDRAWAL_RELEASE": "Ìdásílẹ̀ owó yíyọ",
     "WORK_EARNING": "Èrè iṣẹ́"
   },
-  "withdrawal": "Yíyọ owó",
-  "withdrawalRecords": "Àkọsílẹ̀ yíyọ owó"
+  "withdrawal": "Yíyọ owó"
 }

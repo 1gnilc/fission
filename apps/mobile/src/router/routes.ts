@@ -56,10 +56,22 @@ export const routes: RouteRecordRaw[] = [
         path: 'fund/deposit',
       },
       {
+        component: () => import('#/views/fund/deposit/records.vue'),
+        meta: { requiresAuth: true, title: 'deposit.records' },
+        name: 'deposit-records',
+        path: 'fund/deposit/records',
+      },
+      {
         component: () => import('#/views/fund/withdraw/index.vue'),
         meta: { requiresAuth: true, title: 'withdraw.title' },
         name: 'withdraw',
         path: 'fund/withdraw',
+      },
+      {
+        component: () => import('#/views/fund/withdraw/records.vue'),
+        meta: { requiresAuth: true, title: 'withdraw.records' },
+        name: 'withdraw-records',
+        path: 'fund/withdraw/records',
       },
       {
         component: () => import('#/views/fund/ledger/index.vue'),

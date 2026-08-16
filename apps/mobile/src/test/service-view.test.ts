@@ -1,11 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { createApp } from 'vue';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setupI18n } from '#/locales';
 import ServiceView from '#/views/home/service/index.vue';
+
+import { setupTestI18n } from './support/setup-i18n';
 
 const api = vi.hoisted(() => ({
   getCustomerSupportSettings: vi.fn(),
@@ -28,7 +28,7 @@ describe('service view', () => {
   it('renders Customer Support links, hours, and contact guidance', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
 
     const wrapper = mount(ServiceView, {
       global: {
@@ -59,7 +59,7 @@ describe('service view', () => {
     });
     const pinia = createPinia();
     setActivePinia(pinia);
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
 
     const wrapper = mount(ServiceView, {
       global: { plugins: [pinia, i18n], stubs: { NavBar: true } },
@@ -80,7 +80,7 @@ describe('service view', () => {
   it('clears stale Support values after refresh failure and allows retry', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupTestI18n();
 
     const wrapper = mount(ServiceView, {
       global: { plugins: [pinia, i18n], stubs: { NavBar: true } },

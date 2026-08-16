@@ -141,13 +141,13 @@ async function logout() {
             ? `+${auth.userInfo.dialCode} ${auth.userInfo.phone}`
             : '-'
         }}</strong>
-        <button
+        <RouterLink
           class="my-page__support"
-          type="button"
           :aria-label="t('my.support')"
+          to="/service"
         >
           <img class="my-page__support-icon" :src="supportImage" alt="" />
-        </button>
+        </RouterLink>
       </section>
 
       <dl class="my-page__summary" :aria-label="t('my.accountSummary')">

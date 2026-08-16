@@ -12,17 +12,10 @@
   "createdAt": "Lokacin ƙirƙira",
   "credit": "Kuɗin da ake sa ran samu",
   "deposit": "Ajiya",
-  "depositRecords": "Tarihin ajiya",
   "detailError": "Ba a iya loda cikakkun bayanai ba.",
   "details": {
     "deposit": "Cikakken bayanin ajiya",
     "withdrawal": "Cikakken bayanin cire kuɗi"
-  },
-  "direction": "Nau'in motsi",
-  "directions": {
-    "all": "Duka",
-    "EXPENSE": "Kashewa",
-    "INCOME": "Shigowa"
   },
   "fee": "Kudin aiki",
   "gift": "Kyauta",
@@ -53,12 +46,13 @@
   },
   "title": "Bayanan ma'auni",
   "transactionId": "Lambar ciniki",
-  "type": "Nau'i",
   "types": {
-    "all": "Duk nau'ikan",
+    "COMPANY_REWARD": "Ladan kamfani",
     "DEPOSIT": "Babban kuɗin ajiya",
     "DEPOSIT_GIFT": "Kyautar ajiya",
     "PENALTY": "Tara",
+    "PRODUCT_EARNING_TRANSFER": "Canja kuɗin samun samfur zuwa ma'auni",
+    "PRODUCT_PURCHASE": "Siyan samfur",
     "REFERRAL_LEVEL_REWARD": "Ladan matakin gayyata",
     "REFERRAL_TIER_REWARD": "Ladan matsayin gayyata",
     "REGISTRATION_GIFT": "Kyautar rajista",
@@ -66,6 +60,5 @@
     "WITHDRAWAL_RELEASE": "Mayar da kuɗin cirewa",
     "WORK_EARNING": "Kuɗin aiki"
   },
-  "withdrawal": "Cire kuɗi",
-  "withdrawalRecords": "Tarihin cire kuɗi"
+  "withdrawal": "Cire kuɗi"
 }

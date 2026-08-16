@@ -23,8 +23,6 @@ declare module 'vue' {
     VanCheckbox: typeof import('vant/es')['Checkbox']
     VanConfigProvider: typeof import('vant/es')['ConfigProvider']
     VanDialog: typeof import('vant/es')['Dialog']
-    VanDropdownItem: typeof import('vant/es')['DropdownItem']
-    VanDropdownMenu: typeof import('vant/es')['DropdownMenu']
     VanEmpty: typeof import('vant/es')['Empty']
     VanField: typeof import('vant/es')['Field']
     VanForm: typeof import('vant/es')['Form']
@@ -65,8 +63,6 @@ declare global {
   const VanCheckbox: (typeof import('vant/es'))['Checkbox'];
   const VanConfigProvider: (typeof import('vant/es'))['ConfigProvider'];
   const VanDialog: (typeof import('vant/es'))['Dialog'];
-  const VanDropdownItem: (typeof import('vant/es'))['DropdownItem'];
-  const VanDropdownMenu: (typeof import('vant/es'))['DropdownMenu'];
   const VanEmpty: (typeof import('vant/es'))['Empty'];
   const VanField: (typeof import('vant/es'))['Field'];
   const VanForm: (typeof import('vant/es'))['Form'];

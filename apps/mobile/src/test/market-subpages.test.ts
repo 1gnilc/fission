@@ -6,8 +6,10 @@ import { mount } from '@vue/test-utils';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { setCurrentTimezone } from '@vben/utils';
+
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getProductLedgerEntryPage, getProductOrderPage } from '#/api/core';
 import { setupI18n } from '#/locales';
@@ -32,9 +34,12 @@ const mocks = {
 describe('market subpages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setCurrentTimezone('Asia/Shanghai');
     mocks.getProductOrderPage.mockResolvedValue(page(ORDERS));
     mocks.getProductLedgerEntryPage.mockResolvedValue(page(LEDGER));
   });
+
+  afterEach(() => setCurrentTimezone());
 
   it('shows Customer Product orders with current Product data and expiry status', async () => {
     const wrapper = await mountView(
@@ -68,6 +73,12 @@ describe('market subpages', () => {
     expect(wrapper.get('.product-orders-page__figures').text()).toContain(
       '₦3,000.00',
     );
+    expect(
+      wrapper.findAll('.product-orders-page__schedule')[0]?.text(),
+    ).toContain('2026-08-14 16:00:00');
+    expect(
+      wrapper.findAll('.product-orders-page__schedule')[0]?.text(),
+    ).not.toContain('UTC');
   });
 
   it('shows Product ledger direction and filters by Product query', async () => {
@@ -102,6 +113,10 @@ describe('market subpages', () => {
     expect(wrapper.text()).toContain('Earning');
     expect(wrapper.text()).toContain('Principal transfer in');
     expect(wrapper.text()).toContain('Solar One');
+    expect(wrapper.findAll('.product-ledger-page__entry-time')[0]?.text()).toBe(
+      '2026-08-15 16:00:00',
+    );
+    expect(wrapper.text()).not.toContain('UTC');
   });
 
   it('loads every Product order and ledger page', async () => {

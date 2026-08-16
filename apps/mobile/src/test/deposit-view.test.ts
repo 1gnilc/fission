@@ -61,6 +61,11 @@ describe('deposit view', () => {
   it('keeps the reference page option and action counts', async () => {
     const { wrapper } = await mountView();
 
+    const records = wrapper.get('.deposit-page__records');
+    expect(records.attributes('href')).toBe('/fund/deposit/records');
+    expect(records.attributes('aria-label')).toBe('Deposit records');
+    expect(records.text()).toBe('');
+    expect(records.find('.van-icon-records-o').exists()).toBe(true);
     expect(wrapper.findAll('.deposit-page__amount-option')).toHaveLength(10);
     expect(wrapper.findAll('.deposit-page__channel')).toHaveLength(5);
     expect(wrapper.findAll('.deposit-page__submit')).toHaveLength(1);
@@ -95,9 +100,8 @@ describe('deposit view', () => {
     await wrapper.get('.deposit-page__submit').trigger('submit');
     await flushPromises();
 
-    expect(router.currentRoute.value.name).toBe('ledger');
+    expect(router.currentRoute.value.name).toBe('deposit-records');
     expect(router.currentRoute.value.query).toEqual({
-      tab: 'deposit',
       txnId: 'PT20260814010203004000000',
     });
   });
@@ -112,8 +116,8 @@ describe('deposit view', () => {
     await flushPromises();
 
     expect(financeApi.initiateDeposit).toHaveBeenCalledTimes(1);
-    expect(router.currentRoute.value.name).toBe('ledger');
-    expect(router.currentRoute.value.query).toEqual({ tab: 'deposit' });
+    expect(router.currentRoute.value.name).toBe('deposit-records');
+    expect(router.currentRoute.value.query).toEqual({});
   });
 
   it('refreshes stale catalog data and keeps an error state after a rejected initiation', async () => {
@@ -134,8 +138,8 @@ describe('deposit view', () => {
     const { router } = await mountView('/fund/deposit?paymentReturn=1');
 
     expect(financeApi.getDepositCatalog).not.toHaveBeenCalled();
-    expect(router.currentRoute.value.name).toBe('ledger');
-    expect(router.currentRoute.value.query).toEqual({ tab: 'deposit' });
+    expect(router.currentRoute.value.name).toBe('deposit-records');
+    expect(router.currentRoute.value.query).toEqual({});
   });
 
   async function mountView(path = '/fund/deposit') {
@@ -158,8 +162,8 @@ describe('deposit view', () => {
         },
         {
           component: { template: '<main />' },
-          name: 'ledger',
-          path: '/fund/ledger',
+          name: 'deposit-records',
+          path: '/fund/deposit/records',
         },
       ],
     });

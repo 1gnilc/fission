@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onBeforeRouteLeave } from 'vue-router';
 
 import Locale from '#/components/locale/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
+
+import { discardRetainedRegistrationDraft } from '../register/model';
 
 const { t } = useI18n();
 const sections = computed(() => [
@@ -28,6 +31,10 @@ const sections = computed(() => [
     title: t('privacyPolicy.sections.contact.title'),
   },
 ]);
+
+onBeforeRouteLeave((to) => {
+  if (to.name !== 'register') discardRetainedRegistrationDraft();
+});
 </script>
 
 <template>

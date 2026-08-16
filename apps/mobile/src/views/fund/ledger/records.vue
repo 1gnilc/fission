@@ -16,11 +16,22 @@ import {
 } from '#/api/core';
 import { formatNairaString } from '#/utils/money';
 
-const props = defineProps<{
-  embedded?: boolean;
-}>();
+type FinanceRecordKind = 'deposit' | 'ledger' | 'withdrawal';
+type RecordTabId =
+  | 'ALL'
+  | 'ledger'
+  | FinanceApi.DepositStatus
+  | FinanceApi.WithdrawalStatus;
 
-type LedgerTabId = 'deposit' | 'ledger' | 'withdrawal';
+const props = withDefaults(
+  defineProps<{
+    embedded?: boolean;
+    kind?: FinanceRecordKind;
+  }>(),
+  {
+    kind: 'ledger',
+  },
+);
 
 interface DisplayRecord {
   amount: string;
@@ -31,17 +42,16 @@ interface DisplayRecord {
   direction: 'expense' | 'income';
   key: string;
   resourceId?: string;
-  status?: FinanceApi.DepositStatus | FinanceApi.WithdrawalStatus;
   typeKey: string;
 }
 
-interface LedgerTab {
+interface RecordTab {
   emptyKey: string;
-  id: LedgerTabId;
+  id: RecordTabId;
   labelKey: string;
 }
 
-interface LedgerTabState {
+interface RecordTabState {
   error: boolean;
   finished: boolean;
   loading: boolean;
@@ -52,38 +62,7 @@ interface LedgerTabState {
 }
 
 const PAGE_SIZE = 10;
-const DIRECTION_OPTIONS = ['', 'INCOME', 'EXPENSE'] as const;
-const INCOME_TYPES = new Set<FinanceApi.LedgerType>([
-  'DEPOSIT',
-  'DEPOSIT_GIFT',
-  'REFERRAL_LEVEL_REWARD',
-  'REFERRAL_TIER_REWARD',
-  'REGISTRATION_GIFT',
-  'WITHDRAWAL_RELEASE',
-  'WORK_EARNING',
-]);
-const EXPENSE_TYPES = new Set<FinanceApi.LedgerType>([
-  'PENALTY',
-  'WITHDRAWAL_HOLD',
-]);
-const ledgerTabs: LedgerTab[] = [
-  {
-    emptyKey: 'ledger.noBalanceRecords',
-    id: 'ledger',
-    labelKey: 'ledger.balanceDetails',
-  },
-  {
-    emptyKey: 'ledger.noDepositRecords',
-    id: 'deposit',
-    labelKey: 'ledger.depositRecords',
-  },
-  {
-    emptyKey: 'ledger.noWithdrawalRecords',
-    id: 'withdrawal',
-    labelKey: 'ledger.withdrawalRecords',
-  },
-];
-function createTabState(): LedgerTabState {
+function createTabState(): RecordTabState {
   return {
     error: false,
     finished: false,
@@ -97,16 +76,44 @@ function createTabState(): LedgerTabState {
 
 const { locale, t } = useI18n();
 const route = useRoute();
-const initialTab = props.embedded ? undefined : route.query.tab;
-const activeTab = ref<LedgerTabId>(
-  initialTab === 'deposit' || initialTab === 'withdrawal'
-    ? initialTab
-    : 'ledger',
-);
-const ledgerDirection = ref<'' | FinanceApi.LedgerDirection>('');
-const ledgerType = ref<'' | FinanceApi.LedgerType>('');
-const depositStatus = ref<'' | FinanceApi.DepositStatus>('');
-const withdrawalStatus = ref<'' | FinanceApi.WithdrawalStatus>('');
+const recordTabs = computed<RecordTab[]>(() => {
+  if (props.kind === 'deposit') {
+    return [
+      {
+        emptyKey: 'ledger.noDepositRecords',
+        id: 'ALL',
+        labelKey: 'ledger.statuses.all',
+      },
+      ...FinanceApi.DepositStatuses.map((status) => ({
+        emptyKey: 'ledger.noDepositRecords',
+        id: status,
+        labelKey: `ledger.statuses.${status}`,
+      })),
+    ];
+  }
+  if (props.kind === 'withdrawal') {
+    return [
+      {
+        emptyKey: 'ledger.noWithdrawalRecords',
+        id: 'ALL',
+        labelKey: 'ledger.statuses.all',
+      },
+      ...FinanceApi.WithdrawalStatuses.map((status) => ({
+        emptyKey: 'ledger.noWithdrawalRecords',
+        id: status,
+        labelKey: `ledger.statuses.${status}`,
+      })),
+    ];
+  }
+  return [
+    {
+      emptyKey: 'ledger.noBalanceRecords',
+      id: 'ledger',
+      labelKey: 'ledger.balanceDetails',
+    },
+  ];
+});
+const activeTab = ref<RecordTabId>(props.kind === 'ledger' ? 'ledger' : 'ALL');
 const detailOpen = ref(false);
 const detailLoading = ref(false);
 const detailError = ref(false);
@@ -115,38 +122,17 @@ const selectedResourceId = ref<string>();
 const depositDetail = ref<FinanceApi.Deposit>();
 const withdrawalDetail = ref<FinanceApi.Withdrawal>();
 const continuing = ref(false);
-const tabStates = reactive<Record<LedgerTabId, LedgerTabState>>({
-  deposit: createTabState(),
-  ledger: createTabState(),
-  withdrawal: createTabState(),
-});
-const ledgerTypeOptions = computed(() => {
-  let allowed = new Set(FinanceApi.LedgerTypes);
-  if (ledgerDirection.value === 'INCOME') allowed = INCOME_TYPES;
-  if (ledgerDirection.value === 'EXPENSE') allowed = EXPENSE_TYPES;
-  return FinanceApi.LedgerTypes.filter((type) => allowed.has(type));
-});
-const typeDropdownOptions = computed(() => [
-  { text: t('ledger.types.all'), value: '' },
-  ...ledgerTypeOptions.value.map((type) => ({
-    text: t(`ledger.types.${type}`),
-    value: type,
-  })),
+const recordTabIds = new Set<RecordTabId>([
+  'ALL',
+  'ledger',
+  ...FinanceApi.DepositStatuses,
+  ...FinanceApi.WithdrawalStatuses,
 ]);
-const depositStatusOptions = computed(() => [
-  { text: t('ledger.statuses.all'), value: '' },
-  ...FinanceApi.DepositStatuses.map((status) => ({
-    text: t(`ledger.statuses.${status}`),
-    value: status,
-  })),
-]);
-const withdrawalStatusOptions = computed(() => [
-  { text: t('ledger.statuses.all'), value: '' },
-  ...FinanceApi.WithdrawalStatuses.map((status) => ({
-    text: t(`ledger.statuses.${status}`),
-    value: status,
-  })),
-]);
+const tabStates = reactive(
+  Object.fromEntries(
+    [...recordTabIds].map((tabId) => [tabId, createTabState()]),
+  ),
+) as Record<RecordTabId, RecordTabState>;
 
 function formatMoney(amount: string) {
   return formatNairaString(amount, locale.value);
@@ -186,7 +172,6 @@ function toDepositRecord(
     direction: 'income',
     key: `deposit-${entry.txnId}-${index}`,
     resourceId: entry.txnId,
-    status: entry.status,
     typeKey: 'ledger.deposit',
   };
 }
@@ -204,28 +189,27 @@ function toWithdrawalRecord(
     direction: 'expense',
     key: `withdrawal-${entry.id}-${index}`,
     resourceId: entry.id,
-    status: entry.status,
     typeKey: 'ledger.withdrawal',
   };
 }
 
-async function requestPage(tabId: LedgerTabId, currentPage: number) {
-  if (tabId === 'deposit') {
+async function requestPage(tabId: RecordTabId, currentPage: number) {
+  if (props.kind === 'deposit') {
     const page = await getDepositPage(
       currentPage,
       PAGE_SIZE,
-      depositStatus.value || undefined,
+      FinanceApi.DepositStatuses.find((status) => status === tabId),
     );
     return {
       ...page,
       list: page.list.map(toDepositRecord),
     };
   }
-  if (tabId === 'withdrawal') {
+  if (props.kind === 'withdrawal') {
     const page = await getWithdrawalPage(
       currentPage,
       PAGE_SIZE,
-      withdrawalStatus.value || undefined,
+      FinanceApi.WithdrawalStatuses.find((status) => status === tabId),
     );
     return {
       ...page,
@@ -234,9 +218,7 @@ async function requestPage(tabId: LedgerTabId, currentPage: number) {
   }
   const page = await getCustomerLedgerPage({
     currentPage,
-    direction: ledgerDirection.value || undefined,
     pageSize: PAGE_SIZE,
-    type: ledgerType.value || undefined,
   });
   return {
     ...page,
@@ -244,7 +226,7 @@ async function requestPage(tabId: LedgerTabId, currentPage: number) {
   };
 }
 
-async function loadTab(tabId: LedgerTabId, refresh = false) {
+async function loadTab(tabId: RecordTabId, refresh = false) {
   const state = tabStates[tabId];
   if (state.pending || (!refresh && state.finished)) return;
 
@@ -271,21 +253,14 @@ async function loadTab(tabId: LedgerTabId, refresh = false) {
   }
 }
 
-function refreshTab(tabId: LedgerTabId) {
+function refreshTab(tabId: RecordTabId) {
   return loadTab(tabId, true);
-}
-
-function resetTab(tabId: LedgerTabId) {
-  const state = tabStates[tabId];
-  state.finished = false;
-  state.nextPage = 1;
-  if (activeTab.value === tabId) void refreshTab(tabId);
 }
 
 async function openRecordDetail(record: DisplayRecord) {
   if (!record.resourceId) return;
   selectedResourceId.value = record.resourceId;
-  detailKind.value = activeTab.value === 'deposit' ? 'deposit' : 'withdrawal';
+  detailKind.value = props.kind === 'deposit' ? 'deposit' : 'withdrawal';
   detailOpen.value = true;
   await loadDetail();
 }
@@ -328,27 +303,9 @@ watch(activeTab, (tabId) => {
   }
 });
 
-watch([ledgerDirection, ledgerType], ([direction, type]) => {
-  if (
-    type &&
-    ((direction === 'INCOME' && !INCOME_TYPES.has(type)) ||
-      (direction === 'EXPENSE' && !EXPENSE_TYPES.has(type)))
-  ) {
-    ledgerType.value = '';
-    return;
-  }
-  const state = tabStates.ledger;
-  state.finished = false;
-  state.nextPage = 1;
-  if (activeTab.value === 'ledger') void refreshTab('ledger');
-});
-
-watch(depositStatus, () => resetTab('deposit'));
-watch(withdrawalStatus, () => resetTab('withdrawal'));
-
 onMounted(() => {
   void loadTab(activeTab.value);
-  if (activeTab.value === 'deposit' && typeof route.query.txnId === 'string') {
+  if (props.kind === 'deposit' && typeof route.query.txnId === 'string') {
     selectedResourceId.value = route.query.txnId;
     detailKind.value = 'deposit';
     detailOpen.value = true;
@@ -362,70 +319,25 @@ onMounted(() => {
     v-model:active="activeTab"
     animated
     class="ledger-records"
-    :class="{ 'ledger-records--embedded': embedded }"
+    :class="[
+      `ledger-records--${props.kind}`,
+      { 'ledger-records--embedded': embedded },
+    ]"
     :lazy-render="false"
     swipeable
   >
     <van-tab
-      v-for="tab in ledgerTabs"
+      v-for="tab in recordTabs"
       :key="tab.id"
       :name="tab.id"
       :title="t(tab.labelKey)"
-      title-class="ledger-records__tab"
+      :title-class="props.kind === 'ledger' ? undefined : 'ledger-records__tab'"
     >
       <section
         v-if="activeTab === tab.id"
         class="ledger-records__panel"
         :aria-label="t(tab.labelKey)"
       >
-        <div v-if="tab.id === 'ledger'" class="ledger-records__filters">
-          <div
-            class="ledger-records__direction"
-            :aria-label="t('ledger.direction')"
-            role="group"
-          >
-            <button
-              v-for="direction in DIRECTION_OPTIONS"
-              :key="direction"
-              class="ledger-records__direction-option"
-              :class="{
-                'ledger-records__direction-option--active':
-                  ledgerDirection === direction,
-              }"
-              type="button"
-              :aria-pressed="ledgerDirection === direction"
-              @click="ledgerDirection = direction"
-            >
-              {{ t(`ledger.directions.${direction || 'all'}`) }}
-            </button>
-          </div>
-          <van-dropdown-menu class="ledger-records__type-filter">
-            <van-dropdown-item
-              v-model="ledgerType"
-              :options="typeDropdownOptions"
-              :title="t('ledger.type')"
-            />
-          </van-dropdown-menu>
-        </div>
-        <div
-          v-else
-          class="ledger-records__filters ledger-records__filters--status"
-        >
-          <van-dropdown-menu class="ledger-records__status-filter">
-            <van-dropdown-item
-              v-if="tab.id === 'deposit'"
-              v-model="depositStatus"
-              :options="depositStatusOptions"
-              :title="t('ledger.status')"
-            />
-            <van-dropdown-item
-              v-else
-              v-model="withdrawalStatus"
-              :options="withdrawalStatusOptions"
-              :title="t('ledger.status')"
-            />
-          </van-dropdown-menu>
-        </div>
         <van-pull-refresh
           v-model="tabStates[tab.id].refreshing"
           class="ledger-records__refresh"
@@ -660,6 +572,10 @@ onMounted(() => {
     min-height: 0;
   }
 
+  &--ledger :deep(.van-tabs__wrap) {
+    display: none;
+  }
+
   :deep(.van-tabs__wrap) {
     position: sticky;
     top: var(--van-nav-bar-height);
@@ -671,10 +587,17 @@ onMounted(() => {
 
   :deep(.van-tabs__nav) {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     padding: 0 12px;
     background: transparent;
+  }
+
+  &--deposit :deep(.van-tabs__nav) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  &--withdrawal :deep(.van-tabs__nav) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   :deep(.van-tab) {
@@ -720,67 +643,8 @@ onMounted(() => {
     padding: 16px 16px max(24px, env(safe-area-inset-bottom));
   }
 
-  &__filters {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(120px, 0.48fr);
-    gap: 10px;
-    align-items: center;
-    margin-bottom: 14px;
-
-    &--status {
-      display: block;
-    }
-  }
-
-  &__direction {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    min-height: 40px;
-    padding: 3px;
-    background: var(--color-surface-deep);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-  }
-
-  &__direction-option {
-    min-width: 0;
-    padding: 5px 4px;
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--color-text-2);
-    overflow-wrap: anywhere;
-    white-space: normal;
-    cursor: pointer;
-    background: transparent;
-    border: 0;
-    border-radius: 6px;
-
-    &--active {
-      font-weight: 650;
-      color: var(--color-on-primary);
-      background: var(--color-primary);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: -2px;
-    }
-  }
-
-  :deep(.ledger-records__type-filter .van-dropdown-menu__bar) {
-    height: 40px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    box-shadow: none;
-  }
-
-  :deep(.ledger-records__status-filter .van-dropdown-menu__bar) {
-    height: 40px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    box-shadow: none;
+  &--ledger &__panel {
+    min-height: calc(100dvh - var(--van-nav-bar-height));
   }
 
   &--embedded &__panel {

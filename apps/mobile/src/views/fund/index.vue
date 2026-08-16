@@ -23,10 +23,16 @@ const auth = useAuthStore();
 const refreshing = ref(false);
 
 const accountSummary = computed(() => [
-  { amount: auth.userInfo?.balance ?? '0.00', label: 'fund.balance' },
-  { amount: auth.userInfo?.depositTotal ?? '0.00', label: 'fund.depositTotal' },
   {
-    amount: auth.userInfo?.withdrawTotal ?? '0.00',
+    amount: formatMoney(auth.userInfo?.balance ?? '0.00'),
+    label: 'fund.balance',
+  },
+  {
+    amount: formatMoney(auth.userInfo?.depositTotal ?? '0.00'),
+    label: 'fund.depositTotal',
+  },
+  {
+    amount: formatMoney(auth.userInfo?.withdrawTotal ?? '0.00'),
     label: 'fund.withdrawalTotal',
   },
 ]);
@@ -40,6 +46,12 @@ onMounted(() => {
 
 function formatMoney(value: string) {
   return formatNairaString(value, locale.value);
+}
+function summaryValueClasses(formattedAmount: string) {
+  return {
+    'fund-page__summary-value--compact': formattedAmount.length >= 11,
+    'fund-page__summary-value--condensed': formattedAmount.length >= 15,
+  };
 }
 async function refresh() {
   refreshing.value = true;
@@ -111,8 +123,11 @@ const fundActions: FundAction[] = [
               class="fund-page__summary-item"
             >
               <dt class="fund-page__summary-label">{{ t(item.label) }}</dt>
-              <dd class="fund-page__summary-value">
-                <span>{{ formatMoney(item.amount) }}</span>
+              <dd
+                class="fund-page__summary-value"
+                :class="summaryValueClasses(item.amount)"
+              >
+                <span>{{ item.amount }}</span>
               </dd>
             </div>
           </dl>
@@ -228,17 +243,8 @@ const fundActions: FundAction[] = [
 
   &__summary-item {
     min-width: 0;
-    padding: 0 10px;
     margin: 0;
     text-align: center;
-  }
-
-  &__summary-item:first-child {
-    padding-left: 0;
-  }
-
-  &__summary-item:last-child {
-    padding-right: 0;
   }
 
   &__summary-item + &__summary-item {
@@ -247,6 +253,7 @@ const fundActions: FundAction[] = [
 
   &__summary-label {
     min-height: 34px;
+    padding: 0 10px;
     font-size: 12px;
     line-height: 17px;
     color: rgb(255 255 255 / 68%);
@@ -265,6 +272,14 @@ const fundActions: FundAction[] = [
     font-variant-numeric: tabular-nums;
     line-height: 22px;
     white-space: nowrap;
+  }
+
+  &__summary-value--compact {
+    font-size: 12px;
+  }
+
+  &__summary-value--condensed {
+    font-size: 10px;
   }
 
   &__summary-currency {
@@ -370,13 +385,22 @@ const fundActions: FundAction[] = [
       font-size: 16px;
     }
 
-    &__summary-item {
+    &__summary-label {
       padding-right: 5px;
       padding-left: 5px;
     }
 
     &__summary-value {
       font-size: 15px;
+    }
+
+    &__summary-value--compact {
+      font-size: 11px;
+    }
+
+    &__summary-value--condensed {
+      font-size: 10px;
+      letter-spacing: -0.2px;
     }
 
     &__action-label {

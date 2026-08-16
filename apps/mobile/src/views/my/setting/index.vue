@@ -246,6 +246,7 @@ onBeforeRouteLeave(async () => {
   try {
     await showConfirmDialog({
       cancelButtonText: t('setting.stay'),
+      closeOnPopstate: false,
       confirmButtonText: t('setting.discard'),
       message: t('setting.unsavedChanges'),
       title: t('setting.title'),

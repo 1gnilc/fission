@@ -60,7 +60,6 @@ async function requestPaymentPassword(
     try {
       await showConfirmDialog({
         cancelButtonText: t('bankAccount.cancel'),
-        confirmButtonText: t('bankAccount.delete'),
         message: t('bankAccount.deleteConfirmation'),
         title: t('bankAccount.delete'),
       });
@@ -79,6 +78,18 @@ function cancelPaymentPassword() {
   paymentPassword.value = '';
   showPaymentKeyboard.value = false;
   showPaymentPasswordDialog.value = false;
+}
+
+async function returnToAccountList() {
+  const previousPath = router.options.history.state.back;
+  if (
+    typeof previousPath === 'string' &&
+    router.resolve(previousPath).name === 'bank-account'
+  ) {
+    router.back();
+    return;
+  }
+  await router.replace({ name: 'bank-account' });
 }
 
 async function saveVerifiedAccount() {
@@ -107,10 +118,10 @@ async function saveVerifiedAccount() {
       showToast({ message: t('bankAccount.saved'), type: 'success' });
     }
     resetBankAccountDraft();
-    await router.replace({ name: 'bank-account' });
+    await returnToAccountList();
   } catch (error: unknown) {
     if (axios.isAxiosError(error) && !error.response) {
-      await router.replace({ name: 'bank-account' });
+      await returnToAccountList();
     } else {
       await auth.getUserInfo().catch(() => undefined);
       if (auth.userInfo?.paymentPasswordSet === false) {

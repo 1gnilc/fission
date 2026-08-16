@@ -27,6 +27,11 @@ describe('withdraw view', () => {
   it('keeps the reference page action and notice counts', async () => {
     const wrapper = await mountView();
 
+    const records = wrapper.get('.withdraw-page__records');
+    expect(records.attributes('href')).toBe('/fund/withdraw/records');
+    expect(records.attributes('aria-label')).toBe('Withdrawal records');
+    expect(records.text()).toBe('');
+    expect(records.find('.van-icon-records-o').exists()).toBe(true);
     expect(wrapper.findAll('.withdraw-page__account')).toHaveLength(1);
     expect(wrapper.findAll('.withdraw-page__amount-option')).toHaveLength(10);
     expect(wrapper.findAll('.withdraw-page__submit')).toHaveLength(1);
@@ -75,6 +80,7 @@ describe('withdraw view', () => {
       amount: '1000.00',
       paymentPassword: '123456',
     });
+    expect(wrapper.vm.$router.currentRoute.value.name).toBe('withdraw-records');
   });
 
   it('routes a transport-unknown submission to Withdrawal history without reloading choices', async () => {
@@ -93,8 +99,7 @@ describe('withdraw view', () => {
     await flushPromises();
 
     expect(replace).toHaveBeenCalledWith({
-      name: 'ledger',
-      query: { tab: 'withdrawal' },
+      name: 'withdraw-records',
     });
     expect(financeApi.getWithdrawalConfig).toHaveBeenCalledTimes(1);
   });
@@ -158,8 +163,8 @@ describe('withdraw view', () => {
         { component: WithdrawView, name: 'withdraw', path: '/fund/withdraw' },
         {
           component: { template: '<div />' },
-          name: 'ledger',
-          path: '/fund/ledger',
+          name: 'withdraw-records',
+          path: '/fund/withdraw/records',
         },
         {
           component: { template: '<div />' },

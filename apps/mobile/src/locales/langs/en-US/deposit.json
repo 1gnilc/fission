@@ -10,6 +10,7 @@
   "giftValue": "+{amount} gift",
   "paymentChannel": "Payment channel",
   "principal": "Deposit principal",
+  "records": "Deposit records",
   "submit": "Continue to payment",
   "submitFailed": "Payment could not be started. The available options have been refreshed; review your selection and try again.",
   "submitUnavailable": "Payment is unavailable in this preview",

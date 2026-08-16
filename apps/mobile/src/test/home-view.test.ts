@@ -142,6 +142,55 @@ describe('home view', () => {
     expect(notice.props('modelValue')).toBe(false);
   });
 
+  it('shows the Announcement only once per application runtime', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const i18n = await setupI18n(createApp(HomeView));
+    const router = createHomeRouter();
+    await router.push('/');
+    await router.isReady();
+
+    const firstVisit = mount(HomeView, {
+      global: {
+        plugins: [pinia, i18n, router],
+        stubs: { NavBar: true },
+      },
+    });
+    await flushPromises();
+
+    expect(firstVisit.findComponent(NoticeDialog).props('modelValue')).toBe(
+      true,
+    );
+    firstVisit.unmount();
+
+    const secondVisit = mount(HomeView, {
+      global: {
+        plugins: [pinia, i18n, router],
+        stubs: { NavBar: true },
+      },
+    });
+    await flushPromises();
+
+    expect(secondVisit.findComponent(NoticeDialog).props('modelValue')).toBe(
+      false,
+    );
+    secondVisit.unmount();
+
+    const reopenedPinia = createPinia();
+    setActivePinia(reopenedPinia);
+    const reopenedApp = mount(HomeView, {
+      global: {
+        plugins: [reopenedPinia, i18n, router],
+        stubs: { NavBar: true },
+      },
+    });
+    await flushPromises();
+
+    expect(reopenedApp.findComponent(NoticeDialog).props('modelValue')).toBe(
+      true,
+    );
+  });
+
   it('opens Home destinations from their existing navigation controls', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);

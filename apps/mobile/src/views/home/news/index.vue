@@ -185,7 +185,6 @@ onMounted(load);
   }
 
   &__media {
-    aspect-ratio: 1;
     margin: 24px 0 0;
     overflow: hidden;
     background: var(--color-surface);
@@ -196,8 +195,7 @@ onMounted(load);
   &__image {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: contain;
+    height: auto;
   }
 
   &__rich-text {

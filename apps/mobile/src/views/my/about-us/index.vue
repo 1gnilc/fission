@@ -5,8 +5,8 @@ import { useI18n } from 'vue-i18n';
 import networkImage from '#/assets/images/about-us/5g-network.jpg';
 import stageImage from '#/assets/images/about-us/5g-stage.jpg';
 import nigeriaImage from '#/assets/images/about-us/nigeria.jpg';
-import aiImage from '#/assets/images/about-us/novum-ai.jpg';
-import visionImage from '#/assets/images/about-us/novum-vision.jpg';
+import aiImage from '#/assets/images/about-us/quality-integration-ai.png';
+import visionImage from '#/assets/images/about-us/quality-integration-vision.png';
 import NavBar from '#/components/nav-bar/index.vue';
 
 const { t } = useI18n();
