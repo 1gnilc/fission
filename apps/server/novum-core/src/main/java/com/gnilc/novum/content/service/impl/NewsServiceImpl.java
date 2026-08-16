@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements NewsService {
-    private static final String NEWS_AUTHOR = "Novum";
+    private static final String NEWS_AUTHOR = "Quality Integration";
 
     private final NewsVariantDao variantDao;
     private final ImageService imageService;
