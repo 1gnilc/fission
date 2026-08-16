@@ -46,7 +46,7 @@ class SettingApiIT extends AdminApiTestSupport {
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body("""
-                        {"regGiftAmount":"25.5"}
+                        {"regGiftAmount":"25.555"}
                         """)
                 .post("/api/setting/reg/update")
                 .then().statusCode(200)
@@ -58,7 +58,7 @@ class SettingApiIT extends AdminApiTestSupport {
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body("""
-                        {"regGiftAmount":"25.50"}
+                        {"regGiftAmount":"25.5"}
                         """)
                 .post("/api/setting/reg/update")
                 .then().statusCode(200)

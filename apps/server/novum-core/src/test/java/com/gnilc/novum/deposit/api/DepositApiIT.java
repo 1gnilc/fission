@@ -90,9 +90,7 @@ class DepositApiIT extends ApiTestSupport {
     void customerInitiatesAndCompletesDepositExactlyOnceThroughSignedCallback()
             throws Exception {
         String accessToken = login("8031234567", "Strong#123");
-        Long channelId = jdbc.queryForObject(
-                "SELECT id FROM nv_deposit_channel WHERE code = 'MOCK'",
-                Long.class);
+        Long channelId = channelId();
 
         given().header("Authorization", bearer(accessToken))
                 .post("/api/deposit/catalog")
@@ -162,9 +160,7 @@ class DepositApiIT extends ApiTestSupport {
     @Test
     void depositHistoryIsSessionIsolatedAndRejectsNoncanonicalRedirects() {
         String rootToken = login("8031234567", "Strong#123");
-        Long channelId = jdbc.queryForObject(
-                "SELECT id FROM nv_deposit_channel WHERE code = 'MOCK'",
-                Long.class);
+        Long channelId = channelId();
 
         given().header("Authorization", bearer(rootToken))
                 .contentType(ContentType.JSON)
@@ -207,6 +203,12 @@ class DepositApiIT extends ApiTestSupport {
 
     private String providerUrl() {
         return "http://127.0.0.1:" + provider.getAddress().getPort() + "/initiate";
+    }
+
+    private Long channelId() {
+        return jdbc.queryForObject(
+                "SELECT id FROM nv_deposit_channel WHERE name = 'API Channel'",
+                Long.class);
     }
 
     private void register(String phone, String invitationCode) {

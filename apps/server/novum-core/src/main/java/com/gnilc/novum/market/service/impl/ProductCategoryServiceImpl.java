@@ -26,7 +26,7 @@ import java.util.stream.StreamSupport;
 public class ProductCategoryServiceImpl
         extends ServiceImpl<ProductCategoryDao, ProductCategoryBo>
         implements ProductCategoryService {
-    private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Z][A-Z0-9_]{0,63}$");
+    private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Za-z][A-Za-z0-9_]{0,63}$");
 
     private final ProductDao productDao;
     private final I18nMessageService messages;

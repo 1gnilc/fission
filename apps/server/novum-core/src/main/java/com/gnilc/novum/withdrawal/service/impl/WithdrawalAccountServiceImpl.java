@@ -3,6 +3,7 @@ package com.gnilc.novum.withdrawal.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
+import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.novum.customer.entity.bo.CustomerBo;
 import com.gnilc.novum.customer.entity.enums.PasswordVerifyResult;
@@ -18,6 +19,7 @@ import com.gnilc.novum.withdrawal.entity.vo.WithdrawalAccountVo;
 import com.gnilc.novum.withdrawal.service.WithdrawalAccountService;
 import com.gnilc.novum.withdrawal.service.WithdrawalBankService;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,12 +56,16 @@ public class WithdrawalAccountServiceImpl
     @Transactional
     public Long create(WithdrawalAccountDto dto) {
         CustomerBo customer = customerContext.requireCurrentCustomer();
-        AccountValues values = validate(dto, customer);
+        AccountValues values = validate(dto, customer, null);
         WithdrawalAccountBo account = new WithdrawalAccountBo();
         account.setCustomerId(customer.getId());
         apply(account, values);
-        Preconditions.checkError(withdrawalAccountDao.insert(account) == 1,
-                messages.get("system.withdrawal.account.save.failed"));
+        try {
+            Preconditions.checkError(withdrawalAccountDao.insert(account) == 1,
+                    messages.get("system.withdrawal.account.save.failed"));
+        } catch (DuplicateKeyException exception) {
+            throw duplicateIdentity(exception);
+        }
         return account.getId();
     }
 
@@ -68,10 +74,14 @@ public class WithdrawalAccountServiceImpl
     public void update(Long accountId, WithdrawalAccountDto dto) {
         CustomerBo customer = customerContext.requireCurrentCustomer();
         WithdrawalAccountBo account = requireOwned(accountId, customer.getId());
-        AccountValues values = validate(dto, customer);
+        AccountValues values = validate(dto, customer, account.getId());
         apply(account, values);
-        Preconditions.checkError(withdrawalAccountDao.updateById(account) == 1,
-                messages.get("system.withdrawal.account.save.failed"));
+        try {
+            Preconditions.checkError(withdrawalAccountDao.updateById(account) == 1,
+                    messages.get("system.withdrawal.account.save.failed"));
+        } catch (DuplicateKeyException exception) {
+            throw duplicateIdentity(exception);
+        }
     }
 
     @Override
@@ -107,7 +117,10 @@ public class WithdrawalAccountServiceImpl
                 .eq(WithdrawalAccountBo::getCustomerId, customerId));
     }
 
-    private AccountValues validate(WithdrawalAccountDto dto, CustomerBo customer) {
+    private AccountValues validate(
+            WithdrawalAccountDto dto,
+            CustomerBo customer,
+            Long excludedAccountId) {
         Preconditions.checkArgument(dto != null,
                 messages.get("system.withdrawal.account.required"));
         String holder = validateHolder(dto.getHolder());
@@ -115,8 +128,20 @@ public class WithdrawalAccountServiceImpl
         WithdrawalBankBo bank = banks.getEnabledByCode(dto.getBankCode());
         Preconditions.checkCondition(bank != null,
                 messages.get("system.withdrawal.bank.unavailable"));
+        ensureUnique(bank.getCode(), accountNumber, excludedAccountId);
         verifyPaymentPassword(customer, dto.getPaymentPassword());
         return new AccountValues(holder, accountNumber, bank.getCode());
+    }
+
+    private void ensureUnique(String bankCode, String accountNumber, Long excludedAccountId) {
+        long count = count(new LambdaQueryWrapper<WithdrawalAccountBo>()
+                .eq(WithdrawalAccountBo::getBankCode, bankCode)
+                .eq(WithdrawalAccountBo::getAccountNumber, accountNumber)
+                .ne(excludedAccountId != null,
+                        WithdrawalAccountBo::getId,
+                        excludedAccountId));
+        Preconditions.checkArgument(count == 0,
+                messages.get("system.withdrawal.account.exists"));
     }
 
     private void verifyPaymentPassword(CustomerBo customer, String paymentPassword) {
@@ -160,6 +185,11 @@ public class WithdrawalAccountServiceImpl
         account.setHolder(values.holder());
         account.setAccountNumber(values.accountNumber());
         account.setBankCode(values.bankCode());
+    }
+
+    private InvalidArgumentException duplicateIdentity(DuplicateKeyException cause) {
+        return new InvalidArgumentException(
+                messages.get("system.withdrawal.account.exists"), cause);
     }
 
     private WithdrawalAccountVo toVo(WithdrawalAccountBo account, WithdrawalBankBo bank) {

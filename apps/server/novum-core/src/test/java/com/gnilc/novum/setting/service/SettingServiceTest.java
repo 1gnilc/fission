@@ -19,8 +19,6 @@ import com.gnilc.novum.setting.entity.dto.PaymentSettingDto;
 import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
 import com.gnilc.novum.setting.entity.dto.ReferralLevelSettingDto;
 import com.gnilc.novum.setting.entity.dto.WithdrawalSettingDto;
-import com.gnilc.novum.withdrawal.dao.WithdrawalAmountOptionDao;
-import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -46,8 +44,6 @@ class SettingServiceTest {
     private final SettingLogDao settingLogDao = mock(SettingLogDao.class);
     private final AdminService adminService = mock(AdminService.class);
     private final UserContextService userContextService = mock(UserContextService.class);
-    private final WithdrawalAmountOptionDao withdrawalAmountOptionDao =
-            mock(WithdrawalAmountOptionDao.class);
     private SettingService settings;
 
     @BeforeEach
@@ -60,12 +56,11 @@ class SettingServiceTest {
                 settingLogDao,
                 adminService,
                 userContextService,
-                withdrawalAmountOptionDao,
                 new I18nMessageService(source, "en-US"));
     }
 
     @Test
-    void updateRegSettingPersistsCanonicalInputUnchangedAndOneAuditLog() {
+    void updateRegSettingAcceptsCommonDecimalInputAndPersistsCanonicalValue() {
         SettingBo current = setting("0.00");
         AdminBo admin = new AdminBo();
         admin.setId(7L);
@@ -76,7 +71,7 @@ class SettingServiceTest {
         when(settingDao.updateById(current)).thenReturn(1);
         when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
         RegSettingDto dto = new RegSettingDto();
-        dto.setRegGiftAmount("12.50");
+        dto.setRegGiftAmount("12.5000");
 
         settings.updateRegSetting(dto);
 
@@ -115,11 +110,6 @@ class SettingServiceTest {
 
         RegSettingDto dto = new RegSettingDto();
         dto.setRegGiftAmount("1.001");
-        assertThatThrownBy(() -> settings.updateRegSetting(dto))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid amount with at most two decimal places.");
-
-        dto.setRegGiftAmount("12.5");
         assertThatThrownBy(() -> settings.updateRegSetting(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter a valid amount with at most two decimal places.");
@@ -204,19 +194,49 @@ class SettingServiceTest {
     }
 
     @Test
-    void withdrawalSettingRejectsRangesThatExcludeAnExistingAmountOption() {
+    void referralLevelRatesAcceptCommonDecimalFormsAndStoreCanonicalValues() {
+        SettingBo l1 = setting("REFERRAL_LEVEL_REWARD_L1_RATE", "10.00");
+        SettingBo l2 = setting("REFERRAL_LEVEL_REWARD_L2_RATE", "2.00");
+        SettingBo l3 = setting("REFERRAL_LEVEL_REWARD_L3_RATE", "1.00");
+        when(settingDao.selectByNameForUpdate(l1.getName())).thenReturn(l1);
+        when(settingDao.selectByNameForUpdate(l2.getName())).thenReturn(l2);
+        when(settingDao.selectByNameForUpdate(l3.getName())).thenReturn(l3);
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        ReferralLevelSettingDto dto = new ReferralLevelSettingDto();
+        dto.setLevel1Rate("25");
+        dto.setLevel2Rate("25.1");
+        dto.setLevel3Rate("25.110000");
+
+        settings.updateReferralLevelSetting(dto);
+
+        assertThat(l1.getValue()).isEqualTo("25.00");
+        assertThat(l2.getValue()).isEqualTo("25.10");
+        assertThat(l3.getValue()).isEqualTo("25.11");
+    }
+
+    @Test
+    void withdrawalSettingAllowsRangesThatExcludeExistingAmountOptions() {
         stubWithdrawalSettings();
-        WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
-        option.setAmount(new BigDecimal("5000.00"));
-        when(withdrawalAmountOptionDao.selectList(any())).thenReturn(java.util.List.of(option));
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
         WithdrawalSettingDto dto = withdrawalSetting();
         dto.setMaxAmount("4000.00");
 
-        assertThatThrownBy(() -> settings.updateWithdrawalSetting(dto))
-                .isInstanceOf(InvalidArgumentException.class);
+        settings.updateWithdrawalSetting(dto);
 
-        verify(settingDao, never()).updateById(any(SettingBo.class));
-        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+        verify(settingDao).updateById(argThat((SettingBo setting) ->
+                "WITHDRAWAL_MAX_AMOUNT".equals(setting.getName())
+                        && "4000.00".equals(setting.getValue())));
+        verify(settingLogDao).insert(any(SettingLogBo.class));
     }
 
     @Test
@@ -304,7 +324,6 @@ class SettingServiceTest {
     @Test
     void withdrawalSettingUpdatesTheGroupAndLogsOnlyChangedValues() {
         stubWithdrawalSettings();
-        when(withdrawalAmountOptionDao.selectList(any())).thenReturn(java.util.List.of());
         when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
         when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
         when(userContextService.getUserId()).thenReturn(84L);
@@ -319,6 +338,33 @@ class SettingServiceTest {
 
         verify(settingDao, org.mockito.Mockito.times(2)).updateById(any(SettingBo.class));
         verify(settingLogDao, org.mockito.Mockito.times(2)).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void withdrawalSettingAcceptsCommonDecimalFormsAndStoresCanonicalValues() {
+        stubWithdrawalSettings();
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        WithdrawalSettingDto dto = withdrawalSetting();
+        dto.setFeeRate("25");
+        dto.setMinAmount("25.110000");
+        dto.setMaxAmount("1000000.1");
+
+        settings.updateWithdrawalSetting(dto);
+
+        verify(settingDao).updateById(argThat((SettingBo setting) ->
+                "WITHDRAWAL_FEE_RATE".equals(setting.getName())
+                        && "25.00".equals(setting.getValue())));
+        verify(settingDao).updateById(argThat((SettingBo setting) ->
+                "WITHDRAWAL_MIN_AMOUNT".equals(setting.getName())
+                        && "25.11".equals(setting.getValue())));
+        verify(settingDao).updateById(argThat((SettingBo setting) ->
+                "WITHDRAWAL_MAX_AMOUNT".equals(setting.getName())
+                        && "1000000.10".equals(setting.getValue())));
     }
 
     @Test

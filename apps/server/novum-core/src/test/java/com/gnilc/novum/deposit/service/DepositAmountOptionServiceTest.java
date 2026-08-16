@@ -54,6 +54,27 @@ class DepositAmountOptionServiceTest {
     }
 
     @Test
+    void createAcceptsTrailingZerosBeyondTwoDecimalPlaces() {
+        doAnswer(invocation -> {
+            DepositAmountOptionBo option = invocation.getArgument(0);
+            option.setId(7L);
+            return true;
+        }).when(amountOptions).save(any(DepositAmountOptionBo.class));
+        DepositAmountOptionDto dto = new DepositAmountOptionDto();
+        dto.setAmount("12.12000");
+        dto.setGift("0.01000");
+
+        assertThat(amountOptions.create(dto)).isEqualTo(7L);
+        verify(amountOptions).save(org.mockito.ArgumentMatchers.argThat(option ->
+                new BigDecimal("12.12").equals(option.getAmount())
+                        && new BigDecimal("0.01").equals(option.getGift())));
+
+        dto.setAmount("12.12100");
+        assertThatThrownBy(() -> amountOptions.create(dto))
+                .isInstanceOf(InvalidArgumentException.class);
+    }
+
+    @Test
     void createRejectsZeroPrincipalAndNegativeGift() {
         DepositAmountOptionDto zero = new DepositAmountOptionDto();
         zero.setAmount("0.00");

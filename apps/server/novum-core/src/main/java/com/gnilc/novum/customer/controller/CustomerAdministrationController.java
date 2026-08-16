@@ -2,6 +2,7 @@ package com.gnilc.novum.customer.controller;
 
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
+import com.gnilc.novum.customer.entity.dto.CustomerBalanceAdjustmentDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordReplacementDto;
 import com.gnilc.novum.customer.entity.dto.CustomerPageDto;
 import com.gnilc.novum.customer.entity.dto.CustomerPaymentPasswordResetDto;
@@ -63,6 +64,20 @@ public class CustomerAdministrationController {
     @PostMapping("/status/update")
     public R<?> updateStatus(@RequestBody CustomerStatusDto dto) {
         customerService.updateStatus(dto);
+        return R.success();
+    }
+
+    /** 以 Company Reward 增加指定 Customer 的可用余额。 */
+    @PostMapping("/balance/add")
+    public R<?> addBalance(@RequestBody CustomerBalanceAdjustmentDto dto) {
+        customerService.addBalance(dto);
+        return R.success();
+    }
+
+    /** 以 Penalty 扣减指定 Customer 的可用余额。 */
+    @PostMapping("/balance/deduct")
+    public R<?> deductBalance(@RequestBody CustomerBalanceAdjustmentDto dto) {
+        customerService.deductBalance(dto);
         return R.success();
     }
 }

@@ -205,7 +205,7 @@ INSERT INTO content_menu_seed
     (name, parent_name, type, access_code, path, component, icon, menu_order, title)
 VALUES
     ('Content', 'ROOT', 'catalog', NULL, '/content', 'BasicLayout',
-     'lucide:newspaper', 80, 'menu.content.title'),
+     'lucide:newspaper', 30, 'menu.content.title'),
     ('Banner', 'Content', 'menu', NULL, '/content/banner', '/content/banner/index',
      'lucide:gallery-horizontal', 10, 'menu.content.banner.title'),
     ('BannerCreate', 'Banner', 'button', 'content:banner:create', NULL, NULL,
@@ -466,7 +466,20 @@ SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
        seed.title, 1
 FROM customer_support_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
-WHERE NOT EXISTS (SELECT 1 FROM az_menu menu WHERE menu.name = seed.name);
+WHERE seed.name = 'CustomerSupportSetting'
+  AND NOT EXISTS (SELECT 1 FROM az_menu menu WHERE menu.name = seed.name);
+
+INSERT INTO az_menu (
+    del, create_time, update_time, pid, type, status, access_code, name, path,
+    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+)
+SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
+       seed.name, seed.path, seed.component, 0, 0, seed.icon, seed.menu_order,
+       seed.title, 1
+FROM customer_support_menu_seed seed
+JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
+WHERE seed.name = 'CustomerSupportSettingUpdate'
+  AND NOT EXISTS (SELECT 1 FROM az_menu menu WHERE menu.name = seed.name);
 
 UPDATE az_menu menu
 JOIN customer_support_menu_seed seed ON seed.name = menu.name

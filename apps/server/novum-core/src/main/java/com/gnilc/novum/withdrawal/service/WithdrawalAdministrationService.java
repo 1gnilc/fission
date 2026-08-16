@@ -18,6 +18,7 @@ import com.gnilc.novum.withdrawal.entity.enums.WithdrawalStatus;
 import com.gnilc.novum.withdrawal.entity.vo.AdminWithdrawalDetailVo;
 import com.gnilc.novum.withdrawal.entity.vo.AdminWithdrawalVo;
 import com.gnilc.novum.utils.ClientBusinessStringRules;
+import com.gnilc.novum.utils.DecimalRules;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.utils.PageResult;
@@ -193,7 +194,8 @@ public class WithdrawalAdministrationService {
 
     private void validateAmount(BigDecimal amount) {
         Preconditions.checkArgument(amount == null
-                        || amount.signum() >= 0 && amount.scale() <= 2,
+                        || amount.signum() >= 0
+                        && DecimalRules.hasAtMostTwoDecimalPlaces(amount),
                 messages.get("system.withdrawal.amount.range.invalid"));
     }
 

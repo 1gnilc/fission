@@ -35,6 +35,7 @@ import com.gnilc.novum.market.entity.vo.ProductVo;
 import com.gnilc.novum.market.service.ProductLedgerService;
 import com.gnilc.novum.market.service.ProductOrderService;
 import com.gnilc.novum.market.service.ProductService;
+import com.gnilc.novum.utils.DecimalRules;
 import com.google.common.util.concurrent.Striped;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -383,6 +384,8 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
     }
 
     private boolean validTransferAmount(BigDecimal amount) {
-        return amount != null && amount.scale() <= 2 && amount.compareTo(MIN_AMOUNT) >= 0;
+        return amount != null
+                && DecimalRules.hasAtMostTwoDecimalPlaces(amount)
+                && amount.compareTo(MIN_AMOUNT) >= 0;
     }
 }

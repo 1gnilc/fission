@@ -11,13 +11,14 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class S3ProfileConfigurationTest {
-    private static final Set<String> S3_PROPERTIES = Set.of(
+    private static final Set<String> SECRET_BACKED_PROPERTIES = Set.of(
             "app.s3.endpoint",
-            "app.s3.region",
             "app.s3.bucket",
             "app.s3.access-key",
             "app.s3.secret-key",
-            "app.s3.public-base-url",
+            "app.s3.public-base-url");
+    private static final Set<String> DIRECT_PROPERTIES = Set.of(
+            "app.s3.region",
             "app.s3.presign-expiry",
             "app.s3.pending-retention",
             "app.s3.cleanup-cron",
@@ -27,11 +28,17 @@ class S3ProfileConfigurationTest {
     private final YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
 
     @Test
-    void s3ConfigurationUsesDirectProductionProfileValues() throws IOException {
+    void s3ConfigurationUsesSecretBackedProductionValues() throws IOException {
         PropertySource<?> base = load("application.yml");
         PropertySource<?> prod = load("application-prod.yml");
 
-        S3_PROPERTIES.forEach(property -> {
+        SECRET_BACKED_PROPERTIES.forEach(property -> {
+            assertThat(base.getProperty(property)).isNull();
+            assertThat(String.valueOf(prod.getProperty(property)))
+                    .as("%s must come from the deployment environment", property)
+                    .matches("\\$\\{S3_[A-Z_]+}");
+        });
+        DIRECT_PROPERTIES.forEach(property -> {
             assertThat(base.getProperty(property)).isNull();
             assertThat(prod.getProperty(property)).isNotNull();
             assertThat(String.valueOf(prod.getProperty(property)).contains("${"))

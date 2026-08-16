@@ -30,7 +30,8 @@ public final class BootstrapContainerContextInitializer
                 "sql/schema/16_withdrawal_banks.sql",
                 "sql/schema/17_customer_finance_permissions.sql",
                 "sql/schema/18_content.sql",
-                "sql/schema/19_market.sql");
+                "sql/schema/19_market.sql",
+                "sql/schema/20_admin_operations.sql");
         TestPropertyValues.of(
                 "app.s3.endpoint=http://127.0.0.1:9",
                 "app.s3.region=auto",

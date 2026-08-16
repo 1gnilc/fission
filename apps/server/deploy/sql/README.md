@@ -87,11 +87,47 @@
 
 ### `12_customer_operations.sql`
 
-初始化 Reg Setting、Setting Log 和 Customer 管理的内置角色、后端权限、菜单、按钮访问码及中英文动态菜单标题，并补齐 Customer 自助、在线状态和 Team API 权限。Customer 管理作为顶层 `/customer` 入口，旧 Finance 工作区和旧 CustomerList 菜单会被停用。默认 `admin` 账号获得 `setting:manager` 和 `customer:manager` 角色。
+初始化 Reg Setting、Setting Log 和 Customer 管理的内置角色、后端权限、菜单、按钮访问码及中英文动态菜单标题，并补齐 Customer 自助、在线状态和 Team API 权限。Customer 管理作为顶层 `/customer` 目录，客户列表位于 `/customer/list`；旧的 Customer 根页面身份会按菜单类型不可变规则退出使用。默认 `admin` 账号获得 `setting:manager` 和 `customer:manager` 角色。
+
+### `13_customer_deposit.sql`
+
+创建充值通道、充值金额选项、Customer Deposit、Payment Transaction 和 Payment Callback Log 数据结构；逐项补齐 10 个默认充值金额，并在身份未被占用时初始化禁用的 `local-mock` 通道。重复执行不会覆盖已有金额选项或通道配置。
+
+### `14_customer_referral.sql`
+
+创建推荐等级与层级奖励基础数据，并补齐 Customer 是否已有成功充值的持久化状态。
+
+### `15_customer_withdrawal.sql`
+
+创建提现账户、提现金额选项和 Customer Withdrawal 数据结构及提现 Setting。
+
+### `16_withdrawal_banks.sql`
+
+初始化可用提现银行基础数据；重复执行按银行代码补齐缺失项，不重复插入已存在银行。
+
+### `17_customer_finance_permissions.sql`
+
+初始化 Customer Finance、充值、提现、账本和推荐设置的权限、菜单及默认管理员关系。充值记录与提现记录归属 Customer 管理目录，Finance 目录保留充值通道、充值金额、提现银行、提现金额、余额账本和推荐等级等页面。
+
+### `18_content.sql`
+
+创建 Banner、News、Announcement 与 Customer Support Setting 数据结构，初始化内容管理和客户支持的角色、权限、菜单及默认管理员关系。
 
 ### `19_market.sql`
 
 创建 Product Category、Product、Customer Earning Product Order 和不可变 Customer Earning Product Ledger Entry 表，初始化 Market 管理角色、Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API 权限。Product Category 与未使用 Product 由专用 Mapper 物理删除；Product Ledger 的更新和删除由 MySQL Trigger 拒绝，执行账号必须满足与 `11_customer_finance.sql` 相同的 Trigger 权限要求。
+
+### `20_admin_operations.sql`
+
+创建内置 `deposit:manager`、`withdrawal:manager` 和 `business-setting:manager` 小范围角色，按固定权限和菜单集合维护其授权，并初始化两个 Admin User：
+
+- `qi176531`：业务管理员，拥有 Customer、Finance、Content、Market 和指定业务设置能力，不包含 RBAC、i18n、图片管理等技术维护角色；
+- `qi298743`：业务员，仅拥有 Customer 管理、客户充值记录和客户提现记录能力。
+
+两个账号同时保留所有 Admin User 必需的 `admin` 基线角色。首次初始化使用需求指定的默认密码；重复执行只恢复账号和固定角色范围，不覆盖已有密码或资料。首次登录后必须立即修改默认密码。
+
+- `qi176531` 默认密码：`2VDx5wNHjyg`
+- `qi298743` 默认密码：`TAPA4ZMFqtA`
 
 ## 首次部署
 
@@ -123,7 +159,21 @@ mysql --host=<host> --user=<user> --password --database=<database> \
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/12_customer_operations.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/13_customer_deposit.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/14_customer_referral.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/15_customer_withdrawal.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/16_withdrawal_banks.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/17_customer_finance_permissions.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/18_content.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/19_market.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/20_admin_operations.sql
 ```
 
 执行前确认目标数据库：
@@ -136,9 +186,13 @@ SELECT DATABASE();
 
 ```sql
 SHOW TABLES;
-SELECT id, username, status FROM sys_admin WHERE username = 'admin' AND del = 0;
+SELECT id, username, status FROM sys_admin
+WHERE username IN ('admin', 'qi176531', 'qi298743') AND del = 0;
 SELECT id, code, built_in FROM az_role
-WHERE code IN ('admin', 'customer', 'setting:manager', 'customer:manager') AND del = 0;
+WHERE code IN (
+    'admin', 'customer', 'setting:manager', 'customer:manager',
+    'deposit:manager', 'withdrawal:manager', 'business-setting:manager'
+) AND del = 0;
 SELECT name, value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT';
 SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 ```
@@ -162,7 +216,11 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 - `10_image.sql` 会恢复图片表、内置图片管理资源及默认管理员绑定，并清理头像字段中的开发阶段绝对 URL；
 - `11_customer_finance.sql` 会恢复 Reg Gift Setting 和不可变审计 Trigger，但不会覆盖已有 Setting 值或 Ledger；
 - `12_customer_operations.sql` 会恢复 Setting、Customer 和 Team 的内置角色、权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
+- `13_customer_deposit.sql` 至 `16_withdrawal_banks.sql` 会恢复缺失的当前结构、Setting 和基础选项，不会重复插入已有业务记录或银行代码；
+- `17_customer_finance_permissions.sql` 会恢复 Finance、充值、提现、账本和推荐设置的内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
+- `18_content.sql` 会恢复 Content 与 Customer Support 的当前结构、Setting、内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值或内容数据；
 - `19_market.sql` 会恢复 Market 管理角色、权限、菜单、默认管理员绑定和 Product Ledger 不可变 Trigger，但不会覆盖已有动态翻译值或删除 Market 业务数据；
+- `20_admin_operations.sql` 会恢复三个小范围内置角色、两个指定 Admin User 及其固定授权范围；已有账号的密码和资料保持不变；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 
@@ -177,9 +235,9 @@ deploy/sql/<script>.sql -> sql/schema/<script>.sql
 当前测试加载方式如下：
 
 - `gnilc-auth-rbac` 的 `RbacSchemaIT` 验证 `01_rbac.sql`、`03_framework_permissions.sql` 和 `04_rbac_permissions.sql`，其他模块集成测试只加载 `01_rbac.sql`；
-- `novum-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `19_market.sql`，包括上一版结构补列、不可变 Trigger 与重复执行；共享应用集成测试按 `01` 至 `19` 顺序初始化；
-- `novum-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `19_market.sql`，确保全库清理后框架、RBAC、Admin、Customer、Setting、Finance、国际化、图片、Content 和 Market 权限均恢复到真实部署基线；
-- `novum-bootstrap` 会复制并按 `01` 至 `19` 顺序执行部署 SQL，以验证最终应用组合和启动。
+- `novum-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `20_admin_operations.sql`，包括上一版结构补列、不可变 Trigger 与整套脚本重复执行；共享应用集成测试按 `01` 至 `20` 顺序初始化；
+- `novum-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `20_admin_operations.sql`，确保全库清理后框架、RBAC、Admin、Customer、Setting、Finance、国际化、图片、Content、Market 和业务角色均恢复到真实部署基线；
+- `novum-bootstrap` 会复制并按 `01` 至 `20` 顺序执行部署 SQL，以验证最终应用组合和启动。
 
 测试数据库固定为 Testcontainers 创建的 `gnilc_auth_test`，测试不会使用 H2、本机 MySQL、开发数据库或共享数据库。
 

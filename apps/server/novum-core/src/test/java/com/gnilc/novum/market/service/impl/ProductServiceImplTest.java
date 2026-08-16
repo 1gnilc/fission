@@ -58,6 +58,23 @@ class ProductServiceImplTest {
     }
 
     @Test
+    void createAcceptsTrailingZerosBeyondTwoDecimalPlaces() {
+        ProductDto dto = product("Product");
+        dto.setAmount(new BigDecimal("12.12000"));
+        dto.setDailyEarningRate(new BigDecimal("1.00000"));
+        when(imageService.isReady(dto.getImage())).thenReturn(true);
+        when(categoryService.requireForUpdate(dto.getCategoryId())).thenReturn(new ProductCategoryBo());
+        doReturn(true).when(service).save(any(ProductBo.class));
+
+        service.create(dto);
+
+        var product = org.mockito.ArgumentCaptor.forClass(ProductBo.class);
+        verify(service).save(product.capture());
+        assertThat(product.getValue().getAmount()).isEqualTo(new BigDecimal("12.12"));
+        assertThat(product.getValue().getDailyEarningRate()).isEqualTo(new BigDecimal("1.00"));
+    }
+
+    @Test
     void createRejectsMoreThanOneHundredUnicodeCharactersWithoutWriting() {
         ProductDto dto = product("\uD83D\uDE80".repeat(101));
 

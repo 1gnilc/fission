@@ -1,5 +1,7 @@
 package com.gnilc.novum.setting;
 
+import com.gnilc.novum.utils.DecimalRules;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
@@ -21,9 +23,10 @@ import java.time.format.ResolverStyle;
  * 所有受支持 Setting 的权威注册表。
  */
 public final class SettingKeys {
-    private static final Pattern AMOUNT_PATTERN = Pattern.compile("(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]{1,2})?");
+    private static final Pattern AMOUNT_PATTERN = Pattern.compile(
+            "(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]{1,2}0*)?");
     private static final Pattern PERCENTAGE_PATTERN = Pattern.compile(
-            "(?:0|[1-9][0-9]?)\\.[0-9]{2}");
+            "(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2}0*)?");
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999999999999.99");
     private static final DateTimeFormatter TIME_FORMATTER = new DateTimeFormatterBuilder()
             .appendPattern("HH:mm")
@@ -111,7 +114,8 @@ public final class SettingKeys {
 
     /** 校验并规范化金额 Setting 业务值。 */
     private static BigDecimal validateAmount(BigDecimal value) {
-        if (value == null || value.signum() < 0 || value.scale() > 2
+        if (value == null || value.signum() < 0
+                || !DecimalRules.hasAtMostTwoDecimalPlaces(value)
                 || value.compareTo(MAX_AMOUNT) > 0) {
             throw new IllegalArgumentException("Invalid Setting amount");
         }
@@ -138,7 +142,7 @@ public final class SettingKeys {
     private static BigDecimal validatePercentage(BigDecimal value) {
         if (value == null || value.signum() < 0
                 || value.compareTo(new BigDecimal("100.00")) >= 0
-                || value.scale() > 2) {
+                || !DecimalRules.hasAtMostTwoDecimalPlaces(value)) {
             throw new IllegalArgumentException("Invalid Setting percentage");
         }
         return value.setScale(2, RoundingMode.UNNECESSARY);

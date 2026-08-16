@@ -49,10 +49,10 @@ public class BannerServiceImpl extends ServiceImpl<BannerDao, BannerBo> implemen
     @Override
     @Transactional
     public void createBanner(BannerDto dto) {
-        validateImage(dto);
+        validateBanner(dto);
         BannerBo banner = new BannerBo();
         banner.setImageObjectKey(dto.getImageObjectKey());
-        banner.setSort(0);
+        banner.setSort(dto.getSort());
         banner.setEnabled(false);
         save(banner);
     }
@@ -61,9 +61,7 @@ public class BannerServiceImpl extends ServiceImpl<BannerDao, BannerBo> implemen
     @Transactional
     public void updateBanner(Long id, BannerDto dto) {
         BannerBo banner = requireBanner(id);
-        validateImage(dto);
-        Preconditions.checkArgument(dto.getSort() != null && dto.getSort() >= 0,
-                messages.get("system.content.banner.sort.invalid"));
+        validateBanner(dto);
         banner.setImageObjectKey(dto.getImageObjectKey());
         banner.setSort(dto.getSort());
         updateById(banner);
@@ -115,9 +113,11 @@ public class BannerServiceImpl extends ServiceImpl<BannerDao, BannerBo> implemen
                 .toList();
     }
 
-    private void validateImage(BannerDto dto) {
+    private void validateBanner(BannerDto dto) {
         Preconditions.checkArgument(dto != null && imageService.isReady(dto.getImageObjectKey()),
                 messages.get("system.content.image.invalid"));
+        Preconditions.checkArgument(dto.getSort() != null && dto.getSort() >= 0,
+                messages.get("system.content.banner.sort.invalid"));
     }
 
     private BannerBo requireBanner(Long id) {

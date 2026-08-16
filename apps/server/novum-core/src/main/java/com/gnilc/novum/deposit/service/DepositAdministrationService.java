@@ -16,6 +16,7 @@ import com.gnilc.novum.deposit.entity.vo.AdminDepositDetailVo;
 import com.gnilc.novum.deposit.entity.vo.AdminDepositVo;
 import com.gnilc.novum.deposit.entity.vo.PaymentCallbackLogVo;
 import com.gnilc.novum.deposit.entity.vo.PaymentCallbackPayloadVo;
+import com.gnilc.novum.utils.DecimalRules;
 import com.gnilc.novum.utils.IdUtils;
 import org.springframework.stereotype.Service;
 
@@ -119,7 +120,8 @@ public class DepositAdministrationService {
 
     private void validateAmount(BigDecimal amount) {
         Preconditions.checkArgument(amount == null
-                        || amount.signum() >= 0 && amount.scale() <= 2,
+                        || amount.signum() >= 0
+                        && DecimalRules.hasAtMostTwoDecimalPlaces(amount),
                 messages.get("system.deposit.principal.range.invalid"));
     }
 

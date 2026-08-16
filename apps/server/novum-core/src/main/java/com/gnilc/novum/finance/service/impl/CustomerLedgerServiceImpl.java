@@ -3,9 +3,10 @@ package com.gnilc.novum.finance.service.impl;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.novum.finance.dao.CustomerLedgerDao;
 import com.gnilc.novum.finance.entity.bo.CustomerLedgerBo;
-import com.gnilc.novum.finance.service.CustomerLedgerService;
 import com.gnilc.novum.finance.entity.enums.LedgerDirection;
 import com.gnilc.novum.finance.entity.enums.LedgerType;
+import com.gnilc.novum.finance.service.CustomerLedgerService;
+import com.gnilc.novum.utils.DecimalRules;
 import org.springframework.stereotype.Service;
 
 /** Customer Ledger 持久化服务实现。 */
@@ -24,7 +25,7 @@ public class CustomerLedgerServiceImpl extends ServiceImpl<CustomerLedgerDao, Cu
         if (entry == null || entry.getCustomerId() == null
                 || entry.getType() == null || entry.getDirection() == null
                 || entry.getAmount() == null || entry.getAmount().signum() <= 0
-                || entry.getAmount().scale() > 2
+                || !DecimalRules.hasAtMostTwoDecimalPlaces(entry.getAmount())
                 || entry.getBalanceBefore() == null || entry.getBalanceBefore().signum() < 0
                 || entry.getBalanceAfter() == null || entry.getBalanceAfter().signum() < 0
                 || entry.getRef() == null || entry.getRef().isEmpty()) {

@@ -79,6 +79,8 @@ VALUES
     ('POST:/setting/referral-level', '/setting/referral-level', 'POST', 0),
     ('POST:/setting/referral-level/update', '/setting/referral-level/update', 'POST', 0),
     ('POST:/referral-tier/update', '/referral-tier/update', 'POST', 0),
+    ('POST:/customer/balance/add', '/customer/balance/add', 'POST', 0),
+    ('POST:/customer/balance/deduct', '/customer/balance/deduct', 'POST', 0),
     ('POST:/customer-referral-tier/update/{customerId}', '/customer-referral-tier/update/{customerId}', 'POST', 0),
     ('POST:/customer-referral-tier/automatic/{customerId}', '/customer-referral-tier/automatic/{customerId}', 'POST', 0);
 
@@ -152,6 +154,8 @@ WHERE code IN (
 INSERT INTO finance_permission_binding_seed (role_code, permission_code)
 SELECT 'customer:manager', code FROM finance_permission_seed
 WHERE code IN (
+    'POST:/customer/balance/add',
+    'POST:/customer/balance/deduct',
     'POST:/customer-referral-tier/update/{customerId}',
     'POST:/customer-referral-tier/automatic/{customerId}'
 );
@@ -188,15 +192,15 @@ INSERT INTO finance_menu_seed
      menu_order, title, role_code)
 VALUES
     ('Finance', 'ROOT', 'catalog', NULL, '/finance', NULL,
-     'lucide:landmark', 60, 'menu.finance.title', 'finance:manager'),
+     'lucide:landmark', 20, 'menu.finance.title', 'finance:manager'),
     ('DepositChannel', 'Finance', 'menu', NULL, '/finance/deposit-channel',
      '/finance/deposit-channel/index', 'lucide:credit-card', 10,
      'menu.finance.depositChannel.title', 'finance:manager'),
     ('DepositAmount', 'Finance', 'menu', NULL, '/finance/deposit-amount',
      '/finance/deposit-amount/index', 'lucide:circle-dollar-sign', 20,
      'menu.finance.depositAmount.title', 'finance:manager'),
-    ('Deposit', 'Finance', 'menu', NULL, '/finance/deposit',
-     '/finance/deposit/index', 'lucide:arrow-down-to-line', 30,
+    ('Deposit', 'Customer', 'menu', NULL, '/customer/deposit',
+     '/finance/deposit/index', 'lucide:arrow-down-to-line', 20,
      'menu.finance.deposit.title', 'finance:manager'),
     ('WithdrawalBank', 'Finance', 'menu', NULL, '/finance/withdrawal-bank',
      '/finance/withdrawal-bank/index', 'lucide:building-2', 40,
@@ -204,8 +208,8 @@ VALUES
     ('WithdrawalAmount', 'Finance', 'menu', NULL, '/finance/withdrawal-amount',
      '/finance/withdrawal-amount/index', 'lucide:badge-dollar-sign', 50,
      'menu.finance.withdrawalAmount.title', 'finance:manager'),
-    ('Withdrawal', 'Finance', 'menu', NULL, '/finance/withdrawal',
-     '/finance/withdrawal/index', 'lucide:arrow-up-from-line', 60,
+    ('Withdrawal', 'Customer', 'menu', NULL, '/customer/withdrawal',
+     '/finance/withdrawal/index', 'lucide:arrow-up-from-line', 30,
      'menu.finance.withdrawal.title', 'finance:manager'),
     ('Ledger', 'Finance', 'menu', NULL, '/finance/ledger',
      '/finance/ledger/index', 'lucide:notebook-tabs', 70,
@@ -271,11 +275,15 @@ VALUES
      'menu.system.update', 'setting:manager'),
     ('ReferralTierUpdate', 'ReferralTier', 'button', 'setting:referral-tier:update',
      NULL, NULL, NULL, 1, 'menu.finance.update', 'setting:manager'),
-    ('CustomerReferralTierUpdate', 'Customer', 'button', 'customer:referral-tier:update',
+    ('CustomerReferralTierUpdate', 'CustomerList', 'button', 'customer:referral-tier:update',
      NULL, NULL, NULL, 4, 'menu.customer.updateReferralTier', 'customer:manager'),
-    ('CustomerReferralTierAutomatic', 'Customer', 'button',
+    ('CustomerReferralTierAutomatic', 'CustomerList', 'button',
      'customer:referral-tier:automatic', NULL, NULL, NULL, 5,
-     'menu.customer.enableAutomaticTier', 'customer:manager');
+     'menu.customer.enableAutomaticTier', 'customer:manager'),
+    ('CustomerBalanceAdd', 'CustomerList', 'button', 'customer:balance:add',
+     NULL, NULL, NULL, 6, 'menu.customer.addBalance', 'customer:manager'),
+    ('CustomerBalanceDeduct', 'CustomerList', 'button', 'customer:balance:deduct',
+     NULL, NULL, NULL, 7, 'menu.customer.deductBalance', 'customer:manager');
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
@@ -337,6 +345,20 @@ INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
 SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
 FROM az_role role JOIN az_menu menu ON menu.name = 'System' AND menu.del = 0
 WHERE role.code = 'setting:manager' AND role.del = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM az_role_menu binding
+    WHERE binding.role_id = role.id AND binding.menu_id = menu.id AND binding.del = 0
+  );
+
+INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
+SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
+FROM az_role role
+JOIN az_menu menu ON menu.del = 0
+WHERE (
+       (role.code = 'finance:manager' AND menu.name = 'Customer')
+       OR (role.code = 'setting:manager' AND menu.name = 'Finance')
+  )
+  AND role.del = 0
   AND NOT EXISTS (
     SELECT 1 FROM az_role_menu binding
     WHERE binding.role_id = role.id AND binding.menu_id = menu.id AND binding.del = 0
@@ -465,7 +487,15 @@ VALUES
     ('menu.customer.enableAutomaticTier', 'en-US', 'Enable automatic tier'),
     ('menu.customer.enableAutomaticTier', 'zh-CN', '启用自动等级'),
     ('menu.customer.enableAutomaticTier', 'ha-NG', 'Kunna mataki na atomatik'),
-    ('menu.customer.enableAutomaticTier', 'yo-NG', 'Mú ìpele aládàáṣe ṣiṣẹ́');
+    ('menu.customer.enableAutomaticTier', 'yo-NG', 'Mú ìpele aládàáṣe ṣiṣẹ́'),
+    ('menu.customer.addBalance', 'en-US', 'Add Customer balance'),
+    ('menu.customer.addBalance', 'zh-CN', '添加客户余额'),
+    ('menu.customer.addBalance', 'ha-NG', 'Ƙara ma''aunin Customer'),
+    ('menu.customer.addBalance', 'yo-NG', 'Fi kún ìwọ̀ntúnwọ̀nsì Customer'),
+    ('menu.customer.deductBalance', 'en-US', 'Deduct Customer balance'),
+    ('menu.customer.deductBalance', 'zh-CN', '扣减客户余额'),
+    ('menu.customer.deductBalance', 'ha-NG', 'Rage ma''aunin Customer'),
+    ('menu.customer.deductBalance', 'yo-NG', 'Yọ kúrò nínú ìwọ̀ntúnwọ̀nsì Customer');
 
 INSERT INTO sys_i18n (category, message_key, locale, i18n_value, create_time)
 SELECT 'admin', seed.message_key, seed.locale, seed.i18n_value, UTC_TIMESTAMP(6)

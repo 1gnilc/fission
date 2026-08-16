@@ -145,7 +145,9 @@ WHERE old_menu.del = 0;
 
 DROP TEMPORARY TABLE customer_operation_menu_rename;
 
--- Remove menu trees left by the retired Finance workspace and the legacy CustomerList page.
+-- Remove only the retired Finance workspace identified by its legacy child.
+-- The current Finance catalog is owned by 17_customer_finance_permissions.sql
+-- and must survive repeated deployment runs.
 DROP TEMPORARY TABLE IF EXISTS customer_operation_obsolete_menu_ids;
 CREATE TEMPORARY TABLE customer_operation_obsolete_menu_ids (
     id bigint NOT NULL PRIMARY KEY
@@ -155,7 +157,14 @@ INSERT INTO customer_operation_obsolete_menu_ids (id)
 WITH RECURSIVE obsolete_menu_tree AS (
     SELECT id
     FROM az_menu
-    WHERE name IN ('Finance', 'CustomerList')
+    WHERE name = 'Finance'
+      AND EXISTS (
+          SELECT 1
+          FROM az_menu legacy_child
+          WHERE legacy_child.pid = az_menu.id
+            AND legacy_child.name = 'DepositOperations'
+            AND legacy_child.del = 0
+      )
     UNION ALL
     SELECT child.id
     FROM az_menu child
@@ -178,6 +187,39 @@ SET menu.del = 1,
 WHERE menu.del = 0;
 
 DROP TEMPORARY TABLE customer_operation_obsolete_menu_ids;
+
+-- A page menu cannot own child pages. Replace the former root Customer page
+-- with a catalog identity before adding Customer List and finance records.
+DROP TEMPORARY TABLE IF EXISTS customer_operation_replaced_customer_menu;
+CREATE TEMPORARY TABLE customer_operation_replaced_customer_menu (
+    id bigint NOT NULL PRIMARY KEY
+);
+
+INSERT INTO customer_operation_replaced_customer_menu (id)
+SELECT id
+FROM az_menu
+WHERE name = 'Customer'
+  AND type <> 'catalog';
+
+UPDATE az_role_menu binding
+JOIN customer_operation_replaced_customer_menu replaced
+  ON replaced.id = binding.menu_id
+SET binding.del = 1,
+    binding.update_time = UTC_TIMESTAMP(6)
+WHERE binding.del = 0;
+
+UPDATE az_menu menu
+JOIN customer_operation_replaced_customer_menu replaced ON replaced.id = menu.id
+SET menu.del = 1,
+    menu.status = 0,
+    menu.name = CONCAT(menu.name, '_del_', menu.id),
+    menu.path = CASE
+        WHEN menu.path IS NULL THEN NULL
+        ELSE CONCAT(menu.path, '_del_', menu.id)
+    END,
+    menu.update_time = UTC_TIMESTAMP(6);
+
+DROP TEMPORARY TABLE customer_operation_replaced_customer_menu;
 
 CREATE TEMPORARY TABLE customer_operation_permission_seed (
     code varchar(255) NOT NULL,
@@ -265,16 +307,19 @@ VALUES
     ('SettingLog', 'System', 'menu', NULL, '/system/setting-log',
      '/setting-log/index', 'lucide:scroll-text', 80,
      'menu.system.settingLog.title', 'setting:manager'),
-    ('Customer', 'ROOT', 'menu', NULL, '/customer',
-     '/customer/index', 'lucide:contact-round', 90,
+    ('Customer', 'ROOT', 'catalog', NULL, '/customer',
+     'BasicLayout', 'lucide:contact-round', 10,
      'menu.customer.title', 'customer:manager'),
-    ('CustomerReplacePassword', 'Customer', 'button',
+    ('CustomerList', 'Customer', 'menu', NULL, '/customer/list',
+     '/customer/index', 'lucide:users', 10,
+     'menu.customer.list.title', 'customer:manager'),
+    ('CustomerReplacePassword', 'CustomerList', 'button',
      'customer:password:replace', NULL, NULL, NULL, 1,
      'menu.customer.replacePassword', 'customer:manager'),
-    ('CustomerResetPaymentPassword', 'Customer', 'button',
+    ('CustomerResetPaymentPassword', 'CustomerList', 'button',
      'customer:payment-password:reset', NULL, NULL, NULL, 2,
      'menu.customer.resetPaymentPassword', 'customer:manager'),
-    ('CustomerUpdateStatus', 'Customer', 'button',
+    ('CustomerUpdateStatus', 'CustomerList', 'button',
      'customer:status:update', NULL, NULL, NULL, 3,
      'menu.customer.updateStatus', 'customer:manager');
 
@@ -282,17 +327,24 @@ INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
     component, affix_tab, hide_in_menu, icon, `order`, title, built_in
 )
-SELECT 0, UTC_TIMESTAMP(6), NULL,
-       CASE WHEN seed.parent_name = 'ROOT' THEN 0 ELSE parent.id END,
-       seed.type, 1, seed.access_code,
+SELECT 0, UTC_TIMESTAMP(6), NULL, 0, seed.type, 1, seed.access_code,
        seed.name, seed.path, seed.component, 0, 0, seed.icon,
        seed.menu_order, seed.title, 1
 FROM customer_operation_menu_seed seed
-LEFT JOIN az_menu parent
-  ON parent.name = seed.parent_name
- AND parent.del = 0
-WHERE seed.type = 'menu'
-  AND (seed.parent_name = 'ROOT' OR parent.id IS NOT NULL)
+WHERE seed.parent_name = 'ROOT'
+  AND NOT EXISTS (SELECT 1 FROM az_menu current_menu WHERE current_menu.name = seed.name);
+
+INSERT INTO az_menu (
+    del, create_time, update_time, pid, type, status, access_code, name, path,
+    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+)
+SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
+       seed.name, seed.path, seed.component, 0, 0, seed.icon,
+       seed.menu_order, seed.title, 1
+FROM customer_operation_menu_seed seed
+JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
+WHERE seed.parent_name <> 'ROOT'
+  AND seed.type <> 'button'
   AND NOT EXISTS (SELECT 1 FROM az_menu current_menu WHERE current_menu.name = seed.name);
 
 INSERT INTO az_menu (
@@ -463,6 +515,10 @@ VALUES
     ('menu.system.settingLog.title', 'zh-CN', '设置日志'),
     ('menu.customer.title', 'en-US', 'Customers'),
     ('menu.customer.title', 'zh-CN', '客户管理'),
+    ('menu.customer.list.title', 'en-US', 'Customer List'),
+    ('menu.customer.list.title', 'zh-CN', '客户列表'),
+    ('menu.customer.list.title', 'ha-NG', 'Jerin abokan ciniki'),
+    ('menu.customer.list.title', 'yo-NG', 'Àtòjọ àwọn oníbàárà'),
     ('menu.customer.replacePassword', 'en-US', 'Replace customer password'),
     ('menu.customer.replacePassword', 'zh-CN', '重置客户密码'),
     ('menu.customer.resetPaymentPassword', 'en-US', 'Reset customer payment password'),

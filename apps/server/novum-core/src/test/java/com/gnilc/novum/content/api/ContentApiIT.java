@@ -63,7 +63,7 @@ class ContentApiIT extends AdminApiTestSupport {
                 .post("/api/banner/page");
         page.then().statusCode(200)
                 .body("data.totalCount", equalTo(2))
-                .body("data.list[0].sort", equalTo(0))
+                .body("data.list[0].sort", equalTo(99))
                 .body("data.list[0].enabled", equalTo(false));
         String firstId = page.path("data.list[0].id");
         String secondId = page.path("data.list[1].id");

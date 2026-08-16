@@ -44,6 +44,51 @@ CREATE TABLE IF NOT EXISTS nv_deposit_amount_option (
     CONSTRAINT ck_deposit_amount_option_gift CHECK (gift >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Deposit Amount Option';
 
+INSERT INTO nv_deposit_channel (
+    create_time, title, name, gateway, code, secret,
+    min_amount, max_amount, status
+)
+SELECT UTC_TIMESTAMP(6),
+       'Local Mock',
+       'local-mock',
+       'https://httpbin.org/anything',
+       'MOCK',
+       'qBubptgoT3YBrRGVZNQ41ehc93ZXtBEHr',
+       3000.00,
+       5000000.00,
+       0
+WHERE NOT EXISTS (
+          SELECT 1
+            FROM nv_deposit_channel
+           WHERE name = 'local-mock'
+      )
+  AND NOT EXISTS (
+          SELECT 1
+            FROM nv_deposit_channel
+           WHERE gateway = 'https://httpbin.org/anything'
+             AND code = 'MOCK'
+      );
+
+INSERT INTO nv_deposit_amount_option (create_time, amount, gift)
+SELECT UTC_TIMESTAMP(6), source.amount, 0.00
+FROM (
+    SELECT 3000.00 AS amount UNION ALL
+    SELECT 10000.00 UNION ALL
+    SELECT 30000.00 UNION ALL
+    SELECT 90000.00 UNION ALL
+    SELECT 250000.00 UNION ALL
+    SELECT 800000.00 UNION ALL
+    SELECT 2000000.00 UNION ALL
+    SELECT 3000000.00 UNION ALL
+    SELECT 4000000.00 UNION ALL
+    SELECT 5000000.00
+) source
+WHERE NOT EXISTS (
+    SELECT 1
+      FROM nv_deposit_amount_option configured
+     WHERE configured.amount = source.amount
+);
+
 CREATE TABLE IF NOT EXISTS nv_deposit (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Deposit ID',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',

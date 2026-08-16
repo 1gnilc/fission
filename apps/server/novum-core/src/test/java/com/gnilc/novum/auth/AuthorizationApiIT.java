@@ -65,7 +65,10 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .statusCode(200)
                 .body("data", hasItem("system:admin:create"))
                 .body("data", hasItem("system:role:manage-permissions"))
-                .body("data", hasItem("system:i18n-message:save"));
+                .body("data", hasItem("system:i18n-message:save"))
+                .body("data", hasItem("customer:balance:add"))
+                .body("data", hasItem("customer:balance:deduct"))
+                .body("data", hasItem("setting:customer-support:update"));
     }
 
     @Test

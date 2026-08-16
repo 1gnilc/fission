@@ -18,6 +18,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -177,6 +179,72 @@ class CustomerFinanceSchemaIT {
     }
 
     @Test
+    void depositSchemaSeedsMissingAmountOptionsAndDisabledLocalMockChannelIdempotently() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+
+        assertThat(depositAmounts()).containsExactly(
+                new BigDecimal("3000.00"),
+                new BigDecimal("10000.00"),
+                new BigDecimal("30000.00"),
+                new BigDecimal("90000.00"),
+                new BigDecimal("250000.00"),
+                new BigDecimal("800000.00"),
+                new BigDecimal("2000000.00"),
+                new BigDecimal("3000000.00"),
+                new BigDecimal("4000000.00"),
+                new BigDecimal("5000000.00"));
+        assertThat(jdbc.queryForMap("""
+                SELECT title, name, gateway, code, secret, min_amount, max_amount, status
+                  FROM nv_deposit_channel
+                 WHERE name = 'local-mock'
+                """))
+                .containsEntry("title", "Local Mock")
+                .containsEntry("name", "local-mock")
+                .containsEntry("gateway", "https://httpbin.org/anything")
+                .containsEntry("code", "MOCK")
+                .containsEntry("secret", "qBubptgoT3YBrRGVZNQ41ehc93ZXtBEHr")
+                .containsEntry("min_amount", new BigDecimal("3000.00"))
+                .containsEntry("max_amount", new BigDecimal("5000000.00"))
+                .containsEntry("status", false);
+
+        jdbc.update("DELETE FROM nv_deposit_amount_option WHERE amount = 3000.00");
+        jdbc.update("""
+                INSERT INTO nv_deposit_amount_option (create_time, amount)
+                VALUES (UTC_TIMESTAMP(6), 1234.56)
+                """);
+        jdbc.update("""
+                UPDATE nv_deposit_channel
+                   SET title = 'Customized', status = 1
+                 WHERE name = 'local-mock'
+                """);
+
+        runScript("sql/schema/13_customer_deposit.sql");
+
+        assertThat(depositAmounts()).containsExactly(
+                new BigDecimal("1234.56"),
+                new BigDecimal("3000.00"),
+                new BigDecimal("10000.00"),
+                new BigDecimal("30000.00"),
+                new BigDecimal("90000.00"),
+                new BigDecimal("250000.00"),
+                new BigDecimal("800000.00"),
+                new BigDecimal("2000000.00"),
+                new BigDecimal("3000000.00"),
+                new BigDecimal("4000000.00"),
+                new BigDecimal("5000000.00"));
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_deposit_channel WHERE name = 'local-mock'",
+                Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT title FROM nv_deposit_channel WHERE name = 'local-mock'",
+                String.class)).isEqualTo("Customized");
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM nv_deposit_channel WHERE name = 'local-mock'",
+                Boolean.class)).isTrue();
+    }
+
+    @Test
     void referralAndWithdrawalSchemaInitializeTheConfirmedDataFoundation() {
         runScript("sql/schema/11_customer_finance.sql");
         runScript("sql/schema/13_customer_deposit.sql");
@@ -238,6 +306,14 @@ class CustomerFinanceSchemaIT {
                 "finance:manager",
                 "POST:/withdrawal-admin/page"))
                 .isEqualTo(1);
+        assertThat(rolePermissionCount(
+                "customer:manager",
+                "POST:/customer/balance/add"))
+                .isEqualTo(1);
+        assertThat(rolePermissionCount(
+                "customer:manager",
+                "POST:/customer/balance/deduct"))
+                .isEqualTo(1);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM az_menu
                  WHERE name IN ('Finance', 'Deposit', 'Withdrawal', 'Ledger')
@@ -259,11 +335,19 @@ class CustomerFinanceSchemaIT {
                               'menu.system.referralLevelSetting.title',
                               'menu.system.update',
                               'menu.customer.updateReferralTier',
-                              'menu.customer.enableAutomaticTier')
+                              'menu.customer.enableAutomaticTier',
+                              'menu.customer.addBalance',
+                              'menu.customer.deductBalance')
                         GROUP BY message_key
                        HAVING COUNT(DISTINCT locale) <> 4
                   ) incomplete_message
                 """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_menu
+                 WHERE access_code IN ('customer:balance:add', 'customer:balance:deduct')
+                   AND del = 0
+                """, Integer.class)).isEqualTo(2);
     }
 
     private int rolePermissionCount(String roleCode, String permissionCode) {
@@ -437,31 +521,15 @@ class CustomerFinanceSchemaIT {
     }
 
     @Test
-    void customerOperationMenusRemoveRetiredPagesAndPromoteCustomerToRoot() {
+    void customerOperationMenusReplaceTheRootPageWithACustomerCatalog() {
         runScript("sql/schema/11_customer_finance.sql");
         runScript("sql/schema/12_customer_operations.sql");
 
-        Long systemMenuId = jdbc.queryForObject(
-                "SELECT id FROM az_menu WHERE name = 'System'", Long.class);
         jdbc.update("""
                 UPDATE az_menu
-                   SET pid = ?,
-                       path = '/system/customer',
-                       title = 'menu.system.customer.title'
+                   SET type = 'menu',
+                       component = '/customer/index'
                  WHERE name = 'Customer'
-                """, systemMenuId);
-        jdbc.update("""
-                UPDATE az_menu
-                   SET title = CASE name
-                       WHEN 'CustomerReplacePassword' THEN 'menu.system.customer.replacePassword'
-                       WHEN 'CustomerResetPaymentPassword' THEN 'menu.system.customer.resetPaymentPassword'
-                       WHEN 'CustomerUpdateStatus' THEN 'menu.system.customer.updateStatus'
-                       ELSE title
-                   END
-                 WHERE name IN (
-                       'CustomerReplacePassword',
-                       'CustomerResetPaymentPassword',
-                       'CustomerUpdateStatus')
                 """);
         jdbc.update("""
                 INSERT INTO az_menu (
@@ -469,9 +537,7 @@ class CustomerFinanceSchemaIT {
                     affix_tab, hide_in_menu, `order`, title, built_in
                 ) VALUES
                     (0, UTC_TIMESTAMP(6), 0, 'catalog', 1, 'Finance', '/finance',
-                     'BasicLayout', 0, 0, 999, 'menu.finance.title', 1),
-                    (0, UTC_TIMESTAMP(6), 0, 'menu', 1, 'CustomerList', '/customer/list',
-                     '/customer/list/index', 0, 0, 998, 'menu.customer.list.title', 1)
+                     'BasicLayout', 0, 0, 999, 'menu.finance.title', 1)
                 """);
         jdbc.update("""
                 INSERT INTO az_menu (
@@ -490,19 +556,40 @@ class CustomerFinanceSchemaIT {
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_menu
-                 WHERE name IN ('Finance', 'DepositOperations', 'CustomerList')
+                 WHERE name IN ('Finance', 'DepositOperations')
                    AND del = 0
                 """, Integer.class)).isZero();
         assertThat(jdbc.queryForMap("""
-                SELECT pid, path, component, title
+                SELECT pid, type, path, component, `order`, title
                   FROM az_menu
                  WHERE name = 'Customer'
                    AND del = 0
                 """))
                 .containsEntry("pid", 0L)
+                .containsEntry("type", "catalog")
                 .containsEntry("path", "/customer")
-                .containsEntry("component", "/customer/index")
+                .containsEntry("component", "BasicLayout")
+                .containsEntry("order", 10)
                 .containsEntry("title", "menu.customer.title");
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_menu child
+                  JOIN az_menu parent ON parent.id = child.pid
+                 WHERE child.name = 'CustomerList'
+                   AND child.path = '/customer/list'
+                   AND child.component = '/customer/index'
+                   AND child.del = 0
+                   AND parent.name = 'Customer'
+                   AND parent.type = 'catalog'
+                   AND parent.del = 0
+                """, Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_menu
+                 WHERE name LIKE 'Customer_del_%'
+                   AND type = 'menu'
+                   AND del = 1
+                """, Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_menu binding
@@ -530,7 +617,7 @@ class CustomerFinanceSchemaIT {
                 SELECT COUNT(*)
                   FROM sys_i18n
                  WHERE message_key LIKE 'menu.customer.%'
-                """, Integer.class)).isEqualTo(8);
+                """, Integer.class)).isEqualTo(12);
     }
 
     private int operationPermissionCount(String first, String second, String third) {
@@ -560,6 +647,12 @@ class CustomerFinanceSchemaIT {
                    AND table_name = ?
                    AND column_name = ?
                 """, table, column);
+    }
+
+    private List<BigDecimal> depositAmounts() {
+        return jdbc.queryForList(
+                "SELECT amount FROM nv_deposit_amount_option ORDER BY amount",
+                BigDecimal.class);
     }
 
     private void seedCustomer() {

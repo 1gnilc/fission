@@ -8,6 +8,7 @@ import com.gnilc.common.exception.UnauthorizedException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.novum.customer.entity.bo.CustomerBo;
+import com.gnilc.novum.customer.entity.dto.CustomerBalanceAdjustmentDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordChangeDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordReplacementDto;
@@ -89,6 +90,12 @@ public interface CustomerService extends IService<CustomerBo> {
 
     /** 更新指定 Customer Account Status。 */
     void updateStatus(CustomerStatusDto dto);
+
+    /** 以 Company Reward 增加指定 Customer 的可用余额。 */
+    void addBalance(CustomerBalanceAdjustmentDto dto);
+
+    /** 以 Penalty 扣减指定 Customer 的可用余额。 */
+    void deductBalance(CustomerBalanceAdjustmentDto dto);
 
     /** 原子增加 Customer 可用余额。 */
     boolean increaseBalance(Long customerId, BigDecimal amount);

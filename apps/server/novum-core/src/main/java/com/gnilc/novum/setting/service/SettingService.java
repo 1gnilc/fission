@@ -2,7 +2,6 @@ package com.gnilc.novum.setting.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.exception.UnknownErrorException;
@@ -29,8 +28,6 @@ import com.gnilc.novum.setting.entity.vo.RegSettingVo;
 import com.gnilc.novum.setting.entity.vo.ReferralLevelSettingVo;
 import com.gnilc.novum.setting.entity.vo.SettingLogVo;
 import com.gnilc.novum.setting.entity.vo.WithdrawalSettingVo;
-import com.gnilc.novum.withdrawal.dao.WithdrawalAmountOptionDao;
-import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,7 +49,6 @@ public class SettingService {
     private final SettingLogDao settingLogDao;
     private final AdminService adminService;
     private final UserContextService userContextService;
-    private final WithdrawalAmountOptionDao withdrawalAmountOptionDao;
     private final I18nMessageService messages;
 
     /** 创建 Setting 应用服务。 */
@@ -61,13 +57,11 @@ public class SettingService {
             SettingLogDao settingLogDao,
             AdminService adminService,
             UserContextService userContextService,
-            WithdrawalAmountOptionDao withdrawalAmountOptionDao,
             I18nMessageService messages) {
         this.settingDao = settingDao;
         this.settingLogDao = settingLogDao;
         this.adminService = adminService;
         this.userContextService = userContextService;
-        this.withdrawalAmountOptionDao = withdrawalAmountOptionDao;
         this.messages = messages;
     }
 
@@ -174,13 +168,6 @@ public class SettingService {
         BigDecimal max = SettingKeys.WITHDRAWAL_MAX_AMOUNT.parse(values.get(2));
         Preconditions.checkArgument(min.signum() > 0 && max.compareTo(min) >= 0,
                 messages.get("system.setting.withdrawal.range.invalid"));
-        List<WithdrawalAmountOptionBo> options = withdrawalAmountOptionDao.selectList(
-                Wrappers.<WithdrawalAmountOptionBo>lambdaQuery());
-        Preconditions.checkArgument(options.stream().allMatch(option ->
-                        option.getAmount().compareTo(min) >= 0
-                                && option.getAmount().compareTo(max) <= 0),
-                messages.get("system.setting.withdrawal.options.outsideRange"));
-
         List<SettingBo> changed = new ArrayList<>();
         List<String> oldValues = new ArrayList<>();
         for (int index = 0; index < keys.size(); index++) {
@@ -251,7 +238,7 @@ public class SettingService {
     public void updateRegSetting(RegSettingDto dto) {
         Preconditions.checkArgument(dto != null,
                 messages.get("system.setting.reg.required"));
-        String newValue = validateRegGiftAmount(dto.getRegGiftAmount());
+        String newValue = canonicalizeRegGiftAmount(dto.getRegGiftAmount());
         SettingBo setting = settingDao.selectByNameForUpdate(
                 SettingKeys.REG_GIFT_AMOUNT.getName());
         Preconditions.checkError(setting != null,
@@ -396,15 +383,11 @@ public class SettingService {
         return PageResult.of(page, logs);
     }
 
-    /** 校验 Reg Gift Amount 原值是否符合规范格式。 */
-    private String validateRegGiftAmount(String amount) {
+    /** 校验 Reg Gift Amount 输入并返回规范持久化值。 */
+    private String canonicalizeRegGiftAmount(String amount) {
         try {
-            String formatted = SettingKeys.REG_GIFT_AMOUNT.format(
+            return SettingKeys.REG_GIFT_AMOUNT.format(
                     SettingKeys.REG_GIFT_AMOUNT.parse(amount));
-            if (!formatted.equals(amount)) {
-                throw new IllegalArgumentException("Non-canonical Setting amount");
-            }
-            return amount;
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     messages.get("system.setting.amount.invalid"), exception);
@@ -479,11 +462,7 @@ public class SettingService {
 
     private String canonicalRate(SettingKey<BigDecimal> key, String value) {
         try {
-            String formatted = key.format(key.parse(value));
-            if (!formatted.equals(value)) {
-                throw new IllegalArgumentException("Non-canonical Setting percentage");
-            }
-            return formatted;
+            return key.format(key.parse(value));
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     messages.get("system.setting.percentage.invalid"), exception);
@@ -492,11 +471,7 @@ public class SettingService {
 
     private <T> String canonicalValue(SettingKey<T> key, String value) {
         try {
-            String formatted = key.format(key.parse(value));
-            if (!formatted.equals(value)) {
-                throw new IllegalArgumentException("Non-canonical Setting value");
-            }
-            return formatted;
+            return key.format(key.parse(value));
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     messages.get("system.setting.withdrawal.value.invalid"), exception);

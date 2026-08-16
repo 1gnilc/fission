@@ -21,9 +21,14 @@ CREATE TABLE IF NOT EXISTS nv_product_category (
         AND name NOT REGEXP '^[[:space:]]|[[:space:]]$'
         AND name NOT REGEXP '[[:cntrl:]]'
     ),
-    CONSTRAINT ck_product_category_code CHECK (code REGEXP '^[A-Z][A-Z0-9_]{0,63}$')
+    CONSTRAINT ck_product_category_code CHECK (code REGEXP '^[A-Za-z][A-Za-z0-9_]{0,63}$')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Market Product Category';
+
+ALTER TABLE nv_product_category
+    DROP CHECK ck_product_category_code,
+    ADD CONSTRAINT ck_product_category_code
+        CHECK (code REGEXP '^[A-Za-z][A-Za-z0-9_]{0,63}$');
 
 CREATE TABLE IF NOT EXISTS nv_product (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Product ID',
@@ -227,7 +232,7 @@ INSERT INTO market_menu_seed
     (name, parent_name, type, access_code, path, component, icon, menu_order, title)
 VALUES
     ('MarketManagement', 'ROOT', 'catalog', NULL, '/market-management',
-     'BasicLayout', 'lucide:store', 80, 'menu.market.title'),
+     'BasicLayout', 'lucide:store', 40, 'menu.market.title'),
     ('ProductCategory', 'MarketManagement', 'menu', NULL,
      '/market-management/category', '/market/category/index', 'lucide:folders', 10,
      'menu.market.category.title'),

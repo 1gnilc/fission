@@ -16,6 +16,7 @@ import com.gnilc.novum.common.ip2.Ip2LocationResult;
 import com.gnilc.novum.common.ip2.Ip2LocationService;
 import com.gnilc.novum.customer.dao.CustomerDao;
 import com.gnilc.novum.customer.entity.bo.CustomerBo;
+import com.gnilc.novum.customer.entity.dto.CustomerBalanceAdjustmentDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordChangeDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordReplacementDto;
@@ -41,6 +42,7 @@ import com.gnilc.novum.session.CustomerSessionManager;
 import com.gnilc.novum.session.SessionTokenPair;
 import com.gnilc.novum.setting.SettingKeys;
 import com.gnilc.novum.setting.service.SettingService;
+import com.gnilc.novum.utils.DecimalRules;
 import jakarta.validation.Validator;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
@@ -57,6 +59,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import static com.gnilc.novum.customer.constant.TeamCustomerConstant.MAX_REFERRAL_LEVEL;
@@ -73,6 +76,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     private static final int NICKNAME_MAX_LENGTH = 255;
     private static final int PROFILE_VALUE_MAX_LENGTH = 500;
     private static final int EMAIL_MAX_LENGTH = 255;
+    private static final BigDecimal MAX_BALANCE = new BigDecimal("99999999999999999.99");
     private static final Set<String> SUPPORTED_DIAL_CODES = Set.of("1", "234");
     private static final Pattern TEXT_VALUE_PATTERN = Pattern.compile("\\S(?:.*\\S)?");
 
@@ -347,6 +351,10 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             result.setBalance(customer.getBalance());
             result.setDepositTotal(customer.getDepositTotal());
             result.setWithdrawTotal(customer.getWithdrawTotal());
+            result.setQualifiedCount(customer.getQualifiedCount());
+            result.setReferralTier(customer.getReferralTier());
+            result.setAutoTier(customer.getAutoTier());
+            result.setOnline(presenceService.isOnline(customer.getId()));
             result.setRegIp(customer.getRegIp());
             result.setRegCountryCode(customer.getRegCountryCode());
             result.setRegRegion(customer.getRegRegion());
@@ -433,6 +441,20 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         if (Boolean.FALSE.equals(status)) {
             sessionManager.cleanupUserSessionsAfterCommit(customer.getUserId());
         }
+    }
+
+    /** 以 Company Reward 增加指定 Customer 的可用余额。 */
+    @Transactional
+    @Override
+    public void addBalance(CustomerBalanceAdjustmentDto dto) {
+        adjustBalance(dto, LedgerType.COMPANY_REWARD);
+    }
+
+    /** 以 Penalty 扣减指定 Customer 的可用余额。 */
+    @Transactional
+    @Override
+    public void deductBalance(CustomerBalanceAdjustmentDto dto) {
+        adjustBalance(dto, LedgerType.PENALTY);
     }
 
     /** 原子增加 Customer 可用余额。 */
@@ -583,16 +605,74 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 messages.get("system.customer.balance.update.failed"));
     }
 
+    /** 锁定 Customer 后原子更新余额并追加不可变 Ledger Entry。 */
+    private void adjustBalance(CustomerBalanceAdjustmentDto dto, LedgerType type) {
+        Long customerId = dto == null ? null : dto.getCustomerId();
+        validateCustomerId(customerId);
+        BigDecimal amount = formatPositiveAdjustmentAmount(dto.getAmount());
+        CustomerBo customer = getCustomer(customerId, true);
+        Preconditions.checkCondition(customer != null,
+                messages.get("system.customer.notFound"));
+        BigDecimal balanceBefore = customer.getBalance();
+        Preconditions.checkError(balanceBefore != null
+                        && balanceBefore.signum() >= 0
+                        && DecimalRules.hasAtMostTwoDecimalPlaces(balanceBefore),
+                messages.get("system.customer.balance.invalid"));
+        balanceBefore = balanceBefore.setScale(2, RoundingMode.UNNECESSARY);
+
+        LedgerDirection direction;
+        BigDecimal balanceAfter;
+        boolean updated;
+        if (type == LedgerType.COMPANY_REWARD) {
+            direction = LedgerDirection.INCOME;
+            balanceAfter = balanceBefore.add(amount);
+            Preconditions.checkCondition(balanceAfter.compareTo(MAX_BALANCE) <= 0,
+                    messages.get("system.customer.balance.limit.exceeded"));
+            updated = increaseBalance(customerId, amount);
+        } else {
+            direction = LedgerDirection.EXPENSE;
+            Preconditions.checkCondition(balanceBefore.compareTo(amount) >= 0,
+                    messages.get("system.customer.balance.insufficient"));
+            balanceAfter = balanceBefore.subtract(amount);
+            updated = decreaseBalance(customerId, amount);
+        }
+        Preconditions.checkError(updated,
+                messages.get("system.customer.balance.update.failed"));
+
+        CustomerLedgerBo ledger = new CustomerLedgerBo();
+        ledger.setCustomerId(customerId);
+        ledger.setAmount(amount);
+        ledger.setDirection(direction);
+        ledger.setType(type);
+        ledger.setRef(UUID.randomUUID().toString().replace("-", ""));
+        ledger.setBalanceBefore(balanceBefore);
+        ledger.setBalanceAfter(balanceAfter);
+        Preconditions.checkError(customerLedgerService.append(ledger),
+                messages.get("system.customer.balance.update.failed"));
+    }
+
     /** 校验 Customer ID。 */
     private void validateCustomerId(Long customerId) {
         Preconditions.checkArgument(customerId != null && customerId > 0,
                 messages.get("system.customer.selection.required"));
     }
 
-    /** 校验并格式化非负两位小数金额。 */
+    /** 校验有效精度并格式化非负金额。 */
     private BigDecimal formatAmount(BigDecimal amount) {
-        Preconditions.checkArgument(amount != null && amount.signum() >= 0 && amount.scale() <= 2,
+        Preconditions.checkArgument(amount != null
+                        && amount.signum() >= 0
+                        && DecimalRules.hasAtMostTwoDecimalPlaces(amount),
                 messages.get("system.customer.balance.amount.invalid"));
+        return amount.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    /** 校验并格式化 Admin 余额调整的正数金额。 */
+    private BigDecimal formatPositiveAdjustmentAmount(BigDecimal amount) {
+        Preconditions.checkArgument(amount != null
+                        && amount.signum() > 0
+                        && DecimalRules.hasAtMostTwoDecimalPlaces(amount)
+                        && amount.precision() - amount.scale() <= 17,
+                messages.get("system.customer.balance.adjustment.amount.invalid"));
         return amount.setScale(2, RoundingMode.UNNECESSARY);
     }
 

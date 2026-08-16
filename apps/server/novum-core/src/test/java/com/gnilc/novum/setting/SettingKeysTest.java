@@ -16,7 +16,12 @@ class SettingKeysTest {
     void regGiftAmountOwnsCanonicalParsingAndFormatting() {
         SettingKey<BigDecimal> key = SettingKeys.REG_GIFT_AMOUNT;
 
+        assertThat(key.parse("25")).isEqualByComparingTo("25.00");
+        assertThat(key.parse("25.0")).isEqualByComparingTo("25.00");
         assertThat(key.parse("1.2")).isEqualByComparingTo("1.20");
+        assertThat(key.parse("25.11")).isEqualByComparingTo("25.11");
+        assertThat(key.parse("25.110000")).isEqualByComparingTo("25.11");
+        assertThat(key.parse("1000000.1")).isEqualByComparingTo("1000000.10");
         assertThat(key.format(new BigDecimal("12"))).isEqualTo("12.00");
         assertThat(key.format(BigDecimal.ZERO)).isEqualTo("0.00");
     }
@@ -78,13 +83,19 @@ class SettingKeysTest {
     }
 
     @Test
-    void referralLevelRatesUseCanonicalTwoDecimalPercentages() {
-        assertThat(SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE.parse("10.00"))
-                .isEqualByComparingTo("10.00");
+    void referralLevelRatesAcceptAtMostTwoMeaningfulDecimalPlaces() {
+        assertThat(SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE.parse("25"))
+                .isEqualByComparingTo("25.00");
+        assertThat(SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE.parse("25.1"))
+                .isEqualByComparingTo("25.10");
+        assertThat(SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE.parse("25.11"))
+                .isEqualByComparingTo("25.11");
+        assertThat(SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE.parse("25.110000"))
+                .isEqualByComparingTo("25.11");
         assertThat(SettingKeys.REFERRAL_LEVEL_REWARD_L2_RATE.format(new BigDecimal("2")))
                 .isEqualTo("2.00");
         assertThatIllegalArgumentException().isThrownBy(
-                () -> SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE.parse("1.0"));
+                () -> SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE.parse("25.111"));
         assertThatIllegalArgumentException().isThrownBy(
                 () -> SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE.parse("100.00"));
         assertThat(SettingKeys.names()).contains(

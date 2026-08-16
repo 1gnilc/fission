@@ -16,6 +16,7 @@ import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalBankBo;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalSubmitDto;
+import com.gnilc.novum.withdrawal.entity.vo.WithdrawalAmountOptionVo;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -23,6 +24,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,6 +33,39 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class WithdrawalServiceTest {
+    @Test
+    void configurationReturnsOnlyAmountOptionsInsideTheCurrentRange() {
+        WithdrawalAmountOptionService options = mock(WithdrawalAmountOptionService.class);
+        SettingService settings = mock(SettingService.class);
+        WithdrawalService service = new WithdrawalService(
+                mock(CustomerContextService.class),
+                mock(CustomerService.class),
+                mock(CustomerPaymentPasswordService.class),
+                mock(WithdrawalAccountService.class),
+                mock(WithdrawalBankService.class),
+                options,
+                settings,
+                mock(WithdrawalRecordService.class),
+                mock(CustomerLedgerService.class),
+                Clock.systemUTC(),
+                mock(I18nMessageService.class));
+        when(settings.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
+                new BigDecimal("5.00"),
+                new BigDecimal("1000.00"),
+                new BigDecimal("4000.00"),
+                LocalTime.of(9, 0),
+                LocalTime.of(12, 0)));
+        when(options.getList()).thenReturn(List.of(
+                amountOption("500.00"),
+                amountOption("1000.00"),
+                amountOption("3000.00"),
+                amountOption("5000.00")));
+
+        var result = service.getConfig();
+
+        assertThat(result.getAmounts()).containsExactly("1000.00", "3000.00");
+    }
+
     @Test
     void submissionHoldsRequestedAmountAndAppendsOneLedgerEntry() {
         CustomerContextService context = mock(CustomerContextService.class);
@@ -99,5 +134,11 @@ class WithdrawalServiceTest {
                         && entry.getRef().equals("17")
                         && entry.getBalanceBefore().compareTo(new BigDecimal("5000.00")) == 0
                         && entry.getBalanceAfter().compareTo(new BigDecimal("4000.00")) == 0));
+    }
+
+    private WithdrawalAmountOptionVo amountOption(String amount) {
+        WithdrawalAmountOptionVo option = new WithdrawalAmountOptionVo();
+        option.setAmount(amount);
+        return option;
     }
 }

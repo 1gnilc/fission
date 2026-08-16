@@ -18,6 +18,7 @@ import com.gnilc.novum.market.entity.enums.ProductStatus;
 import com.gnilc.novum.market.entity.vo.ProductVo;
 import com.gnilc.novum.market.service.ProductCategoryService;
 import com.gnilc.novum.market.service.ProductService;
+import com.gnilc.novum.utils.DecimalRules;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -237,7 +238,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
 
     private boolean validDecimal(BigDecimal value, BigDecimal minimum, BigDecimal maximum) {
         return value != null
-                && value.scale() <= 2
+                && DecimalRules.hasAtMostTwoDecimalPlaces(value)
                 && value.compareTo(minimum) >= 0
                 && value.compareTo(maximum) <= 0;
     }

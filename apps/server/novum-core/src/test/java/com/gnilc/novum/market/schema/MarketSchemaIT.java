@@ -60,6 +60,14 @@ class MarketSchemaIT {
                     (del, create_time, name, code)
                 VALUES (0, UTC_TIMESTAMP(6), 'Solar', 'SOLAR')
                 """);
+        jdbc.update("""
+                INSERT INTO nv_product_category
+                    (del, create_time, name, code)
+                VALUES (0, UTC_TIMESTAMP(6), 'Device', 'device')
+                """);
+        assertThat(jdbc.queryForObject(
+                "SELECT code FROM nv_product_category WHERE name = 'Device'", String.class))
+                .isEqualTo("device");
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO nv_product_category
                     (del, create_time, name, code)

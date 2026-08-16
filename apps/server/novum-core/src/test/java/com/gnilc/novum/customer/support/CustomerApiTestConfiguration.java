@@ -37,7 +37,8 @@ public class CustomerApiTestConfiguration {
             "16_withdrawal_banks.sql",
             "17_customer_finance_permissions.sql",
             "18_content.sql",
-            "19_market.sql"
+            "19_market.sql",
+            "20_admin_operations.sql"
     };
 
     @Bean

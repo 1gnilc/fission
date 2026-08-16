@@ -391,7 +391,7 @@ INSERT INTO az_menu (
 )
 SELECT
     0, UTC_TIMESTAMP(6), NULL, 0, 'catalog', 1, 'System', '/system', 'BasicLayout',
-    0, 0, 'lucide:settings', 100, 'menu.system.title'
+    0, 0, 'lucide:settings', 50, 'menu.system.title'
 WHERE NOT EXISTS (
     SELECT 1 FROM az_menu WHERE name = 'System'
 );
@@ -405,7 +405,7 @@ SET del = 0,
     component = 'BasicLayout',
     hide_in_menu = 0,
     icon = 'lucide:settings',
-    `order` = 100,
+    `order` = 50,
     title = 'menu.system.title',
     update_time = UTC_TIMESTAMP(6)
 WHERE name = 'System';

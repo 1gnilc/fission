@@ -1,5 +1,8 @@
 package com.gnilc.novum.customer.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.gnilc.auth.authz.rbac.entity.bo.RoleBo;
 import com.gnilc.auth.authz.rbac.service.RoleService;
 import com.gnilc.auth.authz.rbac.service.UserService;
@@ -9,14 +12,17 @@ import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.exception.UnauthorizedException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.common.utils.PageResult;
 import com.gnilc.novum.common.ip2.Ip2LocationResult;
 import com.gnilc.novum.common.ip2.Ip2LocationService;
 import com.gnilc.novum.customer.dao.CustomerDao;
 import com.gnilc.novum.customer.entity.bo.CustomerBo;
+import com.gnilc.novum.customer.entity.dto.CustomerBalanceAdjustmentDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.novum.customer.entity.dto.CustomerPageDto;
 import com.gnilc.novum.customer.entity.dto.CustomerRegistrationDto;
 import com.gnilc.novum.customer.entity.vo.CustomerInfoVo;
+import com.gnilc.novum.customer.entity.vo.CustomerSummaryVo;
 import com.gnilc.novum.customer.entity.vo.CustomerTokenVo;
 import com.gnilc.novum.customer.service.CustomerContextService;
 import com.gnilc.novum.customer.service.CustomerLoginPasswordService;
@@ -35,6 +41,7 @@ import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Answers;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.dao.DuplicateKeyException;
@@ -51,6 +58,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -212,6 +220,36 @@ class CustomerServiceImplTest {
     }
 
     @Test
+    void customerPageIncludesTierProgressAndOnlineState() {
+        CustomerBo customer = customer();
+        customer.setQualifiedCount(3L);
+        customer.setReferralTier("GOLD");
+        customer.setAutoTier(false);
+        Page<CustomerBo> page = new Page<>(1, 20, 1);
+        page.setRecords(List.of(customer));
+        @SuppressWarnings("unchecked")
+        LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
+                LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
+        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
+        doReturn(page).when(customerQuery).page(any());
+        when(presenceService.isOnline(CUSTOMER_ID)).thenReturn(true);
+        CustomerPageDto query = new CustomerPageDto();
+        query.setCurrentPage(1L);
+        query.setPageSize(20L);
+
+        PageResult<CustomerSummaryVo> result = customers.getCustomerPage(query);
+
+        assertThat(result.getList()).singleElement().satisfies(summary -> {
+            assertThat(summary.getQualifiedCount()).isEqualTo(3L);
+            assertThat(summary.getReferralTier()).isEqualTo("GOLD");
+            assertThat(summary.getAutoTier()).isFalse();
+            assertThat(summary.getOnline()).isTrue();
+        });
+        verify(presenceService).isOnline(CUSTOMER_ID);
+    }
+
+    @Test
     void customerCredentialDtosExcludePasswordsFromStringRepresentations() {
         CustomerLoginDto login = login("234", "8031234567", "Login#Secret1");
         CustomerRegistrationDto registration = new CustomerRegistrationDto();
@@ -297,7 +335,7 @@ class CustomerServiceImplTest {
         when(customerDao.increaseBalance(CUSTOMER_ID, new BigDecimal("2.50"))).thenReturn(1);
         when(customerDao.decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO.setScale(2))).thenReturn(0);
 
-        assertThat(customers.increaseBalance(CUSTOMER_ID, new BigDecimal("2.5"))).isTrue();
+        assertThat(customers.increaseBalance(CUSTOMER_ID, new BigDecimal("2.50000"))).isTrue();
         assertThat(customers.decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO)).isFalse();
 
         verify(customerDao).increaseBalance(CUSTOMER_ID, new BigDecimal("2.50"));
@@ -314,6 +352,87 @@ class CustomerServiceImplTest {
                 .isInstanceOf(InvalidArgumentException.class);
 
         verifyNoInteractions(customerDao);
+    }
+
+    @Test
+    void adminBalanceAdditionLocksTheCustomerAndAppendsACompanyReward() {
+        CustomerBo customer = customer();
+        customer.setBalance(new BigDecimal("100.00"));
+        doReturn(customer).when(customers).getCustomer(CUSTOMER_ID, true);
+        when(customerDao.increaseBalance(CUSTOMER_ID, new BigDecimal("25.50")))
+                .thenReturn(1);
+        when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
+
+        customers.addBalance(balanceAdjustment("25.50000"));
+
+        ArgumentCaptor<CustomerLedgerBo> ledger = ArgumentCaptor.forClass(CustomerLedgerBo.class);
+        verify(customerLedgerService).append(ledger.capture());
+        assertThat(ledger.getValue().getCustomerId()).isEqualTo(CUSTOMER_ID);
+        assertThat(ledger.getValue().getAmount()).isEqualByComparingTo("25.50");
+        assertThat(ledger.getValue().getDirection()).isEqualTo(LedgerDirection.INCOME);
+        assertThat(ledger.getValue().getType()).isEqualTo(LedgerType.COMPANY_REWARD);
+        assertThat(ledger.getValue().getRef()).matches("[0-9a-f]{32}");
+        assertThat(ledger.getValue().getBalanceBefore()).isEqualByComparingTo("100.00");
+        assertThat(ledger.getValue().getBalanceAfter()).isEqualByComparingTo("125.50");
+    }
+
+    @Test
+    void adminBalanceAdjustmentAcceptsSeventeenIntegerDigits() {
+        CustomerBo customer = customer();
+        customer.setBalance(new BigDecimal("0.00"));
+        BigDecimal maximumAmount = new BigDecimal("99999999999999999.99");
+        doReturn(customer).when(customers).getCustomer(CUSTOMER_ID, true);
+        when(customerDao.increaseBalance(CUSTOMER_ID, maximumAmount)).thenReturn(1);
+        when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
+
+        customers.addBalance(balanceAdjustment("99999999999999999.99"));
+
+        verify(customerDao).increaseBalance(CUSTOMER_ID, maximumAmount);
+        verify(customerLedgerService).append(argThat(ledger ->
+                ledger.getBalanceAfter().compareTo(maximumAmount) == 0));
+    }
+
+    @Test
+    void adminBalanceDeductionAppendsAPenaltyAndRejectsInsufficientBalance() {
+        CustomerBo customer = customer();
+        customer.setBalance(new BigDecimal("100.00"));
+        doReturn(customer).when(customers).getCustomer(CUSTOMER_ID, true);
+        when(customerDao.decreaseBalance(CUSTOMER_ID, new BigDecimal("25.50")))
+                .thenReturn(1);
+        when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
+
+        customers.deductBalance(balanceAdjustment("25.50"));
+
+        ArgumentCaptor<CustomerLedgerBo> ledger = ArgumentCaptor.forClass(CustomerLedgerBo.class);
+        verify(customerLedgerService).append(ledger.capture());
+        assertThat(ledger.getValue().getDirection()).isEqualTo(LedgerDirection.EXPENSE);
+        assertThat(ledger.getValue().getType()).isEqualTo(LedgerType.PENALTY);
+        assertThat(ledger.getValue().getBalanceBefore()).isEqualByComparingTo("100.00");
+        assertThat(ledger.getValue().getBalanceAfter()).isEqualByComparingTo("74.50");
+
+        customer.setBalance(new BigDecimal("20.00"));
+        assertThatThrownBy(() -> customers.deductBalance(balanceAdjustment("25.50")))
+                .isInstanceOf(IllegalConditionException.class)
+                .hasMessage("The Customer balance is insufficient.");
+        verify(customerDao, times(1))
+                .decreaseBalance(CUSTOMER_ID, new BigDecimal("25.50"));
+        verify(customerLedgerService, times(1)).append(any(CustomerLedgerBo.class));
+    }
+
+    @Test
+    void adminBalanceAdjustmentsRejectInvalidAmountsBeforeLockingTheCustomer() {
+        assertThatThrownBy(() -> customers.addBalance(balanceAdjustment("0.00")))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a positive balance amount with at most 17 integer digits and at most two decimal places.");
+        assertThatThrownBy(() -> customers.deductBalance(balanceAdjustment("1.001")))
+                .isInstanceOf(InvalidArgumentException.class);
+        assertThatThrownBy(() ->
+                customers.addBalance(balanceAdjustment("999999999999999999.99")))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a positive balance amount with at most 17 integer digits and at most two decimal places.");
+
+        verify(customers, never()).getCustomer(any(), org.mockito.ArgumentMatchers.anyBoolean());
+        verifyNoInteractions(customerDao, customerLedgerService);
     }
 
     @Test
@@ -411,6 +530,13 @@ class CustomerServiceImplTest {
         login.setPhone(phone);
         login.setPassword(password);
         return login;
+    }
+
+    private CustomerBalanceAdjustmentDto balanceAdjustment(String amount) {
+        CustomerBalanceAdjustmentDto adjustment = new CustomerBalanceAdjustmentDto();
+        adjustment.setCustomerId(CUSTOMER_ID);
+        adjustment.setAmount(new BigDecimal(amount));
+        return adjustment;
     }
 
     private CustomerBo customer() {

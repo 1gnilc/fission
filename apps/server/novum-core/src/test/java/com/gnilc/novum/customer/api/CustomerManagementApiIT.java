@@ -65,6 +65,10 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 .body("data.list[0].balance", equalTo("0.00"))
                 .body("data.list[0].depositTotal", equalTo("0.00"))
                 .body("data.list[0].withdrawTotal", equalTo("0.00"))
+                .body("data.list[0].online", equalTo(true))
+                .body("data.list[0].qualifiedCount", equalTo("0"))
+                .body("data.list[0].referralTier", equalTo("REGULAR"))
+                .body("data.list[0].autoTier", equalTo(true))
                 .body("data.list[0].regIp", equalTo("127.0.0.1"))
                 .body("data.list[0].activeIp", equalTo("198.51.100.8"))
                 .body("data.list[0].activeCountryCode", equalTo("NG"))
@@ -88,6 +92,41 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 .body("data.paymentPassword", nullValue())
                 .body("data.password", nullValue())
                 .body("data.userId", nullValue());
+    }
+
+    @Test
+    void manualReferralTierUpdatePersistsAndAppearsInCustomerReads() {
+        TokenPair admin = loginAsDefaultAdmin();
+        Long customerId = customerId();
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("tier", "PLATINUM"))
+                .post("/api/customer-referral-tier/update/{customerId}", customerId)
+                .then().statusCode(200)
+                .body("code", equalTo(0));
+
+        Map<String, Object> stored = jdbc.queryForMap("""
+                SELECT referral_tier, auto_tier
+                  FROM nv_customer
+                 WHERE id = ?
+                """, customerId);
+        assertThat(stored).containsEntry("referral_tier", "PLATINUM")
+                .containsEntry("auto_tier", false);
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("currentPage", 1, "pageSize", 20, "phone", "8031234567"))
+                .post("/api/customer/page")
+                .then().statusCode(200)
+                .body("data.list[0].referralTier", equalTo("PLATINUM"))
+                .body("data.list[0].autoTier", equalTo(false));
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .get("/api/customer/info/{id}", customerId)
+                .then().statusCode(200)
+                .body("data.referralTier", equalTo("PLATINUM"))
+                .body("data.autoTier", equalTo(false));
     }
 
     @Test
@@ -118,6 +157,62 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 .body(Map.of("customerId", customerId))
                 .post("/api/customer/payment-password/reset")
                 .then().statusCode(403);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId, "amount", "25.50"))
+                .post("/api/customer/balance/add")
+                .then().statusCode(403);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId, "amount", "5.25"))
+                .post("/api/customer/balance/deduct")
+                .then().statusCode(403);
+    }
+
+    @Test
+    void balanceAdjustmentsCreateCompanyRewardAndPenaltyLedgerEntries() {
+        TokenPair admin = loginAsDefaultAdmin();
+        Long customerId = customerId();
+
+        adjustBalance(admin, customerId, "add", "25.50")
+                .body("code", equalTo(0));
+        adjustBalance(admin, customerId, "deduct", "5.25")
+                .body("code", equalTo(0));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT balance FROM nv_customer WHERE id = ?",
+                java.math.BigDecimal.class,
+                customerId)).isEqualByComparingTo("20.25");
+        assertThat(jdbc.queryForList("""
+                SELECT type, direction, amount, balance_before, balance_after
+                  FROM nv_customer_ledger
+                 WHERE customer_id = ?
+                 ORDER BY id
+                """, customerId)).containsExactly(
+                Map.of(
+                        "type", "COMPANY_REWARD",
+                        "direction", "INCOME",
+                        "amount", new java.math.BigDecimal("25.50"),
+                        "balance_before", new java.math.BigDecimal("0.00"),
+                        "balance_after", new java.math.BigDecimal("25.50")),
+                Map.of(
+                        "type", "PENALTY",
+                        "direction", "EXPENSE",
+                        "amount", new java.math.BigDecimal("5.25"),
+                        "balance_before", new java.math.BigDecimal("25.50"),
+                        "balance_after", new java.math.BigDecimal("20.25")));
+
+        adjustBalance(admin, customerId, "deduct", "30.00")
+                .body("code", equalTo(10002))
+                .body("error", equalTo("The Customer balance is insufficient."));
+        assertThat(jdbc.queryForObject(
+                "SELECT balance FROM nv_customer WHERE id = ?",
+                java.math.BigDecimal.class,
+                customerId)).isEqualByComparingTo("20.25");
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_customer_ledger WHERE customer_id = ?",
+                Integer.class,
+                customerId)).isEqualTo(2);
     }
 
     @Test
@@ -229,6 +324,18 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 .contentType(ContentType.JSON)
                 .body(Map.of("customerId", customerId, "status", status))
                 .post("/api/customer/status/update")
+                .then().statusCode(200);
+    }
+
+    private io.restassured.response.ValidatableResponse adjustBalance(
+            TokenPair admin,
+            Long customerId,
+            String operation,
+            String amount) {
+        return given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId, "amount", amount))
+                .post("/api/customer/balance/{operation}", operation)
                 .then().statusCode(200);
     }
 

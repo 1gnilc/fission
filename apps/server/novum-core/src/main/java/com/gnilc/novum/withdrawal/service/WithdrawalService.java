@@ -154,8 +154,15 @@ public class WithdrawalService {
         result.setProcessingEnd(configuration.processingEnd().toString());
         result.setAmounts(options.getList().stream()
                 .map(option -> option.getAmount())
+                .filter(amount -> isWithinRange(amount, configuration))
                 .toList());
         return result;
+    }
+
+    private boolean isWithinRange(String amount, WithdrawalSettings configuration) {
+        BigDecimal value = new BigDecimal(amount);
+        return value.compareTo(configuration.minAmount()) >= 0
+                && value.compareTo(configuration.maxAmount()) <= 0;
     }
 
     public PageResult<WithdrawalVo> getPage(WithdrawalPageDto dto) {

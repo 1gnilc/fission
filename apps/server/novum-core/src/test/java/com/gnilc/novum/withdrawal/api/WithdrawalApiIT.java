@@ -36,6 +36,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     @Autowired private JdbcTemplate jdbc;
 
     private String customerToken;
+    private String bankCode;
     private Long customerId;
     private Long accountId;
 
@@ -67,7 +68,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .post("/api/customer/payment-password/update")
                 .then().statusCode(200).body("code", equalTo(0));
 
-        String bankCode = given().header("Authorization", bearer(customerToken))
+        bankCode = given().header("Authorization", bearer(customerToken))
                 .post("/api/withdrawal-bank/enabled")
                 .then().statusCode(200)
                 .body("data.size()", org.hamcrest.Matchers.greaterThan(0))
@@ -84,6 +85,28 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .body("code", equalTo(0))
                 .extract().path("data");
         accountId = Long.valueOf(accountIdValue.toString());
+    }
+
+    @Test
+    void duplicateWithdrawalAccountUsesTheValidationErrorEnvelope() {
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "holder", "API Customer",
+                        "accountNumber", "1000000099",
+                        "bankCode", bankCode,
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal-account/create")
+                .then().statusCode(200)
+                .body("code", equalTo(10001))
+                .body("error", equalTo("Withdrawal Account already exists."));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_withdrawal_account "
+                        + "WHERE bank_code = ? AND account_number = ? AND del = 0",
+                Integer.class,
+                bankCode,
+                "1000000099")).isEqualTo(1);
     }
 
     @Test

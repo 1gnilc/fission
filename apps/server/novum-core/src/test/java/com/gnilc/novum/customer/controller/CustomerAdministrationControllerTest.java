@@ -63,6 +63,14 @@ class CustomerAdministrationControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"customerId\":7,\"status\":false}"))
                 .andExpect(status().isOk());
+        mvc.perform(post("/customer/balance/add")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7,\"amount\":\"25.50\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/customer/balance/deduct")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7,\"amount\":\"5.25\"}"))
+                .andExpect(status().isOk());
 
         verify(customerService).getCustomerInfo(7L);
         verify(customerService).replacePassword(argThat(dto ->
@@ -73,5 +81,11 @@ class CustomerAdministrationControllerTest {
         verify(customerService).updateStatus(argThat(dto ->
                 Long.valueOf(7L).equals(dto.getCustomerId())
                         && Boolean.FALSE.equals(dto.getStatus())));
+        verify(customerService).addBalance(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && dto.getAmount().compareTo(new java.math.BigDecimal("25.50")) == 0));
+        verify(customerService).deductBalance(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && dto.getAmount().compareTo(new java.math.BigDecimal("5.25")) == 0));
     }
 }

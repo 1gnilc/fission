@@ -58,6 +58,18 @@ public class CustomerSummaryVo {
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal withdrawTotal;
 
+    /** 被管理 Customer 的 Qualified Direct Referral 数量。 */
+    private Long qualifiedCount;
+
+    /** 被管理 Customer 当前的 Referral Tier。 */
+    private String referralTier;
+
+    /** 是否自动进行 Referral Tier Progression。 */
+    private Boolean autoTier;
+
+    /** 被管理 Customer 当前是否在线。 */
+    private Boolean online;
+
     /** Customer 注册时解析到的 Client IP。 */
     private String regIp;
 

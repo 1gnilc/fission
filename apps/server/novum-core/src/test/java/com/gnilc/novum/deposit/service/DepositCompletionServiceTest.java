@@ -80,7 +80,7 @@ class DepositCompletionServiceTest {
         DepositCompletionResult result = completion.complete(
                 new DepositCompletionCommand(
                         transaction.getTxnId(),
-                        new BigDecimal("3000.00"),
+                        new BigDecimal("3000.00000"),
                         DepositCompletionSource.PROVIDER,
                         null,
                         callbackLog));

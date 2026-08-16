@@ -15,8 +15,9 @@ import com.gnilc.novum.finance.entity.bo.CustomerLedgerBo;
 import com.gnilc.novum.finance.entity.enums.LedgerDirection;
 import com.gnilc.novum.finance.entity.enums.LedgerType;
 import com.gnilc.novum.finance.service.CustomerLedgerService;
-import com.gnilc.novum.utils.IdUtils;
 import com.gnilc.novum.utils.ClientBusinessStringRules;
+import com.gnilc.novum.utils.DecimalRules;
+import com.gnilc.novum.utils.IdUtils;
 import com.gnilc.novum.referral.service.ReferralSettlementService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -135,7 +136,7 @@ public class DepositCompletionService {
                         && IdUtils.isValidTxnId(command.txnId())
                         && command.amount() != null
                         && command.amount().signum() > 0
-                        && command.amount().scale() <= 2
+                        && DecimalRules.hasAtMostTwoDecimalPlaces(command.amount())
                         && command.source() != null,
                 messages.get("system.deposit.completion.invalid"));
         if (command.source() == DepositCompletionSource.ADMIN) {

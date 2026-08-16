@@ -40,6 +40,19 @@ class ProductCategoryServiceImplTest {
     }
 
     @Test
+    void createPreservesLowercaseCategoryCode() {
+        doReturn(true).when(service).save(any(ProductCategoryBo.class));
+        ProductCategoryDto dto = category("Device");
+        dto.setCode("device");
+
+        service.create(dto);
+
+        var category = org.mockito.ArgumentCaptor.forClass(ProductCategoryBo.class);
+        verify(service).save(category.capture());
+        assertThat(category.getValue().getCode()).isEqualTo("device");
+    }
+
+    @Test
     void createRejectsMoreThanOneHundredUnicodeCharactersWithoutWriting() {
         ProductCategoryDto dto = category("\uD83D\uDE00".repeat(101));
 
