@@ -52,6 +52,22 @@ class Ip2LocationServiceTest {
     }
 
     @Test
+    void knownPublicIpv4AddressResolvesToItsDatabaseLocation() throws Exception {
+        IP2Location database = mock(IP2Location.class);
+        IPResult location = location("US", "California", "Los Angeles");
+        when(database.IPQuery("154.41.80.224")).thenReturn(location);
+        Ip2LocationService service = new Ip2LocationService(database);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("154.41.80.224");
+        setCurrentRequest(request);
+
+        assertThat(service.getLocation()).isEqualTo(
+                new Ip2LocationResult(
+                        "154.41.80.224", "US", "California", "Los Angeles"));
+        verify(database).IPQuery("154.41.80.224");
+    }
+
+    @Test
     void getRegionWithoutAnAddressUsesTheCurrentRequest() throws Exception {
         IP2Location database = mock(IP2Location.class);
         IPResult location = location("NG", "Abuja", "Abuja");
