@@ -20,6 +20,7 @@ const runtime = vi.hoisted(() => ({
   },
   confirm: vi.fn(),
   leaveGuards: [] as Array<() => Promise<boolean>>,
+  query: vi.fn(),
   tableRowsKey: Symbol('settingsTableRows'),
 }));
 
@@ -31,8 +32,65 @@ vi.mock('vue-router', () => ({
 vi.mock('#/api', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
+vi.mock('#/adapter/vxe-table', async () => {
+  const { defineComponent, h, onMounted, ref } = await import('vue');
+  return {
+    useVbenVxeGrid: (config: {
+      gridOptions: {
+        proxyConfig: {
+          ajax: {
+            query: () => Promise<{
+              list: Array<Record<string, unknown>>;
+              total: number;
+            }>;
+          };
+        };
+      };
+    }) => {
+      const rows = ref<Array<Record<string, unknown>>>([]);
+      const query = vi.fn(async () => {
+        runtime.query();
+        const result = await config.gridOptions.proxyConfig.ajax.query();
+        rows.value = result.list;
+      });
+      const Grid = defineComponent({
+        setup(_props, { slots }) {
+          onMounted(query);
+          return () =>
+            h('div', [
+              slots['toolbar-tools']?.(),
+              ...rows.value.map((row) =>
+                h('div', [
+                  slots.tier?.({ row }),
+                  slots.threshold?.({ row }),
+                  slots.rate?.({ row }),
+                ]),
+              ),
+            ]);
+        },
+      });
+      return [Grid, { query }];
+    },
+  };
+});
+
 vi.mock('@vben/common-ui', async () => {
   const { defineComponent, h } = await import('vue');
+  const Button = defineComponent({
+    props: { disabled: Boolean, loading: Boolean },
+    emits: ['click'],
+    setup(props, { emit, slots }) {
+      return () =>
+        h(
+          'button',
+          {
+            disabled: props.disabled || props.loading,
+            onClick: () => emit('click'),
+          },
+          slots.default?.(),
+        );
+    },
+  });
   return {
     Page: defineComponent({
       name: 'FinanceSettingPageStub',
@@ -40,6 +98,7 @@ vi.mock('@vben/common-ui', async () => {
         return () => h('main', slots.default?.());
       },
     }),
+    VbenButton: Button,
   };
 });
 
@@ -84,6 +143,7 @@ vi.mock('element-plus', async () => {
           tag,
           {
             ...attrs,
+            type: props.type === 'textarea' ? undefined : props.type,
             value: props.modelValue,
             onInput: (event: Event) => {
               const value = (event.target as HTMLInputElement).value;
@@ -98,6 +158,25 @@ vi.mock('element-plus', async () => {
           slots.default?.(),
         );
       };
+    },
+  });
+  const ElInputNumber = defineComponent({
+    name: 'ElInputNumber',
+    inheritAttrs: false,
+    props: { modelValue: { default: 0, type: Number } },
+    emits: ['update:modelValue'],
+    setup(props, { attrs, emit }) {
+      return () =>
+        h('input', {
+          ...attrs,
+          type: 'number',
+          value: props.modelValue,
+          onInput: (event: Event) =>
+            emit(
+              'update:modelValue',
+              Number((event.target as HTMLInputElement).value),
+            ),
+        });
     },
   });
   const ElTable = defineComponent({
@@ -133,6 +212,7 @@ vi.mock('element-plus', async () => {
     ElForm: container('ElForm'),
     ElFormItem: container('ElFormItem'),
     ElInput,
+    ElInputNumber,
     ElMessage: { success: vi.fn() },
     ElMessageBox: { confirm: runtime.confirm },
     ElTable,
@@ -163,6 +243,13 @@ describe('finance setting workflows', () => {
       { rate: '16.00', threshold: 10, tier: 'PLATINUM' },
       { rate: '20.00', threshold: 20, tier: 'DIAMOND' },
     ]);
+    runtime.api.getWithdrawalSetting.mockResolvedValue({
+      feeRate: '1.50',
+      maxAmount: '100.00',
+      minAmount: '10.00',
+      processingEnd: '18:00',
+      processingStart: '09:00',
+    });
     runtime.api.updatePaymentSetting.mockResolvedValue(undefined);
     runtime.api.updateReferralTierRules.mockResolvedValue(undefined);
     runtime.confirm.mockResolvedValue(undefined);
@@ -230,6 +317,45 @@ describe('finance setting workflows', () => {
     wrapper.unmount();
   });
 
+  it('uses number inputs while preserving Withdrawal Setting decimal strings', async () => {
+    const wrapper = mount(DomainSettingPage, {
+      props: { kind: 'withdrawal' },
+      global: {
+        directives: { access: () => undefined, loading: () => undefined },
+      },
+    });
+    await flushPromises();
+    const numbers = wrapper.findAll('input[type="number"]');
+    expect(numbers).toHaveLength(3);
+    await numbers[0]?.setValue('2.50');
+    await numbers[1]?.setValue('10.25');
+    await numbers[2]?.setValue('99999999999999999.99');
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.updateWithdrawalSetting).toHaveBeenCalledWith({
+      feeRate: '2.50',
+      maxAmount: '99999999999999999.99',
+      minAmount: '10.25',
+      processingEnd: '18:00',
+      processingStart: '09:00',
+    });
+    wrapper.unmount();
+  });
+
+  it('shows every Referral Tier through a localized label', async () => {
+    const wrapper = mount(ReferralTierPage, {
+      global: {
+        directives: { access: () => undefined, loading: () => undefined },
+      },
+    });
+    await flushPromises();
+    for (const tier of ['REGULAR', 'GOLD', 'PLATINUM', 'DIAMOND']) {
+      expect(wrapper.text()).toContain(`page.referralTiers.${tier}`);
+    }
+    wrapper.unmount();
+  });
+
   it('submits only the three managed Referral Tier rules', async () => {
     const wrapper = mount(ReferralTierPage, {
       global: {
@@ -240,7 +366,7 @@ describe('finance setting workflows', () => {
     const inputs = wrapper.findAll('input');
     expect(inputs).toHaveLength(6);
     await inputs[0]?.setValue('4');
-    await inputs[3]?.setValue('14.00');
+    await inputs[1]?.setValue('14.00');
     await saveButton(wrapper).trigger('click');
     await flushPromises();
 

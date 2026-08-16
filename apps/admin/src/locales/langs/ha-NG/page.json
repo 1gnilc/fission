@@ -8,6 +8,8 @@
       "status": "Matsayin asusu"
     },
     "actions": {
+      "addBalance": "Ƙara ma'auni",
+      "deductBalance": "Rage ma'auni",
       "detail": "Duba cikakkun bayanai",
       "enableAutomaticTier": "Kunna mataki na atomatik",
       "replacePassword": "Sauya kalmar sirri",
@@ -21,18 +23,25 @@
       "balance": "Ma'auni",
       "depositTotal": "Jimillar ajiya",
       "withdrawTotal": "Jimillar cire kuɗi",
-      "regNetwork": "Cibiyar rajista",
       "activeNetwork": "Cibiyar aiki",
+      "online": "Matsayin kan layi",
+      "referralTier": "Matakin referral",
+      "qualifiedCount": "Ingantattun referrals kai tsaye",
       "status": "Matsayi",
       "createTime": "Lokacin rajista"
     },
     "drawer": {
+      "balanceAddTitle": "Ƙara ma'aunin Customer",
+      "balanceDeductTitle": "Rage ma'aunin Customer",
       "detailTitle": "Cikakkun bayanan Customer",
-      "passwordTitle": "Sauya kalmar sirrin Customer"
+      "passwordTitle": "Sauya kalmar sirrin Customer",
+      "referralTierTitle": "Canja matakin referral"
     },
     "form": {
+      "balanceAmount": "Adadin ma'auni (NGN)",
       "newPassword": "Sabuwar kalmar sirri",
-      "confirmPassword": "Tabbatar da kalmar sirri"
+      "confirmPassword": "Tabbatar da kalmar sirri",
+      "referralTier": "Matakin referral"
     },
     "detail": {
       "phone": "Lambar waya",
@@ -51,16 +60,10 @@
       "withdrawTotal": "Jimillar cire kuɗi",
       "invitationCode": "Lambar gayyata",
       "referralTier": "Matakin referral",
-      "qualifiedCount": "Qualified direct referrals",
+      "qualifiedCount": "Ingantattun referrals kai tsaye",
       "automaticTier": "Ci gaban mataki na atomatik",
       "regNetwork": "Cibiyar rajista",
       "activeNetwork": "Cibiyar aiki ta baya-bayan nan",
-      "referralTiers": {
-        "regular": "Na yau da kullum",
-        "gold": "Zinariya",
-        "platinum": "Platinum",
-        "diamond": "Lu'u-lu'u"
-      },
       "sections": {
         "identity": "Bayanan shaida",
         "account": "Asusu da kuɗi",
@@ -69,24 +72,33 @@
       }
     },
     "validation": {
+      "balanceAmount": "Shigar da adadi sama da 0, mai lambobi har 17 kafin digo da 2 bayan digo",
       "password": "Yi amfani da haruffa 8 zuwa 64 ba tare da sarari ba, kuma aƙalla nau'i uku daga manyan haruffa, ƙananan haruffa, lambobi da alamomi",
       "passwordMismatch": "Kalmomin sirrin ba su yi daidai ba"
     },
     "messages": {
       "automaticTierConfirm": "A kunna ci gaban mataki na atomatik ga {name}? Customer na iya hawa nan take zuwa mataki mafi girma da ya cancanta kuma ba za a rage shi ta atomatik ba.",
       "automaticTierSuccess": "An kunna ci gaban mataki na atomatik",
+      "balanceAddConfirm": "A ƙara {amount} ga ma'aunin {name}? Wannan zai ƙirƙiri rijistar ladan kamfani.",
+      "balanceAddSuccess": "An ƙara ma'aunin Customer",
+      "balanceDeductConfirm": "A rage {amount} daga ma'aunin {name}? Wannan zai ƙirƙiri rijistar tara.",
+      "balanceDeductSuccess": "An rage ma'aunin Customer",
       "detailFailed": "Ba a iya loda cikakkun bayanan Customer ba",
       "passwordSuccess": "An sauya kalmar sirrin Customer",
       "paymentPasswordResetConfirm": "A sake saita kalmar sirrin biyan kuɗin {name} zuwa ba a saita ba? Ba za a samar da wata kalma ba kuma zaman Customer zai ci gaba.",
       "paymentPasswordResetTitle": "Sake saita kalmar sirrin biyan kuɗi",
       "paymentPasswordResetSuccess": "An sake saita kalmar sirrin biyan kuɗin Customer",
-      "referralTierInvalid": "Shigar da REGULAR, GOLD, PLATINUM, ko DIAMOND",
-      "referralTierPrompt": "Shigar da sabon matakin referral na Customer",
       "referralTierSuccess": "An sabunta matakin referral na Customer",
       "statusConfirm": "A saita {name} zuwa {status}?",
       "statusTitle": "Canja matsayin Customer",
       "statusSuccess": "An sabunta matsayin Customer"
     }
+  },
+  "referralTiers": {
+    "DIAMOND": "Lu'u-lu'u",
+    "GOLD": "Zinariya",
+    "PLATINUM": "Platinum",
+    "REGULAR": "Na yau da kullum"
   },
   "finance": {
     "common": {
@@ -101,6 +113,11 @@
       "title": "Zaɓuɓɓukan adadin ajiya"
     },
     "depositChannel": {
+      "fields": {
+        "identifier": "Alama",
+        "secret": "Sirri",
+        "title": "Take"
+      },
       "title": "Hanyoyin ajiya"
     },
     "depositSources": {
@@ -139,6 +156,7 @@
       "feeRate": "Kason caji",
       "gateway": "Gateway",
       "gift": "Kyauta (NGN)",
+      "incomeExpenseType": "Nau'in shiga/fita",
       "maximum": "Mafi girman adadi (NGN)",
       "minimum": "Mafi ƙarancin adadi (NGN)",
       "name": "Suna",
@@ -190,6 +208,7 @@
     "ledgerTypes": {
       "DEPOSIT": "Asalin kuɗin ajiya",
       "DEPOSIT_GIFT": "Kyautar ajiya",
+      "COMPANY_REWARD": "Ladan kamfani",
       "PENALTY": "Tara",
       "REFERRAL_LEVEL_REWARD": "Ladan referral level",
       "REFERRAL_TIER_REWARD": "Ladan referral tier",
@@ -208,7 +227,9 @@
       "title": "Dokokin referral tier"
     },
     "validation": {
-      "decimal": "Shigar da adadi mai daidaitattun gurabe biyu",
+      "decimal": "Shigar da adadi wanda bai wuce gurbi biyu bayan digo ba",
+      "nonNegativeAmount": "Shigar da adadi na 0 ko fiye, wanda bai wuce lambobi 17 kafin digo da gurbi 2 bayan digo ba",
+      "positiveAmount": "Shigar da adadi fiye da 0, wanda bai wuce lambobi 17 kafin digo da gurbi 2 bayan digo ba",
       "redirectOriginsInvalid": "Shigar da HTTPS origins na musamman kawai; HTTP na localhost ne kawai"
     },
     "withdrawalAmount": {
@@ -228,7 +249,7 @@
     },
     "withdrawal": {
       "approve": "Amince",
-      "batchPaid": "Sa duk zababbun cire kuɗin da aka amince da su a matsayin an biya",
+      "batchPaid": "Sa alamar an biya",
       "detailTitle": "Cikakkun bayanan cire kuɗi",
       "editRemark": "Gyara bayanin Admin",
       "paid": "Sa alamar an biya",

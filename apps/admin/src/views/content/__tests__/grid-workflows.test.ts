@@ -21,11 +21,13 @@ interface StatusColumn {
     name: string;
   };
   field: string;
+  minWidth?: number;
+  width?: number;
 }
 
 interface GridConfig {
   formOptions?: {
-    schema: Array<{ fieldName: string }>;
+    schema: Array<{ component?: string; fieldName: string }>;
     submitOnChange: boolean;
   };
   gridOptions: {
@@ -298,6 +300,19 @@ describe('content management grid workflows', () => {
     },
   );
 
+  it('lets Banner content columns expand to fill the available width', () => {
+    const columns = captureGrid(BannerPage, []).gridOptions.columns;
+    const column = (field: string) =>
+      columns.find((candidate) => candidate.field === field);
+
+    expect(column('imageUrl')).toMatchObject({ minWidth: 240 });
+    expect(column('sort')).toMatchObject({ minWidth: 180 });
+    expect(column('createTime')).toMatchObject({ minWidth: 240 });
+    expect(column('imageUrl')?.width).toBeUndefined();
+    expect(column('sort')?.width).toBeUndefined();
+    expect(column('createTime')?.width).toBeUndefined();
+  });
+
   it('maps News filters, pagination, and UTC instants to the list request', async () => {
     runtime.api.getNewsPage.mockResolvedValueOnce({
       list: [{ id: '7' }],
@@ -311,8 +326,10 @@ describe('content management grid workflows', () => {
         { page: { currentPage: 2, pageSize: 20 } },
         {
           enabled: false,
-          publicationTimeFrom: '2026-08-01T10:15:30+08:00',
-          publicationTimeTo: '2026-08-02T10:15:30+08:00',
+          publicationTimeRange: [
+            '2026-08-01T10:15:30+08:00',
+            '2026-08-02T10:15:30+08:00',
+          ],
           title: '  launch  ',
         },
       ),
@@ -320,7 +337,8 @@ describe('content management grid workflows', () => {
     expect(config.formOptions?.submitOnChange).toBe(false);
     expect(
       config.formOptions?.schema.map(({ fieldName }) => fieldName),
-    ).toEqual(['title', 'enabled', 'publicationTimeFrom', 'publicationTimeTo']);
+    ).toEqual(['title', 'enabled', 'publicationTimeRange']);
+    expect(config.formOptions?.schema.at(-1)?.component).toBe('DateTimeRange');
     expect(runtime.api.getNewsPage).toHaveBeenCalledWith({
       currentPage: 2,
       enabled: false,
@@ -412,7 +430,7 @@ describe('content management grid workflows', () => {
     expect(runtime.prompt).toHaveBeenCalledWith(
       'page.news.messages.viewCountPrompt',
       'page.news.messages.viewCountTitle',
-      expect.objectContaining({ inputValue: 12 }),
+      expect.objectContaining({ inputType: 'number', inputValue: 12 }),
     );
     expect(runtime.api.setNewsViewCount).toHaveBeenCalledTimes(2);
     expect(runtime.api.setNewsViewCount).toHaveBeenLastCalledWith('7', '42');

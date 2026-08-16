@@ -4,7 +4,7 @@
     "forgetPassword": "忘记密码",
     "forgetPasswordContactAdmin": "忘记密码时，请联系系统管理员重置密码。",
     "profile": "个人中心",
-    "github": "Novum GitHub",
+    "github": "Quality Integration GitHub",
     "help": "问题与帮助"
   },
   "profile": {
@@ -89,6 +89,8 @@
       "status": "账户状态"
     },
     "actions": {
+      "addBalance": "添加余额",
+      "deductBalance": "扣减余额",
       "detail": "查看详情",
       "enableAutomaticTier": "启用自动等级",
       "replacePassword": "重置密码",
@@ -102,18 +104,25 @@
       "balance": "余额",
       "depositTotal": "累计入金",
       "withdrawTotal": "累计出金",
-      "regNetwork": "注册网络信息",
       "activeNetwork": "活跃网络信息",
+      "online": "在线状态",
+      "referralTier": "推荐等级",
+      "qualifiedCount": "有效直推数",
       "status": "状态",
       "createTime": "注册时间"
     },
     "drawer": {
+      "balanceAddTitle": "为客户添加余额",
+      "balanceDeductTitle": "扣减客户余额",
       "detailTitle": "客户详情",
-      "passwordTitle": "重置客户密码"
+      "passwordTitle": "重置客户密码",
+      "referralTierTitle": "修改推荐等级"
     },
     "form": {
+      "balanceAmount": "余额金额（NGN）",
       "newPassword": "新密码",
-      "confirmPassword": "确认密码"
+      "confirmPassword": "确认密码",
+      "referralTier": "推荐等级"
     },
     "detail": {
       "phone": "手机号",
@@ -132,16 +141,10 @@
       "withdrawTotal": "累计出金",
       "invitationCode": "邀请码",
       "referralTier": "推荐等级",
-      "qualifiedCount": "合格直推数",
+      "qualifiedCount": "有效直推数",
       "automaticTier": "自动等级进度",
       "regNetwork": "注册网络",
       "activeNetwork": "最近活跃网络",
-      "referralTiers": {
-        "regular": "普通",
-        "gold": "黄金",
-        "platinum": "铂金",
-        "diamond": "钻石"
-      },
       "sections": {
         "identity": "身份信息",
         "account": "账户状态与资金",
@@ -150,24 +153,33 @@
       }
     },
     "validation": {
+      "balanceAmount": "请输入大于 0 的金额，整数最多 17 位，小数最多 2 位",
       "password": "密码需为 8 至 64 个字符，不含空白，并至少包含大写、小写、数字和特殊字符中的三类",
       "passwordMismatch": "两次输入的密码不一致"
     },
     "messages": {
       "automaticTierConfirm": "确定为“{name}”启用自动等级吗？客户可能立即升至当前已达标的最高等级，且不会自动降级。",
       "automaticTierSuccess": "已启用自动等级",
+      "balanceAddConfirm": "确定为“{name}”添加 {amount} 余额吗？该操作将生成一条公司奖励流水。",
+      "balanceAddSuccess": "客户余额已添加",
+      "balanceDeductConfirm": "确定从“{name}”的余额中扣减 {amount} 吗？该操作将生成一条罚款流水。",
+      "balanceDeductSuccess": "客户余额已扣减",
       "detailFailed": "客户详情加载失败",
       "passwordSuccess": "客户密码已重置",
       "paymentPasswordResetConfirm": "确定将“{name}”的支付密码重置为未设置吗？系统不会生成替代密码，客户现有会话保持有效。",
       "paymentPasswordResetTitle": "重置支付密码",
       "paymentPasswordResetSuccess": "客户支付密码已重置",
-      "referralTierInvalid": "请输入 REGULAR、GOLD、PLATINUM 或 DIAMOND",
-      "referralTierPrompt": "请输入客户新的推荐等级",
       "referralTierSuccess": "客户推荐等级已更新",
       "statusConfirm": "确定将“{name}”设为{status}吗？",
       "statusTitle": "修改客户状态",
       "statusSuccess": "客户状态已更新"
     }
+  },
+  "referralTiers": {
+    "DIAMOND": "钻石",
+    "GOLD": "黄金",
+    "PLATINUM": "铂金",
+    "REGULAR": "普通"
   },
   "i18nMessage": {
     "title": "国际化消息管理",
@@ -439,7 +451,7 @@
     },
     "validation": {
       "name": "请输入 1 至 100 个字符，且不能包含首尾空格或控制字符",
-      "code": "请输入 1 至 64 位大写字母、数字或下划线，并以字母开头"
+      "code": "请输入 1 至 64 位字母、数字或下划线，并以字母开头"
     },
     "drawer": {
       "createTitle": "新增产品分类",
@@ -454,7 +466,8 @@
   "marketProduct": {
     "title": "收益产品",
     "actions": {
-      "create": "新增产品"
+      "create": "新增产品",
+      "selectImage": "选择产品图片"
     },
     "table": {
       "image": "图片",
@@ -467,7 +480,8 @@
       "status": "状态"
     },
     "form": {
-      "image": "托管图片",
+      "image": "图片",
+      "imageHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
       "name": "产品名称",
       "category": "产品分类",
       "level": "产品等级",
@@ -477,7 +491,12 @@
       "status": "启用状态"
     },
     "validation": {
+      "imageInvalid": "请选择不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+      "imageRequired": "请选择产品图片",
+      "singleImage": "只能选择一张产品图片",
       "name": "请输入 1 至 100 个字符，且不能包含首尾空格或控制字符",
+      "level": "请输入 1 至 255 的整数",
+      "periodDays": "请输入 1 至 3650 的整数",
       "amount": "请输入 0.01 至 9999999999.99，最多两位小数",
       "dailyEarningRate": "请输入 0.01 至 100.00，最多两位小数"
     },
@@ -592,6 +611,11 @@
       "title": "充值金额选项"
     },
     "depositChannel": {
+      "fields": {
+        "identifier": "标识",
+        "secret": "秘钥",
+        "title": "标题"
+      },
       "title": "充值通道"
     },
     "depositSources": {
@@ -630,6 +654,7 @@
       "feeRate": "手续费率",
       "gateway": "网关地址",
       "gift": "赠送金额（NGN）",
+      "incomeExpenseType": "收支类型",
       "maximum": "最大金额（NGN）",
       "minimum": "最小金额（NGN）",
       "name": "名称",
@@ -681,7 +706,8 @@
     "ledgerTypes": {
       "DEPOSIT": "充值本金",
       "DEPOSIT_GIFT": "充值赠送",
-      "PENALTY": "罚金",
+      "COMPANY_REWARD": "公司奖励",
+      "PENALTY": "罚款",
       "REFERRAL_LEVEL_REWARD": "推荐层级奖励",
       "REFERRAL_TIER_REWARD": "推荐等级奖励",
       "REGISTRATION_GIFT": "注册赠送",
@@ -699,7 +725,9 @@
       "title": "推荐等级规则"
     },
     "validation": {
-      "decimal": "请输入保留两位小数的规范金额",
+      "decimal": "请输入小数最多两位的金额",
+      "nonNegativeAmount": "请输入不小于 0 的金额，整数最多 17 位、小数最多 2 位",
+      "positiveAmount": "请输入大于 0 的金额，整数最多 17 位、小数最多 2 位",
       "redirectOriginsInvalid": "请输入不重复的 HTTPS 来源；仅 localhost 可使用 HTTP"
     },
     "withdrawalAmount": {
@@ -719,7 +747,7 @@
     },
     "withdrawal": {
       "approve": "审核通过",
-      "batchPaid": "将选中的已通过提现标记为已付款",
+      "batchPaid": "标记为已付款",
       "detailTitle": "提现详情",
       "editRemark": "编辑备注",
       "paid": "标记已付款",
@@ -748,7 +776,10 @@
   },
   "banner": {
     "title": "Banner 管理",
-    "actions": { "create": "新增 Banner" },
+    "actions": {
+      "create": "新增 Banner",
+      "selectImage": "选择 Banner 图片"
+    },
     "table": {
       "image": "Banner 图片",
       "sort": "展示顺序",
@@ -757,8 +788,7 @@
     },
     "form": {
       "image": "托管图片",
-      "imageHint": "新 Banner 默认禁用，展示顺序为零。",
-      "currentImage": "当前 Banner 图片",
+      "imageHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
       "sort": "展示顺序"
     },
     "drawer": {
@@ -790,6 +820,7 @@
     "title": "新闻管理",
     "actions": {
       "create": "新增新闻",
+      "selectImage": "选择封面图片",
       "viewCount": "设置浏览量"
     },
     "filters": {
@@ -807,7 +838,7 @@
     },
     "form": {
       "cover": "封面图片",
-      "currentCover": "当前封面图片",
+      "coverHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
       "publicationTime": "发布时间",
       "title": "标题",
       "body": "正文",
@@ -820,6 +851,7 @@
     "validation": {
       "coverInvalid": "请选择不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
       "coverRequired": "请选择封面图片",
+      "singleImage": "只能选择一张封面图片",
       "variantIncomplete": "英文必填；可选翻译必须同时填写标题和正文",
       "uploadPending": "请等待正文图片上传完成",
       "viewCount": "请输入非负整数"

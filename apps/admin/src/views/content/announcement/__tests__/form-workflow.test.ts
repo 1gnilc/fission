@@ -58,7 +58,10 @@ vi.mock('@vben/plugins/tiptap', async () => {
   return {
     VbenTiptap: defineComponent({
       name: 'VbenTiptap',
-      props: { imageUpload: Object, modelValue: String },
+      props: {
+        imageUpload: { default: undefined, type: Object },
+        modelValue: { default: undefined, type: String },
+      },
       emits: ['update:modelValue'],
       render: () => null,
     }),
@@ -77,7 +80,7 @@ vi.mock('element-plus', async () => {
   return {
     ElInput: defineComponent({
       name: 'ElInput',
-      props: { modelValue: String },
+      props: { modelValue: { default: undefined, type: String } },
       emits: ['update:modelValue'],
       render: () => null,
     }),

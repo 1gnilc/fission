@@ -11,6 +11,13 @@ interface CapturedDrawerOptions {
   onOpenChange: (open: boolean) => Promise<void>;
 }
 
+interface CapturedFormOptions {
+  schema: Array<{
+    componentProps?: { parser?: (value: string) => string };
+    fieldName: string;
+  }>;
+}
+
 const runtime = vi.hoisted(() => ({
   api: {
     createProductCategory: vi.fn(),
@@ -31,6 +38,7 @@ const runtime = vi.hoisted(() => ({
     setValues: vi.fn(),
     validate: vi.fn(),
   },
+  formOptions: undefined as CapturedFormOptions | undefined,
   formValues: {} as Record<string, unknown>,
 }));
 
@@ -50,7 +58,10 @@ vi.mock('#/adapter/form', async () => {
   const Empty = defineComponent({ render: () => null });
   const rule = { refine: () => rule };
   return {
-    useVbenForm: () => [Empty, runtime.formApi],
+    useVbenForm: (options: CapturedFormOptions) => {
+      runtime.formOptions = options;
+      return [Empty, runtime.formApi];
+    },
     z: { string: () => rule },
   };
 });
@@ -85,11 +96,11 @@ describe('product category form workflow', () => {
     if (!drawer) throw new Error('Drawer options were not captured');
 
     await drawer.onOpenChange(true);
-    runtime.formValues = { code: 'SOLAR', name: 'Solar' };
+    runtime.formValues = { code: 'device', name: 'Device' };
     await drawer.onConfirm();
     expect(runtime.api.createProductCategory).toHaveBeenCalledWith({
-      code: 'SOLAR',
-      name: 'Solar',
+      code: 'device',
+      name: 'Device',
     });
     expect(wrapper.emitted('success')).toHaveLength(1);
 
@@ -116,6 +127,16 @@ describe('product category form workflow', () => {
     });
     expect(runtime.drawerApi.close).toHaveBeenCalledTimes(2);
     expect(wrapper.emitted('success')).toHaveLength(2);
+    wrapper.unmount();
+  });
+
+  it('keeps lowercase category codes unchanged in the form model', () => {
+    const wrapper = shallowMount(CategoryForm);
+    const codeField = runtime.formOptions?.schema.find(
+      ({ fieldName }) => fieldName === 'code',
+    );
+
+    expect(codeField?.componentProps?.parser).toBeUndefined();
     wrapper.unmount();
   });
 

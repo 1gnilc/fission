@@ -3,25 +3,38 @@ import type { PageParams, PageResult } from '#/api/types';
 import { requestClient } from '#/api/request';
 
 export namespace FinanceApi {
-  export type DepositSource = 'ADMIN' | 'PROVIDER';
-  export type DepositStatus = 'CANCELLED' | 'PAID' | 'PENDING';
-  export type LedgerDirection = 'EXPENSE' | 'INCOME';
-  export type LedgerType =
-    | 'DEPOSIT'
-    | 'DEPOSIT_GIFT'
-    | 'PENALTY'
-    | 'REFERRAL_LEVEL_REWARD'
-    | 'REFERRAL_TIER_REWARD'
-    | 'REGISTRATION_GIFT'
-    | 'WITHDRAWAL_HOLD'
-    | 'WITHDRAWAL_RELEASE'
-    | 'WORK_EARNING';
+  export const DepositSources = ['PROVIDER', 'ADMIN'] as const;
+  export const DepositStatuses = ['PENDING', 'PAID', 'CANCELLED'] as const;
+  export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
+  export const LedgerTypes = [
+    'COMPANY_REWARD',
+    'DEPOSIT',
+    'DEPOSIT_GIFT',
+    'WITHDRAWAL_HOLD',
+    'WITHDRAWAL_RELEASE',
+    'PENALTY',
+    'REGISTRATION_GIFT',
+    'WORK_EARNING',
+    'REFERRAL_LEVEL_REWARD',
+    'REFERRAL_TIER_REWARD',
+  ] as const;
+  export const WithdrawalStatuses = [
+    'PENDING',
+    'APPROVED',
+    'REJECTED',
+    'PAID',
+  ] as const;
+
+  export type DepositSource = (typeof DepositSources)[number];
+  export type DepositStatus = (typeof DepositStatuses)[number];
+  export type LedgerDirection = (typeof LedgerDirections)[number];
+  export type LedgerType = (typeof LedgerTypes)[number];
   export type PaymentCallbackResult =
     | 'COMPLETED'
     | 'DUPLICATE'
     | 'ERROR'
     | 'REJECTED';
-  export type WithdrawalStatus = 'APPROVED' | 'PAID' | 'PENDING' | 'REJECTED';
+  export type WithdrawalStatus = (typeof WithdrawalStatuses)[number];
 
   export interface DepositChannel {
     code: string;
@@ -31,7 +44,6 @@ export namespace FinanceApi {
     maxAmount: string;
     minAmount: string;
     name: string;
-    secret?: string;
     status: boolean;
     title: string;
     updateTime?: string;
@@ -41,6 +53,8 @@ export namespace FinanceApi {
     DepositChannel,
     'code' | 'gateway' | 'maxAmount' | 'minAmount' | 'name' | 'status' | 'title'
   > & { secret?: string };
+
+  export type DepositChannelDetail = DepositChannel & { secret: string };
 
   export interface DepositAmountOption {
     amount: string;
@@ -200,7 +214,7 @@ export function getDepositChannels() {
 }
 
 export function getDepositChannel(id: string) {
-  return requestClient.post<FinanceApi.DepositChannel>(
+  return requestClient.post<FinanceApi.DepositChannelDetail>(
     `/deposit-channel/info/${encodeURIComponent(id)}`,
   );
 }

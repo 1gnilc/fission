@@ -4,12 +4,13 @@ import type { UploadFile, UploadFiles, UploadUserFile } from 'element-plus';
 import type { VbenFormSchema } from '#/adapter/form';
 import type { ContentApi } from '#/api';
 
-import { computed, nextTick, ref } from 'vue';
+import { h, nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { IconifyIcon } from '@vben/icons';
 import { isEqual } from '@vben/utils';
 
-import { ElImage, ElMessage } from 'element-plus';
+import { ElMessage } from 'element-plus';
 
 import { useVbenForm } from '#/adapter/form';
 import { createBanner, updateBanner } from '#/api';
@@ -29,16 +30,12 @@ interface BannerForm {
   files: UploadUserFile[];
   id?: string;
   imageObjectKey: string;
-  imageUrl: string;
   sort: number;
 }
 
 const emit = defineEmits<{ success: [] }>();
 const initialValues = ref<BannerForm>();
-const currentValues = ref<BannerForm>();
 const saved = ref(false);
-
-const imageUrl = computed(() => currentValues.value?.imageUrl ?? '');
 
 function onFileChange(file: UploadFile, files: UploadFiles) {
   if (!file.raw) return;
@@ -55,7 +52,6 @@ function onFileChange(file: UploadFile, files: UploadFiles) {
 const schema: VbenFormSchema<BannerForm>[] = [
   { component: 'Input', fieldName: 'id', hide: true },
   { component: 'Input', fieldName: 'imageObjectKey', hide: true },
-  { component: 'Input', fieldName: 'imageUrl', hide: true },
   {
     component: 'Upload',
     componentProps: {
@@ -68,10 +64,26 @@ const schema: VbenFormSchema<BannerForm>[] = [
         ElMessage.warning($t('page.banner.validation.singleImage')),
     },
     defaultValue: [],
+    dependencies: {
+      resolve: ({ values }) => ({
+        componentProps: {
+          class: values.files?.length ? 'banner-form__upload--selected' : '',
+        },
+      }),
+      triggerFields: ['files'],
+    },
     description: $t('page.banner.form.imageHint'),
     fieldName: 'files',
     formItemClass: 'col-span-full',
     label: $t('page.banner.form.image'),
+    renderComponentContent: () => ({
+      default: () =>
+        h(IconifyIcon, {
+          'aria-label': $t('page.banner.actions.selectImage'),
+          class: 'size-6',
+          icon: 'lucide:plus',
+        }),
+    }),
   },
   {
     component: 'InputNumber',
@@ -91,15 +103,6 @@ const schema: VbenFormSchema<BannerForm>[] = [
 
 const [Form, formApi] = useVbenForm<BannerForm>({
   commonConfig: { componentProps: { class: 'w-full' } },
-  handleValuesChange(values) {
-    currentValues.value = {
-      files: values.files ?? [],
-      id: values.id,
-      imageObjectKey: values.imageObjectKey ?? '',
-      imageUrl: values.imageUrl ?? '',
-      sort: values.sort ?? 0,
-    };
-  },
   schema,
   showDefaultActions: false,
   wrapperClass: 'grid-cols-1',
@@ -143,10 +146,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
     saved.value = false;
     const { row } = drawerApi.getData<BannerFormDrawerData>();
     const values: BannerForm = {
-      files: [],
+      files: row?.imageUrl
+        ? [{ name: row.imageObjectKey, url: row.imageUrl }]
+        : [],
       id: row?.id,
       imageObjectKey: row?.imageObjectKey ?? '',
-      imageUrl: row?.imageUrl ?? '',
       sort: row?.sort ?? 0,
     };
     drawerApi.setState({
@@ -158,28 +162,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
     await nextTick();
     await formApi.setValues(values, false);
     initialValues.value = structuredClone(values);
-    currentValues.value = structuredClone(values);
   },
 });
 </script>
 
 <template>
   <Drawer class="w-full sm:max-w-xl">
-    <ElImage
-      v-if="imageUrl"
-      class="banner-form__preview mb-4"
-      fit="cover"
-      :src="imageUrl"
-      :alt="$t('page.banner.form.currentImage')"
-    />
     <Form />
   </Drawer>
 </template>
 
 <style scoped>
-.banner-form__preview {
-  width: 100%;
-  aspect-ratio: 710 / 276;
-  border-radius: 6px;
+:deep(.banner-form__upload--selected .el-upload--picture-card) {
+  display: none;
 }
 </style>

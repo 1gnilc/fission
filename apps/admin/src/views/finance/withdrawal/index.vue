@@ -1,29 +1,22 @@
 <script setup lang="ts">
+import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { FinanceApi } from '#/api';
 
-import { onMounted, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 
-import { Page } from '@vben/common-ui';
-import { formatDateTime } from '@vben/utils';
+import { Page, VbenButton } from '@vben/common-ui';
+import { trimToNull } from '@vben/utils';
 
 import {
   ElAlert,
   ElButton,
-  ElDatePicker,
   ElDialog,
-  ElForm,
-  ElFormItem,
-  ElInput,
   ElMessage,
   ElMessageBox,
-  ElOption,
-  ElPagination,
-  ElSelect,
-  ElTable,
-  ElTableColumn,
   ElTag,
 } from 'element-plus';
 
+import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import {
   approveWithdrawal,
   getAdminWithdrawalDetail,
@@ -35,99 +28,91 @@ import {
 } from '#/api';
 import { $t } from '#/locales';
 
-interface WithdrawalFilters {
-  amountMax: string;
-  amountMin: string;
-  dialCode: string;
-  phone: string;
-  status: '' | FinanceApi.WithdrawalStatus;
-}
+import { toUtcRange } from '../../query';
+import { useColumns, useGridFormSchema } from './data';
 
-type DateRange = [] | [Date, Date];
-const withdrawalStatuses: FinanceApi.WithdrawalStatus[] = [
-  'PENDING',
-  'APPROVED',
-  'REJECTED',
-  'PAID',
-];
-
-const withdrawals = ref<FinanceApi.Withdrawal[]>([]);
 const selected = ref<FinanceApi.Withdrawal[]>([]);
-const loading = ref(false);
 const loadFailed = ref(false);
-const currentPage = ref(1);
-const pageSize = ref(20);
-const total = ref(0);
-const filters = reactive<WithdrawalFilters>({
-  amountMax: '',
-  amountMin: '',
-  dialCode: '',
-  phone: '',
-  status: '',
-});
-const appliedRange = ref<DateRange>([]);
-const reviewedRange = ref<DateRange>([]);
-const paidRange = ref<DateRange>([]);
 const detailOpen = ref(false);
 const detailLoading = ref(false);
 const detailFailed = ref(false);
 const detail = ref<FinanceApi.Withdrawal>();
 const selectedId = ref('');
 const operatingIds = ref(new Set<string>());
+const hasSelectedApprovedWithdrawal = computed(() =>
+  selected.value.some((row) => row.status === 'APPROVED'),
+);
+const isSelectedWithdrawalOperating = computed(() =>
+  selected.value.some((row) => operatingIds.value.has(row.id)),
+);
 
-async function load() {
-  loading.value = true;
-  loadFailed.value = false;
-  try {
-    const result = await getAdminWithdrawalPage({
-      amountMax: optional(filters.amountMax),
-      amountMin: optional(filters.amountMin),
-      appliedFrom: appliedRange.value[0]?.toISOString(),
-      appliedTo: appliedRange.value[1]?.toISOString(),
-      currentPage: currentPage.value,
-      dialCode: optional(filters.dialCode),
-      pageSize: pageSize.value,
-      paidFrom: paidRange.value[0]?.toISOString(),
-      paidTo: paidRange.value[1]?.toISOString(),
-      phone: optional(filters.phone),
-      reviewedFrom: reviewedRange.value[0]?.toISOString(),
-      reviewedTo: reviewedRange.value[1]?.toISOString(),
-      status: filters.status || undefined,
-    });
-    withdrawals.value = result.list;
-    total.value = result.totalCount;
-  } catch {
-    loadFailed.value = true;
-  } finally {
-    loading.value = false;
-  }
-}
+const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Withdrawal>({
+  formOptions: {
+    schema: useGridFormSchema(),
+    submitOnChange: false,
+  },
+  gridEvents: {
+    checkboxAll: ({ records }: { records: FinanceApi.Withdrawal[] }) =>
+      onSelectionChange(records),
+    checkboxChange: ({ records }: { records: FinanceApi.Withdrawal[] }) =>
+      onSelectionChange(records),
+  },
+  gridOptions: {
+    checkboxConfig: { reserve: false },
+    columns: useColumns(),
+    height: 'auto',
+    keepSource: true,
+    pagerConfig: {},
+    proxyConfig: {
+      ajax: {
+        async query({ page }, args) {
+          loadFailed.value = false;
+          const filters = trimToNull({
+            amountMax: args.amountMax,
+            amountMin: args.amountMin,
+            dialCode: args.dialCode,
+            phone: args.phone,
+          });
+          const appliedRange = toUtcRange(args.appliedRange);
+          const reviewedRange = toUtcRange(args.reviewedRange);
+          const paidRange = toUtcRange(args.paidRange);
+          try {
+            const result = await getAdminWithdrawalPage({
+              amountMax: filters.amountMax,
+              amountMin: filters.amountMin,
+              appliedFrom: appliedRange.from,
+              appliedTo: appliedRange.to,
+              currentPage: page.currentPage,
+              dialCode: filters.dialCode,
+              pageSize: page.pageSize,
+              paidFrom: paidRange.from,
+              paidTo: paidRange.to,
+              phone: filters.phone,
+              reviewedFrom: reviewedRange.from,
+              reviewedTo: reviewedRange.to,
+              status: args.status,
+            });
+            return { list: result.list, total: result.totalCount };
+          } catch (error) {
+            loadFailed.value = true;
+            throw error;
+          }
+        },
+      },
+      showLoading: false,
+    },
+    rowConfig: { keyField: 'id' },
+    toolbarConfig: {
+      custom: true,
+      refresh: true,
+      search: true,
+      zoom: true,
+    },
+  } as VxeTableGridOptions<FinanceApi.Withdrawal>,
+});
 
-function search() {
-  currentPage.value = 1;
-  void load();
-}
-
-function reset() {
-  Object.assign(filters, {
-    amountMax: '',
-    amountMin: '',
-    dialCode: '',
-    phone: '',
-    status: '',
-  });
-  appliedRange.value = [];
-  reviewedRange.value = [];
-  paidRange.value = [];
-  search();
-}
-
-async function openDetail(
-  row: FinanceApi.Withdrawal | Record<string, unknown>,
-) {
-  const current = findWithdrawal(row);
-  if (!current) return;
-  selectedId.value = current.id;
+async function onDetail(row: FinanceApi.Withdrawal) {
+  selectedId.value = row.id;
   detailOpen.value = true;
   await loadDetail();
 }
@@ -146,16 +131,14 @@ async function loadDetail() {
   }
 }
 
-async function approve(row: FinanceApi.Withdrawal | Record<string, unknown>) {
-  const current = findWithdrawal(row);
-  if (!current) return;
+async function onApprove(row: FinanceApi.Withdrawal) {
+  if (row.status !== 'PENDING') return;
   if (!(await confirmAction('page.finance.withdrawal.approve'))) return;
-  await runOperation([current.id], () => approveWithdrawal(current.id));
+  await runOperation([row.id], () => approveWithdrawal(row.id));
 }
 
-async function reject(row: FinanceApi.Withdrawal | Record<string, unknown>) {
-  const current = findWithdrawal(row);
-  if (!current) return;
+async function onReject(row: FinanceApi.Withdrawal) {
+  if (row.status !== 'PENDING') return;
   let result: Awaited<ReturnType<typeof ElMessageBox.prompt>>;
   try {
     result = await ElMessageBox.prompt(
@@ -170,19 +153,18 @@ async function reject(row: FinanceApi.Withdrawal | Record<string, unknown>) {
   } catch {
     return;
   }
-  await runOperation([current.id], () =>
-    rejectWithdrawal(current.id, result.value.trim()),
+  await runOperation([row.id], () =>
+    rejectWithdrawal(row.id, result.value.trim()),
   );
 }
 
-async function markPaid(row: FinanceApi.Withdrawal | Record<string, unknown>) {
-  const current = findWithdrawal(row);
-  if (!current) return;
+async function onMarkPaid(row: FinanceApi.Withdrawal) {
+  if (row.status !== 'APPROVED') return;
   if (!(await confirmAction('page.finance.withdrawal.paid'))) return;
-  await runOperation([current.id], () => markWithdrawalPaid(current.id));
+  await runOperation([row.id], () => markWithdrawalPaid(row.id));
 }
 
-async function batchPaid() {
+async function onBatchPaid() {
   const approved = selected.value.filter((row) => row.status === 'APPROVED');
   if (approved.length === 0) return;
   if (!(await confirmAction('page.finance.withdrawal.batchPaid'))) return;
@@ -190,11 +172,7 @@ async function batchPaid() {
   await runOperation(ids, () => markWithdrawalsPaid(ids));
 }
 
-async function editRemark(
-  row: FinanceApi.Withdrawal | Record<string, unknown>,
-) {
-  const current = findWithdrawal(row);
-  if (!current) return;
+async function onEditRemark(row: FinanceApi.Withdrawal) {
   let result: Awaited<ReturnType<typeof ElMessageBox.prompt>>;
   try {
     result = await ElMessageBox.prompt(
@@ -202,14 +180,14 @@ async function editRemark(
       $t('page.finance.withdrawal.editRemark'),
       {
         inputType: 'textarea',
-        inputValue: current.adminRemark ?? '',
+        inputValue: row.adminRemark ?? '',
       },
     );
   } catch {
     return;
   }
-  await runOperation([current.id], () =>
-    updateWithdrawalRemark(current.id, result.value.trim() || null),
+  await runOperation([row.id], () =>
+    updateWithdrawalRemark(row.id, result.value.trim() || null),
   );
 }
 
@@ -219,7 +197,8 @@ async function runOperation(ids: string[], operation: () => Promise<unknown>) {
   try {
     await operation();
     ElMessage.success($t('page.finance.messages.saved'));
-    await load();
+    selected.value = [];
+    await gridApi.query();
   } finally {
     const remaining = new Set(operatingIds.value);
     ids.forEach((id) => remaining.delete(id));
@@ -240,14 +219,6 @@ async function confirmAction(key: string) {
   }
 }
 
-function optional(value: string) {
-  return value.trim() || undefined;
-}
-
-function findWithdrawal(row: FinanceApi.Withdrawal | Record<string, unknown>) {
-  return withdrawals.value.find((item) => item.id === String(row.id));
-}
-
 function onSelectionChange(rows: FinanceApi.Withdrawal[]) {
   selected.value = rows;
 }
@@ -259,195 +230,98 @@ function statusType(status: FinanceApi.WithdrawalStatus) {
   return 'warning';
 }
 
-onMounted(load);
+function onRetry() {
+  void gridApi.query();
+}
+
+function onRetryDetail() {
+  void loadDetail();
+}
 </script>
 
 <template>
-  <Page>
-    <section class="finance-records">
-      <header class="finance-records__header">
-        <h1>{{ $t('page.finance.withdrawal.title') }}</h1>
-        <ElButton
+  <Page auto-content-height>
+    <ElAlert
+      v-if="loadFailed"
+      :title="$t('page.finance.messages.loadFailed')"
+      type="error"
+      show-icon
+    >
+      <ElButton @click="onRetry">
+        {{ $t('page.finance.common.retry') }}
+      </ElButton>
+    </ElAlert>
+
+    <Grid :table-title="$t('page.finance.withdrawal.title')">
+      <template #toolbar-tools>
+        <VbenButton
           v-access:code="'finance:withdrawal:batch-paid'"
-          :loading="selected.some((row) => operatingIds.has(row.id))"
-          type="primary"
-          :disabled="!selected.some((row) => row.status === 'APPROVED')"
-          @click="batchPaid"
+          size="sm"
+          :disabled="!hasSelectedApprovedWithdrawal"
+          :loading="isSelectedWithdrawalOperating"
+          @click="onBatchPaid"
         >
           {{ $t('page.finance.withdrawal.batchPaid') }}
-        </ElButton>
-      </header>
+        </VbenButton>
+      </template>
 
-      <ElForm class="finance-records__filters" :model="filters" inline>
-        <ElFormItem :label="$t('page.finance.fields.dialCode')">
-          <ElInput v-model="filters.dialCode" clearable />
-        </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.phone')">
-          <ElInput v-model="filters.phone" clearable />
-        </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.status')">
-          <ElSelect v-model="filters.status" clearable>
-            <ElOption
-              v-for="status in withdrawalStatuses"
-              :key="status"
-              :label="$t(`page.finance.withdrawalStatuses.${status}`)"
-              :value="status"
-            />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.minimum')">
-          <ElInput v-model="filters.amountMin" clearable />
-        </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.maximum')">
-          <ElInput v-model="filters.amountMax" clearable />
-        </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.appliedRange')">
-          <ElDatePicker
-            v-model="appliedRange"
-            :end-placeholder="$t('page.finance.fields.rangeEnd')"
-            :start-placeholder="$t('page.finance.fields.rangeStart')"
-            type="datetimerange"
-          />
-        </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.reviewedRange')">
-          <ElDatePicker
-            v-model="reviewedRange"
-            :end-placeholder="$t('page.finance.fields.rangeEnd')"
-            :start-placeholder="$t('page.finance.fields.rangeStart')"
-            type="datetimerange"
-          />
-        </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.paidRange')">
-          <ElDatePicker
-            v-model="paidRange"
-            :end-placeholder="$t('page.finance.fields.rangeEnd')"
-            :start-placeholder="$t('page.finance.fields.rangeStart')"
-            type="datetimerange"
-          />
-        </ElFormItem>
-        <ElFormItem>
-          <ElButton type="primary" @click="search">
-            {{ $t('page.rbacCommon.search') }}
-          </ElButton>
-          <ElButton @click="reset">{{ $t('page.rbacCommon.reset') }}</ElButton>
-        </ElFormItem>
-      </ElForm>
+      <template #customer="{ row }">
+        +{{ row.dialCode }} {{ row.phone }}
+      </template>
 
-      <ElAlert
-        v-if="loadFailed"
-        :title="$t('page.finance.messages.loadFailed')"
-        type="error"
-        show-icon
-      >
-        <ElButton @click="load">{{ $t('page.finance.common.retry') }}</ElButton>
-      </ElAlert>
-      <template v-else>
-        <ElTable
-          v-loading="loading"
-          :data="withdrawals"
-          :empty-text="$t('page.finance.common.empty')"
-          row-key="id"
-          @selection-change="onSelectionChange"
-        >
-          <ElTableColumn type="selection" width="48" />
-          <ElTableColumn prop="id" label="ID" width="90" />
-          <ElTableColumn
-            :label="$t('page.finance.fields.customer')"
-            min-width="170"
-          >
-            <template #default="{ row }">
-              +{{ row.dialCode }} {{ row.phone }} · {{ row.nickname }}
-            </template>
-          </ElTableColumn>
-          <ElTableColumn
-            :label="$t('page.finance.fields.bankAccount')"
-            min-width="220"
-          >
-            <template #default="{ row }">
-              {{ row.bankName }} · {{ row.accountNumber }} · {{ row.holder }}
-            </template>
-          </ElTableColumn>
-          <ElTableColumn
-            prop="amount"
-            :label="$t('page.finance.fields.amount')"
-          />
-          <ElTableColumn prop="fee" :label="$t('page.finance.fields.fee')" />
-          <ElTableColumn
-            prop="netAmount"
-            :label="$t('page.finance.fields.netAmount')"
-          />
-          <ElTableColumn :label="$t('page.finance.fields.status')" width="110">
-            <template #default="{ row }">
-              <ElTag :type="statusType(row.status)">
-                {{ $t(`page.finance.withdrawalStatuses.${row.status}`) }}
-              </ElTag>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn :label="$t('page.finance.fields.created')" width="180">
-            <template #default="{ row }">
-              {{ formatDateTime(row.createTime) }}
-            </template>
-          </ElTableColumn>
-          <ElTableColumn
-            :label="$t('page.rbacCommon.actions')"
-            fixed="right"
-            width="330"
-          >
-            <template #default="{ row }">
-              <ElButton link type="primary" @click="openDetail(row)">
-                {{ $t('page.finance.common.detail') }}
-              </ElButton>
-              <ElButton
-                v-if="row.status === 'PENDING'"
-                v-access:code="'finance:withdrawal:approve'"
-                :loading="operatingIds.has(row.id)"
-                link
-                type="success"
-                @click="approve(row)"
-              >
-                {{ $t('page.finance.withdrawal.approve') }}
-              </ElButton>
-              <ElButton
-                v-if="row.status === 'PENDING'"
-                v-access:code="'finance:withdrawal:reject'"
-                :loading="operatingIds.has(row.id)"
-                link
-                type="danger"
-                @click="reject(row)"
-              >
-                {{ $t('page.finance.withdrawal.reject') }}
-              </ElButton>
-              <ElButton
-                v-if="row.status === 'APPROVED'"
-                v-access:code="'finance:withdrawal:paid'"
-                :loading="operatingIds.has(row.id)"
-                link
-                type="success"
-                @click="markPaid(row)"
-              >
-                {{ $t('page.finance.withdrawal.paid') }}
-              </ElButton>
-              <ElButton
-                v-access:code="'finance:withdrawal:remark'"
-                :loading="operatingIds.has(row.id)"
-                link
-                @click="editRemark(row)"
-              >
-                {{ $t('page.finance.withdrawal.editRemark') }}
-              </ElButton>
-            </template>
-          </ElTableColumn>
-        </ElTable>
-        <ElPagination
-          v-model:current-page="currentPage"
-          v-model:page-size="pageSize"
-          class="finance-records__pagination"
-          layout="total, sizes, prev, pager, next"
-          :total="total"
-          @change="load"
+      <template #bankAccount="{ row }">
+        <div>{{ row.bankName }}</div>
+        <div>{{ row.accountNumber }}</div>
+        <div>{{ row.holder }}</div>
+      </template>
+
+      <template #status="{ row }">
+        <ElTag :type="statusType(row.status)">
+          {{ $t(`page.finance.withdrawalStatuses.${row.status}`) }}
+        </ElTag>
+      </template>
+
+      <template #action="{ row }">
+        <VbenTableAction
+          :actions="[
+            {
+              text: $t('page.finance.common.detail'),
+              onClick: () => onDetail(row),
+            },
+            {
+              auth: 'finance:withdrawal:approve',
+              ifShow: row.status === 'PENDING',
+              loading: operatingIds.has(row.id),
+              text: $t('page.finance.withdrawal.approve'),
+              onClick: () => onApprove(row),
+            },
+            {
+              auth: 'finance:withdrawal:reject',
+              ifShow: row.status === 'PENDING',
+              loading: operatingIds.has(row.id),
+              text: $t('page.finance.withdrawal.reject'),
+              onClick: () => onReject(row),
+            },
+            {
+              auth: 'finance:withdrawal:paid',
+              ifShow: row.status === 'APPROVED',
+              loading: operatingIds.has(row.id),
+              text: $t('page.finance.withdrawal.paid'),
+              onClick: () => onMarkPaid(row),
+            },
+          ]"
+          :dropdown-actions="[
+            {
+              auth: 'finance:withdrawal:remark',
+              loading: operatingIds.has(row.id),
+              text: $t('page.finance.withdrawal.editRemark'),
+              onClick: () => onEditRemark(row),
+            },
+          ]"
+          align="center"
         />
       </template>
-    </section>
+    </Grid>
 
     <ElDialog
       v-model="detailOpen"
@@ -459,7 +333,7 @@ onMounted(load);
         :title="$t('page.finance.messages.loadFailed')"
         type="error"
       >
-        <ElButton v-if="selectedId" @click="loadDetail">
+        <ElButton @click="onRetryDetail">
           {{ $t('page.finance.common.retry') }}
         </ElButton>
       </ElAlert>
@@ -513,34 +387,6 @@ onMounted(load);
 </template>
 
 <style scoped>
-.finance-records {
-  display: grid;
-  gap: 1rem;
-  padding: 1.5rem;
-}
-
-.finance-records__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.finance-records__header h1 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.finance-records__filters {
-  padding: 1rem;
-  background: var(--el-fill-color-lighter);
-  border-radius: 0.5rem;
-}
-
-.finance-records__pagination {
-  justify-content: flex-end;
-}
-
 .finance-records__detail dl {
   display: grid;
   gap: 0;

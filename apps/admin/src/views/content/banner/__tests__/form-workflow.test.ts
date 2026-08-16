@@ -12,11 +12,26 @@ interface DrawerOptions {
 }
 
 interface BannerFormValues {
-  files?: Array<{ raw?: File }>;
+  files?: Array<{ name?: string; raw?: File; url?: string }>;
   id?: string;
   imageObjectKey?: string;
-  imageUrl?: string;
   sort?: number;
+}
+
+interface FormField {
+  component?: string;
+  componentProps?: Record<string, unknown>;
+  dependencies?: {
+    resolve: (context: { values: Record<string, unknown> }) => {
+      componentProps?: { class?: string };
+    };
+  };
+  fieldName: string;
+  renderComponentContent?: () => { default?: () => { props?: object } };
+}
+
+interface FormOptions {
+  schema: FormField[];
 }
 
 const runtime = vi.hoisted(() => ({
@@ -39,6 +54,7 @@ const runtime = vi.hoisted(() => ({
     setValues: vi.fn(),
     validate: vi.fn(),
   },
+  formOptions: undefined as FormOptions | undefined,
   formValues: {} as BannerFormValues,
   messages: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
   uploadImage: vi.fn(),
@@ -64,21 +80,20 @@ vi.mock('@vben/utils', () => ({
   isEqual: () => runtime.equal,
 }));
 
-vi.mock('element-plus', async () => {
+vi.mock('element-plus', () => ({ ElMessage: runtime.messages }));
+
+vi.mock('@vben/icons', async () => {
   const { defineComponent } = await import('vue');
-  return {
-    ElImage: defineComponent({ render: () => null }),
-    ElMessage: runtime.messages,
-  };
+  return { IconifyIcon: defineComponent({ render: () => null }) };
 });
 
 vi.mock('#/adapter/form', async () => {
   const { defineComponent } = await import('vue');
   return {
-    useVbenForm: () => [
-      defineComponent({ render: () => null }),
-      runtime.formApi,
-    ],
+    useVbenForm: (options: FormOptions) => {
+      runtime.formOptions = options;
+      return [defineComponent({ render: () => null }), runtime.formApi];
+    },
   };
 });
 
@@ -98,6 +113,7 @@ describe('banner form workflow', () => {
     vi.clearAllMocks();
     runtime.drawerData = {};
     runtime.equal = true;
+    runtime.formOptions = undefined;
     runtime.formValues = {};
     runtime.drawerApi.getData.mockImplementation(() => runtime.drawerData);
     runtime.drawerApi.close.mockResolvedValue(undefined);
@@ -112,6 +128,29 @@ describe('banner form workflow', () => {
     runtime.api.createBanner.mockResolvedValue(undefined);
     runtime.api.updateBanner.mockResolvedValue(undefined);
     runtime.confirmClose.mockResolvedValue(true);
+  });
+
+  it('uses the News picture-card contract for the Banner image', () => {
+    mount(BannerForm);
+    const upload = runtime.formOptions?.schema.find(
+      ({ fieldName }) => fieldName === 'files',
+    );
+
+    expect(upload?.component).toBe('Upload');
+    expect(
+      upload?.dependencies?.resolve({ values: { files: [{}] } }).componentProps,
+    ).toEqual({ class: 'banner-form__upload--selected' });
+    const onExceed = upload?.componentProps?.onExceed;
+    if (typeof onExceed !== 'function') {
+      throw new TypeError('Banner image overflow handler is missing');
+    }
+    Reflect.apply(onExceed, undefined, []);
+    expect(runtime.messages.warning).toHaveBeenCalledWith(
+      'page.banner.validation.singleImage',
+    );
+    expect(upload?.renderComponentContent?.().default?.().props).toMatchObject({
+      'aria-label': 'page.banner.actions.selectImage',
+    });
   });
 
   it('creates with sort zero, unlocks after failure, and permits retry', async () => {
@@ -171,6 +210,12 @@ describe('banner form workflow', () => {
     const options = runtime.drawerOptions;
     if (!options) throw new Error('Drawer options were not captured');
     await options.onOpenChange(true);
+    expect(runtime.formValues.files).toEqual([
+      {
+        name: 'images/existing.png',
+        url: 'https://images.example.test/images/existing.png',
+      },
+    ]);
     await options.onConfirm();
 
     expect(runtime.uploadImage).not.toHaveBeenCalled();

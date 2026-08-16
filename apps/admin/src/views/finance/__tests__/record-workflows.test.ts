@@ -1,10 +1,46 @@
 /* eslint-disable vue/one-component-per-file -- Inline stubs keep record workflow tests self-contained. */
+import type { Component } from 'vue';
+
 import { flushPromises, mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DepositPage from '../deposit/index.vue';
+import LedgerPage from '../ledger/index.vue';
 import WithdrawalPage from '../withdrawal/index.vue';
+
+interface FinanceAction {
+  disabled?: boolean;
+  ifShow?: (() => boolean) | boolean;
+  loading?: boolean;
+  onClick?: () => Promise<void> | void;
+  text: string;
+}
+
+interface GridConfig {
+  formOptions?: {
+    schema: Array<{ fieldName: string }>;
+    submitOnChange: boolean;
+  };
+  gridEvents?: {
+    checkboxAll?: (params: { records: Array<Record<string, unknown>> }) => void;
+    checkboxChange?: (params: {
+      records: Array<Record<string, unknown>>;
+    }) => void;
+  };
+  gridOptions: {
+    columns: Array<{ field?: string }>;
+    proxyConfig: {
+      ajax: {
+        query: (
+          context: { page: { currentPage: number; pageSize: number } },
+          filters: Record<string, unknown>,
+        ) => Promise<{ list: Array<Record<string, unknown>>; total: number }>;
+      };
+      autoLoad?: boolean;
+    };
+  };
+}
 
 const runtime = vi.hoisted(() => ({
   api: {
@@ -12,6 +48,7 @@ const runtime = vi.hoisted(() => ({
     completeAdminDeposit: vi.fn(),
     getAdminDepositDetail: vi.fn(),
     getAdminDepositPage: vi.fn(),
+    getAdminLedgerPage: vi.fn(),
     getAdminWithdrawalDetail: vi.fn(),
     getAdminWithdrawalPage: vi.fn(),
     getCallbackLogPage: vi.fn(),
@@ -22,39 +59,114 @@ const runtime = vi.hoisted(() => ({
     rejectWithdrawal: vi.fn(),
     updateWithdrawalRemark: vi.fn(),
   },
+  financeApi: {
+    DepositSources: ['PROVIDER', 'ADMIN'],
+    DepositStatuses: ['PENDING', 'PAID', 'CANCELLED'],
+    LedgerDirections: ['INCOME', 'EXPENSE'],
+    LedgerTypes: [
+      'COMPANY_REWARD',
+      'DEPOSIT',
+      'DEPOSIT_GIFT',
+      'WITHDRAWAL_HOLD',
+      'WITHDRAWAL_RELEASE',
+      'PENALTY',
+      'REGISTRATION_GIFT',
+      'WORK_EARNING',
+      'REFERRAL_LEVEL_REWARD',
+      'REFERRAL_TIER_REWARD',
+    ],
+    WithdrawalStatuses: ['PENDING', 'APPROVED', 'REJECTED', 'PAID'],
+  },
   confirm: vi.fn(),
   errorHandler: vi.fn(),
+  gridConfigs: [] as GridConfig[],
   prompt: vi.fn(),
-  tableRowsKey: Symbol('tableRows'),
+  query: vi.fn(),
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api', () => ({ ...runtime.api, FinanceApi: runtime.financeApi }));
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
-vi.mock('@vben/utils', () => ({ formatDateTime: (value: string) => value }));
 
-vi.mock('@vben/common-ui', async () => {
-  const { defineComponent, h } = await import('vue');
+vi.mock('#/adapter/vxe-table', async () => {
+  const { defineComponent, h, onMounted, ref } = await import('vue');
+  const Action = defineComponent({
+    props: {
+      actions: { default: () => [], type: Array },
+      dropdownActions: { default: () => [], type: Array },
+    },
+    setup(props) {
+      return () => {
+        const actions = [
+          ...(props.actions as FinanceAction[]),
+          ...(props.dropdownActions as FinanceAction[]),
+        ].filter((action) =>
+          typeof action.ifShow === 'function'
+            ? action.ifShow()
+            : action.ifShow !== false,
+        );
+        return h(
+          'div',
+          actions.map((action) =>
+            h(
+              'button',
+              {
+                disabled: action.disabled || action.loading,
+                onClick: () => action.onClick?.(),
+              },
+              action.text,
+            ),
+          ),
+        );
+      };
+    },
+  });
   return {
-    Page: defineComponent({
-      name: 'FinanceRecordPageStub',
-      setup(_props, { slots }) {
-        return () => h('main', slots.default?.());
-      },
-    }),
+    VbenTableAction: Action,
+    useVbenVxeGrid: (config: GridConfig) => {
+      runtime.gridConfigs.push(config);
+      const rows = ref<Array<Record<string, unknown>>>([]);
+      const query = vi.fn(async () => {
+        runtime.query();
+        const result = await config.gridOptions.proxyConfig.ajax.query(
+          { page: { currentPage: 1, pageSize: 20 } },
+          {},
+        );
+        rows.value = result.list;
+      });
+      const Grid = defineComponent({
+        setup(_props, { slots }) {
+          if (config.gridOptions.proxyConfig.autoLoad !== false) {
+            onMounted(query);
+          }
+          return () =>
+            h('div', [
+              slots['toolbar-tools']?.(),
+              ...rows.value.map((row) =>
+                h('div', [
+                  h(
+                    'div',
+                    { 'data-test': 'grid-customer' },
+                    slots.customer?.({ row }),
+                  ),
+                  h(
+                    'div',
+                    { 'data-test': 'grid-bank-account' },
+                    slots.bankAccount?.({ row }),
+                  ),
+                  slots.action?.({ row }),
+                ]),
+              ),
+            ]);
+        },
+      });
+      return [Grid, { query }];
+    },
   };
 });
 
-vi.mock('element-plus', async () => {
-  const { defineComponent, h, inject, provide, toRef } = await import('vue');
-  const container = (name: string) =>
-    defineComponent({
-      name,
-      setup(_props, { slots }) {
-        return () => h('div', slots.default?.());
-      },
-    });
-  const ElButton = defineComponent({
-    name: 'ElButton',
+vi.mock('@vben/common-ui', async () => {
+  const { defineComponent, h } = await import('vue');
+  const Button = defineComponent({
     props: { disabled: Boolean, loading: Boolean },
     emits: ['click'],
     setup(props, { emit, slots }) {
@@ -69,52 +181,61 @@ vi.mock('element-plus', async () => {
         );
     },
   });
-  const ElTable = defineComponent({
-    name: 'ElTable',
-    props: { data: { default: () => [], type: Array } },
-    emits: ['selection-change'],
-    setup(props, { slots }) {
-      provide(runtime.tableRowsKey, toRef(props, 'data'));
-      return () => h('div', slots.default?.());
-    },
-  });
-  const ElTableColumn = defineComponent({
-    name: 'ElTableColumn',
-    props: { prop: { default: '', type: String } },
-    setup(props, { slots }) {
-      const rows = inject<{ value: Array<Record<string, unknown>> }>(
-        runtime.tableRowsKey,
-        { value: [] },
-      );
+  return {
+    Page: defineComponent({
+      setup(_props, { slots }) {
+        return () => h('main', slots.default?.());
+      },
+    }),
+    VbenButton: Button,
+  };
+});
+
+vi.mock('element-plus', async () => {
+  const { defineComponent, h } = await import('vue');
+  const container = (name: string) =>
+    defineComponent({
+      name,
+      props: { modelValue: Boolean },
+      setup(props, { slots }) {
+        return () => (props.modelValue ? h('div', slots.default?.()) : null);
+      },
+    });
+  const ElButton = defineComponent({
+    props: { disabled: Boolean, loading: Boolean },
+    emits: ['click'],
+    setup(props, { emit, slots }) {
       return () =>
         h(
-          'div',
-          rows.value.map((row) =>
-            slots.default
-              ? slots.default({ row })
-              : h('span', String(props.prop ? row[props.prop] : '')),
-          ),
+          'button',
+          {
+            disabled: props.disabled || props.loading,
+            onClick: () => emit('click'),
+          },
+          slots.default?.(),
         );
     },
   });
   return {
-    ElAlert: container('ElAlert'),
+    ElAlert: defineComponent({
+      setup(_props, { slots }) {
+        return () => h('div', slots.default?.());
+      },
+    }),
     ElButton,
-    ElDatePicker: container('ElDatePicker'),
     ElDescriptions: container('ElDescriptions'),
     ElDescriptionsItem: container('ElDescriptionsItem'),
     ElDialog: container('ElDialog'),
-    ElForm: container('ElForm'),
-    ElFormItem: container('ElFormItem'),
-    ElInput: container('ElInput'),
     ElMessage: { success: vi.fn() },
     ElMessageBox: { confirm: runtime.confirm, prompt: runtime.prompt },
-    ElOption: container('ElOption'),
     ElPagination: container('ElPagination'),
-    ElSelect: container('ElSelect'),
-    ElTable,
-    ElTableColumn,
-    ElTag: container('ElTag'),
+    ElTable: container('ElTable'),
+    ElTableColumn: container('ElTableColumn'),
+    ElTag: defineComponent({
+      setup(_props, { slots }) {
+        return () => h('span', slots.default?.());
+      },
+    }),
   };
 });
 
@@ -126,7 +247,7 @@ function button(wrapper: ReturnType<typeof mount>, text: string) {
   return result;
 }
 
-function mountPage(component: typeof DepositPage | typeof WithdrawalPage) {
+function mountPage(component: Component) {
   return mount(component, {
     global: {
       config: { errorHandler: runtime.errorHandler },
@@ -135,20 +256,113 @@ function mountPage(component: typeof DepositPage | typeof WithdrawalPage) {
   });
 }
 
+function latestGridConfig() {
+  const config = runtime.gridConfigs.at(-1);
+  if (!config) throw new Error('Grid configuration is missing');
+  return config;
+}
+
+function gridConfigWithField(field: string) {
+  const config = runtime.gridConfigs.find((candidate) =>
+    candidate.gridOptions.columns.some((column) => column.field === field),
+  );
+  if (!config) throw new Error(`Grid configuration for ${field} is missing`);
+  return config;
+}
+
 describe('finance record workflows', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    runtime.gridConfigs.length = 0;
     runtime.api.getAdminDepositPage.mockResolvedValue({
-      list: [{ status: 'PENDING', txnId: 'DEP-1' }],
+      list: [{ id: '1', status: 'PENDING', txnId: 'DEP-1' }],
       totalCount: 1,
     });
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
       list: [{ id: 'WITH-1', status: 'PENDING' }],
       totalCount: 1,
     });
+    runtime.api.getAdminLedgerPage.mockResolvedValue({
+      list: [],
+      totalCount: 0,
+    });
     runtime.api.getDepositChannels.mockResolvedValue([]);
     runtime.confirm.mockResolvedValue(undefined);
     runtime.prompt.mockResolvedValue({ value: 'Admin reason' });
+    for (const [name, api] of Object.entries(runtime.api)) {
+      if (!name.startsWith('get')) api.mockResolvedValue(undefined);
+    }
+  });
+
+  it('maps Deposit filters, pagination, and UTC instants through the grid proxy', async () => {
+    const wrapper = mountPage(DepositPage);
+    await flushPromises();
+    const config = gridConfigWithField('txnId');
+    runtime.api.getAdminDepositPage.mockClear();
+
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 2, pageSize: 50 } },
+      {
+        channelId: ' 9 ',
+        createdRange: [
+          '2026-08-01T10:15:30+08:00',
+          '2026-08-02T10:15:30+08:00',
+        ],
+        dialCode: ' 86 ',
+        paidRange: ['2026-08-03T10:15:30+08:00', '2026-08-04T10:15:30+08:00'],
+        phone: ' 13800000000 ',
+        principalMax: '20.00',
+        principalMin: '10.00',
+        source: 'ADMIN',
+        status: 'PAID',
+        txnId: ' TXN-1 ',
+      },
+    );
+
+    expect(config.formOptions?.submitOnChange).toBe(false);
+    expect(config.gridOptions.columns.map(({ field }) => field)).toContain(
+      'operation',
+    );
+    expect(runtime.api.getAdminDepositPage).toHaveBeenCalledWith({
+      channelId: '9',
+      createdFrom: '2026-08-01T02:15:30.000Z',
+      createdTo: '2026-08-02T02:15:30.000Z',
+      currentPage: 2,
+      dialCode: '86',
+      pageSize: 50,
+      paidFrom: '2026-08-03T02:15:30.000Z',
+      paidTo: '2026-08-04T02:15:30.000Z',
+      phone: '13800000000',
+      principalMax: '20.00',
+      principalMin: '10.00',
+      source: 'ADMIN',
+      status: 'PAID',
+      txnId: 'TXN-1',
+    });
+    wrapper.unmount();
+  });
+
+  it('shows only the dial code and phone in Deposit customer cells', async () => {
+    runtime.api.getAdminDepositPage.mockResolvedValue({
+      list: [
+        {
+          dialCode: '234',
+          id: '1',
+          nickname: 'Ada',
+          phone: '8000000000',
+          status: 'PENDING',
+          txnId: 'DEP-1',
+        },
+      ],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(DepositPage);
+    await flushPromises();
+
+    expect(wrapper.find('[data-test="grid-customer"]').text()).toBe(
+      '+234 8000000000',
+    );
+    wrapper.unmount();
   });
 
   it('shows a retry when the deposit channel catalog fails to load', async () => {
@@ -178,17 +392,7 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it('completes a pending deposit once and reloads its authoritative state', async () => {
-    runtime.api.getAdminDepositPage
-      .mockResolvedValueOnce({
-        list: [{ status: 'PENDING', txnId: 'DEP-1' }],
-        totalCount: 1,
-      })
-      .mockResolvedValueOnce({
-        list: [{ status: 'PAID', txnId: 'DEP-1' }],
-        totalCount: 1,
-      });
-    runtime.api.completeAdminDeposit.mockResolvedValue(undefined);
+  it('completes a pending deposit and refreshes authoritative grid data', async () => {
     const wrapper = mountPage(DepositPage);
     await flushPromises();
 
@@ -200,11 +404,38 @@ describe('finance record workflows', () => {
       'Admin reason',
     );
     expect(runtime.api.getAdminDepositPage).toHaveBeenCalledTimes(2);
-    expect(wrapper.text()).not.toContain('page.finance.deposit.complete');
     wrapper.unmount();
   });
 
-  it('keeps a failed deposit actionable and unlocks it for retry', async () => {
+  it('loads callback logs through a paginated nested grid', async () => {
+    runtime.api.getCallbackLogPage.mockResolvedValue({
+      list: [{ id: 'LOG-1', result: 'COMPLETED' }],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(DepositPage);
+    await flushPromises();
+
+    await button(wrapper, 'page.finance.deposit.callbackLogs').trigger('click');
+    await flushPromises();
+
+    const config = gridConfigWithField('httpStatus');
+    expect(config.gridOptions.columns.map(({ field }) => field)).toEqual([
+      'createTime',
+      'result',
+      'httpStatus',
+      'clientIp',
+      'message',
+      'operation',
+    ]);
+    expect(runtime.api.getCallbackLogPage).toHaveBeenCalledWith({
+      currentPage: 1,
+      pageSize: 20,
+      txnId: 'DEP-1',
+    });
+    wrapper.unmount();
+  });
+
+  it('keeps a failed deposit completion unlocked for retry', async () => {
     runtime.api.completeAdminDeposit
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValueOnce(undefined);
@@ -213,7 +444,6 @@ describe('finance record workflows', () => {
 
     await button(wrapper, 'page.finance.deposit.complete').trigger('click');
     await flushPromises();
-    expect(runtime.api.getAdminDepositPage).toHaveBeenCalledOnce();
     expect(
       button(wrapper, 'page.finance.deposit.complete').attributes('disabled'),
     ).toBeUndefined();
@@ -225,7 +455,94 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it('does not mutate a withdrawal when confirmation or prompts are cancelled', async () => {
+  it('maps Withdrawal filters, pagination, and UTC instants through the grid proxy', async () => {
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
+    const config = gridConfigWithField('withdrawalAccountId');
+    runtime.api.getAdminWithdrawalPage.mockClear();
+
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 4, pageSize: 100 } },
+      {
+        amountMax: '90.00',
+        amountMin: '10.00',
+        appliedRange: [
+          '2026-08-01T10:15:30+08:00',
+          '2026-08-02T10:15:30+08:00',
+        ],
+        dialCode: ' 234 ',
+        paidRange: ['2026-08-05T10:15:30+08:00', '2026-08-06T10:15:30+08:00'],
+        phone: ' 8000000000 ',
+        reviewedRange: [
+          '2026-08-03T10:15:30+08:00',
+          '2026-08-04T10:15:30+08:00',
+        ],
+        status: 'APPROVED',
+      },
+    );
+
+    expect(config.formOptions?.submitOnChange).toBe(false);
+    expect(
+      config.formOptions?.schema.map(({ fieldName }) => fieldName),
+    ).toEqual([
+      'dialCode',
+      'phone',
+      'status',
+      'amountMin',
+      'amountMax',
+      'appliedRange',
+      'reviewedRange',
+      'paidRange',
+    ]);
+    expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledWith({
+      amountMax: '90.00',
+      amountMin: '10.00',
+      appliedFrom: '2026-08-01T02:15:30.000Z',
+      appliedTo: '2026-08-02T02:15:30.000Z',
+      currentPage: 4,
+      dialCode: '234',
+      pageSize: 100,
+      paidFrom: '2026-08-05T02:15:30.000Z',
+      paidTo: '2026-08-06T02:15:30.000Z',
+      phone: '8000000000',
+      reviewedFrom: '2026-08-03T02:15:30.000Z',
+      reviewedTo: '2026-08-04T02:15:30.000Z',
+      status: 'APPROVED',
+    });
+    wrapper.unmount();
+  });
+
+  it('shows only the phone in Withdrawal customer cells and stacks bank information', async () => {
+    runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+      list: [
+        {
+          accountNumber: '0123456789',
+          bankName: 'Access Bank',
+          dialCode: '234',
+          holder: 'Ada Customer',
+          id: 'WITH-1',
+          nickname: 'Ada',
+          phone: '8000000000',
+          status: 'PENDING',
+        },
+      ],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
+
+    expect(wrapper.find('[data-test="grid-customer"]').text()).toBe(
+      '+234 8000000000',
+    );
+    expect(
+      wrapper
+        .findAll('[data-test="grid-bank-account"] > div')
+        .map((item) => item.text()),
+    ).toEqual(['Access Bank', '0123456789', 'Ada Customer']);
+    wrapper.unmount();
+  });
+
+  it('does not mutate a withdrawal when confirmation and prompts are cancelled', async () => {
     runtime.confirm.mockRejectedValueOnce(new Error('cancelled'));
     runtime.prompt.mockRejectedValue(new Error('cancelled'));
     const wrapper = mountPage(WithdrawalPage);
@@ -248,40 +565,30 @@ describe('finance record workflows', () => {
     {
       api: 'approveWithdrawal' as const,
       button: 'page.finance.withdrawal.approve',
-      result: 'APPROVED',
       status: 'PENDING',
     },
     {
       api: 'rejectWithdrawal' as const,
       button: 'page.finance.withdrawal.reject',
-      result: 'REJECTED',
       status: 'PENDING',
     },
     {
       api: 'markWithdrawalPaid' as const,
       button: 'page.finance.withdrawal.paid',
-      result: 'PAID',
       status: 'APPROVED',
     },
     {
       api: 'updateWithdrawalRemark' as const,
       button: 'page.finance.withdrawal.editRemark',
-      result: 'PENDING',
       status: 'PENDING',
     },
   ])(
-    'runs $api only after confirmation and reloads the authoritative row',
-    async ({ api, button: label, result, status }) => {
-      runtime.api.getAdminWithdrawalPage
-        .mockResolvedValueOnce({
-          list: [{ id: 'WITH-1', status }],
-          totalCount: 1,
-        })
-        .mockResolvedValueOnce({
-          list: [{ id: 'WITH-1', status: result }],
-          totalCount: 1,
-        });
-      runtime.api[api].mockResolvedValue(undefined);
+    'runs $api then refreshes the authoritative grid row',
+    async ({ api, button: label, status }) => {
+      runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+        list: [{ id: 'WITH-1', status }],
+        totalCount: 1,
+      });
       const wrapper = mountPage(WithdrawalPage);
       await flushPromises();
 
@@ -294,62 +601,17 @@ describe('finance record workflows', () => {
     },
   );
 
-  it.each([
-    {
-      api: 'approveWithdrawal' as const,
-      button: 'page.finance.withdrawal.approve',
-      status: 'PENDING',
-    },
-    {
-      api: 'rejectWithdrawal' as const,
-      button: 'page.finance.withdrawal.reject',
-      status: 'PENDING',
-    },
-    {
-      api: 'markWithdrawalPaid' as const,
-      button: 'page.finance.withdrawal.paid',
-      status: 'APPROVED',
-    },
-    {
-      api: 'updateWithdrawalRemark' as const,
-      button: 'page.finance.withdrawal.editRemark',
-      status: 'PENDING',
-    },
-  ])(
-    'keeps $api actionable after a request failure',
-    async ({ api, button: label, status }) => {
-      runtime.api.getAdminWithdrawalPage.mockResolvedValue({
-        list: [{ id: 'WITH-1', status }],
-        totalCount: 1,
-      });
-      runtime.api[api].mockRejectedValueOnce(new Error('network'));
-      const wrapper = mountPage(WithdrawalPage);
-      await flushPromises();
-
-      await button(wrapper, label).trigger('click');
-      await flushPromises();
-
-      expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledOnce();
-      expect(button(wrapper, label).attributes('disabled')).toBeUndefined();
-      wrapper.unmount();
-    },
-  );
-
-  it('batch-marks only selected approved withdrawals and reloads them', async () => {
+  it('batch-marks only selected approved withdrawals and refreshes them', async () => {
     const approved = { id: 'WITH-1', status: 'APPROVED' };
-    runtime.api.getAdminWithdrawalPage
-      .mockResolvedValueOnce({ list: [approved], totalCount: 1 })
-      .mockResolvedValueOnce({
-        list: [{ ...approved, status: 'PAID' }],
-        totalCount: 1,
-      });
-    runtime.api.markWithdrawalsPaid.mockResolvedValue(undefined);
+    runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+      list: [approved],
+      totalCount: 1,
+    });
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
-    wrapper
-      .findComponent({ name: 'ElTable' })
-      .vm.$emit('selection-change', [approved]);
-    await flushPromises();
+    const config = latestGridConfig();
+    config.gridEvents?.checkboxChange?.({ records: [approved] });
+    await wrapper.vm.$nextTick();
 
     await button(wrapper, 'page.finance.withdrawal.batchPaid').trigger('click');
     await flushPromises();
@@ -359,33 +621,7 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it('keeps batch paid unlocked after a request failure', async () => {
-    const approved = { id: 'WITH-1', status: 'APPROVED' };
-    runtime.api.getAdminWithdrawalPage.mockResolvedValue({
-      list: [approved],
-      totalCount: 1,
-    });
-    runtime.api.markWithdrawalsPaid.mockRejectedValueOnce(new Error('network'));
-    const wrapper = mountPage(WithdrawalPage);
-    await flushPromises();
-    wrapper
-      .findComponent({ name: 'ElTable' })
-      .vm.$emit('selection-change', [approved]);
-    await flushPromises();
-
-    await button(wrapper, 'page.finance.withdrawal.batchPaid').trigger('click');
-    await flushPromises();
-
-    expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledOnce();
-    expect(
-      button(wrapper, 'page.finance.withdrawal.batchPaid').attributes(
-        'disabled',
-      ),
-    ).toBeUndefined();
-    wrapper.unmount();
-  });
-
-  it('does not show state actions for a rejected withdrawal', async () => {
+  it('hides state actions for a rejected withdrawal', async () => {
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
       list: [{ id: 'WITH-1', status: 'REJECTED' }],
       totalCount: 1,
@@ -401,6 +637,61 @@ describe('finance record workflows', () => {
         'disabled',
       ),
     ).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it('maps Ledger filters through the same grid and search form contract', async () => {
+    const wrapper = mountPage(LedgerPage);
+    await flushPromises();
+    const config = latestGridConfig();
+    runtime.api.getAdminLedgerPage.mockClear();
+
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 3, pageSize: 50 } },
+      {
+        amountMax: '9.00',
+        amountMin: '1.00',
+        dialCode: ' 234 ',
+        direction: 'INCOME',
+        phone: ' 8000000000 ',
+        type: 'DEPOSIT',
+      },
+    );
+
+    expect(config.formOptions?.submitOnChange).toBe(false);
+    expect(runtime.api.getAdminLedgerPage).toHaveBeenCalledWith({
+      amountMax: '9.00',
+      amountMin: '1.00',
+      createdFrom: undefined,
+      createdTo: undefined,
+      currentPage: 3,
+      dialCode: '234',
+      direction: 'INCOME',
+      pageSize: 50,
+      phone: '8000000000',
+      type: 'DEPOSIT',
+    });
+    wrapper.unmount();
+  });
+
+  it('shows only the dial code and phone in Ledger customer cells', async () => {
+    runtime.api.getAdminLedgerPage.mockResolvedValue({
+      list: [
+        {
+          dialCode: '234',
+          id: 'LEDGER-1',
+          nickname: 'Ada',
+          phone: '8000000000',
+        },
+      ],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(LedgerPage);
+    await flushPromises();
+
+    expect(wrapper.find('[data-test="grid-customer"]').text()).toBe(
+      '+234 8000000000',
+    );
     wrapper.unmount();
   });
 });

@@ -1,8 +1,28 @@
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { CustomerApi } from '#/api';
 
+import { CustomerApi } from '#/api';
 import { $t } from '#/locales';
+
+export type CustomerBalanceOperation = 'ADD' | 'DEDUCT';
+
+const referralTierMessageKeys = {
+  DIAMOND: 'page.referralTiers.DIAMOND',
+  GOLD: 'page.referralTiers.GOLD',
+  PLATINUM: 'page.referralTiers.PLATINUM',
+  REGULAR: 'page.referralTiers.REGULAR',
+} satisfies Record<CustomerApi.ReferralTier, string>;
+
+export function useReferralTierOptions() {
+  return CustomerApi.ReferralTiers.map((value) => ({
+    label: $t(referralTierMessageKeys[value]),
+    value,
+  }));
+}
+
+export function formatReferralTier(tier: CustomerApi.ReferralTier | undefined) {
+  return tier ? $t(referralTierMessageKeys[tier]) : '-';
+}
 
 export function useGridFormSchema(): VbenFormSchema[] {
   return [
@@ -55,6 +75,24 @@ export function useColumns(
       title: $t('page.customer.table.nickname'),
     },
     {
+      align: 'center',
+      field: 'online',
+      slots: { default: 'online' },
+      title: $t('page.customer.table.online'),
+      width: 100,
+    },
+    {
+      field: 'referralTier',
+      minWidth: 130,
+      slots: { default: 'referralTier' },
+      title: $t('page.customer.table.referralTier'),
+    },
+    {
+      field: 'qualifiedCount',
+      minWidth: 130,
+      title: $t('page.customer.table.qualifiedCount'),
+    },
+    {
       field: 'balance',
       minWidth: 130,
       slots: { default: 'balance' },
@@ -71,13 +109,6 @@ export function useColumns(
       minWidth: 140,
       slots: { default: 'withdrawTotal' },
       title: $t('page.customer.table.withdrawTotal'),
-    },
-    {
-      field: 'regIp',
-      minWidth: 220,
-      showOverflow: 'tooltip',
-      slots: { default: 'regNetwork' },
-      title: $t('page.customer.table.regNetwork'),
     },
     {
       field: 'activeIp',

@@ -4,7 +4,7 @@
     "forgetPassword": "Forget Password",
     "forgetPasswordContactAdmin": "Contact your system administrator to reset a forgotten password.",
     "profile": "Profile",
-    "github": "Novum GitHub",
+    "github": "Quality Integration GitHub",
     "help": "Help & Issues"
   },
   "profile": {
@@ -89,6 +89,8 @@
       "status": "Account status"
     },
     "actions": {
+      "addBalance": "Add balance",
+      "deductBalance": "Deduct balance",
       "detail": "View detail",
       "enableAutomaticTier": "Enable automatic tier",
       "replacePassword": "Replace password",
@@ -102,18 +104,25 @@
       "balance": "Balance",
       "depositTotal": "Total deposits",
       "withdrawTotal": "Total withdrawals",
-      "regNetwork": "Registration network",
       "activeNetwork": "Active network",
+      "online": "Online status",
+      "referralTier": "Referral tier",
+      "qualifiedCount": "Valid direct referrals",
       "status": "Status",
       "createTime": "Registered"
     },
     "drawer": {
+      "balanceAddTitle": "Add Customer balance",
+      "balanceDeductTitle": "Deduct Customer balance",
       "detailTitle": "Customer detail",
-      "passwordTitle": "Replace Customer password"
+      "passwordTitle": "Replace Customer password",
+      "referralTierTitle": "Change referral tier"
     },
     "form": {
+      "balanceAmount": "Balance amount (NGN)",
       "newPassword": "New password",
-      "confirmPassword": "Confirm password"
+      "confirmPassword": "Confirm password",
+      "referralTier": "Referral tier"
     },
     "detail": {
       "phone": "Phone number",
@@ -132,16 +141,10 @@
       "withdrawTotal": "Total withdrawals",
       "invitationCode": "Invitation Code",
       "referralTier": "Referral tier",
-      "qualifiedCount": "Qualified direct referrals",
+      "qualifiedCount": "Valid direct referrals",
       "automaticTier": "Automatic tier progression",
       "regNetwork": "Registration network",
       "activeNetwork": "Active network",
-      "referralTiers": {
-        "regular": "Regular",
-        "gold": "Gold",
-        "platinum": "Platinum",
-        "diamond": "Diamond"
-      },
       "sections": {
         "identity": "Identity",
         "account": "Account and funds",
@@ -150,24 +153,33 @@
       }
     },
     "validation": {
+      "balanceAmount": "Enter an amount greater than 0, using at most 17 integer digits and 2 decimal places",
       "password": "Use 8 to 64 characters, no whitespace, and at least three of uppercase, lowercase, numbers, and special characters",
       "passwordMismatch": "The passwords do not match"
     },
     "messages": {
       "automaticTierConfirm": "Enable automatic tier progression for {name}? The Customer may immediately rise to the highest currently qualified tier and will never be lowered.",
       "automaticTierSuccess": "Automatic tier progression enabled",
+      "balanceAddConfirm": "Add {amount} to {name}'s balance? This creates a Company Reward ledger entry.",
+      "balanceAddSuccess": "Customer balance added",
+      "balanceDeductConfirm": "Deduct {amount} from {name}'s balance? This creates a Penalty ledger entry.",
+      "balanceDeductSuccess": "Customer balance deducted",
       "detailFailed": "Customer detail could not be loaded",
       "passwordSuccess": "Customer password replaced",
       "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set? No replacement password will be generated and Customer Sessions remain active.",
       "paymentPasswordResetTitle": "Reset payment password",
       "paymentPasswordResetSuccess": "Customer payment password reset",
-      "referralTierInvalid": "Enter REGULAR, GOLD, PLATINUM, or DIAMOND",
-      "referralTierPrompt": "Enter the Customer's new referral tier",
       "referralTierSuccess": "Customer referral tier updated",
       "statusConfirm": "Set {name} to {status}?",
       "statusTitle": "Change Customer status",
       "statusSuccess": "Customer status updated"
     }
+  },
+  "referralTiers": {
+    "DIAMOND": "Diamond",
+    "GOLD": "Gold",
+    "PLATINUM": "Platinum",
+    "REGULAR": "Regular"
   },
   "i18nMessage": {
     "title": "I18n Messages",
@@ -439,7 +451,7 @@
     },
     "validation": {
       "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
-      "code": "Use 1 to 64 uppercase letters, digits, or underscores, starting with a letter"
+      "code": "Use 1 to 64 letters, digits, or underscores, starting with a letter"
     },
     "drawer": {
       "createTitle": "Create product category",
@@ -454,7 +466,8 @@
   "marketProduct": {
     "title": "Earning Products",
     "actions": {
-      "create": "Create product"
+      "create": "Create product",
+      "selectImage": "Select product image"
     },
     "table": {
       "image": "Image",
@@ -467,7 +480,8 @@
       "status": "Status"
     },
     "form": {
-      "image": "Managed image",
+      "image": "Image",
+      "imageHint": "JPEG, PNG, or WebP up to 3 MiB",
       "name": "Name",
       "category": "Product category",
       "level": "Product level",
@@ -477,7 +491,12 @@
       "status": "Enabled"
     },
     "validation": {
+      "imageInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
+      "imageRequired": "Select a product image",
+      "singleImage": "Select only one product image",
       "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
+      "level": "Enter an integer from 1 to 255",
+      "periodDays": "Enter an integer from 1 to 3650",
       "amount": "Enter an amount from 0.01 to 9999999999.99 with at most two decimal places",
       "dailyEarningRate": "Enter a daily rate from 0.01 to 100.00 with at most two decimal places"
     },
@@ -592,6 +611,11 @@
       "title": "Deposit amount options"
     },
     "depositChannel": {
+      "fields": {
+        "identifier": "Identifier",
+        "secret": "Secret",
+        "title": "Title"
+      },
       "title": "Deposit channels"
     },
     "depositSources": {
@@ -630,6 +654,7 @@
       "feeRate": "Fee rate",
       "gateway": "Gateway",
       "gift": "Gift (NGN)",
+      "incomeExpenseType": "Income/expense type",
       "maximum": "Maximum amount (NGN)",
       "minimum": "Minimum amount (NGN)",
       "name": "Name",
@@ -681,6 +706,7 @@
     "ledgerTypes": {
       "DEPOSIT": "Deposit principal",
       "DEPOSIT_GIFT": "Deposit gift",
+      "COMPANY_REWARD": "Company reward",
       "PENALTY": "Penalty",
       "REFERRAL_LEVEL_REWARD": "Referral level reward",
       "REFERRAL_TIER_REWARD": "Referral tier reward",
@@ -699,7 +725,9 @@
       "title": "Referral tier rules"
     },
     "validation": {
-      "decimal": "Enter a canonical amount with two decimal places",
+      "decimal": "Enter an amount with at most two decimal places",
+      "nonNegativeAmount": "Enter an amount of 0 or more, using at most 17 integer digits and 2 decimal places",
+      "positiveAmount": "Enter an amount greater than 0, using at most 17 integer digits and 2 decimal places",
       "redirectOriginsInvalid": "Enter unique HTTPS origins only; HTTP is allowed only for localhost"
     },
     "withdrawalAmount": {
@@ -719,7 +747,7 @@
     },
     "withdrawal": {
       "approve": "Approve",
-      "batchPaid": "Mark selected approved withdrawals paid",
+      "batchPaid": "Mark as paid",
       "detailTitle": "Withdrawal details",
       "editRemark": "Edit remark",
       "paid": "Mark paid",
@@ -748,7 +776,10 @@
   },
   "banner": {
     "title": "Banners",
-    "actions": { "create": "Create banner" },
+    "actions": {
+      "create": "Create banner",
+      "selectImage": "Select Banner image"
+    },
     "table": {
       "image": "Banner image",
       "sort": "Display order",
@@ -757,8 +788,7 @@
     },
     "form": {
       "image": "Managed Image",
-      "imageHint": "New Banners start disabled with display order zero.",
-      "currentImage": "Current Banner image",
+      "imageHint": "JPEG, PNG, or WebP up to 3 MiB",
       "sort": "Display order"
     },
     "drawer": {
@@ -790,6 +820,7 @@
     "title": "News",
     "actions": {
       "create": "Create News",
+      "selectImage": "Select Cover Image",
       "viewCount": "Set view count"
     },
     "filters": {
@@ -807,7 +838,7 @@
     },
     "form": {
       "cover": "Cover Image",
-      "currentCover": "Current Cover Image",
+      "coverHint": "JPEG, PNG, or WebP up to 3 MiB",
       "publicationTime": "Publication Time",
       "title": "Title",
       "body": "Body",
@@ -820,6 +851,7 @@
     "validation": {
       "coverInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
       "coverRequired": "Select a Cover Image",
+      "singleImage": "Select only one Cover Image",
       "variantIncomplete": "English is required; optional translations need both Title and Body",
       "uploadPending": "Wait for Body image uploads to finish",
       "viewCount": "Enter a non-negative integer"

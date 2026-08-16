@@ -33,34 +33,20 @@ export function useGridFormSchema(): VbenFormSchema[] {
       label: $t('page.settingLog.filters.name'),
     },
     {
-      component: 'Input',
-      componentProps: { inputmode: 'numeric' },
+      component: 'InputNumber',
+      componentProps: { controls: false, min: 1, precision: 0 },
       fieldName: 'adminId',
       label: $t('page.settingLog.filters.adminId'),
     },
     {
-      component: 'DatePicker',
+      component: 'DateTimeRange',
       componentProps: {
         clearable: true,
-        format: 'YYYY-MM-DD HH:mm:ss',
-        placeholder: $t('page.settingLog.filters.currentTimezone'),
-        type: 'datetime',
-        valueFormat: 'YYYY-MM-DD HH:mm:ss',
+        endPlaceholder: $t('page.settingLog.filters.to'),
+        startPlaceholder: $t('page.settingLog.filters.from'),
       },
-      fieldName: 'createTimeFrom',
-      label: $t('page.settingLog.filters.from'),
-    },
-    {
-      component: 'DatePicker',
-      componentProps: {
-        clearable: true,
-        format: 'YYYY-MM-DD HH:mm:ss',
-        placeholder: $t('page.settingLog.filters.currentTimezone'),
-        type: 'datetime',
-        valueFormat: 'YYYY-MM-DD HH:mm:ss',
-      },
-      fieldName: 'createTimeTo',
-      label: $t('page.settingLog.filters.to'),
+      fieldName: 'createTimeRange',
+      label: $t('page.settingLog.table.createTime'),
     },
   ];
 }

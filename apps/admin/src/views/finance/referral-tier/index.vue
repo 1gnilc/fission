@@ -1,28 +1,33 @@
 <script setup lang="ts">
+import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { SettingApi } from '#/api';
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 
-import { Page } from '@vben/common-ui';
+import { Page, VbenButton } from '@vben/common-ui';
 
 import {
   ElAlert,
   ElButton,
-  ElInput,
+  ElInputNumber,
   ElMessage,
   ElMessageBox,
-  ElTable,
-  ElTableColumn,
 } from 'element-plus';
 
+import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getReferralTierRules, updateReferralTierRules } from '#/api';
 import { $t } from '#/locales';
 
-const rules = ref<SettingApi.ReferralTierRule[]>([]);
-const loading = ref(false);
-const saving = ref(false);
+import { useColumns } from './data';
+
+type ReferralTierRow = Omit<SettingApi.ReferralTierRule, 'rate'> & {
+  rate: number;
+};
+
+const rules = ref<ReferralTierRow[]>([]);
 const loadFailed = ref(false);
+const saving = ref(false);
 const initialValue = ref('');
 const managedRules = computed(() =>
   rules.value.filter((rule) => rule.tier !== 'REGULAR'),
@@ -31,28 +36,59 @@ const dirty = computed(
   () => JSON.stringify(rules.value) !== initialValue.value,
 );
 
-async function load() {
-  loading.value = true;
-  loadFailed.value = false;
-  try {
-    rules.value = await getReferralTierRules();
-    initialValue.value = JSON.stringify(rules.value);
-  } catch {
-    loadFailed.value = true;
-  } finally {
-    loading.value = false;
-  }
-}
+const [Grid, gridApi] = useVbenVxeGrid<ReferralTierRow>({
+  gridOptions: {
+    columns: useColumns(),
+    height: 'auto',
+    keepSource: true,
+    pagerConfig: { enabled: false },
+    proxyConfig: {
+      ajax: {
+        async query() {
+          loadFailed.value = false;
+          try {
+            const result = await getReferralTierRules();
+            const list = result.map((rule) => ({
+              ...rule,
+              rate: Number(rule.rate),
+            }));
+            rules.value = list;
+            initialValue.value = JSON.stringify(list);
+            return { list, total: list.length };
+          } catch (error) {
+            loadFailed.value = true;
+            throw error;
+          }
+        },
+      },
+      showLoading: false,
+    },
+    rowConfig: { keyField: 'tier' },
+    toolbarConfig: {
+      custom: true,
+      zoom: true,
+    },
+  } as VxeTableGridOptions<ReferralTierRow>,
+});
 
-async function save() {
+async function onSave() {
   saving.value = true;
   try {
-    await updateReferralTierRules(managedRules.value);
+    await updateReferralTierRules(
+      managedRules.value.map((rule) => ({
+        ...rule,
+        rate: rule.rate.toFixed(2),
+      })),
+    );
     initialValue.value = JSON.stringify(rules.value);
     ElMessage.success($t('page.finance.messages.saved'));
   } finally {
     saving.value = false;
   }
+}
+
+function onRetry() {
+  void gridApi.query();
 }
 
 onBeforeRouteLeave(async () => {
@@ -68,82 +104,64 @@ onBeforeRouteLeave(async () => {
     return false;
   }
 });
-
-onMounted(load);
 </script>
 
 <template>
-  <Page>
-    <section class="referral-tier-setting">
-      <header class="referral-tier-setting__header">
-        <h1>{{ $t('page.finance.referralTier.title') }}</h1>
-      </header>
-      <ElAlert
-        v-if="loadFailed"
-        :title="$t('page.finance.messages.loadFailed')"
-        type="error"
-        show-icon
-      >
-        <ElButton @click="load">{{ $t('page.finance.common.retry') }}</ElButton>
-      </ElAlert>
-      <template v-else>
-        <ElTable v-loading="loading" :data="rules" row-key="tier">
-          <ElTableColumn prop="tier" :label="$t('page.finance.fields.tier')" />
-          <ElTableColumn :label="$t('page.finance.fields.threshold')">
-            <template #default="{ row }">
-              <ElInput
-                v-if="row.tier !== 'REGULAR'"
-                v-model.number="row.threshold"
-                inputmode="numeric"
-              />
-              <span v-else>{{ row.threshold }}</span>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn :label="$t('page.finance.fields.rate')">
-            <template #default="{ row }">
-              <ElInput
-                v-if="row.tier !== 'REGULAR'"
-                v-model="row.rate"
-                inputmode="decimal"
-              >
-                <template #append>%</template>
-              </ElInput>
-              <span v-else>{{ row.rate }}%</span>
-            </template>
-          </ElTableColumn>
-        </ElTable>
-        <div class="referral-tier-setting__actions">
-          <ElButton
-            v-access:code="'setting:referral-tier:update'"
-            type="primary"
-            :disabled="!dirty"
-            :loading="saving"
-            @click="save"
-          >
-            {{ $t('page.rbacCommon.save') }}
-          </ElButton>
-        </div>
+  <Page auto-content-height>
+    <ElAlert
+      v-if="loadFailed"
+      :title="$t('page.finance.messages.loadFailed')"
+      type="error"
+      show-icon
+    >
+      <ElButton @click="onRetry">
+        {{ $t('page.finance.common.retry') }}
+      </ElButton>
+    </ElAlert>
+
+    <Grid :table-title="$t('page.finance.referralTier.title')">
+      <template #toolbar-tools>
+        <VbenButton
+          v-access:code="'setting:referral-tier:update'"
+          size="sm"
+          :disabled="!dirty"
+          :loading="saving"
+          @click="onSave"
+        >
+          {{ $t('page.rbacCommon.save') }}
+        </VbenButton>
       </template>
-    </section>
+
+      <template #tier="{ row }">
+        {{ $t(`page.referralTiers.${row.tier}`) }}
+      </template>
+
+      <template #threshold="{ row }">
+        <ElInputNumber
+          v-if="row.tier !== 'REGULAR'"
+          v-model="row.threshold"
+          class="w-full"
+          :controls="false"
+          :min="0"
+          :precision="0"
+          :value-on-clear="0"
+        />
+        <span v-else>{{ row.threshold }}</span>
+      </template>
+
+      <template #rate="{ row }">
+        <ElInputNumber
+          v-if="row.tier !== 'REGULAR'"
+          v-model="row.rate"
+          class="w-full"
+          :controls="false"
+          :max="100"
+          :min="0"
+          :precision="2"
+          :value-on-clear="0"
+        />
+        <span v-else>{{ row.rate }}%</span>
+      </template>
+    </Grid>
   </Page>
 </template>
-
-<style scoped>
-.referral-tier-setting {
-  display: grid;
-  gap: 1rem;
-  max-width: 52rem;
-  padding: 1.5rem;
-}
-
-.referral-tier-setting__header h1 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.referral-tier-setting__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-</style>

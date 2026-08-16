@@ -13,6 +13,22 @@ interface DrawerOptions {
   onOpenChange: (open: boolean) => Promise<void>;
 }
 
+interface FormField {
+  component?: string;
+  componentProps?: Record<string, unknown>;
+  dependencies?: {
+    resolve: (context: { values: Record<string, unknown> }) => {
+      componentProps?: { class?: string };
+    };
+  };
+  fieldName: string;
+  renderComponentContent?: () => { default?: () => { props?: object } };
+}
+
+interface FormOptions {
+  schema: FormField[];
+}
+
 const runtime = vi.hoisted(() => ({
   api: {
     createNews: vi.fn(),
@@ -36,6 +52,7 @@ const runtime = vi.hoisted(() => ({
     setValues: vi.fn(),
     validate: vi.fn(),
   },
+  formOptions: undefined as FormOptions | undefined,
   formValues: {} as Record<string, unknown>,
   messages: {
     error: vi.fn(),
@@ -66,11 +83,19 @@ vi.mock('@vben/plugins/tiptap', async () => {
   return {
     VbenTiptap: defineComponent({
       name: 'VbenTiptap',
-      props: { imageUpload: Object, modelValue: String },
+      props: {
+        imageUpload: { default: undefined, type: Object },
+        modelValue: { default: undefined, type: String },
+      },
       emits: ['update:modelValue'],
       render: () => null,
     }),
   };
+});
+
+vi.mock('@vben/icons', async () => {
+  const { defineComponent } = await import('vue');
+  return { IconifyIcon: defineComponent({ render: () => null }) };
 });
 
 vi.mock('@vben/utils', () => ({
@@ -81,17 +106,15 @@ vi.mock('@vben/utils', () => ({
 
 vi.mock('element-plus', async () => {
   const { defineComponent, h } = await import('vue');
-  const Empty = defineComponent({ render: () => null });
   const SlotContainer = defineComponent({
     setup(_, { slots }) {
       return () => h('div', slots.default?.());
     },
   });
   return {
-    ElImage: Empty,
     ElInput: defineComponent({
       name: 'ElInput',
-      props: { modelValue: String },
+      props: { modelValue: { default: undefined, type: String } },
       emits: ['update:modelValue'],
       render: () => null,
     }),
@@ -104,10 +127,10 @@ vi.mock('element-plus', async () => {
 vi.mock('#/adapter/form', async () => {
   const { defineComponent } = await import('vue');
   return {
-    useVbenForm: () => [
-      defineComponent({ render: () => null }),
-      runtime.formApi,
-    ],
+    useVbenForm: (options: FormOptions) => {
+      runtime.formOptions = options;
+      return [defineComponent({ render: () => null }), runtime.formApi];
+    },
   };
 });
 
@@ -131,6 +154,7 @@ describe('news form workflow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     runtime.equal = true;
+    runtime.formOptions = undefined;
     runtime.drawerData = {
       row: {
         coverImageObjectKey: 'images/cover.png',
@@ -153,6 +177,43 @@ describe('news form workflow', () => {
     runtime.api.createNews.mockResolvedValue(undefined);
     runtime.api.updateNews.mockResolvedValue(undefined);
     runtime.confirmClose.mockResolvedValue(true);
+  });
+
+  it('uses the system Image picture-card contract for the Cover Image', () => {
+    mount(NewsForm);
+    const upload = runtime.formOptions?.schema.find(
+      ({ fieldName }) => fieldName === 'files',
+    );
+    expect(upload?.component).toBe('Upload');
+    expect(
+      upload?.dependencies?.resolve({ values: { files: [{}] } }).componentProps,
+    ).toEqual({ class: 'news-form__upload--selected' });
+    const onExceed = upload?.componentProps?.onExceed;
+    if (typeof onExceed !== 'function') {
+      throw new TypeError('Cover image overflow handler is missing');
+    }
+    Reflect.apply(onExceed, undefined, []);
+    expect(runtime.messages.warning).toHaveBeenCalledWith(
+      'page.news.validation.singleImage',
+    );
+    expect(upload?.renderComponentContent?.().default?.().props).toMatchObject({
+      'aria-label': 'page.news.actions.selectImage',
+    });
+  });
+
+  it('initializes the existing Cover Image inside the picture-card', async () => {
+    mount(NewsForm);
+    const options = runtime.drawerOptions;
+    if (!options) throw new Error('Drawer options were not captured');
+
+    await options.onOpenChange(true);
+
+    expect(runtime.formValues.files).toEqual([
+      {
+        name: 'images/cover.png',
+        url: 'https://images.example.test/images/cover.png',
+      },
+    ]);
   });
 
   it('blocks save after a Body upload failure until another upload succeeds', async () => {

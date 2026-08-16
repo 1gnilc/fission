@@ -44,17 +44,23 @@ export namespace MarketApi {
   export type ProductCategoryUpdateInput = Pick<ProductCategory, 'id'> &
     ProductCategoryCreateInput;
 
-  export type ProductCreateInput = Pick<
-    Product,
-    | 'amount'
-    | 'categoryId'
-    | 'dailyEarningRate'
-    | 'image'
-    | 'level'
-    | 'name'
-    | 'periodDays'
-    | 'status'
-  >;
+  export type ProductCreateInput = Omit<
+    Pick<
+      Product,
+      | 'amount'
+      | 'categoryId'
+      | 'dailyEarningRate'
+      | 'image'
+      | 'level'
+      | 'name'
+      | 'periodDays'
+      | 'status'
+    >,
+    'amount' | 'dailyEarningRate'
+  > & {
+    amount: number;
+    dailyEarningRate: number;
+  };
   export type ProductUpdateInput = Pick<Product, 'id'> & ProductCreateInput;
 }
 

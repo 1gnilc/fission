@@ -1,40 +1,55 @@
 <script setup lang="ts">
+import type { UploadFile, UploadFiles, UploadUserFile } from 'element-plus';
+
 import type { VbenFormSchema } from '#/adapter/form';
 import type { MarketApi } from '#/api';
 
-import { nextTick, ref } from 'vue';
+import { h, nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { IconifyIcon } from '@vben/icons';
 import { isEqual } from '@vben/utils';
 
 import { ElMessage } from 'element-plus';
 
-import { useVbenForm, z } from '#/adapter/form';
+import { createRequiredNumberRule, useVbenForm, z } from '#/adapter/form';
+import { createProduct, getProductCategoryList, updateProduct } from '#/api';
 import {
-  createProduct,
-  getImagePage,
-  getProductCategoryList,
-  updateProduct,
-} from '#/api';
+  IMAGE_TYPES,
+  uploadImage,
+  validateImage,
+} from '#/composables/use-image-upload';
 import { $t } from '#/locales';
 
 import { confirmDrawerClose } from '../../../system/components/dirty';
-import {
-  isValidDailyEarningRate,
-  isValidMarketName,
-  isValidProductAmount,
-} from '../../validation';
+import { isValidMarketName } from '../../validation';
 
 const emit = defineEmits<{ success: [] }>();
-type ProductForm = MarketApi.ProductCreateInput & { id?: string };
+
+type ProductForm = MarketApi.ProductCreateInput & {
+  files: UploadUserFile[];
+  id?: string;
+};
 
 const categoryOptions = ref<{ label: string; value: string }[]>([]);
-const imageOptions = ref<{ label: string; value: string }[]>([]);
-const initialValues = ref<ProductForm>();
+const initialValues = ref<Partial<ProductForm>>();
 const saved = ref(false);
+
+function onFileChange(file: UploadFile, files: UploadFiles) {
+  if (!file.raw) return;
+  try {
+    validateImage(file.raw);
+  } catch {
+    if (file.url?.startsWith('blob:')) URL.revokeObjectURL(file.url);
+    files.splice(0);
+    void formApi.setFieldValue('files', [], false);
+    ElMessage.error($t('page.marketProduct.validation.imageInvalid'));
+  }
+}
 
 const schema: VbenFormSchema<ProductForm>[] = [
   { component: 'Input', fieldName: 'id', hide: true },
+  { component: 'Input', fieldName: 'image', hide: true },
   {
     component: 'Select',
     componentProps: () => ({ options: categoryOptions.value }),
@@ -50,7 +65,7 @@ const schema: VbenFormSchema<ProductForm>[] = [
   },
   {
     component: 'InputNumber',
-    componentProps: { max: 255, min: 1, precision: 0 },
+    componentProps: { controls: false, max: 255, min: 1, precision: 0 },
     dependencies: {
       resolve: ({ values }) => ({
         componentProps: { disabled: Boolean(values.id) },
@@ -59,50 +74,93 @@ const schema: VbenFormSchema<ProductForm>[] = [
     },
     fieldName: 'level',
     label: $t('page.marketProduct.form.level'),
-    rules: z.number().int().min(1).max(255),
+    rules: createRequiredNumberRule({
+      integer: true,
+      max: 255,
+      message: $t('page.marketProduct.validation.level'),
+      min: 1,
+    }),
   },
   {
     component: 'Input',
+    componentProps: { maxlength: 100 },
     fieldName: 'name',
+    formItemClass: 'col-span-full',
     label: $t('page.marketProduct.form.name'),
     rules: z.string().refine(isValidMarketName, {
       message: $t('page.marketProduct.validation.name'),
     }),
   },
   {
-    component: 'Select',
-    componentProps: () => ({
-      filterable: true,
-      options: imageOptions.value,
-    }),
-    fieldName: 'image',
+    component: 'Upload',
+    componentProps: {
+      accept: IMAGE_TYPES.join(','),
+      autoUpload: false,
+      limit: 1,
+      listType: 'picture-card',
+      onChange: onFileChange,
+      onExceed: () =>
+        ElMessage.warning($t('page.marketProduct.validation.singleImage')),
+    },
+    defaultValue: [],
+    dependencies: {
+      resolve: ({ values }) => ({
+        componentProps: {
+          class: values.files?.length ? 'product-form__upload--selected' : '',
+        },
+      }),
+      triggerFields: ['files'],
+    },
+    description: $t('page.marketProduct.form.imageHint'),
+    fieldName: 'files',
     formItemClass: 'col-span-full',
     label: $t('page.marketProduct.form.image'),
-    rules: 'selectRequired',
+    renderComponentContent: () => ({
+      default: () =>
+        h(IconifyIcon, {
+          'aria-label': $t('page.marketProduct.actions.selectImage'),
+          class: 'size-6',
+          icon: 'lucide:plus',
+        }),
+    }),
   },
   {
     component: 'InputNumber',
-    componentProps: { max: 3650, min: 1, precision: 0 },
+    componentProps: { controls: false, max: 3650, min: 1, precision: 0 },
     fieldName: 'periodDays',
     label: $t('page.marketProduct.form.periodDays'),
-    rules: z.number().int().min(1).max(3650),
-  },
-  {
-    component: 'Input',
-    componentProps: { inputmode: 'decimal' },
-    fieldName: 'amount',
-    label: $t('page.marketProduct.form.amount'),
-    rules: z.string().refine(isValidProductAmount, {
-      message: $t('page.marketProduct.validation.amount'),
+    rules: createRequiredNumberRule({
+      integer: true,
+      max: 3650,
+      message: $t('page.marketProduct.validation.periodDays'),
+      min: 1,
     }),
   },
   {
-    component: 'Input',
-    componentProps: { inputmode: 'decimal' },
+    component: 'InputNumber',
+    componentProps: {
+      controls: false,
+      max: 9_999_999_999.99,
+      min: 0.01,
+      precision: 2,
+    },
+    fieldName: 'amount',
+    label: $t('page.marketProduct.form.amount'),
+    rules: createRequiredNumberRule({
+      max: 9_999_999_999.99,
+      message: $t('page.marketProduct.validation.amount'),
+      min: 0.01,
+    }),
+  },
+  {
+    component: 'InputNumber',
+    componentProps: { controls: false, max: 100, min: 0.01, precision: 2 },
     fieldName: 'dailyEarningRate',
     label: $t('page.marketProduct.form.dailyEarningRate'),
-    rules: z.string().refine(isValidDailyEarningRate, {
+    rules: createRequiredNumberRule({
+      max: 100,
       message: $t('page.marketProduct.validation.dailyEarningRate'),
+      min: 0.01,
     }),
   },
   {
@@ -118,7 +176,7 @@ const [Form, formApi] = useVbenForm<ProductForm>({
   commonConfig: { componentProps: { class: 'w-full' } },
   schema,
   showDefaultActions: false,
-  wrapperClass: 'grid-cols-1 sm:grid-cols-2',
+  wrapperClass: 'grid-cols-1',
 });
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -131,12 +189,29 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onConfirm() {
     const { valid } = await formApi.validate();
     if (!valid) return;
-    const values = await formApi.getValues<ProductForm>();
+    const values = await formApi.getValues();
+    const file = values.files[0]?.raw;
+    if (!file && !values.image) {
+      ElMessage.error($t('page.marketProduct.validation.imageRequired'));
+      return;
+    }
+
     drawerApi.lock();
     try {
+      const uploaded = file ? await uploadImage(file) : undefined;
+      const data: MarketApi.ProductCreateInput = {
+        amount: values.amount,
+        categoryId: values.categoryId,
+        dailyEarningRate: values.dailyEarningRate,
+        image: uploaded?.objectKey ?? values.image,
+        level: values.level,
+        name: values.name,
+        periodDays: values.periodDays,
+        status: values.status,
+      };
       await (values.id
-        ? updateProduct({ ...values, id: values.id })
-        : createProduct(values));
+        ? updateProduct({ ...data, id: values.id })
+        : createProduct(data));
       saved.value = true;
       ElMessage.success($t('page.marketProduct.messages.saveSuccess'));
       emit('success');
@@ -148,23 +223,20 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onOpenChange(open) {
     if (!open) return;
     saved.value = false;
-    const [categories, images] = await Promise.all([
-      getProductCategoryList(),
-      getImagePage({ currentPage: 1, pageSize: 200 }),
-    ]);
+    const categories = await getProductCategoryList();
     categoryOptions.value = categories.map((category) => ({
       label: `${category.name} (${category.code})`,
       value: category.id,
     }));
-    imageOptions.value = images.list.map((image) => ({
-      label: image.objectKey,
-      value: image.objectKey,
-    }));
     const row = drawerApi.getData<Partial<MarketApi.Product>>();
     const values: Partial<ProductForm> = {
-      amount: row.amount ?? '',
+      amount: row.amount === undefined ? undefined : Number(row.amount),
       categoryId: row.categoryId ?? '',
-      dailyEarningRate: row.dailyEarningRate ?? '',
+      dailyEarningRate:
+        row.dailyEarningRate === undefined
+          ? undefined
+          : Number(row.dailyEarningRate),
+      files: row.imageUrl ? [{ name: row.image ?? '', url: row.imageUrl }] : [],
       id: row.id,
       image: row.image ?? '',
       name: row.name ?? '',
@@ -180,7 +252,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     await formApi.reset();
     await nextTick();
     await formApi.setValues(values, false);
-    initialValues.value = await formApi.getValues();
+    initialValues.value = structuredClone(values);
   },
 });
 </script>
@@ -190,3 +262,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
     <Form />
   </Drawer>
 </template>
+
+<style scoped>
+:deep(.product-form__upload--selected .el-upload--picture-card) {
+  display: none;
+}
+</style>

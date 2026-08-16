@@ -8,6 +8,8 @@
       "status": "Ipò àkọọ́lẹ̀"
     },
     "actions": {
+      "addBalance": "Fi kún ìwọ̀ntúnwọ̀nsì",
+      "deductBalance": "Yọ kúrò nínú ìwọ̀ntúnwọ̀nsì",
       "detail": "Wo àlàyé",
       "enableAutomaticTier": "Mú ìpele aládàáṣe ṣiṣẹ́",
       "replacePassword": "Rọ́pò ọ̀rọ̀ aṣínà",
@@ -21,18 +23,25 @@
       "balance": "Ìwọ̀ntúnwọ̀nsì",
       "depositTotal": "Àpapọ̀ ìfowósílẹ̀",
       "withdrawTotal": "Àpapọ̀ yíyọ owó",
-      "regNetwork": "Nẹ́tíwọ́ọ̀kì ìforúkọsílẹ̀",
       "activeNetwork": "Nẹ́tíwọ́ọ̀kì tó ń ṣiṣẹ́",
+      "online": "Ipò ayélujára",
+      "referralTier": "Ìpele referral",
+      "qualifiedCount": "Àwọn referral tààrà tó wulo",
       "status": "Ipò",
       "createTime": "Àkókò ìforúkọsílẹ̀"
     },
     "drawer": {
+      "balanceAddTitle": "Fi kún ìwọ̀ntúnwọ̀nsì Customer",
+      "balanceDeductTitle": "Yọ kúrò nínú ìwọ̀ntúnwọ̀nsì Customer",
       "detailTitle": "Àlàyé Customer",
-      "passwordTitle": "Rọ́pò ọ̀rọ̀ aṣínà Customer"
+      "passwordTitle": "Rọ́pò ọ̀rọ̀ aṣínà Customer",
+      "referralTierTitle": "Yí ìpele referral padà"
     },
     "form": {
+      "balanceAmount": "Iye ìwọ̀ntúnwọ̀nsì (NGN)",
       "newPassword": "Ọ̀rọ̀ aṣínà tuntun",
-      "confirmPassword": "Jẹ́rìí ọ̀rọ̀ aṣínà"
+      "confirmPassword": "Jẹ́rìí ọ̀rọ̀ aṣínà",
+      "referralTier": "Ìpele referral"
     },
     "detail": {
       "phone": "Nọ́mbà fóònù",
@@ -51,16 +60,10 @@
       "withdrawTotal": "Àpapọ̀ yíyọ owó",
       "invitationCode": "Kóòdù ìpè",
       "referralTier": "Ìpele referral",
-      "qualifiedCount": "Àwọn direct referral tó qualified",
+      "qualifiedCount": "Àwọn referral tààrà tó wulo",
       "automaticTier": "Ìlọsíwájú ìpele aládàáṣe",
       "regNetwork": "Nẹ́tíwọ́ọ̀kì ìforúkọsílẹ̀",
       "activeNetwork": "Nẹ́tíwọ́ọ̀kì tó ṣiṣẹ́ kẹ́yìn",
-      "referralTiers": {
-        "regular": "Déédéé",
-        "gold": "Wúrà",
-        "platinum": "Platinum",
-        "diamond": "Dáyámọ́ńdì"
-      },
       "sections": {
         "identity": "Ìdánimọ̀",
         "account": "Àkọọ́lẹ̀ àti owó",
@@ -69,24 +72,33 @@
       }
     },
     "validation": {
+      "balanceAmount": "Tẹ iye tó ju 0 lọ, pẹ̀lú díjítì 17 ní ọ̀pọ̀ jù ṣáájú àmì-ojuami àti 2 lẹ́yìn rẹ̀",
       "password": "Lo àmì 8 sí 64 láìsí ààyè, àti ó kéré tán irú mẹ́ta nínú lẹ́tà ńlá, lẹ́tà kékeré, díjítì àti àmì àkànṣe",
       "passwordMismatch": "Àwọn ọ̀rọ̀ aṣínà kò bá ara wọn mu"
     },
     "messages": {
       "automaticTierConfirm": "Mú ìlọsíwájú ìpele aládàáṣe ṣiṣẹ́ fún {name}? Customer lè gòkè lẹ́sẹ̀kẹsẹ̀ sí ìpele tó ga jù tí ó qualified, a kì yóò sì sọ ọ́ kalẹ̀ láìfọwọ́sí.",
       "automaticTierSuccess": "A ti mú ìlọsíwájú ìpele aládàáṣe ṣiṣẹ́",
+      "balanceAddConfirm": "Fi {amount} kún ìwọ̀ntúnwọ̀nsì {name}? Èyí yóò dá àkọsílẹ̀ ẹ̀san ilé-iṣẹ́ sílẹ̀.",
+      "balanceAddSuccess": "A ti fi kún ìwọ̀ntúnwọ̀nsì Customer",
+      "balanceDeductConfirm": "Yọ {amount} kúrò nínú ìwọ̀ntúnwọ̀nsì {name}? Èyí yóò dá àkọsílẹ̀ ìtanràn sílẹ̀.",
+      "balanceDeductSuccess": "A ti yọ kúrò nínú ìwọ̀ntúnwọ̀nsì Customer",
       "detailFailed": "A kò lè gba àlàyé Customer",
       "passwordSuccess": "A ti rọ́pò ọ̀rọ̀ aṣínà Customer",
       "paymentPasswordResetConfirm": "Tun ọ̀rọ̀ aṣínà ìsanwó {name} ṣe sí àìṣètò? A kò ní dá ọ̀rọ̀ míì, àwọn session Customer yóò sì dúró.",
       "paymentPasswordResetTitle": "Tun ọ̀rọ̀ aṣínà ìsanwó ṣe",
       "paymentPasswordResetSuccess": "A ti tun ọ̀rọ̀ aṣínà ìsanwó Customer ṣe",
-      "referralTierInvalid": "Tẹ REGULAR, GOLD, PLATINUM, tàbí DIAMOND",
-      "referralTierPrompt": "Tẹ ìpele referral tuntun ti Customer",
       "referralTierSuccess": "A ti ṣàtúnṣe ìpele referral Customer",
       "statusConfirm": "Ṣètò {name} sí {status}?",
       "statusTitle": "Yí ipò Customer padà",
       "statusSuccess": "A ti ṣàtúnṣe ipò Customer"
     }
+  },
+  "referralTiers": {
+    "DIAMOND": "Dáyámọ́ńdì",
+    "GOLD": "Wúrà",
+    "PLATINUM": "Platinum",
+    "REGULAR": "Déédéé"
   },
   "finance": {
     "common": {
@@ -101,6 +113,11 @@
       "title": "Àwọn àṣàyàn iye ìfowósílẹ̀"
     },
     "depositChannel": {
+      "fields": {
+        "identifier": "Àmì ìdánimọ̀",
+        "secret": "Àṣírí",
+        "title": "Àkọlé"
+      },
       "title": "Àwọn ọ̀nà ìfowósílẹ̀"
     },
     "depositSources": {
@@ -139,6 +156,7 @@
       "feeRate": "Òṣùwọ̀n owó iṣẹ́",
       "gateway": "Gateway",
       "gift": "Ẹ̀bùn (NGN)",
+      "incomeExpenseType": "Irú owó tó wọlé/jáde",
       "maximum": "Iye tó pọ̀ jù (NGN)",
       "minimum": "Iye tó kéré jù (NGN)",
       "name": "Orúkọ",
@@ -190,6 +208,7 @@
     "ledgerTypes": {
       "DEPOSIT": "Owó ìfowósílẹ̀",
       "DEPOSIT_GIFT": "Ẹ̀bùn ìfowósílẹ̀",
+      "COMPANY_REWARD": "Ẹ̀san ilé-iṣẹ́",
       "PENALTY": "Ìtanràn",
       "REFERRAL_LEVEL_REWARD": "Ẹ̀san referral level",
       "REFERRAL_TIER_REWARD": "Ẹ̀san referral tier",
@@ -208,7 +227,9 @@
       "title": "Àwọn òfin referral tier"
     },
     "validation": {
-      "decimal": "Tẹ iye tó ní nọ́mbà méjì lẹ́yìn àmì eleemewa",
+      "decimal": "Tẹ iye pẹ̀lú ibi eleemewa méjì ní púpọ̀ jù",
+      "nonNegativeAmount": "Tẹ iye 0 tàbí ju bẹ́ẹ̀ lọ, pẹ̀lú díjítì 17 ní púpọ̀ jù ṣáájú àmì eleemewa àti ibi eleemewa 2 ní púpọ̀ jù",
+      "positiveAmount": "Tẹ iye tó ju 0 lọ, pẹ̀lú díjítì 17 ní púpọ̀ jù ṣáájú àmì eleemewa àti ibi eleemewa 2 ní púpọ̀ jù",
       "redirectOriginsInvalid": "Tẹ àwọn HTTPS origin aláìlẹ́ẹ̀keji nìkan; HTTP jẹ́ fún localhost nìkan"
     },
     "withdrawalAmount": {
@@ -228,7 +249,7 @@
     },
     "withdrawal": {
       "approve": "Fọwọ́sí",
-      "batchPaid": "Samisi gbogbo yíyọ owó tí a fọwọ́sí gẹ́gẹ́ bí a ti san",
+      "batchPaid": "Samisi pé a ti san",
       "detailTitle": "Àlàyé yíyọ owó",
       "editRemark": "Ṣàtúnṣe àkíyèsí Admin",
       "paid": "Samisi pé a ti san",

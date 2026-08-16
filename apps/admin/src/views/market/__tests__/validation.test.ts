@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  isValidCategoryCode,
-  isValidDailyEarningRate,
-  isValidMarketName,
-  isValidProductAmount,
-} from '../validation';
+import { isValidCategoryCode, isValidMarketName } from '../validation';
 
 describe('market validation', () => {
   it('counts Product and category names by Unicode code point', () => {
@@ -19,18 +14,10 @@ describe('market validation', () => {
 
   it('requires the canonical Product Category Code format', () => {
     expect(isValidCategoryCode('SOLAR_10')).toBe(true);
-    expect(isValidCategoryCode('solar')).toBe(false);
+    expect(isValidCategoryCode('device')).toBe(true);
+    expect(isValidCategoryCode('Device_10')).toBe(true);
     expect(isValidCategoryCode('_SOLAR')).toBe(false);
+    expect(isValidCategoryCode('device-code')).toBe(false);
     expect(isValidCategoryCode(`A${'1'.repeat(64)}`)).toBe(false);
-  });
-
-  it('validates exact Product amount and Daily Earning Rate ranges', () => {
-    expect(isValidProductAmount('0.01')).toBe(true);
-    expect(isValidProductAmount('9999999999.99')).toBe(true);
-    expect(isValidProductAmount('0.00')).toBe(false);
-    expect(isValidProductAmount('1.001')).toBe(false);
-    expect(isValidDailyEarningRate('0.01')).toBe(true);
-    expect(isValidDailyEarningRate('100.00')).toBe(true);
-    expect(isValidDailyEarningRate('100.01')).toBe(false);
   });
 });

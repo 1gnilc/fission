@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import enPage from './langs/en-US/page.json';
 import haPage from './langs/ha-NG/page.json';
 import yoPage from './langs/yo-NG/page.json';
+import zhPage from './langs/zh-CN/page.json';
 
 const localeRuntime = vi.hoisted(() => ({
   loadLocaleMessages: vi.fn(),
@@ -76,6 +77,33 @@ describe('admin locale runtime', () => {
   it('provides every Customer workflow key in Hausa and Yoruba', () => {
     expect(messageKeys(haPage.customer)).toEqual(messageKeys(enPage.customer));
     expect(messageKeys(yoPage.customer)).toEqual(messageKeys(enPage.customer));
+  });
+
+  it('provides localized Referral Tier names in every supported locale', () => {
+    expect(enPage.referralTiers).toEqual({
+      DIAMOND: 'Diamond',
+      GOLD: 'Gold',
+      PLATINUM: 'Platinum',
+      REGULAR: 'Regular',
+    });
+    expect(haPage.referralTiers).toEqual({
+      DIAMOND: "Lu'u-lu'u",
+      GOLD: 'Zinariya',
+      PLATINUM: 'Platinum',
+      REGULAR: 'Na yau da kullum',
+    });
+    expect(yoPage.referralTiers).toEqual({
+      DIAMOND: 'Dáyámọ́ńdì',
+      GOLD: 'Wúrà',
+      PLATINUM: 'Platinum',
+      REGULAR: 'Déédéé',
+    });
+    expect(zhPage.referralTiers).toEqual({
+      DIAMOND: '钻石',
+      GOLD: '黄金',
+      PLATINUM: '铂金',
+      REGULAR: '普通',
+    });
   });
 });
 

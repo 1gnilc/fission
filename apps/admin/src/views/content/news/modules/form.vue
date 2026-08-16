@@ -9,13 +9,14 @@ import type {
 import type { VbenFormSchema } from '#/adapter/form';
 import type { ContentApi } from '#/api';
 
-import { computed, nextTick, ref } from 'vue';
+import { h, nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { IconifyIcon } from '@vben/icons';
 import { VbenTiptap } from '@vben/plugins/tiptap';
 import { formatDateTime, isEqual, toUtcInstant } from '@vben/utils';
 
-import { ElImage, ElInput, ElMessage, ElTabPane, ElTabs } from 'element-plus';
+import { ElInput, ElMessage, ElTabPane, ElTabs } from 'element-plus';
 
 import { useVbenForm } from '#/adapter/form';
 import { ContentApi as ContentConstants, createNews, updateNews } from '#/api';
@@ -34,7 +35,6 @@ export interface NewsFormDrawerData {
 
 interface NewsFieldsForm {
   coverImageObjectKey: string;
-  coverImageUrl: string;
   files: UploadUserFile[];
   id?: string;
   publicationTime: string;
@@ -43,7 +43,6 @@ interface NewsFieldsForm {
 type VariantForm = Record<ContentApi.Locale, { body: string; title: string }>;
 
 const emit = defineEmits<{ success: [] }>();
-const fields = ref<NewsFieldsForm>();
 const variants = ref<VariantForm>(createEmptyVariants());
 const initialFields = ref<NewsFieldsForm>();
 const initialVariants = ref<VariantForm>();
@@ -72,8 +71,6 @@ const bodyImageUpload: ImageUploadOptions = {
   },
 };
 
-const coverImageUrl = computed(() => fields.value?.coverImageUrl ?? '');
-
 function createEmptyVariants(): VariantForm {
   return {
     'en-US': { body: '', title: '' },
@@ -97,7 +94,6 @@ function onFileChange(file: UploadFile, files: UploadFiles) {
 const schema: VbenFormSchema<NewsFieldsForm>[] = [
   { component: 'Input', fieldName: 'id', hide: true },
   { component: 'Input', fieldName: 'coverImageObjectKey', hide: true },
-  { component: 'Input', fieldName: 'coverImageUrl', hide: true },
   {
     component: 'Upload',
     componentProps: {
@@ -106,11 +102,29 @@ const schema: VbenFormSchema<NewsFieldsForm>[] = [
       limit: 1,
       listType: 'picture-card',
       onChange: onFileChange,
+      onExceed: () => ElMessage.warning($t('page.news.validation.singleImage')),
     },
     defaultValue: [],
+    dependencies: {
+      resolve: ({ values }) => ({
+        componentProps: {
+          class: values.files?.length ? 'news-form__upload--selected' : '',
+        },
+      }),
+      triggerFields: ['files'],
+    },
+    description: $t('page.news.form.coverHint'),
     fieldName: 'files',
     formItemClass: 'col-span-full',
     label: $t('page.news.form.cover'),
+    renderComponentContent: () => ({
+      default: () =>
+        h(IconifyIcon, {
+          'aria-label': $t('page.news.actions.selectImage'),
+          class: 'size-6',
+          icon: 'lucide:plus',
+        }),
+    }),
   },
   {
     component: 'DatePicker',
@@ -128,15 +142,6 @@ const schema: VbenFormSchema<NewsFieldsForm>[] = [
 
 const [Form, formApi] = useVbenForm<NewsFieldsForm>({
   commonConfig: { componentProps: { class: 'w-full' } },
-  handleValuesChange(values) {
-    fields.value = {
-      coverImageObjectKey: values.coverImageObjectKey ?? '',
-      coverImageUrl: values.coverImageUrl ?? '',
-      files: values.files ?? [],
-      id: values.id,
-      publicationTime: values.publicationTime ?? '',
-    };
-  },
   schema,
   showDefaultActions: false,
   wrapperClass: 'grid-cols-1',
@@ -190,7 +195,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       ElMessage.error($t('page.news.messages.bodyImageUploadFailed'));
       return;
     }
-    const values = await formApi.getValues<NewsFieldsForm>();
+    const values = await formApi.getValues();
     const coverFile = values.files[0]?.raw;
     if (!coverFile && !values.coverImageObjectKey) {
       ElMessage.error($t('page.news.validation.coverRequired'));
@@ -225,8 +230,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const { row } = drawerApi.getData<NewsFormDrawerData>();
     const values: NewsFieldsForm = {
       coverImageObjectKey: row?.coverImageObjectKey ?? '',
-      coverImageUrl: row?.coverImageUrl ?? '',
-      files: [],
+      files: row?.coverImageUrl
+        ? [{ name: row.coverImageObjectKey, url: row.coverImageUrl }]
+        : [],
       id: row?.id,
       publicationTime: row ? formatDateTime(row.publicationTime) : '',
     };
@@ -248,20 +254,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
     await formApi.setValues(values, false);
     initialFields.value = structuredClone(values);
     initialVariants.value = structuredClone(nextVariants);
-    fields.value = structuredClone(values);
   },
 });
 </script>
 
 <template>
   <Drawer class="w-full sm:max-w-4xl">
-    <ElImage
-      v-if="coverImageUrl"
-      class="news-form__cover mb-4"
-      fit="cover"
-      :src="coverImageUrl"
-      :alt="$t('page.news.form.currentCover')"
-    />
     <Form />
 
     <ElTabs v-model="activeLocale" class="news-form__locales mt-5">
@@ -292,16 +290,14 @@ const [Drawer, drawerApi] = useVbenDrawer({
 </template>
 
 <style scoped>
-.news-form__cover {
-  width: 180px;
-  aspect-ratio: 4 / 3;
-  border-radius: 6px;
-}
-
 .news-form__label {
   display: block;
   margin-bottom: 8px;
   font-size: 14px;
   font-weight: 500;
+}
+
+:deep(.news-form__upload--selected .el-upload--picture-card) {
+  display: none;
 }
 </style>

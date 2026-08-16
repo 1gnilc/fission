@@ -5,7 +5,7 @@ import type { ContentApi } from '#/api';
 import { useAccess } from '@vben/access';
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
-import { toUtcInstant, trimToNull } from '@vben/utils';
+import { trimToNull } from '@vben/utils';
 
 import { ElImage, ElMessage, ElMessageBox } from 'element-plus';
 
@@ -19,6 +19,7 @@ import {
 } from '#/api';
 import { $t } from '#/locales';
 
+import { toUtcRange } from '../../query';
 import { useColumns, useGridFormSchema } from './data';
 import Form from './modules/form.vue';
 
@@ -49,13 +50,14 @@ const [Grid, gridApi] = useVbenVxeGrid<ContentApi.News>({
       ajax: {
         async query({ page }, args) {
           const filters = trimToNull({ title: args.title });
+          const publicationTimeRange = toUtcRange(args.publicationTimeRange);
           const result = await getNewsPage({
             currentPage: page.currentPage,
             enabled:
               typeof args.enabled === 'boolean' ? args.enabled : undefined,
             pageSize: page.pageSize,
-            publicationTimeFrom: toUtcInstant(args.publicationTimeFrom),
-            publicationTimeTo: toUtcInstant(args.publicationTimeTo),
+            publicationTimeFrom: publicationTimeRange.from,
+            publicationTimeTo: publicationTimeRange.to,
             title: filters.title,
           });
           return { list: result.list, total: result.totalCount };
@@ -109,6 +111,7 @@ async function onViewCount(row: ContentApi.News) {
       $t('page.news.messages.viewCountTitle'),
       {
         inputPattern: VIEW_COUNT_PATTERN,
+        inputType: 'number',
         inputValue: row.viewCount,
         inputErrorMessage: $t('page.news.validation.viewCount'),
       },

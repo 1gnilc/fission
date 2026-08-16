@@ -24,26 +24,14 @@ export function useGridFormSchema(): VbenFormSchema[] {
       label: $t('page.news.filters.status'),
     },
     {
-      component: 'DatePicker',
+      component: 'DateTimeRange',
       componentProps: {
         clearable: true,
-        format: 'YYYY-MM-DD HH:mm:ss',
-        type: 'datetime',
-        valueFormat: 'YYYY-MM-DD HH:mm:ss',
+        endPlaceholder: $t('page.news.filters.to'),
+        startPlaceholder: $t('page.news.filters.from'),
       },
-      fieldName: 'publicationTimeFrom',
-      label: $t('page.news.filters.from'),
-    },
-    {
-      component: 'DatePicker',
-      componentProps: {
-        clearable: true,
-        format: 'YYYY-MM-DD HH:mm:ss',
-        type: 'datetime',
-        valueFormat: 'YYYY-MM-DD HH:mm:ss',
-      },
-      fieldName: 'publicationTimeTo',
-      label: $t('page.news.filters.to'),
+      fieldName: 'publicationTimeRange',
+      label: $t('page.news.table.publicationTime'),
     },
   ];
 }

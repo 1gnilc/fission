@@ -3,39 +3,51 @@ import type { PageParams, PageResult } from '#/api/types';
 import { requestClient } from '#/api/request';
 
 export namespace CustomerApi {
-  export type ReferralTier = 'DIAMOND' | 'GOLD' | 'PLATINUM' | 'REGULAR';
+  export const ReferralTiers = [
+    'REGULAR',
+    'GOLD',
+    'PLATINUM',
+    'DIAMOND',
+  ] as const;
+
+  export type ReferralTier = (typeof ReferralTiers)[number];
+
+  export interface BalanceAdjustmentInput {
+    amount: string;
+    customerId: string;
+  }
 
   export interface Summary {
-    avatar?: string;
-    avatarUrl?: string;
-    balance: string;
-    createTime: string;
-    currency: 'NGN';
     activeCity?: string;
     activeCountryCode?: string;
     activeIp?: string;
     activeRegion?: string;
+    avatar?: string;
+    avatarUrl?: string;
+    autoTier: boolean;
+    balance: string;
+    createTime: string;
+    currency: 'NGN';
     depositTotal: string;
     dialCode: string;
     email?: string;
     id: string;
     nickname: string;
+    online: boolean;
     paymentPasswordSet: boolean;
     phone: string;
-    status: boolean;
-    withdrawTotal: string;
+    qualifiedCount: string;
+    referralTier: ReferralTier;
     regCity?: string;
     regCountryCode?: string;
     regIp?: string;
     regRegion?: string;
+    status: boolean;
+    withdrawTotal: string;
   }
 
   export interface Detail extends Summary {
-    autoTier?: boolean;
     invitationCode?: string;
-    online?: boolean;
-    qualifiedCount?: string;
-    referralTier?: ReferralTier;
     referrerId?: string;
   }
 
@@ -81,6 +93,16 @@ export function updateCustomerStatus(customerId: string, status: boolean) {
     customerId,
     status,
   });
+}
+
+export function addCustomerBalance(data: CustomerApi.BalanceAdjustmentInput) {
+  return requestClient.post<null>('/customer/balance/add', data);
+}
+
+export function deductCustomerBalance(
+  data: CustomerApi.BalanceAdjustmentInput,
+) {
+  return requestClient.post<null>('/customer/balance/deduct', data);
 }
 
 export function updateCustomerReferralTier(

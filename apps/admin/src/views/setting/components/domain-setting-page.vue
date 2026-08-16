@@ -239,15 +239,34 @@ watch(
 
         <template v-else-if="kind === 'withdrawal'">
           <ElFormItem :label="$t('page.finance.fields.feeRate')">
-            <ElInput v-model="form.feeRate" inputmode="decimal">
+            <ElInput
+              v-model="form.feeRate"
+              :max="100"
+              :min="0"
+              inputmode="decimal"
+              step="0.01"
+              type="number"
+            >
               <template #append>%</template>
             </ElInput>
           </ElFormItem>
           <ElFormItem :label="$t('page.finance.fields.minimum')">
-            <ElInput v-model="form.minAmount" inputmode="decimal" />
+            <ElInput
+              v-model="form.minAmount"
+              :min="0"
+              inputmode="decimal"
+              step="0.01"
+              type="number"
+            />
           </ElFormItem>
           <ElFormItem :label="$t('page.finance.fields.maximum')">
-            <ElInput v-model="form.maxAmount" inputmode="decimal" />
+            <ElInput
+              v-model="form.maxAmount"
+              :min="0"
+              inputmode="decimal"
+              step="0.01"
+              type="number"
+            />
           </ElFormItem>
           <ElFormItem :label="$t('page.finance.fields.processingStart')">
             <ElTimePicker
@@ -269,21 +288,42 @@ watch(
           <ElFormItem
             :label="$t('page.finance.fields.levelRate', { level: 1 })"
           >
-            <ElInput v-model="form.level1Rate" inputmode="decimal">
+            <ElInput
+              v-model="form.level1Rate"
+              :max="100"
+              :min="0"
+              inputmode="decimal"
+              step="0.01"
+              type="number"
+            >
               <template #append>%</template>
             </ElInput>
           </ElFormItem>
           <ElFormItem
             :label="$t('page.finance.fields.levelRate', { level: 2 })"
           >
-            <ElInput v-model="form.level2Rate" inputmode="decimal">
+            <ElInput
+              v-model="form.level2Rate"
+              :max="100"
+              :min="0"
+              inputmode="decimal"
+              step="0.01"
+              type="number"
+            >
               <template #append>%</template>
             </ElInput>
           </ElFormItem>
           <ElFormItem
             :label="$t('page.finance.fields.levelRate', { level: 3 })"
           >
-            <ElInput v-model="form.level3Rate" inputmode="decimal">
+            <ElInput
+              v-model="form.level3Rate"
+              :max="100"
+              :min="0"
+              inputmode="decimal"
+              step="0.01"
+              type="number"
+            >
               <template #append>%</template>
             </ElInput>
           </ElFormItem>

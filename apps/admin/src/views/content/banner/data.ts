@@ -14,15 +14,15 @@ export function useColumns(
     {
       align: 'center',
       field: 'imageUrl',
+      minWidth: 240,
       slots: { default: 'image' },
       title: $t('page.banner.table.image'),
-      width: 160,
     },
     {
       align: 'center',
       field: 'sort',
+      minWidth: 180,
       title: $t('page.banner.table.sort'),
-      width: 100,
     },
     {
       align: 'center',
@@ -37,8 +37,8 @@ export function useColumns(
     {
       field: 'createTime',
       formatter: 'formatDateTime',
+      minWidth: 240,
       title: $t('page.banner.table.createTime'),
-      width: 180,
     },
     {
       align: 'center',
