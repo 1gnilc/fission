@@ -116,7 +116,7 @@ describe('locale setup', () => {
     expect(dayjs.locale()).toBe('zh-cn');
     expect(preferences.locale).toBe('zh-CN');
     expect($te('home.title')).toBe(true);
-    expect($t('home.title')).toBe('Novum');
+    expect($t('home.title')).toBe('Quality Integration');
     expect($te('my.title')).toBe(true);
     expect($t('my.title')).toBe('我的');
 

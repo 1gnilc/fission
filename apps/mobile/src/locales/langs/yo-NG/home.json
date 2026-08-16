@@ -1,10 +1,12 @@
 {
   "notice": {
+    "close": "Pa ìkéde",
     "confirm": "Jẹ́rìí",
-    "title": "Ìkéde"
+    "title": "Ìkéde",
+    "unavailable": "Ìkéde kò sí fún ìgbà díẹ̀."
   },
   "appDownload": "Gba ohun èlò náà",
-  "bannerAlt": "Àwòrán Novum {number}",
+  "bannerAlt": "Àwòrán Quality Integration {number}",
   "carousel": "Àkóónú àṣàyàn",
   "features": {
     "channel": "Ikànnì",
@@ -16,7 +18,15 @@
   "invite": "Pe àwọn ọ̀rẹ́",
   "news": {
     "more": "Díẹ̀ sí i",
+    "placeholder": "Retí ìròyìn sí i",
     "title": "Ìròyìn"
   },
-  "title": "Novum"
+  "states": {
+    "pull": "Fa sílẹ̀ láti túnṣe",
+    "refreshing": "Ń túnṣe...",
+    "release": "Tu láti túnṣe",
+    "retry": "Gbìyànjú lẹ́ẹ̀kan sí i",
+    "unavailable": "Kò sí fún ìgbà díẹ̀"
+  },
+  "title": "Quality Integration"
 }

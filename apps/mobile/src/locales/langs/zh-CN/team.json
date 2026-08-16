@@ -21,6 +21,10 @@
     "autoTier": "自动升级",
     "autoTierDisabled": "关闭",
     "autoTierEnabled": "开启",
+    "currentRate": "{tier} · {rate}%",
+    "highestTier": "已达到最高推荐等级",
+    "nextProgress": "下一等级 {tier}：{count} / {threshold}",
+    "remaining": "还需 {count} 人",
     "refresh": "刷新团队信息",
     "title": "团队信息",
     "todayTeamSize": "今日新增",
@@ -73,6 +77,15 @@
     "workScreenshot": "平台工作页面截图",
     "loadMore": "加载更多",
     "empty": "暂无团队客户",
-    "retry": "重试"
+    "retry": "重试",
+    "progressTitle": "推荐等级进度",
+    "progressCount": "{count} / {threshold}",
+    "directReferralRule": "只有完成首次成功充值的直接推荐客户才计入等级进度。",
+    "noAutomaticDecrease": "推荐等级可以自动提升，但绝不会自动降低。",
+    "status": {
+      "reached": "已达到",
+      "current": "当前等级",
+      "unreached": "未达到"
+    }
   }
 }

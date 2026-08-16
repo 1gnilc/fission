@@ -3,9 +3,9 @@ import type { ActionSheetAction } from 'vant';
 
 import type { DialCode } from '#/views/my/auth';
 
-import { reactive, ref } from 'vue';
+import { ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 
 import { register } from '#/api/core';
 import HeroImage from '#/assets/images/banner/2.jpg';
@@ -17,35 +17,40 @@ import { useAuthStore } from '#/stores';
 import { SUPPORTED_DIAL_CODES } from '#/views/my/auth';
 import { isValidCustomerPassword } from '#/views/my/password';
 
-type DialCodeAction = ActionSheetAction & { value: DialCode };
+import {
+  initializeRegistrationDraft,
+  registrationDraft,
+  resetRegistrationDraft,
+  retainRegistrationDraftForPrivacyPolicy,
+} from './model';
 
-interface RegistrationForm {
-  confirmation: string;
-  inviteCode: string;
-  password: string;
-  phone: string;
-}
+type DialCodeAction = ActionSheetAction & { value: DialCode };
 
 const route = useRoute();
 const router = useRouter();
-const form = reactive<RegistrationForm>({
-  confirmation: '',
-  inviteCode:
-    typeof route.query.inviteCode === 'string' ? route.query.inviteCode : '',
-  password: '',
-  phone: '',
-});
-const dialCode = ref<DialCode>('+234');
+initializeRegistrationDraft(
+  typeof route.query.inviteCode === 'string' ? route.query.inviteCode : '',
+);
+const form = registrationDraft.form;
+const agreed = toRef(registrationDraft, 'agreed');
+const dialCode = toRef(registrationDraft, 'dialCode');
 const showDialCodes = ref(false);
 const showPassword = ref(false);
 const showConfirmation = ref(false);
-const agreed = ref(false);
 const { t } = useI18n();
 const auth = useAuthStore();
 const submitting = ref(false);
 const heroStyle = {
   backgroundImage: `linear-gradient(135deg, rgb(8 30 48 / 24%), rgb(8 30 48 / 86%)), url(${HeroImage})`,
 };
+
+onBeforeRouteLeave((to) => {
+  if (to.name === 'privacy-policy') {
+    retainRegistrationDraftForPrivacyPolicy();
+  } else {
+    resetRegistrationDraft();
+  }
+});
 
 function selectDialCode(action: DialCodeAction) {
   dialCode.value = action.value;
@@ -147,7 +152,9 @@ async function submit() {
             <img :src="Logo" :alt="t('home.title')" />
           </span>
           <div>
-            <span class="register-page__brand-name">Novum</span>
+            <span class="register-page__brand-name">
+              {{ t('home.title') }}
+            </span>
             <h1 class="register-page__heading">
               {{ t('registration.heading') }}
             </h1>
@@ -297,6 +304,7 @@ async function submit() {
             <RouterLink
               class="register-page__policy"
               :to="{ name: 'privacy-policy' }"
+              @click.stop
             >
               {{ t('registration.policy') }}
             </RouterLink>

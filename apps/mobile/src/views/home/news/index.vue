@@ -1,66 +1,147 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n';
+import type { ContentApi } from '#/api/core';
 
+import { onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
+
+import { formatDateTime } from '@vben/utils';
+
+import { getEnabledNewsDetail } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
-import { featuredNews } from './data';
+import { formatViewCount, getBusinessCode } from './data';
 
-const { n, t } = useI18n();
+const NEWS_UNAVAILABLE_CODE = 10_002;
+
+const { locale, t } = useI18n();
+const route = useRoute();
+const article = ref<ContentApi.NewsDetail | null>(null);
+const loading = ref(true);
+const refreshing = ref(false);
+const unavailable = ref(false);
+const loadFailed = ref(false);
+
+async function load() {
+  loading.value = true;
+  unavailable.value = false;
+  loadFailed.value = false;
+  article.value = null;
+  const routeId = route.params.id;
+  const newsId = Array.isArray(routeId) ? routeId[0] : routeId;
+  if (!newsId) {
+    unavailable.value = true;
+    loading.value = false;
+    refreshing.value = false;
+    return;
+  }
+  try {
+    article.value = await getEnabledNewsDetail(newsId);
+  } catch (error) {
+    unavailable.value = getBusinessCode(error) === NEWS_UNAVAILABLE_CODE;
+    loadFailed.value = !unavailable.value;
+  } finally {
+    loading.value = false;
+    refreshing.value = false;
+  }
+}
+
+function refresh() {
+  refreshing.value = true;
+  void load();
+}
+
+onMounted(load);
 </script>
 
 <template>
   <main class="mobile-page news-page">
     <NavBar left-arrow fixed placeholder :title="t('home.news.title')" />
 
-    <article class="news-page__article">
-      <header class="news-page__header">
-        <h1 class="news-page__title">
-          {{ t(featuredNews.titleKey) }}
-        </h1>
+    <van-pull-refresh
+      v-model="refreshing"
+      :pulling-text="t('news.pull')"
+      :loosing-text="t('news.release')"
+      :loading-text="t('news.refreshing')"
+      @refresh="refresh"
+    >
+      <div v-if="loading" class="news-page__state" aria-busy="true">
+        <van-loading size="28" />
+        <span>{{ t('news.loading') }}</span>
+      </div>
+      <div v-else-if="unavailable" class="news-page__state">
+        <van-icon name="warning-o" size="34" aria-hidden="true" />
+        <span>{{ t('news.unavailable') }}</span>
+      </div>
+      <div v-else-if="loadFailed" class="news-page__state">
+        <van-icon name="replay" size="34" aria-hidden="true" />
+        <span>{{ t('news.loadFailed') }}</span>
+        <van-button size="small" plain @click="load">
+          {{ t('news.retry') }}
+        </van-button>
+      </div>
+      <article v-else-if="article" class="news-page__article">
+        <header class="news-page__header">
+          <h1 class="news-page__title">{{ article.title }}</h1>
 
-        <ul class="news-page__meta" :aria-label="t('news.metaLabel')">
-          <li class="news-page__meta-item">
-            <van-icon name="user-o" aria-hidden="true" />
-            <span>
-              {{ t('news.byAuthor', { author: featuredNews.author }) }}
-            </span>
-          </li>
-          <li class="news-page__meta-item">
-            <van-icon name="clock-o" aria-hidden="true" />
-            <time :datetime="featuredNews.publishedAt">
-              {{ featuredNews.publishedAt }}
-            </time>
-          </li>
-          <li class="news-page__meta-item">
-            <van-icon name="eye-o" aria-hidden="true" />
-            <span>
-              {{ t('news.views', { count: n(featuredNews.views) }) }}
-            </span>
-          </li>
-        </ul>
-      </header>
+          <ul class="news-page__meta" :aria-label="t('news.metaLabel')">
+            <li class="news-page__meta-item">
+              <van-icon name="user-o" aria-hidden="true" />
+              <span>{{ t('news.byAuthor', { author: article.author }) }}</span>
+            </li>
+            <li class="news-page__meta-item">
+              <van-icon name="clock-o" aria-hidden="true" />
+              <time :datetime="article.publicationTime">
+                {{ formatDateTime(article.publicationTime) }}
+              </time>
+            </li>
+            <li class="news-page__meta-item">
+              <van-icon name="eye-o" aria-hidden="true" />
+              <span>
+                {{
+                  t('news.views', {
+                    count: formatViewCount(article.viewCount, locale),
+                  })
+                }}
+              </span>
+            </li>
+          </ul>
+        </header>
 
-      <figure class="news-page__media">
-        <img
-          class="news-page__image"
-          :src="featuredNews.image"
-          :alt="t(featuredNews.imageAltKey)"
-        />
-      </figure>
+        <figure class="news-page__media">
+          <img
+            class="news-page__image"
+            :src="article.coverImageUrl"
+            :alt="article.title"
+          />
+        </figure>
 
-      <!-- Backend-provided rich text is data and is not part of UI localization. -->
-      <!-- eslint-disable-next-line vue/no-v-html -->
-      <div class="news-page__rich-text" v-html="featuredNews.content"></div>
-    </article>
+        <!-- Backend validates this HTML and supplies only Managed Image URLs. -->
+        <!-- eslint-disable-next-line vue/no-v-html -->
+        <div class="news-page__rich-text" v-html="article.body"></div>
+      </article>
+    </van-pull-refresh>
   </main>
 </template>
 
 <style scoped lang="scss">
 .news-page {
+  min-height: 100dvh;
   color: var(--color-text);
   background: var(--color-canvas);
 
+  &__state {
+    display: grid;
+    gap: 14px;
+    place-items: center;
+    min-height: calc(100dvh - 46px);
+    padding: 24px;
+    color: var(--color-text-2);
+    text-align: center;
+  }
+
   &__article {
+    min-height: calc(100dvh - 46px);
     padding: 26px 18px max(40px, env(safe-area-inset-bottom));
   }
 
@@ -104,7 +185,6 @@ const { n, t } = useI18n();
   }
 
   &__media {
-    aspect-ratio: 1;
     margin: 24px 0 0;
     overflow: hidden;
     background: var(--color-surface);
@@ -115,8 +195,7 @@ const { n, t } = useI18n();
   &__image {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: contain;
+    height: auto;
   }
 
   &__rich-text {
@@ -136,21 +215,22 @@ const { n, t } = useI18n();
       color: var(--color-text);
     }
 
-    :deep(h2) {
-      padding-left: 11px;
+    :deep(h1),
+    :deep(h2),
+    :deep(h3),
+    :deep(h4) {
       margin: 28px 0 10px;
       font-size: 18px;
       font-weight: 700;
       line-height: 1.4;
       color: var(--color-text);
-      border-left: 3px solid var(--color-primary);
     }
 
     :deep(img) {
       display: block;
-      width: 100% !important;
+      width: 100%;
       max-width: 100%;
-      height: auto !important;
+      height: auto;
       border-radius: 8px;
     }
 
@@ -159,9 +239,9 @@ const { n, t } = useI18n();
       overflow-wrap: anywhere;
     }
 
-    :deep(table) {
-      display: block;
+    :deep(pre) {
       max-width: 100%;
+      padding: 12px;
       overflow-x: auto;
     }
   }

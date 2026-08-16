@@ -7,7 +7,7 @@ import { defineStore } from 'pinia';
 
 import { getSystemTheme, SYSTEM_THEME_QUERIES } from '#/utils/theme';
 
-const DEFAULT_THEME: Theme = 'system';
+const DEFAULT_THEME: Theme = 'dark';
 const FALLBACK_THEME: ConfigProviderTheme = 'dark';
 
 export type Theme = 'system' | ConfigProviderTheme;

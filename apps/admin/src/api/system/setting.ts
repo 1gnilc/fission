@@ -3,6 +3,16 @@ import type { PageParams, PageResult } from '#/api/types';
 import { requestClient } from '#/api/request';
 
 export namespace SettingApi {
+  export interface PaymentSetting {
+    redirectOrigins: string;
+  }
+
+  export interface ReferralLevelSetting {
+    level1Rate: string;
+    level2Rate: string;
+    level3Rate: string;
+  }
+
   export interface RegSetting {
     regGiftAmount: string;
   }
@@ -12,8 +22,14 @@ export namespace SettingApi {
     createTime: string;
     id: string;
     name: string;
-    newValue: string;
-    oldValue: string;
+    newValue: null | string;
+    oldValue: null | string;
+  }
+
+  export interface CustomerSupportSettings {
+    supportHours: string;
+    telegramChannelLink: null | string;
+    telegramSupportLink: null | string;
   }
 
   export interface SettingLogQuery extends PageParams {
@@ -22,10 +38,26 @@ export namespace SettingApi {
     createTimeTo?: string;
     name?: string;
   }
+
+  export interface WithdrawalSetting {
+    feeRate: string;
+    maxAmount: string;
+    minAmount: string;
+    processingEnd: string;
+    processingStart: string;
+  }
+
+  export type ReferralTier = 'DIAMOND' | 'GOLD' | 'PLATINUM' | 'REGULAR';
+
+  export interface ReferralTierRule {
+    rate: string;
+    threshold: number;
+    tier: ReferralTier;
+  }
 }
 
 export function getRegSetting() {
-  return requestClient.get<SettingApi.RegSetting>('/setting/reg');
+  return requestClient.post<SettingApi.RegSetting>('/setting/reg');
 }
 
 export function updateRegSetting(data: SettingApi.RegSetting) {
@@ -37,4 +69,56 @@ export function getSettingLogPage(params?: SettingApi.SettingLogQuery) {
     '/setting/log/page',
     params,
   );
+}
+
+export function getPaymentSetting() {
+  return requestClient.post<SettingApi.PaymentSetting>('/setting/payment');
+}
+
+export function updatePaymentSetting(data: SettingApi.PaymentSetting) {
+  return requestClient.post<null>('/setting/payment/update', data);
+}
+
+export function getWithdrawalSetting() {
+  return requestClient.post<SettingApi.WithdrawalSetting>(
+    '/setting/withdrawal',
+  );
+}
+
+export function updateWithdrawalSetting(data: SettingApi.WithdrawalSetting) {
+  return requestClient.post<null>('/setting/withdrawal/update', data);
+}
+
+export function getReferralLevelSetting() {
+  return requestClient.post<SettingApi.ReferralLevelSetting>(
+    '/setting/referral-level',
+  );
+}
+
+export function updateReferralLevelSetting(
+  data: SettingApi.ReferralLevelSetting,
+) {
+  return requestClient.post<null>('/setting/referral-level/update', data);
+}
+
+export function getReferralTierRules() {
+  return requestClient.post<SettingApi.ReferralTierRule[]>(
+    '/referral-tier/rules',
+  );
+}
+
+export function updateReferralTierRules(tiers: SettingApi.ReferralTierRule[]) {
+  return requestClient.post<null>('/referral-tier/update', { tiers });
+}
+
+export function getCustomerSupportSettings() {
+  return requestClient.post<SettingApi.CustomerSupportSettings>(
+    '/setting/customer-support/query',
+  );
+}
+
+export function updateCustomerSupportSettings(
+  data: SettingApi.CustomerSupportSettings,
+) {
+  return requestClient.post<null>('/setting/customer-support/update', data);
 }

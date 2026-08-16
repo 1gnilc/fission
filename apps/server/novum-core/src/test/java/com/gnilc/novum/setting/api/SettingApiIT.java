@@ -22,6 +22,7 @@ import java.util.concurrent.Future;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.hamcrest.Matchers.equalTo;
 
 @ApiTest
@@ -38,14 +39,14 @@ class SettingApiIT extends AdminApiTestSupport {
         TokenPair pair = loginAsDefaultAdmin();
 
         given().header("Authorization", bearer(pair.getAccessToken()))
-                .get("/api/setting/reg")
+                .post("/api/setting/reg")
                 .then().statusCode(200)
                 .body("data.regGiftAmount", equalTo("0.00"));
 
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body("""
-                        {"regGiftAmount":"25.5"}
+                        {"regGiftAmount":"25.555"}
                         """)
                 .post("/api/setting/reg/update")
                 .then().statusCode(200)
@@ -57,7 +58,7 @@ class SettingApiIT extends AdminApiTestSupport {
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body("""
-                        {"regGiftAmount":"25.50"}
+                        {"regGiftAmount":"25.5"}
                         """)
                 .post("/api/setting/reg/update")
                 .then().statusCode(200)
@@ -101,7 +102,7 @@ class SettingApiIT extends AdminApiTestSupport {
         TokenPair pair = loginAsLimitedAdmin();
 
         given().header("Authorization", bearer(pair.getAccessToken()))
-                .get("/api/setting/reg")
+                .post("/api/setting/reg")
                 .then().statusCode(403);
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
@@ -112,6 +113,129 @@ class SettingApiIT extends AdminApiTestSupport {
                 .contentType(ContentType.JSON)
                 .body("{}")
                 .post("/api/setting/log/page")
+                .then().statusCode(403);
+    }
+
+    @Test
+    void customerSupportSettingsArePublicFreshAndAtomicallyAudited() {
+        given().contentType(ContentType.JSON)
+                .post("/api/content/customer-support")
+                .then().statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.supportHours", equalTo("10:00 - 22:00"))
+                .body("data.telegramSupportLink", org.hamcrest.Matchers.nullValue())
+                .body("data.telegramChannelLink", org.hamcrest.Matchers.nullValue());
+
+        TokenPair pair = loginAsDefaultAdmin();
+        given().header("Authorization", bearer(pair.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "telegramSupportLink": "https://t.me/NovumSupport",
+                          "telegramChannelLink": "https://t.me/NovumChannel",
+                          "supportHours": "  Daily 10:00 - 22:00  "
+                        }
+                        """)
+                .post("/api/setting/customer-support/update")
+                .then().statusCode(200)
+                .body("code", equalTo(0));
+
+        given().contentType(ContentType.JSON)
+                .post("/api/content/customer-support")
+                .then().statusCode(200)
+                .body("data.telegramSupportLink", equalTo("https://t.me/NovumSupport"))
+                .body("data.telegramChannelLink", equalTo("https://t.me/NovumChannel"))
+                .body("data.supportHours", equalTo("  Daily 10:00 - 22:00  "));
+
+        assertThat(jdbc.queryForList("""
+                SELECT name, old_value, new_value
+                  FROM nv_setting_log
+                 WHERE name IN (
+                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK', 'SUPPORT_HOURS'
+                 )
+                 ORDER BY id
+                """))
+                .extracting(
+                        row -> row.get("name"),
+                        row -> row.get("old_value"),
+                        row -> row.get("new_value"))
+                .containsExactlyInAnyOrder(
+                        tuple("TELEGRAM_SUPPORT_LINK", null, "https://t.me/NovumSupport"),
+                        tuple("TELEGRAM_CHANNEL_LINK", null, "https://t.me/NovumChannel"),
+                        tuple("SUPPORT_HOURS", "10:00 - 22:00", "  Daily 10:00 - 22:00  "));
+
+        given().header("Authorization", bearer(pair.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "telegramSupportLink": null,
+                          "telegramChannelLink": null,
+                          "supportHours": "24 hours"
+                        }
+                        """)
+                .post("/api/setting/customer-support/update")
+                .then().statusCode(200)
+                .body("code", equalTo(0));
+
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM nv_setting
+                 WHERE name IN ('TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK')
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForList("""
+                SELECT name, new_value
+                  FROM nv_setting_log
+                 WHERE name IN ('TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK')
+                   AND new_value IS NULL
+                """)).hasSize(2);
+    }
+
+    @Test
+    void invalidCustomerSupportLinkRollsBackTheWholeGroup() {
+        TokenPair pair = loginAsDefaultAdmin();
+
+        given().header("Authorization", bearer(pair.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "telegramSupportLink": "https://example.com/support",
+                          "telegramChannelLink": "https://t.me/NovumChannel",
+                          "supportHours": "Never persisted"
+                        }
+                        """)
+                .post("/api/setting/customer-support/update")
+                .then().statusCode(200)
+                .body("code", equalTo(10001));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT value FROM nv_setting WHERE name = 'SUPPORT_HOURS'",
+                String.class)).isEqualTo("10:00 - 22:00");
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM nv_setting_log
+                 WHERE name IN (
+                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK', 'SUPPORT_HOURS'
+                 )
+                """, Integer.class)).isZero();
+    }
+
+    @Test
+    void customerSupportAdministrationRequiresItsOwnRole() {
+        TokenPair pair = loginAsLimitedAdmin();
+
+        given().header("Authorization", bearer(pair.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{}")
+                .post("/api/setting/customer-support/query")
+                .then().statusCode(403);
+        given().header("Authorization", bearer(pair.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "telegramSupportLink": null,
+                          "telegramChannelLink": null,
+                          "supportHours": "10:00 - 22:00"
+                        }
+                        """)
+                .post("/api/setting/customer-support/update")
                 .then().statusCode(403);
     }
 
@@ -164,4 +288,5 @@ class SettingApiIT extends AdminApiTestSupport {
                 .post("/api/setting/reg/update")
                 .statusCode();
     }
+
 }

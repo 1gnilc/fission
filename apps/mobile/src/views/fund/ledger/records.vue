@@ -1,82 +1,73 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 
-defineProps<{
-  embedded?: boolean;
-}>();
+import { formatDateTime } from '@vben/utils';
 
-type LedgerDirection = 'expense' | 'income';
-type LedgerTabId = 'deposit' | 'ledger' | 'withdrawal';
+import {
+  continueDeposit,
+  FinanceApi,
+  getCustomerLedgerPage,
+  getDeposit,
+  getDepositPage,
+  getWithdrawal,
+  getWithdrawalPage,
+} from '#/api/core';
+import { formatNairaString } from '#/utils/money';
 
-interface LedgerEntry {
-  amount: number;
-  balanceAfter: number;
+type FinanceRecordKind = 'deposit' | 'ledger' | 'withdrawal';
+type RecordTabId =
+  | 'ALL'
+  | 'ledger'
+  | FinanceApi.DepositStatus
+  | FinanceApi.WithdrawalStatus;
+
+const props = withDefaults(
+  defineProps<{
+    embedded?: boolean;
+    kind?: FinanceRecordKind;
+  }>(),
+  {
+    kind: 'ledger',
+  },
+);
+
+interface DisplayRecord {
+  amount: string;
   createdAt: string;
   createdAtLabel: string;
-  direction: LedgerDirection;
-  id: number;
+  detail: string;
+  detailKey: string;
+  direction: 'expense' | 'income';
+  key: string;
+  resourceId?: string;
   typeKey: string;
 }
 
-interface LedgerTab {
+interface RecordTab {
   emptyKey: string;
-  id: LedgerTabId;
+  id: RecordTabId;
   labelKey: string;
 }
 
-interface LedgerTabState {
+interface RecordTabState {
   error: boolean;
-  failedOnce: boolean;
   finished: boolean;
   loading: boolean;
-  offset: number;
+  nextPage: number;
   pending: boolean;
-  records: LedgerEntry[];
+  records: DisplayRecord[];
   refreshing: boolean;
 }
 
-const PAGE_SIZE = 3;
-const STATIC_LOAD_DELAY = 120;
-const balanceRecords: LedgerEntry[] = Array.from({ length: 8 }, (_, index) => ({
-  amount: 1000,
-  balanceAfter: 1000,
-  createdAt: '2026-07-26T15:35:39+08:00',
-  createdAtLabel: '2026-07-26 15:35:39',
-  direction: 'income',
-  id: index + 1,
-  typeKey: 'ledger.registrationGift',
-}));
-const ledgerTabs: LedgerTab[] = [
-  {
-    emptyKey: 'ledger.noBalanceRecords',
-    id: 'ledger',
-    labelKey: 'ledger.balanceDetails',
-  },
-  {
-    emptyKey: 'ledger.noDepositRecords',
-    id: 'deposit',
-    labelKey: 'ledger.depositRecords',
-  },
-  {
-    emptyKey: 'ledger.noWithdrawalRecords',
-    id: 'withdrawal',
-    labelKey: 'ledger.withdrawalRecords',
-  },
-];
-const ledgerSources: Record<LedgerTabId, LedgerEntry[]> = {
-  deposit: [],
-  ledger: balanceRecords,
-  withdrawal: [],
-};
-
-function createTabState(): LedgerTabState {
+const PAGE_SIZE = 10;
+function createTabState(): RecordTabState {
   return {
     error: false,
-    failedOnce: false,
     finished: false,
     loading: false,
-    offset: 0,
+    nextPage: 1,
     pending: false,
     records: [],
     refreshing: false,
@@ -84,59 +75,177 @@ function createTabState(): LedgerTabState {
 }
 
 const { locale, t } = useI18n();
-const activeTab = ref<LedgerTabId>('ledger');
-const tabStates = reactive<Record<LedgerTabId, LedgerTabState>>({
-  deposit: createTabState(),
-  ledger: createTabState(),
-  withdrawal: createTabState(),
+const route = useRoute();
+const recordTabs = computed<RecordTab[]>(() => {
+  if (props.kind === 'deposit') {
+    return [
+      {
+        emptyKey: 'ledger.noDepositRecords',
+        id: 'ALL',
+        labelKey: 'ledger.statuses.all',
+      },
+      ...FinanceApi.DepositStatuses.map((status) => ({
+        emptyKey: 'ledger.noDepositRecords',
+        id: status,
+        labelKey: `ledger.statuses.${status}`,
+      })),
+    ];
+  }
+  if (props.kind === 'withdrawal') {
+    return [
+      {
+        emptyKey: 'ledger.noWithdrawalRecords',
+        id: 'ALL',
+        labelKey: 'ledger.statuses.all',
+      },
+      ...FinanceApi.WithdrawalStatuses.map((status) => ({
+        emptyKey: 'ledger.noWithdrawalRecords',
+        id: status,
+        labelKey: `ledger.statuses.${status}`,
+      })),
+    ];
+  }
+  return [
+    {
+      emptyKey: 'ledger.noBalanceRecords',
+      id: 'ledger',
+      labelKey: 'ledger.balanceDetails',
+    },
+  ];
 });
-const moneyFormatter = computed(
-  () =>
-    new Intl.NumberFormat(locale.value, {
-      currency: 'NGN',
-      currencyDisplay: 'narrowSymbol',
-      minimumFractionDigits: 2,
-      style: 'currency',
-    }),
-);
+const activeTab = ref<RecordTabId>(props.kind === 'ledger' ? 'ledger' : 'ALL');
+const detailOpen = ref(false);
+const detailLoading = ref(false);
+const detailError = ref(false);
+const detailKind = ref<'deposit' | 'withdrawal'>();
+const selectedResourceId = ref<string>();
+const depositDetail = ref<FinanceApi.Deposit>();
+const withdrawalDetail = ref<FinanceApi.Withdrawal>();
+const continuing = ref(false);
+const recordTabIds = new Set<RecordTabId>([
+  'ALL',
+  'ledger',
+  ...FinanceApi.DepositStatuses,
+  ...FinanceApi.WithdrawalStatuses,
+]);
+const tabStates = reactive(
+  Object.fromEntries(
+    [...recordTabIds].map((tabId) => [tabId, createTabState()]),
+  ),
+) as Record<RecordTabId, RecordTabState>;
 
-function formatMoney(amount: number) {
-  return moneyFormatter.value.format(amount);
+function formatMoney(amount: string) {
+  return formatNairaString(amount, locale.value);
 }
 
-function formatSignedAmount(entry: LedgerEntry) {
+function formatSignedAmount(entry: DisplayRecord) {
   const sign = entry.direction === 'income' ? '+' : '−';
-  return `${sign}${formatMoney(Math.abs(entry.amount))}`;
+  return `${sign}${formatMoney(entry.amount)}`;
 }
 
-function waitForStaticLoad() {
-  return new Promise<void>((resolve) => {
-    setTimeout(resolve, STATIC_LOAD_DELAY);
+function toLedgerRecord(
+  entry: FinanceApi.LedgerEntry,
+  index: number,
+): DisplayRecord {
+  return {
+    amount: entry.amount,
+    createdAt: entry.createTime,
+    createdAtLabel: formatDateTime(entry.createTime),
+    detail: entry.balanceAfter,
+    detailKey: 'ledger.balanceAfter',
+    direction: entry.direction === 'INCOME' ? 'income' : 'expense',
+    key: `ledger-${entry.createTime}-${entry.type}-${index}`,
+    typeKey: `ledger.types.${entry.type}`,
+  };
+}
+
+function toDepositRecord(
+  entry: FinanceApi.Deposit,
+  index: number,
+): DisplayRecord {
+  return {
+    amount: entry.credit,
+    createdAt: entry.createTime,
+    createdAtLabel: formatDateTime(entry.createTime),
+    detail: t(`ledger.statuses.${entry.status}`),
+    detailKey: 'ledger.status',
+    direction: 'income',
+    key: `deposit-${entry.txnId}-${index}`,
+    resourceId: entry.txnId,
+    typeKey: 'ledger.deposit',
+  };
+}
+
+function toWithdrawalRecord(
+  entry: FinanceApi.Withdrawal,
+  index: number,
+): DisplayRecord {
+  return {
+    amount: entry.amount,
+    createdAt: entry.createTime,
+    createdAtLabel: formatDateTime(entry.createTime),
+    detail: t(`ledger.statuses.${entry.status}`),
+    detailKey: 'ledger.status',
+    direction: 'expense',
+    key: `withdrawal-${entry.id}-${index}`,
+    resourceId: entry.id,
+    typeKey: 'ledger.withdrawal',
+  };
+}
+
+async function requestPage(tabId: RecordTabId, currentPage: number) {
+  if (props.kind === 'deposit') {
+    const page = await getDepositPage(
+      currentPage,
+      PAGE_SIZE,
+      FinanceApi.DepositStatuses.find((status) => status === tabId),
+    );
+    return {
+      ...page,
+      list: page.list.map(toDepositRecord),
+    };
+  }
+  if (props.kind === 'withdrawal') {
+    const page = await getWithdrawalPage(
+      currentPage,
+      PAGE_SIZE,
+      FinanceApi.WithdrawalStatuses.find((status) => status === tabId),
+    );
+    return {
+      ...page,
+      list: page.list.map(toWithdrawalRecord),
+    };
+  }
+  const page = await getCustomerLedgerPage({
+    currentPage,
+    pageSize: PAGE_SIZE,
   });
+  return {
+    ...page,
+    list: page.list.map(toLedgerRecord),
+  };
 }
 
-async function loadTab(tabId: LedgerTabId) {
+async function loadTab(tabId: RecordTabId, refresh = false) {
   const state = tabStates[tabId];
-  if (state.pending || state.finished) return;
+  if (state.pending || (!refresh && state.finished)) return;
 
   state.pending = true;
-  state.loading = true;
+  state.loading = !refresh;
+  state.refreshing = refresh;
   state.error = false;
 
   try {
-    await waitForStaticLoad();
-
-    if (tabId === 'withdrawal' && !state.failedOnce) {
-      state.failedOnce = true;
-      state.error = true;
-      return;
+    const page = await requestPage(tabId, refresh ? 1 : state.nextPage);
+    if (refresh) {
+      state.records.splice(0, state.records.length, ...page.list);
+    } else {
+      state.records.push(...page.list);
     }
-
-    const source = ledgerSources[tabId];
-    const records = source.slice(state.offset, state.offset + PAGE_SIZE);
-    state.records.push(...records);
-    state.offset += records.length;
-    state.finished = state.offset >= source.length;
+    state.nextPage = page.currentPage + 1;
+    state.finished = page.totalPage === 0 || page.currentPage >= page.totalPage;
+  } catch {
+    state.error = true;
   } finally {
     state.pending = false;
     state.loading = false;
@@ -144,32 +253,64 @@ async function loadTab(tabId: LedgerTabId) {
   }
 }
 
-async function refreshTab(tabId: LedgerTabId) {
-  const state = tabStates[tabId];
-  if (state.pending) return;
+function refreshTab(tabId: RecordTabId) {
+  return loadTab(tabId, true);
+}
 
-  state.refreshing = true;
-  state.error = false;
-  state.finished = false;
-  state.offset = 0;
-  state.records.splice(0);
-  await loadTab(tabId);
+async function openRecordDetail(record: DisplayRecord) {
+  if (!record.resourceId) return;
+  selectedResourceId.value = record.resourceId;
+  detailKind.value = props.kind === 'deposit' ? 'deposit' : 'withdrawal';
+  detailOpen.value = true;
+  await loadDetail();
+}
+
+async function loadDetail() {
+  if (!selectedResourceId.value || !detailKind.value) return;
+  detailLoading.value = true;
+  detailError.value = false;
+  depositDetail.value = undefined;
+  withdrawalDetail.value = undefined;
+  try {
+    if (detailKind.value === 'deposit') {
+      depositDetail.value = await getDeposit(selectedResourceId.value);
+    } else {
+      withdrawalDetail.value = await getWithdrawal(selectedResourceId.value);
+    }
+  } catch {
+    detailError.value = true;
+  } finally {
+    detailLoading.value = false;
+  }
+}
+
+async function continuePayment() {
+  const deposit = depositDetail.value;
+  if (!deposit?.canContinue || continuing.value) return;
+  continuing.value = true;
+  try {
+    const result = await continueDeposit(deposit.txnId);
+    window.location.assign(result.payUrl);
+  } finally {
+    continuing.value = false;
+  }
 }
 
 watch(activeTab, (tabId) => {
   const state = tabStates[tabId];
-  if (
-    !state.error &&
-    !state.finished &&
-    !state.loading &&
-    state.records.length === 0
-  ) {
+  if (!state.finished && !state.loading && state.records.length === 0) {
     void loadTab(tabId);
   }
 });
 
 onMounted(() => {
   void loadTab(activeTab.value);
+  if (props.kind === 'deposit' && typeof route.query.txnId === 'string') {
+    selectedResourceId.value = route.query.txnId;
+    detailKind.value = 'deposit';
+    detailOpen.value = true;
+    void loadDetail();
+  }
 });
 </script>
 
@@ -178,16 +319,19 @@ onMounted(() => {
     v-model:active="activeTab"
     animated
     class="ledger-records"
-    :class="{ 'ledger-records--embedded': embedded }"
+    :class="[
+      `ledger-records--${props.kind}`,
+      { 'ledger-records--embedded': embedded },
+    ]"
     :lazy-render="false"
     swipeable
   >
     <van-tab
-      v-for="tab in ledgerTabs"
+      v-for="tab in recordTabs"
       :key="tab.id"
       :name="tab.id"
       :title="t(tab.labelKey)"
-      title-class="ledger-records__tab"
+      :title-class="props.kind === 'ledger' ? undefined : 'ledger-records__tab'"
     >
       <section
         v-if="activeTab === tab.id"
@@ -220,8 +364,16 @@ onMounted(() => {
             >
               <article
                 v-for="record in tabStates[tab.id].records"
-                :key="record.id"
+                :key="record.key"
                 class="ledger-records__record"
+                :class="{
+                  'ledger-records__record--interactive': record.resourceId,
+                }"
+                :role="record.resourceId ? 'button' : undefined"
+                :tabindex="record.resourceId ? 0 : undefined"
+                @click="openRecordDetail(record)"
+                @keydown.enter.prevent="openRecordDetail(record)"
+                @keydown.space.prevent="openRecordDetail(record)"
               >
                 <header class="ledger-records__record-header">
                   <h2 class="ledger-records__record-title">
@@ -243,8 +395,14 @@ onMounted(() => {
                 </time>
 
                 <dl class="ledger-records__record-balance">
-                  <dt>{{ t('ledger.balanceAfter') }}</dt>
-                  <dd>{{ formatMoney(record.balanceAfter) }}</dd>
+                  <dt>{{ t(record.detailKey) }}</dt>
+                  <dd>
+                    {{
+                      record.detailKey === 'ledger.balanceAfter'
+                        ? formatMoney(record.detail)
+                        : record.detail
+                    }}
+                  </dd>
                 </dl>
               </article>
             </div>
@@ -264,6 +422,146 @@ onMounted(() => {
       </section>
     </van-tab>
   </van-tabs>
+
+  <van-dialog
+    v-model:show="detailOpen"
+    :confirm-button-text="t('ledger.close')"
+    :title="t(`ledger.details.${detailKind ?? 'deposit'}`)"
+  >
+    <div class="ledger-records__detail">
+      <van-loading v-if="detailLoading" vertical>
+        {{ t('ledger.loading') }}
+      </van-loading>
+      <div v-else-if="detailError" class="ledger-records__detail-error">
+        <p>{{ t('ledger.detailError') }}</p>
+        <van-button size="small" type="primary" @click="loadDetail">
+          {{ t('ledger.retry') }}
+        </van-button>
+      </div>
+      <template v-else-if="depositDetail">
+        <dl class="ledger-records__detail-list">
+          <div>
+            <dt>{{ t('ledger.transactionId') }}</dt>
+            <dd>{{ depositDetail.txnId }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.status') }}</dt>
+            <dd>{{ t(`ledger.statuses.${depositDetail.status}`) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.channel') }}</dt>
+            <dd>{{ depositDetail.channelTitle }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.principal') }}</dt>
+            <dd>{{ formatMoney(depositDetail.principal) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.gift') }}</dt>
+            <dd>{{ formatMoney(depositDetail.gift) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.credit') }}</dt>
+            <dd>{{ formatMoney(depositDetail.credit) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.createdAt') }}</dt>
+            <dd>{{ formatDateTime(depositDetail.createTime) }}</dd>
+          </div>
+          <div v-if="depositDetail.paidTime">
+            <dt>{{ t('ledger.paidAt') }}</dt>
+            <dd>{{ formatDateTime(depositDetail.paidTime) }}</dd>
+          </div>
+        </dl>
+        <van-button
+          v-if="depositDetail.canContinue"
+          block
+          :loading="continuing"
+          type="primary"
+          @click="continuePayment"
+        >
+          {{ t('ledger.continuePayment') }}
+        </van-button>
+        <van-button
+          v-else-if="depositDetail.status === 'CANCELLED'"
+          block
+          :to="{ name: 'deposit' }"
+          type="primary"
+        >
+          {{ t('ledger.newDeposit') }}
+        </van-button>
+      </template>
+      <template v-else-if="withdrawalDetail">
+        <dl class="ledger-records__detail-list">
+          <div>
+            <dt>ID</dt>
+            <dd>{{ withdrawalDetail.id }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.status') }}</dt>
+            <dd>{{ t(`ledger.statuses.${withdrawalDetail.status}`) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.bank') }}</dt>
+            <dd>
+              {{ withdrawalDetail.bankName }} · {{ withdrawalDetail.bankCode }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.account') }}</dt>
+            <dd>
+              {{ withdrawalDetail.accountNumber }} ·
+              {{ withdrawalDetail.holder }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.amount') }}</dt>
+            <dd>{{ formatMoney(withdrawalDetail.amount) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.fee') }}</dt>
+            <dd>{{ formatMoney(withdrawalDetail.fee) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.netAmount') }}</dt>
+            <dd>{{ formatMoney(withdrawalDetail.netAmount) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.appliedAt') }}</dt>
+            <dd>{{ formatDateTime(withdrawalDetail.createTime) }}</dd>
+          </div>
+          <div v-if="withdrawalDetail.reviewTime">
+            <dt>{{ t('ledger.reviewedAt') }}</dt>
+            <dd>{{ formatDateTime(withdrawalDetail.reviewTime) }}</dd>
+          </div>
+          <div v-if="withdrawalDetail.paidTime">
+            <dt>{{ t('ledger.paidAt') }}</dt>
+            <dd>{{ formatDateTime(withdrawalDetail.paidTime) }}</dd>
+          </div>
+          <div v-if="withdrawalDetail.rejectionReason">
+            <dt>{{ t('ledger.rejectionReason') }}</dt>
+            <dd>{{ withdrawalDetail.rejectionReason }}</dd>
+          </div>
+        </dl>
+        <p
+          v-if="withdrawalDetail.status === 'APPROVED'"
+          class="ledger-records__detail-notice"
+        >
+          {{ t('ledger.approvedNotice') }}
+        </p>
+        <p
+          v-if="withdrawalDetail.status === 'REJECTED'"
+          class="ledger-records__detail-notice"
+        >
+          {{
+            t('ledger.rejectedNotice', {
+              amount: formatMoney(withdrawalDetail.amount),
+            })
+          }}
+        </p>
+      </template>
+    </div>
+  </van-dialog>
 </template>
 
 <style scoped lang="scss">
@@ -272,6 +570,10 @@ onMounted(() => {
 
   &--embedded {
     min-height: 0;
+  }
+
+  &--ledger :deep(.van-tabs__wrap) {
+    display: none;
   }
 
   :deep(.van-tabs__wrap) {
@@ -285,10 +587,17 @@ onMounted(() => {
 
   :deep(.van-tabs__nav) {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     padding: 0 12px;
     background: transparent;
+  }
+
+  &--deposit :deep(.van-tabs__nav) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  &--withdrawal :deep(.van-tabs__nav) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   :deep(.van-tab) {
@@ -305,9 +614,9 @@ onMounted(() => {
 
   :deep(.van-tab__text) {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-align: center;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   :deep(.van-tab--active) {
@@ -334,6 +643,10 @@ onMounted(() => {
     padding: 16px 16px max(24px, env(safe-area-inset-bottom));
   }
 
+  &--ledger &__panel {
+    min-height: calc(100dvh - var(--van-nav-bar-height));
+  }
+
   &--embedded &__panel {
     min-height: 0;
     padding-bottom: 16px;
@@ -351,6 +664,15 @@ onMounted(() => {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: 8px;
+
+    &--interactive {
+      cursor: pointer;
+    }
+
+    &--interactive:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
   }
 
   &__record-header {
@@ -429,6 +751,60 @@ onMounted(() => {
   &--embedded &__empty :deep(.van-empty__image) {
     width: 72px;
     height: 72px;
+  }
+
+  &__detail {
+    display: grid;
+    gap: 16px;
+    max-height: min(64dvh, 560px);
+    padding: 8px 16px 20px;
+    overflow-y: auto;
+  }
+
+  &__detail-error {
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+    padding: 24px 0;
+    text-align: center;
+
+    p {
+      margin: 0;
+      color: var(--color-text-2);
+    }
+  }
+
+  &__detail-list {
+    margin: 0;
+
+    div {
+      display: grid;
+      grid-template-columns: minmax(100px, 0.42fr) minmax(0, 1fr);
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    dt {
+      color: var(--color-text-2);
+    }
+
+    dd {
+      min-width: 0;
+      margin: 0;
+      font-weight: 600;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__detail-notice {
+    padding: 12px;
+    margin: 0;
+    line-height: 20px;
+    color: var(--color-text-2);
+    background: var(--color-surface-deep);
+    border-radius: 8px;
   }
 }
 

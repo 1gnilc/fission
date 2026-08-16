@@ -1,26 +1,88 @@
 package com.gnilc.novum.setting;
 
+import com.gnilc.novum.utils.DecimalRules;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.ResolverStyle;
 
 /**
  * 所有受支持 Setting 的权威注册表。
  */
 public final class SettingKeys {
-    private static final Pattern AMOUNT_PATTERN = Pattern.compile("(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]{1,2})?");
+    private static final Pattern AMOUNT_PATTERN = Pattern.compile(
+            "(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]{1,2}0*)?");
+    private static final Pattern PERCENTAGE_PATTERN = Pattern.compile(
+            "(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2}0*)?");
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999999999999.99");
+    private static final DateTimeFormatter TIME_FORMATTER = new DateTimeFormatterBuilder()
+            .appendPattern("HH:mm")
+            .toFormatter(Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT);
 
     public static final SettingKey<BigDecimal> REG_GIFT_AMOUNT = new SettingKey<>(
             "REG_GIFT_AMOUNT",
             SettingKeys::parseAmount,
             SettingKeys::formatAmount);
+    public static final SettingKey<String> TELEGRAM_SUPPORT_LINK = new SettingKey<>(
+            "TELEGRAM_SUPPORT_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    public static final SettingKey<String> TELEGRAM_CHANNEL_LINK = new SettingKey<>(
+            "TELEGRAM_CHANNEL_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    public static final SettingKey<String> SUPPORT_HOURS = new SettingKey<>(
+            "SUPPORT_HOURS", SettingKeys::parseText, SettingKeys::formatText);
 
-    private static final Map<String, SettingKey<?>> KEYS_BY_NAME = Map.of(
-            REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT);
+    public static final SettingKey<List<URI>> PAYMENT_REDIRECT_ORIGINS = new SettingKey<>(
+            "PAYMENT_REDIRECT_ORIGINS",
+            SettingKeys::parseOrigins,
+            SettingKeys::formatOrigins);
+
+    public static final SettingKey<BigDecimal> REFERRAL_LEVEL_REWARD_L1_RATE = percentageKey(
+            "REFERRAL_LEVEL_REWARD_L1_RATE");
+    public static final SettingKey<BigDecimal> REFERRAL_LEVEL_REWARD_L2_RATE = percentageKey(
+            "REFERRAL_LEVEL_REWARD_L2_RATE");
+    public static final SettingKey<BigDecimal> REFERRAL_LEVEL_REWARD_L3_RATE = percentageKey(
+            "REFERRAL_LEVEL_REWARD_L3_RATE");
+
+    public static final SettingKey<BigDecimal> WITHDRAWAL_FEE_RATE = percentageKey(
+            "WITHDRAWAL_FEE_RATE");
+    public static final SettingKey<BigDecimal> WITHDRAWAL_MIN_AMOUNT = new SettingKey<>(
+            "WITHDRAWAL_MIN_AMOUNT", SettingKeys::parseAmount, SettingKeys::formatAmount);
+    public static final SettingKey<BigDecimal> WITHDRAWAL_MAX_AMOUNT = new SettingKey<>(
+            "WITHDRAWAL_MAX_AMOUNT", SettingKeys::parseAmount, SettingKeys::formatAmount);
+    public static final SettingKey<LocalTime> WITHDRAWAL_PROCESSING_START_TIME = timeKey(
+            "WITHDRAWAL_PROCESSING_START_TIME");
+    public static final SettingKey<LocalTime> WITHDRAWAL_PROCESSING_END_TIME = timeKey(
+            "WITHDRAWAL_PROCESSING_END_TIME");
+
+    private static final Map<String, SettingKey<?>> KEYS_BY_NAME = Map.ofEntries(
+            Map.entry(REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT),
+            Map.entry(TELEGRAM_SUPPORT_LINK.getName(), TELEGRAM_SUPPORT_LINK),
+            Map.entry(TELEGRAM_CHANNEL_LINK.getName(), TELEGRAM_CHANNEL_LINK),
+            Map.entry(SUPPORT_HOURS.getName(), SUPPORT_HOURS),
+            Map.entry(PAYMENT_REDIRECT_ORIGINS.getName(), PAYMENT_REDIRECT_ORIGINS),
+            Map.entry(REFERRAL_LEVEL_REWARD_L1_RATE.getName(), REFERRAL_LEVEL_REWARD_L1_RATE),
+            Map.entry(REFERRAL_LEVEL_REWARD_L2_RATE.getName(), REFERRAL_LEVEL_REWARD_L2_RATE),
+            Map.entry(REFERRAL_LEVEL_REWARD_L3_RATE.getName(), REFERRAL_LEVEL_REWARD_L3_RATE),
+            Map.entry(WITHDRAWAL_FEE_RATE.getName(), WITHDRAWAL_FEE_RATE),
+            Map.entry(WITHDRAWAL_MIN_AMOUNT.getName(), WITHDRAWAL_MIN_AMOUNT),
+            Map.entry(WITHDRAWAL_MAX_AMOUNT.getName(), WITHDRAWAL_MAX_AMOUNT),
+            Map.entry(WITHDRAWAL_PROCESSING_START_TIME.getName(),
+                    WITHDRAWAL_PROCESSING_START_TIME),
+            Map.entry(WITHDRAWAL_PROCESSING_END_TIME.getName(),
+                    WITHDRAWAL_PROCESSING_END_TIME));
     private static final List<String> NAMES = List.copyOf(KEYS_BY_NAME.keySet());
 
     /** 禁止实例化 Setting 注册表。 */
@@ -52,10 +114,137 @@ public final class SettingKeys {
 
     /** 校验并规范化金额 Setting 业务值。 */
     private static BigDecimal validateAmount(BigDecimal value) {
-        if (value == null || value.signum() < 0 || value.scale() > 2
+        if (value == null || value.signum() < 0
+                || !DecimalRules.hasAtMostTwoDecimalPlaces(value)
                 || value.compareTo(MAX_AMOUNT) > 0) {
             throw new IllegalArgumentException("Invalid Setting amount");
         }
         return value.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    private static SettingKey<BigDecimal> percentageKey(String name) {
+        return new SettingKey<>(name,
+                SettingKeys::parsePercentage,
+                SettingKeys::formatPercentage);
+    }
+
+    private static BigDecimal parsePercentage(String value) {
+        if (value == null || !PERCENTAGE_PATTERN.matcher(value).matches()) {
+            throw new IllegalArgumentException("Invalid Setting percentage");
+        }
+        return validatePercentage(new BigDecimal(value));
+    }
+
+    private static String formatPercentage(BigDecimal value) {
+        return validatePercentage(value).toPlainString();
+    }
+
+    private static BigDecimal validatePercentage(BigDecimal value) {
+        if (value == null || value.signum() < 0
+                || value.compareTo(new BigDecimal("100.00")) >= 0
+                || !DecimalRules.hasAtMostTwoDecimalPlaces(value)) {
+            throw new IllegalArgumentException("Invalid Setting percentage");
+        }
+        return value.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    private static SettingKey<LocalTime> timeKey(String name) {
+        return new SettingKey<>(name, SettingKeys::parseTime, SettingKeys::formatTime);
+    }
+
+    private static LocalTime parseTime(String value) {
+        if (value == null || !value.matches("[0-9]{2}:[0-9]{2}")) {
+            throw new IllegalArgumentException("Invalid Setting time");
+        }
+        try {
+            return LocalTime.parse(value, TIME_FORMATTER);
+        } catch (RuntimeException exception) {
+            throw new IllegalArgumentException("Invalid Setting time", exception);
+        }
+    }
+
+    private static String formatTime(LocalTime value) {
+        if (value == null || value.getSecond() != 0 || value.getNano() != 0) {
+            throw new IllegalArgumentException("Invalid Setting time");
+        }
+        return TIME_FORMATTER.format(value);
+    }
+
+    private static List<URI> parseOrigins(String value) {
+        if (value == null || value.isEmpty()) {
+            throw new IllegalArgumentException("Invalid redirect origins");
+        }
+        String[] values = value.split(",", -1);
+        List<URI> origins = new ArrayList<>(values.length);
+        Set<String> canonicalValues = new HashSet<>();
+        for (String item : values) {
+            URI origin = canonicalOrigin(item);
+            String canonical = origin.toString();
+            if (!canonical.equals(item)) {
+                throw new IllegalArgumentException("Non-canonical redirect origin");
+            }
+            if (!canonicalValues.add(canonical)) {
+                throw new IllegalArgumentException("Duplicate redirect origin");
+            }
+            origins.add(origin);
+        }
+        return List.copyOf(origins);
+    }
+
+    private static String formatOrigins(List<URI> origins) {
+        if (origins == null || origins.isEmpty()) {
+            throw new IllegalArgumentException("Invalid redirect origins");
+        }
+        List<String> values = new ArrayList<>(origins.size());
+        Set<String> uniqueValues = new HashSet<>();
+        for (URI origin : origins) {
+            URI canonicalOrigin = canonicalOrigin(origin == null ? "" : origin.toString());
+            String value = canonicalOrigin.toString();
+            if (!uniqueValues.add(value)) {
+                throw new IllegalArgumentException("Duplicate redirect origin");
+            }
+            values.add(value);
+        }
+        return String.join(",", values);
+    }
+
+    private static URI canonicalOrigin(String value) {
+        try {
+            URI uri = new URI(value);
+            String scheme = uri.getScheme() == null
+                    ? null : uri.getScheme().toLowerCase(Locale.ROOT);
+            String host = uri.getHost() == null
+                    ? null : uri.getHost().toLowerCase(Locale.ROOT);
+            boolean http = "http".equals(scheme);
+            boolean https = "https".equals(scheme);
+            boolean loopback = "localhost".equals(host) || "127.0.0.1".equals(host);
+            String path = uri.getRawPath();
+            if ((!https && !(http && loopback))
+                    || host == null
+                    || uri.getRawUserInfo() != null
+                    || uri.getRawQuery() != null
+                    || uri.getRawFragment() != null
+                    || (path != null && !path.isEmpty() && !"/".equals(path))) {
+                throw new IllegalArgumentException("Invalid redirect origin");
+            }
+            int port = uri.getPort();
+            if ((https && port == 443) || (http && port == 80)) {
+                port = -1;
+            }
+            return new URI(scheme, null, host, port, null, null, null);
+        } catch (URISyntaxException exception) {
+            throw new IllegalArgumentException("Invalid redirect origin", exception);
+        }
+    }
+
+    private static String parseText(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("Invalid Setting text");
+        }
+        return value;
+    }
+
+    private static String formatText(String value) {
+        return parseText(value);
     }
 }

@@ -4,17 +4,21 @@ import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SettingLogPage from '../../setting-log/index.vue';
+import CustomerSupportPage from '../customer-support.vue';
 import RegSettingPage from '../index.vue';
 
 const runtime = vi.hoisted(() => ({
+  accessCodes: [] as string[],
   api: {
+    getCustomerSupportSettings: vi.fn(),
     getRegSetting: vi.fn(),
     getSettingLogPage: vi.fn(),
+    updateCustomerSupportSettings: vi.fn(),
     updateRegSetting: vi.fn(),
   },
   messageBox: { confirm: vi.fn() },
   formConfig: undefined as Record<string, any> | undefined,
-  formValues: { regGiftAmount: '' },
+  formValues: {} as Record<string, unknown>,
   gridConfig: undefined as Record<string, any> | undefined,
   leaveGuard: undefined as (() => Promise<boolean>) | undefined,
 }));
@@ -28,6 +32,8 @@ vi.mock('vue-router', () => ({
 vi.mock('#/adapter/form', async () => {
   const { defineComponent } = await import('vue');
   const chain: Record<string, any> = {};
+  chain.refine = vi.fn(() => chain);
+  chain.min = vi.fn(() => chain);
   chain.regex = vi.fn(() => chain);
   chain.trim = vi.fn(() => chain);
   return {
@@ -44,7 +50,7 @@ vi.mock('#/adapter/form', async () => {
         },
       ];
     },
-    z: { string: () => chain },
+    z: { number: () => chain, string: () => chain },
   };
 });
 
@@ -105,22 +111,29 @@ vi.mock('element-plus', async () => {
 describe('setting administration pages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    runtime.accessCodes.length = 0;
     runtime.formConfig = undefined;
-    runtime.formValues = { regGiftAmount: '' };
+    runtime.formValues = { regGiftAmount: '0.00' };
     runtime.gridConfig = undefined;
     runtime.leaveGuard = undefined;
     runtime.api.getRegSetting.mockResolvedValue({
       regGiftAmount: '25.50',
+    });
+    runtime.api.getCustomerSupportSettings.mockResolvedValue({
+      supportHours: '09:00 - 18:00',
+      telegramChannelLink: 'https://t.me/channel',
+      telegramSupportLink: 'https://t.me/support',
     });
     runtime.api.getSettingLogPage.mockResolvedValue({
       list: [{ id: '1' }],
       totalCount: 1,
     });
     runtime.api.updateRegSetting.mockResolvedValue(undefined);
+    runtime.api.updateCustomerSupportSettings.mockResolvedValue(undefined);
     runtime.messageBox.confirm.mockResolvedValue(undefined);
   });
 
-  it('submits only a changed canonical decimal amount', async () => {
+  it('canonicalizes a changed Decimal Setting before submission', async () => {
     const wrapper = mount(RegSettingPage, {
       global: {
         directives: {
@@ -131,19 +144,54 @@ describe('setting administration pages', () => {
     });
     await flushPromises();
 
-    runtime.formValues.regGiftAmount = '25.50';
+    runtime.formValues.regGiftAmount = '25.5';
     runtime.formConfig?.handleValuesChange(runtime.formValues);
     await wrapper.vm.$nextTick();
     expect(wrapper.find('button').attributes('disabled')).toBeDefined();
 
-    runtime.formValues.regGiftAmount = '26';
+    runtime.formValues.regGiftAmount = '99999999999999999.99';
     runtime.formConfig?.handleValuesChange(runtime.formValues);
     await wrapper.vm.$nextTick();
     await wrapper.find('button').trigger('click');
     await flushPromises();
 
     expect(runtime.api.updateRegSetting).toHaveBeenCalledWith({
-      regGiftAmount: '26.00',
+      regGiftAmount: '99999999999999999.99',
+    });
+    wrapper.unmount();
+  });
+
+  it('shows and submits the Customer Support save action for authorized users', async () => {
+    const wrapper = mount(CustomerSupportPage, {
+      global: {
+        directives: {
+          access: {
+            mounted(_element, binding) {
+              runtime.accessCodes.push(String(binding.value));
+            },
+          },
+          loading: () => undefined,
+        },
+      },
+    });
+    await flushPromises();
+
+    const button = wrapper
+      .findAll('button')
+      .find((candidate) => candidate.text().includes('page.rbacCommon.save'));
+    expect(button).toBeDefined();
+    expect(runtime.accessCodes).toContain('setting:customer-support:update');
+
+    runtime.formValues.supportHours = 'Always open';
+    runtime.formConfig?.handleValuesChange(runtime.formValues);
+    await wrapper.vm.$nextTick();
+    await button?.trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.updateCustomerSupportSettings).toHaveBeenCalledWith({
+      supportHours: 'Always open',
+      telegramChannelLink: 'https://t.me/channel',
+      telegramSupportLink: 'https://t.me/support',
     });
     wrapper.unmount();
   });
@@ -156,9 +204,8 @@ describe('setting administration pages', () => {
       query(
         { page: { currentPage: 2, pageSize: 20 } },
         {
-          adminId: ' 7 ',
-          createTimeFrom: '2026-08-01 08:00:00',
-          createTimeTo: '2026-09-01 08:00:00',
+          adminId: 7,
+          createTimeRange: ['2026-08-01 08:00:00', '2026-09-01 08:00:00'],
           name: ' REG_GIFT_AMOUNT ',
         },
       ),
@@ -172,6 +219,28 @@ describe('setting administration pages', () => {
       name: 'REG_GIFT_AMOUNT',
       pageSize: 20,
     });
+    expect(
+      runtime.gridConfig?.formOptions.schema.map(
+        ({
+          component,
+          fieldName,
+        }: {
+          component?: string;
+          fieldName: string;
+        }) => [fieldName, component],
+      ),
+    ).toContainEqual(['createTimeRange', 'DateTimeRange']);
+    expect(
+      runtime.gridConfig?.formOptions.schema.map(
+        ({
+          component,
+          fieldName,
+        }: {
+          component?: string;
+          fieldName: string;
+        }) => [fieldName, component],
+      ),
+    ).toContainEqual(['adminId', 'InputNumber']);
     wrapper.unmount();
   });
 
@@ -190,7 +259,7 @@ describe('setting administration pages', () => {
     if (!leave) throw new Error('Route leave guard was not registered');
 
     expect(await leave()).toBe(true);
-    runtime.formValues.regGiftAmount = '26';
+    runtime.formValues.regGiftAmount = '26.00';
     runtime.formConfig?.handleValuesChange(runtime.formValues);
     await wrapper.vm.$nextTick();
 

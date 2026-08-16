@@ -8,6 +8,7 @@ import com.gnilc.common.exception.UnauthorizedException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.novum.customer.entity.bo.CustomerBo;
+import com.gnilc.novum.customer.entity.dto.CustomerBalanceAdjustmentDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordChangeDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordReplacementDto;
@@ -21,6 +22,7 @@ import com.gnilc.novum.customer.entity.vo.CustomerSummaryVo;
 import com.gnilc.novum.customer.entity.vo.CustomerTokenVo;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * Customer 应用服务。
@@ -89,11 +91,30 @@ public interface CustomerService extends IService<CustomerBo> {
     /** 更新指定 Customer Account Status。 */
     void updateStatus(CustomerStatusDto dto);
 
+    /** 以 Company Reward 增加指定 Customer 的可用余额。 */
+    void addBalance(CustomerBalanceAdjustmentDto dto);
+
+    /** 以 Penalty 扣减指定 Customer 的可用余额。 */
+    void deductBalance(CustomerBalanceAdjustmentDto dto);
+
     /** 原子增加 Customer 可用余额。 */
     boolean increaseBalance(Long customerId, BigDecimal amount);
 
     /** 原子扣减 Customer 可用余额。 */
     boolean decreaseBalance(Long customerId, BigDecimal amount);
+
+    /** 原子增加 Deposit Credit 与累计 Deposit Principal。 */
+    boolean completeDepositBalance(Long customerId, BigDecimal credit, BigDecimal principal);
+
+    boolean markEverDeposited(Long customerId);
+
+    boolean incrementQualifiedCount(Long customerId);
+
+    boolean updateAutomaticTier(Long customerId, String currentTier, String nextTier);
+
+    List<CustomerBo> getReferralAncestors(Long teamCustomerId);
+
+    boolean increaseWithdrawTotal(Long customerId, BigDecimal amount);
 
     /**
      * 按国家电话区号和手机号查询 Customer。

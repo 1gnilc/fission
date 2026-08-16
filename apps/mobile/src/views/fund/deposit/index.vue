@@ -1,79 +1,150 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import type { FinanceApi } from '#/api/core';
+
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 
+import axios from 'axios';
+
+import { getDepositCatalog, initiateDeposit } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
-
-interface DepositAmountOption {
-  amount: number;
-  gift: number;
-}
-
-interface DepositChannel {
-  id: string;
-  title: string;
-}
-
-const AVAILABLE_BALANCE = 1000;
-const depositAmountOptions: DepositAmountOption[] = [
-  { amount: 3000, gift: 0 },
-  { amount: 10_000, gift: 0 },
-  { amount: 30_000, gift: 0 },
-  { amount: 90_000, gift: 0 },
-  { amount: 250_000, gift: 0 },
-  { amount: 800_000, gift: 0 },
-  { amount: 2_000_000, gift: 0 },
-  { amount: 3_000_000, gift: 0 },
-  { amount: 4_000_000, gift: 0 },
-  { amount: 5_000_000, gift: 0 },
-];
-const depositChannels: DepositChannel[] = [
-  { id: 'pay-4', title: 'Pay 4' },
-  { id: 'pay-5', title: 'Pay 5' },
-  { id: 'pay-1', title: 'Pay 1' },
-  { id: 'pay-9', title: 'Pay 9' },
-  { id: 'pay-8', title: 'Pay 8' },
-];
+import { useAuthStore } from '#/stores';
+import {
+  addMoneyStrings,
+  compareMoneyStrings,
+  formatNairaString,
+} from '#/utils/money';
 
 const { locale, t } = useI18n();
-const selectedAmount = ref(depositAmountOptions[0]?.amount ?? 0);
-const selectedChannelId = ref(depositChannels[0]?.id ?? '');
+const auth = useAuthStore();
+const route = useRoute();
+const router = useRouter();
+const catalogError = ref(false);
+const catalogLoading = ref(false);
+const depositAmountOptions = ref<FinanceApi.DepositAmount[]>([]);
+const submitting = ref(false);
+const selectedAmount = ref('');
+const selectedChannelId = ref('');
+const submissionError = ref(false);
 const selectedOption = computed(() =>
-  depositAmountOptions.find(({ amount }) => amount === selectedAmount.value),
+  depositAmountOptions.value.find(
+    ({ amount }) => amount === selectedAmount.value,
+  ),
 );
+const depositChannels = computed(() => selectedOption.value?.channels ?? []);
 const selectedChannel = computed(() =>
-  depositChannels.find(({ id }) => id === selectedChannelId.value),
+  depositChannels.value.find(({ id }) => id === selectedChannelId.value),
 );
-const depositCredit = computed(
-  () => (selectedOption.value?.amount ?? 0) + (selectedOption.value?.gift ?? 0),
+const depositCredit = computed(() =>
+  addMoneyStrings(
+    selectedOption.value?.amount ?? '0.00',
+    selectedOption.value?.gift ?? '0.00',
+  ),
 );
 const canSubmit = computed(
-  () => Boolean(selectedOption.value) && Boolean(selectedChannel.value),
-);
-const moneyFormatter = computed(
   () =>
-    new Intl.NumberFormat(locale.value, {
-      currency: 'NGN',
-      currencyDisplay: 'narrowSymbol',
-      minimumFractionDigits: 2,
-      style: 'currency',
-    }),
+    Boolean(selectedOption.value) &&
+    Boolean(selectedChannel.value) &&
+    !submitting.value,
 );
 
-function formatMoney(amount: number) {
-  return moneyFormatter.value.format(amount);
+function formatMoney(amount: string) {
+  return formatNairaString(amount, locale.value);
 }
 
-function submitDeposit() {
+function hasPositiveGift(gift: string) {
+  return compareMoneyStrings(gift, '0.00') > 0;
+}
+
+async function loadCatalog() {
+  if (catalogLoading.value) return;
+  catalogLoading.value = true;
+  catalogError.value = false;
+  try {
+    const catalog = await getDepositCatalog();
+    depositAmountOptions.value = catalog.amounts;
+    selectedAmount.value = catalog.amounts[0]?.amount ?? '';
+  } catch {
+    depositAmountOptions.value = [];
+    selectedAmount.value = '';
+    selectedChannelId.value = '';
+    catalogError.value = true;
+  } finally {
+    catalogLoading.value = false;
+  }
+}
+
+async function submitDeposit() {
   if (!canSubmit.value) return;
-
-  showToast({ message: t('deposit.submitUnavailable'), type: 'fail' });
+  submitting.value = true;
+  submissionError.value = false;
+  let historyQuery: undefined | { txnId?: string };
+  try {
+    const href = router.resolve({
+      name: 'deposit',
+      query: { paymentReturn: '1' },
+    }).href;
+    const result = await initiateDeposit({
+      amount: selectedAmount.value,
+      channelId: selectedChannelId.value,
+      redirectUrl: new URL(href, window.location.origin).href,
+    });
+    if (result.status === 'PAID') {
+      showToast({ message: t('deposit.completed'), type: 'success' });
+      await auth.getUserInfo();
+      historyQuery = { txnId: result.txnId };
+    } else if (result.payUrl) {
+      window.location.assign(result.payUrl);
+    }
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error) && !error.response) {
+      showToast({ message: t('deposit.unknownResult'), type: 'fail' });
+      historyQuery = {};
+    } else {
+      await loadCatalog();
+      submissionError.value = true;
+    }
+  } finally {
+    submitting.value = false;
+  }
+  if (historyQuery) {
+    await router.replace({ name: 'deposit-records', query: historyQuery });
+  }
 }
+
+watch(selectedOption, (option) => {
+  submissionError.value = false;
+  if (option?.channels.some(({ id }) => id === selectedChannelId.value)) return;
+  selectedChannelId.value = option?.channels[0]?.id ?? '';
+});
+
+onMounted(() => {
+  if (route.query.paymentReturn === '1') {
+    void auth
+      .getUserInfo()
+      .catch(() => undefined)
+      .then(() => router.replace({ name: 'deposit-records' }));
+    return;
+  }
+  void loadCatalog();
+  if (auth.authenticated) void auth.getUserInfo();
+});
 </script>
 
 <template>
   <main class="mobile-page deposit-page">
-    <NavBar left-arrow :title="t('deposit.title')" />
+    <NavBar left-arrow :title="t('deposit.title')">
+      <template #right>
+        <RouterLink
+          class="deposit-page__records"
+          :to="{ name: 'deposit-records' }"
+          :aria-label="t('deposit.records')"
+        >
+          <van-icon name="records-o" aria-hidden="true" />
+        </RouterLink>
+      </template>
+    </NavBar>
 
     <form
       class="mobile-page__content deposit-page__content"
@@ -91,7 +162,7 @@ function submitDeposit() {
             {{ t('deposit.availableBalance') }}
           </span>
           <strong class="deposit-page__balance-value">
-            {{ formatMoney(AVAILABLE_BALANCE) }}
+            {{ formatMoney(auth.userInfo?.balance ?? '0.00') }}
           </strong>
         </span>
         <span class="deposit-page__currency">NGN</span>
@@ -102,6 +173,7 @@ function submitDeposit() {
           {{ t('deposit.amountOptions') }}
         </h1>
         <div
+          v-if="depositAmountOptions.length"
           class="deposit-page__amount-grid"
           :aria-label="t('deposit.amountOptions')"
           role="group"
@@ -119,11 +191,21 @@ function submitDeposit() {
             @click="selectedAmount = option.amount"
           >
             <strong>{{ formatMoney(option.amount) }}</strong>
-            <span v-if="option.gift > 0">
+            <span v-if="hasPositiveGift(option.gift)">
               {{ t('deposit.giftValue', { amount: formatMoney(option.gift) }) }}
             </span>
           </button>
         </div>
+        <van-loading v-else-if="catalogLoading" />
+        <van-button
+          v-else-if="catalogError"
+          icon="replay"
+          size="small"
+          @click="loadCatalog"
+        >
+          {{ t('deposit.catalogRetry') }}
+        </van-button>
+        <van-empty v-else :description="t('deposit.catalogEmpty')" />
       </section>
 
       <section class="deposit-page__section">
@@ -131,6 +213,7 @@ function submitDeposit() {
           {{ t('deposit.paymentChannel') }}
         </h2>
         <div
+          v-if="depositChannels.length"
           class="deposit-page__channels"
           :aria-label="t('deposit.paymentChannel')"
           role="radiogroup"
@@ -161,16 +244,17 @@ function submitDeposit() {
             </span>
           </button>
         </div>
+        <van-empty v-else :description="t('deposit.channelEmpty')" />
       </section>
 
       <dl class="deposit-page__summary">
         <div class="deposit-page__summary-row">
           <dt>{{ t('deposit.principal') }}</dt>
-          <dd>{{ formatMoney(selectedOption?.amount ?? 0) }}</dd>
+          <dd>{{ formatMoney(selectedOption?.amount ?? '0.00') }}</dd>
         </div>
         <div class="deposit-page__summary-row">
           <dt>{{ t('deposit.gift') }}</dt>
-          <dd>+{{ formatMoney(selectedOption?.gift ?? 0) }}</dd>
+          <dd>+{{ formatMoney(selectedOption?.gift ?? '0.00') }}</dd>
         </div>
         <div class="deposit-page__summary-row deposit-page__summary-row--total">
           <dt>{{ t('deposit.credit') }}</dt>
@@ -178,11 +262,19 @@ function submitDeposit() {
         </div>
       </dl>
 
+      <van-notice-bar
+        v-if="submissionError"
+        left-icon="warning-o"
+        :text="t('deposit.submitFailed')"
+        wrapable
+      />
+
       <div class="deposit-page__action">
         <van-button
           block
           class="deposit-page__submit"
           :disabled="!canSubmit"
+          :loading="submitting"
           native-type="submit"
           type="primary"
         >
@@ -195,6 +287,16 @@ function submitDeposit() {
 
 <style scoped lang="scss">
 .deposit-page {
+  &__records {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: calc(0px - var(--van-padding-md));
+    font-size: 23px;
+    color: var(--van-nav-bar-icon-color);
+  }
+
   &__content,
   &__section,
   &__channels {

@@ -4,6 +4,8 @@ import type { AppLocale } from './locale';
 
 import { createI18n } from 'vue-i18n';
 
+import { FALLBACK_LOCALE } from '@vben-core/shared/constants';
+
 import dayjs from 'dayjs';
 import { Locale } from 'vant';
 
@@ -24,7 +26,6 @@ interface LocaleSetupOptions {
   missingWarn?: boolean;
 }
 
-const FALLBACK_LOCALE: AppLocale = 'en-US';
 const modules = import.meta.glob<LocaleModule>('./langs/*/*.json');
 const i18n = createI18n({
   fallbackLocale: FALLBACK_LOCALE,

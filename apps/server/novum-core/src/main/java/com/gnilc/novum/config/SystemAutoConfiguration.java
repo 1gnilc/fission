@@ -14,6 +14,7 @@ import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.novum.common.ip2.Ip2LocationProperties;
 import com.gnilc.novum.common.ip2.Ip2LocationService;
 import com.gnilc.novum.context.UserContextService;
+import com.gnilc.novum.deposit.config.PaymentProperties;
 import com.gnilc.novum.s3.S3Configuration;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -45,15 +46,20 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
         "com.gnilc.novum.admin",
         "com.gnilc.novum.auth",
         "com.gnilc.novum.authz",
+        "com.gnilc.novum.content",
         "com.gnilc.novum.customer",
+        "com.gnilc.novum.deposit",
         "com.gnilc.novum.finance",
         "com.gnilc.novum.image",
         "com.gnilc.novum.i18n",
+        "com.gnilc.novum.market",
+        "com.gnilc.novum.referral",
         "com.gnilc.novum.session",
-        "com.gnilc.novum.setting"
+        "com.gnilc.novum.setting",
+        "com.gnilc.novum.withdrawal"
 },
         excludeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = Configuration.class))
-@EnableConfigurationProperties(Ip2LocationProperties.class)
+@EnableConfigurationProperties({Ip2LocationProperties.class, PaymentProperties.class})
 @Import({
         Ip2LocationService.class,
         LongNumberJacksonConfiguration.class,

@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  approveWithdrawal,
+  completeAdminDeposit,
+  getAdminDepositDetail,
+  getAdminDepositPage,
+  getAdminLedgerPage,
+  getAdminWithdrawalDetail,
+  getAdminWithdrawalPage,
+  getCallbackLogPage,
+  getCallbackPayload,
+  getDepositChannel,
+  markWithdrawalPaid,
+  markWithdrawalsPaid,
+  rejectWithdrawal,
+  updateWithdrawalRemark,
+} from '..';
+
+const request = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+
+vi.mock('#/api/request', () => ({ requestClient: request }));
+
+describe('finance operation API contracts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    request.get.mockResolvedValue(undefined);
+    request.post.mockResolvedValue(undefined);
+  });
+
+  it('keeps Deposit detail, completion, callback logs, and payload separate', async () => {
+    const query = {
+      createdFrom: '2026-08-01T00:00:00.000Z',
+      createdTo: '2026-09-01T00:00:00.000Z',
+      currentPage: 2,
+      paidFrom: '2026-08-10T00:00:00.000Z',
+      paidTo: '2026-08-11T00:00:00.000Z',
+      pageSize: 20,
+      txnId: 'TXN-1',
+    };
+
+    await getAdminDepositPage(query);
+    await getAdminDepositDetail('TXN/1');
+    await completeAdminDeposit('TXN/1', 'Confirmed by provider');
+    await getCallbackLogPage({ currentPage: 1, pageSize: 20, txnId: 'TXN-1' });
+    await getCallbackPayload('LOG/1');
+
+    expect(request.post.mock.calls).toEqual([
+      ['/deposit-admin/page', query],
+      ['/deposit-admin/info/TXN%2F1'],
+      ['/deposit-admin/complete/TXN%2F1', { reason: 'Confirmed by provider' }],
+      [
+        '/payment-callback-log/page',
+        { currentPage: 1, pageSize: 20, txnId: 'TXN-1' },
+      ],
+      ['/payment-callback-log/payload/LOG%2F1'],
+    ]);
+    expect(request.get).not.toHaveBeenCalled();
+  });
+
+  it('loads a Deposit Channel secret only through its detail contract', async () => {
+    await getDepositChannel('9/unsafe');
+
+    expect(request.post).toHaveBeenCalledWith(
+      '/deposit-channel/info/9%2Funsafe',
+    );
+  });
+
+  it('keeps Withdrawal state transitions and remark operations independent', async () => {
+    const query = {
+      appliedFrom: '2026-08-01T00:00:00.000Z',
+      appliedTo: '2026-09-01T00:00:00.000Z',
+      currentPage: 1,
+      pageSize: 50,
+      paidFrom: '2026-08-20T00:00:00.000Z',
+      paidTo: '2026-08-21T00:00:00.000Z',
+      reviewedFrom: '2026-08-10T00:00:00.000Z',
+      reviewedTo: '2026-08-11T00:00:00.000Z',
+    };
+
+    await getAdminWithdrawalPage(query);
+    await getAdminWithdrawalDetail('3/unsafe');
+    await approveWithdrawal('3');
+    await rejectWithdrawal('4', 'Identity mismatch');
+    await markWithdrawalPaid('5');
+    await markWithdrawalsPaid(['5', '6']);
+    await updateWithdrawalRemark('7', 'Bank reference 123');
+
+    expect(request.post.mock.calls).toEqual([
+      ['/withdrawal-admin/page', query],
+      ['/withdrawal-admin/info/3%2Funsafe'],
+      ['/withdrawal-admin/approve/3'],
+      ['/withdrawal-admin/reject/4', { reason: 'Identity mismatch' }],
+      ['/withdrawal-admin/paid/5'],
+      ['/withdrawal-admin/paid/batch', { ids: ['5', '6'] }],
+      ['/withdrawal-admin/remark/7', { remark: 'Bank reference 123' }],
+    ]);
+  });
+
+  it('queries the complete read-only Admin ledger contract', async () => {
+    const query = {
+      createdFrom: '2026-08-01T00:00:00.000Z',
+      createdTo: '2026-09-01T00:00:00.000Z',
+      currentPage: 1,
+      direction: 'INCOME' as const,
+      pageSize: 20,
+      ref: 'PAY-1',
+      type: 'DEPOSIT' as const,
+    };
+
+    await getAdminLedgerPage(query);
+
+    expect(request.post).toHaveBeenCalledWith(
+      '/customer-ledger-admin/page',
+      query,
+    );
+  });
+});

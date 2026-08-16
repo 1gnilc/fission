@@ -16,12 +16,14 @@ describe('router setup', () => {
     expect(rootRoute?.children?.map(({ path }) => path)).toEqual([
       '',
       'market',
-      'market/device-orders',
-      'market/device-fund-activity',
+      'market/product-orders',
+      'market/product-ledger',
       'team',
       'fund',
       'fund/deposit',
+      'fund/deposit/records',
       'fund/withdraw',
+      'fund/withdraw/records',
       'fund/ledger',
       'my',
       'my/setting',
@@ -38,19 +40,21 @@ describe('router setup', () => {
       'my/privacy-policy',
       'invite',
       'service',
-      'news',
+      'news/:id',
       'news/list',
       ':pathMatch(.*)*',
     ]);
     expect(rootRoute?.children?.map(({ name }) => name)).toEqual([
       'home',
       'market',
-      'market-device-orders',
-      'market-device-fund-activity',
+      'market-product-orders',
+      'market-product-ledger',
       'team',
       'fund',
       'deposit',
+      'deposit-records',
       'withdraw',
+      'withdraw-records',
       'ledger',
       'my',
       'my-setting',
@@ -76,13 +80,21 @@ describe('router setup', () => {
       children.find(({ name }) => name === 'market')?.meta?.requiresAuth,
     ).toBeUndefined();
     expect(
-      children.find(({ name }) => name === 'market-device-orders')?.meta
+      children.find(({ name }) => name === 'market-product-orders')?.meta
         ?.tabbarActive,
     ).toBe('market');
     expect(
-      children.find(({ name }) => name === 'market-device-fund-activity')?.meta
+      children.find(({ name }) => name === 'market-product-ledger')?.meta
         ?.tabbarActive,
     ).toBe('market');
+    expect(
+      children.find(({ name }) => name === 'market-product-orders')?.meta
+        ?.requiresAuth,
+    ).toBe(true);
+    expect(
+      children.find(({ name }) => name === 'market-product-ledger')?.meta
+        ?.requiresAuth,
+    ).toBe(true);
     expect(
       children.find(({ name }) => name === 'invite')?.meta?.requiresAuth,
     ).toBe(true);
@@ -93,7 +105,9 @@ describe('router setup', () => {
       'team',
       'fund',
       'deposit',
+      'deposit-records',
       'withdraw',
+      'withdraw-records',
       'ledger',
       'my',
       'my-setting',
@@ -137,15 +151,17 @@ describe('router setup', () => {
     await setupRouter(app);
     await nextTick();
 
-    expect(document.title).toBe('Novum - Novum Mobile');
+    expect(document.title).toBe(
+      'Quality Integration - Quality Integration Mobile',
+    );
 
     await router.push('/my');
     await nextTick();
-    expect(document.title).toBe('我的 - Novum Mobile');
+    expect(document.title).toBe('我的 - Quality Integration Mobile');
 
     preferences.setLocale('en-US');
     await loadLocaleMessages('en-US');
     await nextTick();
-    expect(document.title).toBe('My - Novum Mobile');
+    expect(document.title).toBe('My - Quality Integration Mobile');
   });
 });

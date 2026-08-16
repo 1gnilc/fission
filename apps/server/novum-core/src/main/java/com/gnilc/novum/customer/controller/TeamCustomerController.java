@@ -3,10 +3,10 @@ package com.gnilc.novum.customer.controller;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.novum.customer.entity.dto.TeamCustomerPageDto;
+import com.gnilc.novum.customer.entity.dto.TeamOverviewDto;
 import com.gnilc.novum.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.novum.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.novum.customer.service.TeamCustomerService;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,9 +24,9 @@ public class TeamCustomerController {
     }
 
     /** 查询当前 Customer 的 Team Overview。 */
-    @GetMapping("/overview")
-    public R<TeamOverviewVo> getTeamOverview() {
-        return R.success(teamCustomerService.getTeamOverview());
+    @PostMapping("/overview")
+    public R<TeamOverviewVo> getTeamOverview(@RequestBody TeamOverviewDto dto) {
+        return R.success(teamCustomerService.getTeamOverview(dto));
     }
 
     /** 分页查询当前 Customer 指定层级的 Team Customers。 */

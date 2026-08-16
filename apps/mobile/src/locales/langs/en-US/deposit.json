@@ -1,12 +1,19 @@
 {
   "amountOptions": "Deposit amount",
   "availableBalance": "Available balance",
+  "catalogEmpty": "No deposit amounts are available",
+  "catalogRetry": "Retry",
+  "channelEmpty": "No payment channel supports this amount",
+  "completed": "Deposit completed",
   "credit": "Balance credit",
   "gift": "Deposit gift",
   "giftValue": "+{amount} gift",
   "paymentChannel": "Payment channel",
   "principal": "Deposit principal",
+  "records": "Deposit records",
   "submit": "Continue to payment",
+  "submitFailed": "Payment could not be started. The available options have been refreshed; review your selection and try again.",
   "submitUnavailable": "Payment is unavailable in this preview",
-  "title": "Deposit"
+  "title": "Deposit",
+  "unknownResult": "The result is unknown. Check Deposit history before starting another payment."
 }

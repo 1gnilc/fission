@@ -44,6 +44,15 @@ describe('useThemeStore', () => {
     vi.unstubAllGlobals();
   });
 
+  it('defaults to the dark theme', () => {
+    stubMatchMedia({ dark: false, light: true });
+
+    const store = useThemeStore();
+
+    expect(store.theme).toBe('dark');
+    expect(store.resolvedTheme).toBe('dark');
+  });
+
   it('resolves explicit light and dark themes', () => {
     const store = useThemeStore();
 
@@ -57,6 +66,7 @@ describe('useThemeStore', () => {
   it('follows the system theme and defaults to dark when unavailable', () => {
     const media = stubMatchMedia({ dark: false, light: true });
     const store = useThemeStore();
+    store.theme = 'system';
 
     expect(store.theme).toBe('system');
     expect(store.resolvedTheme).toBe('light');
@@ -69,6 +79,7 @@ describe('useThemeStore', () => {
   it('updates while following a runtime system theme change', () => {
     const media = stubMatchMedia({ dark: false, light: true });
     const store = useThemeStore();
+    store.theme = 'system';
 
     expect(store.resolvedTheme).toBe('light');
 

@@ -1,12 +1,19 @@
 {
   "amountOptions": "Iye owó ìfowósílẹ̀",
   "availableBalance": "Ìwọ̀ntúnwọ̀nsì tó wà",
+  "catalogEmpty": "Kò sí iye ìfowósílẹ̀ tó wà",
+  "catalogRetry": "Tún gbìyànjú",
+  "channelEmpty": "Kò sí ọ̀nà ìsanwó fún iye yìí",
+  "completed": "Ìfowósílẹ̀ ti parí",
   "credit": "Iye tí yóò wọ àkọọ́lẹ̀",
   "gift": "Ẹ̀bùn ìfowósílẹ̀",
   "giftValue": "Ẹ̀bùn +{amount}",
   "paymentChannel": "Ọ̀nà ìsanwó",
   "principal": "Owó ìfowósílẹ̀",
+  "records": "Àkọsílẹ̀ fífi owó kún àkọọ́lẹ̀",
   "submit": "Tẹ̀síwájú sí ìsanwó",
+  "submitFailed": "A kò lè bẹ̀rẹ̀ ìsanwó. A ti tún àwọn àṣàyàn ṣe; ṣàyẹ̀wò àṣàyàn rẹ kí o sì tún gbìyànjú.",
   "submitUnavailable": "Ìsanwó kò sí nínú àwòtẹ́lẹ̀ yìí",
-  "title": "Fi owó kún àkọọ́lẹ̀"
+  "title": "Fi owó kún àkọọ́lẹ̀",
+  "unknownResult": "A kò mọ̀ àbájáde. Ṣàyẹ̀wò ìtàn ìfowósílẹ̀ kí o tó bẹ̀rẹ̀ ìsanwó mìíràn."
 }

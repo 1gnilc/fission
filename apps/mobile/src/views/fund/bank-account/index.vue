@@ -1,18 +1,63 @@
 <script setup lang="ts">
 import type { SavedBankAccount } from './model';
 
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
+import { getWithdrawalAccounts } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
-import { bankOptions, resetBankAccountDraft, savedBankAccounts } from './model';
+import {
+  bankOptions,
+  replaceSavedBankAccounts,
+  resetBankAccountDraft,
+  savedBankAccounts,
+} from './model';
 
 const { t } = useI18n();
 const router = useRouter();
+const error = ref(false);
+const loading = ref(false);
+const loadingMore = ref(false);
+const refreshing = ref(false);
+const PAGE_SIZE = 10;
+const displayedCount = ref(PAGE_SIZE);
+const visibleAccounts = computed(() =>
+  savedBankAccounts.slice(0, displayedCount.value),
+);
+const finished = computed(
+  () => displayedCount.value >= savedBankAccounts.length,
+);
 
 function getBankName(bankCode: string) {
-  return bankOptions.find(({ code }) => code === bankCode)?.name ?? bankCode;
+  return (
+    savedBankAccounts.find(({ bankCode: code }) => code === bankCode)
+      ?.bankName ??
+    bankOptions.find(({ code }) => code === bankCode)?.name ??
+    bankCode
+  );
+}
+
+async function loadAccounts(refresh = false) {
+  if (loading.value) return;
+  loading.value = true;
+  refreshing.value = refresh;
+  error.value = false;
+  try {
+    replaceSavedBankAccounts(await getWithdrawalAccounts());
+    displayedCount.value = PAGE_SIZE;
+  } catch {
+    error.value = true;
+  } finally {
+    loading.value = false;
+    refreshing.value = false;
+  }
+}
+
+function loadMore() {
+  displayedCount.value += PAGE_SIZE;
+  loadingMore.value = false;
 }
 
 function addAccount() {
@@ -24,6 +69,8 @@ function editAccount(account: SavedBankAccount) {
   resetBankAccountDraft(account);
   void router.push({ name: 'bank-account-edit' });
 }
+
+onMounted(() => void loadAccounts());
 </script>
 
 <template>
@@ -41,59 +88,87 @@ function editAccount(account: SavedBankAccount) {
       </template>
     </NavBar>
 
-    <div class="mobile-page__content bank-account-list__content">
-      <div class="bank-account-list__heading">
-        <h1 class="bank-account-list__title">
-          {{ t('bankAccount.savedAccounts') }}
-        </h1>
-        <span class="bank-account-list__count">
-          {{
-            t('bankAccount.accountCount', { count: savedBankAccounts.length })
-          }}
-        </span>
-      </div>
+    <van-pull-refresh v-model="refreshing" @refresh="loadAccounts(true)">
+      <div class="mobile-page__content bank-account-list__content">
+        <div class="bank-account-list__heading">
+          <h1 class="bank-account-list__title">
+            {{ t('bankAccount.savedAccounts') }}
+          </h1>
+          <span class="bank-account-list__count">
+            {{
+              t('bankAccount.accountCount', { count: savedBankAccounts.length })
+            }}
+          </span>
+        </div>
 
-      <section
-        class="bank-account-list__accounts"
-        :aria-label="t('bankAccount.savedAccounts')"
-      >
-        <button
-          v-for="account in savedBankAccounts"
-          :key="account.id"
-          class="bank-account-list__account"
-          type="button"
-          @click="editAccount(account)"
+        <van-notice-bar
+          v-if="error && savedBankAccounts.length"
+          left-icon="warning-o"
+          :text="t('bankAccount.loadFailed')"
+          wrapable
+        />
+
+        <van-list
+          v-if="savedBankAccounts.length"
+          v-model:loading="loadingMore"
+          :finished="finished"
+          :finished-text="t('bankAccount.noMore')"
+          :immediate-check="false"
+          @load="loadMore"
         >
-          <span class="bank-account-list__account-header">
-            <span class="bank-account-list__bank-icon" aria-hidden="true">
-              <van-icon name="balance-o" />
-            </span>
-            <span class="bank-account-list__bank-copy">
-              <strong class="bank-account-list__bank-name">
-                {{ getBankName(account.bankCode) }}
-              </strong>
-              <span class="bank-account-list__bank-code">
-                {{ t('bankAccount.bankCode', { code: account.bankCode }) }}
+          <section
+            class="bank-account-list__accounts"
+            :aria-label="t('bankAccount.savedAccounts')"
+          >
+            <button
+              v-for="account in visibleAccounts"
+              :key="account.id"
+              class="bank-account-list__account"
+              type="button"
+              @click="editAccount(account)"
+            >
+              <span class="bank-account-list__account-header">
+                <span class="bank-account-list__bank-icon" aria-hidden="true">
+                  <van-icon name="balance-o" />
+                </span>
+                <span class="bank-account-list__bank-copy">
+                  <strong class="bank-account-list__bank-name">
+                    {{ getBankName(account.bankCode) }}
+                  </strong>
+                  <span class="bank-account-list__bank-code">
+                    {{ t('bankAccount.bankCode', { code: account.bankCode }) }}
+                  </span>
+                </span>
+                <van-icon
+                  class="bank-account-list__arrow"
+                  name="arrow"
+                  aria-hidden="true"
+                />
               </span>
-            </span>
-            <van-icon
-              class="bank-account-list__arrow"
-              name="arrow"
-              aria-hidden="true"
-            />
-          </span>
 
-          <span class="bank-account-list__account-number">
-            {{ account.accountNumber }}
-          </span>
+              <span class="bank-account-list__account-number">
+                {{ account.accountNumber }}
+              </span>
 
-          <span class="bank-account-list__holder">
-            <span>{{ t('bankAccount.holder') }}</span>
-            <strong>{{ account.holder }}</strong>
-          </span>
-        </button>
-      </section>
-    </div>
+              <span class="bank-account-list__holder">
+                <span>{{ t('bankAccount.holder') }}</span>
+                <strong>{{ account.holder }}</strong>
+              </span>
+            </button>
+          </section>
+        </van-list>
+        <van-loading v-else-if="loading" />
+        <van-button
+          v-else-if="error"
+          icon="replay"
+          size="small"
+          @click="loadAccounts()"
+        >
+          {{ t('bankAccount.retry') }}
+        </van-button>
+        <van-empty v-else :description="t('bankAccount.empty')" />
+      </div>
+    </van-pull-refresh>
   </main>
 </template>
 

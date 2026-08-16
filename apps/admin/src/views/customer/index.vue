@@ -1,25 +1,33 @@
 <script setup lang="ts">
+import type { CustomerBalanceOperation } from './data';
+
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { CustomerApi } from '#/api';
+
+import { ref } from 'vue';
 
 import { useAccess } from '@vben/access';
 import { Page, useVbenDrawer } from '@vben/common-ui';
 
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import {
+  enableCustomerAutomaticTier,
   getCustomerPage,
   resetCustomerPaymentPassword,
   updateCustomerStatus,
 } from '#/api';
 import { $t } from '#/locales';
 
-import { useColumns, useGridFormSchema } from './data';
+import { formatReferralTier, useColumns, useGridFormSchema } from './data';
+import Balance from './modules/balance.vue';
 import Detail from './modules/detail.vue';
 import Password from './modules/password.vue';
+import ReferralTier from './modules/referral-tier.vue';
 
 const { hasAccessByCodes } = useAccess();
+const automaticTierUpdatingIds = ref(new Set<string>());
 
 const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
   connectedComponent: Detail,
@@ -27,6 +35,14 @@ const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
 });
 const [PasswordDrawer, passwordDrawerApi] = useVbenDrawer({
   connectedComponent: Password,
+  destroyOnClose: true,
+});
+const [BalanceDrawer, balanceDrawerApi] = useVbenDrawer({
+  connectedComponent: Balance,
+  destroyOnClose: true,
+});
+const [ReferralTierDrawer, referralTierDrawerApi] = useVbenDrawer({
+  connectedComponent: ReferralTier,
   destroyOnClose: true,
 });
 
@@ -70,6 +86,54 @@ function openDetail(row: CustomerApi.Summary) {
 
 function openPassword(row: CustomerApi.Summary) {
   passwordDrawerApi.setData({ customerId: row.id }).open();
+}
+
+function openBalance(
+  row: CustomerApi.Summary,
+  operation: CustomerBalanceOperation,
+) {
+  balanceDrawerApi
+    .setData({
+      customerId: row.id,
+      customerName: row.nickname,
+      operation,
+    })
+    .open();
+}
+
+function openReferralTier(row: CustomerApi.Summary) {
+  referralTierDrawerApi
+    .setData({ customerId: row.id, tier: row.referralTier })
+    .open();
+}
+
+async function enableAutomaticTier(row: CustomerApi.Summary) {
+  if (row.autoTier || automaticTierUpdatingIds.value.has(row.id)) return;
+  try {
+    await ElMessageBox.confirm(
+      $t('page.customer.messages.automaticTierConfirm', {
+        name: row.nickname,
+      }),
+      $t('page.customer.actions.enableAutomaticTier'),
+      { type: 'warning' },
+    );
+  } catch {
+    return;
+  }
+
+  automaticTierUpdatingIds.value = new Set([
+    ...automaticTierUpdatingIds.value,
+    row.id,
+  ]);
+  try {
+    await enableCustomerAutomaticTier(row.id);
+    ElMessage.success($t('page.customer.messages.automaticTierSuccess'));
+    refresh();
+  } finally {
+    const remaining = new Set(automaticTierUpdatingIds.value);
+    remaining.delete(row.id);
+    automaticTierUpdatingIds.value = remaining;
+  }
 }
 
 async function onStatusChange(status: boolean, row: CustomerApi.Summary) {
@@ -127,6 +191,8 @@ function formatNetwork(
   <Page auto-content-height>
     <DetailDrawer />
     <PasswordDrawer @success="refresh" />
+    <BalanceDrawer @success="refresh" />
+    <ReferralTierDrawer @success="refresh" />
     <Grid :table-title="$t('page.customer.title')">
       <template #phone="{ row }">
         <span class="whitespace-nowrap">
@@ -150,15 +216,18 @@ function formatNetwork(
         </span>
       </template>
 
-      <template #regNetwork="{ row }">
-        {{
-          formatNetwork(
-            row.regIp,
-            row.regCountryCode,
-            row.regRegion,
-            row.regCity,
-          )
-        }}
+      <template #online="{ row }">
+        <ElTag :type="row.online ? 'success' : 'info'" effect="plain">
+          {{
+            row.online
+              ? $t('page.customer.detail.onlineValue')
+              : $t('page.customer.detail.offlineValue')
+          }}
+        </ElTag>
+      </template>
+
+      <template #referralTier="{ row }">
+        {{ formatReferralTier(row.referralTier) }}
       </template>
 
       <template #activeNetwork="{ row }">
@@ -190,6 +259,28 @@ function formatNetwork(
               auth: 'customer:payment-password:reset',
               text: $t('page.customer.actions.resetPaymentPassword'),
               onClick: () => resetPaymentPassword(row),
+            },
+            {
+              auth: 'customer:balance:add',
+              text: $t('page.customer.actions.addBalance'),
+              onClick: () => openBalance(row, 'ADD'),
+            },
+            {
+              auth: 'customer:balance:deduct',
+              text: $t('page.customer.actions.deductBalance'),
+              onClick: () => openBalance(row, 'DEDUCT'),
+            },
+            {
+              auth: 'customer:referral-tier:update',
+              text: $t('page.customer.actions.updateReferralTier'),
+              onClick: () => openReferralTier(row),
+            },
+            {
+              auth: 'customer:referral-tier:automatic',
+              disabled: Boolean(row.autoTier),
+              loading: automaticTierUpdatingIds.has(row.id),
+              text: $t('page.customer.actions.enableAutomaticTier'),
+              onClick: () => enableAutomaticTier(row),
             },
           ]"
           align="center"

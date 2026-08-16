@@ -1,10 +1,12 @@
 {
   "notice": {
+    "close": "Close announcement",
     "confirm": "Confirm",
-    "title": "Notice"
+    "title": "Notice",
+    "unavailable": "Announcement is temporarily unavailable."
   },
   "appDownload": "App download",
-  "bannerAlt": "Novum banner {number}",
+  "bannerAlt": "Quality Integration banner {number}",
   "carousel": "Featured content",
   "features": {
     "channel": "Channel",
@@ -16,7 +18,15 @@
   "invite": "Invite friends",
   "news": {
     "more": "More",
+    "placeholder": "More news coming soon",
     "title": "News"
   },
-  "title": "Novum"
+  "states": {
+    "pull": "Pull to refresh",
+    "refreshing": "Refreshing...",
+    "release": "Release to refresh",
+    "retry": "Retry",
+    "unavailable": "Temporarily unavailable"
+  },
+  "title": "Quality Integration"
 }

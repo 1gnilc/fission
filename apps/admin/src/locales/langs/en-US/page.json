@@ -4,7 +4,7 @@
     "forgetPassword": "Forget Password",
     "forgetPasswordContactAdmin": "Contact your system administrator to reset a forgotten password.",
     "profile": "Profile",
-    "github": "Novum GitHub",
+    "github": "Quality Integration GitHub",
     "help": "Help & Issues"
   },
   "profile": {
@@ -89,10 +89,14 @@
       "status": "Account status"
     },
     "actions": {
+      "addBalance": "Add balance",
+      "deductBalance": "Deduct balance",
       "detail": "View detail",
+      "enableAutomaticTier": "Enable automatic tier",
       "replacePassword": "Replace password",
       "resetPaymentPassword": "Reset payment password",
-      "retry": "Retry"
+      "retry": "Retry",
+      "updateReferralTier": "Change referral tier"
     },
     "table": {
       "phone": "Phone number",
@@ -100,18 +104,25 @@
       "balance": "Balance",
       "depositTotal": "Total deposits",
       "withdrawTotal": "Total withdrawals",
-      "regNetwork": "Registration network",
       "activeNetwork": "Active network",
+      "online": "Online status",
+      "referralTier": "Referral tier",
+      "qualifiedCount": "Valid direct referrals",
       "status": "Status",
       "createTime": "Registered"
     },
     "drawer": {
+      "balanceAddTitle": "Add Customer balance",
+      "balanceDeductTitle": "Deduct Customer balance",
       "detailTitle": "Customer detail",
-      "passwordTitle": "Replace Customer password"
+      "passwordTitle": "Replace Customer password",
+      "referralTierTitle": "Change referral tier"
     },
     "form": {
+      "balanceAmount": "Balance amount (NGN)",
       "newPassword": "New password",
-      "confirmPassword": "Confirm password"
+      "confirmPassword": "Confirm password",
+      "referralTier": "Referral tier"
     },
     "detail": {
       "phone": "Phone number",
@@ -130,15 +141,10 @@
       "withdrawTotal": "Total withdrawals",
       "invitationCode": "Invitation Code",
       "referralTier": "Referral tier",
-      "qualifiedCount": "Qualified direct referrals",
+      "qualifiedCount": "Valid direct referrals",
+      "automaticTier": "Automatic tier progression",
       "regNetwork": "Registration network",
       "activeNetwork": "Active network",
-      "referralTiers": {
-        "regular": "Regular",
-        "gold": "Gold",
-        "platinum": "Platinum",
-        "diamond": "Diamond"
-      },
       "sections": {
         "identity": "Identity",
         "account": "Account and funds",
@@ -147,19 +153,33 @@
       }
     },
     "validation": {
+      "balanceAmount": "Enter an amount greater than 0, using at most 17 integer digits and 2 decimal places",
       "password": "Use 8 to 64 characters, no whitespace, and at least three of uppercase, lowercase, numbers, and special characters",
       "passwordMismatch": "The passwords do not match"
     },
     "messages": {
+      "automaticTierConfirm": "Enable automatic tier progression for {name}? The Customer may immediately rise to the highest currently qualified tier and will never be lowered.",
+      "automaticTierSuccess": "Automatic tier progression enabled",
+      "balanceAddConfirm": "Add {amount} to {name}'s balance? This creates a Company Reward ledger entry.",
+      "balanceAddSuccess": "Customer balance added",
+      "balanceDeductConfirm": "Deduct {amount} from {name}'s balance? This creates a Penalty ledger entry.",
+      "balanceDeductSuccess": "Customer balance deducted",
       "detailFailed": "Customer detail could not be loaded",
       "passwordSuccess": "Customer password replaced",
       "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set? No replacement password will be generated and Customer Sessions remain active.",
       "paymentPasswordResetTitle": "Reset payment password",
       "paymentPasswordResetSuccess": "Customer payment password reset",
+      "referralTierSuccess": "Customer referral tier updated",
       "statusConfirm": "Set {name} to {status}?",
       "statusTitle": "Change Customer status",
       "statusSuccess": "Customer status updated"
     }
+  },
+  "referralTiers": {
+    "DIAMOND": "Diamond",
+    "GOLD": "Gold",
+    "PLATINUM": "Platinum",
+    "REGULAR": "Regular"
   },
   "i18nMessage": {
     "title": "I18n Messages",
@@ -411,6 +431,85 @@
       "publicTitle": "Confirm public access"
     }
   },
+  "marketCommon": {
+    "createTime": "Created",
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "marketCategory": {
+    "title": "Product Categories",
+    "actions": {
+      "create": "Create category"
+    },
+    "table": {
+      "name": "Name",
+      "code": "Product code"
+    },
+    "form": {
+      "name": "Name",
+      "code": "Product code"
+    },
+    "validation": {
+      "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
+      "code": "Use 1 to 64 letters, digits, or underscores, starting with a letter"
+    },
+    "drawer": {
+      "createTitle": "Create product category",
+      "editTitle": "Edit product category"
+    },
+    "messages": {
+      "saveSuccess": "Product category saved",
+      "removeConfirm": "Delete product category {name}?",
+      "removeSuccess": "Product category deleted"
+    }
+  },
+  "marketProduct": {
+    "title": "Earning Products",
+    "actions": {
+      "create": "Create product",
+      "selectImage": "Select product image"
+    },
+    "table": {
+      "image": "Image",
+      "name": "Name",
+      "category": "Category",
+      "level": "Level",
+      "amount": "Amount (NGN)",
+      "dailyEarningRate": "Daily rate (%)",
+      "periodDays": "Period (days)",
+      "status": "Status"
+    },
+    "form": {
+      "image": "Image",
+      "imageHint": "JPEG, PNG, or WebP up to 3 MiB",
+      "name": "Name",
+      "category": "Product category",
+      "level": "Product level",
+      "amount": "Amount (NGN)",
+      "dailyEarningRate": "Daily earning rate (%)",
+      "periodDays": "Period (days)",
+      "status": "Enabled"
+    },
+    "validation": {
+      "imageInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
+      "imageRequired": "Select a product image",
+      "singleImage": "Select only one product image",
+      "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
+      "level": "Enter an integer from 1 to 255",
+      "periodDays": "Enter an integer from 1 to 3650",
+      "amount": "Enter an amount from 0.01 to 9999999999.99 with at most two decimal places",
+      "dailyEarningRate": "Enter a daily rate from 0.01 to 100.00 with at most two decimal places"
+    },
+    "drawer": {
+      "createTitle": "Create earning product",
+      "editTitle": "Edit earning product"
+    },
+    "messages": {
+      "saveSuccess": "Earning product saved",
+      "removeConfirm": "Delete earning product {name}?",
+      "removeSuccess": "Earning product deleted"
+    }
+  },
   "systemMenu": {
     "title": "Menus",
     "root": "Root",
@@ -497,6 +596,308 @@
       "removeTitle": "Delete menu",
       "removeSuccess": "Menu deleted",
       "removeImpactConfirm": "Delete {name}? This also deletes {descendants} descendant nodes and affects menu grants for {roles} roles."
+    }
+  },
+  "finance": {
+    "common": {
+      "create": "Create",
+      "detail": "Details",
+      "edit": "Edit",
+      "empty": "No data",
+      "remove": "Delete",
+      "retry": "Retry"
+    },
+    "depositAmount": {
+      "title": "Deposit amount options"
+    },
+    "depositChannel": {
+      "fields": {
+        "identifier": "Identifier",
+        "secret": "Secret",
+        "title": "Title"
+      },
+      "title": "Deposit channels"
+    },
+    "depositSources": {
+      "ADMIN": "Admin",
+      "PROVIDER": "Provider"
+    },
+    "depositStatuses": {
+      "CANCELLED": "Cancelled",
+      "PAID": "Paid",
+      "PENDING": "Pending"
+    },
+    "deposit": {
+      "callbackLogs": "Callback logs",
+      "complete": "Complete",
+      "completeReason": "Enter the reason for Admin completion",
+      "detailTitle": "Deposit details",
+      "payload": "Payload",
+      "title": "Deposits"
+    },
+    "fields": {
+      "amount": "Amount (NGN)",
+      "appliedRange": "Application time",
+      "balanceAfter": "Balance after",
+      "balanceBefore": "Balance before",
+      "bankAccount": "Bank account",
+      "callbackUrl": "Callback URL",
+      "channel": "Channel",
+      "code": "Code",
+      "created": "Created",
+      "createdRange": "Creation time",
+      "credit": "Credit",
+      "customer": "Customer",
+      "dialCode": "Calling code",
+      "direction": "Direction",
+      "fee": "Fee",
+      "feeRate": "Fee rate",
+      "gateway": "Gateway",
+      "gift": "Gift (NGN)",
+      "incomeExpenseType": "Income/expense type",
+      "maximum": "Maximum amount (NGN)",
+      "minimum": "Minimum amount (NGN)",
+      "name": "Name",
+      "message": "Message",
+      "netAmount": "Net amount",
+      "levelRate": "L{level} referral reward rate",
+      "processingEnd": "Processing end",
+      "processingStart": "Processing start",
+      "phone": "Phone",
+      "paidRange": "Paid time",
+      "payUrl": "Pay URL",
+      "principal": "Principal",
+      "rate": "Rate",
+      "reason": "Reason",
+      "reference": "Business reference",
+      "remark": "Remark",
+      "result": "Result",
+      "rangeEnd": "To",
+      "rangeStart": "From",
+      "reviewedRange": "Review time",
+      "redirectOrigins": "Allowed payment redirect origins",
+      "redirectOriginsHint": "Enter one absolute origin per line",
+      "redirectUrl": "Redirect URL",
+      "secret": "Secret",
+      "status": "Status",
+      "source": "Source",
+      "threshold": "Qualified direct referral threshold",
+      "tier": "Referral tier",
+      "transactionId": "Transaction ID",
+      "transactionStatus": "Transaction status",
+      "type": "Type",
+      "title": "Customer title",
+      "updated": "Updated"
+    },
+    "messages": {
+      "actionConfirm": "Confirm this operation?",
+      "loadFailed": "Data could not be loaded",
+      "removeConfirm": "Delete this record?",
+      "removed": "Record deleted",
+      "saved": "Record saved"
+    },
+    "ledger": {
+      "title": "Customer balance ledger"
+    },
+    "ledgerDirections": {
+      "EXPENSE": "Expense",
+      "INCOME": "Income"
+    },
+    "ledgerTypes": {
+      "DEPOSIT": "Deposit principal",
+      "DEPOSIT_GIFT": "Deposit gift",
+      "COMPANY_REWARD": "Company reward",
+      "PENALTY": "Penalty",
+      "REFERRAL_LEVEL_REWARD": "Referral level reward",
+      "REFERRAL_TIER_REWARD": "Referral tier reward",
+      "REGISTRATION_GIFT": "Registration gift",
+      "WITHDRAWAL_HOLD": "Withdrawal hold",
+      "WITHDRAWAL_RELEASE": "Withdrawal release",
+      "WORK_EARNING": "Work earning"
+    },
+    "paymentSetting": {
+      "title": "Payment settings"
+    },
+    "referralLevelSetting": {
+      "title": "Referral level reward settings"
+    },
+    "referralTier": {
+      "title": "Referral tier rules"
+    },
+    "validation": {
+      "decimal": "Enter an amount with at most two decimal places",
+      "nonNegativeAmount": "Enter an amount of 0 or more, using at most 17 integer digits and 2 decimal places",
+      "positiveAmount": "Enter an amount greater than 0, using at most 17 integer digits and 2 decimal places",
+      "redirectOriginsInvalid": "Enter unique HTTPS origins only; HTTP is allowed only for localhost"
+    },
+    "withdrawalAmount": {
+      "title": "Withdrawal amount options"
+    },
+    "withdrawalBank": {
+      "title": "Withdrawal banks"
+    },
+    "withdrawalSetting": {
+      "title": "Withdrawal settings"
+    },
+    "withdrawalStatuses": {
+      "APPROVED": "Approved",
+      "PAID": "Paid",
+      "PENDING": "Pending",
+      "REJECTED": "Rejected"
+    },
+    "withdrawal": {
+      "approve": "Approve",
+      "batchPaid": "Mark as paid",
+      "detailTitle": "Withdrawal details",
+      "editRemark": "Edit remark",
+      "paid": "Mark paid",
+      "reject": "Reject",
+      "rejectionReason": "Rejection reason",
+      "remark": "Admin remark",
+      "title": "Withdrawals"
+    }
+  },
+  "customerSupport": {
+    "title": "Customer Support Settings",
+    "actions": { "retry": "Retry" },
+    "form": {
+      "supportLink": "Telegram Support Link",
+      "channelLink": "Telegram Channel Link",
+      "supportHours": "Support Hours"
+    },
+    "validation": {
+      "telegramLink": "Enter a secure t.me link with a destination path",
+      "supportHours": "Enter the Support Hours display text"
+    },
+    "messages": {
+      "loadFailed": "Customer Support Settings could not be loaded",
+      "saveSuccess": "Customer Support Settings saved"
+    }
+  },
+  "banner": {
+    "title": "Banners",
+    "actions": {
+      "create": "Create banner",
+      "selectImage": "Select Banner image"
+    },
+    "table": {
+      "image": "Banner image",
+      "sort": "Display order",
+      "status": "Status",
+      "createTime": "Created"
+    },
+    "form": {
+      "image": "Managed Image",
+      "imageHint": "JPEG, PNG, or WebP up to 3 MiB",
+      "sort": "Display order"
+    },
+    "drawer": {
+      "createTitle": "Create banner",
+      "editTitle": "Edit banner"
+    },
+    "validation": {
+      "imageInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
+      "singleImage": "Select one Banner image",
+      "imageRequired": "Select a Banner image"
+    },
+    "messages": {
+      "saveSuccess": "Banner saved",
+      "statusConfirm": "Change this Banner's visibility?",
+      "statusTitle": "Change Banner status",
+      "statusSuccess": "Banner status updated",
+      "removeConfirm": "Delete this Banner without deleting its Managed Image?",
+      "removeSuccess": "Banner deleted"
+    }
+  },
+  "contentCommon": {
+    "locales": {
+      "en-US": "English",
+      "ha-NG": "Hausa",
+      "yo-NG": "Yoruba"
+    }
+  },
+  "news": {
+    "title": "News",
+    "actions": {
+      "create": "Create News",
+      "selectImage": "Select Cover Image",
+      "viewCount": "Set view count"
+    },
+    "filters": {
+      "title": "Search titles",
+      "status": "Status",
+      "from": "Published from",
+      "to": "Published to"
+    },
+    "table": {
+      "cover": "Cover Image",
+      "title": "English title",
+      "publicationTime": "Publication Time",
+      "viewCount": "View Count",
+      "status": "Status"
+    },
+    "form": {
+      "cover": "Cover Image",
+      "coverHint": "JPEG, PNG, or WebP up to 3 MiB",
+      "publicationTime": "Publication Time",
+      "title": "Title",
+      "body": "Body",
+      "bodyPlaceholder": "Write the News Body"
+    },
+    "drawer": {
+      "createTitle": "Create News",
+      "editTitle": "Edit News"
+    },
+    "validation": {
+      "coverInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
+      "coverRequired": "Select a Cover Image",
+      "singleImage": "Select only one Cover Image",
+      "variantIncomplete": "English is required; optional translations need both Title and Body",
+      "uploadPending": "Wait for Body image uploads to finish",
+      "viewCount": "Enter a non-negative integer"
+    },
+    "messages": {
+      "bodyImageUploadFailed": "Body image upload failed. Try again.",
+      "saveSuccess": "News saved",
+      "statusConfirm": "Change this News record's visibility?",
+      "statusTitle": "Change News status",
+      "statusSuccess": "News status updated",
+      "viewCountPrompt": "Set the absolute View Count",
+      "viewCountTitle": "Set View Count",
+      "viewCountSuccess": "View Count updated",
+      "removeConfirm": "Delete this News record without deleting its Managed Images?",
+      "removeSuccess": "News deleted"
+    }
+  },
+  "announcement": {
+    "title": "Announcements",
+    "actions": { "create": "Create announcement" },
+    "table": {
+      "title": "English title",
+      "status": "Status",
+      "createTime": "Created"
+    },
+    "form": {
+      "title": "Title",
+      "body": "Body",
+      "bodyPlaceholder": "Write the Announcement Body"
+    },
+    "drawer": {
+      "createTitle": "Create announcement",
+      "editTitle": "Edit announcement"
+    },
+    "validation": {
+      "variantIncomplete": "English is required; optional translations need both Title and Body",
+      "uploadPending": "Wait for Body image uploads to finish"
+    },
+    "messages": {
+      "bodyImageUploadFailed": "Body image upload failed. Try again.",
+      "saveSuccess": "Announcement saved",
+      "statusConfirm": "Change this Announcement's visibility?",
+      "statusTitle": "Change Announcement status",
+      "statusSuccess": "Announcement status updated",
+      "removeConfirm": "Delete this Announcement without deleting its Managed Images?",
+      "removeSuccess": "Announcement deleted"
     }
   }
 }

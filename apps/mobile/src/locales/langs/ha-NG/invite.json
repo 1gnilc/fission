@@ -6,9 +6,10 @@
   "copyLinkSuccess": "An kwafi hanyar gayyata",
   "detailsTitle": "Bayanan gayyata",
   "heading": "Gayyaci abokai. Gina tawagarka.",
-  "level1Commission": "Kowace ajiya da waɗanda aka gayyata a L1 suka kammala tana samar da kyautar gayyata.",
-  "level2Commission": "Kowace ajiya da waɗanda aka gayyata a L2 suka kammala tana samar da kyautar gayyata.",
-  "level3Commission": "Kowace ajiya da waɗanda aka gayyata a L3 suka kammala tana samar da kyautar gayyata.",
+  "level1Commission": "Kowace ajiya da waɗanda aka gayyata a L1 suka kammala tana samar da kyautar gayyata ta {rate}.",
+  "level2Commission": "Kowace ajiya da waɗanda aka gayyata a L2 suka kammala tana samar da kyautar gayyata ta {rate}.",
+  "level3Commission": "Kowace ajiya da waɗanda aka gayyata a L3 suka kammala tana samar da kyautar gayyata ta {rate}.",
+  "loadError": "Ba a iya loda bayanan gayyata ba",
   "qrAlt": "Lambar QR ta gayyata",
   "qrUnavailable": "Babu lambar QR a yanzu",
   "recommendationAction": "Dauki mataki ka gina tawagarka a nan.",
@@ -18,6 +19,7 @@
   "recommendationPlatform": "ta dandalin sada zumunta daban-daban.",
   "recommendationScale": "mutane 100 ko 1000 suka shiga tare da kai,",
   "recommendationTitle": "Hanyar Ba da Shawara",
+  "retry": "Sake gwadawa",
   "rewardNote": "Yawan masu amfani da ka tura, yawan ladan da za ka samu.",
   "title": "Gayyaci abokai"
 }

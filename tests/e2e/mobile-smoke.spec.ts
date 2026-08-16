@@ -30,8 +30,10 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   expect(settingUpdateBody.code).toBe(0);
 
   await page.goto('/#/team');
+  await page.waitForLoadState('networkidle');
   await expect(page.getByText('Invitation information')).toHaveCount(0);
   await page.getByRole('button', { name: 'Go to sign in' }).click();
+  await expect(page).toHaveURL(/\/#\/login\?/u);
   await page.getByRole('button', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/\/#\/register\?/u);
   await expect(page.locator('input[name="inviteCode"]')).toBeVisible();
@@ -40,6 +42,15 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('input[name="confirmation"]').fill(PASSWORD);
   await page.locator('input[name="inviteCode"]').fill('666888');
+  await page.getByRole('link', { name: 'Privacy Policy' }).click();
+  await expect(page).toHaveURL(/\/#\/my\/privacy-policy$/u);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.locator('input[name="phone"]')).toHaveValue(phone);
+  await expect(page.locator('input[name="password"]')).toHaveValue(PASSWORD);
+  await expect(page.locator('input[name="confirmation"]')).toHaveValue(
+    PASSWORD,
+  );
+  await expect(page.locator('input[name="inviteCode"]')).toHaveValue('666888');
   await page.getByText('I have read and agree to the').click();
   await page.getByRole('button', { name: 'Create account' }).click();
 
@@ -54,6 +65,22 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   await expect(page.locator('.fund-page__summary-value').first()).toHaveText(
     '₦25.50',
   );
+
+  for (const path of [
+    '/#/fund/withdraw',
+    '/#/my/bank-account',
+    '/#/my/bank-account/options',
+  ]) {
+    await page.goto(path);
+    const mobilePage = page.locator('main.mobile-page');
+    await expect(mobilePage).toBeVisible();
+    expect(
+      await mobilePage.evaluate((element) => ({
+        overflowX: getComputedStyle(element).overflowX,
+        overflowY: getComputedStyle(element).overflowY,
+      })),
+    ).toEqual({ overflowX: 'clip', overflowY: 'visible' });
+  }
 
   await page.goto('/#/my/setting');
   await expect(page.locator('.setting-page__identity')).toContainText(
@@ -117,7 +144,7 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
 
   await page.setViewportSize({ height: 740, width: 320 });
   let currentLocale = 'English';
-  for (const locale of ['简体中文', 'Hausa', 'Yorùbá', 'English']) {
+  for (const locale of ['Hausa', 'Yorùbá', 'English']) {
     await page
       .getByRole('button', { exact: true, name: currentLocale })
       .click();

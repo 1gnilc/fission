@@ -30,13 +30,16 @@ declare module 'vue' {
     VanList: typeof import('vant/es')['List']
     VanLoading: typeof import('vant/es')['Loading']
     VanNavBar: typeof import('vant/es')['NavBar']
+    VanNoticeBar: typeof import('vant/es')['NoticeBar']
     VanNumberKeyboard: typeof import('vant/es')['NumberKeyboard']
     VanPasswordInput: typeof import('vant/es')['PasswordInput']
     VanPopup: typeof import('vant/es')['Popup']
+    VanProgress: typeof import('vant/es')['Progress']
     VanPullRefresh: typeof import('vant/es')['PullRefresh']
     VanRadio: typeof import('vant/es')['Radio']
     VanRadioGroup: typeof import('vant/es')['RadioGroup']
     VanSearch: typeof import('vant/es')['Search']
+    VanSkeleton: typeof import('vant/es')['Skeleton']
     VanSwipe: typeof import('vant/es')['Swipe']
     VanSwipeItem: typeof import('vant/es')['SwipeItem']
     VanTab: typeof import('vant/es')['Tab']
@@ -67,13 +70,16 @@ declare global {
   const VanList: (typeof import('vant/es'))['List'];
   const VanLoading: (typeof import('vant/es'))['Loading'];
   const VanNavBar: (typeof import('vant/es'))['NavBar'];
+  const VanNoticeBar: (typeof import('vant/es'))['NoticeBar'];
   const VanNumberKeyboard: (typeof import('vant/es'))['NumberKeyboard'];
   const VanPasswordInput: (typeof import('vant/es'))['PasswordInput'];
   const VanPopup: (typeof import('vant/es'))['Popup'];
+  const VanProgress: (typeof import('vant/es'))['Progress'];
   const VanPullRefresh: (typeof import('vant/es'))['PullRefresh'];
   const VanRadio: (typeof import('vant/es'))['Radio'];
   const VanRadioGroup: (typeof import('vant/es'))['RadioGroup'];
   const VanSearch: (typeof import('vant/es'))['Search'];
+  const VanSkeleton: (typeof import('vant/es'))['Skeleton'];
   const VanSwipe: (typeof import('vant/es'))['Swipe'];
   const VanSwipeItem: (typeof import('vant/es'))['SwipeItem'];
   const VanTab: (typeof import('vant/es'))['Tab'];

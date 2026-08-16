@@ -27,10 +27,10 @@ describe('about us view', () => {
     const images = wrapper.findAll('.about-us-page__image');
 
     expect(wrapper.text()).toContain(
-      'Novum is located in Brookfield Square, New York.',
+      'Quality Integration is located in Brookfield Square, New York.',
     );
     expect(wrapper.text()).toContain(
-      'Novum aims to replace traditional technologies with 5G artificial intelligence',
+      'Quality Integration aims to replace traditional technologies with 5G artificial intelligence',
     );
     expect(wrapper.get('.van-nav-bar__title').text()).toBe('Company profile');
     expect(wrapper.get('.nav-bar__back').attributes('aria-label')).toBe('Back');
@@ -42,9 +42,9 @@ describe('about us view', () => {
     ).toEqual([
       '/assets/images/about-us/nigeria.jpg',
       '/assets/images/about-us/5g-stage.jpg',
-      '/assets/images/about-us/novum-ai.jpg',
+      '/assets/images/about-us/quality-integration-ai.png',
       '/assets/images/about-us/5g-network.jpg',
-      '/assets/images/about-us/novum-vision.jpg',
+      '/assets/images/about-us/quality-integration-vision.png',
     ]);
   });
 });

@@ -96,6 +96,12 @@
         </dependency>
 
         <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.18.3</version>
+        </dependency>
+
+        <dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
         </dependency>
@@ -129,6 +135,14 @@
                     <include>10_image.sql</include>
                     <include>11_customer_finance.sql</include>
                     <include>12_customer_operations.sql</include>
+                    <include>13_customer_deposit.sql</include>
+                    <include>14_customer_referral.sql</include>
+                    <include>15_customer_withdrawal.sql</include>
+                    <include>16_withdrawal_banks.sql</include>
+                    <include>17_customer_finance_permissions.sql</include>
+                    <include>18_content.sql</include>
+                    <include>19_market.sql</include>
+                    <include>20_admin_operations.sql</include>
                 </includes>
             </testResource>
         </testResources>

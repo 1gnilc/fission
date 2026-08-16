@@ -84,6 +84,9 @@ public class CustomerBo implements Serializable {
     /** Qualified Direct Referral 数量。 */
     private Long qualifiedCount;
 
+    /** 是否已经有过首次成功 Deposit。 */
+    private Boolean everDeposited;
+
     /** Customer 当前 Referral Tier。 */
     private String referralTier = TeamCustomerConstant.REFERRAL_TIER_REGULAR;
 

@@ -1,0 +1,262 @@
+{
+  "customer": {
+    "title": "Customers",
+    "filters": {
+      "dialCode": "Lambar kiran ƙasa",
+      "phone": "Lambar waya",
+      "nickname": "Laƙabi",
+      "status": "Matsayin asusu"
+    },
+    "actions": {
+      "addBalance": "Ƙara ma'auni",
+      "deductBalance": "Rage ma'auni",
+      "detail": "Duba cikakkun bayanai",
+      "enableAutomaticTier": "Kunna mataki na atomatik",
+      "replacePassword": "Sauya kalmar sirri",
+      "resetPaymentPassword": "Sake saita kalmar sirrin biyan kuɗi",
+      "retry": "Sake gwadawa",
+      "updateReferralTier": "Canja matakin referral"
+    },
+    "table": {
+      "phone": "Lambar waya",
+      "nickname": "Laƙabi",
+      "balance": "Ma'auni",
+      "depositTotal": "Jimillar ajiya",
+      "withdrawTotal": "Jimillar cire kuɗi",
+      "activeNetwork": "Cibiyar aiki",
+      "online": "Matsayin kan layi",
+      "referralTier": "Matakin referral",
+      "qualifiedCount": "Ingantattun referrals kai tsaye",
+      "status": "Matsayi",
+      "createTime": "Lokacin rajista"
+    },
+    "drawer": {
+      "balanceAddTitle": "Ƙara ma'aunin Customer",
+      "balanceDeductTitle": "Rage ma'aunin Customer",
+      "detailTitle": "Cikakkun bayanan Customer",
+      "passwordTitle": "Sauya kalmar sirrin Customer",
+      "referralTierTitle": "Canja matakin referral"
+    },
+    "form": {
+      "balanceAmount": "Adadin ma'auni (NGN)",
+      "newPassword": "Sabuwar kalmar sirri",
+      "confirmPassword": "Tabbatar da kalmar sirri",
+      "referralTier": "Matakin referral"
+    },
+    "detail": {
+      "phone": "Lambar waya",
+      "nickname": "Laƙabi",
+      "email": "Imel",
+      "status": "Matsayin asusu",
+      "paymentPassword": "Kalmar sirrin biyan kuɗi",
+      "paymentPasswordSet": "An saita",
+      "paymentPasswordUnset": "Ba a saita ba",
+      "online": "Kasancewa kan layi",
+      "onlineValue": "Kan layi",
+      "offlineValue": "Ba ya kan layi",
+      "created": "Lokacin rajista",
+      "balance": "Ma'aunin da ake da shi",
+      "depositTotal": "Jimillar ajiya",
+      "withdrawTotal": "Jimillar cire kuɗi",
+      "invitationCode": "Lambar gayyata",
+      "referralTier": "Matakin referral",
+      "qualifiedCount": "Ingantattun referrals kai tsaye",
+      "automaticTier": "Ci gaban mataki na atomatik",
+      "regNetwork": "Cibiyar rajista",
+      "activeNetwork": "Cibiyar aiki ta baya-bayan nan",
+      "sections": {
+        "identity": "Bayanan shaida",
+        "account": "Asusu da kuɗi",
+        "referral": "Gayyata da referrals",
+        "network": "Bayanan cibiyar sadarwa"
+      }
+    },
+    "validation": {
+      "balanceAmount": "Shigar da adadi sama da 0, mai lambobi har 17 kafin digo da 2 bayan digo",
+      "password": "Yi amfani da haruffa 8 zuwa 64 ba tare da sarari ba, kuma aƙalla nau'i uku daga manyan haruffa, ƙananan haruffa, lambobi da alamomi",
+      "passwordMismatch": "Kalmomin sirrin ba su yi daidai ba"
+    },
+    "messages": {
+      "automaticTierConfirm": "A kunna ci gaban mataki na atomatik ga {name}? Customer na iya hawa nan take zuwa mataki mafi girma da ya cancanta kuma ba za a rage shi ta atomatik ba.",
+      "automaticTierSuccess": "An kunna ci gaban mataki na atomatik",
+      "balanceAddConfirm": "A ƙara {amount} ga ma'aunin {name}? Wannan zai ƙirƙiri rijistar ladan kamfani.",
+      "balanceAddSuccess": "An ƙara ma'aunin Customer",
+      "balanceDeductConfirm": "A rage {amount} daga ma'aunin {name}? Wannan zai ƙirƙiri rijistar tara.",
+      "balanceDeductSuccess": "An rage ma'aunin Customer",
+      "detailFailed": "Ba a iya loda cikakkun bayanan Customer ba",
+      "passwordSuccess": "An sauya kalmar sirrin Customer",
+      "paymentPasswordResetConfirm": "A sake saita kalmar sirrin biyan kuɗin {name} zuwa ba a saita ba? Ba za a samar da wata kalma ba kuma zaman Customer zai ci gaba.",
+      "paymentPasswordResetTitle": "Sake saita kalmar sirrin biyan kuɗi",
+      "paymentPasswordResetSuccess": "An sake saita kalmar sirrin biyan kuɗin Customer",
+      "referralTierSuccess": "An sabunta matakin referral na Customer",
+      "statusConfirm": "A saita {name} zuwa {status}?",
+      "statusTitle": "Canja matsayin Customer",
+      "statusSuccess": "An sabunta matsayin Customer"
+    }
+  },
+  "referralTiers": {
+    "DIAMOND": "Lu'u-lu'u",
+    "GOLD": "Zinariya",
+    "PLATINUM": "Platinum",
+    "REGULAR": "Na yau da kullum"
+  },
+  "finance": {
+    "common": {
+      "create": "Ƙirƙira",
+      "detail": "Cikakkun bayanai",
+      "edit": "Gyara",
+      "empty": "Babu bayanai",
+      "remove": "Share",
+      "retry": "Sake gwadawa"
+    },
+    "depositAmount": {
+      "title": "Zaɓuɓɓukan adadin ajiya"
+    },
+    "depositChannel": {
+      "fields": {
+        "identifier": "Alama",
+        "secret": "Sirri",
+        "title": "Take"
+      },
+      "title": "Hanyoyin ajiya"
+    },
+    "depositSources": {
+      "ADMIN": "Admin",
+      "PROVIDER": "Mai ba da biyan kuɗi"
+    },
+    "depositStatuses": {
+      "CANCELLED": "An soke",
+      "PAID": "An biya",
+      "PENDING": "Ana jira"
+    },
+    "deposit": {
+      "callbackLogs": "Rajistan callback",
+      "complete": "Kammala",
+      "completeReason": "Shigar da dalilin kammalawar Admin",
+      "detailTitle": "Cikakkun bayanan ajiya",
+      "payload": "Bayanan da aka aika",
+      "title": "Ajiya"
+    },
+    "fields": {
+      "amount": "Adadi (NGN)",
+      "appliedRange": "Lokacin nema",
+      "balanceAfter": "Ma'auni bayan",
+      "balanceBefore": "Ma'auni kafin",
+      "bankAccount": "Asusun banki",
+      "callbackUrl": "Callback URL",
+      "channel": "Hanya",
+      "code": "Lamba",
+      "created": "An ƙirƙira",
+      "createdRange": "Lokacin ƙirƙira",
+      "credit": "Kuɗin da aka ƙara",
+      "customer": "Customer",
+      "dialCode": "Lambar ƙasa",
+      "direction": "Alƙibla",
+      "fee": "Kuɗin caji",
+      "feeRate": "Kason caji",
+      "gateway": "Gateway",
+      "gift": "Kyauta (NGN)",
+      "incomeExpenseType": "Nau'in shiga/fita",
+      "maximum": "Mafi girman adadi (NGN)",
+      "minimum": "Mafi ƙarancin adadi (NGN)",
+      "name": "Suna",
+      "message": "Saƙo",
+      "netAmount": "Adadin da za a biya",
+      "levelRate": "Kason ladan tura L{level}",
+      "processingEnd": "Ƙarshen sarrafawa",
+      "processingStart": "Farkon sarrafawa",
+      "phone": "Waya",
+      "paidRange": "Lokacin biya",
+      "payUrl": "Pay URL",
+      "principal": "Asalin kuɗi",
+      "rate": "Kaso",
+      "reason": "Dalili",
+      "reference": "Manunin kasuwanci",
+      "remark": "Bayani",
+      "result": "Sakamako",
+      "rangeEnd": "Zuwa",
+      "rangeStart": "Daga",
+      "reviewedRange": "Lokacin dubawa",
+      "redirectOrigins": "Asalin redirect da aka yarda",
+      "redirectOriginsHint": "Shigar da cikakken origin ɗaya a kowane layi",
+      "redirectUrl": "Redirect URL",
+      "secret": "Sirri",
+      "status": "Matsayi",
+      "source": "Tushe",
+      "threshold": "Iyakar qualified direct referral",
+      "tier": "Matakin referral",
+      "transactionId": "Transaction ID",
+      "transactionStatus": "Matsayin transaction",
+      "type": "Nau'i",
+      "title": "Taken Customer",
+      "updated": "An sabunta"
+    },
+    "messages": {
+      "actionConfirm": "Tabbatar da wannan aikin?",
+      "loadFailed": "Ba a iya loda bayanai ba",
+      "removeConfirm": "A share wannan rikodin?",
+      "removed": "An share rikodin",
+      "saved": "An ajiye rikodin"
+    },
+    "ledger": {
+      "title": "Customer balance ledger"
+    },
+    "ledgerDirections": {
+      "EXPENSE": "Kashe kuɗi",
+      "INCOME": "Shigar kuɗi"
+    },
+    "ledgerTypes": {
+      "DEPOSIT": "Asalin kuɗin ajiya",
+      "DEPOSIT_GIFT": "Kyautar ajiya",
+      "COMPANY_REWARD": "Ladan kamfani",
+      "PENALTY": "Tara",
+      "REFERRAL_LEVEL_REWARD": "Ladan referral level",
+      "REFERRAL_TIER_REWARD": "Ladan referral tier",
+      "REGISTRATION_GIFT": "Kyautar rajista",
+      "WITHDRAWAL_HOLD": "Riƙe kuɗin cirewa",
+      "WITHDRAWAL_RELEASE": "Sakin kuɗin cirewa",
+      "WORK_EARNING": "Kuɗin aiki"
+    },
+    "paymentSetting": {
+      "title": "Saitunan biyan kuɗi"
+    },
+    "referralLevelSetting": {
+      "title": "Saitunan ladan referral level"
+    },
+    "referralTier": {
+      "title": "Dokokin referral tier"
+    },
+    "validation": {
+      "decimal": "Shigar da adadi wanda bai wuce gurbi biyu bayan digo ba",
+      "nonNegativeAmount": "Shigar da adadi na 0 ko fiye, wanda bai wuce lambobi 17 kafin digo da gurbi 2 bayan digo ba",
+      "positiveAmount": "Shigar da adadi fiye da 0, wanda bai wuce lambobi 17 kafin digo da gurbi 2 bayan digo ba",
+      "redirectOriginsInvalid": "Shigar da HTTPS origins na musamman kawai; HTTP na localhost ne kawai"
+    },
+    "withdrawalAmount": {
+      "title": "Zaɓuɓɓukan adadin cire kuɗi"
+    },
+    "withdrawalBank": {
+      "title": "Bankunan cire kuɗi"
+    },
+    "withdrawalSetting": {
+      "title": "Saitunan cire kuɗi"
+    },
+    "withdrawalStatuses": {
+      "APPROVED": "An amince",
+      "PAID": "An biya",
+      "PENDING": "Ana jira",
+      "REJECTED": "An ƙi"
+    },
+    "withdrawal": {
+      "approve": "Amince",
+      "batchPaid": "Sa alamar an biya",
+      "detailTitle": "Cikakkun bayanan cire kuɗi",
+      "editRemark": "Gyara bayanin Admin",
+      "paid": "Sa alamar an biya",
+      "reject": "Ƙi",
+      "rejectionReason": "Dalilin ƙin yarda",
+      "remark": "Bayanin Admin",
+      "title": "Cire kuɗi"
+    }
+  }
+}

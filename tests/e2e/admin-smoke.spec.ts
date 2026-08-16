@@ -133,6 +133,7 @@ test('administrator CRUD preserves unsaved edits until the operator decides', as
   const createResponse = await createResponsePromise;
   const createBody = await readApiResponse(createResponse);
   expect(createBody.code).toBe(0);
+  await expect(drawer).toBeHidden();
 
   let row = rowContaining(page, usernameValue);
   await expect(row).toContainText('E2E Original');
@@ -259,7 +260,7 @@ test('Customer administration stays read-only and handles credential and detail 
   page,
 }) => {
   await loginSuccessfully(page, 'admin', '123456');
-  await page.goto('/customer');
+  await page.goto('/customer/list');
 
   const customerRow = rowContaining(page, '80666888');
   const viewDetailButton = page.getByRole('button', {

@@ -13,8 +13,12 @@ import com.gnilc.novum.setting.dao.SettingDao;
 import com.gnilc.novum.setting.dao.SettingLogDao;
 import com.gnilc.novum.setting.entity.bo.SettingBo;
 import com.gnilc.novum.setting.entity.bo.SettingLogBo;
+import com.gnilc.novum.setting.entity.dto.CustomerSupportSettingsDto;
 import com.gnilc.novum.setting.entity.dto.RegSettingDto;
+import com.gnilc.novum.setting.entity.dto.PaymentSettingDto;
 import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
+import com.gnilc.novum.setting.entity.dto.ReferralLevelSettingDto;
+import com.gnilc.novum.setting.entity.dto.WithdrawalSettingDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -24,12 +28,16 @@ import java.time.Instant;
 import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.mockito.ArgumentCaptor;
 
 class SettingServiceTest {
     private final SettingDao settingDao = mock(SettingDao.class);
@@ -52,7 +60,7 @@ class SettingServiceTest {
     }
 
     @Test
-    void updateRegSettingPersistsCanonicalInputUnchangedAndOneAuditLog() {
+    void updateRegSettingAcceptsCommonDecimalInputAndPersistsCanonicalValue() {
         SettingBo current = setting("0.00");
         AdminBo admin = new AdminBo();
         admin.setId(7L);
@@ -63,7 +71,7 @@ class SettingServiceTest {
         when(settingDao.updateById(current)).thenReturn(1);
         when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
         RegSettingDto dto = new RegSettingDto();
-        dto.setRegGiftAmount("12.50");
+        dto.setRegGiftAmount("12.5000");
 
         settings.updateRegSetting(dto);
 
@@ -106,11 +114,6 @@ class SettingServiceTest {
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter a valid amount with at most two decimal places.");
 
-        dto.setRegGiftAmount("12.5");
-        assertThatThrownBy(() -> settings.updateRegSetting(dto))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid amount with at most two decimal places.");
-
         dto.setRegGiftAmount(" 12.50 ");
         assertThatThrownBy(() -> settings.updateRegSetting(dto))
                 .isInstanceOf(InvalidArgumentException.class)
@@ -125,6 +128,321 @@ class SettingServiceTest {
         assertThatThrownBy(() -> settings.get(SettingKeys.REG_GIFT_AMOUNT))
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("The configured Setting is missing.");
+    }
+
+    @Test
+    void firstPaymentSettingSaveCreatesTheRegisteredKeyAndAuditsNullOldValue() {
+        when(settingDao.selectByNameForUpdate(
+                SettingKeys.PAYMENT_REDIRECT_ORIGINS.getName())).thenReturn(null);
+        when(settingDao.insert(any(SettingBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        PaymentSettingDto dto = new PaymentSettingDto();
+        dto.setRedirectOrigins("https://mobile.example.com,http://localhost:6088");
+
+        settings.updatePaymentSetting(dto);
+
+        ArgumentCaptor<SettingBo> settingCaptor = ArgumentCaptor.forClass(SettingBo.class);
+        verify(settingDao).insert(settingCaptor.capture());
+        assertThat(settingCaptor.getValue().getName()).isEqualTo("PAYMENT_REDIRECT_ORIGINS");
+        assertThat(settingCaptor.getValue().getValue())
+                .isEqualTo("https://mobile.example.com,http://localhost:6088");
+        ArgumentCaptor<SettingLogBo> logCaptor = ArgumentCaptor.forClass(SettingLogBo.class);
+        verify(settingLogDao).insert(logCaptor.capture());
+        assertThat(logCaptor.getValue().getOldValue()).isNull();
+        assertThat(logCaptor.getValue().getNewValue())
+                .isEqualTo("https://mobile.example.com,http://localhost:6088");
+    }
+
+    @Test
+    void paymentSettingQueryRepresentsMissingConfigurationWithoutFallback() {
+        when(settingDao.selectById(SettingKeys.PAYMENT_REDIRECT_ORIGINS.getName()))
+                .thenReturn(null);
+
+        assertThat(settings.getPaymentSetting().getRedirectOrigins()).isNull();
+    }
+
+    @Test
+    void referralLevelRatesUpdateAtomicallyAndLogOnlyChangedValues() {
+        SettingBo l1 = setting("REFERRAL_LEVEL_REWARD_L1_RATE", "10.00");
+        SettingBo l2 = setting("REFERRAL_LEVEL_REWARD_L2_RATE", "2.00");
+        SettingBo l3 = setting("REFERRAL_LEVEL_REWARD_L3_RATE", "1.00");
+        when(settingDao.selectByNameForUpdate(l1.getName())).thenReturn(l1);
+        when(settingDao.selectByNameForUpdate(l2.getName())).thenReturn(l2);
+        when(settingDao.selectByNameForUpdate(l3.getName())).thenReturn(l3);
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        ReferralLevelSettingDto dto = new ReferralLevelSettingDto();
+        dto.setLevel1Rate("11.00");
+        dto.setLevel2Rate("2.00");
+        dto.setLevel3Rate("1.50");
+
+        settings.updateReferralLevelSetting(dto);
+
+        assertThat(l1.getValue()).isEqualTo("11.00");
+        assertThat(l2.getValue()).isEqualTo("2.00");
+        assertThat(l3.getValue()).isEqualTo("1.50");
+        verify(settingLogDao, org.mockito.Mockito.times(2))
+                .insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void referralLevelRatesAcceptCommonDecimalFormsAndStoreCanonicalValues() {
+        SettingBo l1 = setting("REFERRAL_LEVEL_REWARD_L1_RATE", "10.00");
+        SettingBo l2 = setting("REFERRAL_LEVEL_REWARD_L2_RATE", "2.00");
+        SettingBo l3 = setting("REFERRAL_LEVEL_REWARD_L3_RATE", "1.00");
+        when(settingDao.selectByNameForUpdate(l1.getName())).thenReturn(l1);
+        when(settingDao.selectByNameForUpdate(l2.getName())).thenReturn(l2);
+        when(settingDao.selectByNameForUpdate(l3.getName())).thenReturn(l3);
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        ReferralLevelSettingDto dto = new ReferralLevelSettingDto();
+        dto.setLevel1Rate("25");
+        dto.setLevel2Rate("25.1");
+        dto.setLevel3Rate("25.110000");
+
+        settings.updateReferralLevelSetting(dto);
+
+        assertThat(l1.getValue()).isEqualTo("25.00");
+        assertThat(l2.getValue()).isEqualTo("25.10");
+        assertThat(l3.getValue()).isEqualTo("25.11");
+    }
+
+    @Test
+    void withdrawalSettingAllowsRangesThatExcludeExistingAmountOptions() {
+        stubWithdrawalSettings();
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        WithdrawalSettingDto dto = withdrawalSetting();
+        dto.setMaxAmount("4000.00");
+
+        settings.updateWithdrawalSetting(dto);
+
+        verify(settingDao).updateById(argThat((SettingBo setting) ->
+                "WITHDRAWAL_MAX_AMOUNT".equals(setting.getName())
+                        && "4000.00".equals(setting.getValue())));
+        verify(settingLogDao).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportReadReturnsOnlyTheThreeCurrentSettingsUnchanged() {
+        when(settingDao.selectById(SettingKeys.TELEGRAM_SUPPORT_LINK.getName()))
+                .thenReturn(setting(SettingKeys.TELEGRAM_SUPPORT_LINK.getName(),
+                        "https://t.me/SupportCaseSensitive"));
+        when(settingDao.selectById(SettingKeys.TELEGRAM_CHANNEL_LINK.getName()))
+                .thenReturn(null);
+        when(settingDao.selectById(SettingKeys.SUPPORT_HOURS.getName()))
+                .thenReturn(setting(SettingKeys.SUPPORT_HOURS.getName(),
+                        " Mon–Fri 09:00–18:00 "));
+
+        var result = settings.getCustomerSupportSettings();
+
+        assertThat(result.getTelegramSupportLink())
+                .isEqualTo("https://t.me/SupportCaseSensitive");
+        assertThat(result.getTelegramChannelLink()).isNull();
+        assertThat(result.getSupportHours()).isEqualTo(" Mon–Fri 09:00–18:00 ");
+    }
+
+    @Test
+    void customerSupportUpdatePreservesValidatedStringsAndAuditsEachChange() {
+        SettingBo channel = setting(
+                SettingKeys.TELEGRAM_CHANNEL_LINK.getName(),
+                "https://t.me/old_channel");
+        SettingBo hours = setting(SettingKeys.SUPPORT_HOURS.getName(), "Old hours");
+        when(settingDao.selectByNameForUpdate(any())).thenAnswer(invocation -> switch (
+                invocation.<String>getArgument(0)) {
+            case "TELEGRAM_SUPPORT_LINK" -> null;
+            case "TELEGRAM_CHANNEL_LINK" -> channel;
+            case "SUPPORT_HOURS" -> hours;
+            default -> throw new AssertionError("Unexpected Setting name");
+        });
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(userContextService.getUserId()).thenReturn(84L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        when(settingDao.insert(any(SettingBo.class))).thenReturn(1);
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        CustomerSupportSettingsDto dto = new CustomerSupportSettingsDto();
+        dto.setTelegramSupportLink("https://t.me/SupportCaseSensitive");
+        dto.setTelegramChannelLink("https://t.me/New_Channel");
+        dto.setSupportHours(" Mon–Fri 09:00–18:00 ");
+
+        settings.updateCustomerSupportSettings(dto);
+
+        verify(settingDao).insert(argThat((SettingBo setting) ->
+                SettingKeys.TELEGRAM_SUPPORT_LINK.getName().equals(setting.getName())
+                        && dto.getTelegramSupportLink().equals(setting.getValue())));
+        assertThat(channel.getValue()).isEqualTo(dto.getTelegramChannelLink());
+        assertThat(hours.getValue()).isEqualTo(dto.getSupportHours());
+        verify(settingLogDao, times(3)).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportUpdateRejectsNonTelegramLinksBeforeLockingRows() {
+        CustomerSupportSettingsDto dto = new CustomerSupportSettingsDto();
+        dto.setTelegramSupportLink("https://example.com/support");
+        dto.setSupportHours("Always open");
+
+        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Telegram links must use HTTPS on t.me with a destination path "
+                        + "and no credentials or custom port.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+    }
+
+    @Test
+    void customerSupportUpdateRejectsWhitespaceOnlySupportHoursWithoutWriting() {
+        CustomerSupportSettingsDto dto = customerSupportSettings(null, null, " \t\n ");
+
+        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Support Hours must be a non-empty display string.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void withdrawalSettingUpdatesTheGroupAndLogsOnlyChangedValues() {
+        stubWithdrawalSettings();
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        WithdrawalSettingDto dto = withdrawalSetting();
+        dto.setFeeRate("1.50");
+        dto.setProcessingEnd("18:30");
+
+        settings.updateWithdrawalSetting(dto);
+
+        verify(settingDao, org.mockito.Mockito.times(2)).updateById(any(SettingBo.class));
+        verify(settingLogDao, org.mockito.Mockito.times(2)).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void withdrawalSettingAcceptsCommonDecimalFormsAndStoresCanonicalValues() {
+        stubWithdrawalSettings();
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        WithdrawalSettingDto dto = withdrawalSetting();
+        dto.setFeeRate("25");
+        dto.setMinAmount("25.110000");
+        dto.setMaxAmount("1000000.1");
+
+        settings.updateWithdrawalSetting(dto);
+
+        verify(settingDao).updateById(argThat((SettingBo setting) ->
+                "WITHDRAWAL_FEE_RATE".equals(setting.getName())
+                        && "25.00".equals(setting.getValue())));
+        verify(settingDao).updateById(argThat((SettingBo setting) ->
+                "WITHDRAWAL_MIN_AMOUNT".equals(setting.getName())
+                        && "25.11".equals(setting.getValue())));
+        verify(settingDao).updateById(argThat((SettingBo setting) ->
+                "WITHDRAWAL_MAX_AMOUNT".equals(setting.getName())
+                        && "1000000.10".equals(setting.getValue())));
+    }
+
+    @Test
+    void customerSupportUpdateAcceptsExactly4000SupportHourCodePoints() {
+        String supportHours = "😀".repeat(4000);
+        when(settingDao.selectByNameForUpdate(any())).thenAnswer(invocation -> switch (
+                invocation.<String>getArgument(0)) {
+            case "SUPPORT_HOURS" -> setting(SettingKeys.SUPPORT_HOURS.getName(), supportHours);
+            case "TELEGRAM_SUPPORT_LINK", "TELEGRAM_CHANNEL_LINK" -> null;
+            default -> throw new AssertionError("Unexpected Setting name");
+        });
+        CustomerSupportSettingsDto dto = customerSupportSettings(null, null, supportHours);
+
+        assertThatCode(() -> settings.updateCustomerSupportSettings(dto))
+                .doesNotThrowAnyException();
+
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportUpdateRejects4001SupportHourCodePointsWithoutWriting() {
+        CustomerSupportSettingsDto dto = customerSupportSettings(
+                null,
+                null,
+                "😀".repeat(4001));
+
+        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Support Hours must be a non-empty display string.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportUpdateAcceptsExactly4000TelegramLinkCodePoints() {
+        String telegramLink = "https://t.me/" + "a".repeat(3987);
+        when(settingDao.selectByNameForUpdate(any())).thenAnswer(invocation -> switch (
+                invocation.<String>getArgument(0)) {
+            case "TELEGRAM_SUPPORT_LINK" -> setting(
+                    SettingKeys.TELEGRAM_SUPPORT_LINK.getName(), telegramLink);
+            case "TELEGRAM_CHANNEL_LINK" -> null;
+            case "SUPPORT_HOURS" -> setting(SettingKeys.SUPPORT_HOURS.getName(), "Always open");
+            default -> throw new AssertionError("Unexpected Setting name");
+        });
+        CustomerSupportSettingsDto dto = customerSupportSettings(
+                telegramLink,
+                null,
+                "Always open");
+
+        assertThatCode(() -> settings.updateCustomerSupportSettings(dto))
+                .doesNotThrowAnyException();
+
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
+    }
+
+    @Test
+    void customerSupportUpdateRejects4001TelegramLinkCodePointsWithoutWriting() {
+        CustomerSupportSettingsDto dto = customerSupportSettings(
+                "https://t.me/" + "a".repeat(3988),
+                null,
+                "Always open");
+
+        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Telegram links must use HTTPS on t.me with a destination path "
+                        + "and no credentials or custom port.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+        verify(settingDao, never()).insert(any(SettingBo.class));
+        verify(settingDao, never()).updateById(any(SettingBo.class));
+        verify(settingLogDao, never()).insert(any(SettingLogBo.class));
     }
 
     @SuppressWarnings("unchecked")
@@ -162,9 +480,47 @@ class SettingServiceTest {
     }
 
     private SettingBo setting(String value) {
+        return setting(SettingKeys.REG_GIFT_AMOUNT.getName(), value);
+    }
+
+    private CustomerSupportSettingsDto customerSupportSettings(
+            String supportLink,
+            String channelLink,
+            String supportHours) {
+        CustomerSupportSettingsDto result = new CustomerSupportSettingsDto();
+        result.setTelegramSupportLink(supportLink);
+        result.setTelegramChannelLink(channelLink);
+        result.setSupportHours(supportHours);
+        return result;
+    }
+
+    private SettingBo setting(String name, String value) {
         SettingBo setting = new SettingBo();
-        setting.setName(SettingKeys.REG_GIFT_AMOUNT.getName());
+        setting.setName(name);
         setting.setValue(value);
         return setting;
+    }
+
+    private void stubWithdrawalSettings() {
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_FEE_RATE"))
+                .thenReturn(setting("WITHDRAWAL_FEE_RATE", "0.00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_MIN_AMOUNT"))
+                .thenReturn(setting("WITHDRAWAL_MIN_AMOUNT", "1000.00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_MAX_AMOUNT"))
+                .thenReturn(setting("WITHDRAWAL_MAX_AMOUNT", "1000000.00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_PROCESSING_START_TIME"))
+                .thenReturn(setting("WITHDRAWAL_PROCESSING_START_TIME", "09:00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_PROCESSING_END_TIME"))
+                .thenReturn(setting("WITHDRAWAL_PROCESSING_END_TIME", "12:00"));
+    }
+
+    private WithdrawalSettingDto withdrawalSetting() {
+        WithdrawalSettingDto dto = new WithdrawalSettingDto();
+        dto.setFeeRate("0.00");
+        dto.setMinAmount("1000.00");
+        dto.setMaxAmount("1000000.00");
+        dto.setProcessingStart("09:00");
+        dto.setProcessingEnd("12:00");
+        return dto;
     }
 }

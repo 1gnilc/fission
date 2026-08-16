@@ -1,19 +1,37 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { AxiosError } from 'axios';
 import { createPinia, setActivePinia } from 'pinia';
 import { Dialog, NumberKeyboard, PasswordInput } from 'vant';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
-import { usePreferences } from '#/stores';
+import { useAuthStore, usePreferences } from '#/stores';
 import WithdrawView from '#/views/fund/withdraw/index.vue';
+
+const financeApi = vi.hoisted(() => ({
+  getCustomerUserInfo: vi.fn(),
+  getWithdrawalAccounts: vi.fn(),
+  getWithdrawalConfig: vi.fn(),
+  submitWithdrawal: vi.fn(),
+}));
+
+vi.mock('#/api/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#/api/core')>()),
+  ...financeApi,
+}));
 
 describe('withdraw view', () => {
   it('keeps the reference page action and notice counts', async () => {
     const wrapper = await mountView();
 
+    const records = wrapper.get('.withdraw-page__records');
+    expect(records.attributes('href')).toBe('/fund/withdraw/records');
+    expect(records.attributes('aria-label')).toBe('Withdrawal records');
+    expect(records.text()).toBe('');
+    expect(records.find('.van-icon-records-o').exists()).toBe(true);
     expect(wrapper.findAll('.withdraw-page__account')).toHaveLength(1);
     expect(wrapper.findAll('.withdraw-page__amount-option')).toHaveLength(10);
     expect(wrapper.findAll('.withdraw-page__submit')).toHaveLength(1);
@@ -52,29 +70,120 @@ describe('withdraw view', () => {
     expect(keyboard.props('show')).toBe(true);
 
     keyboard.vm.$emit('update:modelValue', '123456');
-    await nextTick();
+    await flushPromises();
 
     expect(dialog.props('show')).toBe(false);
     expect(passwordInput.props('value')).toBe('');
     expect(keyboard.props('show')).toBe(false);
+    expect(financeApi.submitWithdrawal).toHaveBeenCalledWith({
+      accountId: '91',
+      amount: '1000.00',
+      paymentPassword: '123456',
+    });
+    expect(wrapper.vm.$router.currentRoute.value.name).toBe('withdraw-records');
+  });
+
+  it('routes a transport-unknown submission to Withdrawal history without reloading choices', async () => {
+    const wrapper = await mountView();
+    const replace = vi
+      .spyOn(wrapper.vm.$router, 'replace')
+      .mockResolvedValue(undefined);
+    financeApi.submitWithdrawal.mockRejectedValueOnce(
+      new AxiosError('Network Error', 'ERR_NETWORK'),
+    );
+
+    await wrapper.get('.withdraw-page__form').trigger('submit');
+    wrapper
+      .findComponent(NumberKeyboard)
+      .vm.$emit('update:modelValue', '123456');
+    await flushPromises();
+
+    expect(replace).toHaveBeenCalledWith({
+      name: 'withdraw-records',
+    });
+    expect(financeApi.getWithdrawalConfig).toHaveBeenCalledTimes(1);
   });
 
   async function mountView() {
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('en-US');
+    useAuthStore().setAccessToken('customer-token');
+    financeApi.getCustomerUserInfo.mockReset().mockResolvedValue({
+      balance: '1000.00',
+      dialCode: '234',
+      nickname: 'Amina',
+      paymentPasswordSet: true,
+      phone: '8012345678',
+    });
+    financeApi.getWithdrawalAccounts.mockReset().mockResolvedValue([
+      {
+        accountNumber: '5514790707925347',
+        available: true,
+        bankCode: '057',
+        bankName: 'Sterling Bank',
+        holder: 'Amina Bello',
+        id: '91',
+      },
+    ]);
+    financeApi.getWithdrawalConfig.mockReset().mockResolvedValue({
+      amounts: [
+        '1000.00',
+        '3000.00',
+        '5000.00',
+        '10000.00',
+        '30000.00',
+        '50000.00',
+        '100000.00',
+        '300000.00',
+        '500000.00',
+        '1000000.00',
+      ],
+      feeRate: '25.00',
+      maxAmount: '1000000.00',
+      minAmount: '1000.00',
+      processingEnd: '12:00',
+      processingStart: '09:00',
+    });
+    financeApi.submitWithdrawal.mockReset().mockResolvedValue({
+      accountNumber: '5514790707925347',
+      amount: '1000.00',
+      bankCode: '057',
+      bankName: 'Sterling Bank',
+      createTime: '2026-08-14T08:00:00Z',
+      fee: '250.00',
+      holder: 'Amina Bello',
+      id: '501',
+      netAmount: '750.00',
+      status: 'PENDING',
+    });
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ component: WithdrawView, path: '/fund/withdraw' }],
+      routes: [
+        { component: WithdrawView, name: 'withdraw', path: '/fund/withdraw' },
+        {
+          component: { template: '<div />' },
+          name: 'withdraw-records',
+          path: '/fund/withdraw/records',
+        },
+        {
+          component: { template: '<div />' },
+          name: 'my-security-payment-password',
+          path: '/my/security/payment-password',
+        },
+      ],
     });
     await router.push('/fund/withdraw');
     await router.isReady();
     const i18n = await setupI18n(createApp({}));
 
-    return mount(WithdrawView, {
+    const wrapper = mount(WithdrawView, {
       global: {
         plugins: [pinia, router, i18n],
+        stubs: { teleport: true },
       },
     });
+    await flushPromises();
+    return wrapper;
   }
 });

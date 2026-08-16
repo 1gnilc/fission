@@ -16,15 +16,19 @@ spring:
 app:
   ip2-location:
     database: ${IP2LOCATION_DB_PATH}
+  payment:
+    callback-base-url: https://api.qintcb.xyz
+    connect-timeout: 5s
+    response-timeout: 15s
   s3:
-    endpoint: ''
+    endpoint: ${S3_ENDPOINT}
     region: auto
-    bucket: ''
-    access-key: ''
-    secret-key: ''
-    public-base-url: ''
+    bucket: ${S3_BUCKET}
+    access-key: ${S3_ACCESS_KEY}
+    secret-key: ${S3_SECRET_KEY}
+    public-base-url: ${S3_PUBLIC_BASE_URL}
     presign-expiry: 10m
     pending-retention: 24h
-    cleanup-cron: '0 0 3 * * *'
+    cleanup-cron: 0 0 3 * * *
     cleanup-zone: UTC
     max-file-size: 3145728

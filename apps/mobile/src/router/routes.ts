@@ -18,22 +18,24 @@ export const routes: RouteRecordRaw[] = [
         path: 'market',
       },
       {
-        component: () => import('#/views/market/device-orders.vue'),
+        component: () => import('#/views/market/product-orders.vue'),
         meta: {
+          requiresAuth: true,
           tabbarActive: 'market',
-          title: 'market.deviceOrders.title',
+          title: 'market.productOrders.title',
         },
-        name: 'market-device-orders',
-        path: 'market/device-orders',
+        name: 'market-product-orders',
+        path: 'market/product-orders',
       },
       {
-        component: () => import('#/views/market/device-fund-activity.vue'),
+        component: () => import('#/views/market/product-ledger.vue'),
         meta: {
+          requiresAuth: true,
           tabbarActive: 'market',
-          title: 'market.deviceFundActivity.title',
+          title: 'market.productLedger.title',
         },
-        name: 'market-device-fund-activity',
-        path: 'market/device-fund-activity',
+        name: 'market-product-ledger',
+        path: 'market/product-ledger',
       },
       {
         component: () => import('#/views/team/index.vue'),
@@ -54,10 +56,22 @@ export const routes: RouteRecordRaw[] = [
         path: 'fund/deposit',
       },
       {
+        component: () => import('#/views/fund/deposit/records.vue'),
+        meta: { requiresAuth: true, title: 'deposit.records' },
+        name: 'deposit-records',
+        path: 'fund/deposit/records',
+      },
+      {
         component: () => import('#/views/fund/withdraw/index.vue'),
         meta: { requiresAuth: true, title: 'withdraw.title' },
         name: 'withdraw',
         path: 'fund/withdraw',
+      },
+      {
+        component: () => import('#/views/fund/withdraw/records.vue'),
+        meta: { requiresAuth: true, title: 'withdraw.records' },
+        name: 'withdraw-records',
+        path: 'fund/withdraw/records',
       },
       {
         component: () => import('#/views/fund/ledger/index.vue'),
@@ -169,7 +183,7 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('#/views/home/news/index.vue'),
         meta: { title: 'home.news.title' },
         name: 'news',
-        path: 'news',
+        path: 'news/:id',
       },
       {
         component: () => import('#/views/home/news/list.vue'),

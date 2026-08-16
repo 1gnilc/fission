@@ -1,0 +1,57 @@
+package com.gnilc.novum.deposit.controller;
+
+import com.gnilc.common.utils.R;
+import com.gnilc.novum.deposit.entity.vo.DepositCatalogVo;
+import com.gnilc.novum.deposit.entity.dto.DepositInitiateDto;
+import com.gnilc.novum.deposit.entity.dto.DepositPageDto;
+import com.gnilc.novum.deposit.entity.vo.DepositInitiateVo;
+import com.gnilc.novum.deposit.entity.vo.CustomerDepositVo;
+import com.gnilc.novum.deposit.entity.vo.DepositContinueVo;
+import com.gnilc.novum.deposit.service.DepositCatalogService;
+import com.gnilc.novum.deposit.service.DepositService;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PathVariable;
+import com.gnilc.common.utils.PageResult;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Customer Deposit API。 */
+@RestController
+@RequestMapping("/deposit")
+public class DepositController {
+    private final DepositCatalogService depositCatalogService;
+    private final DepositService depositService;
+
+    public DepositController(
+            DepositCatalogService depositCatalogService,
+            DepositService depositService) {
+        this.depositCatalogService = depositCatalogService;
+        this.depositService = depositService;
+    }
+
+    @PostMapping("/catalog")
+    public R<DepositCatalogVo> getCatalog() {
+        return R.success(depositCatalogService.getCatalog());
+    }
+
+    @PostMapping("/initiate")
+    public R<DepositInitiateVo> initiate(@RequestBody DepositInitiateDto dto) {
+        return R.success(depositService.initiate(dto));
+    }
+
+    @PostMapping("/page")
+    public R<PageResult<CustomerDepositVo>> getPage(@RequestBody DepositPageDto dto) {
+        return R.success(depositService.getPage(dto));
+    }
+
+    @PostMapping("/info/{txnId}")
+    public R<CustomerDepositVo> getDetail(@PathVariable("txnId") String txnId) {
+        return R.success(depositService.getDetail(txnId));
+    }
+
+    @PostMapping("/continue/{txnId}")
+    public R<DepositContinueVo> continuePayment(@PathVariable("txnId") String txnId) {
+        return R.success(depositService.continuePayment(txnId));
+    }
+}

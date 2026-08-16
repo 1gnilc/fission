@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CustomerPage from '../index.vue';
 
 interface CustomerColumn {
-  cellRender: {
+  cellRender?: {
     attrs?: {
       beforeChange?: (status: boolean, row: { id: string }) => Promise<boolean>;
     };
@@ -23,41 +23,66 @@ interface CustomerGridConfig {
 
 interface CustomerAction {
   auth?: string;
+  disabled?: boolean;
+  loading?: boolean;
   onClick: () => Promise<void>;
   text?: string;
 }
 
-function statusColumn(config: CustomerGridConfig): CustomerColumn {
+interface CustomerDrawerApi {
+  open: ReturnType<typeof vi.fn>;
+  setData: ReturnType<typeof vi.fn>;
+}
+
+type StatusColumn = CustomerColumn & {
+  cellRender: NonNullable<CustomerColumn['cellRender']>;
+};
+
+function statusColumn(config: CustomerGridConfig): StatusColumn {
   const column = config.gridOptions.columns.find(
     (item) => item.field === 'status',
   );
   if (!column) throw new Error('Status column is missing');
-  return column;
+  if (!column.cellRender) throw new Error('Status renderer is missing');
+  return column as StatusColumn;
 }
 
 const runtime = vi.hoisted(() => ({
   grantedCodes: new Set([
+    'customer:balance:add',
+    'customer:balance:deduct',
     'customer:password:replace',
     'customer:payment-password:reset',
+    'customer:referral-tier:automatic',
+    'customer:referral-tier:update',
     'customer:status:update',
   ]),
   actions: [] as CustomerAction[],
   api: {
+    addCustomerBalance: vi.fn(),
+    deductCustomerBalance: vi.fn(),
+    enableCustomerAutomaticTier: vi.fn(),
     getCustomerPage: vi.fn(),
     resetCustomerPaymentPassword: vi.fn(),
     updateCustomerStatus: vi.fn(),
   },
   confirm: vi.fn(),
+  drawerApis: [] as CustomerDrawerApi[],
   gridConfigs: [] as CustomerGridConfig[],
   query: vi.fn(),
+  row: {
+    autoTier: false,
+    id: '7',
+    nickname: 'Ada',
+    referralTier: 'REGULAR',
+  },
 }));
 
 vi.mock('#/adapter/vxe-table', async () => {
   const { defineComponent, h } = await import('vue');
   const Grid = defineComponent({
     setup(_props, { slots }) {
-      return () =>
-        h('div', slots.action?.({ row: { id: '7', nickname: 'Ada' } }));
+      return () => h('div', slots.action?.({ row: runtime.row }));
     },
   });
   const Action = defineComponent({
@@ -92,7 +117,17 @@ vi.mock('../modules/detail.vue', async () => {
   return { default: defineComponent({ render: () => null }) };
 });
 
+vi.mock('../modules/balance.vue', async () => {
+  const { defineComponent } = await import('vue');
+  return { default: defineComponent({ render: () => null }) };
+});
+
 vi.mock('../modules/password.vue', async () => {
+  const { defineComponent } = await import('vue');
+  return { default: defineComponent({ render: () => null }) };
+});
+
+vi.mock('../modules/referral-tier.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
@@ -118,32 +153,49 @@ vi.mock('@vben/common-ui', async () => {
   return {
     Page,
     useVbenDrawer: () => {
-      const api: { open: () => typeof api; setData: () => typeof api } = {
-        open: () => api,
-        setData: () => api,
+      const api: CustomerDrawerApi = {
+        open: vi.fn(),
+        setData: vi.fn(),
       };
       api.open = vi.fn(() => api);
       api.setData = vi.fn(() => api);
+      runtime.drawerApis.push(api);
       return [Empty, api];
     },
   };
 });
 
-vi.mock('element-plus', () => ({
-  ElMessage: { success: vi.fn() },
-  ElMessageBox: { confirm: runtime.confirm },
-}));
+vi.mock('element-plus', async () => {
+  const { defineComponent, h } = await import('vue');
+  return {
+    ElMessage: { success: vi.fn() },
+    ElMessageBox: { confirm: runtime.confirm },
+    ElTag: defineComponent({
+      setup(_props, { slots }) {
+        return () => h('span', slots.default?.());
+      },
+    }),
+  };
+});
 
 describe('customer administration page', () => {
   beforeEach(() => {
     runtime.grantedCodes = new Set([
+      'customer:balance:add',
+      'customer:balance:deduct',
       'customer:password:replace',
       'customer:payment-password:reset',
+      'customer:referral-tier:automatic',
+      'customer:referral-tier:update',
       'customer:status:update',
     ]);
     runtime.actions.length = 0;
+    runtime.drawerApis.length = 0;
     runtime.gridConfigs.length = 0;
+    runtime.row.autoTier = false;
+    runtime.row.referralTier = 'REGULAR';
     vi.clearAllMocks();
+    runtime.api.enableCustomerAutomaticTier.mockResolvedValue(undefined);
     runtime.api.getCustomerPage.mockResolvedValue({ list: [], totalCount: 0 });
     runtime.api.resetCustomerPaymentPassword.mockResolvedValue(undefined);
     runtime.api.updateCustomerStatus.mockResolvedValue(undefined);
@@ -160,9 +212,17 @@ describe('customer administration page', () => {
       'page.customer.actions.detail',
       'page.customer.actions.replacePassword',
       'page.customer.actions.resetPaymentPassword',
+      'page.customer.actions.addBalance',
+      'page.customer.actions.deductBalance',
+      'page.customer.actions.updateReferralTier',
+      'page.customer.actions.enableAutomaticTier',
     ]);
     expect(runtime.actions[1]?.auth).toBe('customer:password:replace');
     expect(runtime.actions[2]?.auth).toBe('customer:payment-password:reset');
+    expect(runtime.actions[3]?.auth).toBe('customer:balance:add');
+    expect(runtime.actions[4]?.auth).toBe('customer:balance:deduct');
+    expect(runtime.actions[5]?.auth).toBe('customer:referral-tier:update');
+    expect(runtime.actions[6]?.auth).toBe('customer:referral-tier:automatic');
     expect(wrapper.text()).not.toContain('create');
     expect(wrapper.text()).not.toContain('remove');
     expect(wrapper.text()).not.toContain('edit');
@@ -206,6 +266,97 @@ describe('customer administration page', () => {
     const thirdConfig = runtime.gridConfigs.at(-1);
     if (!thirdConfig) throw new Error('Grid configuration is missing');
     expect(statusColumn(thirdConfig).cellRender.name).toBe('CellSwitch');
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.grantedCodes = new Set(['customer:balance:add']);
+    wrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(runtime.actions.map((action) => action.text)).toEqual([
+      'page.customer.actions.detail',
+      'page.customer.actions.addBalance',
+    ]);
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.grantedCodes = new Set(['customer:balance:deduct']);
+    wrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(runtime.actions.map((action) => action.text)).toEqual([
+      'page.customer.actions.detail',
+      'page.customer.actions.deductBalance',
+    ]);
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.grantedCodes = new Set(['customer:referral-tier:update']);
+    wrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(runtime.actions.map((action) => action.text)).toEqual([
+      'page.customer.actions.detail',
+      'page.customer.actions.updateReferralTier',
+    ]);
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.grantedCodes = new Set(['customer:referral-tier:automatic']);
+    wrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(runtime.actions.map((action) => action.text)).toEqual([
+      'page.customer.actions.detail',
+      'page.customer.actions.enableAutomaticTier',
+    ]);
+    wrapper.unmount();
+  });
+
+  it('defines the requested Customer list columns without registration network', () => {
+    const wrapper = mount(CustomerPage);
+    const config = runtime.gridConfigs.at(-1);
+    if (!config) throw new Error('Grid configuration not captured');
+
+    expect(config.gridOptions.columns.map(({ field }) => field)).toEqual([
+      'phone',
+      'nickname',
+      'online',
+      'referralTier',
+      'qualifiedCount',
+      'balance',
+      'depositTotal',
+      'withdrawTotal',
+      'activeIp',
+      'status',
+      'createTime',
+      'operation',
+    ]);
+    wrapper.unmount();
+  });
+
+  it('opens tier editing externally and enables automatic progression for manual rows', async () => {
+    const wrapper = mount(CustomerPage);
+    await flushPromises();
+    const tierAction = runtime.actions.find(
+      ({ auth }) => auth === 'customer:referral-tier:update',
+    );
+    const automaticAction = runtime.actions.find(
+      ({ auth }) => auth === 'customer:referral-tier:automatic',
+    );
+    if (!tierAction || !automaticAction)
+      throw new Error('Referral tier actions are missing');
+
+    await tierAction.onClick();
+    const tierDrawerApi = runtime.drawerApis[3];
+    if (!tierDrawerApi) throw new Error('Referral tier drawer is missing');
+    expect(tierDrawerApi.setData).toHaveBeenCalledWith({
+      customerId: '7',
+      tier: 'REGULAR',
+    });
+    expect(tierDrawerApi.open).toHaveBeenCalledOnce();
+
+    expect(automaticAction.disabled).toBe(false);
+    await automaticAction.onClick();
+    expect(runtime.confirm).toHaveBeenCalledOnce();
+    expect(runtime.api.enableCustomerAutomaticTier).toHaveBeenCalledWith('7');
+    expect(runtime.query).toHaveBeenCalledOnce();
     wrapper.unmount();
   });
 

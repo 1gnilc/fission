@@ -71,7 +71,8 @@ export default defineConfig({
       url: adminUrl,
     },
     {
-      command: 'pnpm --filter=@app/mobile run dev --host 127.0.0.1',
+      command:
+        'pnpm exec cross-env E2E=true pnpm --filter=@app/mobile run dev --host 127.0.0.1',
       reuseExistingServer: false,
       timeout: 120_000,
       url: mobileUrl,

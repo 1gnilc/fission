@@ -11,11 +11,21 @@
       "title": "Àwọn orísun pàtàkì ti owó-wiwọle ọrọ̀ ajé"
     },
     "victory": {
-      "title": "Yan Novum kí o sì ṣàṣeyọrí nínú ayé."
+      "title": "Yan Quality Integration kí o sì ṣàṣeyọrí nínú ayé."
     }
   },
   "byAuthor": "Láti ọwọ́ {author}",
+  "empty": "Kò sí ìròyìn síbẹ̀.",
+  "finished": "Kò sí ìròyìn míì",
   "listLabel": "Àwọn àpilẹ̀kọ àṣàyàn",
+  "loadFailed": "A kò lè gba ìròyìn.",
+  "loadMoreFailed": "Gbigba kùnà. Fọwọ́ kan láti tún gbìyànjú.",
+  "loading": "Ń gba ìròyìn...",
   "metaLabel": "Àlàyé àpilẹ̀kọ",
+  "pull": "Fa sílẹ̀ láti túnṣe",
+  "refreshing": "Ń túnṣe...",
+  "release": "Tu láti túnṣe",
+  "retry": "Gbìyànjú lẹ́ẹ̀kan sí i",
+  "unavailable": "Ìròyìn yìí kò sí mọ́.",
   "views": "Ìwò {count}"
 }

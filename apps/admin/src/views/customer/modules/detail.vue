@@ -17,6 +17,8 @@ import {
 import { getCustomerInfo } from '#/api';
 import { $t } from '#/locales';
 
+import { formatReferralTier } from '../data';
+
 const customerId = ref('');
 const detail = ref<CustomerApi.Detail>();
 const loading = ref(false);
@@ -60,17 +62,6 @@ function formatNetwork(
   city: string | undefined,
 ) {
   return [ip, countryCode, region, city].filter(Boolean).join(' · ') || '-';
-}
-
-const referralTierMessageKeys: Record<CustomerApi.ReferralTier, string> = {
-  DIAMOND: 'page.customer.detail.referralTiers.diamond',
-  GOLD: 'page.customer.detail.referralTiers.gold',
-  PLATINUM: 'page.customer.detail.referralTiers.platinum',
-  REGULAR: 'page.customer.detail.referralTiers.regular',
-};
-
-function formatReferralTier(tier: CustomerApi.ReferralTier | undefined) {
-  return tier ? $t(referralTierMessageKeys[tier]) : '-';
 }
 </script>
 
@@ -190,6 +181,15 @@ function formatReferralTier(tier: CustomerApi.ReferralTier | undefined) {
               :label="$t('page.customer.detail.qualifiedCount')"
             >
               {{ display(detail.qualifiedCount) }}
+            </ElDescriptionsItem>
+            <ElDescriptionsItem
+              :label="$t('page.customer.detail.automaticTier')"
+            >
+              {{
+                detail.autoTier
+                  ? $t('page.rbacCommon.enabled')
+                  : $t('page.rbacCommon.disabled')
+              }}
             </ElDescriptionsItem>
           </ElDescriptions>
         </section>

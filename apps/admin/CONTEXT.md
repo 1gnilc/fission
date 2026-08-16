@@ -77,3 +77,5 @@ The Admin System provides authenticated administration of administrator accounts
 **Customer Access Administration**: The Admin capability to enable or disable a Customer without deleting the identity. Disablement revokes Customer Sessions and blocks active Customer operations while leaving existing financial records, Provider callbacks, Admin processing, and passive referral effects intact. _Avoid_: Customer Deletion, Financial Freeze
 
 **Customer Administration**: Read-mostly management of existing Customers through a paginated list and detail view, with dedicated operations for credentials, access status, Referral Tier, and automatic Referral Tier state. It cannot create or delete Customers or generically edit identity, Profile, referral, or financial data. _Avoid_: Customer CRUD
+
+**Customer Balance Administration**: The Admin capability to add a positive amount to a selected Customer as a Company Reward or deduct a positive amount as a Penalty. Each operation atomically changes available balance and appends the matching immutable Customer Ledger entry without changing Deposit or Withdrawal totals. _Avoid_: Balance Edit, Manual Deposit, Manual Withdrawal

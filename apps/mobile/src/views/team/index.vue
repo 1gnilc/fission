@@ -5,6 +5,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
+import { formatDateTime } from '@vben/utils';
+
 import { getTeamCustomers, getTeamOverview } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 import { formatNairaString } from '#/utils/money';
@@ -24,8 +26,10 @@ interface TeamCustomer {
 }
 
 interface TeamLevelSummary {
+  commissionRate: string;
   level: TeamLevel;
   registered: number;
+  totalEarned: string;
   valid: null | number;
 }
 
@@ -43,10 +47,17 @@ const membersRefreshing = ref(false);
 const overviewAvailable = ref(false);
 const overviewLoading = ref(false);
 const teamSize = ref('0');
-const directRegistrationCount = ref('0');
+const depositCustomerCount = ref('0');
+const todayTeamSize = ref('0');
+const todayValidSize = ref('0');
 const qualifiedReferralCount = ref('0');
 const referralTier = ref('regular');
 const autoTier = ref(false);
+const currentTierRate = ref('0.00');
+const highestTier = ref(false);
+const nextTier = ref('');
+const nextTierRemaining = ref('0');
+const nextTierThreshold = ref('0');
 const teamSummary = computed(
   () =>
     [
@@ -57,39 +68,47 @@ const teamSummary = computed(
       },
       {
         icon: 'passed',
-        label: 'team.summary.directQualified',
-        value: `${directRegistrationCount.value} / ${qualifiedReferralCount.value}`,
+        label: 'team.summary.depositCustomers',
+        value: depositCustomerCount.value,
       },
       {
-        icon: 'medal-o',
-        label: 'team.summary.referralTier',
-        value: formatReferralTier(referralTier.value),
+        icon: 'add-o',
+        label: 'team.summary.todayTeamSize',
+        value: todayTeamSize.value,
       },
       {
-        icon: 'upgrade',
-        label: 'team.summary.autoTier',
-        value: t(
-          autoTier.value
-            ? 'team.summary.autoTierEnabled'
-            : 'team.summary.autoTierDisabled',
-        ),
+        icon: 'fire-o',
+        label: 'team.summary.todayValidSize',
+        value: todayValidSize.value,
       },
     ] as const,
 );
+const tierProgressPercentage = computed(() => {
+  const threshold = Number(nextTierThreshold.value);
+  const count = Number(qualifiedReferralCount.value);
+  if (highestTier.value || threshold <= 0) return 100;
+  return Math.min(100, Math.max(0, Math.round((count / threshold) * 100)));
+});
 const teamLevels = reactive<Record<TeamLevel, TeamLevelSummary>>({
   1: {
+    commissionRate: '--',
     level: 1,
     registered: 0,
+    totalEarned: '--',
     valid: 0,
   },
   2: {
+    commissionRate: '--',
     level: 2,
     registered: 0,
+    totalEarned: '--',
     valid: null,
   },
   3: {
+    commissionRate: '--',
     level: 3,
     registered: 0,
+    totalEarned: '--',
     valid: null,
   },
 });
@@ -115,7 +134,7 @@ function mapCustomer(
     avatarUrl: customer.avatarUrl,
     deposit: formatAmount(customer.depositTotal),
     initial: [...customer.nickname][0] ?? '',
-    joinedAt: customer.registrationTime,
+    joinedAt: formatDateTime(customer.registrationTime),
     key,
     name: customer.nickname,
     phone: customer.phone,
@@ -135,7 +154,7 @@ function formatReferralTier(value: string) {
     platinum: 'team.referralTier.platinum',
     regular: 'team.referralTier.regular',
   };
-  return t(tierKeys[value] ?? 'team.referralTier.regular');
+  return t(tierKeys[value.toLowerCase()] ?? 'team.referralTier.regular');
 }
 
 async function loadOverview() {
@@ -145,13 +164,26 @@ async function loadOverview() {
     const overview = await getTeamOverview();
     invitationCode.value = overview.invitationCode;
     teamSize.value = overview.totalTeamSize;
-    directRegistrationCount.value = overview.directRegistrationCount;
+    depositCustomerCount.value = overview.depositCustomerCount;
+    todayTeamSize.value = overview.todayTeamSize;
+    todayValidSize.value = overview.todayValidSize;
     qualifiedReferralCount.value = overview.qualifiedDirectReferralCount;
     referralTier.value = overview.referralTier ?? 'regular';
     autoTier.value = overview.autoTier ?? false;
+    currentTierRate.value = overview.currentTierRate ?? '0.00';
+    highestTier.value = overview.highestTier ?? false;
+    nextTier.value = overview.nextTier ?? '';
+    nextTierRemaining.value = overview.nextTierRemaining ?? '0';
+    nextTierThreshold.value = overview.nextTierThreshold ?? '0';
     teamLevels[1].registered = Number(overview.level1Count);
     teamLevels[2].registered = Number(overview.level2Count);
     teamLevels[3].registered = Number(overview.level3Count);
+    teamLevels[1].commissionRate = overview.level1CommissionRate;
+    teamLevels[2].commissionRate = overview.level2CommissionRate;
+    teamLevels[3].commissionRate = overview.level3CommissionRate;
+    teamLevels[1].totalEarned = formatAmount(overview.level1TotalEarned);
+    teamLevels[2].totalEarned = formatAmount(overview.level2TotalEarned);
+    teamLevels[3].totalEarned = formatAmount(overview.level3TotalEarned);
     teamLevels[1].valid = Number(overview.qualifiedDirectReferralCount);
     overviewAvailable.value = true;
   } catch {
@@ -353,6 +385,56 @@ async function copyInvitation(value: string) {
             <dd class="team-page__summary-value">{{ item.value }}</dd>
           </div>
         </dl>
+
+        <div class="team-page__tier-progress">
+          <div class="team-page__tier-heading">
+            <strong>
+              {{
+                t('team.summary.currentRate', {
+                  rate: currentTierRate,
+                  tier: formatReferralTier(referralTier),
+                })
+              }}
+            </strong>
+            <span>
+              {{
+                t(
+                  autoTier
+                    ? 'team.summary.autoTierEnabled'
+                    : 'team.summary.autoTierDisabled',
+                )
+              }}
+            </span>
+          </div>
+          <p v-if="highestTier" class="team-page__tier-terminal">
+            {{ t('team.summary.highestTier') }}
+          </p>
+          <template v-else>
+            <div class="team-page__tier-progress-copy">
+              <span>
+                {{
+                  t('team.summary.nextProgress', {
+                    count: qualifiedReferralCount,
+                    threshold: nextTierThreshold,
+                    tier: formatReferralTier(nextTier),
+                  })
+                }}
+              </span>
+              <span>
+                {{
+                  t('team.summary.remaining', {
+                    count: nextTierRemaining,
+                  })
+                }}
+              </span>
+            </div>
+            <van-progress
+              :percentage="tierProgressPercentage"
+              :show-pivot="false"
+              stroke-width="6"
+            />
+          </template>
+        </div>
       </section>
 
       <section
@@ -422,11 +504,11 @@ async function copyInvitation(value: string) {
             </div>
             <div class="team-page__level-metric">
               <dt>{{ t('team.customers.commission') }}</dt>
-              <dd>--</dd>
+              <dd>{{ activeTeam.commissionRate }}%</dd>
             </div>
             <div class="team-page__level-metric">
               <dt>{{ t('team.customers.totalEarned') }}</dt>
-              <dd>--</dd>
+              <dd><span>₦</span>{{ activeTeam.totalEarned }}</dd>
             </div>
           </dl>
 
@@ -714,6 +796,41 @@ async function copyInvitation(value: string) {
     font-size: 21px;
     font-weight: 720;
     line-height: 1;
+  }
+
+  &__tier-progress {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    margin-top: 8px;
+    background: rgb(13 15 53 / 24%);
+    border: 1px solid rgb(255 255 255 / 7%);
+    border-radius: 6px;
+  }
+
+  &__tier-heading,
+  &__tier-progress-copy {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  &__tier-heading strong {
+    color: var(--color-warning);
+  }
+
+  &__tier-heading span,
+  &__tier-progress-copy,
+  &__tier-terminal {
+    color: var(--color-text-2);
+  }
+
+  &__tier-terminal {
+    margin: 0;
+    font-size: 12px;
   }
 
   &__customer-heading {

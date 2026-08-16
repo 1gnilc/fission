@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import type { ContentApi } from '#/api/core';
+
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
+import {
+  getCustomerSupportSettings,
+  getEnabledAnnouncement,
+  getEnabledBanners,
+  getEnabledNewsPage,
+} from '#/api/core';
 import Service from '#/assets/icon/service.png';
-import bannerOneImage from '#/assets/images/banner/1.jpg';
-import bannerTwoImage from '#/assets/images/banner/2.jpg';
-import bannerThreeImage from '#/assets/images/banner/3.jpg';
-import bannerFourImage from '#/assets/images/banner/4.png';
 import Logo from '#/assets/images/logo/logo.png';
 import appDownloadImage from '#/assets/images/nav/app-download.png';
 import channelImage from '#/assets/images/nav/channel.png';
@@ -16,36 +20,105 @@ import rechargeImage from '#/assets/images/nav/recharge.png';
 import serviceImage from '#/assets/images/nav/service.png';
 import withdrawalImage from '#/assets/images/nav/withdraw.png';
 import NavBar from '#/components/nav-bar/index.vue';
+import { useHomeStore } from '#/stores';
 import NoticeDialog from '#/views/components/notice/index.vue';
-import { newsItems } from '#/views/home/news/data';
+
+const HOME_NEWS_SLOT_COUNT = 4;
 
 const { t } = useI18n();
 const router = useRouter();
-const noticeOpen = ref(true);
-const noticeContent = [
-  '<p><span style="color: rgb(192, 0, 0);"><strong>Welcome to Novum!<br><br>Please join our official channel to learn more about earning opportunities and exclusive benefits:<br><br><a href="https://t.me/+s_7q7ZCmhQdmZGZk" target="_self">https://t.me/+s_7q7ZCmhQdmZGZk</a></strong><br><br><strong>Customer service Telegram:&nbsp;<a href="https://t.me/Novum009" target="_self">https://t.me/Novum009</a><br></strong></span></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;"></span></strong></span></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;"><br></span></strong></span></p>',
-  '<p><span style="text-wrap-mode: nowrap;"></span></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;">VIP1: Deposit 3,000 Naira, earn 1,150 Naira daily.</span></strong></span></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;"><br></span></strong></span></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;">VIP2: Deposit 10,000 Naira, earn 3,333 Naira daily.</span></strong></span></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;"><br></span></strong></span></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;">VIP3: Deposit 30,000 Naira, earn 11,111 Naira daily.</span></strong></span></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;"><br></span></strong></span></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;">The final interpretation right belongs to this company.</span></strong></span></p>',
-  '<p style="white-space: normal;"><br></p>',
-  '<p><span style="text-wrap-mode: nowrap;"></span><br></p>',
-  '<p style="white-space: normal;"><span style="color: rgb(0, 176, 240);"><strong><span style="text-wrap-mode: nowrap;"></span></strong></span><br></p>',
-  '<p style="white-space: normal;"><strong style="color: rgb(0, 176, 240); white-space: normal;"></strong><br></p>',
-].join('');
+const homeStore = useHomeStore();
 
-const bannerImages = [
-  bannerOneImage,
-  bannerTwoImage,
-  bannerThreeImage,
-  bannerFourImage,
-];
+const announcement = ref<ContentApi.AnnouncementDetail | null>(null);
+const banners = ref<ContentApi.BannerCarouselItem[]>([]);
+const news = ref<ContentApi.NewsSummary[]>([]);
+const supportSettings = ref<ContentApi.CustomerSupportSettings | null>(null);
+const announcementOpen = ref(false);
+const supportSheetOpen = ref(false);
+const refreshing = ref(false);
+const bannerLoading = ref(true);
+const bannerFailed = ref(false);
+const newsLoading = ref(true);
+const newsFailed = ref(false);
+const announcementFailed = ref(false);
+const supportLoading = ref(true);
+const supportFailed = ref(false);
+
+const newsSlots = computed(() =>
+  Array.from({ length: HOME_NEWS_SLOT_COUNT }, (_, index) => news.value[index]),
+);
+
+async function loadBanners() {
+  bannerLoading.value = true;
+  bannerFailed.value = false;
+  try {
+    banners.value = await getEnabledBanners();
+  } catch {
+    banners.value = [];
+    bannerFailed.value = true;
+  } finally {
+    bannerLoading.value = false;
+  }
+}
+
+async function loadNews() {
+  newsLoading.value = true;
+  newsFailed.value = false;
+  try {
+    const result = await getEnabledNewsPage({
+      currentPage: 1,
+      pageSize: HOME_NEWS_SLOT_COUNT,
+    });
+    news.value = result.list;
+  } catch {
+    news.value = [];
+    newsFailed.value = true;
+  } finally {
+    newsLoading.value = false;
+  }
+}
+
+async function loadAnnouncement() {
+  announcement.value = null;
+  announcementOpen.value = false;
+  announcementFailed.value = false;
+  try {
+    announcement.value = await getEnabledAnnouncement();
+    if (announcement.value && !homeStore.announcementShown) {
+      announcementOpen.value = true;
+      homeStore.markAnnouncementShown();
+    }
+  } catch {
+    announcementFailed.value = true;
+  }
+}
+
+async function loadSupportSettings() {
+  supportLoading.value = true;
+  supportFailed.value = false;
+  supportSettings.value = null;
+  try {
+    supportSettings.value = await getCustomerSupportSettings();
+  } catch {
+    supportFailed.value = true;
+  } finally {
+    supportLoading.value = false;
+  }
+}
+
+async function refreshHome() {
+  refreshing.value = true;
+  try {
+    await Promise.all([
+      loadBanners(),
+      loadNews(),
+      loadAnnouncement(),
+      loadSupportSettings(),
+    ]);
+  } finally {
+    refreshing.value = false;
+  }
+}
 
 function openService() {
   return router.push({ name: 'service' });
@@ -54,6 +127,25 @@ function openService() {
 function openInvite() {
   return router.push({ name: 'invite' });
 }
+
+function openDeposit() {
+  return router.push({ name: 'deposit' });
+}
+
+function openWithdrawal() {
+  return router.push({ name: 'withdraw' });
+}
+
+function openSupportSheet() {
+  supportSheetOpen.value = true;
+}
+
+function openChannel() {
+  const link = supportSettings.value?.telegramChannelLink;
+  if (link) window.open(link, '_blank', 'noopener,noreferrer');
+}
+
+onMounted(refreshHome);
 </script>
 
 <template>
@@ -74,111 +166,224 @@ function openInvite() {
       </template>
     </NavBar>
 
-    <div class="home-page__content">
-      <section class="home-page__carousel" :aria-label="t('home.carousel')">
-        <van-swipe
-          :autoplay="3000"
-          indicator-color="var(--color-accent)"
-          lazy-render
+    <van-pull-refresh
+      v-model="refreshing"
+      :pulling-text="t('home.states.pull')"
+      :loosing-text="t('home.states.release')"
+      :loading-text="t('home.states.refreshing')"
+      @refresh="refreshHome"
+    >
+      <div class="home-page__content">
+        <section class="home-page__carousel" :aria-label="t('home.carousel')">
+          <van-skeleton v-if="bannerLoading" class="home-page__banner-state" />
+          <div v-else-if="bannerFailed" class="home-page__banner-state">
+            <span>{{ t('home.states.unavailable') }}</span>
+            <van-button size="small" plain @click="loadBanners">
+              {{ t('home.states.retry') }}
+            </van-button>
+          </div>
+          <div v-else-if="banners.length === 0" class="home-page__banner-state">
+            <img class="home-page__banner-placeholder" :src="Logo" alt="" />
+          </div>
+          <img
+            v-else-if="banners.length === 1"
+            class="home-page__banner"
+            :src="banners[0]?.imageUrl"
+            :alt="t('home.bannerAlt', { number: 1 })"
+          />
+          <van-swipe
+            v-else
+            :autoplay="3000"
+            indicator-color="var(--color-accent)"
+            lazy-render
+          >
+            <van-swipe-item v-for="(banner, index) in banners" :key="banner.id">
+              <img
+                class="home-page__banner"
+                :src="banner.imageUrl"
+                :alt="t('home.bannerAlt', { number: index + 1 })"
+              />
+            </van-swipe-item>
+          </van-swipe>
+        </section>
+
+        <div
+          v-if="announcementFailed"
+          class="home-page__announcement-state"
+          role="status"
         >
-          <van-swipe-item v-for="(image, index) in bannerImages" :key="image">
-            <img
-              class="home-page__banner"
-              :src="image"
-              :alt="t('home.bannerAlt', { number: index + 1 })"
-            />
-          </van-swipe-item>
-        </van-swipe>
-      </section>
-
-      <button
-        class="home-page__invite-action"
-        type="button"
-        :aria-label="t('home.invite')"
-        @click="openInvite"
-      >
-        <img class="home-page__wide-banner" :src="inviteImage" alt="" />
-      </button>
-
-      <section
-        class="home-page__features"
-        :aria-label="t('home.features.label')"
-      >
-        <div class="home-page__feature">
-          <img class="home-page__feature-image" :src="rechargeImage" alt="" />
-          <span class="home-page__feature-label">
-            {{ t('home.features.recharge') }}
-          </span>
+          <span>{{ t('home.notice.unavailable') }}</span>
+          <van-button size="small" plain @click="loadAnnouncement">
+            {{ t('home.states.retry') }}
+          </van-button>
         </div>
-        <div class="home-page__feature">
-          <img class="home-page__feature-image" :src="withdrawalImage" alt="" />
-          <span class="home-page__feature-label">
-            {{ t('home.features.withdrawal') }}
-          </span>
-        </div>
-        <div class="home-page__feature">
-          <img class="home-page__feature-image" :src="serviceImage" alt="" />
-          <span class="home-page__feature-label">
-            {{ t('home.features.service') }}
-          </span>
-        </div>
-        <div class="home-page__feature">
-          <img class="home-page__feature-image" :src="channelImage" alt="" />
-          <span class="home-page__feature-label">
-            {{ t('home.features.channel') }}
-          </span>
-        </div>
-      </section>
 
-      <button
-        class="home-page__banner-action"
-        type="button"
-        :aria-label="t('home.appDownload')"
-        @click="openService"
-      >
-        <img class="home-page__wide-banner" :src="appDownloadImage" alt="" />
-      </button>
+        <button
+          class="home-page__invite-action"
+          type="button"
+          :aria-label="t('home.invite')"
+          @click="openInvite"
+        >
+          <img class="home-page__wide-banner" :src="inviteImage" alt="" />
+        </button>
 
-      <section class="home-page__news" aria-labelledby="home-news-heading">
-        <header class="home-page__news-header">
-          <h2 id="home-news-heading" class="home-page__news-heading">
-            {{ t('home.news.title') }}
-          </h2>
-          <RouterLink class="home-page__news-more" :to="{ name: 'news-list' }">
-            <span>{{ t('home.news.more') }}</span>
-            <van-icon name="arrow" aria-hidden="true" />
-          </RouterLink>
-        </header>
-
-        <div class="home-page__news-grid">
-          <RouterLink
-            v-for="item in newsItems"
-            :key="item.titleKey"
-            class="home-page__article"
-            :to="{ name: 'news' }"
-            :aria-label="t(item.titleKey)"
+        <section
+          class="home-page__features"
+          :aria-label="t('home.features.label')"
+        >
+          <button class="home-page__feature" type="button" @click="openDeposit">
+            <img class="home-page__feature-image" :src="rechargeImage" alt="" />
+            <span class="home-page__feature-label">{{
+              t('home.features.recharge')
+            }}</span>
+          </button>
+          <button
+            class="home-page__feature"
+            type="button"
+            @click="openWithdrawal"
           >
             <img
-              class="home-page__article-image"
-              :src="item.image"
-              :alt="t(item.titleKey)"
+              class="home-page__feature-image"
+              :src="withdrawalImage"
+              alt=""
             />
-            <div class="home-page__article-copy">
-              <h3 class="home-page__article-title">
-                {{ t(item.titleKey) }}
-              </h3>
-            </div>
-          </RouterLink>
-        </div>
-      </section>
-    </div>
+            <span class="home-page__feature-label">{{
+              t('home.features.withdrawal')
+            }}</span>
+          </button>
+          <button
+            class="home-page__feature"
+            type="button"
+            @click="openSupportSheet"
+          >
+            <img class="home-page__feature-image" :src="serviceImage" alt="" />
+            <span class="home-page__feature-label">{{
+              t('home.features.service')
+            }}</span>
+          </button>
+          <button
+            class="home-page__feature"
+            type="button"
+            :disabled="!supportSettings?.telegramChannelLink"
+            @click="openChannel"
+          >
+            <img class="home-page__feature-image" :src="channelImage" alt="" />
+            <span class="home-page__feature-label">{{
+              t('home.features.channel')
+            }}</span>
+          </button>
+        </section>
+
+        <button
+          class="home-page__banner-action"
+          type="button"
+          :aria-label="t('home.appDownload')"
+          @click="openService"
+        >
+          <img class="home-page__wide-banner" :src="appDownloadImage" alt="" />
+        </button>
+
+        <section class="home-page__news" aria-labelledby="home-news-heading">
+          <header class="home-page__news-header">
+            <h2 id="home-news-heading" class="home-page__news-heading">
+              {{ t('home.news.title') }}
+            </h2>
+            <RouterLink
+              v-if="news.length > 0"
+              class="home-page__news-more"
+              :to="{ name: 'news-list' }"
+            >
+              <span>{{ t('home.news.more') }}</span>
+              <van-icon name="arrow" aria-hidden="true" />
+            </RouterLink>
+          </header>
+
+          <div v-if="newsFailed" class="home-page__news-state">
+            <span>{{ t('home.states.unavailable') }}</span>
+            <van-button size="small" plain @click="loadNews">
+              {{ t('home.states.retry') }}
+            </van-button>
+          </div>
+          <div v-else class="home-page__news-grid" :aria-busy="newsLoading">
+            <template
+              v-for="(item, index) in newsSlots"
+              :key="item?.id ?? `slot-${index}`"
+            >
+              <RouterLink
+                v-if="item"
+                class="home-page__article"
+                :to="{ name: 'news', params: { id: item.id } }"
+                :aria-label="item.title"
+              >
+                <img
+                  class="home-page__article-image"
+                  :src="item.coverImageUrl"
+                  :alt="item.title"
+                />
+                <div class="home-page__article-copy">
+                  <h3 class="home-page__article-title">{{ item.title }}</h3>
+                </div>
+              </RouterLink>
+              <div
+                v-else
+                class="home-page__article home-page__article--placeholder"
+              >
+                <van-loading v-if="newsLoading" size="22" />
+                <span v-else>{{ t('home.news.placeholder') }}</span>
+              </div>
+            </template>
+          </div>
+        </section>
+      </div>
+    </van-pull-refresh>
 
     <NoticeDialog
-      v-model="noticeOpen"
-      :title="t('home.notice.title')"
-      :content="noticeContent"
+      v-if="announcement"
+      v-model="announcementOpen"
+      :title="announcement.title"
+      :content="announcement.body"
+      :close-text="t('home.notice.close')"
       :confirm-text="t('home.notice.confirm')"
     />
+
+    <van-popup
+      v-model:show="supportSheetOpen"
+      class="home-page__support-sheet"
+      position="bottom"
+      round
+    >
+      <h2 class="home-page__support-title">{{ t('service.title') }}</h2>
+      <div v-if="supportLoading" class="home-page__support-state">
+        <van-loading />
+      </div>
+      <div v-else-if="supportFailed" class="home-page__support-state">
+        <span>{{ t('service.unavailable') }}</span>
+        <van-button size="small" plain @click="loadSupportSettings">
+          {{ t('service.retry') }}
+        </van-button>
+      </div>
+      <template v-else>
+        <p class="home-page__support-hours">
+          {{
+            t('service.workingHoursValue', {
+              hours: supportSettings?.supportHours,
+            })
+          }}
+        </p>
+        <a
+          v-if="supportSettings?.telegramSupportLink"
+          class="home-page__support-link"
+          :href="supportSettings.telegramSupportLink"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ t('service.onlineServices') }}
+        </a>
+        <button v-else class="home-page__support-link" type="button" disabled>
+          {{ t('service.onlineServices') }}
+        </button>
+      </template>
+    </van-popup>
   </main>
 </template>
 
@@ -203,7 +408,8 @@ function openInvite() {
 
   &__service-button,
   &__invite-action,
-  &__banner-action {
+  &__banner-action,
+  &__feature {
     padding: 0;
     cursor: pointer;
     background: transparent;
@@ -227,7 +433,10 @@ function openInvite() {
 
   &__service-button:focus-visible,
   &__invite-action:focus-visible,
-  &__banner-action:focus-visible {
+  &__banner-action:focus-visible,
+  &__feature:focus-visible,
+  &__news-more:focus-visible,
+  &__article:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
@@ -249,6 +458,32 @@ function openInvite() {
     :deep(.van-swipe-item) {
       height: 100%;
     }
+  }
+
+  &__banner-state {
+    display: grid;
+    gap: 10px;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    color: var(--color-text-2);
+    text-align: center;
+  }
+
+  &__announcement-state {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    color: var(--color-text-2);
+  }
+
+  &__banner-placeholder {
+    width: min(42%, 150px);
+    max-height: 62%;
+    object-fit: contain;
   }
 
   &__banner,
@@ -281,6 +516,12 @@ function openInvite() {
     aspect-ratio: 400 / 179;
     overflow: hidden;
     border-radius: 8px;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      filter: grayscale(0.8);
+    }
   }
 
   &__feature-label {
@@ -333,20 +574,32 @@ function openInvite() {
     gap: 10px 8px;
   }
 
+  &__news-state {
+    display: grid;
+    gap: 10px;
+    place-items: center;
+    min-height: 226px;
+    color: var(--color-text-2);
+  }
+
   &__article {
     display: block;
     min-width: 0;
+    min-height: 146px;
     overflow: hidden;
     color: var(--color-text);
     text-decoration: none;
     background: var(--color-canvas);
     border-radius: 4px;
-  }
 
-  &__news-more:focus-visible,
-  &__article:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
+    &--placeholder {
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      color: var(--color-text-3);
+      text-align: center;
+      border: 1px dashed var(--color-border);
+    }
   }
 
   &__article-image {
@@ -371,6 +624,55 @@ function openInvite() {
     font-weight: 500;
     line-height: 19px;
     letter-spacing: 0;
+    word-break: break-all;
+  }
+
+  &__support-sheet {
+    display: grid;
+    gap: 18px;
+    padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+    color: var(--color-text);
+    background: var(--color-surface);
+  }
+
+  &__support-title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  &__support-hours {
+    margin: 0;
+    line-height: 1.6;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  &__support-state {
+    display: grid;
+    gap: 12px;
+    place-items: center;
+    min-height: 112px;
+    color: var(--color-text-2);
+    text-align: center;
+  }
+
+  &__support-link {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 10px 16px;
+    color: var(--color-on-primary);
+    text-decoration: none;
+    background: var(--color-primary);
+    border: 0;
+    border-radius: 8px;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
   }
 }
 

@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  addCustomerBalance,
+  deductCustomerBalance,
   getCustomerInfo,
   getCustomerPage,
+  getCustomerSupportSettings,
   getRegSetting,
   getSettingLogPage,
   replaceCustomerPassword,
   resetCustomerPaymentPassword,
   updateCustomerStatus,
+  updateCustomerSupportSettings,
   updateRegSetting,
 } from '..';
 
@@ -34,8 +38,8 @@ describe('customer and Setting API contracts', () => {
       pageSize: 20,
     });
 
-    expect(request.get).toHaveBeenCalledWith('/setting/reg');
     expect(request.post.mock.calls).toEqual([
+      ['/setting/reg'],
       ['/setting/reg/update', { regGiftAmount: '25.50' }],
       [
         '/setting/log/page',
@@ -51,6 +55,22 @@ describe('customer and Setting API contracts', () => {
     ]);
   });
 
+  it('replaces Customer Support Settings as one fixed group', async () => {
+    const settings = {
+      supportHours: '10:00 - 22:00',
+      telegramChannelLink: null,
+      telegramSupportLink: 'https://t.me/Novum009',
+    };
+
+    await getCustomerSupportSettings();
+    await updateCustomerSupportSettings(settings);
+
+    expect(request.post.mock.calls).toEqual([
+      ['/setting/customer-support/query'],
+      ['/setting/customer-support/update', settings],
+    ]);
+  });
+
   it('keeps Customer administration read-only outside dedicated actions', async () => {
     await getCustomerPage({
       currentPage: 1,
@@ -63,6 +83,8 @@ describe('customer and Setting API contracts', () => {
     await replaceCustomerPassword('7', 'Replaced#456');
     await resetCustomerPaymentPassword('7');
     await updateCustomerStatus('7', false);
+    await addCustomerBalance({ amount: '25.50', customerId: '7' });
+    await deductCustomerBalance({ amount: '5.25', customerId: '7' });
 
     expect(request.get).toHaveBeenCalledWith('/customer/info/7%2Funsafe');
     expect(request.post.mock.calls).toEqual([
@@ -82,6 +104,8 @@ describe('customer and Setting API contracts', () => {
       ],
       ['/customer/payment-password/reset', { customerId: '7' }],
       ['/customer/status/update', { customerId: '7', status: false }],
+      ['/customer/balance/add', { amount: '25.50', customerId: '7' }],
+      ['/customer/balance/deduct', { amount: '5.25', customerId: '7' }],
     ]);
   });
 });

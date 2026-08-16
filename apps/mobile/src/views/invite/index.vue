@@ -1,20 +1,24 @@
 <script setup lang="ts">
+import type { ReferralApi } from '#/api/core';
+
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import QRCode from 'qrcode';
 
-import { getTeamOverview } from '#/api/core';
+import { getReferralLevelRates, getTeamOverview } from '#/api/core';
 import posterBackgroundImage from '#/assets/images/banner/3.jpg';
 import NavBar from '#/components/nav-bar/index.vue';
 
-const commissionItems = [
-  'invite.level1Commission',
-  'invite.level2Commission',
-  'invite.level3Commission',
-] as const;
-
+const dataError = ref(false);
+const dataLoading = ref(false);
+const depositCustomerCount = ref('0');
+const levelRates = ref<ReferralApi.LevelRates>({
+  level1Rate: '--',
+  level2Rate: '--',
+  level3Rate: '--',
+});
 const qrCodeDataUrl = ref('');
 const qrCodeError = ref(false);
 const qrCodeLoading = ref(false);
@@ -22,6 +26,48 @@ const router = useRouter();
 const { t } = useI18n();
 
 const invitationCode = ref('');
+const todayTeamSize = ref('0');
+const todayValidSize = ref('0');
+const inviteSummary = computed(
+  () =>
+    [
+      {
+        icon: 'passed',
+        key: 'deposit-customers',
+        label: 'team.summary.depositCustomers',
+        value: depositCustomerCount.value,
+      },
+      {
+        icon: 'add-o',
+        key: 'new-today',
+        label: 'team.summary.todayTeamSize',
+        value: todayTeamSize.value,
+      },
+      {
+        icon: 'fire-o',
+        key: 'valid-today',
+        label: 'team.summary.todayValidSize',
+        value: todayValidSize.value,
+      },
+    ] as const,
+);
+const commissionItems = computed(
+  () =>
+    [
+      {
+        description: 'invite.level1Commission',
+        rate: `${levelRates.value.level1Rate}%`,
+      },
+      {
+        description: 'invite.level2Commission',
+        rate: `${levelRates.value.level2Rate}%`,
+      },
+      {
+        description: 'invite.level3Commission',
+        rate: `${levelRates.value.level3Rate}%`,
+      },
+    ] as const,
+);
 const invitationLink = computed(() => {
   if (!invitationCode.value) return '';
   const href = router.resolve({
@@ -31,13 +77,29 @@ const invitationLink = computed(() => {
   return new URL(href, window.location.origin).href;
 });
 
-onMounted(async () => {
+async function loadInviteData() {
+  if (dataLoading.value) return;
+  dataLoading.value = true;
+  dataError.value = false;
   try {
-    const overview = await getTeamOverview();
+    const [overview, rates] = await Promise.all([
+      getTeamOverview(),
+      getReferralLevelRates(),
+    ]);
     invitationCode.value = overview.invitationCode;
+    depositCustomerCount.value = overview.depositCustomerCount;
+    todayTeamSize.value = overview.todayTeamSize;
+    todayValidSize.value = overview.todayValidSize;
+    levelRates.value = rates;
   } catch {
-    // The shared request interceptor owns API failure feedback.
+    dataError.value = true;
+  } finally {
+    dataLoading.value = false;
   }
+}
+
+onMounted(() => {
+  void loadInviteData();
 });
 
 watch(
@@ -86,7 +148,7 @@ async function copyInvitation(value: string, successMessage: string) {
 
 <template>
   <main class="mobile-page invite-page">
-    <NavBar left-arrow left-arrow-fallback="/team" fixed placeholder />
+    <NavBar left-arrow fixed placeholder />
 
     <section class="invite-page__hero" aria-labelledby="invite-heading">
       <img
@@ -99,10 +161,20 @@ async function copyInvitation(value: string, successMessage: string) {
       </h1>
       <div class="invite-page__qr-frame">
         <van-loading
-          v-if="qrCodeLoading"
+          v-if="dataLoading || qrCodeLoading"
           class="invite-page__qr-status"
           color="var(--color-primary)"
         />
+        <div
+          v-else-if="dataError"
+          class="invite-page__qr-status invite-page__qr-status--error"
+        >
+          <van-icon name="warning-o" />
+          <span>{{ t('invite.loadError') }}</span>
+          <van-button data-invite-retry size="small" @click="loadInviteData">
+            {{ t('invite.retry') }}
+          </van-button>
+        </div>
         <div
           v-else-if="qrCodeError"
           class="invite-page__qr-status invite-page__qr-status--error"
@@ -121,6 +193,7 @@ async function copyInvitation(value: string, successMessage: string) {
         <van-button
           block
           data-copy="code"
+          :disabled="!invitationCode"
           icon="description"
           type="primary"
           @click="copyInvitation(invitationCode, t('invite.copyCodeSuccess'))"
@@ -131,12 +204,30 @@ async function copyInvitation(value: string, successMessage: string) {
           block
           class="invite-page__link-button"
           data-copy="link"
+          :disabled="!invitationLink"
           icon="link-o"
           @click="copyInvitation(invitationLink, t('invite.copyLinkSuccess'))"
         >
           {{ t('invite.copyLink') }}
         </van-button>
       </div>
+    </section>
+
+    <section class="invite-page__summary" :aria-label="t('team.summary.title')">
+      <dl class="invite-page__summary-grid">
+        <div
+          v-for="item in inviteSummary"
+          :key="item.key"
+          class="invite-page__summary-item"
+          :data-invite-summary="item.key"
+        >
+          <dt class="invite-page__summary-label">
+            <van-icon :name="item.icon" aria-hidden="true" />
+            <span>{{ t(item.label) }}</span>
+          </dt>
+          <dd class="invite-page__summary-value">{{ item.value }}</dd>
+        </div>
+      </dl>
     </section>
 
     <section
@@ -200,11 +291,22 @@ async function copyInvitation(value: string, successMessage: string) {
       <ul class="invite-page__commission-list">
         <li
           v-for="item in commissionItems"
-          :key="item"
-          :aria-label="t(item)"
+          :key="item.description"
+          :aria-label="t(item.description, { rate: item.rate })"
           class="invite-page__commission-item"
         >
-          <span class="invite-page__commission-description">{{ t(item) }}</span>
+          <i18n-t
+            class="invite-page__commission-description"
+            :keypath="item.description"
+            scope="global"
+            tag="span"
+          >
+            <template #rate>
+              <strong class="invite-page__commission-rate">
+                {{ item.rate }}
+              </strong>
+            </template>
+          </i18n-t>
         </li>
       </ul>
       <p class="invite-page__reward-note">
@@ -228,6 +330,7 @@ async function copyInvitation(value: string, successMessage: string) {
 
   &__hero,
   &__details,
+  &__summary,
   &__recommendation {
     padding-right: 16px;
     padding-left: 16px;
@@ -341,6 +444,7 @@ async function copyInvitation(value: string, successMessage: string) {
   }
 
   &__details,
+  &__summary,
   &__recommendation {
     padding-top: 16px;
     padding-bottom: 16px;
@@ -352,6 +456,49 @@ async function copyInvitation(value: string, successMessage: string) {
     display: grid;
     grid-template-columns: minmax(128px, 0.8fr) minmax(0, 1.4fr);
     gap: 8px;
+  }
+
+  &__summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+  }
+
+  &__summary-item {
+    display: grid;
+    gap: 5px;
+    align-content: center;
+    justify-items: center;
+    min-width: 0;
+    min-height: 76px;
+    padding: 8px 4px;
+    text-align: center;
+    background: rgb(13 15 53 / 24%);
+    border: 1px solid rgb(255 255 255 / 7%);
+    border-radius: 6px;
+  }
+
+  &__summary-label {
+    display: grid;
+    gap: 4px;
+    place-items: center;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--color-text-2);
+
+    .van-icon {
+      font-size: 14px;
+      color: var(--color-info);
+    }
+  }
+
+  &__summary-value {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 720;
+    line-height: 1;
   }
 
   &__detail-row {
@@ -490,6 +637,10 @@ async function copyInvitation(value: string, successMessage: string) {
     display: block;
   }
 
+  &__commission-rate {
+    color: var(--color-primary);
+  }
+
   &__reward-note {
     padding-top: 8px;
     margin-top: 8px;
@@ -505,6 +656,7 @@ async function copyInvitation(value: string, successMessage: string) {
   .invite-page {
     &__hero,
     &__details,
+    &__summary,
     &__recommendation {
       padding-right: 12px;
       padding-left: 12px;
@@ -516,6 +668,7 @@ async function copyInvitation(value: string, successMessage: string) {
   .invite-page {
     &__hero,
     &__details,
+    &__summary,
     &__recommendation {
       padding-right: 20px;
       padding-left: 20px;

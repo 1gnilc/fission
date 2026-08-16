@@ -11,11 +11,21 @@
       "title": "Core sources of economic revenue"
     },
     "victory": {
-      "title": "Choose Novum and succeed in life."
+      "title": "Choose Quality Integration and succeed in life."
     }
   },
   "byAuthor": "By {author}",
+  "empty": "No news is available yet.",
+  "finished": "No more news",
   "listLabel": "Articles of interest",
+  "loadFailed": "News could not be loaded.",
+  "loadMoreFailed": "Loading failed. Tap to retry.",
+  "loading": "Loading news...",
   "metaLabel": "Article information",
+  "pull": "Pull to refresh",
+  "refreshing": "Refreshing...",
+  "release": "Release to refresh",
+  "retry": "Retry",
+  "unavailable": "This news is no longer available.",
   "views": "{count} views"
 }

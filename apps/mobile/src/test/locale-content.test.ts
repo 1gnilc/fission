@@ -1,20 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
+import { FinanceApi } from '#/api/core/finance';
 import inviteEnUS from '#/locales/langs/en-US/invite.json';
+import ledgerEnUS from '#/locales/langs/en-US/ledger.json';
 import teamEnUS from '#/locales/langs/en-US/team.json';
 import aboutUsHaNG from '#/locales/langs/ha-NG/aboutUs.json';
+import ledgerHaNG from '#/locales/langs/ha-NG/ledger.json';
 import privacyPolicyHaNG from '#/locales/langs/ha-NG/privacyPolicy.json';
 import teamHaNG from '#/locales/langs/ha-NG/team.json';
 import aboutUsYoNG from '#/locales/langs/yo-NG/aboutUs.json';
+import ledgerYoNG from '#/locales/langs/yo-NG/ledger.json';
 import privacyPolicyYoNG from '#/locales/langs/yo-NG/privacyPolicy.json';
 import teamYoNG from '#/locales/langs/yo-NG/team.json';
 import aboutUsZhCN from '#/locales/langs/zh-CN/aboutUs.json';
+import ledgerZhCN from '#/locales/langs/zh-CN/ledger.json';
 import teamZhCN from '#/locales/langs/zh-CN/team.json';
 
 describe('locale content', () => {
   it('translates long-form company and referral tier copy', () => {
     const englishLocation =
-      'Novum is located in Brookfield Square, New York. The project launched in July 2026 and plans to list on the New York Stock Exchange in 2028.';
+      'Quality Integration is located in Brookfield Square, New York. The project launched in July 2026 and plans to list on the New York Stock Exchange in 2028.';
 
     expect(aboutUsZhCN.introduction.location).not.toBe(englishLocation);
     expect(aboutUsHaNG.introduction.location).not.toBe(englishLocation);
@@ -40,6 +45,25 @@ describe('locale content', () => {
     expect(inviteEnUS.level1Commission).toContain('every successful deposit');
     expect(inviteEnUS.level2Commission).toContain('every successful deposit');
     expect(inviteEnUS.level3Commission).toContain('every successful deposit');
+  });
+
+  it('uses the concise label for all finance statuses', () => {
+    expect(ledgerEnUS.statuses.all).toBe('All');
+  });
+
+  it('exposes Company Reward as a localized Mobile ledger type', () => {
+    expect(FinanceApi.LedgerTypes).toContain('COMPANY_REWARD');
+    for (const messages of [ledgerEnUS, ledgerZhCN, ledgerHaNG, ledgerYoNG]) {
+      expect(messages.types.COMPANY_REWARD).toBeTruthy();
+    }
+  });
+
+  it('localizes every Mobile ledger type', () => {
+    for (const messages of [ledgerEnUS, ledgerZhCN, ledgerHaNG, ledgerYoNG]) {
+      for (const type of FinanceApi.LedgerTypes) {
+        expect(messages.types[type]).toBeTruthy();
+      }
+    }
   });
 
   it('does not expose internal English domain terms in local policies', () => {

@@ -1,0 +1,11 @@
+package com.gnilc.novum.deposit.entity.dto;
+
+import lombok.Data;
+
+/** Customer Deposit 发起输入。 */
+@Data
+public class DepositInitiateDto {
+    private String amount;
+    private Long channelId;
+    private String redirectUrl;
+}

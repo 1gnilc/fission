@@ -12,12 +12,14 @@ import { ElAlert, ElMessage, ElMessageBox } from 'element-plus';
 import { useVbenForm, z } from '#/adapter/form';
 import { getRegSetting, updateRegSetting } from '#/api';
 import { $t } from '#/locales';
+import {
+  canonicalizeAmount,
+  NON_NEGATIVE_AMOUNT_PATTERN,
+} from '#/utils/amount';
 
 interface SettingForm {
   regGiftAmount: string;
 }
-
-const AMOUNT_PATTERN = /^(?:0|[1-9]\d{0,16})(?:\.\d{1,2})?$/;
 
 const initialAmount = ref('');
 const currentAmount = ref('');
@@ -30,11 +32,13 @@ const schema: VbenFormSchema<SettingForm>[] = [
     component: 'Input',
     componentProps: {
       inputmode: 'decimal',
-      maxlength: 20,
+      min: '0',
+      step: '0.01',
+      type: 'number',
     },
     fieldName: 'regGiftAmount',
     label: $t('page.regSetting.form.giftAmount'),
-    rules: z.string().regex(AMOUNT_PATTERN, {
+    rules: z.string().regex(NON_NEGATIVE_AMOUNT_PATTERN, {
       message: $t('page.regSetting.validation.giftAmount'),
     }),
   },
@@ -51,7 +55,7 @@ const [Form, formApi] = useVbenForm<SettingForm>({
 });
 
 const dirty = computed(
-  () => canonicalAmount(currentAmount.value) !== initialAmount.value,
+  () => canonicalizeAmount(currentAmount.value) !== initialAmount.value,
 );
 
 async function load() {
@@ -73,7 +77,7 @@ async function save() {
   const { valid } = await formApi.validate();
   if (!valid) return;
   const values = await formApi.getValues<SettingForm>();
-  const amount = canonicalAmount(values.regGiftAmount);
+  const amount = canonicalizeAmount(values.regGiftAmount);
   if (!amount || amount === initialAmount.value) return;
 
   saving.value = true;
@@ -105,13 +109,6 @@ onBeforeRouteLeave(async () => {
     return false;
   }
 });
-
-function canonicalAmount(value: string) {
-  const normalized = value.trim();
-  if (!AMOUNT_PATTERN.test(normalized)) return normalized;
-  const [integer, fraction = ''] = normalized.split('.');
-  return `${integer}.${fraction.padEnd(2, '0')}`;
-}
 
 onMounted(load);
 </script>

@@ -3,12 +3,13 @@ import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { SettingApi } from '#/api';
 
 import { Page } from '@vben/common-ui';
-import { toUtcInstant, trimToNull } from '@vben/utils';
+import { trimToNull } from '@vben/utils';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getSettingLogPage } from '#/api';
 import { $t } from '#/locales';
 
+import { toUtcRange } from '../query';
 import { useColumns, useGridFormSchema } from './data';
 
 const [Grid] = useVbenVxeGrid<SettingApi.SettingLog>({
@@ -23,14 +24,17 @@ const [Grid] = useVbenVxeGrid<SettingApi.SettingLog>({
     proxyConfig: {
       ajax: {
         async query({ page }, args) {
+          const createTimeRange = toUtcRange(args.createTimeRange);
           const filters = trimToNull({
-            adminId: args.adminId,
             name: args.name,
           });
           const result = await getSettingLogPage({
-            adminId: filters.adminId,
-            createTimeFrom: toUtcInstant(args.createTimeFrom),
-            createTimeTo: toUtcInstant(args.createTimeTo),
+            adminId:
+              typeof args.adminId === 'number'
+                ? String(args.adminId)
+                : undefined,
+            createTimeFrom: createTimeRange.from,
+            createTimeTo: createTimeRange.to,
             currentPage: page.currentPage,
             name: filters.name,
             pageSize: page.pageSize,
