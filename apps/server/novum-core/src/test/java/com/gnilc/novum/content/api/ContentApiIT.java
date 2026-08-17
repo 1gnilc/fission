@@ -146,7 +146,7 @@ class ContentApiIT extends AdminApiTestSupport {
                 .post("/api/news/enabled/detail/" + newsId)
                 .then().statusCode(200)
                 .body("data.title", equalTo(" English title "))
-                .body("data.author", equalTo("Novum"))
+                .body("data.author", equalTo("Quality Integration"))
                 .body("data.coverImageObjectKey", nullValue())
                 .body("data.body", equalTo("<p><strong>Exact body</strong></p><img data-object-key=\""
                         + BODY_KEY + "\" src=\"https://images.example.test/" + BODY_KEY + "\">"))
