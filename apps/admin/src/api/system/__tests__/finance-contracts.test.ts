@@ -3,16 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   approveWithdrawal,
   completeAdminDeposit,
+  confirmWithdrawalTransferFailed,
+  confirmWithdrawalTransferSucceeded,
   getAdminDepositDetail,
   getAdminDepositPage,
   getAdminLedgerPage,
   getAdminWithdrawalDetail,
   getAdminWithdrawalPage,
-  getCallbackLogPage,
-  getCallbackPayload,
-  getDepositChannel,
-  markWithdrawalPaid,
-  markWithdrawalsPaid,
+  getPaymentChannel,
+  getProviderCallbackLogPage,
+  getProviderCallbackPayload,
+  initiateWithdrawalTransfer,
   rejectWithdrawal,
   updateWithdrawalRemark,
 } from '..';
@@ -36,33 +37,37 @@ describe('finance operation API contracts', () => {
       paidFrom: '2026-08-10T00:00:00.000Z',
       paidTo: '2026-08-11T00:00:00.000Z',
       pageSize: 20,
-      txnId: 'TXN-1',
+      transactionNo: 'TXN-1',
     };
 
     await getAdminDepositPage(query);
     await getAdminDepositDetail('TXN/1');
     await completeAdminDeposit('TXN/1', 'Confirmed by provider');
-    await getCallbackLogPage({ currentPage: 1, pageSize: 20, txnId: 'TXN-1' });
-    await getCallbackPayload('LOG/1');
+    await getProviderCallbackLogPage({
+      currentPage: 1,
+      pageSize: 20,
+      transactionNo: 'TXN-1',
+    });
+    await getProviderCallbackPayload('LOG/1');
 
     expect(request.post.mock.calls).toEqual([
       ['/deposit-admin/page', query],
       ['/deposit-admin/info/TXN%2F1'],
       ['/deposit-admin/complete/TXN%2F1', { reason: 'Confirmed by provider' }],
       [
-        '/payment-callback-log/page',
-        { currentPage: 1, pageSize: 20, txnId: 'TXN-1' },
+        '/provider-callback-log/page',
+        { currentPage: 1, pageSize: 20, transactionNo: 'TXN-1' },
       ],
-      ['/payment-callback-log/payload/LOG%2F1'],
+      ['/provider-callback-log/payload/LOG%2F1'],
     ]);
     expect(request.get).not.toHaveBeenCalled();
   });
 
-  it('loads a Deposit Channel secret only through its detail contract', async () => {
-    await getDepositChannel('9/unsafe');
+  it('loads a Payment Channel without returning write-only secrets', async () => {
+    await getPaymentChannel('9/unsafe');
 
     expect(request.post).toHaveBeenCalledWith(
-      '/deposit-channel/info/9%2Funsafe',
+      '/payment-channel/info/9%2Funsafe',
     );
   });
 
@@ -82,8 +87,9 @@ describe('finance operation API contracts', () => {
     await getAdminWithdrawalDetail('3/unsafe');
     await approveWithdrawal('3');
     await rejectWithdrawal('4', 'Identity mismatch');
-    await markWithdrawalPaid('5');
-    await markWithdrawalsPaid(['5', '6']);
+    await initiateWithdrawalTransfer('5');
+    await confirmWithdrawalTransferSucceeded('6', 'Bank confirmed credit');
+    await confirmWithdrawalTransferFailed('8', 'Bank confirmed rejection');
     await updateWithdrawalRemark('7', 'Bank reference 123');
 
     expect(request.post.mock.calls).toEqual([
@@ -91,8 +97,15 @@ describe('finance operation API contracts', () => {
       ['/withdrawal-admin/info/3%2Funsafe'],
       ['/withdrawal-admin/approve/3'],
       ['/withdrawal-admin/reject/4', { reason: 'Identity mismatch' }],
-      ['/withdrawal-admin/paid/5'],
-      ['/withdrawal-admin/paid/batch', { ids: ['5', '6'] }],
+      ['/withdrawal-admin/initiate-transfer/5'],
+      [
+        '/withdrawal-admin/confirm-transfer-succeeded/6',
+        { reason: 'Bank confirmed credit' },
+      ],
+      [
+        '/withdrawal-admin/confirm-transfer-failed/8',
+        { reason: 'Bank confirmed rejection' },
+      ],
       ['/withdrawal-admin/remark/7', { remark: 'Bank reference 123' }],
     ]);
   });

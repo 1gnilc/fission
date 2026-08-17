@@ -5,9 +5,10 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.novum.withdrawal.entity.dto.AdminWithdrawalPageDto;
 import com.gnilc.novum.withdrawal.entity.vo.AdminWithdrawalDetailVo;
 import com.gnilc.novum.withdrawal.entity.vo.AdminWithdrawalVo;
-import com.gnilc.novum.withdrawal.entity.dto.WithdrawalBatchPaidDto;
+import com.gnilc.novum.withdrawal.entity.dto.TransferReconciliationDto;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalRejectionDto;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalRemarkDto;
+import com.gnilc.novum.withdrawal.entity.vo.TransferInitiationVo;
 import com.gnilc.novum.withdrawal.service.WithdrawalAdministrationService;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Admin Withdrawal review、paid 与 remark API。 */
+/** Admin Withdrawal 审核、Transfer 与 remark API。 */
 @RestController
 @RequestMapping("/withdrawal-admin")
 public class WithdrawalOperationController {
@@ -50,15 +51,25 @@ public class WithdrawalOperationController {
         return R.success();
     }
 
-    @PostMapping("/paid/{id}")
-    public R<?> markPaid(@PathVariable("id") Long id) {
-        operations.markPaid(id);
+    @PostMapping("/initiate-transfer/{id}")
+    public R<TransferInitiationVo> initiateTransfer(
+            @PathVariable("id") Long id) {
+        return R.success(operations.initiateTransfer(id));
+    }
+
+    @PostMapping("/confirm-transfer-succeeded/{id}")
+    public R<?> confirmTransferSucceeded(
+            @PathVariable("id") Long id,
+            @RequestBody TransferReconciliationDto dto) {
+        operations.confirmTransferSucceeded(id, dto);
         return R.success();
     }
 
-    @PostMapping("/paid/batch")
-    public R<?> markBatchPaid(@RequestBody WithdrawalBatchPaidDto dto) {
-        operations.markBatchPaid(dto);
+    @PostMapping("/confirm-transfer-failed/{id}")
+    public R<?> confirmTransferFailed(
+            @PathVariable("id") Long id,
+            @RequestBody TransferReconciliationDto dto) {
+        operations.confirmTransferFailed(id, dto);
         return R.success();
     }
 

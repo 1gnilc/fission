@@ -29,16 +29,17 @@ public class DepositOperationController {
         return R.success(depositAdministrationService.getPage(dto));
     }
 
-    @PostMapping("/info/{txnId}")
-    public R<AdminDepositDetailVo> getDetail(@PathVariable("txnId") String txnId) {
-        return R.success(depositAdministrationService.getDetail(txnId));
+    @PostMapping("/info/{transactionNo}")
+    public R<AdminDepositDetailVo> getDetail(
+            @PathVariable("transactionNo") String transactionNo) {
+        return R.success(depositAdministrationService.getDetail(transactionNo));
     }
 
-    @PostMapping("/complete/{txnId}")
+    @PostMapping("/complete/{transactionNo}")
     public R<?> complete(
-            @PathVariable("txnId") String txnId,
+            @PathVariable("transactionNo") String transactionNo,
             @RequestBody DepositCompletionDto dto) {
-        depositAdministrationService.complete(txnId, dto);
+        depositAdministrationService.complete(transactionNo, dto);
         return R.success();
     }
 }

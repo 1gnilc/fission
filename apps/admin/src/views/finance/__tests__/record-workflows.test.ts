@@ -46,16 +46,17 @@ const runtime = vi.hoisted(() => ({
   api: {
     approveWithdrawal: vi.fn(),
     completeAdminDeposit: vi.fn(),
+    confirmWithdrawalTransferFailed: vi.fn(),
+    confirmWithdrawalTransferSucceeded: vi.fn(),
     getAdminDepositDetail: vi.fn(),
     getAdminDepositPage: vi.fn(),
     getAdminLedgerPage: vi.fn(),
     getAdminWithdrawalDetail: vi.fn(),
     getAdminWithdrawalPage: vi.fn(),
-    getCallbackLogPage: vi.fn(),
-    getCallbackPayload: vi.fn(),
-    getDepositChannels: vi.fn(),
-    markWithdrawalPaid: vi.fn(),
-    markWithdrawalsPaid: vi.fn(),
+    getPaymentChannels: vi.fn(),
+    getProviderCallbackLogPage: vi.fn(),
+    getProviderCallbackPayload: vi.fn(),
+    initiateWithdrawalTransfer: vi.fn(),
     rejectWithdrawal: vi.fn(),
     updateWithdrawalRemark: vi.fn(),
   },
@@ -75,7 +76,14 @@ const runtime = vi.hoisted(() => ({
       'REFERRAL_LEVEL_REWARD',
       'REFERRAL_TIER_REWARD',
     ],
-    WithdrawalStatuses: ['PENDING', 'APPROVED', 'REJECTED', 'PAID'],
+    WithdrawalStatuses: [
+      'PENDING',
+      'APPROVED',
+      'TRANSFERRING',
+      'REJECTED',
+      'PAID',
+      'TRANSFER_FAILED',
+    ],
   },
   confirm: vi.fn(),
   errorHandler: vi.fn(),
@@ -226,7 +234,7 @@ vi.mock('element-plus', async () => {
     ElDescriptions: container('ElDescriptions'),
     ElDescriptionsItem: container('ElDescriptionsItem'),
     ElDialog: container('ElDialog'),
-    ElMessage: { success: vi.fn() },
+    ElMessage: { success: vi.fn(), warning: vi.fn() },
     ElMessageBox: { confirm: runtime.confirm, prompt: runtime.prompt },
     ElPagination: container('ElPagination'),
     ElTable: container('ElTable'),
@@ -275,7 +283,7 @@ describe('finance record workflows', () => {
     vi.clearAllMocks();
     runtime.gridConfigs.length = 0;
     runtime.api.getAdminDepositPage.mockResolvedValue({
-      list: [{ id: '1', status: 'PENDING', txnId: 'DEP-1' }],
+      list: [{ id: '1', status: 'PENDING', transactionNo: 'DEP-1' }],
       totalCount: 1,
     });
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
@@ -286,24 +294,28 @@ describe('finance record workflows', () => {
       list: [],
       totalCount: 0,
     });
-    runtime.api.getDepositChannels.mockResolvedValue([]);
+    runtime.api.getPaymentChannels.mockResolvedValue([]);
     runtime.confirm.mockResolvedValue(undefined);
     runtime.prompt.mockResolvedValue({ value: 'Admin reason' });
     for (const [name, api] of Object.entries(runtime.api)) {
       if (!name.startsWith('get')) api.mockResolvedValue(undefined);
     }
+    runtime.api.initiateWithdrawalTransfer.mockResolvedValue({
+      status: 'ACCEPTED',
+      transactionNo: 'TRANSFER-1',
+    });
   });
 
   it('maps Deposit filters, pagination, and UTC instants through the grid proxy', async () => {
     const wrapper = mountPage(DepositPage);
     await flushPromises();
-    const config = gridConfigWithField('txnId');
+    const config = gridConfigWithField('transactionNo');
     runtime.api.getAdminDepositPage.mockClear();
 
     await config.gridOptions.proxyConfig.ajax.query(
       { page: { currentPage: 2, pageSize: 50 } },
       {
-        channelId: ' 9 ',
+        paymentChannelId: ' 9 ',
         createdRange: [
           '2026-08-01T10:15:30+08:00',
           '2026-08-02T10:15:30+08:00',
@@ -315,7 +327,7 @@ describe('finance record workflows', () => {
         principalMin: '10.00',
         source: 'ADMIN',
         status: 'PAID',
-        txnId: ' TXN-1 ',
+        transactionNo: ' TXN-1 ',
       },
     );
 
@@ -324,7 +336,7 @@ describe('finance record workflows', () => {
       'operation',
     );
     expect(runtime.api.getAdminDepositPage).toHaveBeenCalledWith({
-      channelId: '9',
+      paymentChannelId: '9',
       createdFrom: '2026-08-01T02:15:30.000Z',
       createdTo: '2026-08-02T02:15:30.000Z',
       currentPage: 2,
@@ -337,7 +349,7 @@ describe('finance record workflows', () => {
       principalMin: '10.00',
       source: 'ADMIN',
       status: 'PAID',
-      txnId: 'TXN-1',
+      transactionNo: 'TXN-1',
     });
     wrapper.unmount();
   });
@@ -351,7 +363,7 @@ describe('finance record workflows', () => {
           nickname: 'Ada',
           phone: '8000000000',
           status: 'PENDING',
-          txnId: 'DEP-1',
+          transactionNo: 'DEP-1',
         },
       ],
       totalCount: 1,
@@ -366,7 +378,7 @@ describe('finance record workflows', () => {
   });
 
   it('shows a retry when the deposit channel catalog fails to load', async () => {
-    runtime.api.getDepositChannels
+    runtime.api.getPaymentChannels
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValueOnce([{ id: '1', title: 'Provider' }]);
     const wrapper = mountPage(DepositPage);
@@ -375,7 +387,7 @@ describe('finance record workflows', () => {
     await button(wrapper, 'page.finance.common.retry').trigger('click');
     await flushPromises();
 
-    expect(runtime.api.getDepositChannels).toHaveBeenCalledTimes(2);
+    expect(runtime.api.getPaymentChannels).toHaveBeenCalledTimes(2);
     expect(wrapper.text()).not.toContain('page.finance.common.retry');
     wrapper.unmount();
   });
@@ -408,8 +420,8 @@ describe('finance record workflows', () => {
   });
 
   it('loads callback logs through a paginated nested grid', async () => {
-    runtime.api.getCallbackLogPage.mockResolvedValue({
-      list: [{ id: 'LOG-1', result: 'COMPLETED' }],
+    runtime.api.getProviderCallbackLogPage.mockResolvedValue({
+      list: [{ id: 'LOG-1', result: 'APPLIED' }],
       totalCount: 1,
     });
     const wrapper = mountPage(DepositPage);
@@ -427,10 +439,10 @@ describe('finance record workflows', () => {
       'message',
       'operation',
     ]);
-    expect(runtime.api.getCallbackLogPage).toHaveBeenCalledWith({
+    expect(runtime.api.getProviderCallbackLogPage).toHaveBeenCalledWith({
       currentPage: 1,
       pageSize: 20,
-      txnId: 'DEP-1',
+      transactionNo: 'DEP-1',
     });
     wrapper.unmount();
   });
@@ -458,7 +470,7 @@ describe('finance record workflows', () => {
   it('maps Withdrawal filters, pagination, and UTC instants through the grid proxy', async () => {
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
-    const config = gridConfigWithField('withdrawalAccountId');
+    const config = gridConfigWithField('bankCode');
     runtime.api.getAdminWithdrawalPage.mockClear();
 
     await config.gridOptions.proxyConfig.ajax.query(
@@ -519,7 +531,7 @@ describe('finance record workflows', () => {
           accountNumber: '0123456789',
           bankName: 'Access Bank',
           dialCode: '234',
-          holder: 'Ada Customer',
+          accountHolder: 'Ada Customer',
           id: 'WITH-1',
           nickname: 'Ada',
           phone: '8000000000',
@@ -573,8 +585,8 @@ describe('finance record workflows', () => {
       status: 'PENDING',
     },
     {
-      api: 'markWithdrawalPaid' as const,
-      button: 'page.finance.withdrawal.paid',
+      api: 'initiateWithdrawalTransfer' as const,
+      button: 'page.finance.withdrawal.initiateTransfer',
       status: 'APPROVED',
     },
     {
@@ -601,25 +613,61 @@ describe('finance record workflows', () => {
     },
   );
 
-  it('batch-marks only selected approved withdrawals and refreshes them', async () => {
-    const approved = { id: 'WITH-1', status: 'APPROVED' };
+  it('describes the non-retryable effect before initiating a Transfer', async () => {
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
-      list: [approved],
+      list: [{ id: 'WITH-1', status: 'APPROVED' }],
       totalCount: 1,
     });
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
-    const config = latestGridConfig();
-    config.gridEvents?.checkboxChange?.({ records: [approved] });
-    await wrapper.vm.$nextTick();
 
-    await button(wrapper, 'page.finance.withdrawal.batchPaid').trigger('click');
+    await button(wrapper, 'page.finance.withdrawal.initiateTransfer').trigger(
+      'click',
+    );
     await flushPromises();
 
-    expect(runtime.api.markWithdrawalsPaid).toHaveBeenCalledWith(['WITH-1']);
-    expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledTimes(2);
+    expect(runtime.confirm).toHaveBeenCalledWith(
+      'page.finance.withdrawal.initiateTransferImpact',
+      'page.finance.withdrawal.initiateTransfer',
+      { type: 'warning' },
+    );
     wrapper.unmount();
   });
+
+  it.each([
+    {
+      api: 'confirmWithdrawalTransferSucceeded' as const,
+      button: 'page.finance.withdrawal.confirmTransferSucceeded',
+    },
+    {
+      api: 'confirmWithdrawalTransferFailed' as const,
+      button: 'page.finance.withdrawal.confirmTransferFailed',
+    },
+  ])(
+    'reconciles one transferring withdrawal through $api',
+    async ({ api, button: label }) => {
+      runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+        list: [{ id: 'WITH-1', status: 'TRANSFERRING' }],
+        totalCount: 1,
+      });
+      const wrapper = mountPage(WithdrawalPage);
+      await flushPromises();
+
+      await button(wrapper, label).trigger('click');
+      await flushPromises();
+
+      expect(runtime.api[api]).toHaveBeenCalledWith('WITH-1', 'Admin reason');
+      expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledTimes(2);
+      expect(runtime.prompt).toHaveBeenCalledWith(
+        api === 'confirmWithdrawalTransferSucceeded'
+          ? 'page.finance.withdrawal.confirmTransferSucceededImpact'
+          : 'page.finance.withdrawal.confirmTransferFailedImpact',
+        label,
+        expect.objectContaining({ type: 'warning' }),
+      );
+      wrapper.unmount();
+    },
+  );
 
   it('hides state actions for a rejected withdrawal', async () => {
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
@@ -631,12 +679,12 @@ describe('finance record workflows', () => {
 
     expect(wrapper.text()).not.toContain('page.finance.withdrawal.approve');
     expect(wrapper.text()).not.toContain('page.finance.withdrawal.reject');
-    expect(wrapper.text()).not.toContain('page.finance.withdrawal.paid');
-    expect(
-      button(wrapper, 'page.finance.withdrawal.batchPaid').attributes(
-        'disabled',
-      ),
-    ).toBeDefined();
+    expect(wrapper.text()).not.toContain(
+      'page.finance.withdrawal.initiateTransfer',
+    );
+    expect(wrapper.text()).not.toContain(
+      'page.finance.withdrawal.confirmTransferSucceeded',
+    );
     wrapper.unmount();
   });
 

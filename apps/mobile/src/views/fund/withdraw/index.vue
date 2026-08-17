@@ -264,7 +264,7 @@ watch(paymentPassword, (value) => {
                   v-if="selectedAccount"
                   class="withdraw-page__account-meta"
                 >
-                  {{ selectedAccount.holder }} ·
+                  {{ selectedAccount.accountHolder }} ·
                   {{ selectedAccount.accountNumber }}
                 </span>
               </span>
@@ -392,7 +392,9 @@ watch(paymentPassword, (value) => {
             <strong>
               {{ account.bankName }}
             </strong>
-            <span>{{ account.holder }} · {{ account.accountNumber }}</span>
+            <span class="withdraw-page__account-identity">
+              {{ account.accountHolder }} · {{ account.accountNumber }}
+            </span>
           </span>
           <van-icon
             v-if="account.id === selectedAccountId"

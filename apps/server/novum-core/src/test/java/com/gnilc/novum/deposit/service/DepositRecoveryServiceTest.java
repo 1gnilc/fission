@@ -1,9 +1,11 @@
 package com.gnilc.novum.deposit.service;
 
-import com.gnilc.novum.deposit.entity.bo.PaymentTransactionBo;
+import com.gnilc.novum.payment.entity.bo.PaymentTransactionBo;
+import com.gnilc.novum.payment.service.PaymentTransactionService;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -14,20 +16,25 @@ import static org.mockito.Mockito.when;
 
 class DepositRecoveryServiceTest {
     @Test
-    void recoveryClosesOnlyCandidatesOlderThanFortyMinutes() {
-        PaymentTransactionService transactions = mock(PaymentTransactionService.class);
-        DepositPersistenceService persistence = mock(DepositPersistenceService.class);
-        Instant cutoff = Instant.parse("2026-08-14T04:20:00Z");
-        PaymentTransactionBo stale = new PaymentTransactionBo();
-        stale.setTxnId("PT20260814010203004000000");
-        when(transactions.getStaleInProgress(cutoff)).thenReturn(List.of(stale));
+    void recoversOnlyTransactionsReturnedByTheDepositScopedQuery() {
+        Instant now = Instant.parse("2026-08-18T04:00:00Z");
+        Instant cutoff = now.minus(Duration.ofMinutes(40));
+        PaymentTransactionBo deposit = new PaymentTransactionBo();
+        deposit.setTransactionNo("PT20260818030000000000000");
+        PaymentTransactionService transactions =
+                mock(PaymentTransactionService.class);
+        DepositPersistenceService persistence =
+                mock(DepositPersistenceService.class);
+        when(transactions.getStaleInProgressDeposits(cutoff))
+                .thenReturn(List.of(deposit));
         DepositRecoveryService recovery = new DepositRecoveryService(
                 transactions,
                 persistence,
-                Clock.fixed(Instant.parse("2026-08-14T05:00:00Z"), ZoneOffset.UTC));
+                Clock.fixed(now, ZoneOffset.UTC));
 
         recovery.recover();
 
-        verify(persistence).closeStale(stale.getTxnId(), cutoff);
+        verify(transactions).getStaleInProgressDeposits(cutoff);
+        verify(persistence).closeStale(deposit.getTransactionNo(), cutoff);
     }
 }

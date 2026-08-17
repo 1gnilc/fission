@@ -3,34 +3,37 @@
 
 SET NAMES utf8mb4;
 
-DROP TRIGGER IF EXISTS nv_payment_callback_log_reject_update;
-DROP TRIGGER IF EXISTS nv_payment_callback_log_reject_delete;
+DROP TRIGGER IF EXISTS nv_provider_callback_log_reject_update;
+DROP TRIGGER IF EXISTS nv_provider_callback_log_reject_delete;
 
 ALTER TABLE nv_setting_log
     MODIFY old_value varchar(4000) DEFAULT NULL COMMENT '变更前规范值；首次创建时为空';
 
-CREATE TABLE IF NOT EXISTS nv_deposit_channel (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Deposit Channel ID',
+CREATE TABLE IF NOT EXISTS nv_payment_channel (
+    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Payment Channel ID',
     del tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除标记',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    title varchar(100) NOT NULL COMMENT 'Customer 展示标题',
-    name varchar(191) NOT NULL COMMENT 'Admin 内部名称',
-    gateway varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Provider 网关',
-    gateway_hash binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(gateway, 256))) STORED,
-    code varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Provider 通道代码',
-    secret varchar(4000) NOT NULL COMMENT 'Provider 明文密钥',
-    min_amount decimal(19,2) NOT NULL COMMENT '最小 Deposit Principal',
-    max_amount decimal(19,2) NOT NULL COMMENT '最大 Deposit Principal',
-    status tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
+    title varchar(100) NOT NULL COMMENT 'Payment Channel Title',
+    provider varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL
+        COMMENT 'Payment Provider',
+    provider_channel_code varchar(191) CHARACTER SET utf8mb4
+        COLLATE utf8mb4_bin NOT NULL COMMENT 'Provider Channel Code',
+    mch_id varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
+        COMMENT 'Merchant ID',
+    collection_endpoint varchar(2048) CHARACTER SET utf8mb4
+        COLLATE utf8mb4_bin NOT NULL COMMENT 'Collection Endpoint',
+    collection_secret varchar(4000) NOT NULL COMMENT 'Collection Secret',
+    transfer_endpoint varchar(2048) CHARACTER SET utf8mb4
+        COLLATE utf8mb4_bin NOT NULL COMMENT 'Transfer Endpoint',
+    transfer_secret varchar(4000) NOT NULL COMMENT 'Transfer Secret',
+    enabled tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_deposit_channel_name (name),
-    UNIQUE KEY uk_deposit_channel_gateway_code (gateway_hash, code),
-    KEY idx_deposit_channel_status (status),
-    CONSTRAINT ck_deposit_channel_range CHECK (
-        min_amount > 0 AND max_amount >= min_amount
-    )
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Deposit Channel';
+    UNIQUE KEY uk_payment_channel_provider_code (provider, provider_channel_code),
+    KEY idx_payment_channel_enabled (enabled),
+    CONSTRAINT ck_payment_channel_provider CHECK (provider IN ('nekpay'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Payment Channel';
 
 CREATE TABLE IF NOT EXISTS nv_deposit_amount_option (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Deposit Amount Option ID',
@@ -43,31 +46,6 @@ CREATE TABLE IF NOT EXISTS nv_deposit_amount_option (
     CONSTRAINT ck_deposit_amount_option_amount CHECK (amount > 0),
     CONSTRAINT ck_deposit_amount_option_gift CHECK (gift >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Deposit Amount Option';
-
-INSERT INTO nv_deposit_channel (
-    create_time, title, name, gateway, code, secret,
-    min_amount, max_amount, status
-)
-SELECT UTC_TIMESTAMP(6),
-       'Local Mock',
-       'local-mock',
-       'https://httpbin.org/anything',
-       'MOCK',
-       'qBubptgoT3YBrRGVZNQ41ehc93ZXtBEHr',
-       3000.00,
-       5000000.00,
-       0
-WHERE NOT EXISTS (
-          SELECT 1
-            FROM nv_deposit_channel
-           WHERE name = 'local-mock'
-      )
-  AND NOT EXISTS (
-          SELECT 1
-            FROM nv_deposit_channel
-           WHERE gateway = 'https://httpbin.org/anything'
-             AND code = 'MOCK'
-      );
 
 INSERT INTO nv_deposit_amount_option (create_time, amount, gift)
 SELECT UTC_TIMESTAMP(6), source.amount, 0.00
@@ -94,16 +72,12 @@ CREATE TABLE IF NOT EXISTS nv_deposit (
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
     customer_id bigint NOT NULL COMMENT 'Customer ID',
-    txn_id varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'Payment Transaction ID',
-    channel_id bigint NOT NULL COMMENT '创建时选中的 Deposit Channel ID',
-    channel_title varchar(100) NOT NULL COMMENT 'Deposit Channel 展示标题快照',
     principal decimal(19,2) NOT NULL COMMENT 'Deposit Principal 快照',
     gift decimal(19,2) NOT NULL COMMENT 'Deposit Gift 快照',
     credit decimal(19,2) NOT NULL COMMENT 'Deposit Credit 快照',
     status varchar(16) NOT NULL COMMENT 'PENDING、PAID 或 CANCELLED',
     paid_time datetime(6) DEFAULT NULL COMMENT '完成时间（UTC）',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_deposit_txn_id (txn_id),
     KEY idx_deposit_customer_created (customer_id, create_time, id),
     KEY idx_deposit_status (status),
     CONSTRAINT ck_deposit_principal CHECK (principal > 0),
@@ -116,50 +90,95 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Payment Transaction ID',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    deposit_id bigint NOT NULL COMMENT '一对一 Deposit ID',
-    txn_id varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '业务 Transaction ID',
-    channel_id bigint NOT NULL COMMENT '创建时选中的 Deposit Channel ID',
-    status varchar(16) NOT NULL COMMENT 'IN_PROGRESS、COMPLETED 或 CLOSED',
-    pay_url varchar(2048) DEFAULT NULL COMMENT 'Provider Payment URL',
-    redirect_url varchar(2048) NOT NULL COMMENT 'Customer 浏览器 Redirect URL',
+    type varchar(16) NOT NULL COMMENT 'DEPOSIT 或 WITHDRAWAL',
+    ref_id bigint NOT NULL COMMENT '业务记录 ID',
+    operation varchar(16) NOT NULL COMMENT 'COLLECTION 或 TRANSFER',
+    transaction_no varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL
+        COMMENT 'Payment Transaction Number',
+    status varchar(16) NOT NULL COMMENT
+        'IN_PROGRESS、COMPLETED、FAILED 或 CLOSED',
+    amount decimal(19,2) NOT NULL COMMENT 'Payment Transaction Amount',
+    initiated_at datetime(6) NOT NULL COMMENT '发起时间（UTC，整秒）',
+    provider_transaction_no varchar(191) DEFAULT NULL
+        COMMENT 'Provider Transaction Number',
+    checkout_url varchar(2048) DEFAULT NULL COMMENT 'Collection Checkout URL',
+    collection_redirect_url varchar(2048) DEFAULT NULL
+        COMMENT 'Collection Redirect URL',
     callback_url varchar(2048) NOT NULL COMMENT 'Provider Callback URL',
-    source varchar(16) DEFAULT NULL COMMENT 'PROVIDER 或 ADMIN',
-    channel_title varchar(100) NOT NULL COMMENT 'Channel title 快照',
-    channel_name varchar(100) NOT NULL COMMENT 'Channel name 快照',
-    gateway varchar(2048) NOT NULL COMMENT 'Channel gateway 快照',
-    code varchar(128) NOT NULL COMMENT 'Channel code 快照',
-    secret varchar(4000) NOT NULL COMMENT 'Channel secret 快照',
+    payment_channel_id bigint DEFAULT NULL COMMENT 'Payment Channel ID snapshot',
+    channel_title varchar(100) NOT NULL COMMENT 'Payment Channel Title snapshot',
+    provider varchar(32) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL
+        COMMENT 'Payment Provider snapshot',
+    provider_channel_code varchar(191) DEFAULT NULL
+        COMMENT 'Provider Channel Code snapshot',
+    mch_id varchar(191) DEFAULT NULL COMMENT 'Merchant ID snapshot',
+    endpoint varchar(2048) DEFAULT NULL COMMENT 'Operation-selected Endpoint snapshot',
+    secret varchar(4000) DEFAULT NULL COMMENT 'Operation-selected Secret snapshot',
+    completion_source varchar(16) DEFAULT NULL COMMENT 'PROVIDER 或 ADMIN',
+    completion_admin_id bigint DEFAULT NULL COMMENT '人工对账 Admin User ID',
     completion_time datetime(6) DEFAULT NULL COMMENT '完成时间（UTC）',
-    admin_reason varchar(500) DEFAULT NULL COMMENT 'Admin Deposit Completion 原因',
+    completion_reason varchar(500) DEFAULT NULL COMMENT '人工完成或对账原因',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_payment_txn_id (txn_id),
-    UNIQUE KEY uk_payment_deposit (deposit_id),
+    UNIQUE KEY uk_payment_transaction_no (transaction_no),
+    UNIQUE KEY uk_payment_transaction_ref (type, ref_id),
     KEY idx_payment_created (create_time, id),
     KEY idx_payment_status (status),
-    CONSTRAINT ck_payment_status CHECK (status IN ('IN_PROGRESS', 'COMPLETED', 'CLOSED')),
-    CONSTRAINT ck_payment_source CHECK (source IS NULL OR source IN ('PROVIDER', 'ADMIN'))
+    CONSTRAINT ck_payment_type_operation CHECK (
+        (type = 'DEPOSIT' AND operation = 'COLLECTION')
+        OR (type = 'WITHDRAWAL' AND operation = 'TRANSFER')
+    ),
+    CONSTRAINT ck_payment_status CHECK (
+        status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED', 'CLOSED')
+    ),
+    CONSTRAINT ck_payment_amount CHECK (amount > 0),
+    CONSTRAINT ck_payment_snapshot CHECK (
+        (
+            payment_channel_id IS NULL AND provider IS NULL
+            AND provider_channel_code IS NULL AND mch_id IS NULL
+            AND endpoint IS NULL AND secret IS NULL
+        ) OR (
+            payment_channel_id IS NOT NULL AND provider IS NOT NULL
+            AND provider_channel_code IS NOT NULL AND mch_id IS NOT NULL
+            AND endpoint IS NOT NULL AND secret IS NOT NULL
+        )
+    ),
+    CONSTRAINT ck_payment_active_snapshot CHECK (
+        status <> 'IN_PROGRESS' OR payment_channel_id IS NOT NULL
+    ),
+    CONSTRAINT ck_payment_source CHECK (
+        completion_source IS NULL OR completion_source IN ('PROVIDER', 'ADMIN')
+    )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Payment Transaction';
 
-CREATE TABLE IF NOT EXISTS nv_payment_callback_log (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Payment Callback Log ID',
+CREATE TABLE IF NOT EXISTS nv_provider_callback_log (
+    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Provider Callback Log ID',
     create_time datetime(6) NOT NULL COMMENT '接收时间（UTC）',
     payment_transaction_id bigint NOT NULL COMMENT 'Payment Transaction database ID',
-    txn_id varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '业务 Transaction ID',
-    raw_body mediumtext NOT NULL COMMENT '最多 64 KiB 的原始请求体',
-    result varchar(32) NOT NULL COMMENT 'Callback 处理结果',
+    transaction_no varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL
+        COMMENT 'Payment Transaction Number',
+    payload mediumtext NOT NULL COMMENT '最多 64 KiB 的脱敏 Callback Payload',
+    content_type varchar(191) DEFAULT NULL COMMENT 'Callback Content-Type',
+    result varchar(32) NOT NULL COMMENT 'Provider Callback Log Result',
     message varchar(500) NOT NULL COMMENT '稳定诊断消息',
     client_ip varchar(45) NOT NULL COMMENT 'Callback Client IP',
     http_status int NOT NULL COMMENT '返回给 Provider 的 HTTP 状态',
     truncated tinyint(1) NOT NULL DEFAULT '0' COMMENT '请求体是否截断',
     PRIMARY KEY (id),
     KEY idx_callback_transaction (payment_transaction_id),
-    KEY idx_callback_received (create_time, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='不可变 Payment Callback Log';
+    KEY idx_callback_received (create_time, id),
+    CONSTRAINT ck_provider_callback_result CHECK (
+        result IN (
+            'APPLIED', 'DUPLICATE', 'INVALID',
+            'OUTCOME_CONFLICT', 'PROCESSING_FAILED'
+        )
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='不可变 Provider Callback Log';
 
-CREATE TRIGGER nv_payment_callback_log_reject_update
-BEFORE UPDATE ON nv_payment_callback_log
-FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Payment Callback Logs are immutable';
+CREATE TRIGGER nv_provider_callback_log_reject_update
+BEFORE UPDATE ON nv_provider_callback_log
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Provider Callback Logs are immutable';
 
-CREATE TRIGGER nv_payment_callback_log_reject_delete
-BEFORE DELETE ON nv_payment_callback_log
-FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Payment Callback Logs are immutable';
+CREATE TRIGGER nv_provider_callback_log_reject_delete
+BEFORE DELETE ON nv_provider_callback_log
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Provider Callback Logs are immutable';

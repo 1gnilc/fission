@@ -6,8 +6,10 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.gnilc.novum.payment.entity.enums.PaymentProvider;
 import com.gnilc.novum.withdrawal.entity.enums.WithdrawalStatus;
 import lombok.Data;
+import lombok.ToString;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -28,8 +30,11 @@ public class WithdrawalBo implements Serializable {
     @TableField(fill = FieldFill.UPDATE)
     private Instant updateTime;
     private Long customerId;
-    private Long withdrawalAccountId;
-    private String holder;
+    private PaymentProvider provider;
+    private String providerChannelCode;
+    private String accountHolder;
+
+    @ToString.Exclude
     private String accountNumber;
     private String bankCode;
     private String bankName;
@@ -44,5 +49,7 @@ public class WithdrawalBo implements Serializable {
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String rejectionReason;
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
-    private String adminRemark;
+    private String remark;
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String errorMsg;
 }

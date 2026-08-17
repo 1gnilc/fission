@@ -138,7 +138,7 @@
                     <include>13_customer_deposit.sql</include>
                     <include>14_customer_referral.sql</include>
                     <include>15_customer_withdrawal.sql</include>
-                    <include>16_withdrawal_banks.sql</include>
+                    <include>16_payment_banks.sql</include>
                     <include>17_customer_finance_permissions.sql</include>
                     <include>18_content.sql</include>
                     <include>19_market.sql</include>

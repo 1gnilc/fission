@@ -9,15 +9,15 @@ import com.gnilc.novum.customer.entity.bo.CustomerBo;
 import com.gnilc.novum.customer.entity.enums.PasswordVerifyResult;
 import com.gnilc.novum.customer.service.CustomerContextService;
 import com.gnilc.novum.customer.service.CustomerPaymentPasswordService;
+import com.gnilc.novum.payment.entity.bo.PaymentBankBo;
+import com.gnilc.novum.payment.service.PaymentBankService;
 import com.gnilc.novum.utils.ClientBusinessStringRules;
 import com.gnilc.novum.withdrawal.dao.WithdrawalAccountDao;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAccountBo;
-import com.gnilc.novum.withdrawal.entity.bo.WithdrawalBankBo;
 import com.gnilc.novum.withdrawal.entity.dto.PaymentPasswordDto;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalAccountDto;
 import com.gnilc.novum.withdrawal.entity.vo.WithdrawalAccountVo;
 import com.gnilc.novum.withdrawal.service.WithdrawalAccountService;
-import com.gnilc.novum.withdrawal.service.WithdrawalBankService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -34,14 +34,14 @@ public class WithdrawalAccountServiceImpl
         extends ServiceImpl<WithdrawalAccountDao, WithdrawalAccountBo>
         implements WithdrawalAccountService {
     private final WithdrawalAccountDao withdrawalAccountDao;
-    private final WithdrawalBankService banks;
+    private final PaymentBankService banks;
     private final CustomerContextService customerContext;
     private final CustomerPaymentPasswordService paymentPasswords;
     private final I18nMessageService messages;
 
     public WithdrawalAccountServiceImpl(
             WithdrawalAccountDao withdrawalAccountDao,
-            WithdrawalBankService banks,
+            PaymentBankService banks,
             CustomerContextService customerContext,
             CustomerPaymentPasswordService paymentPasswords,
             I18nMessageService messages) {
@@ -104,10 +104,14 @@ public class WithdrawalAccountServiceImpl
                         .eq(WithdrawalAccountBo::getCustomerId, customer.getId())
                         .orderByDesc(WithdrawalAccountBo::getCreateTime)
                         .orderByDesc(WithdrawalAccountBo::getId));
-        Map<String, WithdrawalBankBo> bankByCode = banks.list().stream()
-                .collect(Collectors.toMap(WithdrawalBankBo::getCode, Function.identity()));
+        List<Long> bankIds = accounts.stream()
+                .map(WithdrawalAccountBo::getPaymentBankId)
+                .distinct()
+                .toList();
+        Map<Long, PaymentBankBo> bankById = banks.listByIds(bankIds).stream()
+                .collect(Collectors.toMap(PaymentBankBo::getId, Function.identity()));
         return accounts.stream().map(account -> toVo(account,
-                bankByCode.get(account.getBankCode()))).toList();
+                bankById.get(account.getPaymentBankId()))).toList();
     }
 
     @Override
@@ -123,19 +127,20 @@ public class WithdrawalAccountServiceImpl
             Long excludedAccountId) {
         Preconditions.checkArgument(dto != null,
                 messages.get("system.withdrawal.account.required"));
-        String holder = validateHolder(dto.getHolder());
+        String accountHolder = validateAccountHolder(dto.getAccountHolder());
         String accountNumber = validateAccountNumber(dto.getAccountNumber());
-        WithdrawalBankBo bank = banks.getEnabledByCode(dto.getBankCode());
+        PaymentBankBo bank = banks.getEnabled(dto.getPaymentBankId());
         Preconditions.checkCondition(bank != null,
-                messages.get("system.withdrawal.bank.unavailable"));
-        ensureUnique(bank.getCode(), accountNumber, excludedAccountId);
+                messages.get("system.payment.bank.unavailable"));
+        ensureUnique(bank.getId(), accountNumber, excludedAccountId);
         verifyPaymentPassword(customer, dto.getPaymentPassword());
-        return new AccountValues(holder, accountNumber, bank.getCode());
+        return new AccountValues(accountHolder, accountNumber, bank.getId());
     }
 
-    private void ensureUnique(String bankCode, String accountNumber, Long excludedAccountId) {
+    private void ensureUnique(
+            Long paymentBankId, String accountNumber, Long excludedAccountId) {
         long count = count(new LambdaQueryWrapper<WithdrawalAccountBo>()
-                .eq(WithdrawalAccountBo::getBankCode, bankCode)
+                .eq(WithdrawalAccountBo::getPaymentBankId, paymentBankId)
                 .eq(WithdrawalAccountBo::getAccountNumber, accountNumber)
                 .ne(excludedAccountId != null,
                         WithdrawalAccountBo::getId,
@@ -155,10 +160,10 @@ public class WithdrawalAccountServiceImpl
                 messages.get("system.customer.paymentPassword.current.incorrect"));
     }
 
-    private String validateHolder(String value) {
+    private String validateAccountHolder(String value) {
         Preconditions.checkArgument(
                 ClientBusinessStringRules.isCanonicalDisplayName(value, 100),
-                messages.get("system.withdrawal.account.holder.invalid"));
+                messages.get("system.withdrawal.account.accountHolder.invalid"));
         return value;
     }
 
@@ -182,9 +187,9 @@ public class WithdrawalAccountServiceImpl
     }
 
     private void apply(WithdrawalAccountBo account, AccountValues values) {
-        account.setHolder(values.holder());
+        account.setPaymentBankId(values.paymentBankId());
+        account.setAccountHolder(values.accountHolder());
         account.setAccountNumber(values.accountNumber());
-        account.setBankCode(values.bankCode());
     }
 
     private InvalidArgumentException duplicateIdentity(DuplicateKeyException cause) {
@@ -192,17 +197,25 @@ public class WithdrawalAccountServiceImpl
                 messages.get("system.withdrawal.account.exists"), cause);
     }
 
-    private WithdrawalAccountVo toVo(WithdrawalAccountBo account, WithdrawalBankBo bank) {
+    private WithdrawalAccountVo toVo(WithdrawalAccountBo account, PaymentBankBo bank) {
         WithdrawalAccountVo result = new WithdrawalAccountVo();
         result.setId(account.getId());
-        result.setHolder(account.getHolder());
+        result.setPaymentBankId(account.getPaymentBankId());
+        result.setAccountHolder(account.getAccountHolder());
         result.setAccountNumber(account.getAccountNumber());
-        result.setBankCode(account.getBankCode());
-        result.setBankName(bank == null ? account.getBankCode() : bank.getName());
-        result.setAvailable(bank != null && Boolean.TRUE.equals(bank.getStatus()));
+        if (bank != null) {
+            result.setProvider(bank.getProvider());
+            result.setProviderChannelCode(bank.getProviderChannelCode());
+            result.setBankCode(bank.getBankCode());
+            result.setBankName(bank.getName());
+        }
+        result.setAvailable(bank != null && Boolean.TRUE.equals(bank.getEnabled()));
         return result;
     }
 
-    private record AccountValues(String holder, String accountNumber, String bankCode) {
+    private record AccountValues(
+            String accountHolder,
+            String accountNumber,
+            Long paymentBankId) {
     }
 }

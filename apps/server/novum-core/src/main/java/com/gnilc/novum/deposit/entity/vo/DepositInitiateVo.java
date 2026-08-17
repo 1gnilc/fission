@@ -8,7 +8,7 @@ import lombok.Data;
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DepositInitiateVo {
-    private String txnId;
+    private String transactionNo;
     private DepositStatus status;
-    private String payUrl;
+    private String checkoutUrl;
 }

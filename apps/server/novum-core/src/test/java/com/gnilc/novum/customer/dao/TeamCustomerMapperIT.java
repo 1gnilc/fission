@@ -148,12 +148,17 @@ class TeamCustomerMapperIT {
                  WHERE id IN (?, ?)
                 """, beforeStart.getId(), beforeStart.getId(), inDay.getId());
         jdbcTemplate.update("""
-                UPDATE nv_deposit
-                   SET paid_time = CASE txn_id
+                UPDATE nv_deposit deposit_record
+                JOIN nv_payment_transaction payment
+                  ON payment.type = 'DEPOSIT'
+                 AND payment.ref_id = deposit_record.id
+                   SET deposit_record.paid_time = CASE payment.transaction_no
                        WHEN 'TEAM-BEFORE-DAY' THEN '2026-08-13 23:59:59.000000'
                        ELSE '2026-08-14 00:00:00.000000'
                    END
-                 WHERE txn_id IN ('TEAM-BEFORE-DAY', 'TEAM-IN-DAY')
+                 WHERE payment.transaction_no IN (
+                     'TEAM-BEFORE-DAY', 'TEAM-IN-DAY'
+                 )
                 """);
 
         TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
@@ -231,14 +236,28 @@ class TeamCustomerMapperIT {
         }
     }
 
-    private void insertPaidDeposit(CustomerBo customer, String txnId) {
+    private void insertPaidDeposit(CustomerBo customer, String transactionNo) {
         jdbcTemplate.update("""
                 INSERT INTO nv_deposit (
-                    create_time, customer_id, txn_id, channel_id, channel_title,
-                    principal, gift, credit, status, paid_time
-                ) VALUES (UTC_TIMESTAMP(6), ?, ?, 1, 'Test Channel',
-                          100.00, 0.00, 100.00, 'PAID', UTC_TIMESTAMP(6))
-                """, customer.getId(), txnId);
+                    create_time, customer_id, principal, gift, credit,
+                    status, paid_time
+                ) VALUES (UTC_TIMESTAMP(6), ?, 100.00, 0.00, 100.00,
+                          'PAID', UTC_TIMESTAMP(6))
+                """, customer.getId());
+        Long depositId = jdbcTemplate.queryForObject(
+                "SELECT LAST_INSERT_ID()", Long.class);
+        jdbcTemplate.update("""
+                INSERT INTO nv_payment_transaction (
+                    create_time, type, ref_id, operation, transaction_no,
+                    status, amount, initiated_at, callback_url, channel_title,
+                    completion_source, completion_time
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 'DEPOSIT', ?, 'COLLECTION', ?,
+                    'COMPLETED', 100.00, UTC_TIMESTAMP(),
+                    'https://api.example.test/provider-callback/collection/test',
+                    'Test Channel', 'PROVIDER', UTC_TIMESTAMP(6)
+                )
+                """, depositId, transactionNo);
     }
 
     private void insertReward(

@@ -51,7 +51,7 @@ public class AdminApiTestConfiguration {
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/15_customer_withdrawal.sql"))
                     .execute(dataSource);
-            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/16_withdrawal_banks.sql"))
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/16_payment_banks.sql"))
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/17_customer_finance_permissions.sql"))
                     .execute(dataSource);

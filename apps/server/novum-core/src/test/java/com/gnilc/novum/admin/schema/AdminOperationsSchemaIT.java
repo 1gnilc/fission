@@ -48,7 +48,7 @@ class AdminOperationsSchemaIT {
             "13_customer_deposit.sql",
             "14_customer_referral.sql",
             "15_customer_withdrawal.sql",
-            "16_withdrawal_banks.sql",
+            "16_payment_banks.sql",
             "17_customer_finance_permissions.sql",
             "18_content.sql",
             "19_market.sql",
@@ -91,19 +91,20 @@ class AdminOperationsSchemaIT {
                 """, Integer.class)).isEqualTo(3);
 
         assertThat(rolePermissionCodes("deposit:manager")).containsExactlyInAnyOrder(
-                "POST:/deposit-channel/list",
+                "POST:/payment-channel/list",
                 "POST:/deposit-admin/page",
-                "POST:/deposit-admin/info/{txnId}",
-                "POST:/deposit-admin/complete/{txnId}",
-                "POST:/payment-callback-log/page",
-                "POST:/payment-callback-log/payload/{id}");
+                "POST:/deposit-admin/info/{transactionNo}",
+                "POST:/deposit-admin/complete/{transactionNo}",
+                "POST:/provider-callback-log/page",
+                "POST:/provider-callback-log/payload/{id}");
         assertThat(rolePermissionCodes("withdrawal:manager")).containsExactlyInAnyOrder(
                 "POST:/withdrawal-admin/page",
                 "POST:/withdrawal-admin/info/{id}",
                 "POST:/withdrawal-admin/approve/{id}",
                 "POST:/withdrawal-admin/reject/{id}",
-                "POST:/withdrawal-admin/paid/{id}",
-                "POST:/withdrawal-admin/paid/batch",
+                "POST:/withdrawal-admin/initiate-transfer/{id}",
+                "POST:/withdrawal-admin/confirm-transfer-succeeded/{id}",
+                "POST:/withdrawal-admin/confirm-transfer-failed/{id}",
                 "POST:/withdrawal-admin/remark/{id}");
         assertThat(rolePermissionCodes("business-setting:manager")).containsExactlyInAnyOrder(
                 "POST:/setting/reg",
@@ -120,10 +121,11 @@ class AdminOperationsSchemaIT {
 
         assertThat(roleMenuNames("deposit:manager")).containsExactlyInAnyOrder(
                 "Customer", "Deposit", "DepositComplete",
-                "DepositCallbackLog", "DepositCallbackPayload");
+                "ProviderCallbackLog", "ProviderCallbackPayload");
         assertThat(roleMenuNames("withdrawal:manager")).containsExactlyInAnyOrder(
                 "Customer", "Withdrawal", "WithdrawalApprove", "WithdrawalReject",
-                "WithdrawalPaid", "WithdrawalBatchPaid", "WithdrawalRemark");
+                "WithdrawalTransfer", "WithdrawalTransferSucceeded",
+                "WithdrawalTransferFailed", "WithdrawalRemark");
         assertThat(roleMenuNames("business-setting:manager")).containsExactlyInAnyOrder(
                 "System", "RegSetting", "RegSettingUpdate", "SettingLog",
                 "PaymentSetting", "PaymentSettingUpdate",

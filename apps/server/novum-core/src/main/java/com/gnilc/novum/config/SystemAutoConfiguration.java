@@ -14,7 +14,7 @@ import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.novum.common.ip2.Ip2LocationProperties;
 import com.gnilc.novum.common.ip2.Ip2LocationService;
 import com.gnilc.novum.context.UserContextService;
-import com.gnilc.novum.deposit.config.PaymentProperties;
+import com.gnilc.novum.payment.config.PaymentProperties;
 import com.gnilc.novum.s3.S3Configuration;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -53,6 +53,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
         "com.gnilc.novum.image",
         "com.gnilc.novum.i18n",
         "com.gnilc.novum.market",
+        "com.gnilc.novum.payment",
         "com.gnilc.novum.referral",
         "com.gnilc.novum.session",
         "com.gnilc.novum.setting",

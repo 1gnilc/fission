@@ -3,7 +3,6 @@ import { ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useColumns as useDepositAmountColumns } from '../deposit-amount/data';
-import { useColumns as useDepositChannelColumns } from '../deposit-channel/data';
 import {
   useCallbackColumns,
   useColumns as useDepositColumns,
@@ -13,9 +12,10 @@ import {
   useColumns as useLedgerColumns,
   useGridFormSchema as useLedgerFormSchema,
 } from '../ledger/data';
+import { useColumns as usePaymentBankColumns } from '../payment-bank/data';
+import { useColumns as usePaymentChannelColumns } from '../payment-channel/data';
 import { useColumns as useReferralTierColumns } from '../referral-tier/data';
 import { useColumns as useWithdrawalAmountColumns } from '../withdrawal-amount/data';
-import { useColumns as useWithdrawalBankColumns } from '../withdrawal-bank/data';
 import {
   useColumns as useWithdrawalColumns,
   useGridFormSchema as useWithdrawalFormSchema,
@@ -33,29 +33,28 @@ describe('finance grid contracts', () => {
   it('defines Deposit filters, dynamic channels, columns, and callback columns', () => {
     const channels = ref([
       {
-        code: 'provider',
-        createTime: '2026-08-01T00:00:00Z',
-        gateway: 'https://gateway.example.test',
+        collectionEndpoint: 'https://provider.example.test/collect',
+        enabled: true,
         id: '7',
-        maxAmount: '100.00',
-        minAmount: '1.00',
-        name: 'provider',
-        status: true,
+        mchId: 'merchant',
+        provider: 'nekpay' as const,
+        providerChannelCode: '520',
         title: 'Provider',
+        transferEndpoint: 'https://provider.example.test/transfer',
       },
     ]);
     const schema = useDepositFormSchema(channels);
     const channelProps = schema.find(
-      ({ fieldName }) => fieldName === 'channelId',
+      ({ fieldName }) => fieldName === 'paymentChannelId',
     )?.componentProps;
 
     expect(fields(schema)).toEqual([
-      'txnId',
+      'transactionNo',
       'dialCode',
       'phone',
       'status',
       'source',
-      'channelId',
+      'paymentChannelId',
       'principalMin',
       'principalMax',
       'createdRange',
@@ -92,7 +91,7 @@ describe('finance grid contracts', () => {
       options: [{ label: 'Provider', value: '7' }],
     });
     expect(fields(useDepositColumns())).toEqual([
-      'txnId',
+      'transactionNo',
       'customerId',
       'channelTitle',
       'principal',
@@ -141,17 +140,17 @@ describe('finance grid contracts', () => {
       options: [
         { value: 'PENDING' },
         { value: 'APPROVED' },
+        { value: 'TRANSFERRING' },
         { value: 'REJECTED' },
         { value: 'PAID' },
+        { value: 'TRANSFER_FAILED' },
       ],
     });
     const columns = useWithdrawalColumns();
-    expect(columns?.[0]).toMatchObject({ type: 'checkbox' });
     expect(fields(columns)).toEqual([
-      undefined,
       'id',
       'customerId',
-      'withdrawalAccountId',
+      'bankCode',
       'amount',
       'fee',
       'netAmount',
@@ -159,9 +158,7 @@ describe('finance grid contracts', () => {
       'createTime',
       'operation',
     ]);
-    expect(
-      columns?.find(({ field }) => field === 'withdrawalAccountId'),
-    ).toMatchObject({
+    expect(columns?.find(({ field }) => field === 'bankCode')).toMatchObject({
       showOverflow: false,
       slots: { default: 'bankAccount' },
     });
@@ -223,15 +220,15 @@ describe('finance grid contracts', () => {
   });
 
   it('defines each finance option grid without unrelated columns', () => {
-    expect(fields(useDepositChannelColumns())).toEqual([
+    expect(fields(usePaymentChannelColumns())).toEqual([
       'id',
       'title',
-      'name',
-      'code',
-      'minAmount',
-      'maxAmount',
-      'status',
-      'updateTime',
+      'provider',
+      'providerChannelCode',
+      'mchId',
+      'collectionEndpoint',
+      'transferEndpoint',
+      'enabled',
       'operation',
     ]);
     expect(fields(useDepositAmountColumns())).toEqual([
@@ -241,11 +238,13 @@ describe('finance grid contracts', () => {
       'updateTime',
       'operation',
     ]);
-    expect(fields(useWithdrawalBankColumns())).toEqual([
+    expect(fields(usePaymentBankColumns())).toEqual([
       'id',
       'name',
-      'code',
-      'status',
+      'provider',
+      'providerChannelCode',
+      'bankCode',
+      'enabled',
       'operation',
     ]);
     expect(fields(useWithdrawalAmountColumns())).toEqual([

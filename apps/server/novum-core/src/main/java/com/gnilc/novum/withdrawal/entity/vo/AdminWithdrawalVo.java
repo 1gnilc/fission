@@ -1,5 +1,6 @@
 package com.gnilc.novum.withdrawal.entity.vo;
 
+import com.gnilc.novum.payment.entity.enums.PaymentProvider;
 import com.gnilc.novum.withdrawal.entity.enums.WithdrawalStatus;
 import lombok.Data;
 
@@ -13,8 +14,9 @@ public class AdminWithdrawalVo {
     private String dialCode;
     private String phone;
     private String nickname;
-    private Long withdrawalAccountId;
-    private String holder;
+    private PaymentProvider provider;
+    private String providerChannelCode;
+    private String accountHolder;
     private String accountNumber;
     private String bankCode;
     private String bankName;
@@ -26,5 +28,6 @@ public class AdminWithdrawalVo {
     private Instant reviewTime;
     private Instant paidTime;
     private String rejectionReason;
-    private String adminRemark;
+    private String remark;
+    private String errorMsg;
 }

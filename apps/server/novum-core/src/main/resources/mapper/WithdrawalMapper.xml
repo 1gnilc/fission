@@ -9,8 +9,9 @@
         c.dial_code,
         c.phone,
         c.nickname,
-        w.withdrawal_account_id,
-        w.holder,
+        w.provider,
+        w.provider_channel_code,
+        w.account_holder,
         w.account_number,
         w.bank_code,
         w.bank_name,
@@ -22,7 +23,8 @@
         w.review_time,
         w.paid_time,
         w.rejection_reason,
-        w.admin_remark
+        w.remark,
+        w.error_msg
     </sql>
 
     <select id="selectAdminPage"
@@ -73,18 +75,6 @@
         SELECT * FROM nv_withdrawal WHERE id = #{id} FOR UPDATE
     </select>
 
-    <select id="selectByIdsForUpdate"
-            resultType="com.gnilc.novum.withdrawal.entity.bo.WithdrawalBo">
-        SELECT *
-          FROM nv_withdrawal
-         WHERE id IN
-         <foreach collection="ids" item="id" open="(" separator="," close=")">
-             #{id}
-         </foreach>
-         ORDER BY id ASC
-         FOR UPDATE
-    </select>
-
     <update id="transitionStatus">
         UPDATE nv_withdrawal
            SET status = #{targetStatus},
@@ -102,8 +92,16 @@
 
     <update id="updateRemark">
         UPDATE nv_withdrawal
-           SET admin_remark = #{remark},
+           SET remark = #{remark},
                update_time = UTC_TIMESTAMP(6)
          WHERE id = #{id}
+    </update>
+
+    <update id="updateTransferError">
+        UPDATE nv_withdrawal
+           SET error_msg = #{errorMsg},
+               update_time = UTC_TIMESTAMP(6)
+         WHERE id = #{id}
+           AND status = #{expectedStatus}
     </update>
 </mapper>

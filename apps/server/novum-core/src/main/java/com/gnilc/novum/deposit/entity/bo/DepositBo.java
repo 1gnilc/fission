@@ -30,9 +30,6 @@ public class DepositBo implements Serializable {
     private Instant updateTime;
 
     private Long customerId;
-    private String txnId;
-    private Long channelId;
-    private String channelTitle;
     private BigDecimal principal;
     private BigDecimal gift;
     private BigDecimal credit;

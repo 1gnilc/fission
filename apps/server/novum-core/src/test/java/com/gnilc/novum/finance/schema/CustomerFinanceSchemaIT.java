@@ -160,26 +160,34 @@ class CustomerFinanceSchemaIT {
         assertThat(decimalDefinition("nv_deposit", "principal"))
                 .containsEntry("numeric_precision", 19L)
                 .containsEntry("numeric_scale", 2L);
-        assertThat(columnDefinition("nv_payment_transaction", "txn_id"))
+        assertThat(columnDefinition("nv_payment_channel", "provider"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "NO");
-        assertThat(columnDefinition("nv_payment_callback_log", "raw_body"))
+        assertThat(columnDefinition("nv_payment_channel", "provider_channel_code"))
+                .containsEntry("data_type", "varchar")
+                .containsEntry("is_nullable", "NO");
+        assertThat(columnDefinition("nv_payment_transaction", "transaction_no"))
+                .containsEntry("data_type", "varchar")
+                .containsEntry("is_nullable", "NO");
+        assertThat(columnDefinition("nv_provider_callback_log", "payload"))
                 .containsEntry("data_type", "mediumtext")
                 .containsEntry("is_nullable", "NO");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_setting WHERE name = 'PAYMENT_REDIRECT_ORIGINS'",
                 Integer.class)).isZero();
         assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*)
+                SELECT COUNT(DISTINCT index_name)
                   FROM information_schema.statistics
                  WHERE table_schema = database()
                    AND table_name = 'nv_payment_transaction'
-                   AND index_name IN ('uk_payment_txn_id', 'uk_payment_deposit')
+                   AND index_name IN (
+                       'uk_payment_transaction_no', 'uk_payment_transaction_ref'
+                   )
                 """, Integer.class)).isEqualTo(2);
     }
 
     @Test
-    void depositSchemaSeedsMissingAmountOptionsAndDisabledLocalMockChannelIdempotently() {
+    void depositSchemaSeedsMissingAmountOptionsWithoutProvisioningMerchantSecrets() {
         runScript("sql/schema/11_customer_finance.sql");
         runScript("sql/schema/13_customer_deposit.sql");
 
@@ -194,31 +202,14 @@ class CustomerFinanceSchemaIT {
                 new BigDecimal("3000000.00"),
                 new BigDecimal("4000000.00"),
                 new BigDecimal("5000000.00"));
-        assertThat(jdbc.queryForMap("""
-                SELECT title, name, gateway, code, secret, min_amount, max_amount, status
-                  FROM nv_deposit_channel
-                 WHERE name = 'local-mock'
-                """))
-                .containsEntry("title", "Local Mock")
-                .containsEntry("name", "local-mock")
-                .containsEntry("gateway", "https://httpbin.org/anything")
-                .containsEntry("code", "MOCK")
-                .containsEntry("secret", "qBubptgoT3YBrRGVZNQ41ehc93ZXtBEHr")
-                .containsEntry("min_amount", new BigDecimal("3000.00"))
-                .containsEntry("max_amount", new BigDecimal("5000000.00"))
-                .containsEntry("status", false);
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_payment_channel", Integer.class)).isZero();
 
         jdbc.update("DELETE FROM nv_deposit_amount_option WHERE amount = 3000.00");
         jdbc.update("""
                 INSERT INTO nv_deposit_amount_option (create_time, amount)
                 VALUES (UTC_TIMESTAMP(6), 1234.56)
                 """);
-        jdbc.update("""
-                UPDATE nv_deposit_channel
-                   SET title = 'Customized', status = 1
-                 WHERE name = 'local-mock'
-                """);
-
         runScript("sql/schema/13_customer_deposit.sql");
 
         assertThat(depositAmounts()).containsExactly(
@@ -234,14 +225,7 @@ class CustomerFinanceSchemaIT {
                 new BigDecimal("4000000.00"),
                 new BigDecimal("5000000.00"));
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM nv_deposit_channel WHERE name = 'local-mock'",
-                Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject(
-                "SELECT title FROM nv_deposit_channel WHERE name = 'local-mock'",
-                String.class)).isEqualTo("Customized");
-        assertThat(jdbc.queryForObject(
-                "SELECT status FROM nv_deposit_channel WHERE name = 'local-mock'",
-                Boolean.class)).isTrue();
+                "SELECT COUNT(*) FROM nv_payment_channel", Integer.class)).isZero();
     }
 
     @Test
@@ -250,12 +234,16 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/13_customer_deposit.sql");
         runScript("sql/schema/14_customer_referral.sql");
         runScript("sql/schema/15_customer_withdrawal.sql");
-        runScript("sql/schema/16_withdrawal_banks.sql");
+        runScript("sql/schema/16_payment_banks.sql");
 
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_referral_tier", Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM nv_withdrawal_bank", Integer.class)).isEqualTo(445);
+                "SELECT COUNT(*) FROM nv_payment_bank", Integer.class)).isEqualTo(445);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM nv_payment_bank
+                 WHERE provider = 'nekpay' AND provider_channel_code = '520'
+                """, Integer.class)).isEqualTo(445);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_withdrawal_amount_option", Integer.class))
                 .isEqualTo(10);
@@ -279,15 +267,18 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/13_customer_deposit.sql");
         runScript("sql/schema/14_customer_referral.sql");
         runScript("sql/schema/15_customer_withdrawal.sql");
-        runScript("sql/schema/16_withdrawal_banks.sql");
+        runScript("sql/schema/16_payment_banks.sql");
         runScript("sql/schema/17_customer_finance_permissions.sql");
         runScript("sql/schema/17_customer_finance_permissions.sql");
 
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM az_permission
-                 WHERE code = 'POST:/payment/callback/{txnId}'
+                 WHERE code IN (
+                    'POST:/provider-callback/collection/{transactionNo}',
+                    'POST:/provider-callback/transfer/{transactionNo}'
+                 )
                    AND public_access = 1 AND del = 0
-                """, Integer.class)).isEqualTo(1);
+                """, Integer.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_permission binding
@@ -691,9 +682,9 @@ class CustomerFinanceSchemaIT {
         jdbc.execute("""
                 DROP TABLE IF EXISTS
                     nv_withdrawal, nv_withdrawal_amount_option,
-                    nv_withdrawal_account, nv_withdrawal_bank, nv_referral_tier,
-                    nv_payment_callback_log, nv_payment_transaction, nv_deposit,
-                    nv_deposit_amount_option, nv_deposit_channel,
+                    nv_withdrawal_account, nv_payment_bank, nv_referral_tier,
+                    nv_provider_callback_log, nv_payment_transaction, nv_deposit,
+                    nv_deposit_amount_option, nv_payment_channel,
                     nv_customer_ledger, nv_setting_log, nv_setting,
                     sys_image, nv_team_customer, nv_customer, sys_i18n, sys_admin,
                     az_role_menu, az_role_permission, az_user_role,

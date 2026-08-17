@@ -32,17 +32,51 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 **Financial Amount Rule（财务金额规则）**：每个 Platform Currency 金额都恰好保留两位小数，计算值使用 `HALF_UP` 舍入。财务金额是定点数值，不是二进制浮点数。
 
-**Deposit（充值）**：Customer 通过 Deposit Channel 增加资金的请求，包括待处理、已支付或已取消生命周期。中文产品标签保持为“充值”。_避免使用_：Recharge、Top Up
+**Deposit（充值）**：Customer 请求增加资金的业务记录，包括待处理、已支付或已取消生命周期。Deposit 由成功的 Collection 提供资金。中文产品标签保持为“充值”。_避免使用_：Recharge、Top Up、Collection
 
-**Deposit Channel（充值渠道）**：已部署的 Deposit Channel Strategy 代码为支付 Provider 路由使用的配置。只有在启用状态，且所选 Deposit Amount Option 位于其配置范围内时才可选择；Admin 持久化不代表当前代码支持该配置，之后的更新、禁用或删除不会改变已有交易。
+**Collection（收款）**：通过 Payment Channel 为 Deposit 接收外部资金、并由 Payment Transaction 承载的面向 Provider 操作。它与 Deposit 业务记录不同。_避免使用_：Deposit、Provider Payment、Pay-in、代收
 
-**Deposit Channel Snapshot（充值渠道快照）**：创建时复制到 Payment Transaction 的不可变渠道展示与执行配置。支付发起、回调和历史记录使用该快照，而不是渠道后续状态。
+**Collection Initiation（发起收款）**：向 Provider 提交一笔新 Collection 请求。它不表示已经收到外部资金。_避免使用_：Collect、Pay、Create Payment
 
-**Deposit Gateway（充值网关）**：由 Admin 配置、复制到 Deposit Channel Snapshot 并由 Deposit Channel Strategy 检查的 Provider 支付端点，大多数情况下应为 URL。它不是持久化的策略身份。_避免使用_：Strategy Key、Channel Name
+**Collection Initiation Result（收款发起结果）**：包含 Checkout URL 和 Provider Transaction Number 的同步已校验创建结果。只有 Provider 确认 Collection 订单创建成功时才存在；发起失败或结果不确定会关闭本地交易，但迟到的验签成功回调仍可完成它。_避免使用_：Collection Status、Collection Success、Payment Result、收款成功
+
+**Collection Description（收款说明）**：由 Deposit 边界确定性生成的 `Deposit {transactionNo}` Provider 值。NekPay 将其作为必填 `goods_name` 传输，但这不表示 Deposit 是商品。_避免使用_：Goods Name、Product Name、Subject、Customer Input、商品名称
+
+**Collection Amount（收款金额）**：Collection Initiation 向 Customer 请求的金额。它等于 Deposit Principal，不包含 Deposit Gift 或 Deposit Credit。
+
+**Collected Amount（已收金额）**：Collection Callback 报告 Provider 实际收到的金额。它与最初请求的 Collection Amount 不同。_避免使用_：Actual Amount、Paid Amount、实际金额、支付金额
+
+**Collection Outcome（收款结果）**：Provider 报告的 Collection 业务结果。当前 NekPay Callback 只支持 `SUCCEEDED`，不预先声明未出现的失败值。它与 Novum 的 Callback Processing Result 和 Payment Transaction Status 不同。
+
+**Checkout URL（收银台 URL）**：Collection Initiation 返回、由 Customer 打开以完成付款的 Provider 地址。它与 Collection Redirect URL 不同。_避免使用_：Pay URL、Payment URL、Redirect URL、支付链接
+
+**Payment Channel（支付通道）**：一个可以启用或禁用、同时通过彼此独立的操作凭据和端点支持收款与转账的 Payment Provider 商户接入配置。它由不可变的 Payment Provider 和 Provider Channel Code 共同标识；运行时记录只禁用、不删除。可修改的商户凭据、端点和标题只影响新建 Payment Transaction，已发起操作继续使用不可变 Payment Channel Snapshot。_避免使用_：Deposit Channel、充值通道
+
+**Payment Channel Title（支付通道标题）**：Payment Channel 唯一的人类可读名称，由 Customer 和 Admin 视图共同使用。Payment Channel 不再具有单独的内部名称。_避免使用_：Display Name、Internal Name、Channel Name、通道名称
+
+**Payment Provider（支付提供方）**：用于选择已部署 Payment Channel Strategy 并限定 Provider Channel Code 的稳定协议身份。当前支持值为 `nekpay`，展示为 NekPay。_避免使用_：Payment Channel Type、Channel Type、支付通道类型、Provider Display Name
+
+**Provider Channel Code（提供方通道编码）**：由 Payment Provider 分配给 Payment Channel、并由其 Payment Bank 条目共享的编码；对于 NekPay，它对应 `pay_type`。它与 Payment Provider 共同标识 Payment Channel。_避免使用_：Provider Code、Payment Channel Code、Channel Code、支付通道编码
+
+**Bank Code（银行编码）**：仅由 Payment Bank 持有、提交 Transfer 时使用的 Payment Provider 银行路由编码。它与 Provider Channel Code 不同。
+
+**Bank Name（银行名称）**：Payment Bank 的人类可读银行名称。进入 Payment Transaction 或 Withdrawal 快照时使用限定字段 `bankName`，以区别其他名称。
+
+**Merchant ID（商户号）**：Provider 分配、由 Payment Channel 的 Collection 和 Transfer 操作共享的商户身份。对于 NekPay，它以 `mch_id` 传输。_避免使用_：Merchant Account、Merchant Code、商户编码
+
+**Collection Endpoint（收款地址）**：Payment Channel 提交 Collection 请求的 Provider API 地址。_避免使用_：Collection Gateway、Deposit Gateway、充值网关
+
+**Collection Secret（收款密钥）**：仅用于签名和验证 Collection 协议消息的 Payment Channel 凭据。_避免使用_：Collection Key、Deposit Secret、充值密钥
+
+**Transfer Endpoint（转账地址）**：Payment Channel 提交 Transfer 请求的 Provider API 地址。_避免使用_：Transfer Gateway、Payout Gateway、代付网关
+
+**Transfer Secret（转账密钥）**：仅用于签名和验证 Transfer 协议消息的 Payment Channel 凭据。_避免使用_：Transfer Key、Payout Secret、代付密钥
+
+**Payment Channel Snapshot（支付通道快照）**：创建 Payment Transaction 时复制的不可变 Payment Channel 展示与执行配置。其 `endpoint`、`secret` 只保存 Payment Operation 选中的值：Collection 复制收款配置，Transfer 复制转账配置。Collection、Transfer、各自的回调和历史记录使用该快照，而不是通道后续状态。_避免使用_：Deposit Channel Snapshot、Operation Endpoint、Operation Secret、充值通道快照
 
 **Deposit Amount Option（充值金额选项）**：Customer 发起 Deposit 时必须选择的预定义金额，包含关联的赠送金额。所选金额和赠送金额会被快照到 Deposit 中，不随后续选项管理改变。
 
-**Deposit Principal（充值本金）**：Customer 通过 Deposit Channel 成功支付的金额。它是 Referral Level Reward 和 Referral Tier Reward 的计算基数，不包含任何 Deposit Gift。
+**Deposit Principal（充值本金）**：Customer 通过 Payment Channel 成功支付的金额。它是 Referral Level Reward 和 Referral Tier Reward 的计算基数，不包含任何 Deposit Gift。
 
 **Deposit Credit（充值入账金额）**：已支付 Deposit 增加到 Customer 余额中的总金额，由 Deposit Principal 加上任何适用的 Deposit Gift 组成。
 
@@ -50,21 +84,67 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 **Registration Gift（注册赠送）**：从已配置 Setting 一次性计入新注册 Customer 的收入。它以独立账本类型记录，并且只有注册事务提交时才存在。
 
-**Payment Transaction（支付交易）**：一个 Deposit 对应的一对一面向 Provider 的支付流程，包括发起、支付 URL、回调处理和完成状态。它与 Deposit 业务记录不同。_避免使用_：Deposit Transaction、Recharge Transaction
+**Payment Transaction（支付交易）**：通过 Payment Channel 为 Deposit 承载 Collection 或为 Withdrawal 承载 Transfer 的共享面向 Provider 交易。每笔 Deposit 最多具有一笔 `COLLECTION` Payment Transaction，每笔 Withdrawal 最多具有一笔 `TRANSFER` Payment Transaction；不另建 Transfer Attempt。它与两种业务记录都不同。_避免使用_：Deposit Transaction、Withdrawal Transaction、Recharge Transaction、Transfer Attempt
 
-**Payment Redirect URL（支付重定向 URL）**：支付后 Provider 将 Customer 浏览器重定向到的 Mobile 目的地。Mobile 在 Deposit 请求中以 `redirectUrl` 提供该值，并受后端配置的 Mobile Origin 边界限制。_避免使用_：Return URL、Callback URL
+**Payment Transaction Amount（支付交易金额）**：Payment Transaction 使用 `amount` 保存、由 Payment Operation 决定含义的金额。`COLLECTION` 时它是 Collection Amount 的快照；`TRANSFER` 时它是 Transfer Amount 的快照。_避免使用_：Trade Amount、Provider Amount、交易金额、提供方金额
 
-**Payment Callback URL（支付回调 URL）**：由后端生成、供 Provider 报告交易结果的端点。它不由 Mobile 或 Admin 提供，并且与 Customer 浏览器的 `redirectUrl` 不同。_避免使用_：Return URL
+**Payment Transaction ID（支付交易 ID）**：Payment Transaction 的数据库身份。它与通过 Provider 协议传输的 Payment Transaction Number 不同。
 
-**Withdrawal（提现）**：Customer 通过 Withdrawal Account 从余额中移除资金的请求。中文产品标签保持为“提现”；后续银行付款操作是 Payout。_避免使用_：Cash Out、Payout
+**Payment Transaction Number（支付交易号）**：Novum 为 Payment Transaction 生成的全局唯一、不可变商户交易引用。Collection 将其作为 NekPay `mch_order_no` 发送，Transfer 将其作为 `mch_transferId` 发送。重复发起始终复用该值：Novum 保证本地幂等，Provider 拒绝重复交易号作为第二道防线；交易号重复响应不是 Provider 最终业务结果。_避免使用_：Transaction ID、Txn ID、交易 ID
+
+**Payment Transaction Type（支付交易业务类型）**：Payment Transaction 所属业务资源的分类：`DEPOSIT` 或 `WITHDRAWAL`。它与 Reference ID 共同标识所属业务记录，并且与 Payment Operation 不同。_避免使用_：Payment Operation、Provider Type、支付操作
+
+**Payment Transaction Reference（支付交易业务引用）**：Payment Transaction Type 与 `refId` 组成的多态引用，用于标识一笔 Deposit 或 Withdrawal。该组合唯一，因此一笔业务记录最多具有一笔 Payment Transaction。_避免使用_：Deposit ID 独立列、Withdrawal ID 独立列
+
+**Provider Transaction Number（提供方交易号）**：Provider 为 Payment Transaction 分配的交易引用。NekPay 的 Collection 使用 `orderNo`，Transfer 使用 `tradeNo`。_避免使用_：Payment Transaction Number、支付交易号
+
+**Initiated At（发起时间）**：创建时截断到整秒的 UTC Instant，表示 Novum 向 Provider 发起 Payment Transaction 的明确时刻。NekPay 的 Collection 将其格式化为 `order_date`，Transfer 格式化为 `apply_date`；Provider 回显值必须解析为同一个 Instant。_避免使用_：Order Date、Apply Date、Requested At、下单时间、申请时间
+
+**Payment Operation（支付操作）**：Payment Transaction 承载的 Provider 操作：`COLLECTION` 为 Deposit 接收资金，`TRANSFER` 为 Withdrawal 发送资金。它与 Payment Provider 和 Payment Transaction Type 不同。_避免使用_：Business Type、Provider Type、业务类型
+
+**Payment Transaction Status（支付交易状态）**：共享的 Provider 交易生命周期状态：`IN_PROGRESS` 表示尚无最终 Provider 结果，`COMPLETED` 表示最终成功已在本地应用，`FAILED` 表示已明确失败或拒绝，Collection 专用的 `CLOSED` 表示禁止本地继续但仍接受迟到的成功回调。它独立于 Deposit Status 和 Withdrawal Status；业务状态决定 `IN_PROGRESS` Transfer 是否仍可发出。_避免使用_：Pending、Processing、Succeeded
+
+**Collection Redirect URL（收款重定向 URL）**：Checkout 后 Provider 将 Customer 浏览器重定向到的 Mobile 目的地。Mobile 在 Deposit 请求中提供该值，并受后端配置的 Mobile Origin 边界限制。_避免使用_：Payment Redirect URL、Return URL、Callback URL
+
+**Collection Callback（收款回调，异步）**：Provider 报告 Collection 结果的异步通知。它与 Transfer Callback 独立处理。_避免使用_：Payment Callback、Deposit Callback、代收回调
+
+**Collection Callback URL（收款回调 URL）**：由后端生成、供 Provider 发送 Collection Callback 的端点。它与 Customer 浏览器的 Collection Redirect URL 不同。_避免使用_：Payment Callback URL、Return URL
+
+**Transfer Callback（转账回调，异步）**：Provider 报告 Transfer 结果的异步通知。它与 Collection Callback 独立处理。_避免使用_：Payment Callback、Withdrawal Callback、代付回调、打款回调
+
+**Transfer Callback URL（转账回调 URL）**：由后端生成、供 Provider 发送 Transfer Callback 的端点。_避免使用_：Payment Callback URL、Return URL
+
+**Callback Processing Result（回调处理结果）**：Strategy 已经解析和验签 Collection Callback 或 Transfer Callback 后，业务 Processor 返回的 `APPLIED`、`DUPLICATE` 或 `OUTCOME_CONFLICT`。验签失败属于 Provider Callback Log Result，不属于 Processor Result；本地异常直接传播并触发回滚。它不描述 Provider 交易结果。_避免使用_：Payment Callback Result、Callback Outcome、Verification Result、回调状态
+
+**Callback Acknowledgement（回调确认）**：Novum 处理 Collection Callback 或 Transfer Callback 后写出的 Provider 协议 HTTP 响应。它不持久化，并且与 Callback Processing Result 不同；NekPay 将小写纯文本 `success` 识别为成功确认。_避免使用_：Callback Response、Ack Result、回调响应结果
+
+**Withdrawal（提现）**：Customer 通过 Withdrawal Account 请求从余额中移出资金的业务记录，包括审核和最终生命周期。Withdrawal 由成功的 Transfer 履行。中文产品标签保持为“提现”。_避免使用_：Cash Out、Transfer
+
+**Withdrawal Transferring（提现转账处理中）**：发起 Transfer 后、最终成功回调完成 Withdrawal 前所处的 `TRANSFERRING` Withdrawal Status。Provider 受理发起请求不等于付款完成。_避免使用_：Processing、Paid、Transfer Success、已支付
+
+**Withdrawal Transfer Failed（提现转账失败）**：Provider 明确报告或人工对账明确判定 Transfer 失败或被拒绝时使用的最终 `TRANSFER_FAILED` Withdrawal Status。它会释放 Withdrawal Hold，之后不能再进入 `PAID`；矛盾的迟到 Provider 通知必须作为人工资金异常处理。它与 Admin 审核拒绝以及结果不确定的发起响应不同。_避免使用_：Error、Exception、Rejected、异常状态
+
+**Transfer（转账）**：通过 Payment Channel 将 Withdrawal 资金发送至其银行账户、并由 Payment Operation 为 `TRANSFER` 的 Payment Transaction 承载的面向 Provider 操作。它与 Withdrawal 业务记录不同。_避免使用_：Withdrawal、Provider Payment、Pay-out、代付
+
+**Transfer Initiation（发起转账）**：向 Provider 提交一笔新 Transfer 请求。它不表示资金已经到达银行账户。_避免使用_：Payout、Pay、Mark Paid、打款成功
+
+**Transfer Initiation Status（转账发起状态）**：Payment Channel Strategy 返回的同步提交状态：`ACCEPTED` 表示 Provider 已确认受理请求，`UNCERTAIN` 表示请求可能已经到达 Provider、但是否受理未知。两者都不是最终 Transfer Outcome。_避免使用_：Transfer Status、Transfer Success、Transfer Failure、转账成功、转账失败
+
+**Transfer Description（转账说明）**：由 Withdrawal 边界确定性生成的 `Withdrawal {transactionNo}` Provider 值。NekPay 将其作为参与签名的 `remark` 传输；它与内部 Withdrawal Remark 不同。_避免使用_：Admin Remark、Withdrawal Remark、Customer Input、提现备注
+
+**Transfer Amount（转账金额）**：发送给 Transfer Recipient 的金额。它等于 Withdrawal Net Amount，不包含 Withdrawal Fee，也不等于原始 Withdrawal 申请金额。
+
+**Transfer Outcome（转账结果）**：Provider 报告的 Transfer 业务结果：`SUCCEEDED` 或 `FAILED`。NekPay 的失败和拒绝都映射为 `FAILED`。它与 Novum 的 Callback Processing Result 和 Payment Transaction Status 不同。
+
+**Transfer Recipient（转账收款方）**：Transfer 的银行账户目的地，由 Bank Code、Account Holder 和 Account Number 组成。它是 Provider 请求值，不是 Withdrawal Account 资源。_避免使用_：Transfer Beneficiary、Receiver、收款账户实体
 
 **Withdrawal Account（提现账户）**：Customer 保存的持卡人、银行、账号和支付密码组合之一，用于提交 Withdrawal。一个 Customer 可以拥有多个 Withdrawal Account，每个账户都有独立支付密码。删除账户会释放其 Bank Account Identity；之后的绑定是新的 Withdrawal Account，不是恢复已删除账户。
 
 **Withdrawal Account Payment Password（提现账户支付密码）**：由一个 Withdrawal Account 拥有的六位凭据，提交 Withdrawal 或修改该账户详情、密码时需要使用。只有证明当前值后才能修改；没有重置流程，连续失败五次后会针对该账户临时锁定。_避免使用_：Customer Payment Password、Withdrawal PIN
 
-**Bank Account Identity（银行账户身份）**：Withdrawal Bank 代码和国家无关银行账户标识符的组合，在有效 Withdrawal Account 中全局唯一。删除会释放该身份，之后任意 Customer 都可独立绑定；账户标识符不假设固定国家格式。_避免使用_：单独使用 Account Number
+**Bank Account Identity（银行账户身份）**：Payment Bank ID 与国家无关 Account Number 的组合，在有效 Withdrawal Account 中全局唯一。相同 Account Number 位于不同 Payment Bank 路由下时形成不同身份；删除会释放其中一个身份，之后任意 Customer 都可独立绑定。_避免使用_：单独使用 Account Number、Bank Code 与 Account Number
 
-**Withdrawal Bank（提现银行）**：Withdrawal Account 可使用的银行，通过唯一且不可变的银行代码标识。已禁用银行不能用于新账户或 Withdrawal，但对已有账户和历史 Withdrawal 仍有意义。_避免使用_：Affiliated Bank
+**Payment Bank（支付银行）**：可以启用或禁用、由 Payment Provider 和 Provider Channel Code 标识的 Payment Channel 用于 Transfer 的银行路由配置。其自身身份是 Payment Bank ID，Provider、Provider Channel Code、Bank Code 构成不可变路由身份。运行时记录只禁用、不删除；禁用会阻止新账户绑定和新 Withdrawal，但不影响已经冻结路由事实的 Withdrawal。同一家现实银行可以在不同 Payment Channel 下形成多条 Payment Bank。_避免使用_：Withdrawal Bank、提现银行、Bank Institution
 
 **Withdrawal Amount Option（提现金额选项）**：Customer 提交 Withdrawal 时可以选择的预定义金额。Customer 不能输入任意金额，每个选项都必须保持在配置的 Withdrawal 范围内。
 
@@ -72,15 +152,15 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 **Withdrawal Processing Window（提现处理时间窗口）**：Mobile 向 Customer 展示、说明 Withdrawal 处理时间的每日时间范围。它不是提交窗口；Customer 可以随时提交 Withdrawal。_避免使用_：Withdrawal Time Limit、Submission Window
 
-**Withdrawal Hold（提现占款）**：创建待处理 Withdrawal 时从可用余额中移除的完整申请金额。非最终 Withdrawal 代表被占用的资金；批准和 Payout 不会再次扣除。
+**Withdrawal Hold（提现占款）**：创建待处理 Withdrawal 时从可用余额中移除的完整申请金额。非最终 Withdrawal 代表被占用的资金；批准和 Transfer 不会再次扣除。
 
-**Withdrawal Release（提现释放）**：待处理 Withdrawal 被拒绝时恢复 Withdrawal Hold。它不是 Deposit 退款或冲正。_避免使用_：Withdrawal Refund
+**Withdrawal Release（提现释放）**：Withdrawal 到达 `REJECTED` 或 `TRANSFER_FAILED` 时，一次性恢复完整 Withdrawal Hold。它在同一事务中恢复可用余额并追加 `WITHDRAWAL_RELEASE` 账本条目，不增加 Customer Withdrawal Total。_避免使用_：Withdrawal Refund、Transfer Refund、提现退款
 
-**Customer Withdrawal（客户提现）**：持久化的 Withdrawal 请求，只有 `pending -> rejected` 或 `pending -> approved -> paid` 单向进程。已拒绝和已支付的 Withdrawal 都是最终状态，Customer 无法取消。
+**Customer Withdrawal（客户提现）**：持久化的 Withdrawal 请求。Admin 可以从 `PENDING` 或 `APPROVED` 人工驳回，但不能从 `TRANSFERRING` 直接驳回。Transfer 开始后只能终止于 `PAID` 或 `TRANSFER_FAILED`；只有外部对账明确确认失败或拒绝后，Admin 才能人工确认后一个状态。`REJECTED`、`PAID`、`TRANSFER_FAILED` 都是最终状态，每笔 Withdrawal 必须最终到达其中之一。终态 Withdrawal 不能再次发起 Transfer；Customer 无法取消它，并且只能在占款释放后创建新的 Withdrawal。
 
-**Withdrawal Account Snapshot（提现账户快照）**：提交 Withdrawal 时，后端从 Customer 所选 Withdrawal Account 复制的不可变账户持有人、银行和账号事实。之后修改或删除账户都不会改变该快照。
+**Withdrawal Completion（提现完成）**：由已验签且成功的 Transfer Callback 触发、完成 Payment Transaction 并将对应 Withdrawal 标记为已支付的一次性业务转换。重复完成不能再次应用其效果。_避免使用_：Mark Paid、Payout Completion、标记已支付
 
-**Payout（打款）**：将已批准 Withdrawal 发送到 Customer 银行账户的运营操作。在当前范围内，它在导出后于 Novum 外部手工执行。_避免使用_：Withdrawal
+**Withdrawal Account Snapshot（提现账户快照）**：提交 Withdrawal 时，后端复制到 Withdrawal 的不可变 Payment Provider、Provider Channel Code、Bank Code、Bank Name、Account Holder 和 Account Number。Withdrawal 不保存 Payment Bank ID 或持久 Withdrawal Account 引用；之后修改或删除账户、Payment Bank 都不会改变该快照。
 
 ## Market
 
@@ -136,7 +216,7 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 **Referral Tier Reward（推荐等级奖励）**：由 Deposit 提供资金，只使用充值人直接推荐人的当前 Referral Tier 费率为其计算的奖励。_避免使用_：Tier Rebate、Benefit Reward
 
-**Deposit Completion（充值完成）**：由已验证 Provider 回调或 Admin Deposit Completion 发起的一次性原子转换；它将 Payment Transaction 标记为已完成、将 Deposit 标记为已支付、增加 Customer 余额、记录余额账本、应用两种 Referral Reward 计划，并评估首次 Deposit 合格状态。重复完成尝试不能再次执行这些效果。
+**Deposit Completion（充值完成）**：由已验证 Collection Callback 或 Admin Deposit Completion 发起的一次性原子转换；它将 Payment Transaction 标记为已完成、将 Deposit 标记为已支付、增加 Customer 余额、记录余额账本、应用两种 Referral Reward 计划，并评估首次 Deposit 合格状态。重复完成尝试不能再次执行这些效果。
 
 **Final Deposit（最终充值）**：资金、合格效果和 Referral Reward 均为最终状态的已完成 Deposit。当前范围没有 Deposit 退款或冲正工作流。
 

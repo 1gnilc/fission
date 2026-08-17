@@ -3,9 +3,11 @@ package com.gnilc.novum.deposit.service;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.novum.deposit.entity.bo.DepositBo;
-import com.gnilc.novum.deposit.entity.bo.PaymentTransactionBo;
 import com.gnilc.novum.deposit.entity.enums.DepositStatus;
-import com.gnilc.novum.deposit.entity.enums.PaymentTransactionStatus;
+import com.gnilc.novum.payment.entity.bo.PaymentTransactionBo;
+import com.gnilc.novum.payment.entity.enums.PaymentTransactionStatus;
+import com.gnilc.novum.payment.entity.enums.PaymentTransactionType;
+import com.gnilc.novum.payment.service.PaymentTransactionService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,34 +33,46 @@ public class DepositPersistenceService {
     public DepositRecords create(DepositBo deposit, PaymentTransactionBo transaction) {
         Preconditions.checkError(deposits.save(deposit),
                 messages.get("system.deposit.create.failed"));
-        transaction.setDepositId(deposit.getId());
+        transaction.setRefId(deposit.getId());
         Preconditions.checkError(transactions.save(transaction),
                 messages.get("system.deposit.create.failed"));
         return new DepositRecords(deposit, transaction);
     }
 
     @Transactional
-    public DepositRecords completeInitiation(DepositRecords records, String payUrl) {
-        PaymentTransactionBo transaction = transactions.getByTxnId(
-                records.transaction().getTxnId(), true);
-        DepositBo deposit = deposits.getByTxnId(records.deposit().getTxnId(), true);
+    public DepositRecords completeInitiation(
+            DepositRecords records,
+            String checkoutUrl,
+            String providerTransactionNo) {
+        PaymentTransactionBo transaction = transactions.getByTransactionNo(
+                records.transaction().getTransactionNo(), true);
+        DepositBo deposit = deposits.getById(transaction == null
+                ? null : transaction.getRefId(), true);
         requirePair(deposit, transaction);
-        if (transaction.getPayUrl() != null) {
-            Preconditions.checkError(transaction.getPayUrl().equals(payUrl),
+        if (transaction.getCheckoutUrl() != null) {
+            Preconditions.checkError(transaction.getCheckoutUrl().equals(checkoutUrl),
                     messages.get("system.deposit.state.conflict"));
         } else {
-            transaction.setPayUrl(payUrl);
-            Preconditions.checkError(transactions.updateById(transaction),
-                    messages.get("system.deposit.create.failed"));
+            transaction.setCheckoutUrl(checkoutUrl);
         }
+        if (transaction.getProviderTransactionNo() != null) {
+            Preconditions.checkError(transaction.getProviderTransactionNo().equals(
+                            providerTransactionNo),
+                    messages.get("system.deposit.state.conflict"));
+        } else {
+            transaction.setProviderTransactionNo(providerTransactionNo);
+        }
+        Preconditions.checkError(transactions.updateById(transaction),
+                messages.get("system.deposit.create.failed"));
         return new DepositRecords(deposit, transaction);
     }
 
     @Transactional
     public boolean closeInitiation(DepositRecords records) {
-        PaymentTransactionBo transaction = transactions.getByTxnId(
-                records.transaction().getTxnId(), true);
-        DepositBo deposit = deposits.getByTxnId(records.deposit().getTxnId(), true);
+        PaymentTransactionBo transaction = transactions.getByTransactionNo(
+                records.transaction().getTransactionNo(), true);
+        DepositBo deposit = deposits.getById(transaction == null
+                ? null : transaction.getRefId(), true);
         requirePair(deposit, transaction);
         if (transaction.getStatus() != PaymentTransactionStatus.IN_PROGRESS
                 || deposit.getStatus() != DepositStatus.PENDING) {
@@ -73,9 +87,11 @@ public class DepositPersistenceService {
     }
 
     @Transactional
-    public boolean closeStale(String txnId, Instant createdBefore) {
-        PaymentTransactionBo transaction = transactions.getByTxnId(txnId, true);
-        DepositBo deposit = deposits.getByTxnId(txnId, true);
+    public boolean closeStale(String transactionNo, Instant createdBefore) {
+        PaymentTransactionBo transaction = transactions.getByTransactionNo(
+                transactionNo, true);
+        DepositBo deposit = deposits.getById(transaction == null
+                ? null : transaction.getRefId(), true);
         requirePair(deposit, transaction);
         if (createdBefore == null
                 || transaction.getCreateTime() == null
@@ -92,16 +108,19 @@ public class DepositPersistenceService {
         return true;
     }
 
-    public DepositRecords getRecords(String txnId) {
-        DepositBo deposit = deposits.getByTxnId(txnId, false);
-        PaymentTransactionBo transaction = transactions.getByTxnId(txnId, false);
+    public DepositRecords getRecords(String transactionNo) {
+        PaymentTransactionBo transaction = transactions.getByTransactionNo(
+                transactionNo, false);
+        DepositBo deposit = deposits.getById(transaction == null
+                ? null : transaction.getRefId(), false);
         requirePair(deposit, transaction);
         return new DepositRecords(deposit, transaction);
     }
 
     private void requirePair(DepositBo deposit, PaymentTransactionBo transaction) {
         Preconditions.checkError(deposit != null && transaction != null
-                        && deposit.getId().equals(transaction.getDepositId()),
+                        && transaction.getType() == PaymentTransactionType.DEPOSIT
+                        && deposit.getId().equals(transaction.getRefId()),
                 messages.get("system.deposit.state.conflict"));
     }
 }

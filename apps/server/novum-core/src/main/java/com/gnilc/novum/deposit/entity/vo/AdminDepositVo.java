@@ -1,7 +1,7 @@
 package com.gnilc.novum.deposit.entity.vo;
 
-import com.gnilc.novum.deposit.entity.enums.DepositCompletionSource;
 import com.gnilc.novum.deposit.entity.enums.DepositStatus;
+import com.gnilc.novum.payment.entity.enums.PaymentCompletionSource;
 import lombok.Data;
 
 import java.time.Instant;
@@ -10,18 +10,18 @@ import java.time.Instant;
 @Data
 public class AdminDepositVo {
     private Long id;
-    private String txnId;
+    private String transactionNo;
     private Long customerId;
     private String dialCode;
     private String phone;
     private String nickname;
-    private Long channelId;
+    private Long paymentChannelId;
     private String channelTitle;
     private String principal;
     private String gift;
     private String credit;
     private DepositStatus status;
-    private DepositCompletionSource source;
+    private PaymentCompletionSource source;
     private Instant createTime;
     private Instant paidTime;
 }

@@ -23,16 +23,16 @@ import {
   completeAdminDeposit,
   getAdminDepositDetail,
   getAdminDepositPage,
-  getCallbackLogPage,
-  getCallbackPayload,
-  getDepositChannels,
+  getPaymentChannels,
+  getProviderCallbackLogPage,
+  getProviderCallbackPayload,
 } from '#/api';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
 import { useCallbackColumns, useColumns, useGridFormSchema } from './data';
 
-const channels = ref<FinanceApi.DepositChannel[]>([]);
+const channels = ref<FinanceApi.PaymentChannel[]>([]);
 const channelLoadFailed = ref(false);
 const loadFailed = ref(false);
 const detailOpen = ref(false);
@@ -45,7 +45,7 @@ const callbackLoadFailed = ref(false);
 const payloadOpen = ref(false);
 const payloadLoading = ref(false);
 const payload = ref('');
-const completingTxnIds = ref(new Set<string>());
+const completingTransactionNos = ref(new Set<string>());
 
 const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
   formOptions: {
@@ -62,18 +62,18 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
         async query({ page }, args) {
           loadFailed.value = false;
           const filters = trimToNull({
-            channelId: args.channelId,
+            paymentChannelId: args.paymentChannelId,
             dialCode: args.dialCode,
             phone: args.phone,
             principalMax: args.principalMax,
             principalMin: args.principalMin,
-            txnId: args.txnId,
+            transactionNo: args.transactionNo,
           });
           const createdRange = toUtcRange(args.createdRange);
           const paidRange = toUtcRange(args.paidRange);
           try {
             const result = await getAdminDepositPage({
-              channelId: filters.channelId,
+              paymentChannelId: filters.paymentChannelId,
               createdFrom: createdRange.from,
               createdTo: createdRange.to,
               currentPage: page.currentPage,
@@ -86,7 +86,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
               principalMin: filters.principalMin,
               source: args.source,
               status: args.status,
-              txnId: filters.txnId,
+              transactionNo: filters.transactionNo,
             });
             return { list: result.list, total: result.totalCount };
           } catch (error) {
@@ -107,42 +107,43 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
   } as VxeTableGridOptions<FinanceApi.Deposit>,
 });
 
-const [CallbackGrid, callbackGridApi] = useVbenVxeGrid<FinanceApi.CallbackLog>({
-  gridOptions: {
-    columns: useCallbackColumns(),
-    height: 'auto',
-    pagerConfig: {},
-    proxyConfig: {
-      autoLoad: false,
-      ajax: {
-        async query({ page }) {
-          const row = selectedDeposit.value;
-          if (!row) return { list: [], total: 0 };
-          callbackLoadFailed.value = false;
-          try {
-            const result = await getCallbackLogPage({
-              currentPage: page.currentPage,
-              pageSize: page.pageSize,
-              txnId: row.txnId,
-            });
-            return { list: result.list, total: result.totalCount };
-          } catch (error) {
-            callbackLoadFailed.value = true;
-            throw error;
-          }
+const [CallbackGrid, callbackGridApi] =
+  useVbenVxeGrid<FinanceApi.ProviderCallbackLog>({
+    gridOptions: {
+      columns: useCallbackColumns(),
+      height: 'auto',
+      pagerConfig: {},
+      proxyConfig: {
+        autoLoad: false,
+        ajax: {
+          async query({ page }) {
+            const row = selectedDeposit.value;
+            if (!row) return { list: [], total: 0 };
+            callbackLoadFailed.value = false;
+            try {
+              const result = await getProviderCallbackLogPage({
+                currentPage: page.currentPage,
+                pageSize: page.pageSize,
+                transactionNo: row.transactionNo,
+              });
+              return { list: result.list, total: result.totalCount };
+            } catch (error) {
+              callbackLoadFailed.value = true;
+              throw error;
+            }
+          },
         },
+        showLoading: false,
       },
-      showLoading: false,
-    },
-    rowConfig: { keyField: 'id' },
-    toolbarConfig: { custom: true, refresh: true, zoom: true },
-  } as VxeTableGridOptions<FinanceApi.CallbackLog>,
-});
+      rowConfig: { keyField: 'id' },
+      toolbarConfig: { custom: true, refresh: true, zoom: true },
+    } as VxeTableGridOptions<FinanceApi.ProviderCallbackLog>,
+  });
 
 async function loadChannels() {
   channelLoadFailed.value = false;
   try {
-    channels.value = await getDepositChannels();
+    channels.value = await getPaymentChannels();
   } catch {
     channelLoadFailed.value = true;
   }
@@ -155,7 +156,7 @@ async function onDetail(row: FinanceApi.Deposit) {
   detailOpen.value = true;
   detailLoading.value = true;
   try {
-    detail.value = await getAdminDepositDetail(row.txnId);
+    detail.value = await getAdminDepositDetail(row.transactionNo);
   } catch {
     detailFailed.value = true;
   } finally {
@@ -179,16 +180,18 @@ async function onComplete(row: FinanceApi.Deposit) {
   } catch {
     return;
   }
-  if (completingTxnIds.value.has(row.txnId)) return;
-  completingTxnIds.value = new Set(completingTxnIds.value).add(row.txnId);
+  if (completingTransactionNos.value.has(row.transactionNo)) return;
+  completingTransactionNos.value = new Set(completingTransactionNos.value).add(
+    row.transactionNo,
+  );
   try {
-    await completeAdminDeposit(row.txnId, result.value.trim());
+    await completeAdminDeposit(row.transactionNo, result.value.trim());
     ElMessage.success($t('page.finance.messages.saved'));
     await gridApi.query();
   } finally {
-    const remaining = new Set(completingTxnIds.value);
-    remaining.delete(row.txnId);
-    completingTxnIds.value = remaining;
+    const remaining = new Set(completingTransactionNos.value);
+    remaining.delete(row.transactionNo);
+    completingTransactionNos.value = remaining;
   }
 }
 
@@ -199,13 +202,13 @@ async function onLogs(row: FinanceApi.Deposit) {
   await callbackGridApi.query();
 }
 
-async function onPayload(row: FinanceApi.CallbackLog) {
+async function onPayload(row: FinanceApi.ProviderCallbackLog) {
   payloadOpen.value = true;
   payloadLoading.value = true;
   payload.value = '';
   try {
-    const result = await getCallbackPayload(row.id);
-    payload.value = result.rawBody;
+    const result = await getProviderCallbackPayload(row.id);
+    payload.value = result.payload;
   } finally {
     payloadLoading.value = false;
   }
@@ -283,14 +286,14 @@ onMounted(() => {
             {
               auth: 'finance:deposit:complete',
               ifShow: row.status === 'PENDING',
-              loading: completingTxnIds.has(row.txnId),
+              loading: completingTransactionNos.has(row.transactionNo),
               text: $t('page.finance.deposit.complete'),
               onClick: () => onComplete(row),
             },
           ]"
           :dropdown-actions="[
             {
-              auth: 'finance:deposit:callback-log',
+              auth: 'finance:provider-callback:log',
               text: $t('page.finance.deposit.callbackLogs'),
               onClick: () => onLogs(row),
             },
@@ -320,23 +323,33 @@ onMounted(() => {
         >
           {{ detail?.transactionStatus }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.gateway')">
-          {{ detail?.gateway }}
+        <ElDescriptionsItem :label="$t('page.finance.fields.provider')">
+          {{ detail?.provider }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.code')">
-          {{ detail?.code }}
+        <ElDescriptionsItem
+          :label="$t('page.finance.fields.providerChannelCode')"
+        >
+          {{ detail?.providerChannelCode }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.payUrl')">
-          {{ detail?.payUrl || '-' }}
+        <ElDescriptionsItem :label="$t('page.finance.fields.mchId')">
+          {{ detail?.mchId }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.redirectUrl')">
-          {{ detail?.redirectUrl }}
+        <ElDescriptionsItem :label="$t('page.finance.fields.endpoint')">
+          {{ detail?.endpoint }}
+        </ElDescriptionsItem>
+        <ElDescriptionsItem :label="$t('page.finance.fields.checkoutUrl')">
+          {{ detail?.checkoutUrl || '-' }}
+        </ElDescriptionsItem>
+        <ElDescriptionsItem
+          :label="$t('page.finance.fields.collectionRedirectUrl')"
+        >
+          {{ detail?.collectionRedirectUrl }}
         </ElDescriptionsItem>
         <ElDescriptionsItem :label="$t('page.finance.fields.callbackUrl')">
           {{ detail?.callbackUrl }}
         </ElDescriptionsItem>
         <ElDescriptionsItem :label="$t('page.finance.fields.reason')">
-          {{ detail?.adminReason || '-' }}
+          {{ detail?.completionReason || '-' }}
         </ElDescriptionsItem>
       </ElDescriptions>
     </ElDialog>
@@ -360,7 +373,7 @@ onMounted(() => {
           <VbenTableAction
             :actions="[
               {
-                auth: 'finance:deposit:callback-payload',
+                auth: 'finance:provider-callback:payload',
                 text: $t('page.finance.deposit.payload'),
                 onClick: () => onPayload(row),
               },

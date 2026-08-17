@@ -201,7 +201,7 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .body("data[2].path", equalTo("/finance"))
                 .body("data[2].children.size()", equalTo(6))
                 .body("data[2].children.name", contains(
-                        "DepositChannel", "DepositAmount", "WithdrawalBank",
+                        "PaymentChannel", "DepositAmount", "PaymentBank",
                         "WithdrawalAmount", "Ledger", "ReferralTier"))
                 .body("data[3].name", equalTo("Content"))
                 .body("data[3].path", equalTo("/content"))

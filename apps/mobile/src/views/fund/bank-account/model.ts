@@ -1,44 +1,36 @@
+import type { FinanceApi } from '#/api/core/finance';
+
 import { reactive } from 'vue';
 
 interface BankAccountDraft {
   accountId?: string;
+  accountHolder: string;
   accountNumber: string;
-  bankCode: string;
-  holder: string;
   mode: 'create' | 'edit';
+  paymentBankId: string;
 }
 
-interface BankOption {
-  code: string;
-  name: string;
-}
+type BankOption = Omit<FinanceApi.PaymentBank, 'enabled'>;
 
-interface SavedBankAccount {
-  accountNumber: string;
-  bankCode: string;
-  holder: string;
-  available: boolean;
-  bankName: string;
-  id: string;
-}
+type SavedBankAccount = FinanceApi.WithdrawalAccount;
 
 const bankOptions = reactive<BankOption[]>([]);
 const savedBankAccounts = reactive<SavedBankAccount[]>([]);
 
 const bankAccountDraft = reactive<BankAccountDraft>({
+  accountHolder: '',
   accountNumber: '',
-  bankCode: '',
-  holder: '',
   mode: 'create',
+  paymentBankId: '',
 });
 
 function resetBankAccountDraft(account?: SavedBankAccount) {
   Object.assign(bankAccountDraft, {
     accountId: account?.id,
+    accountHolder: account?.accountHolder ?? '',
     accountNumber: account?.accountNumber ?? '',
-    bankCode: account?.bankCode ?? '',
-    holder: account?.holder ?? '',
     mode: account ? 'edit' : 'create',
+    paymentBankId: account?.paymentBankId ?? '',
   });
 }
 

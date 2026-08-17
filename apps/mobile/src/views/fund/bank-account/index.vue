@@ -30,12 +30,14 @@ const finished = computed(
   () => displayedCount.value >= savedBankAccounts.length,
 );
 
-function getBankName(bankCode: string) {
+function getBankName(paymentBankId: string) {
   return (
-    savedBankAccounts.find(({ bankCode: code }) => code === bankCode)
-      ?.bankName ??
-    bankOptions.find(({ code }) => code === bankCode)?.name ??
-    bankCode
+    savedBankAccounts.find(
+      ({ paymentBankId: accountPaymentBankId }) =>
+        accountPaymentBankId === paymentBankId,
+    )?.bankName ??
+    bankOptions.find(({ id }) => id === paymentBankId)?.name ??
+    paymentBankId
   );
 }
 
@@ -133,7 +135,7 @@ onMounted(() => void loadAccounts());
                 </span>
                 <span class="bank-account-list__bank-copy">
                   <strong class="bank-account-list__bank-name">
-                    {{ getBankName(account.bankCode) }}
+                    {{ getBankName(account.paymentBankId) }}
                   </strong>
                   <span class="bank-account-list__bank-code">
                     {{ t('bankAccount.bankCode', { code: account.bankCode }) }}
@@ -150,9 +152,9 @@ onMounted(() => void loadAccounts());
                 {{ account.accountNumber }}
               </span>
 
-              <span class="bank-account-list__holder">
-                <span>{{ t('bankAccount.holder') }}</span>
-                <strong>{{ account.holder }}</strong>
+              <span class="bank-account-list__account-holder">
+                <span>{{ t('bankAccount.accountHolder') }}</span>
+                <strong>{{ account.accountHolder }}</strong>
               </span>
             </button>
           </section>
@@ -292,7 +294,7 @@ onMounted(() => void loadAccounts());
     white-space: nowrap;
   }
 
-  &__holder {
+  &__account-holder {
     display: grid;
     gap: 0;
     min-width: 0;

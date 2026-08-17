@@ -1,5 +1,7 @@
 {
   "accountCount": "An ajiye {count}",
+  "accountHolder": "Mai asusu",
+  "accountHolderPlaceholder": "Shigar da sunan mai asusu",
   "accountNumber": "Asusun banki",
   "accountNumberPlaceholder": "Shigar da asusun banki",
   "add": "Kara asusun banki",
@@ -14,8 +16,6 @@
   "empty": "Babu asusun banki da aka ajiye",
   "editTitle": "Gyara asusun banki",
   "formTitle": "Bayanan asusun banki",
-  "holder": "Sunan mai asusu",
-  "holderPlaceholder": "Shigar da sunan mai asusu",
   "loadFailed": "Ba a iya loda sabbin bayanan banki ba. Ja ƙasa ko sake gwadawa don sabuntawa.",
   "noBanks": "Ba a sami banki ba",
   "noMore": "Babu ƙarin bayanai",

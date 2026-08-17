@@ -5,6 +5,7 @@ import { requestClient } from '#/api/request';
 export namespace FinanceApi {
   export const DepositSources = ['PROVIDER', 'ADMIN'] as const;
   export const DepositStatuses = ['PENDING', 'PAID', 'CANCELLED'] as const;
+  export const PaymentProviders = ['nekpay'] as const;
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [
     'COMPANY_REWARD',
@@ -21,40 +22,41 @@ export namespace FinanceApi {
   export const WithdrawalStatuses = [
     'PENDING',
     'APPROVED',
+    'TRANSFERRING',
     'REJECTED',
     'PAID',
+    'TRANSFER_FAILED',
   ] as const;
 
   export type DepositSource = (typeof DepositSources)[number];
   export type DepositStatus = (typeof DepositStatuses)[number];
   export type LedgerDirection = (typeof LedgerDirections)[number];
   export type LedgerType = (typeof LedgerTypes)[number];
-  export type PaymentCallbackResult =
-    | 'COMPLETED'
+  export type PaymentProvider = (typeof PaymentProviders)[number];
+  export type ProviderCallbackLogResult =
+    | 'APPLIED'
     | 'DUPLICATE'
-    | 'ERROR'
-    | 'REJECTED';
+    | 'INVALID'
+    | 'OUTCOME_CONFLICT'
+    | 'PROCESSING_FAILED';
+  export type TransferInitiationStatus = 'ACCEPTED' | 'UNCERTAIN';
   export type WithdrawalStatus = (typeof WithdrawalStatuses)[number];
 
-  export interface DepositChannel {
-    code: string;
-    createTime: string;
-    gateway: string;
+  export interface PaymentChannel {
+    collectionEndpoint: string;
+    enabled: boolean;
     id: string;
-    maxAmount: string;
-    minAmount: string;
-    name: string;
-    status: boolean;
+    mchId: string;
+    provider: PaymentProvider;
+    providerChannelCode: string;
     title: string;
-    updateTime?: string;
+    transferEndpoint: string;
   }
 
-  export type DepositChannelInput = Pick<
-    DepositChannel,
-    'code' | 'gateway' | 'maxAmount' | 'minAmount' | 'name' | 'status' | 'title'
-  > & { secret?: string };
-
-  export type DepositChannelDetail = DepositChannel & { secret: string };
+  export type PaymentChannelInput = Omit<PaymentChannel, 'id'> & {
+    collectionSecret?: string;
+    transferSecret?: string;
+  };
 
   export interface DepositAmountOption {
     amount: string;
@@ -70,7 +72,6 @@ export namespace FinanceApi {
   >;
 
   export interface Deposit {
-    channelId: string;
     channelTitle: string;
     createTime: string;
     credit: string;
@@ -79,26 +80,30 @@ export namespace FinanceApi {
     gift: string;
     id: string;
     nickname: string;
+    paymentChannelId: string;
     paidTime?: string;
     phone: string;
     principal: string;
     source?: DepositSource;
     status: DepositStatus;
-    txnId: string;
+    transactionNo: string;
   }
 
   export interface DepositDetail {
-    adminReason?: string;
     callbackUrl: string;
-    code: string;
-    gateway: string;
-    payUrl?: string;
-    redirectUrl: string;
+    checkoutUrl?: string;
+    collectionRedirectUrl: string;
+    completionReason?: string;
+    endpoint: string;
+    mchId: string;
+    provider: PaymentProvider;
+    providerChannelCode: string;
+    providerTransactionNo?: string;
     transactionStatus: 'CLOSED' | 'COMPLETED' | 'IN_PROGRESS';
   }
 
   export interface DepositQuery extends PageParams {
-    channelId?: string;
+    paymentChannelId?: string;
     createdFrom?: string;
     createdTo?: string;
     dialCode?: string;
@@ -109,31 +114,31 @@ export namespace FinanceApi {
     principalMin?: string;
     source?: DepositSource;
     status?: DepositStatus;
-    txnId?: string;
+    transactionNo?: string;
   }
 
-  export interface CallbackLog {
+  export interface ProviderCallbackLog {
     clientIp: string;
+    contentType?: string;
     createTime: string;
     httpStatus: number;
     id: string;
     message: string;
-    result: PaymentCallbackResult;
+    result: ProviderCallbackLogResult;
     truncated: boolean;
-    txnId: string;
+    transactionNo: string;
   }
 
-  export interface WithdrawalBank {
-    code: string;
+  export interface PaymentBank {
+    bankCode: string;
+    enabled: boolean;
     id: string;
     name: string;
-    status: boolean;
+    provider: PaymentProvider;
+    providerChannelCode: string;
   }
 
-  export type WithdrawalBankInput = Pick<
-    WithdrawalBank,
-    'code' | 'name' | 'status'
-  >;
+  export type PaymentBankInput = Omit<PaymentBank, 'id'>;
 
   export interface WithdrawalAmountOption {
     amount: string;
@@ -143,25 +148,33 @@ export namespace FinanceApi {
   }
 
   export interface Withdrawal {
+    accountHolder: string;
     accountNumber: string;
-    adminRemark?: string;
     amount: string;
     bankCode: string;
     bankName: string;
     createTime: string;
     customerId: string;
     dialCode: string;
+    errorMsg?: string;
     fee: string;
-    holder: string;
     id: string;
     netAmount: string;
     nickname: string;
     paidTime?: string;
     phone: string;
+    provider: PaymentProvider;
+    providerChannelCode: string;
     rejectionReason?: string;
+    remark?: string;
     reviewTime?: string;
     status: WithdrawalStatus;
-    withdrawalAccountId: string;
+  }
+
+  export interface TransferInitiation {
+    errorMessage?: string;
+    status: TransferInitiationStatus;
+    transactionNo: string;
   }
 
   export interface WithdrawalQuery extends PageParams {
@@ -207,35 +220,29 @@ export namespace FinanceApi {
   }
 }
 
-export function getDepositChannels() {
-  return requestClient.post<FinanceApi.DepositChannel[]>(
-    '/deposit-channel/list',
+export function getPaymentChannels() {
+  return requestClient.post<FinanceApi.PaymentChannel[]>(
+    '/payment-channel/list',
   );
 }
 
-export function getDepositChannel(id: string) {
-  return requestClient.post<FinanceApi.DepositChannelDetail>(
-    `/deposit-channel/info/${encodeURIComponent(id)}`,
+export function getPaymentChannel(id: string) {
+  return requestClient.post<FinanceApi.PaymentChannel>(
+    `/payment-channel/info/${encodeURIComponent(id)}`,
   );
 }
 
-export function createDepositChannel(data: FinanceApi.DepositChannelInput) {
-  return requestClient.post<string>('/deposit-channel/create', data);
+export function createPaymentChannel(data: FinanceApi.PaymentChannelInput) {
+  return requestClient.post<string>('/payment-channel/create', data);
 }
 
-export function updateDepositChannel(
+export function updatePaymentChannel(
   id: string,
-  data: FinanceApi.DepositChannelInput,
+  data: FinanceApi.PaymentChannelInput,
 ) {
   return requestClient.post<null>(
-    `/deposit-channel/update/${encodeURIComponent(id)}`,
+    `/payment-channel/update/${encodeURIComponent(id)}`,
     data,
-  );
-}
-
-export function removeDepositChannel(id: string) {
-  return requestClient.post<null>(
-    `/deposit-channel/remove/${encodeURIComponent(id)}`,
   );
 }
 
@@ -274,57 +281,52 @@ export function getAdminDepositPage(data: FinanceApi.DepositQuery) {
   );
 }
 
-export function getAdminDepositDetail(txnId: string) {
+export function getAdminDepositDetail(transactionNo: string) {
   return requestClient.post<FinanceApi.DepositDetail>(
-    `/deposit-admin/info/${encodeURIComponent(txnId)}`,
+    `/deposit-admin/info/${encodeURIComponent(transactionNo)}`,
   );
 }
 
-export function completeAdminDeposit(txnId: string, reason: string) {
+export function completeAdminDeposit(transactionNo: string, reason: string) {
   return requestClient.post<null>(
-    `/deposit-admin/complete/${encodeURIComponent(txnId)}`,
+    `/deposit-admin/complete/${encodeURIComponent(transactionNo)}`,
     { reason },
   );
 }
 
-export function getCallbackLogPage(data: PageParams & { txnId?: string }) {
-  return requestClient.post<PageResult<FinanceApi.CallbackLog>>(
-    '/payment-callback-log/page',
+export function getProviderCallbackLogPage(
+  data: PageParams & { transactionNo?: string },
+) {
+  return requestClient.post<PageResult<FinanceApi.ProviderCallbackLog>>(
+    '/provider-callback-log/page',
     data,
   );
 }
 
-export function getCallbackPayload(id: string) {
+export function getProviderCallbackPayload(id: string) {
   return requestClient.post<{
+    contentType?: string;
     id: string;
-    rawBody: string;
+    payload: string;
     truncated: boolean;
-  }>(`/payment-callback-log/payload/${encodeURIComponent(id)}`);
+  }>(`/provider-callback-log/payload/${encodeURIComponent(id)}`);
 }
 
-export function getWithdrawalBanks() {
-  return requestClient.post<FinanceApi.WithdrawalBank[]>(
-    '/withdrawal-bank/list',
-  );
+export function getPaymentBanks() {
+  return requestClient.post<FinanceApi.PaymentBank[]>('/payment-bank/list');
 }
 
-export function createWithdrawalBank(data: FinanceApi.WithdrawalBankInput) {
-  return requestClient.post<string>('/withdrawal-bank/create', data);
+export function createPaymentBank(data: FinanceApi.PaymentBankInput) {
+  return requestClient.post<string>('/payment-bank/create', data);
 }
 
-export function updateWithdrawalBank(
+export function updatePaymentBank(
   id: string,
-  data: FinanceApi.WithdrawalBankInput,
+  data: FinanceApi.PaymentBankInput,
 ) {
   return requestClient.post<null>(
-    `/withdrawal-bank/update/${encodeURIComponent(id)}`,
+    `/payment-bank/update/${encodeURIComponent(id)}`,
     data,
-  );
-}
-
-export function removeWithdrawalBank(id: string) {
-  return requestClient.post<null>(
-    `/withdrawal-bank/remove/${encodeURIComponent(id)}`,
   );
 }
 
@@ -379,14 +381,24 @@ export function rejectWithdrawal(id: string, reason: string) {
   );
 }
 
-export function markWithdrawalPaid(id: string) {
-  return requestClient.post<null>(
-    `/withdrawal-admin/paid/${encodeURIComponent(id)}`,
+export function initiateWithdrawalTransfer(id: string) {
+  return requestClient.post<FinanceApi.TransferInitiation>(
+    `/withdrawal-admin/initiate-transfer/${encodeURIComponent(id)}`,
   );
 }
 
-export function markWithdrawalsPaid(ids: string[]) {
-  return requestClient.post<null>('/withdrawal-admin/paid/batch', { ids });
+export function confirmWithdrawalTransferSucceeded(id: string, reason: string) {
+  return requestClient.post<null>(
+    `/withdrawal-admin/confirm-transfer-succeeded/${encodeURIComponent(id)}`,
+    { reason },
+  );
+}
+
+export function confirmWithdrawalTransferFailed(id: string, reason: string) {
+  return requestClient.post<null>(
+    `/withdrawal-admin/confirm-transfer-failed/${encodeURIComponent(id)}`,
+    { reason },
+  );
 }
 
 export function updateWithdrawalRemark(id: string, remark: null | string) {

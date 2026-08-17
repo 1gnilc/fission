@@ -1,15 +1,15 @@
 package com.gnilc.novum.deposit.service;
 
-import com.gnilc.novum.deposit.entity.enums.DepositCompletionSource;
+import com.gnilc.novum.payment.entity.enums.PaymentCompletionSource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
 /** Deposit Completion 结果。 */
 public record DepositCompletionResult(
-        String txnId,
+        String transactionNo,
         BigDecimal credit,
-        DepositCompletionSource source,
+        PaymentCompletionSource source,
         Instant completionTime,
         boolean duplicate) {
 }

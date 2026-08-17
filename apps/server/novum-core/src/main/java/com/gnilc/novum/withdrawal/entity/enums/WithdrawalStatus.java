@@ -8,8 +8,10 @@ import com.fasterxml.jackson.annotation.JsonValue;
 public enum WithdrawalStatus {
     PENDING("PENDING"),
     APPROVED("APPROVED"),
+    TRANSFERRING("TRANSFERRING"),
     REJECTED("REJECTED"),
-    PAID("PAID");
+    PAID("PAID"),
+    TRANSFER_FAILED("TRANSFER_FAILED");
 
     @EnumValue
     @JsonValue

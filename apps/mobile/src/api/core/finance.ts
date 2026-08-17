@@ -7,8 +7,10 @@ export namespace FinanceApi {
   export const WithdrawalStatuses = [
     'PENDING',
     'APPROVED',
+    'TRANSFERRING',
     'REJECTED',
     'PAID',
+    'TRANSFER_FAILED',
   ] as const;
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [
@@ -31,14 +33,14 @@ export namespace FinanceApi {
   export type LedgerDirection = (typeof LedgerDirections)[number];
   export type LedgerType = (typeof LedgerTypes)[number];
 
-  export interface DepositChannel {
+  export interface PaymentChannel {
     id: string;
     title: string;
   }
 
   export interface DepositAmount {
     amount: string;
-    channels: DepositChannel[];
+    channels: PaymentChannel[];
     gift: string;
   }
 
@@ -55,29 +57,34 @@ export namespace FinanceApi {
     paidTime?: string;
     principal: string;
     status: DepositStatus;
-    txnId: string;
+    transactionNo: string;
   }
 
   export interface DepositInitiation {
-    payUrl?: string;
+    checkoutUrl?: string;
     status: DepositStatus;
-    txnId: string;
+    transactionNo: string;
   }
 
-  export interface WithdrawalBank {
-    code: string;
+  export interface PaymentBank {
+    bankCode: string;
+    enabled: boolean;
     id: string;
     name: string;
-    status: boolean;
+    provider: 'nekpay';
+    providerChannelCode: string;
   }
 
   export interface WithdrawalAccount {
+    accountHolder: string;
     accountNumber: string;
     available: boolean;
     bankCode: string;
     bankName: string;
-    holder: string;
     id: string;
+    paymentBankId: string;
+    provider: 'nekpay';
+    providerChannelCode: string;
   }
 
   export interface WithdrawalConfig {
@@ -90,16 +97,18 @@ export namespace FinanceApi {
   }
 
   export interface Withdrawal {
+    accountHolder: string;
     accountNumber: string;
     amount: string;
     bankCode: string;
     bankName: string;
     createTime: string;
     fee: string;
-    holder: string;
     id: string;
     netAmount: string;
     paidTime?: string;
+    provider: 'nekpay';
+    providerChannelCode: string;
     rejectionReason?: string;
     reviewTime?: string;
     status: WithdrawalStatus;
@@ -128,7 +137,7 @@ export function getDepositCatalog() {
 
 export function initiateDeposit(data: {
   amount: string;
-  channelId: string;
+  paymentChannelId: string;
   redirectUrl: string;
 }) {
   return requestClient.post<FinanceApi.DepositInitiation>(
@@ -149,22 +158,20 @@ export function getDepositPage(
   });
 }
 
-export function getDeposit(txnId: string) {
+export function getDeposit(transactionNo: string) {
   return requestClient.post<FinanceApi.Deposit>(
-    `/deposit/info/${encodeURIComponent(txnId)}`,
+    `/deposit/info/${encodeURIComponent(transactionNo)}`,
   );
 }
 
-export function continueDeposit(txnId: string) {
-  return requestClient.post<{ payUrl: string }>(
-    `/deposit/continue/${encodeURIComponent(txnId)}`,
+export function continueDeposit(transactionNo: string) {
+  return requestClient.post<{ checkoutUrl: string }>(
+    `/deposit/continue/${encodeURIComponent(transactionNo)}`,
   );
 }
 
-export function getWithdrawalBanks() {
-  return requestClient.post<FinanceApi.WithdrawalBank[]>(
-    '/withdrawal-bank/enabled',
-  );
+export function getPaymentBanks() {
+  return requestClient.post<FinanceApi.PaymentBank[]>('/payment-bank/enabled');
 }
 
 export function getWithdrawalAccounts() {
@@ -175,7 +182,7 @@ export function getWithdrawalAccounts() {
 
 type WithdrawalAccountInput = Pick<
   FinanceApi.WithdrawalAccount,
-  'accountNumber' | 'bankCode' | 'holder'
+  'accountHolder' | 'accountNumber' | 'paymentBankId'
 > & { paymentPassword: string };
 
 export function createWithdrawalAccount(data: WithdrawalAccountInput) {

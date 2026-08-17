@@ -1,6 +1,7 @@
 package com.gnilc.novum.deposit.entity.vo;
 
-import com.gnilc.novum.deposit.entity.enums.PaymentTransactionStatus;
+import com.gnilc.novum.payment.entity.enums.PaymentProvider;
+import com.gnilc.novum.payment.entity.enums.PaymentTransactionStatus;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -9,10 +10,13 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class AdminDepositDetailVo extends AdminDepositVo {
     private PaymentTransactionStatus transactionStatus;
-    private String gateway;
-    private String code;
-    private String payUrl;
-    private String redirectUrl;
+    private PaymentProvider provider;
+    private String providerChannelCode;
+    private String mchId;
+    private String endpoint;
+    private String providerTransactionNo;
+    private String checkoutUrl;
+    private String collectionRedirectUrl;
     private String callbackUrl;
-    private String adminReason;
+    private String completionReason;
 }

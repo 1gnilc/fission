@@ -112,13 +112,21 @@
     "depositAmount": {
       "title": "Àwọn àṣàyàn iye ìfowósílẹ̀"
     },
-    "depositChannel": {
+    "paymentChannel": {
       "fields": {
-        "identifier": "Àmì ìdánimọ̀",
-        "secret": "Àṣírí",
-        "title": "Àkọlé"
+        "collectionEndpoint": "Àdírẹ́sì Collection",
+        "collectionSecret": "Àṣírí Collection",
+        "mchId": "Merchant ID",
+        "provider": "Payment Provider",
+        "providerChannelCode": "Provider Channel Code",
+        "title": "Àkọlé Payment Channel",
+        "transferEndpoint": "Àdírẹ́sì Transfer",
+        "transferSecret": "Àṣírí Transfer"
       },
-      "title": "Àwọn ọ̀nà ìfowósílẹ̀"
+      "title": "Payment Channels"
+    },
+    "paymentProviders": {
+      "nekpay": "NekPay"
     },
     "depositSources": {
       "ADMIN": "Admin",
@@ -130,7 +138,7 @@
       "PENDING": "Ń dúró"
     },
     "deposit": {
-      "callbackLogs": "Àkọsílẹ̀ callback",
+      "callbackLogs": "Àkọsílẹ̀ callback Provider",
       "complete": "Parí",
       "completeReason": "Tẹ ìdí tí Admin fi parí rẹ̀",
       "detailTitle": "Àlàyé ìfowósílẹ̀",
@@ -144,31 +152,34 @@
       "balanceBefore": "Ìwọ̀ntúnwọ̀nsì ṣáájú",
       "bankAccount": "Àkọọ́lẹ̀ báńkì",
       "callbackUrl": "Callback URL",
-      "channel": "Ọ̀nà",
-      "code": "Kóòdù",
+      "checkoutUrl": "Checkout URL",
+      "collectionRedirectUrl": "Collection Redirect URL",
       "created": "A ṣẹ̀dá",
       "createdRange": "Àkókò ìṣẹ̀dá",
       "credit": "Owó tí a fi kún",
       "customer": "Customer",
       "dialCode": "Kóòdù ìpè orílẹ̀-èdè",
       "direction": "Ìtọ́sọ́nà",
+      "endpoint": "Endpoint",
       "fee": "Owó iṣẹ́",
       "feeRate": "Òṣùwọ̀n owó iṣẹ́",
-      "gateway": "Gateway",
       "gift": "Ẹ̀bùn (NGN)",
       "incomeExpenseType": "Irú owó tó wọlé/jáde",
       "maximum": "Iye tó pọ̀ jù (NGN)",
       "minimum": "Iye tó kéré jù (NGN)",
       "name": "Orúkọ",
       "message": "Ifiranṣẹ́",
+      "mchId": "Merchant ID",
       "netAmount": "Iye tí a ó san",
       "levelRate": "Òṣùwọ̀n ẹ̀san referral L{level}",
       "processingEnd": "Ìparí ìṣiṣẹ́",
       "processingStart": "Ìbẹ̀rẹ̀ ìṣiṣẹ́",
       "phone": "Fóònù",
       "paidRange": "Àkókò ìsanwó",
-      "payUrl": "Pay URL",
+      "paymentChannel": "Payment Channel",
       "principal": "Owó ìpilẹ̀",
+      "provider": "Payment Provider",
+      "providerChannelCode": "Provider Channel Code",
       "rate": "Òṣùwọ̀n",
       "reason": "Ìdí",
       "reference": "Ìtọ́kasí iṣẹ́",
@@ -179,13 +190,11 @@
       "reviewedRange": "Àkókò àyẹ̀wò",
       "redirectOrigins": "Àwọn redirect origin tí a gbà",
       "redirectOriginsHint": "Tẹ origin pipe kan sí ìlà kọ̀ọ̀kan",
-      "redirectUrl": "Redirect URL",
-      "secret": "Àṣírí",
       "status": "Ipò",
       "source": "Orísun",
       "threshold": "Ààlà qualified direct referral",
       "tier": "Ìpele referral",
-      "transactionId": "Transaction ID",
+      "transactionNo": "Payment Transaction Number",
       "transactionStatus": "Ipò transaction",
       "type": "Irú",
       "title": "Àkọlé Customer",
@@ -235,8 +244,13 @@
     "withdrawalAmount": {
       "title": "Àwọn àṣàyàn iye yíyọ owó"
     },
-    "withdrawalBank": {
-      "title": "Àwọn báńkì yíyọ owó"
+    "paymentBank": {
+      "fields": {
+        "bankCode": "Bank Code",
+        "provider": "Payment Provider",
+        "providerChannelCode": "Provider Channel Code"
+      },
+      "title": "Payment Banks"
     },
     "withdrawalSetting": {
       "title": "Ètò yíyọ owó"
@@ -245,17 +259,27 @@
       "APPROVED": "A fọwọ́sí",
       "PAID": "A ti san",
       "PENDING": "Ń dúró",
-      "REJECTED": "A kọ̀"
+      "REJECTED": "A kọ̀",
+      "TRANSFER_FAILED": "Transfer kùnà",
+      "TRANSFERRING": "Transfer ń lọ"
     },
     "withdrawal": {
       "approve": "Fọwọ́sí",
-      "batchPaid": "Samisi pé a ti san",
+      "confirmTransferFailed": "Jẹ́rìí pé Transfer kùnà",
+      "confirmTransferFailedImpact": "Ìṣe yìí yóò fi Withdrawal sí TRANSFER_FAILED láìlópin, yóò sì tu gbogbo owó tí a dàmú. Ṣe e nìgbà tí Payment Provider bá fi hà pé Transfer kùnà tàbí a kọ̀ ọ́.",
+      "confirmTransferSucceeded": "Jẹ́rìí pé Transfer ṣàṣeyọrí",
+      "confirmTransferSucceededImpact": "Ìṣe yìí yóò fi Withdrawal sí PAID láìlópin. Ṣe e nìgbà tí Payment Provider bá fi hà pé Transfer ṣàṣeyọrí.",
       "detailTitle": "Àlàyé yíyọ owó",
       "editRemark": "Ṣàtúnṣe àkíyèsí Admin",
-      "paid": "Samisi pé a ti san",
+      "errorMsg": "Àṣìṣe ìbẹ̀rẹ̀ Transfer",
+      "initiateTransfer": "Bẹ̀rẹ̀ Transfer",
+      "initiateTransferImpact": "Èyí yóò fi Transfer ránṣẹ́ sí Payment Provider. A kò le tún gbìyànjú títí Callback tàbí external reconciliation fi jẹ́rìí àbájáde.",
       "reject": "Kọ̀",
       "rejectionReason": "Ìdí ìkọ̀sílẹ̀",
-      "remark": "Àkíyèsí Admin",
+      "reconciliationReason": "Tẹ ìdí external reconciliation",
+      "remark": "Àkíyèsí",
+      "transferAccepted": "A gba ìbẹ̀rẹ̀ Transfer",
+      "transferUncertain": "Àbájáde ìbẹ̀rẹ̀ Transfer kò dájú; dúró de callback tàbí ṣe external reconciliation",
       "title": "Yíyọ owó"
     }
   }

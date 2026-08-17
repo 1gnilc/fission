@@ -6,9 +6,11 @@ import lombok.ToString;
 /** Customer Withdrawal Account mutation 输入。 */
 @Data
 public class WithdrawalAccountDto {
-    private String holder;
+    private Long paymentBankId;
+    private String accountHolder;
+
+    @ToString.Exclude
     private String accountNumber;
-    private String bankCode;
 
     @ToString.Exclude
     private String paymentPassword;

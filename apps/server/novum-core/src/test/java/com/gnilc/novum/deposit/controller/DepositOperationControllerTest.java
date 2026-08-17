@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class DepositOperationControllerTest {
-    private static final String TXN_ID = "PT20260814010203004000000";
+    private static final String TRANSACTION_NO = "PT20260814010203004000000";
     private final DepositAdministrationService deposits = mock(DepositAdministrationService.class);
     private MockMvc mvc;
 
@@ -36,36 +36,38 @@ class DepositOperationControllerTest {
     @Test
     void adminDepositRoutesReturnTheirOwnContracts() throws Exception {
         AdminDepositVo row = new AdminDepositVo();
-        row.setTxnId(TXN_ID);
+        row.setTransactionNo(TRANSACTION_NO);
         when(deposits.getPage(any()))
                 .thenReturn(new PageResult<>(List.of(row), 1, 10, 1));
         AdminDepositDetailVo detail = new AdminDepositDetailVo();
-        detail.setTxnId(TXN_ID);
-        when(deposits.getDetail(TXN_ID)).thenReturn(detail);
+        detail.setTransactionNo(TRANSACTION_NO);
+        when(deposits.getDetail(TRANSACTION_NO)).thenReturn(detail);
         mvc.perform(post("/deposit-admin/page")
                         .contentType("application/json").content("{}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.list[0].txnId").value(TXN_ID));
-        mvc.perform(post("/deposit-admin/info/{txnId}", TXN_ID))
+                .andExpect(jsonPath("$.data.list[0].transactionNo")
+                        .value(TRANSACTION_NO));
+        mvc.perform(post("/deposit-admin/info/{transactionNo}", TRANSACTION_NO))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.secret").doesNotExist());
-        mvc.perform(post("/deposit-admin/complete/{txnId}", TXN_ID)
+        mvc.perform(post("/deposit-admin/complete/{transactionNo}", TRANSACTION_NO)
                         .contentType("application/json")
                         .content("{\"reason\":\"Bank confirmation\"}"))
                 .andExpect(status().isOk());
-        verify(deposits).complete(org.mockito.ArgumentMatchers.eq(TXN_ID), any());
+        verify(deposits).complete(
+                org.mockito.ArgumentMatchers.eq(TRANSACTION_NO), any());
     }
 
     @Test
     void malformedAndBusinessInvalidRequestsUseTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/deposit-admin/complete/{txnId}", TXN_ID)
+        mvc.perform(post("/deposit-admin/complete/{transactionNo}", TRANSACTION_NO)
                         .contentType("application/json").content("{"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10001));
 
-        when(deposits.getDetail(TXN_ID))
+        when(deposits.getDetail(TRANSACTION_NO))
                 .thenThrow(new InvalidArgumentException("Unknown deposit."));
-        mvc.perform(post("/deposit-admin/info/{txnId}", TXN_ID))
+        mvc.perform(post("/deposit-admin/info/{transactionNo}", TRANSACTION_NO))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(10001))
                 .andExpect(jsonPath("$.error").value("Unknown deposit."));

@@ -27,7 +27,7 @@ import BankAccountOptions from '#/views/fund/bank-account/options.vue';
 const financeApi = vi.hoisted(() => ({
   createWithdrawalAccount: vi.fn(),
   getWithdrawalAccounts: vi.fn(),
-  getWithdrawalBanks: vi.fn(),
+  getPaymentBanks: vi.fn(),
   removeWithdrawalAccount: vi.fn(),
   updateWithdrawalAccount: vi.fn(),
 }));
@@ -43,18 +43,23 @@ vi.mock('vant/es', async (importOriginal) => ({
 }));
 
 const account = {
+  accountHolder: 'Amina Bello',
   accountNumber: '5514790707925347',
   available: true,
   bankCode: '057',
   bankName: 'Sterling Bank',
-  holder: 'Amina Bello',
   id: '91',
+  paymentBankId: '58',
+  provider: 'nekpay' as const,
+  providerChannelCode: '520',
 };
 const banks = Array.from({ length: 58 }, (_, index) => ({
-  code: index === 57 ? '057' : `${index + 30}`,
+  bankCode: index === 57 ? '057' : `${index + 30}`,
+  enabled: true,
   id: `${index + 1}`,
   name: index === 57 ? 'Zenith Bank' : `Bank ${index + 1}`,
-  status: true,
+  provider: 'nekpay' as const,
+  providerChannelCode: '520',
 }));
 
 describe('bank account views', () => {
@@ -85,7 +90,7 @@ describe('bank account views', () => {
     );
 
     expect(wrapper.findAll('.bank-account-edit__setting')).toHaveLength(3);
-    expect(wrapper.text()).toContain('持卡人姓名');
+    expect(wrapper.text()).toContain('账户持有人');
     expect(wrapper.text()).toContain('银行账号');
     expect(wrapper.text()).toContain('所属银行');
     expect(wrapper.find('input[name="paymentPassword"]').exists()).toBe(false);
@@ -101,9 +106,9 @@ describe('bank account views', () => {
       '/my/bank-account/edit',
     );
 
-    await wrapper.get('input[name="holder"]').setValue('Amina Bello');
+    await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.bankCode = '057';
+    bankAccountDraft.paymentBankId = '58';
     await nextTick();
 
     expect(
@@ -130,10 +135,10 @@ describe('bank account views', () => {
     expect(passwordInput.props('value')).toBe('');
     expect(keyboard.props('show')).toBe(false);
     expect(financeApi.createWithdrawalAccount).toHaveBeenCalledWith({
+      accountHolder: 'Amina Bello',
       accountNumber: '0123456789',
-      bankCode: '057',
-      holder: 'Amina Bello',
       paymentPassword: '123456',
+      paymentBankId: '58',
     });
     expect(router.currentRoute.value.name).toBe('bank-account');
   });
@@ -155,9 +160,9 @@ describe('bank account views', () => {
       if (index > 0) {
         await router.push({ name: 'bank-account-edit' });
       }
-      await wrapper.get('input[name="holder"]').setValue('Amina Bello');
+      await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
       await wrapper.get('input[name="accountNumber"]').setValue(accountNumber);
-      bankAccountDraft.bankCode = '057';
+      bankAccountDraft.paymentBankId = '58';
       await nextTick();
 
       await wrapper.get('.bank-account-edit__form').trigger('submit');
@@ -189,9 +194,9 @@ describe('bank account views', () => {
       paymentPasswordSet: false,
       phone: '8012345678',
     };
-    await wrapper.get('input[name="holder"]').setValue('Amina Bello');
+    await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.bankCode = '057';
+    bankAccountDraft.paymentBankId = '58';
     await nextTick();
 
     await wrapper.get('.bank-account-edit__form').trigger('submit');
@@ -226,9 +231,9 @@ describe('bank account views', () => {
       isAxiosError: true,
       response: { status: 400 },
     });
-    await wrapper.get('input[name="holder"]').setValue('Amina Bello');
+    await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.bankCode = '057';
+    bankAccountDraft.paymentBankId = '58';
     await nextTick();
 
     await wrapper.get('.bank-account-edit__form').trigger('submit');
@@ -268,7 +273,7 @@ describe('bank account views', () => {
 
     await wrapper.get('.bank-account-options__bank--list').trigger('click');
 
-    expect(bankAccountDraft.bankCode).toBe('057');
+    expect(bankAccountDraft.paymentBankId).toBe('58');
   });
 
   async function mountView(
@@ -282,7 +287,7 @@ describe('bank account views', () => {
     replaceSavedBankAccounts([]);
     financeApi.createWithdrawalAccount.mockReset().mockResolvedValue('92');
     financeApi.getWithdrawalAccounts.mockReset().mockResolvedValue([account]);
-    financeApi.getWithdrawalBanks.mockReset().mockResolvedValue(banks);
+    financeApi.getPaymentBanks.mockReset().mockResolvedValue(banks);
     financeApi.removeWithdrawalAccount.mockReset().mockResolvedValue(null);
     financeApi.updateWithdrawalAccount.mockReset().mockResolvedValue(null);
     const pinia = createPinia();

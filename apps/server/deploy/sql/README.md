@@ -91,7 +91,7 @@
 
 ### `13_customer_deposit.sql`
 
-创建充值通道、充值金额选项、Customer Deposit、Payment Transaction 和 Payment Callback Log 数据结构；逐项补齐 10 个默认充值金额，并在身份未被占用时初始化禁用的 `local-mock` 通道。重复执行不会覆盖已有金额选项或通道配置。
+创建 Payment Channel、充值金额选项、Customer Deposit、同时承载收款与转账的 Payment Transaction，以及不可变 Provider Callback Log 数据结构；逐项补齐 10 个默认充值金额。Payment Channel 不写入任何默认商户或密钥，必须由授权管理员单独配置。
 
 ### `14_customer_referral.sql`
 
@@ -101,13 +101,13 @@
 
 创建提现账户、提现金额选项和 Customer Withdrawal 数据结构及提现 Setting。
 
-### `16_withdrawal_banks.sql`
+### `16_payment_banks.sql`
 
-初始化可用提现银行基础数据；重复执行按银行代码补齐缺失项，不重复插入已存在银行。
+从 NekPay 尼日利亚银行编码文档初始化 445 条 Payment Bank 数据，固定使用 `provider=nekpay`、`provider_channel_code=520`；重复执行按 Provider、Provider Channel Code 与 Bank Code 补齐缺失项。
 
 ### `17_customer_finance_permissions.sql`
 
-初始化 Customer Finance、充值、提现、账本和推荐设置的权限、菜单及默认管理员关系。充值记录与提现记录归属 Customer 管理目录，Finance 目录保留充值通道、充值金额、提现银行、提现金额、余额账本和推荐等级等页面。
+初始化 Customer Finance、充值、提现、账本和推荐设置的权限、菜单及默认管理员关系。充值记录与提现记录归属 Customer 管理目录，Finance 目录保留 Payment Channel、充值金额、Payment Bank、提现金额、余额账本和推荐等级等页面。
 
 ### `18_content.sql`
 
@@ -165,7 +165,7 @@ mysql --host=<host> --user=<user> --password --database=<database> \
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/15_customer_withdrawal.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
-  < deploy/sql/16_withdrawal_banks.sql
+  < deploy/sql/16_payment_banks.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/17_customer_finance_permissions.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
@@ -199,7 +199,7 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 
 ## 已有数据库升级
 
-本目录主要维护当前版本的空库初始化脚本，不提供通用的历史版本迁移链。`07_rbac_admin.sql` 仅显式支持从上一版当前结构补齐权限和菜单的 `built_in` 字段；其他已有数据库升级仍不能把重复执行 `01_rbac.sql` 当作升级方案，应根据实际版本差异编写并审核迁移脚本，通过项目采用的迁移系统单独执行。
+本目录主要维护当前版本的空库初始化脚本。Payment Channel / NekPay 改造的上一上线版本升级脚本是 `../changeset/2026-08-18-payment-channel.sql`：必须先备份并进入维护窗口，按脚本内预检清空开放中的充值/支付操作后执行；随后执行 `16_payment_banks.sql`，再由授权管理员录入 Payment Channel 商户配置。其他历史版本仍不能通过重复执行空库脚本升级。
 
 ## 幂等性边界
 
@@ -216,7 +216,7 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 - `10_image.sql` 会恢复图片表、内置图片管理资源及默认管理员绑定，并清理头像字段中的开发阶段绝对 URL；
 - `11_customer_finance.sql` 会恢复 Reg Gift Setting 和不可变审计 Trigger，但不会覆盖已有 Setting 值或 Ledger；
 - `12_customer_operations.sql` 会恢复 Setting、Customer 和 Team 的内置角色、权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
-- `13_customer_deposit.sql` 至 `16_withdrawal_banks.sql` 会恢复缺失的当前结构、Setting 和基础选项，不会重复插入已有业务记录或银行代码；
+- `13_customer_deposit.sql` 至 `16_payment_banks.sql` 会恢复缺失的当前结构、Setting 和基础选项，不会写入 Payment Channel 密钥，也不会重复插入已有业务记录或 Payment Bank 路由；
 - `17_customer_finance_permissions.sql` 会恢复 Finance、充值、提现、账本和推荐设置的内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
 - `18_content.sql` 会恢复 Content 与 Customer Support 的当前结构、Setting、内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值或内容数据；
 - `19_market.sql` 会恢复 Market 管理角色、权限、菜单、默认管理员绑定和 Product Ledger 不可变 Trigger，但不会覆盖已有动态翻译值或删除 Market 业务数据；

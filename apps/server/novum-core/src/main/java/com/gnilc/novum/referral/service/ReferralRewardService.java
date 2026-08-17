@@ -42,7 +42,7 @@ public class ReferralRewardService {
     public void reward(
             Long depositorId,
             BigDecimal principal,
-            String txnId,
+            String transactionNo,
             ReferralLevelRates levelRates,
             List<ReferralTierBo> managedTiers) {
         List<CustomerBo> ancestors = customers.getReferralAncestors(depositorId);
@@ -54,12 +54,12 @@ public class ReferralRewardService {
             Preconditions.checkError(recipient != null && recipient.getBalance() != null,
                     messages.get("system.referral.reward.recipient.unavailable"));
             credit(recipient, rewardAmount(principal, rates.get(level)),
-                    LedgerType.REFERRAL_LEVEL_REWARD, txnId);
+                    LedgerType.REFERRAL_LEVEL_REWARD, transactionNo);
             if (level == 0) {
                 ReferralTierBo tier = tierByName.get(recipient.getReferralTier());
                 if (tier != null) {
                     credit(recipient, rewardAmount(principal, tier.getRate()),
-                            LedgerType.REFERRAL_TIER_REWARD, txnId);
+                            LedgerType.REFERRAL_TIER_REWARD, transactionNo);
                 }
             }
         }
@@ -74,7 +74,7 @@ public class ReferralRewardService {
             CustomerBo customer,
             BigDecimal amount,
             LedgerType type,
-            String txnId) {
+            String transactionNo) {
         if (amount.signum() == 0) {
             return;
         }
@@ -87,7 +87,7 @@ public class ReferralRewardService {
         entry.setAmount(amount);
         entry.setDirection(LedgerDirection.INCOME);
         entry.setType(type);
-        entry.setRef(txnId);
+        entry.setRef(transactionNo);
         entry.setBalanceBefore(before);
         entry.setBalanceAfter(after);
         Preconditions.checkError(ledger.append(entry),

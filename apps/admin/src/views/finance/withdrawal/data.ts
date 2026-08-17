@@ -80,11 +80,6 @@ export function useGridFormSchema(): VbenFormSchema[] {
 export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
   return [
     {
-      align: 'center',
-      type: 'checkbox',
-      width: 48,
-    },
-    {
       field: 'id',
       title: 'ID',
       width: 100,
@@ -96,7 +91,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
       title: $t('page.finance.fields.customer'),
     },
     {
-      field: 'withdrawalAccountId',
+      field: 'bankCode',
       minWidth: 220,
       showOverflow: false,
       slots: { default: 'bankAccount' },
@@ -136,7 +131,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
       fixed: 'right',
       slots: { default: 'action' },
       title: $t('page.rbacCommon.actions'),
-      width: 210,
+      width: 260,
     },
   ];
 }

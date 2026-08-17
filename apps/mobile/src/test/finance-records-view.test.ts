@@ -32,18 +32,20 @@ const deposit = {
   gift: '100.00',
   principal: '3000.00',
   status: 'PAID' as const,
-  txnId: 'PT20260814010203004000000',
+  transactionNo: 'PT20260814010203004000000',
 };
 const withdrawal = {
+  accountHolder: 'Amina Bello',
   accountNumber: '5514790707925347',
   amount: '1000.00',
   bankCode: '057',
   bankName: 'Sterling Bank',
   createTime: '2026-08-14T08:00:00Z',
   fee: '250.00',
-  holder: 'Amina Bello',
   id: '501',
   netAmount: '750.00',
+  provider: 'nekpay' as const,
+  providerChannelCode: '520',
   status: 'APPROVED' as const,
 };
 
@@ -82,10 +84,10 @@ describe('finance record views', () => {
 
     await wrapper.get('.ledger-records__record').trigger('click');
     await vi.waitFor(() => {
-      expect(financeApi.getDeposit).toHaveBeenCalledWith(deposit.txnId);
+      expect(financeApi.getDeposit).toHaveBeenCalledWith(deposit.transactionNo);
     });
     expect(wrapper.text()).toContain('充值详情');
-    expect(wrapper.text()).toContain(deposit.txnId);
+    expect(wrapper.text()).toContain(deposit.transactionNo);
   });
 
   it('switches Withdrawal status with tabs and opens Withdrawal details', async () => {
@@ -94,7 +96,7 @@ describe('finance record views', () => {
       '/fund/withdraw/records',
     );
 
-    expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(5);
+    expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(7);
     expect(financeApi.getWithdrawalPage).toHaveBeenCalledWith(1, 10, undefined);
     expect(financeApi.getCustomerLedgerPage).not.toHaveBeenCalled();
 

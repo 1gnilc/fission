@@ -118,12 +118,15 @@ describe('withdraw view', () => {
     });
     financeApi.getWithdrawalAccounts.mockReset().mockResolvedValue([
       {
+        accountHolder: 'Amina Bello',
         accountNumber: '5514790707925347',
         available: true,
         bankCode: '057',
         bankName: 'Sterling Bank',
-        holder: 'Amina Bello',
         id: '91',
+        paymentBankId: '58',
+        provider: 'nekpay',
+        providerChannelCode: '520',
       },
     ]);
     financeApi.getWithdrawalConfig.mockReset().mockResolvedValue({
@@ -146,15 +149,17 @@ describe('withdraw view', () => {
       processingStart: '09:00',
     });
     financeApi.submitWithdrawal.mockReset().mockResolvedValue({
+      accountHolder: 'Amina Bello',
       accountNumber: '5514790707925347',
       amount: '1000.00',
       bankCode: '057',
       bankName: 'Sterling Bank',
       createTime: '2026-08-14T08:00:00Z',
       fee: '250.00',
-      holder: 'Amina Bello',
       id: '501',
       netAmount: '750.00',
+      provider: 'nekpay',
+      providerChannelCode: '520',
       status: 'PENDING',
     });
     const router = createRouter({

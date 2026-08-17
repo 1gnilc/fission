@@ -64,13 +64,21 @@ Admin System 对管理员账户、RBAC 资源、导航和动态国际化消息�
 
 **Withdrawal Export（提现导出）**：符合当前 Admin 筛选条件的全部 Customer Withdrawal 的 `.xlsx` 表示，由后端生成并直接作为导出响应返回。空结果属于业务错误，不会创建文件。
 
+**Withdrawal Remark（提现备注）**：附加到 Withdrawal 的 Admin 内部备注。它绝不会作为 Transfer Description 发送给 Payment Provider。_避免使用_：Admin Remark、Transfer Remark、管理员备注
+
+**Transfer Reconciliation（转账对账处理）**：仅在 `TRANSFERRING` Withdrawal 长期没有明确回调时使用的单笔 Admin 操作。Admin 完成外部核实后，通过 Withdrawal Completion 确认 Transfer 成功，或通过 Withdrawal Release 确认 Transfer 失败；原因必填，并留下不可变的操作者审计。_避免使用_：Mark Paid、Batch Paid、Manual Callback、标记已支付、批量支付
+
 **Deposit Export（充值导出）**：符合当前 Admin 筛选条件的全部 Deposit 的 `.xlsx` 表示，由后端生成并直接作为导出响应返回。空结果属于业务错误，不会创建文件。
 
 **Ledger Export（账本导出）**：符合当前 Admin 筛选条件的全部 Customer Ledger 条目的 `.xlsx` 表示，由后端生成并直接作为导出响应返回。空结果属于业务错误，不会创建文件。
 
-**Admin Deposit Completion（管理员完成充值）**：Admin 财务操作，通过与已验证 Provider 回调相同的 Deposit Completion 工作流，手动确认符合条件的 Deposit 已支付。它不是 Provider 回调。_避免使用_：Manual Callback、Callback Repair
+**Admin Deposit Completion（管理员完成充值）**：Admin 财务操作，通过与已验证 Collection Callback 相同的 Deposit Completion 工作流，手动确认符合条件的 Deposit 已支付。它不是 Collection Callback。_避免使用_：Manual Callback、Callback Repair
 
-**Payment Callback Log（支付回调日志）**：一次面向 Provider 的 Payment Transaction 回调尝试所形成的仅追加诊断记录。每次尝试相互独立，而 Admin Deposit Completion 绝不会创建该记录。
+**Provider Callback Log（提供方回调日志）**：Provider 针对 Payment Transaction 的一次 HTTP 回调投递所形成的仅追加诊断记录。它通过 Payment Operation 区分 Collection Callback 与 Transfer Callback；每次投递相互独立，而 Admin Deposit Completion 绝不会创建该记录。_避免使用_：Payment Callback Log、支付回调日志
+
+**Provider Callback Log Result（提供方回调日志结果）**：一次已记录投递的稳定诊断分类：`APPLIED`、`DUPLICATE`、`INVALID`、`OUTCOME_CONFLICT` 或 `PROCESSING_FAILED`。具体原因由有界、脱敏的 message 承载，不为每种原因扩展枚举。_避免使用_：Callback Processing Result、Provider Outcome、回调处理结果
+
+**Callback Payload（回调载荷）**：Payment Channel Strategy 为解析和验签一次回调投递而实际读取的 Query、Form、JSON 或文本 Provider 输入。Provider Callback Log 记录其有界文本表示，而不假设它一定是 HTTP Body；二进制和文件流回调不在当前范围内。_避免使用_：Raw Body、Binary Payload、File Payload、原始请求体
 
 **Customer Credential Administration（客户凭据管理）**：Admin 无需知道旧密码即可替换所选 Customer 登录密码的能力。它实施 Customer Password Rule，绝不暴露凭据数据，并在修改提交后撤销该 Customer 的全部会话。_避免使用_：Customer Password Recovery
 

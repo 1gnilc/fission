@@ -14,12 +14,13 @@ import com.gnilc.novum.finance.entity.bo.CustomerLedgerBo;
 import com.gnilc.novum.finance.entity.enums.LedgerDirection;
 import com.gnilc.novum.finance.entity.enums.LedgerType;
 import com.gnilc.novum.finance.service.CustomerLedgerService;
+import com.gnilc.novum.payment.entity.bo.PaymentBankBo;
+import com.gnilc.novum.payment.service.PaymentBankService;
 import com.gnilc.novum.setting.service.SettingService;
 import com.gnilc.novum.setting.service.WithdrawalSettings;
 import com.gnilc.novum.withdrawal.WithdrawalAmountRules;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAccountBo;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAmountOptionBo;
-import com.gnilc.novum.withdrawal.entity.bo.WithdrawalBankBo;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalSubmitDto;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalPageDto;
@@ -43,7 +44,7 @@ public class WithdrawalService {
     private final CustomerService customers;
     private final CustomerPaymentPasswordService paymentPasswords;
     private final WithdrawalAccountService accounts;
-    private final WithdrawalBankService banks;
+    private final PaymentBankService banks;
     private final WithdrawalAmountOptionService options;
     private final SettingService settings;
     private final WithdrawalRecordService records;
@@ -56,7 +57,7 @@ public class WithdrawalService {
             CustomerService customers,
             CustomerPaymentPasswordService paymentPasswords,
             WithdrawalAccountService accounts,
-            WithdrawalBankService banks,
+            PaymentBankService banks,
             WithdrawalAmountOptionService options,
             SettingService settings,
             WithdrawalRecordService records,
@@ -88,9 +89,9 @@ public class WithdrawalService {
         Preconditions.checkCondition(account != null,
                 messages.get("system.withdrawal.account.unavailable"));
         verifyPaymentPassword(customer, dto.getPaymentPassword());
-        WithdrawalBankBo bank = banks.getEnabledByCode(account.getBankCode());
+        PaymentBankBo bank = banks.getEnabled(account.getPaymentBankId());
         Preconditions.checkCondition(bank != null,
-                messages.get("system.withdrawal.bank.unavailable"));
+                messages.get("system.payment.bank.unavailable"));
         BigDecimal amount;
         try {
             amount = WithdrawalAmountRules.parse(dto.getAmount());
@@ -119,10 +120,11 @@ public class WithdrawalService {
         WithdrawalBo withdrawal = new WithdrawalBo();
         withdrawal.setCreateTime(clock.instant());
         withdrawal.setCustomerId(customer.getId());
-        withdrawal.setWithdrawalAccountId(account.getId());
-        withdrawal.setHolder(account.getHolder());
+        withdrawal.setProvider(bank.getProvider());
+        withdrawal.setProviderChannelCode(bank.getProviderChannelCode());
+        withdrawal.setAccountHolder(account.getAccountHolder());
         withdrawal.setAccountNumber(account.getAccountNumber());
-        withdrawal.setBankCode(bank.getCode());
+        withdrawal.setBankCode(bank.getBankCode());
         withdrawal.setBankName(bank.getName());
         withdrawal.setAmount(amount);
         withdrawal.setFee(fee);
@@ -203,7 +205,9 @@ public class WithdrawalService {
     private WithdrawalVo toVo(WithdrawalBo withdrawal) {
         WithdrawalVo result = new WithdrawalVo();
         result.setId(withdrawal.getId());
-        result.setHolder(withdrawal.getHolder());
+        result.setProvider(withdrawal.getProvider());
+        result.setProviderChannelCode(withdrawal.getProviderChannelCode());
+        result.setAccountHolder(withdrawal.getAccountHolder());
         result.setAccountNumber(withdrawal.getAccountNumber());
         result.setBankCode(withdrawal.getBankCode());
         result.setBankName(withdrawal.getBankName());

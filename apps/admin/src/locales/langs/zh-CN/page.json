@@ -610,17 +610,25 @@
     "depositAmount": {
       "title": "充值金额选项"
     },
-    "depositChannel": {
+    "paymentChannel": {
       "fields": {
-        "identifier": "标识",
-        "secret": "秘钥",
-        "title": "标题"
+        "collectionEndpoint": "收款地址",
+        "collectionSecret": "收款密钥",
+        "mchId": "商户号",
+        "provider": "支付提供方",
+        "providerChannelCode": "提供方通道编码",
+        "title": "支付通道标题",
+        "transferEndpoint": "转账地址",
+        "transferSecret": "转账密钥"
       },
-      "title": "充值通道"
+      "title": "支付通道"
+    },
+    "paymentProviders": {
+      "nekpay": "NekPay"
     },
     "depositSources": {
       "ADMIN": "后台管理员",
-      "PROVIDER": "支付服务商"
+      "PROVIDER": "支付提供方"
     },
     "depositStatuses": {
       "CANCELLED": "已取消",
@@ -628,11 +636,11 @@
       "PENDING": "待支付"
     },
     "deposit": {
-      "callbackLogs": "回调日志",
+      "callbackLogs": "提供方回调日志",
       "complete": "手工完成",
       "completeReason": "请输入管理员手工完成原因",
       "detailTitle": "充值详情",
-      "payload": "原始载荷",
+      "payload": "回调载荷",
       "title": "充值记录"
     },
     "fields": {
@@ -642,31 +650,34 @@
       "balanceBefore": "变动前余额",
       "bankAccount": "银行账户",
       "callbackUrl": "回调 URL",
-      "channel": "通道",
-      "code": "代码",
+      "checkoutUrl": "收银台 URL",
+      "collectionRedirectUrl": "收款跳转 URL",
       "created": "创建时间",
       "createdRange": "创建时间范围",
       "credit": "入账金额",
       "customer": "客户",
       "dialCode": "国家区号",
       "direction": "方向",
+      "endpoint": "地址",
       "fee": "手续费",
       "feeRate": "手续费率",
-      "gateway": "网关地址",
       "gift": "赠送金额（NGN）",
       "incomeExpenseType": "收支类型",
       "maximum": "最大金额（NGN）",
       "minimum": "最小金额（NGN）",
       "name": "名称",
       "message": "消息",
+      "mchId": "商户号",
       "netAmount": "实际到账",
       "levelRate": "L{level} 推荐奖励比例",
       "processingEnd": "处理结束时间",
       "processingStart": "处理开始时间",
       "phone": "手机号",
       "paidRange": "付款时间",
-      "payUrl": "支付 URL",
+      "paymentChannel": "支付通道",
       "principal": "充值本金",
+      "provider": "支付提供方",
+      "providerChannelCode": "提供方通道编码",
       "rate": "奖励比例",
       "reason": "原因",
       "reference": "业务引用",
@@ -677,13 +688,11 @@
       "reviewedRange": "审核时间",
       "redirectOrigins": "支付跳转允许来源",
       "redirectOriginsHint": "每行输入一个完整来源地址",
-      "redirectUrl": "跳转 URL",
-      "secret": "密钥",
       "status": "状态",
       "source": "来源",
       "threshold": "达标直邀人数门槛",
       "tier": "推荐等级",
-      "transactionId": "交易编号",
+      "transactionNo": "支付交易号",
       "transactionStatus": "交易状态",
       "type": "类型",
       "title": "客户展示标题",
@@ -733,8 +742,13 @@
     "withdrawalAmount": {
       "title": "提现金额选项"
     },
-    "withdrawalBank": {
-      "title": "提现银行"
+    "paymentBank": {
+      "fields": {
+        "bankCode": "银行编码",
+        "provider": "支付提供方",
+        "providerChannelCode": "提供方通道编码"
+      },
+      "title": "支付银行"
     },
     "withdrawalSetting": {
       "title": "提现设置"
@@ -743,17 +757,27 @@
       "APPROVED": "已批准",
       "PAID": "已支付",
       "PENDING": "待审核",
-      "REJECTED": "已拒绝"
+      "REJECTED": "已拒绝",
+      "TRANSFER_FAILED": "转账失败",
+      "TRANSFERRING": "转账中"
     },
     "withdrawal": {
       "approve": "审核通过",
-      "batchPaid": "标记为已付款",
+      "confirmTransferFailed": "确认转账失败",
+      "confirmTransferFailedImpact": "此操作会不可逆地将提现标记为 TRANSFER_FAILED，并释放全部占用金额。仅在支付提供方后台确认转账失败或被拒绝后执行。",
+      "confirmTransferSucceeded": "确认转账成功",
+      "confirmTransferSucceededImpact": "此操作会不可逆地将提现标记为最终状态 PAID。仅在支付提供方后台确认转账成功后执行。",
       "detailTitle": "提现详情",
       "editRemark": "编辑备注",
-      "paid": "标记已付款",
+      "errorMsg": "转账发起错误",
+      "initiateTransfer": "发起打款",
+      "initiateTransferImpact": "此操作会向支付提供方发送转账请求。在回调或外部对账确认结果前不能重试。",
       "reject": "驳回",
       "rejectionReason": "驳回原因",
-      "remark": "管理员备注",
+      "reconciliationReason": "请输入外部对账原因",
+      "remark": "备注",
+      "transferAccepted": "转账发起已受理",
+      "transferUncertain": "转账发起结果不确定，请等待回调或完成外部对账",
       "title": "提现记录"
     }
   },

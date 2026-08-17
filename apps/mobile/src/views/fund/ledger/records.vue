@@ -170,8 +170,8 @@ function toDepositRecord(
     detail: t(`ledger.statuses.${entry.status}`),
     detailKey: 'ledger.status',
     direction: 'income',
-    key: `deposit-${entry.txnId}-${index}`,
-    resourceId: entry.txnId,
+    key: `deposit-${entry.transactionNo}-${index}`,
+    resourceId: entry.transactionNo,
     typeKey: 'ledger.deposit',
   };
 }
@@ -289,8 +289,8 @@ async function continuePayment() {
   if (!deposit?.canContinue || continuing.value) return;
   continuing.value = true;
   try {
-    const result = await continueDeposit(deposit.txnId);
-    window.location.assign(result.payUrl);
+    const result = await continueDeposit(deposit.transactionNo);
+    window.location.assign(result.checkoutUrl);
   } finally {
     continuing.value = false;
   }
@@ -305,8 +305,11 @@ watch(activeTab, (tabId) => {
 
 onMounted(() => {
   void loadTab(activeTab.value);
-  if (props.kind === 'deposit' && typeof route.query.txnId === 'string') {
-    selectedResourceId.value = route.query.txnId;
+  if (
+    props.kind === 'deposit' &&
+    typeof route.query.transactionNo === 'string'
+  ) {
+    selectedResourceId.value = route.query.transactionNo;
     detailKind.value = 'deposit';
     detailOpen.value = true;
     void loadDetail();
@@ -441,15 +444,15 @@ onMounted(() => {
       <template v-else-if="depositDetail">
         <dl class="ledger-records__detail-list">
           <div>
-            <dt>{{ t('ledger.transactionId') }}</dt>
-            <dd>{{ depositDetail.txnId }}</dd>
+            <dt>{{ t('ledger.transactionNo') }}</dt>
+            <dd>{{ depositDetail.transactionNo }}</dd>
           </div>
           <div>
             <dt>{{ t('ledger.status') }}</dt>
             <dd>{{ t(`ledger.statuses.${depositDetail.status}`) }}</dd>
           </div>
           <div>
-            <dt>{{ t('ledger.channel') }}</dt>
+            <dt>{{ t('ledger.paymentChannel') }}</dt>
             <dd>{{ depositDetail.channelTitle }}</dd>
           </div>
           <div>
@@ -511,7 +514,7 @@ onMounted(() => {
             <dt>{{ t('ledger.account') }}</dt>
             <dd>
               {{ withdrawalDetail.accountNumber }} ·
-              {{ withdrawalDetail.holder }}
+              {{ withdrawalDetail.accountHolder }}
             </dd>
           </div>
           <div>
@@ -559,6 +562,22 @@ onMounted(() => {
             })
           }}
         </p>
+        <p
+          v-if="withdrawalDetail.status === 'TRANSFERRING'"
+          class="ledger-records__detail-notice"
+        >
+          {{ t('ledger.transferringNotice') }}
+        </p>
+        <p
+          v-if="withdrawalDetail.status === 'TRANSFER_FAILED'"
+          class="ledger-records__detail-notice"
+        >
+          {{
+            t('ledger.transferFailedNotice', {
+              amount: formatMoney(withdrawalDetail.amount),
+            })
+          }}
+        </p>
       </template>
     </div>
   </van-dialog>
@@ -597,7 +616,7 @@ onMounted(() => {
   }
 
   &--withdrawal :deep(.van-tabs__nav) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
   :deep(.van-tab) {

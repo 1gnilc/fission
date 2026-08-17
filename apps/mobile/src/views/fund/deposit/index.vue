@@ -25,16 +25,16 @@ const catalogLoading = ref(false);
 const depositAmountOptions = ref<FinanceApi.DepositAmount[]>([]);
 const submitting = ref(false);
 const selectedAmount = ref('');
-const selectedChannelId = ref('');
+const selectedPaymentChannelId = ref('');
 const submissionError = ref(false);
 const selectedOption = computed(() =>
   depositAmountOptions.value.find(
     ({ amount }) => amount === selectedAmount.value,
   ),
 );
-const depositChannels = computed(() => selectedOption.value?.channels ?? []);
-const selectedChannel = computed(() =>
-  depositChannels.value.find(({ id }) => id === selectedChannelId.value),
+const paymentChannels = computed(() => selectedOption.value?.channels ?? []);
+const selectedPaymentChannel = computed(() =>
+  paymentChannels.value.find(({ id }) => id === selectedPaymentChannelId.value),
 );
 const depositCredit = computed(() =>
   addMoneyStrings(
@@ -45,7 +45,7 @@ const depositCredit = computed(() =>
 const canSubmit = computed(
   () =>
     Boolean(selectedOption.value) &&
-    Boolean(selectedChannel.value) &&
+    Boolean(selectedPaymentChannel.value) &&
     !submitting.value,
 );
 
@@ -68,7 +68,7 @@ async function loadCatalog() {
   } catch {
     depositAmountOptions.value = [];
     selectedAmount.value = '';
-    selectedChannelId.value = '';
+    selectedPaymentChannelId.value = '';
     catalogError.value = true;
   } finally {
     catalogLoading.value = false;
@@ -79,7 +79,7 @@ async function submitDeposit() {
   if (!canSubmit.value) return;
   submitting.value = true;
   submissionError.value = false;
-  let historyQuery: undefined | { txnId?: string };
+  let historyQuery: undefined | { transactionNo?: string };
   try {
     const href = router.resolve({
       name: 'deposit',
@@ -87,15 +87,15 @@ async function submitDeposit() {
     }).href;
     const result = await initiateDeposit({
       amount: selectedAmount.value,
-      channelId: selectedChannelId.value,
+      paymentChannelId: selectedPaymentChannelId.value,
       redirectUrl: new URL(href, window.location.origin).href,
     });
     if (result.status === 'PAID') {
       showToast({ message: t('deposit.completed'), type: 'success' });
       await auth.getUserInfo();
-      historyQuery = { txnId: result.txnId };
-    } else if (result.payUrl) {
-      window.location.assign(result.payUrl);
+      historyQuery = { transactionNo: result.transactionNo };
+    } else if (result.checkoutUrl) {
+      window.location.assign(result.checkoutUrl);
     }
   } catch (error: unknown) {
     if (axios.isAxiosError(error) && !error.response) {
@@ -115,8 +115,12 @@ async function submitDeposit() {
 
 watch(selectedOption, (option) => {
   submissionError.value = false;
-  if (option?.channels.some(({ id }) => id === selectedChannelId.value)) return;
-  selectedChannelId.value = option?.channels[0]?.id ?? '';
+  if (
+    option?.channels.some(({ id }) => id === selectedPaymentChannelId.value)
+  ) {
+    return;
+  }
+  selectedPaymentChannelId.value = option?.channels[0]?.id ?? '';
 });
 
 onMounted(() => {
@@ -213,23 +217,23 @@ onMounted(() => {
           {{ t('deposit.paymentChannel') }}
         </h2>
         <div
-          v-if="depositChannels.length"
+          v-if="paymentChannels.length"
           class="deposit-page__channels"
           :aria-label="t('deposit.paymentChannel')"
           role="radiogroup"
         >
           <button
-            v-for="channel in depositChannels"
+            v-for="channel in paymentChannels"
             :key="channel.id"
             class="deposit-page__channel"
             :class="{
               'deposit-page__channel--selected':
-                channel.id === selectedChannelId,
+                channel.id === selectedPaymentChannelId,
             }"
             type="button"
             role="radio"
-            :aria-checked="channel.id === selectedChannelId"
-            @click="selectedChannelId = channel.id"
+            :aria-checked="channel.id === selectedPaymentChannelId"
+            @click="selectedPaymentChannelId = channel.id"
           >
             <span class="deposit-page__channel-icon" aria-hidden="true">
               <van-icon name="credit-pay" />
@@ -239,7 +243,9 @@ onMounted(() => {
             </strong>
             <span class="deposit-page__channel-indicator" aria-hidden="true">
               <van-icon
-                :name="channel.id === selectedChannelId ? 'success' : 'circle'"
+                :name="
+                  channel.id === selectedPaymentChannelId ? 'success' : 'circle'
+                "
               />
             </span>
           </button>

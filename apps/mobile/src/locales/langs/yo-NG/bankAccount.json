@@ -1,5 +1,7 @@
 {
   "accountCount": "A ti fi {count} pamọ́",
+  "accountHolder": "Ẹni tó ni àkọọ́lẹ̀",
+  "accountHolderPlaceholder": "Tẹ orúkọ ẹni tó ni àkọọ́lẹ̀",
   "accountNumber": "Àkọọ́lẹ̀ báńkì",
   "accountNumberPlaceholder": "Tẹ nọ́mbà àkọọ́lẹ̀ báńkì",
   "add": "Ṣàfikún àkọọ́lẹ̀ báńkì",
@@ -14,8 +16,6 @@
   "empty": "Kò sí àkọọ́lẹ̀ báńkì tí a fi pamọ́",
   "editTitle": "Ṣàtúnṣe àkọọ́lẹ̀ báńkì",
   "formTitle": "Àlàyé àkọọ́lẹ̀ báńkì",
-  "holder": "Orúkọ ẹni tó ni àkọọ́lẹ̀",
-  "holderPlaceholder": "Tẹ orúkọ ẹni tó ni àkọọ́lẹ̀",
   "loadFailed": "A kò lè gba dátà báńkì tuntun. Fa sílẹ̀ tàbí tún gbìyànjú láti ṣe àtúnṣe.",
   "noBanks": "A kò rí báńkì tó bá ìwádìí mu",
   "noMore": "Kò sí àkọsílẹ̀ míì",

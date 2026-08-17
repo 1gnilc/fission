@@ -112,13 +112,21 @@
     "depositAmount": {
       "title": "Zaɓuɓɓukan adadin ajiya"
     },
-    "depositChannel": {
+    "paymentChannel": {
       "fields": {
-        "identifier": "Alama",
-        "secret": "Sirri",
-        "title": "Take"
+        "collectionEndpoint": "Adireshin Collection",
+        "collectionSecret": "Sirrin Collection",
+        "mchId": "Merchant ID",
+        "provider": "Payment Provider",
+        "providerChannelCode": "Provider Channel Code",
+        "title": "Taken Payment Channel",
+        "transferEndpoint": "Adireshin Transfer",
+        "transferSecret": "Sirrin Transfer"
       },
-      "title": "Hanyoyin ajiya"
+      "title": "Payment Channels"
+    },
+    "paymentProviders": {
+      "nekpay": "NekPay"
     },
     "depositSources": {
       "ADMIN": "Admin",
@@ -130,7 +138,7 @@
       "PENDING": "Ana jira"
     },
     "deposit": {
-      "callbackLogs": "Rajistan callback",
+      "callbackLogs": "Rajistan callback na Provider",
       "complete": "Kammala",
       "completeReason": "Shigar da dalilin kammalawar Admin",
       "detailTitle": "Cikakkun bayanan ajiya",
@@ -144,31 +152,34 @@
       "balanceBefore": "Ma'auni kafin",
       "bankAccount": "Asusun banki",
       "callbackUrl": "Callback URL",
-      "channel": "Hanya",
-      "code": "Lamba",
+      "checkoutUrl": "Checkout URL",
+      "collectionRedirectUrl": "Collection Redirect URL",
       "created": "An ƙirƙira",
       "createdRange": "Lokacin ƙirƙira",
       "credit": "Kuɗin da aka ƙara",
       "customer": "Customer",
       "dialCode": "Lambar ƙasa",
       "direction": "Alƙibla",
+      "endpoint": "Endpoint",
       "fee": "Kuɗin caji",
       "feeRate": "Kason caji",
-      "gateway": "Gateway",
       "gift": "Kyauta (NGN)",
       "incomeExpenseType": "Nau'in shiga/fita",
       "maximum": "Mafi girman adadi (NGN)",
       "minimum": "Mafi ƙarancin adadi (NGN)",
       "name": "Suna",
       "message": "Saƙo",
+      "mchId": "Merchant ID",
       "netAmount": "Adadin da za a biya",
       "levelRate": "Kason ladan tura L{level}",
       "processingEnd": "Ƙarshen sarrafawa",
       "processingStart": "Farkon sarrafawa",
       "phone": "Waya",
       "paidRange": "Lokacin biya",
-      "payUrl": "Pay URL",
+      "paymentChannel": "Payment Channel",
       "principal": "Asalin kuɗi",
+      "provider": "Payment Provider",
+      "providerChannelCode": "Provider Channel Code",
       "rate": "Kaso",
       "reason": "Dalili",
       "reference": "Manunin kasuwanci",
@@ -179,13 +190,11 @@
       "reviewedRange": "Lokacin dubawa",
       "redirectOrigins": "Asalin redirect da aka yarda",
       "redirectOriginsHint": "Shigar da cikakken origin ɗaya a kowane layi",
-      "redirectUrl": "Redirect URL",
-      "secret": "Sirri",
       "status": "Matsayi",
       "source": "Tushe",
       "threshold": "Iyakar qualified direct referral",
       "tier": "Matakin referral",
-      "transactionId": "Transaction ID",
+      "transactionNo": "Payment Transaction Number",
       "transactionStatus": "Matsayin transaction",
       "type": "Nau'i",
       "title": "Taken Customer",
@@ -235,8 +244,13 @@
     "withdrawalAmount": {
       "title": "Zaɓuɓɓukan adadin cire kuɗi"
     },
-    "withdrawalBank": {
-      "title": "Bankunan cire kuɗi"
+    "paymentBank": {
+      "fields": {
+        "bankCode": "Bank Code",
+        "provider": "Payment Provider",
+        "providerChannelCode": "Provider Channel Code"
+      },
+      "title": "Payment Banks"
     },
     "withdrawalSetting": {
       "title": "Saitunan cire kuɗi"
@@ -245,17 +259,27 @@
       "APPROVED": "An amince",
       "PAID": "An biya",
       "PENDING": "Ana jira",
-      "REJECTED": "An ƙi"
+      "REJECTED": "An ƙi",
+      "TRANSFER_FAILED": "Transfer ya gaza",
+      "TRANSFERRING": "Ana Transfer"
     },
     "withdrawal": {
       "approve": "Amince",
-      "batchPaid": "Sa alamar an biya",
+      "confirmTransferFailed": "Tabbatar Transfer ya gaza",
+      "confirmTransferFailedImpact": "Wannan zai sanya Withdrawal zuwa TRANSFER_FAILED na dindindin kuma ya saki duk kuɗin da aka riƙe. Yi kawai bayan Payment Provider ya nuna Transfer ya gaza ko an ƙi shi.",
+      "confirmTransferSucceeded": "Tabbatar Transfer ya yi nasara",
+      "confirmTransferSucceededImpact": "Wannan zai sanya Withdrawal zuwa PAID na dindindin. Yi kawai bayan Payment Provider ya nuna Transfer ya yi nasara.",
       "detailTitle": "Cikakkun bayanan cire kuɗi",
       "editRemark": "Gyara bayanin Admin",
-      "paid": "Sa alamar an biya",
+      "errorMsg": "Kuskuren fara Transfer",
+      "initiateTransfer": "Fara Transfer",
+      "initiateTransferImpact": "Wannan zai aika Transfer zuwa Payment Provider. Ba za a sake gwadawa ba har sai Callback ko external reconciliation ya tabbatar da sakamakon.",
       "reject": "Ƙi",
       "rejectionReason": "Dalilin ƙin yarda",
-      "remark": "Bayanin Admin",
+      "reconciliationReason": "Shigar da dalilin external reconciliation",
+      "remark": "Bayani",
+      "transferAccepted": "An karɓi fara Transfer",
+      "transferUncertain": "Sakamakon fara Transfer bai tabbata ba; jira callback ko a yi external reconciliation",
       "title": "Cire kuɗi"
     }
   }

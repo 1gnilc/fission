@@ -1,6 +1,7 @@
 package com.gnilc.novum.deposit.service;
 
-import com.gnilc.novum.deposit.entity.bo.PaymentTransactionBo;
+import com.gnilc.novum.payment.entity.bo.PaymentTransactionBo;
+import com.gnilc.novum.payment.service.PaymentTransactionService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -29,8 +30,9 @@ public class DepositRecoveryService {
     @Scheduled(fixedDelayString = "PT2H", initialDelayString = "PT2H")
     public void recover() {
         Instant cutoff = clock.instant().minus(STALE_AGE);
-        for (PaymentTransactionBo transaction : transactions.getStaleInProgress(cutoff)) {
-            persistence.closeStale(transaction.getTxnId(), cutoff);
+        for (PaymentTransactionBo transaction
+                : transactions.getStaleInProgressDeposits(cutoff)) {
+            persistence.closeStale(transaction.getTransactionNo(), cutoff);
         }
     }
 }

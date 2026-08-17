@@ -1,27 +1,23 @@
 package com.gnilc.novum.withdrawal.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
-import com.gnilc.novum.customer.entity.bo.CustomerBo;
-import com.gnilc.novum.customer.service.CustomerService;
-import com.gnilc.novum.finance.entity.bo.CustomerLedgerBo;
-import com.gnilc.novum.finance.entity.enums.LedgerDirection;
-import com.gnilc.novum.finance.entity.enums.LedgerType;
-import com.gnilc.novum.finance.service.CustomerLedgerService;
+import com.gnilc.common.utils.PageResult;
+import com.gnilc.novum.context.UserContextService;
+import com.gnilc.novum.utils.ClientBusinessStringRules;
+import com.gnilc.novum.utils.DecimalRules;
 import com.gnilc.novum.withdrawal.dao.WithdrawalDao;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalBo;
-import com.gnilc.novum.withdrawal.entity.dto.WithdrawalBatchPaidDto;
 import com.gnilc.novum.withdrawal.entity.dto.AdminWithdrawalPageDto;
+import com.gnilc.novum.withdrawal.entity.dto.TransferReconciliationDto;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalRejectionDto;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalRemarkDto;
 import com.gnilc.novum.withdrawal.entity.enums.WithdrawalStatus;
 import com.gnilc.novum.withdrawal.entity.vo.AdminWithdrawalDetailVo;
 import com.gnilc.novum.withdrawal.entity.vo.AdminWithdrawalVo;
-import com.gnilc.novum.utils.ClientBusinessStringRules;
-import com.gnilc.novum.utils.DecimalRules;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.gnilc.common.utils.PageResult;
+import com.gnilc.novum.withdrawal.entity.vo.TransferInitiationVo;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,31 +25,30 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
-/** Admin Withdrawal 单向状态转换与内部 remark。 */
 @Service
 public class WithdrawalAdministrationService {
     private final WithdrawalDao withdrawalDao;
-    private final CustomerService customers;
-    private final CustomerLedgerService ledger;
+    private final WithdrawalReleaseService release;
+    private final WithdrawalTransferService transfers;
+    private final WithdrawalCompletionService completion;
+    private final UserContextService userContext;
     private final Clock clock;
     private final I18nMessageService messages;
 
     public WithdrawalAdministrationService(
             WithdrawalDao withdrawalDao,
-            CustomerService customers,
-            CustomerLedgerService ledger,
+            WithdrawalReleaseService release,
+            WithdrawalTransferService transfers,
+            WithdrawalCompletionService completion,
+            UserContextService userContext,
             Clock clock,
             I18nMessageService messages) {
         this.withdrawalDao = withdrawalDao;
-        this.customers = customers;
-        this.ledger = ledger;
+        this.release = release;
+        this.transfers = transfers;
+        this.completion = completion;
+        this.userContext = userContext;
         this.clock = clock;
         this.messages = messages;
     }
@@ -79,8 +74,12 @@ public class WithdrawalAdministrationService {
     public void approve(Long id) {
         requireStatus(id, WithdrawalStatus.PENDING);
         Preconditions.checkCondition(withdrawalDao.transitionStatus(
-                        id, WithdrawalStatus.PENDING, WithdrawalStatus.APPROVED,
-                        clock.instant(), null, null) == 1,
+                        id,
+                        WithdrawalStatus.PENDING,
+                        WithdrawalStatus.APPROVED,
+                        clock.instant(),
+                        null,
+                        null) == 1,
                 messages.get("system.withdrawal.state.changed"));
     }
 
@@ -88,70 +87,38 @@ public class WithdrawalAdministrationService {
     public void reject(Long id, WithdrawalRejectionDto dto) {
         String reason = validateRequired(dto == null ? null : dto.getReason(),
                 messages.get("system.withdrawal.rejection.reason.invalid"));
-        WithdrawalBo withdrawal = requireStatus(id, WithdrawalStatus.PENDING);
-        CustomerBo customer = customers.getCustomer(withdrawal.getCustomerId(), true);
-        Preconditions.checkError(customer != null && customer.getBalance() != null,
-                messages.get("system.customer.notFound"));
-        BigDecimal before = customer.getBalance();
-        Preconditions.checkError(customers.increaseBalance(
-                        customer.getId(), withdrawal.getAmount()),
-                messages.get("system.withdrawal.release.failed"));
-        CustomerLedgerBo entry = new CustomerLedgerBo();
-        entry.setCustomerId(customer.getId());
-        entry.setAmount(withdrawal.getAmount());
-        entry.setDirection(LedgerDirection.INCOME);
-        entry.setType(LedgerType.WITHDRAWAL_RELEASE);
-        entry.setRef(withdrawal.getId().toString());
-        entry.setBalanceBefore(before);
-        entry.setBalanceAfter(before.add(withdrawal.getAmount()));
-        Preconditions.checkError(ledger.append(entry),
-                messages.get("system.withdrawal.ledger.append.failed"));
+        WithdrawalBo withdrawal = requireRejectable(id);
+        release.release(withdrawal);
         Preconditions.checkCondition(withdrawalDao.transitionStatus(
-                        id, WithdrawalStatus.PENDING, WithdrawalStatus.REJECTED,
-                        clock.instant(), null, reason) == 1,
+                        id,
+                        withdrawal.getStatus(),
+                        WithdrawalStatus.REJECTED,
+                        clock.instant(),
+                        null,
+                        reason) == 1,
                 messages.get("system.withdrawal.state.changed"));
     }
 
-    @Transactional
-    public void markPaid(Long id) {
-        WithdrawalBo withdrawal = requireStatus(id, WithdrawalStatus.APPROVED);
-        Instant paidAt = clock.instant();
-        Preconditions.checkCondition(withdrawalDao.transitionStatus(
-                        id, WithdrawalStatus.APPROVED, WithdrawalStatus.PAID,
-                        null, paidAt, null) == 1,
-                messages.get("system.withdrawal.state.changed"));
-        Preconditions.checkError(customers.increaseWithdrawTotal(
-                        withdrawal.getCustomerId(), withdrawal.getAmount()),
-                messages.get("system.withdrawal.total.update.failed"));
+    public TransferInitiationVo initiateTransfer(Long id) {
+        return transfers.initiate(id);
     }
 
-    @Transactional
-    public void markBatchPaid(WithdrawalBatchPaidDto dto) {
-        List<Long> ids = dto == null ? null : dto.getIds();
-        Preconditions.checkArgument(ids != null && !ids.isEmpty() && ids.size() <= 500
-                        && ids.stream().noneMatch(java.util.Objects::isNull)
-                        && new HashSet<>(ids).size() == ids.size(),
-                messages.get("system.withdrawal.batch.invalid"));
-        List<Long> sortedIds = ids.stream().sorted().toList();
-        List<WithdrawalBo> withdrawals = withdrawalDao.selectByIdsForUpdate(sortedIds);
-        Preconditions.checkCondition(withdrawals.size() == sortedIds.size()
-                        && withdrawals.stream().allMatch(
-                        value -> value.getStatus() == WithdrawalStatus.APPROVED),
-                messages.get("system.withdrawal.state.changed"));
-        Instant paidAt = clock.instant();
-        Map<Long, BigDecimal> totals = new LinkedHashMap<>();
-        for (WithdrawalBo withdrawal : withdrawals) {
-            Preconditions.checkCondition(withdrawalDao.transitionStatus(
-                            withdrawal.getId(), WithdrawalStatus.APPROVED,
-                            WithdrawalStatus.PAID, null, paidAt, null) == 1,
-                    messages.get("system.withdrawal.state.changed"));
-            totals.merge(withdrawal.getCustomerId(), withdrawal.getAmount(), BigDecimal::add);
-        }
-        for (Map.Entry<Long, BigDecimal> total : totals.entrySet()) {
-            Preconditions.checkError(customers.increaseWithdrawTotal(
-                            total.getKey(), total.getValue()),
-                    messages.get("system.withdrawal.total.update.failed"));
-        }
+    public void confirmTransferSucceeded(
+            Long id,
+            TransferReconciliationDto dto) {
+        completion.confirmSucceeded(
+                id,
+                userContext.getUserId(),
+                dto == null ? null : dto.getReason());
+    }
+
+    public void confirmTransferFailed(
+            Long id,
+            TransferReconciliationDto dto) {
+        completion.confirmFailed(
+                id,
+                userContext.getUserId(),
+                dto == null ? null : dto.getReason());
     }
 
     @Transactional
@@ -172,6 +139,17 @@ public class WithdrawalAdministrationService {
         WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(id);
         Preconditions.checkCondition(withdrawal != null
                         && withdrawal.getStatus() == expected,
+                messages.get("system.withdrawal.state.changed"));
+        return withdrawal;
+    }
+
+    private WithdrawalBo requireRejectable(Long id) {
+        Preconditions.checkArgument(id != null && id > 0,
+                messages.get("system.withdrawal.notFound"));
+        WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(id);
+        Preconditions.checkCondition(withdrawal != null
+                        && (withdrawal.getStatus() == WithdrawalStatus.PENDING
+                        || withdrawal.getStatus() == WithdrawalStatus.APPROVED),
                 messages.get("system.withdrawal.state.changed"));
         return withdrawal;
     }

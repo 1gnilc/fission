@@ -30,10 +30,14 @@ public class ReferralSettlementService {
     }
 
     @Transactional
-    public void settle(CustomerBo depositor, BigDecimal principal, String txnId) {
+    public void settle(
+            CustomerBo depositor,
+            BigDecimal principal,
+            String transactionNo) {
         ReferralLevelRates levelRates = settings.getReferralLevelRates();
         List<ReferralTierBo> managedTiers = tiers.getManagedTiers();
         qualification.qualify(depositor, managedTiers);
-        rewards.reward(depositor.getId(), principal, txnId, levelRates, managedTiers);
+        rewards.reward(
+                depositor.getId(), principal, transactionNo, levelRates, managedTiers);
     }
 }

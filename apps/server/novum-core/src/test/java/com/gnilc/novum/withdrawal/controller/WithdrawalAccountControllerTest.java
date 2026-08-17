@@ -45,8 +45,8 @@ class WithdrawalAccountControllerTest {
         mvc.perform(post("/withdrawal-account/create")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"holder":"Amina Bello","accountNumber":"AB1234",
-                                 "bankCode":"044","paymentPassword":"123456"}
+                                {"accountHolder":"Amina Bello","accountNumber":"AB1234",
+                                 "paymentBankId":44,"paymentPassword":"123456"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").value(10));
@@ -56,7 +56,9 @@ class WithdrawalAccountControllerTest {
                 .andExpect(status().isOk());
 
         verify(accounts).create(org.mockito.ArgumentMatchers.argThat(dto ->
-                "123456".equals(dto.getPaymentPassword())));
+                "123456".equals(dto.getPaymentPassword())
+                        && Long.valueOf(44L).equals(dto.getPaymentBankId())
+                        && "Amina Bello".equals(dto.getAccountHolder())));
         verify(accounts).remove(
                 org.mockito.ArgumentMatchers.eq(9L),
                 org.mockito.ArgumentMatchers.argThat(dto ->

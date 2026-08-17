@@ -27,7 +27,7 @@ const submitting = ref(false);
 const showPaymentKeyboard = ref(false);
 const showPaymentPasswordDialog = ref(false);
 const selectedBank = computed(() =>
-  bankOptions.find(({ code }) => code === bankAccountDraft.bankCode),
+  bankOptions.find(({ id }) => id === bankAccountDraft.paymentBankId),
 );
 const title = computed(() =>
   t(
@@ -38,9 +38,9 @@ const title = computed(() =>
 );
 const canSubmit = computed(
   () =>
-    bankAccountDraft.holder.trim().length > 0 &&
+    bankAccountDraft.accountHolder.trim().length > 0 &&
     bankAccountDraft.accountNumber.trim().length > 0 &&
-    bankAccountDraft.bankCode.length > 0,
+    bankAccountDraft.paymentBankId.length > 0,
 );
 
 function selectBank() {
@@ -105,12 +105,14 @@ async function saveVerifiedAccount() {
       showToast({ message: t('bankAccount.deleted'), type: 'success' });
     } else {
       const data = {
+        accountHolder: bankAccountDraft.accountHolder
+          .trim()
+          .replaceAll(/\s+/gu, ' '),
         accountNumber: bankAccountDraft.accountNumber
           .replaceAll(/\s/gu, '')
           .replaceAll(/[a-z]/g, (value) => value.toUpperCase()),
-        bankCode: bankAccountDraft.bankCode,
-        holder: bankAccountDraft.holder.trim().replaceAll(/\s+/gu, ' '),
         paymentPassword: secret,
+        paymentBankId: bankAccountDraft.paymentBankId,
       };
       await (bankAccountDraft.accountId
         ? updateWithdrawalAccount(bankAccountDraft.accountId, data)
@@ -157,13 +159,13 @@ watch(paymentPassword, (value) => {
       >
         <div class="bank-account-edit__settings">
           <van-field
-            v-model="bankAccountDraft.holder"
+            v-model="bankAccountDraft.accountHolder"
             class="bank-account-edit__setting"
             autocomplete="name"
             clearable
-            :label="t('bankAccount.holder')"
-            name="holder"
-            :placeholder="t('bankAccount.holderPlaceholder')"
+            :label="t('bankAccount.accountHolder')"
+            name="accountHolder"
+            :placeholder="t('bankAccount.accountHolderPlaceholder')"
           >
             <template #left-icon>
               <van-icon name="contact-o" aria-hidden="true" />

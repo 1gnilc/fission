@@ -1,5 +1,7 @@
 {
   "accountCount": "{count} saved",
+  "accountHolder": "Account holder",
+  "accountHolderPlaceholder": "Enter the account holder",
   "accountNumber": "Bank account",
   "accountNumberPlaceholder": "Enter the bank account",
   "add": "Add bank account",
@@ -14,8 +16,6 @@
   "empty": "No bank accounts saved",
   "editTitle": "Edit bank account",
   "formTitle": "Bank account details",
-  "holder": "Name of cardholder",
-  "holderPlaceholder": "Enter the cardholder name",
   "loadFailed": "The latest bank data could not be loaded. Pull down or retry to refresh.",
   "noBanks": "No matching banks",
   "noMore": "No more records",

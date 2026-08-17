@@ -5,18 +5,18 @@
 <mapper namespace="com.gnilc.novum.deposit.dao.DepositDao">
     <sql id="adminDepositColumns">
         d.id,
-        d.txn_id,
+        p.transaction_no,
         d.customer_id,
         c.dial_code,
         c.phone,
         c.nickname,
-        d.channel_id,
-        d.channel_title,
+        p.payment_channel_id,
+        p.channel_title,
         CAST(d.principal AS CHAR) AS principal,
         CAST(d.gift AS CHAR) AS gift,
         CAST(d.credit AS CHAR) AS credit,
         d.status,
-        p.source,
+        p.completion_source AS source,
         d.create_time,
         d.paid_time
     </sql>
@@ -26,18 +26,23 @@
         SELECT <include refid="adminDepositColumns"/>
           FROM nv_deposit d
           JOIN nv_customer c ON c.id = d.customer_id AND c.del = 0
-          JOIN nv_payment_transaction p ON p.deposit_id = d.id
+          JOIN nv_payment_transaction p
+            ON p.type = 'DEPOSIT' AND p.ref_id = d.id
          <where>
-            <if test="query.txnId != null and query.txnId != ''">
-                AND d.txn_id = #{query.txnId}
+            <if test="query.transactionNo != null and query.transactionNo != ''">
+                AND p.transaction_no = #{query.transactionNo}
             </if>
             <if test="query.dialCode != null and query.phone != null">
                 AND c.dial_code = #{query.dialCode}
                 AND c.phone = #{query.phone}
             </if>
             <if test="query.status != null">AND d.status = #{query.status}</if>
-            <if test="query.source != null">AND p.source = #{query.source}</if>
-            <if test="query.channelId != null">AND d.channel_id = #{query.channelId}</if>
+            <if test="query.source != null">
+                AND p.completion_source = #{query.source}
+            </if>
+            <if test="query.paymentChannelId != null">
+                AND p.payment_channel_id = #{query.paymentChannelId}
+            </if>
             <if test="query.principalMin != null">
                 AND d.principal &gt;= #{query.principalMin}
             </if>
@@ -64,15 +69,19 @@
             resultType="com.gnilc.novum.deposit.entity.vo.AdminDepositDetailVo">
         SELECT <include refid="adminDepositColumns"/>,
                p.status AS transaction_status,
-               p.gateway,
-               p.code,
-               p.pay_url,
-               p.redirect_url,
+               p.provider,
+               p.provider_channel_code,
+               p.mch_id,
+               p.endpoint,
+               p.provider_transaction_no,
+               p.checkout_url,
+               p.collection_redirect_url,
                p.callback_url,
-               p.admin_reason
+               p.completion_reason
           FROM nv_deposit d
           JOIN nv_customer c ON c.id = d.customer_id AND c.del = 0
-          JOIN nv_payment_transaction p ON p.deposit_id = d.id
-         WHERE d.txn_id = #{txnId}
+          JOIN nv_payment_transaction p
+            ON p.type = 'DEPOSIT' AND p.ref_id = d.id
+         WHERE p.transaction_no = #{transactionNo}
     </select>
 </mapper>

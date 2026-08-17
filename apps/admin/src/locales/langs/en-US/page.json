@@ -610,13 +610,21 @@
     "depositAmount": {
       "title": "Deposit amount options"
     },
-    "depositChannel": {
+    "paymentChannel": {
       "fields": {
-        "identifier": "Identifier",
-        "secret": "Secret",
-        "title": "Title"
+        "collectionEndpoint": "Collection endpoint",
+        "collectionSecret": "Collection secret",
+        "mchId": "Merchant ID",
+        "provider": "Payment provider",
+        "providerChannelCode": "Provider channel code",
+        "title": "Payment channel title",
+        "transferEndpoint": "Transfer endpoint",
+        "transferSecret": "Transfer secret"
       },
-      "title": "Deposit channels"
+      "title": "Payment channels"
+    },
+    "paymentProviders": {
+      "nekpay": "NekPay"
     },
     "depositSources": {
       "ADMIN": "Admin",
@@ -628,11 +636,11 @@
       "PENDING": "Pending"
     },
     "deposit": {
-      "callbackLogs": "Callback logs",
+      "callbackLogs": "Provider callback logs",
       "complete": "Complete",
       "completeReason": "Enter the reason for Admin completion",
       "detailTitle": "Deposit details",
-      "payload": "Payload",
+      "payload": "Callback payload",
       "title": "Deposits"
     },
     "fields": {
@@ -642,31 +650,34 @@
       "balanceBefore": "Balance before",
       "bankAccount": "Bank account",
       "callbackUrl": "Callback URL",
-      "channel": "Channel",
-      "code": "Code",
+      "checkoutUrl": "Checkout URL",
+      "collectionRedirectUrl": "Collection redirect URL",
       "created": "Created",
       "createdRange": "Creation time",
       "credit": "Credit",
       "customer": "Customer",
       "dialCode": "Calling code",
       "direction": "Direction",
+      "endpoint": "Endpoint",
       "fee": "Fee",
       "feeRate": "Fee rate",
-      "gateway": "Gateway",
       "gift": "Gift (NGN)",
       "incomeExpenseType": "Income/expense type",
       "maximum": "Maximum amount (NGN)",
       "minimum": "Minimum amount (NGN)",
       "name": "Name",
       "message": "Message",
+      "mchId": "Merchant ID",
       "netAmount": "Net amount",
       "levelRate": "L{level} referral reward rate",
       "processingEnd": "Processing end",
       "processingStart": "Processing start",
       "phone": "Phone",
       "paidRange": "Paid time",
-      "payUrl": "Pay URL",
+      "paymentChannel": "Payment channel",
       "principal": "Principal",
+      "provider": "Payment provider",
+      "providerChannelCode": "Provider channel code",
       "rate": "Rate",
       "reason": "Reason",
       "reference": "Business reference",
@@ -677,13 +688,11 @@
       "reviewedRange": "Review time",
       "redirectOrigins": "Allowed payment redirect origins",
       "redirectOriginsHint": "Enter one absolute origin per line",
-      "redirectUrl": "Redirect URL",
-      "secret": "Secret",
       "status": "Status",
       "source": "Source",
       "threshold": "Qualified direct referral threshold",
       "tier": "Referral tier",
-      "transactionId": "Transaction ID",
+      "transactionNo": "Payment transaction number",
       "transactionStatus": "Transaction status",
       "type": "Type",
       "title": "Customer title",
@@ -733,8 +742,13 @@
     "withdrawalAmount": {
       "title": "Withdrawal amount options"
     },
-    "withdrawalBank": {
-      "title": "Withdrawal banks"
+    "paymentBank": {
+      "fields": {
+        "bankCode": "Bank code",
+        "provider": "Payment provider",
+        "providerChannelCode": "Provider channel code"
+      },
+      "title": "Payment banks"
     },
     "withdrawalSetting": {
       "title": "Withdrawal settings"
@@ -743,17 +757,27 @@
       "APPROVED": "Approved",
       "PAID": "Paid",
       "PENDING": "Pending",
-      "REJECTED": "Rejected"
+      "REJECTED": "Rejected",
+      "TRANSFER_FAILED": "Transfer failed",
+      "TRANSFERRING": "Transferring"
     },
     "withdrawal": {
       "approve": "Approve",
-      "batchPaid": "Mark as paid",
+      "confirmTransferFailed": "Confirm transfer failed",
+      "confirmTransferFailedImpact": "This irreversibly marks the Withdrawal as TRANSFER_FAILED and releases its full held amount. Confirm only after the Provider portal shows the Transfer failed or was rejected.",
+      "confirmTransferSucceeded": "Confirm transfer succeeded",
+      "confirmTransferSucceededImpact": "This irreversibly marks the Withdrawal as PAID and final. Confirm only after the Provider portal shows the Transfer succeeded.",
       "detailTitle": "Withdrawal details",
       "editRemark": "Edit remark",
-      "paid": "Mark paid",
+      "errorMsg": "Transfer initiation error",
+      "initiateTransfer": "Initiate transfer",
+      "initiateTransferImpact": "This sends the Transfer to the Payment Provider. It cannot be retried until a Callback or external reconciliation confirms the outcome.",
       "reject": "Reject",
       "rejectionReason": "Rejection reason",
-      "remark": "Admin remark",
+      "reconciliationReason": "Enter the external reconciliation reason",
+      "remark": "Remark",
+      "transferAccepted": "Transfer initiation was accepted",
+      "transferUncertain": "Transfer initiation is uncertain; wait for a callback or reconcile externally",
       "title": "Withdrawals"
     }
   },

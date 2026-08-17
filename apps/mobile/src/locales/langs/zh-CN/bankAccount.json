@@ -1,5 +1,7 @@
 {
   "accountCount": "已保存 {count} 个",
+  "accountHolder": "账户持有人",
+  "accountHolderPlaceholder": "请输入账户持有人姓名",
   "accountNumber": "银行账号",
   "accountNumberPlaceholder": "请输入银行账号",
   "add": "添加银行账户",
@@ -14,8 +16,6 @@
   "empty": "暂无已保存的银行账户",
   "editTitle": "编辑银行账户",
   "formTitle": "银行账户资料",
-  "holder": "持卡人姓名",
-  "holderPlaceholder": "请输入持卡人姓名",
   "loadFailed": "未能加载最新银行数据，请下拉或重试刷新。",
   "noBanks": "未找到匹配的银行",
   "noMore": "没有更多记录",
