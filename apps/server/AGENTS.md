@@ -27,3 +27,12 @@
 ## API Contracts
 
 - `R.code` is a JSON business code, not an HTTP status. Express HTTP status only through the transport layer, such as `ResponseEntity` or `HttpServletResponse`.
+
+## Java Data Types
+
+- Do not declare POJOs or transport data carriers as Java `record` types. Use ordinary classes with Lombok; prefer `@Value` for immutable data carriers and `@Data` where framework-managed mutation is required.
+
+## Dependency Naming
+
+- In Spring beans, constructor-injected fields and parameters whose type is `XxxService` or `XxxDao` must use a singular responsibility name ending in `Service` or `Dao`: for example, `PaymentBankService paymentBankService`, `CustomerPaymentPasswordService paymentPasswordService`, and `PaymentBankDao paymentBankDao`.
+- Do not pluralize these dependency names or replace the `Service`/`Dao` suffix with role aliases such as `banks`, `messages`, or `repository`.

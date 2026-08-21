@@ -274,7 +274,6 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
     private PermissionBo validatePermission(PermissionDto dto, boolean update) {
         Preconditions.checkArgument(dto != null,
                 messages.get("rbac.permission.information.required"));
-        BeanPropertyUtils.trimToNull(dto);
         PermissionBo permission = null;
         if (update) {
             Preconditions.checkArgument(dto.getId() != null,

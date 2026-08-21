@@ -44,7 +44,7 @@
 3. 目标项目必须先确认使用本规范列出的技术和代码形态；不存在对应能力的规则不会被触发。
 4. 案例中的 `Permission`、`Role`、`Menu`、`User` 和 `RBAC` 是事实来源中的具体资源名。迁移时只允许替换为目标项目已经定义的资源名，禁止由规范创造业务概念。
 5. 案例中的 `com.gnilc.auth.authz.rbac`、`ServletRbacAuthorizationAutoConfiguration` 和 `RbacTestApplication` 是事实来源中的项目标识。迁移时必须分别替换为目标项目已经存在的模块包名、自动配置类名和测试应用类名。
-6. 案例中的 `R`、`PageResult`、`Preconditions`、`BeanPropertyUtils`、`I18nMessageService`、`ApiTestSupport` 和容器初始化器表示事实来源中的现有公共能力。目标项目存在语义等价能力时允许替换；不存在时，对应规则不适用，禁止根据名称猜测实现。
+6. 案例中的 `R`、`PageResult`、`Preconditions`、`I18nMessageService`、`ApiTestSupport` 和容器初始化器表示事实来源中的现有公共能力。目标项目存在语义等价能力时允许替换；不存在时，对应规则不适用，禁止根据名称猜测实现。
 7. 目标项目的本地强制规则与本规范冲突时，必须由目标项目明确记录覆盖项；禁止同时执行互相冲突的两套规则。
 
 ## 具体用途
