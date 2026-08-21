@@ -16,5 +16,6 @@ public interface DepositDao extends BaseMapper<DepositBo> {
             IPage<AdminDepositVo> page,
             @Param("query") AdminDepositPageDto query);
 
-    AdminDepositDetailVo selectAdminDetail(@Param("txnId") String txnId);
+    AdminDepositDetailVo selectAdminDetail(
+            @Param("transactionNo") String transactionNo);
 }

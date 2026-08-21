@@ -1,52 +1,40 @@
 <script setup lang="ts">
-import type { SavedBankAccount } from './model';
-
-import { computed, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import { getWithdrawalAccounts } from '#/api/core';
+import { getWithdrawalAccount } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
 import {
   bankOptions,
-  replaceSavedBankAccounts,
+  replaceSavedBankAccount,
   resetBankAccountDraft,
-  savedBankAccounts,
+  savedBankAccount,
 } from './model';
 
 const { t } = useI18n();
 const router = useRouter();
 const error = ref(false);
 const loading = ref(false);
-const loadingMore = ref(false);
 const refreshing = ref(false);
-const PAGE_SIZE = 10;
-const displayedCount = ref(PAGE_SIZE);
-const visibleAccounts = computed(() =>
-  savedBankAccounts.slice(0, displayedCount.value),
-);
-const finished = computed(
-  () => displayedCount.value >= savedBankAccounts.length,
-);
 
-function getBankName(bankCode: string) {
+function getBankName() {
   return (
-    savedBankAccounts.find(({ bankCode: code }) => code === bankCode)
-      ?.bankName ??
-    bankOptions.find(({ code }) => code === bankCode)?.name ??
-    bankCode
+    savedBankAccount.value?.bankName ??
+    bankOptions.find(({ id }) => id === savedBankAccount.value?.paymentBankId)
+      ?.name ??
+    savedBankAccount.value?.paymentBankId
   );
 }
 
-async function loadAccounts(refresh = false) {
+async function loadAccount(refresh = false) {
   if (loading.value) return;
   loading.value = true;
   refreshing.value = refresh;
   error.value = false;
   try {
-    replaceSavedBankAccounts(await getWithdrawalAccounts());
-    displayedCount.value = PAGE_SIZE;
+    replaceSavedBankAccount(await getWithdrawalAccount());
   } catch {
     error.value = true;
   } finally {
@@ -55,30 +43,25 @@ async function loadAccounts(refresh = false) {
   }
 }
 
-function loadMore() {
-  displayedCount.value += PAGE_SIZE;
-  loadingMore.value = false;
-}
-
 function addAccount() {
   resetBankAccountDraft();
-  void router.push({ name: 'bank-account-edit' });
+  void router.push({ name: 'bank-account-bind' });
 }
 
-function editAccount(account: SavedBankAccount) {
-  resetBankAccountDraft(account);
-  void router.push({ name: 'bank-account-edit' });
+function requestAccountChange() {
+  showToast({ message: t('bankAccount.changeContactManager') });
 }
 
-onMounted(() => void loadAccounts());
+onMounted(() => void loadAccount());
 </script>
 
 <template>
-  <main class="mobile-page bank-account-page bank-account-list">
+  <main class="mobile-page bank-account-page bank-account-view">
     <NavBar left-arrow :title="t('bankAccount.title')">
       <template #right>
         <button
-          class="bank-account-list__add"
+          v-if="!savedBankAccount"
+          class="bank-account-view__add"
           type="button"
           :aria-label="t('bankAccount.add')"
           @click="addAccount"
@@ -88,81 +71,70 @@ onMounted(() => void loadAccounts());
       </template>
     </NavBar>
 
-    <van-pull-refresh v-model="refreshing" @refresh="loadAccounts(true)">
-      <div class="mobile-page__content bank-account-list__content">
-        <div class="bank-account-list__heading">
-          <h1 class="bank-account-list__title">
-            {{ t('bankAccount.savedAccounts') }}
+    <van-pull-refresh v-model="refreshing" @refresh="loadAccount(true)">
+      <div class="mobile-page__content bank-account-view__content">
+        <div class="bank-account-view__heading">
+          <h1 class="bank-account-view__title">
+            {{ t('bankAccount.savedAccount') }}
           </h1>
-          <span class="bank-account-list__count">
-            {{
-              t('bankAccount.accountCount', { count: savedBankAccounts.length })
-            }}
-          </span>
         </div>
 
         <van-notice-bar
-          v-if="error && savedBankAccounts.length"
+          v-if="error && savedBankAccount"
           left-icon="warning-o"
           :text="t('bankAccount.loadFailed')"
           wrapable
         />
 
-        <van-list
-          v-if="savedBankAccounts.length"
-          v-model:loading="loadingMore"
-          :finished="finished"
-          :finished-text="t('bankAccount.noMore')"
-          :immediate-check="false"
-          @load="loadMore"
-        >
+        <template v-if="savedBankAccount">
           <section
-            class="bank-account-list__accounts"
-            :aria-label="t('bankAccount.savedAccounts')"
+            class="bank-account-view__account-container"
+            :aria-label="t('bankAccount.savedAccount')"
           >
             <button
-              v-for="account in visibleAccounts"
-              :key="account.id"
-              class="bank-account-list__account"
+              class="bank-account-view__account"
               type="button"
-              @click="editAccount(account)"
+              :aria-label="t('bankAccount.change')"
+              @click="requestAccountChange"
             >
-              <span class="bank-account-list__account-header">
-                <span class="bank-account-list__bank-icon" aria-hidden="true">
+              <span class="bank-account-view__account-header">
+                <span class="bank-account-view__bank-icon" aria-hidden="true">
                   <van-icon name="balance-o" />
                 </span>
-                <span class="bank-account-list__bank-copy">
-                  <strong class="bank-account-list__bank-name">
-                    {{ getBankName(account.bankCode) }}
+                <span class="bank-account-view__bank-copy">
+                  <strong class="bank-account-view__bank-name">
+                    {{ getBankName() }}
                   </strong>
-                  <span class="bank-account-list__bank-code">
-                    {{ t('bankAccount.bankCode', { code: account.bankCode }) }}
+                  <span class="bank-account-view__bank-code">
+                    {{
+                      t('bankAccount.bankCode', {
+                        code: savedBankAccount.bankCode,
+                      })
+                    }}
                   </span>
                 </span>
-                <van-icon
-                  class="bank-account-list__arrow"
-                  name="arrow"
-                  aria-hidden="true"
-                />
+                <span class="bank-account-view__change">
+                  {{ t('bankAccount.change') }}
+                </span>
               </span>
 
-              <span class="bank-account-list__account-number">
-                {{ account.accountNumber }}
+              <span class="bank-account-view__account-number">
+                {{ savedBankAccount.accountNumber }}
               </span>
 
-              <span class="bank-account-list__holder">
-                <span>{{ t('bankAccount.holder') }}</span>
-                <strong>{{ account.holder }}</strong>
+              <span class="bank-account-view__account-holder">
+                <span>{{ t('bankAccount.accountHolder') }}</span>
+                <strong>{{ savedBankAccount.accountHolder }}</strong>
               </span>
             </button>
           </section>
-        </van-list>
+        </template>
         <van-loading v-else-if="loading" />
         <van-button
           v-else-if="error"
           icon="replay"
           size="small"
-          @click="loadAccounts()"
+          @click="loadAccount()"
         >
           {{ t('bankAccount.retry') }}
         </van-button>
@@ -173,7 +145,7 @@ onMounted(() => void loadAccounts());
 </template>
 
 <style scoped lang="scss">
-.bank-account-list {
+.bank-account-view {
   &__add {
     display: grid;
     place-items: center;
@@ -208,13 +180,7 @@ onMounted(() => void loadAccounts());
     letter-spacing: 0;
   }
 
-  &__count {
-    flex: none;
-    font-size: 13px;
-    color: var(--color-text-2);
-  }
-
-  &__accounts {
+  &__account-container {
     display: grid;
     gap: 12px;
   }
@@ -237,7 +203,7 @@ onMounted(() => void loadAccounts());
 
   &__account-header {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) 20px;
+    grid-template-columns: 36px minmax(0, 1fr) max-content;
     gap: 10px;
     align-items: center;
   }
@@ -277,9 +243,11 @@ onMounted(() => void loadAccounts());
     color: var(--color-text-2);
   }
 
-  &__arrow {
+  &__change {
     justify-self: end;
+    font-size: 13px;
     color: var(--color-text-2);
+    white-space: nowrap;
   }
 
   &__account-number {
@@ -292,7 +260,7 @@ onMounted(() => void loadAccounts());
     white-space: nowrap;
   }
 
-  &__holder {
+  &__account-holder {
     display: grid;
     gap: 0;
     min-width: 0;
@@ -324,7 +292,7 @@ onMounted(() => void loadAccounts());
 }
 
 @media (max-width: 359px) {
-  .bank-account-list {
+  .bank-account-view {
     &__account {
       min-height: 136px;
       padding-right: 14px;

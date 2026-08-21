@@ -24,13 +24,13 @@ public class AdminServletAuthenticationFailureHandler implements ServletAuthenti
     private static final String JSON_CONTENT_TYPE = "application/json;charset=UTF-8";
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
     private final LocaleResolver localeResolver;
 
     public AdminServletAuthenticationFailureHandler(
-            I18nMessageService messages,
+            I18nMessageService i18nMessageService,
             LocaleResolver localeResolver) {
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
         this.localeResolver = localeResolver;
     }
 
@@ -53,7 +53,7 @@ public class AdminServletAuthenticationFailureHandler implements ServletAuthenti
         if (result != null && StringUtils.hasText(result.getReason())) {
             return result.getReason();
         }
-        return messages.get(
+        return i18nMessageService.get(
                 DEFAULT_MESSAGE_CODE,
                 localeResolver.resolveLocale(context.getRequest()));
     }

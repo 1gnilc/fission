@@ -19,12 +19,15 @@ import com.gnilc.novum.setting.entity.dto.PaymentSettingDto;
 import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
 import com.gnilc.novum.setting.entity.dto.ReferralLevelSettingDto;
 import com.gnilc.novum.setting.entity.dto.WithdrawalSettingDto;
+import com.gnilc.novum.setting.entity.dto.WorkSettingDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -235,7 +238,7 @@ class SettingServiceTest {
 
         verify(settingDao).updateById(argThat((SettingBo setting) ->
                 "WITHDRAWAL_MAX_AMOUNT".equals(setting.getName())
-                        && "4000.00".equals(setting.getValue())));
+                        && "4000".equals(setting.getValue())));
         verify(settingLogDao).insert(any(SettingLogBo.class));
     }
 
@@ -332,7 +335,7 @@ class SettingServiceTest {
         when(adminService.getAdminByUserId(84L)).thenReturn(admin);
         WithdrawalSettingDto dto = withdrawalSetting();
         dto.setFeeRate("1.50");
-        dto.setProcessingEnd("18:30");
+        dto.setSubmissionEnd("18:30");
 
         settings.updateWithdrawalSetting(dto);
 
@@ -341,7 +344,7 @@ class SettingServiceTest {
     }
 
     @Test
-    void withdrawalSettingAcceptsCommonDecimalFormsAndStoresCanonicalValues() {
+    void withdrawalSettingAcceptsZeroFractionFormsAndStoresWholeUnits() {
         stubWithdrawalSettings();
         when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
         when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
@@ -351,8 +354,8 @@ class SettingServiceTest {
         when(adminService.getAdminByUserId(84L)).thenReturn(admin);
         WithdrawalSettingDto dto = withdrawalSetting();
         dto.setFeeRate("25");
-        dto.setMinAmount("25.110000");
-        dto.setMaxAmount("1000000.1");
+        dto.setMinAmount("25.000000");
+        dto.setMaxAmount("1000000.00");
 
         settings.updateWithdrawalSetting(dto);
 
@@ -361,10 +364,41 @@ class SettingServiceTest {
                         && "25.00".equals(setting.getValue())));
         verify(settingDao).updateById(argThat((SettingBo setting) ->
                 "WITHDRAWAL_MIN_AMOUNT".equals(setting.getName())
-                        && "25.11".equals(setting.getValue())));
-        verify(settingDao).updateById(argThat((SettingBo setting) ->
-                "WITHDRAWAL_MAX_AMOUNT".equals(setting.getName())
-                        && "1000000.10".equals(setting.getValue())));
+                        && "25".equals(setting.getValue())));
+    }
+
+    @Test
+    void withdrawalSettingRejectsFractionalAmountBoundsBeforeWriting() {
+        WithdrawalSettingDto dto = withdrawalSetting();
+        dto.setMinAmount("1000.01");
+
+        assertThatThrownBy(() -> settings.updateWithdrawalSetting(dto))
+                .isInstanceOf(InvalidArgumentException.class);
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+    }
+
+    @Test
+    void workSettingAllowsAnEmptyWeekdaySetAndUpdatesItsTimeZoneAtomically() {
+        when(settingDao.selectByNameForUpdate("WORK_SCHEDULE_WEEKDAYS"))
+                .thenReturn(setting("WORK_SCHEDULE_WEEKDAYS",
+                        "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY,SATURDAY"));
+        when(settingDao.selectByNameForUpdate("WORK_SCHEDULE_TIME_ZONE"))
+                .thenReturn(setting("WORK_SCHEDULE_TIME_ZONE", "Africa/Lagos"));
+        when(settingDao.updateById(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        WorkSettingDto dto = new WorkSettingDto();
+        dto.setAllowedWeekdays(EnumSet.noneOf(DayOfWeek.class));
+        dto.setTimeZone("America/New_York");
+
+        settings.updateWorkSetting(dto);
+
+        verify(settingDao, times(2)).updateById(any(SettingBo.class));
+        verify(settingLogDao, times(2)).insert(any(SettingLogBo.class));
     }
 
     @Test
@@ -505,13 +539,20 @@ class SettingServiceTest {
         when(settingDao.selectByNameForUpdate("WITHDRAWAL_FEE_RATE"))
                 .thenReturn(setting("WITHDRAWAL_FEE_RATE", "0.00"));
         when(settingDao.selectByNameForUpdate("WITHDRAWAL_MIN_AMOUNT"))
-                .thenReturn(setting("WITHDRAWAL_MIN_AMOUNT", "1000.00"));
+                .thenReturn(setting("WITHDRAWAL_MIN_AMOUNT", "1000"));
         when(settingDao.selectByNameForUpdate("WITHDRAWAL_MAX_AMOUNT"))
-                .thenReturn(setting("WITHDRAWAL_MAX_AMOUNT", "1000000.00"));
-        when(settingDao.selectByNameForUpdate("WITHDRAWAL_PROCESSING_START_TIME"))
-                .thenReturn(setting("WITHDRAWAL_PROCESSING_START_TIME", "09:00"));
-        when(settingDao.selectByNameForUpdate("WITHDRAWAL_PROCESSING_END_TIME"))
-                .thenReturn(setting("WITHDRAWAL_PROCESSING_END_TIME", "12:00"));
+                .thenReturn(setting("WITHDRAWAL_MAX_AMOUNT", "1000000"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_SUBMISSION_WINDOW_ENABLED"))
+                .thenReturn(setting("WITHDRAWAL_SUBMISSION_WINDOW_ENABLED", "true"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_SUBMISSION_WEEKDAYS"))
+                .thenReturn(setting("WITHDRAWAL_SUBMISSION_WEEKDAYS",
+                        "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_SUBMISSION_START_TIME"))
+                .thenReturn(setting("WITHDRAWAL_SUBMISSION_START_TIME", "09:00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_SUBMISSION_END_TIME"))
+                .thenReturn(setting("WITHDRAWAL_SUBMISSION_END_TIME", "12:00"));
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_SUBMISSION_TIME_ZONE"))
+                .thenReturn(setting("WITHDRAWAL_SUBMISSION_TIME_ZONE", "Africa/Lagos"));
     }
 
     private WithdrawalSettingDto withdrawalSetting() {
@@ -519,8 +560,11 @@ class SettingServiceTest {
         dto.setFeeRate("0.00");
         dto.setMinAmount("1000.00");
         dto.setMaxAmount("1000000.00");
-        dto.setProcessingStart("09:00");
-        dto.setProcessingEnd("12:00");
+        dto.setSubmissionWindowEnabled(true);
+        dto.setSubmissionWeekdays(EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY));
+        dto.setSubmissionStart("09:00");
+        dto.setSubmissionEnd("12:00");
+        dto.setSubmissionTimeZone("Africa/Lagos");
         return dto;
     }
 }

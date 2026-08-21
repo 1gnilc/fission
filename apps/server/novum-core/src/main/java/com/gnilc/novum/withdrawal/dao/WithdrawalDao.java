@@ -11,7 +11,6 @@ import org.apache.ibatis.annotations.Param;
 import com.gnilc.novum.withdrawal.entity.enums.WithdrawalStatus;
 
 import java.time.Instant;
-import java.util.List;
 
 /** Withdrawal 持久化。 */
 @Mapper
@@ -24,8 +23,6 @@ public interface WithdrawalDao extends BaseMapper<WithdrawalBo> {
 
     WithdrawalBo selectByIdForUpdate(@Param("id") Long id);
 
-    List<WithdrawalBo> selectByIdsForUpdate(@Param("ids") List<Long> ids);
-
     int transitionStatus(
             @Param("id") Long id,
             @Param("expectedStatus") WithdrawalStatus expectedStatus,
@@ -35,4 +32,15 @@ public interface WithdrawalDao extends BaseMapper<WithdrawalBo> {
             @Param("rejectionReason") String rejectionReason);
 
     int updateRemark(@Param("id") Long id, @Param("remark") String remark);
+
+    int terminate(
+            @Param("id") Long id,
+            @Param("terminationReason") String terminationReason);
+
+    int updateRecipient(
+            @Param("id") Long id,
+            @Param("bankCode") String bankCode,
+            @Param("bankName") String bankName,
+            @Param("accountHolder") String accountHolder,
+            @Param("accountNumber") String accountNumber);
 }

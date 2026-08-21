@@ -6,10 +6,9 @@ import type { VbenFormSchema } from '#/adapter/form';
 import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
-import { FALLBACK_LOCALE } from '@vben/constants';
 import { isEqual } from '@vben/utils';
 
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElDescriptions, ElDescriptionsItem, ElMessage } from 'element-plus';
 
 import { useVbenForm, z } from '#/adapter/form';
 import { addCustomerBalance, deductCustomerBalance } from '#/api';
@@ -61,26 +60,6 @@ const [Form, formApi] = useVbenForm<BalanceForm>({
   wrapperClass: 'grid-cols-1',
 });
 
-function formatNgn(amount: string) {
-  const [integerPart = '0', fractionPart = ''] = amount.split('.');
-  const formatter = new Intl.NumberFormat(
-    document.documentElement.lang || FALLBACK_LOCALE,
-    {
-      currency: 'NGN',
-      currencyDisplay: 'code',
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 2,
-      style: 'currency',
-    },
-  );
-  return formatter
-    .formatToParts(BigInt(integerPart))
-    .map((part) =>
-      part.type === 'fraction' ? fractionPart.padEnd(2, '0') : part.value,
-    )
-    .join('');
-}
-
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
@@ -93,25 +72,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!valid || !payload.value) return;
     const values = await formApi.getValues();
     const current = payload.value;
-    try {
-      await ElMessageBox.confirm(
-        $t(
-          current.operation === 'ADD'
-            ? 'page.customer.messages.balanceAddConfirm'
-            : 'page.customer.messages.balanceDeductConfirm',
-          { amount: formatNgn(values.amount), name: current.customerName },
-        ),
-        $t(
-          current.operation === 'ADD'
-            ? 'page.customer.actions.addBalance'
-            : 'page.customer.actions.deductBalance',
-        ),
-        { type: 'warning' },
-      );
-    } catch {
-      return;
-    }
-
     drawerApi.lock();
     try {
       await (current.operation === 'ADD'
@@ -161,6 +121,27 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
 <template>
   <Drawer class="w-full sm:max-w-lg">
+    <ElDescriptions v-if="payload" :column="1" border>
+      <ElDescriptionsItem label="ID">
+        {{ payload.customerId }}
+      </ElDescriptionsItem>
+      <ElDescriptionsItem :label="$t('page.customer.detail.nickname')">
+        {{ payload.customerName }}
+      </ElDescriptionsItem>
+    </ElDescriptions>
+    <p class="customer-balance__warning">
+      {{ $t('page.customer.messages.balanceAdjustmentWarning') }}
+    </p>
     <Form />
   </Drawer>
 </template>
+
+<style scoped>
+.customer-balance__warning {
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  color: var(--el-color-warning-dark-2);
+  background: var(--el-color-warning-light-9);
+  border: 1px solid var(--el-color-warning-light-5);
+}
+</style>

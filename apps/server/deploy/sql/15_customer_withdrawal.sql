@@ -1,38 +1,38 @@
--- Withdrawal banks, accounts, amount options, requests, and settings.
+-- Payment banks, Withdrawal Accounts, amount options, requests, and settings.
 -- Depends on scripts 01 through 14.
 
 SET NAMES utf8mb4;
 
-CREATE TABLE IF NOT EXISTS nv_withdrawal_bank (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Withdrawal Bank ID',
+CREATE TABLE IF NOT EXISTS nv_payment_bank (
+    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Payment Bank ID',
     del tinyint NOT NULL DEFAULT 0 COMMENT '逻辑删除标记',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    name varchar(100) NOT NULL COMMENT 'Bank 展示名称',
-    code varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
-        COMMENT '不可变 opaque Bank code',
-    status tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否可用于新 Withdrawal Account',
+    name varchar(100) NOT NULL COMMENT 'Bank Name',
+    bank_code varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
+        COMMENT 'Bank Code',
+    channel_tags varchar(4000) CHARACTER SET ascii COLLATE ascii_bin NOT NULL
+        DEFAULT '' COMMENT '非约束 Payment Channel ID 推荐标记',
+    enabled tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否可用于新 Withdrawal',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_withdrawal_bank_code (code),
-    KEY idx_withdrawal_bank_status (status)
+    UNIQUE KEY uk_payment_bank_code (bank_code),
+    KEY idx_payment_bank_enabled (enabled)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='Withdrawal Bank';
+  COMMENT='Payment Bank';
 
 CREATE TABLE IF NOT EXISTS nv_withdrawal_account (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Withdrawal Account ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT '逻辑删除标记',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
     customer_id bigint NOT NULL COMMENT 'Customer ID',
-    holder varchar(100) NOT NULL COMMENT '规范化 account holder',
+    payment_bank_id bigint NOT NULL COMMENT 'Payment Bank ID',
+    account_holder varchar(100) NOT NULL COMMENT 'Account Holder',
     account_number varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
-        COMMENT '规范化 account number；删除时追加 ID',
-    bank_code varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
-        COMMENT 'Withdrawal Bank code',
+        COMMENT '规范化 Account Number',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_withdrawal_account_identity (bank_code, account_number),
-    KEY idx_withdrawal_account_customer (customer_id, create_time, id),
-    KEY idx_withdrawal_account_bank (bank_code)
+    UNIQUE KEY uk_withdrawal_account_customer (customer_id),
+    UNIQUE KEY uk_withdrawal_account_identity (payment_bank_id, account_number),
+    KEY idx_withdrawal_account_bank (payment_bank_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Customer Withdrawal Account';
 
@@ -52,19 +52,21 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal (
     create_time datetime(6) NOT NULL COMMENT '申请时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
     customer_id bigint NOT NULL COMMENT 'Customer ID',
-    withdrawal_account_id bigint NOT NULL COMMENT '创建时选中的 Withdrawal Account ID',
-    holder varchar(100) NOT NULL COMMENT 'Account holder snapshot',
+    account_holder varchar(100) NOT NULL COMMENT 'Account Holder snapshot',
     account_number varchar(191) NOT NULL COMMENT '完整 account number snapshot',
-    bank_code varchar(191) NOT NULL COMMENT 'Bank code snapshot',
-    bank_name varchar(100) NOT NULL COMMENT 'Bank name snapshot',
+    bank_code varchar(191) NOT NULL COMMENT 'Bank Code snapshot',
+    bank_name varchar(100) NOT NULL COMMENT 'Bank Name snapshot',
     amount decimal(19,2) NOT NULL COMMENT 'Requested amount',
     fee decimal(19,2) NOT NULL COMMENT 'Fee snapshot',
-    net_amount decimal(19,2) NOT NULL COMMENT 'Net payout snapshot',
-    status varchar(16) NOT NULL COMMENT 'PENDING、APPROVED、REJECTED 或 PAID',
+    net_amount decimal(19,2) NOT NULL COMMENT 'Withdrawal Net Amount snapshot',
+    status varchar(32) NOT NULL COMMENT
+        'PENDING、APPROVED、TRANSFER_INITIATING、TRANSFERRING、TRANSFER_RETRY_PENDING、REJECTED、PAID 或 TRANSFER_FAILED',
     review_time datetime(6) DEFAULT NULL COMMENT '审核时间（UTC）',
-    paid_time datetime(6) DEFAULT NULL COMMENT '标记 paid 时间（UTC）',
+    paid_time datetime(6) DEFAULT NULL COMMENT 'Transfer 完成时间（UTC）',
     rejection_reason varchar(500) DEFAULT NULL COMMENT '拒绝原因',
-    admin_remark varchar(500) DEFAULT NULL COMMENT 'Admin internal remark',
+    remark varchar(500) DEFAULT NULL COMMENT 'Admin internal remark',
+    termination_reason varchar(500) DEFAULT NULL
+        COMMENT 'Admin 终止 Withdrawal 的不可变原因',
     PRIMARY KEY (id),
     KEY idx_withdrawal_customer_created (customer_id, create_time, id),
     KEY idx_withdrawal_status_created (status, create_time, id),
@@ -72,33 +74,70 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal (
     CONSTRAINT ck_withdrawal_fee CHECK (fee >= 0),
     CONSTRAINT ck_withdrawal_net CHECK (net_amount > 0 AND net_amount = amount - fee),
     CONSTRAINT ck_withdrawal_status CHECK (
-        status IN ('PENDING', 'APPROVED', 'REJECTED', 'PAID')
+        status IN (
+            'PENDING', 'APPROVED', 'TRANSFER_INITIATING',
+            'TRANSFERRING', 'TRANSFER_RETRY_PENDING',
+            'REJECTED', 'PAID', 'TRANSFER_FAILED'
+        )
+    ),
+    CONSTRAINT ck_withdrawal_termination_reason CHECK (
+        (status = 'TRANSFER_FAILED'
+            AND termination_reason IS NOT NULL
+            AND CHAR_LENGTH(termination_reason) > 0)
+        OR (status <> 'TRANSFER_FAILED' AND termination_reason IS NULL)
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Customer Withdrawal';
+
+CREATE TABLE IF NOT EXISTS nv_withdrawal_recipient_change_log (
+    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Withdrawal Recipient Change Log ID',
+    create_time datetime(6) NOT NULL COMMENT '操作时间（UTC）',
+    withdrawal_id bigint NOT NULL COMMENT 'Withdrawal ID',
+    customer_id bigint NOT NULL COMMENT 'Customer ID',
+    admin_id bigint NOT NULL COMMENT 'Admin User ID',
+    reason varchar(500) NOT NULL COMMENT '修改原因',
+    before_bank_code varchar(191) NOT NULL,
+    before_bank_name varchar(100) NOT NULL,
+    before_account_holder varchar(100) NOT NULL,
+    before_account_number varchar(191) NOT NULL,
+    after_bank_code varchar(191) NOT NULL,
+    after_bank_name varchar(100) NOT NULL,
+    after_account_holder varchar(100) NOT NULL,
+    after_account_number varchar(191) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_withdrawal_recipient_change_log_withdrawal (
+        withdrawal_id, create_time, id
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Withdrawal Recipient Change Log';
 
 INSERT INTO nv_setting (name, value)
 SELECT 'WITHDRAWAL_FEE_RATE', '0.00'
 WHERE NOT EXISTS (SELECT 1 FROM nv_setting WHERE name = 'WITHDRAWAL_FEE_RATE');
 
 INSERT INTO nv_setting (name, value)
-SELECT 'WITHDRAWAL_MIN_AMOUNT', '1000.00'
+SELECT 'WITHDRAWAL_MIN_AMOUNT', '1000'
 WHERE NOT EXISTS (SELECT 1 FROM nv_setting WHERE name = 'WITHDRAWAL_MIN_AMOUNT');
 
 INSERT INTO nv_setting (name, value)
-SELECT 'WITHDRAWAL_MAX_AMOUNT', '1000000.00'
+SELECT 'WITHDRAWAL_MAX_AMOUNT', '1000000'
 WHERE NOT EXISTS (SELECT 1 FROM nv_setting WHERE name = 'WITHDRAWAL_MAX_AMOUNT');
 
 INSERT INTO nv_setting (name, value)
-SELECT 'WITHDRAWAL_PROCESSING_START_TIME', '09:00'
+SELECT seed.name, seed.value
+FROM (
+    SELECT 'WITHDRAWAL_SUBMISSION_WINDOW_ENABLED' AS name, 'true' AS value
+    UNION ALL SELECT 'WITHDRAWAL_SUBMISSION_WEEKDAYS',
+        'MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY'
+    UNION ALL SELECT 'WITHDRAWAL_SUBMISSION_START_TIME', '09:00'
+    UNION ALL SELECT 'WITHDRAWAL_SUBMISSION_END_TIME', '12:00'
+    UNION ALL SELECT 'WITHDRAWAL_SUBMISSION_TIME_ZONE', 'Africa/Lagos'
+    UNION ALL SELECT 'WORK_SCHEDULE_WEEKDAYS',
+        'MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY,SATURDAY'
+    UNION ALL SELECT 'WORK_SCHEDULE_TIME_ZONE', 'Africa/Lagos'
+) seed
 WHERE NOT EXISTS (
-    SELECT 1 FROM nv_setting WHERE name = 'WITHDRAWAL_PROCESSING_START_TIME'
-);
-
-INSERT INTO nv_setting (name, value)
-SELECT 'WITHDRAWAL_PROCESSING_END_TIME', '12:00'
-WHERE NOT EXISTS (
-    SELECT 1 FROM nv_setting WHERE name = 'WITHDRAWAL_PROCESSING_END_TIME'
+    SELECT 1 FROM nv_setting setting_record WHERE setting_record.name = seed.name
 );
 
 INSERT INTO nv_withdrawal_amount_option (create_time, amount)

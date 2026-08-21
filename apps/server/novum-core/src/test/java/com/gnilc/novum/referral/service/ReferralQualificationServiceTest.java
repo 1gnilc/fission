@@ -65,6 +65,36 @@ class ReferralQualificationServiceTest {
         verify(customers, never()).incrementQualifiedCount(7L);
     }
 
+    @Test
+    void disabledAutomaticTierStillCountsQualificationWithoutAdvancingTier() {
+        CustomerService customers = mock(CustomerService.class);
+        TeamCustomerService team = mock(TeamCustomerService.class);
+        ReferralQualificationService service = new ReferralQualificationService(customers, team);
+        CustomerBo depositor = new CustomerBo();
+        depositor.setId(41L);
+        depositor.setReferrerId(7L);
+        CustomerBo referrer = new CustomerBo();
+        referrer.setId(7L);
+        referrer.setQualifiedCount(3L);
+        referrer.setReferralTier(TeamCustomerConstant.REFERRAL_TIER_REGULAR);
+        referrer.setAutoTier(false);
+        when(customers.markEverDeposited(41L)).thenReturn(true);
+        when(team.qualifyDirect(7L, 41L)).thenReturn(true);
+        when(customers.incrementQualifiedCount(7L)).thenReturn(true);
+        when(customers.getCustomer(7L, true)).thenReturn(referrer);
+
+        service.qualify(depositor, List.of(
+                tier(TeamCustomerConstant.REFERRAL_TIER_GOLD, 3L, "13.00"),
+                tier(TeamCustomerConstant.REFERRAL_TIER_PLATINUM, 10L, "16.00"),
+                tier(TeamCustomerConstant.REFERRAL_TIER_DIAMOND, 20L, "20.00")));
+
+        verify(customers).incrementQualifiedCount(7L);
+        verify(customers, never()).updateAutomaticTier(
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any());
+    }
+
     private ReferralTierBo tier(String tier, long threshold, String rate) {
         ReferralTierBo result = new ReferralTierBo();
         result.setTier(tier);

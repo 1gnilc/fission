@@ -1,0 +1,70 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+const LOCALES = ['en-US', 'ha-NG', 'yo-NG', 'zh-CN'] as const;
+
+function pageMessages(locale: (typeof LOCALES)[number]) {
+  return JSON.parse(
+    readFileSync(
+      resolve(
+        process.cwd(),
+        `apps/admin/src/locales/langs/${locale}/page.json`,
+      ),
+      'utf8',
+    ),
+  ) as {
+    customer: {
+      detail: { dailyEarningRateOverride: string };
+      form: { dailyEarningRate: string };
+    };
+    finance: {
+      fields: { createdRange: string };
+      withdrawal: { recipientChangeReason: string };
+    };
+  };
+}
+
+function messageValues(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (!value || typeof value !== 'object') return [];
+  return Object.values(value).flatMap((item) => messageValues(item));
+}
+
+describe('finance locale content', () => {
+  it.each(LOCALES)(
+    'uses administrator-facing payment terminology in %s',
+    (locale) => {
+      const messages = pageMessages(locale);
+      const financeText = messageValues(messages.finance).join('\n');
+
+      expect(financeText).not.toMatch(/\b(?:Attempt|Provider)\b/iu);
+      expect(financeText).not.toContain('提供方');
+    },
+  );
+
+  it('uses concise Chinese form labels', () => {
+    const messages = pageMessages('zh-CN');
+
+    expect(messages.customer.form.dailyEarningRate).toBe('每日收益率（%）');
+    expect(messages.customer.detail.dailyEarningRateOverride).toBe(
+      '每日收益率',
+    );
+    expect(messages.finance.fields.createdRange).toBe('创建时间');
+    expect(messages.finance.withdrawal.recipientChangeReason).toBe('修改原因');
+  });
+
+  it.each(LOCALES)(
+    'does not describe the Customer rate as an override in %s',
+    (locale) => {
+      const messages = pageMessages(locale);
+      const rateLabels = [
+        messages.customer.form.dailyEarningRate,
+        messages.customer.detail.dailyEarningRateOverride,
+      ].join('\n');
+
+      expect(rateLabels).not.toMatch(/override|覆盖/iu);
+    },
+  );
+});

@@ -7,13 +7,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DepositAmountPage from '../deposit-amount/index.vue';
 import DepositAmountForm from '../deposit-amount/modules/form.vue';
-import DepositChannelForm from '../deposit-channel/modules/form.vue';
+import PaymentBankPage from '../payment-bank/index.vue';
+import PaymentBankForm from '../payment-bank/modules/form.vue';
+import PaymentChannelPage from '../payment-channel/index.vue';
+import PaymentChannelForm from '../payment-channel/modules/form.vue';
 import WithdrawalAmountForm from '../withdrawal-amount/modules/form.vue';
-import WithdrawalBankPage from '../withdrawal-bank/index.vue';
-import WithdrawalBankForm from '../withdrawal-bank/modules/form.vue';
 
 interface FinanceAction {
   auth?: string;
+  loading?: boolean;
   onClick?: () => Promise<void> | void;
   popConfirm?: { confirm: () => Promise<void>; title: string };
   text: string;
@@ -60,23 +62,25 @@ interface GridConfig {
 const runtime = vi.hoisted(() => ({
   accessCodes: [] as string[],
   actions: [] as FinanceAction[],
+  alert: vi.fn(),
   api: {
+    FinanceApi: { PaymentProviders: ['nekpay', 'watchpay'] as const },
     createDepositAmountOption: vi.fn(),
-    createDepositChannel: vi.fn(),
+    createPaymentBank: vi.fn(),
+    createPaymentChannel: vi.fn(),
     createWithdrawalAmountOption: vi.fn(),
-    createWithdrawalBank: vi.fn(),
     getDepositAmountOptions: vi.fn(),
-    getDepositChannels: vi.fn(),
+    getPaymentBanks: vi.fn(),
+    getPaymentChannels: vi.fn(),
+    importPaymentBanks: vi.fn(),
+    queryPaymentChannelMchBalance: vi.fn(),
     getWithdrawalAmountOptions: vi.fn(),
-    getWithdrawalBanks: vi.fn(),
     removeDepositAmountOption: vi.fn(),
-    removeDepositChannel: vi.fn(),
     removeWithdrawalAmountOption: vi.fn(),
-    removeWithdrawalBank: vi.fn(),
     updateDepositAmountOption: vi.fn(),
-    updateDepositChannel: vi.fn(),
+    updatePaymentBank: vi.fn(),
+    updatePaymentChannel: vi.fn(),
     updateWithdrawalAmountOption: vi.fn(),
-    updateWithdrawalBank: vi.fn(),
   },
   connectedDrawerApi: {
     open: vi.fn(),
@@ -190,10 +194,18 @@ vi.mock('@vben/common-ui', async () => {
     },
   });
   const Button = defineComponent({
+    props: { variant: { default: undefined, type: String } },
     emits: ['click'],
-    setup(_props, { emit, slots }) {
+    setup(props, { emit, slots }) {
       return () =>
-        h('button', { onClick: () => emit('click') }, slots.default?.());
+        h(
+          'button',
+          {
+            'data-variant': props.variant,
+            onClick: () => emit('click'),
+          },
+          slots.default?.(),
+        );
     },
   });
   return {
@@ -233,7 +245,10 @@ vi.mock('element-plus', async () => {
   return {
     ElAlert: Container,
     ElButton: Container,
+    ElDialog: Container,
+    ElInput: Container,
     ElMessage: { success: vi.fn() },
+    ElMessageBox: { alert: runtime.alert },
     ElTag: Container,
   };
 });
@@ -278,7 +293,6 @@ describe('finance option resource workflows', () => {
   it('provides user-facing messages for every Decimal regex rule', () => {
     const wrappers = [
       mountForm(DepositAmountForm),
-      mountForm(DepositChannelForm),
       mountForm(WithdrawalAmountForm),
     ];
     expect(runtime.regexMessages).not.toContain(undefined);
@@ -286,6 +300,7 @@ describe('finance option resource workflows', () => {
       new Set([
         'page.finance.validation.nonNegativeAmount',
         'page.finance.validation.positiveAmount',
+        'page.finance.validation.positiveIntegerAmount',
       ]),
     );
     wrappers.forEach((wrapper) => wrapper.unmount());
@@ -324,12 +339,31 @@ describe('finance option resource workflows', () => {
         id: '1',
       },
     ]);
-    runtime.api.getWithdrawalBanks.mockResolvedValue([
-      { code: 'BANK-CODE', id: '9', name: 'Original Bank', status: true },
+    runtime.api.getPaymentBanks.mockResolvedValue([
+      {
+        bankCode: 'BANK-CODE',
+        channelTags: [],
+        enabled: true,
+        id: '9',
+        name: 'Original Bank',
+      },
+    ]);
+    runtime.api.getPaymentChannels.mockResolvedValue([
+      {
+        availableBalance: null,
+        collectionEndpoint: 'https://provider.example.test/collection',
+        enabled: true,
+        id: '7',
+        mchId: 'merchant',
+        provider: 'watchpay',
+        providerChannelCode: '520',
+        title: 'WatchPay',
+        transferEndpoint: 'https://provider.example.test/transfer',
+      },
     ]);
   });
 
-  it('gives each list page its own grid, access codes, and confirmed removal', async () => {
+  it('gives each list page its own grid and only supported actions', async () => {
     const depositWrapper = mountPage(DepositAmountPage);
     await flushPromises();
     expect(
@@ -340,14 +374,51 @@ describe('finance option resource workflows', () => {
     depositWrapper.unmount();
 
     runtime.actions.length = 0;
-    const bankWrapper = mountPage(WithdrawalBankPage);
+    const bankWrapper = mountPage(PaymentBankPage);
     await flushPromises();
-    const remove = actionWithAuth('finance:withdrawal-bank:remove');
-    expect(remove.popConfirm).toBeDefined();
-    await remove.popConfirm?.confirm();
-    expect(runtime.api.removeWithdrawalBank).toHaveBeenCalledWith('9');
-    expect(runtime.query).toHaveBeenCalledTimes(3);
+    expect(runtime.accessCodes).toContain('finance:payment-bank:create');
+    expect(runtime.accessCodes).toContain('finance:payment-bank:import');
+    expect(
+      bankWrapper
+        .findAll('button')
+        .find(
+          (candidate) => candidate.text() === 'page.finance.paymentBank.import',
+        )
+        ?.attributes('data-variant'),
+    ).toBe('outline');
+    expect(actionWithAuth('finance:payment-bank:update')).toBeDefined();
+    expect(
+      runtime.actions.some(
+        ({ auth }) => auth === 'finance:payment-bank:remove',
+      ),
+    ).toBe(false);
     bankWrapper.unmount();
+  });
+
+  it('queries and refreshes one Payment Channel Mch balance on demand', async () => {
+    runtime.api.queryPaymentChannelMchBalance.mockResolvedValueOnce({
+      availableAmount: '150.00',
+      frozenAmount: '50.00',
+      queriedAt: '2026-08-20T01:02:03Z',
+      totalAmount: '200.00',
+    });
+    const wrapper = mountPage(PaymentChannelPage);
+    await flushPromises();
+    const action = runtime.actions.find(
+      ({ text }) => text === 'page.finance.paymentChannel.queryBalance',
+    );
+    if (!action?.onClick) throw new Error('Missing Mch balance query action');
+
+    await action.onClick();
+    await flushPromises();
+
+    expect(runtime.api.queryPaymentChannelMchBalance).toHaveBeenCalledWith('7');
+    expect(runtime.api.getPaymentChannels).toHaveBeenCalledTimes(2);
+    expect(runtime.alert).toHaveBeenCalledWith(
+      'page.finance.paymentChannel.balanceResult',
+      'page.finance.paymentChannel.queryBalance',
+    );
+    wrapper.unmount();
   });
 
   it('validates, unlocks after failure, and retries a Deposit amount create', async () => {
@@ -375,17 +446,18 @@ describe('finance option resource workflows', () => {
     expect(wrapper.emitted('success')).toHaveLength(1);
   });
 
-  it('keeps the Withdrawal Bank code immutable and normalizes its name', async () => {
-    mountForm(WithdrawalBankForm, {
-      code: 'BANK-CODE',
+  it('keeps the Payment Bank route immutable and normalizes its name', async () => {
+    mountForm(PaymentBankForm, {
+      bankCode: 'BANK-CODE',
+      channelTags: [],
+      enabled: true,
       id: '9',
       name: 'Original Bank',
-      status: true,
     });
     const options = drawerOptions();
     await options.onOpenChange(true);
     const codeField = runtime.formOptions?.schema.find(
-      ({ fieldName }) => fieldName === 'code',
+      ({ fieldName }) => fieldName === 'bankCode',
     );
     expect(
       codeField?.dependencies?.resolve({ values: { id: '9' } }).componentProps,
@@ -393,54 +465,137 @@ describe('finance option resource workflows', () => {
 
     runtime.formValues.name = '  Updated   Bank  ';
     await options.onConfirm();
-    expect(runtime.api.updateWithdrawalBank).toHaveBeenCalledWith('9', {
-      code: 'BANK-CODE',
+    expect(runtime.api.updatePaymentBank).toHaveBeenCalledWith('9', {
+      bankCode: 'BANK-CODE',
+      channelTags: [],
+      enabled: true,
       name: 'Updated Bank',
-      status: true,
     });
   });
 
-  it('does not expose or resubmit the Deposit Channel secret on edit', async () => {
-    mountForm(DepositChannelForm, {
-      code: 'provider',
-      gateway: 'https://gateway.example.test',
+  it('validates, unlocks after failure, and retries a Payment Bank create', async () => {
+    const wrapper = mountForm(PaymentBankForm);
+    const options = drawerOptions();
+    await options.onOpenChange(true);
+    runtime.formValues = {
+      bankCode: 'NGR044',
+      channelTags: [],
+      enabled: true,
+      name: 'Access Bank',
+    };
+    runtime.api.createPaymentBank.mockRejectedValueOnce(
+      new Error('save failed'),
+    );
+
+    await expect(options.onConfirm()).rejects.toThrow('save failed');
+    expect(runtime.drawerApi.unlock).toHaveBeenCalledOnce();
+    expect(runtime.drawerApi.close).not.toHaveBeenCalled();
+    expect(runtime.formValues.name).toBe('Access Bank');
+
+    await options.onConfirm();
+    expect(runtime.api.createPaymentBank).toHaveBeenLastCalledWith({
+      bankCode: 'NGR044',
+      channelTags: [],
+      enabled: true,
+      name: 'Access Bank',
+    });
+    expect(runtime.drawerApi.close).toHaveBeenCalledOnce();
+    expect(wrapper.emitted('success')).toHaveLength(1);
+  });
+
+  it('does not expose or resubmit Payment Channel secrets on edit', async () => {
+    mountForm(PaymentChannelForm, {
+      collectionEndpoint: 'https://provider.example.test/collection',
+      enabled: true,
       id: '7',
-      maxAmount: '1000.00',
-      minAmount: '10.00',
-      name: 'Provider',
-      status: true,
+      mchId: 'merchant',
+      provider: 'nekpay',
+      providerChannelCode: '520',
       title: 'Provider Pay',
+      transferEndpoint: 'https://provider.example.test/transfer',
     });
     const options = drawerOptions();
     await options.onOpenChange(true);
 
-    expect(runtime.formValues.secret).toBe('');
-    expect(runtime.formValues.maxAmount).toBe('1000.00');
-    expect(runtime.formValues.minAmount).toBe('10.00');
+    expect(runtime.formValues.collectionSecret).toBe('');
+    expect(runtime.formValues.transferSecret).toBe('');
     expect(runtime.formOptions?.wrapperClass).toBe('grid-cols-1');
-    const secretField = runtime.formOptions?.schema.find(
-      ({ fieldName }) => fieldName === 'secret',
+    const secretFields = runtime.formOptions?.schema.filter(({ fieldName }) =>
+      fieldName.endsWith('Secret'),
     );
-    expect(secretField).toMatchObject({
-      component: 'Input',
-      componentProps: { rows: 4, type: 'textarea' },
+    expect(secretFields).toHaveLength(2);
+    secretFields?.forEach((field) => {
+      expect(field).toMatchObject({
+        component: 'Input',
+        componentProps: { showPassword: true, type: 'password' },
+      });
+      expect(
+        field.dependencies?.resolve({ values: { id: '7' } }).rules,
+      ).toBeNull();
+      expect(field.dependencies?.resolve({ values: {} }).rules).toBe(
+        'required',
+      );
     });
-    expect(
-      secretField?.dependencies?.resolve({ values: { id: '7' } }).rules,
-    ).toBeNull();
-    expect(secretField?.dependencies?.resolve({ values: {} }).rules).toBe(
-      'required',
-    );
     await options.onConfirm();
-    expect(runtime.api.updateDepositChannel).toHaveBeenCalledWith('7', {
-      code: 'provider',
-      gateway: 'https://gateway.example.test',
-      maxAmount: '1000.00',
-      minAmount: '10.00',
-      name: 'Provider',
-      status: true,
+    expect(runtime.api.updatePaymentChannel).toHaveBeenCalledWith('7', {
+      collectionEndpoint: 'https://provider.example.test/collection',
+      enabled: true,
+      mchId: 'merchant',
+      provider: 'nekpay',
+      providerChannelCode: '520',
       title: 'Provider Pay',
+      transferEndpoint: 'https://provider.example.test/transfer',
     });
+  });
+
+  it('validates, unlocks after failure, and retries a Payment Channel create', async () => {
+    const wrapper = mountForm(PaymentChannelForm);
+    const options = drawerOptions();
+    await options.onOpenChange(true);
+    runtime.formValues = {
+      collectionEndpoint: 'https://provider.example.test/collection',
+      collectionSecret: 'synthetic-collection-secret',
+      enabled: true,
+      mchId: 'merchant-test',
+      provider: 'nekpay',
+      providerChannelCode: '520',
+      title: 'Provider Pay',
+      transferEndpoint: 'https://provider.example.test/transfer',
+      transferSecret: 'synthetic-transfer-secret',
+    };
+    runtime.api.createPaymentChannel.mockRejectedValueOnce(
+      new Error('save failed'),
+    );
+
+    await expect(options.onConfirm()).rejects.toThrow('save failed');
+    expect(runtime.drawerApi.unlock).toHaveBeenCalledOnce();
+    expect(runtime.drawerApi.close).not.toHaveBeenCalled();
+    expect(runtime.formValues.collectionSecret).toBe(
+      'synthetic-collection-secret',
+    );
+
+    await options.onConfirm();
+    expect(runtime.api.createPaymentChannel).toHaveBeenLastCalledWith(
+      runtime.formValues,
+    );
+    expect(runtime.drawerApi.close).toHaveBeenCalledOnce();
+    expect(wrapper.emitted('success')).toHaveLength(1);
+  });
+
+  it('stops both Payment resource creates when validation fails', async () => {
+    runtime.formApi.validate.mockResolvedValue({ valid: false });
+
+    const bank = mountForm(PaymentBankForm);
+    await drawerOptions().onConfirm();
+    expect(runtime.api.createPaymentBank).not.toHaveBeenCalled();
+    bank.unmount();
+
+    const channel = mountForm(PaymentChannelForm);
+    await drawerOptions().onConfirm();
+    expect(runtime.api.createPaymentChannel).not.toHaveBeenCalled();
+    expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
+    expect(runtime.drawerApi.close).not.toHaveBeenCalled();
+    channel.unmount();
   });
 
   it('uses the amount-only API contract for Withdrawal options', async () => {
@@ -452,21 +607,33 @@ describe('finance option resource workflows', () => {
 
     expect(runtime.api.updateWithdrawalAmountOption).toHaveBeenCalledWith(
       '12',
-      '300.00',
+      '300',
     );
   });
 
-  it('delegates dirty close decisions to the shared drawer guard', async () => {
-    mountForm(DepositAmountForm);
-    const options = drawerOptions();
-    await options.onOpenChange(true);
+  it('delegates dirty close decisions for every mutable resource form', async () => {
+    for (const component of [
+      DepositAmountForm,
+      PaymentBankForm,
+      PaymentChannelForm,
+    ]) {
+      const wrapper = mountForm(component);
+      const options = drawerOptions();
+      await options.onOpenChange(true);
 
-    await expect(options.onBeforeClose()).resolves.toBe(true);
-    expect(runtime.confirmClose).toHaveBeenCalledWith(false);
+      runtime.equal = true;
+      await expect(options.onBeforeClose()).resolves.toBe(true);
+      expect(runtime.confirmClose).toHaveBeenLastCalledWith(false);
 
-    runtime.equal = false;
-    runtime.confirmClose.mockResolvedValueOnce(false);
-    await expect(options.onBeforeClose()).resolves.toBe(false);
-    expect(runtime.confirmClose).toHaveBeenLastCalledWith(true);
+      runtime.equal = false;
+      runtime.confirmClose.mockResolvedValueOnce(true);
+      await expect(options.onBeforeClose()).resolves.toBe(true);
+      expect(runtime.confirmClose).toHaveBeenLastCalledWith(true);
+
+      runtime.confirmClose.mockResolvedValueOnce(false);
+      await expect(options.onBeforeClose()).resolves.toBe(false);
+      expect(runtime.confirmClose).toHaveBeenLastCalledWith(true);
+      wrapper.unmount();
+    }
   });
 });

@@ -18,11 +18,13 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     email varchar(255) DEFAULT NULL COMMENT '可选邮箱',
     status tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
     balance decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT '可用 NGN 余额',
+    daily_earning_rate_override decimal(5,2) DEFAULT NULL
+        COMMENT '覆盖所有 Product 的 Customer Daily Earning Rate',
     deposit_total decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT '累计已付 Deposit Principal',
     withdraw_total decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT '累计已付 Withdrawal 金额',
     qualified_count bigint NOT NULL DEFAULT '0' COMMENT 'Qualified Direct Referral 数量',
     referral_tier varchar(16) NOT NULL DEFAULT 'REGULAR' COMMENT '当前 Referral Tier',
-    auto_tier tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否自动进行 Referral Tier Progression',
+    auto_tier tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否自动进行 Referral Tier Progression',
     invitation_code char(6) NOT NULL COMMENT '不可变邀请码',
     referrer_id bigint DEFAULT NULL COMMENT '不可变直接推荐人 Customer ID',
     reg_ip varchar(45) NOT NULL COMMENT '注册 Client IP',
@@ -38,8 +40,15 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     UNIQUE KEY uk_user_id (user_id),
     UNIQUE KEY uk_invitation_code (invitation_code),
     KEY idx_referrer (referrer_id),
-    KEY idx_status (status)
+    KEY idx_status (status),
+    CONSTRAINT ck_customer_daily_earning_rate_override CHECK (
+        daily_earning_rate_override IS NULL
+        OR daily_earning_rate_override BETWEEN 0.01 AND 100.00
+    )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Customer';
+
+ALTER TABLE nv_customer
+    ALTER COLUMN auto_tier SET DEFAULT 0;
 
 SET @customer_payment_password_exists := (
     SELECT COUNT(*)

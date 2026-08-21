@@ -25,3 +25,8 @@ All repository ADRs live in this directory, including decisions scoped to a sing
 - [0021: Use invited Customer Phone Identities](0021-use-invited-customer-phone-identities.md)
 - [0022: Validate client business strings without normalization](0022-validate-client-business-strings-without-normalization.md)
 - [0023: Initialize the top-level Customer inviter](0023-initialize-top-level-customer-inviter.md)
+- [0024: Route Provider callbacks through Payment Transaction snapshots](0024-route-provider-callbacks-through-payment-transaction-snapshots.md)
+- [0025: Use a polymorphic Payment Transaction reference](0025-use-a-polymorphic-payment-transaction-reference.md)
+- [0026: Claim Transfer Initiation before Provider I/O](0026-claim-transfer-initiation-before-provider-io.md)
+- [0027: Allow sequential Transfer Attempts per Withdrawal](0027-allow-sequential-transfer-attempts-per-withdrawal.md)
+- [0028: Model append-only audit rows without update or delete fields](0028-model-append-only-audit-rows-without-update-or-delete-fields.md)

@@ -1,0 +1,63 @@
+import type { VxeTableGridColumns } from '#/adapter/vxe-table';
+import type { FinanceApi } from '#/api';
+
+import { $t } from '#/locales';
+
+export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentChannel> {
+  return [
+    {
+      field: 'id',
+      title: 'ID',
+      width: 100,
+    },
+    {
+      field: 'title',
+      minWidth: 160,
+      title: $t('page.finance.paymentChannel.fields.title'),
+    },
+    {
+      field: 'provider',
+      minWidth: 120,
+      title: $t('page.finance.paymentChannel.fields.provider'),
+    },
+    {
+      field: 'providerChannelCode',
+      minWidth: 150,
+      title: $t('page.finance.paymentChannel.fields.providerChannelCode'),
+    },
+    {
+      field: 'mchId',
+      title: $t('page.finance.paymentChannel.fields.mchId'),
+      width: 150,
+    },
+    {
+      field: 'collectionEndpoint',
+      minWidth: 220,
+      title: $t('page.finance.paymentChannel.fields.collectionEndpoint'),
+    },
+    {
+      field: 'transferEndpoint',
+      minWidth: 220,
+      title: $t('page.finance.paymentChannel.fields.transferEndpoint'),
+    },
+    {
+      field: 'availableBalance',
+      title: $t('page.finance.paymentChannel.fields.availableBalance'),
+      width: 160,
+    },
+    {
+      align: 'center',
+      field: 'enabled',
+      slots: { default: 'enabled' },
+      title: $t('page.finance.fields.status'),
+      width: 100,
+    },
+    {
+      field: 'operation',
+      fixed: 'right',
+      slots: { default: 'action' },
+      title: $t('page.rbacCommon.actions'),
+      width: 240,
+    },
+  ];
+}

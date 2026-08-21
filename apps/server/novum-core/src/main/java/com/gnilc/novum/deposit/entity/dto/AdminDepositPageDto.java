@@ -1,8 +1,8 @@
 package com.gnilc.novum.deposit.entity.dto;
 
 import com.gnilc.common.utils.PageParams;
-import com.gnilc.novum.deposit.entity.enums.DepositCompletionSource;
 import com.gnilc.novum.deposit.entity.enums.DepositStatus;
+import com.gnilc.novum.payment.entity.enums.PaymentCompletionSource;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -13,12 +13,12 @@ import java.time.Instant;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class AdminDepositPageDto extends PageParams {
-    private String txnId;
+    private String transactionNo;
     private String dialCode;
     private String phone;
     private DepositStatus status;
-    private DepositCompletionSource source;
-    private Long channelId;
+    private PaymentCompletionSource source;
+    private Long paymentChannelId;
     private BigDecimal principalMin;
     private BigDecimal principalMax;
     private Instant createdFrom;

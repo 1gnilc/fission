@@ -45,13 +45,15 @@ public class DepositController {
         return R.success(depositService.getPage(dto));
     }
 
-    @PostMapping("/info/{txnId}")
-    public R<CustomerDepositVo> getDetail(@PathVariable("txnId") String txnId) {
-        return R.success(depositService.getDetail(txnId));
+    @PostMapping("/info/{transactionNo}")
+    public R<CustomerDepositVo> getDetail(
+            @PathVariable("transactionNo") String transactionNo) {
+        return R.success(depositService.getDetail(transactionNo));
     }
 
-    @PostMapping("/continue/{txnId}")
-    public R<DepositContinueVo> continuePayment(@PathVariable("txnId") String txnId) {
-        return R.success(depositService.continuePayment(txnId));
+    @PostMapping("/continue/{transactionNo}")
+    public R<DepositContinueVo> continuePayment(
+            @PathVariable("transactionNo") String transactionNo) {
+        return R.success(depositService.continuePayment(transactionNo));
     }
 }

@@ -9,7 +9,7 @@ import java.time.Instant;
 @Data
 public class WithdrawalVo {
     private Long id;
-    private String holder;
+    private String accountHolder;
     private String accountNumber;
     private String bankCode;
     private String bankName;

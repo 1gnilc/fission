@@ -67,6 +67,7 @@ class CustomerMapperIT {
     void financeAndQualificationUpdatesApplyExactlyOnceUnderTheirGuards() {
         CustomerBo customer = customer("2025550125", "123458", 9005L);
         customer.setBalance(new BigDecimal("5.00"));
+        customer.setAutoTier(true);
         customers.insert(customer);
 
         assertThat(customers.completeDepositBalance(

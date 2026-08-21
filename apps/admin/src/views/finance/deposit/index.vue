@@ -2,55 +2,43 @@
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { FinanceApi } from '#/api';
 
-import { nextTick, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 
-import { Page } from '@vben/common-ui';
+import { Page, useVbenDrawer } from '@vben/common-ui';
 import { trimToNull } from '@vben/utils';
 
-import {
-  ElAlert,
-  ElButton,
-  ElDescriptions,
-  ElDescriptionsItem,
-  ElDialog,
-  ElMessage,
-  ElMessageBox,
-  ElTag,
-} from 'element-plus';
+import { ElAlert, ElButton, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import {
-  completeAdminDeposit,
-  getAdminDepositDetail,
-  getAdminDepositPage,
-  getCallbackLogPage,
-  getCallbackPayload,
-  getDepositChannels,
-} from '#/api';
+import { getAdminDepositPage, getPaymentChannels } from '#/api';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
-import { useCallbackColumns, useColumns, useGridFormSchema } from './data';
+import { useColumns, useGridFormSchema } from './data';
+import Completion from './modules/completion.vue';
+import Detail from './modules/detail.vue';
 
-const channels = ref<FinanceApi.DepositChannel[]>([]);
+import '../alert.css';
+
+const channels = ref<FinanceApi.PaymentChannel[]>([]);
 const channelLoadFailed = ref(false);
 const loadFailed = ref(false);
-const detailOpen = ref(false);
-const detailLoading = ref(false);
-const detailFailed = ref(false);
-const detail = ref<FinanceApi.DepositDetail>();
-const selectedDeposit = ref<FinanceApi.Deposit>();
-const logsOpen = ref(false);
-const callbackLoadFailed = ref(false);
-const payloadOpen = ref(false);
-const payloadLoading = ref(false);
-const payload = ref('');
-const completingTxnIds = ref(new Set<string>());
+
+const [CompletionDrawer, completionDrawerApi] = useVbenDrawer({
+  connectedComponent: Completion,
+  destroyOnClose: true,
+});
+const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
+  connectedComponent: Detail,
+  destroyOnClose: true,
+});
 
 const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
   formOptions: {
+    commonConfig: { labelWidth: 120 },
     schema: useGridFormSchema(channels),
     submitOnChange: false,
+    collapsed: true,
   },
   gridOptions: {
     columns: useColumns(),
@@ -62,18 +50,18 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
         async query({ page }, args) {
           loadFailed.value = false;
           const filters = trimToNull({
-            channelId: args.channelId,
+            paymentChannelId: args.paymentChannelId,
             dialCode: args.dialCode,
             phone: args.phone,
             principalMax: args.principalMax,
             principalMin: args.principalMin,
-            txnId: args.txnId,
+            transactionNo: args.transactionNo,
           });
           const createdRange = toUtcRange(args.createdRange);
           const paidRange = toUtcRange(args.paidRange);
           try {
             const result = await getAdminDepositPage({
-              channelId: filters.channelId,
+              paymentChannelId: filters.paymentChannelId,
               createdFrom: createdRange.from,
               createdTo: createdRange.to,
               currentPage: page.currentPage,
@@ -86,7 +74,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
               principalMin: filters.principalMin,
               source: args.source,
               status: args.status,
-              txnId: filters.txnId,
+              transactionNo: filters.transactionNo,
             });
             return { list: result.list, total: result.totalCount };
           } catch (error) {
@@ -107,108 +95,22 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
   } as VxeTableGridOptions<FinanceApi.Deposit>,
 });
 
-const [CallbackGrid, callbackGridApi] = useVbenVxeGrid<FinanceApi.CallbackLog>({
-  gridOptions: {
-    columns: useCallbackColumns(),
-    height: 'auto',
-    pagerConfig: {},
-    proxyConfig: {
-      autoLoad: false,
-      ajax: {
-        async query({ page }) {
-          const row = selectedDeposit.value;
-          if (!row) return { list: [], total: 0 };
-          callbackLoadFailed.value = false;
-          try {
-            const result = await getCallbackLogPage({
-              currentPage: page.currentPage,
-              pageSize: page.pageSize,
-              txnId: row.txnId,
-            });
-            return { list: result.list, total: result.totalCount };
-          } catch (error) {
-            callbackLoadFailed.value = true;
-            throw error;
-          }
-        },
-      },
-      showLoading: false,
-    },
-    rowConfig: { keyField: 'id' },
-    toolbarConfig: { custom: true, refresh: true, zoom: true },
-  } as VxeTableGridOptions<FinanceApi.CallbackLog>,
-});
-
 async function loadChannels() {
   channelLoadFailed.value = false;
   try {
-    channels.value = await getDepositChannels();
+    channels.value = await getPaymentChannels();
   } catch {
     channelLoadFailed.value = true;
   }
 }
 
-async function onDetail(row: FinanceApi.Deposit) {
-  selectedDeposit.value = row;
-  detail.value = undefined;
-  detailFailed.value = false;
-  detailOpen.value = true;
-  detailLoading.value = true;
-  try {
-    detail.value = await getAdminDepositDetail(row.txnId);
-  } catch {
-    detailFailed.value = true;
-  } finally {
-    detailLoading.value = false;
-  }
+function onDetail(row: FinanceApi.Deposit) {
+  detailDrawerApi.setData(row).open();
 }
 
-async function onComplete(row: FinanceApi.Deposit) {
+function onComplete(row: FinanceApi.Deposit) {
   if (row.status !== 'PENDING') return;
-  let result: Awaited<ReturnType<typeof ElMessageBox.prompt>>;
-  try {
-    result = await ElMessageBox.prompt(
-      $t('page.finance.deposit.completeReason'),
-      $t('page.finance.deposit.complete'),
-      {
-        inputPattern: /\S/u,
-        inputType: 'textarea',
-        type: 'warning',
-      },
-    );
-  } catch {
-    return;
-  }
-  if (completingTxnIds.value.has(row.txnId)) return;
-  completingTxnIds.value = new Set(completingTxnIds.value).add(row.txnId);
-  try {
-    await completeAdminDeposit(row.txnId, result.value.trim());
-    ElMessage.success($t('page.finance.messages.saved'));
-    await gridApi.query();
-  } finally {
-    const remaining = new Set(completingTxnIds.value);
-    remaining.delete(row.txnId);
-    completingTxnIds.value = remaining;
-  }
-}
-
-async function onLogs(row: FinanceApi.Deposit) {
-  selectedDeposit.value = row;
-  logsOpen.value = true;
-  await nextTick();
-  await callbackGridApi.query();
-}
-
-async function onPayload(row: FinanceApi.CallbackLog) {
-  payloadOpen.value = true;
-  payloadLoading.value = true;
-  payload.value = '';
-  try {
-    const result = await getCallbackPayload(row.id);
-    payload.value = result.rawBody;
-  } finally {
-    payloadLoading.value = false;
-  }
+  completionDrawerApi.setData(row).open();
 }
 
 function statusType(status: FinanceApi.DepositStatus) {
@@ -225,8 +127,8 @@ function onRetryChannels() {
   void loadChannels();
 }
 
-function onRetryCallbackLogs() {
-  void callbackGridApi.query();
+function onRefresh() {
+  void gridApi.query();
 }
 
 onMounted(() => {
@@ -236,9 +138,13 @@ onMounted(() => {
 
 <template>
   <Page auto-content-height>
+    <CompletionDrawer @success="onRefresh" />
+    <DetailDrawer />
+
     <ElAlert
       v-if="channelLoadFailed"
       :title="$t('page.finance.messages.loadFailed')"
+      class="finance-record-alert"
       type="error"
       show-icon
     >
@@ -250,6 +156,7 @@ onMounted(() => {
     <ElAlert
       v-if="loadFailed"
       :title="$t('page.finance.messages.loadFailed')"
+      class="finance-record-alert"
       type="error"
       show-icon
     >
@@ -283,114 +190,13 @@ onMounted(() => {
             {
               auth: 'finance:deposit:complete',
               ifShow: row.status === 'PENDING',
-              loading: completingTxnIds.has(row.txnId),
               text: $t('page.finance.deposit.complete'),
               onClick: () => onComplete(row),
-            },
-          ]"
-          :dropdown-actions="[
-            {
-              auth: 'finance:deposit:callback-log',
-              text: $t('page.finance.deposit.callbackLogs'),
-              onClick: () => onLogs(row),
             },
           ]"
           align="center"
         />
       </template>
     </Grid>
-
-    <ElDialog
-      v-model="detailOpen"
-      :title="$t('page.finance.deposit.detailTitle')"
-      width="min(92vw, 760px)"
-    >
-      <ElAlert
-        v-if="detailFailed"
-        :title="$t('page.finance.messages.loadFailed')"
-        type="error"
-      >
-        <ElButton v-if="selectedDeposit" @click="onDetail(selectedDeposit)">
-          {{ $t('page.finance.common.retry') }}
-        </ElButton>
-      </ElAlert>
-      <ElDescriptions v-else v-loading="detailLoading" :column="1" border>
-        <ElDescriptionsItem
-          :label="$t('page.finance.fields.transactionStatus')"
-        >
-          {{ detail?.transactionStatus }}
-        </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.gateway')">
-          {{ detail?.gateway }}
-        </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.code')">
-          {{ detail?.code }}
-        </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.payUrl')">
-          {{ detail?.payUrl || '-' }}
-        </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.redirectUrl')">
-          {{ detail?.redirectUrl }}
-        </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.callbackUrl')">
-          {{ detail?.callbackUrl }}
-        </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.reason')">
-          {{ detail?.adminReason || '-' }}
-        </ElDescriptionsItem>
-      </ElDescriptions>
-    </ElDialog>
-
-    <ElDialog
-      v-model="logsOpen"
-      :title="$t('page.finance.deposit.callbackLogs')"
-      width="min(96vw, 1000px)"
-    >
-      <ElAlert
-        v-if="callbackLoadFailed"
-        :title="$t('page.finance.messages.loadFailed')"
-        type="error"
-      >
-        <ElButton @click="onRetryCallbackLogs">
-          {{ $t('page.finance.common.retry') }}
-        </ElButton>
-      </ElAlert>
-      <CallbackGrid>
-        <template #action="{ row }">
-          <VbenTableAction
-            :actions="[
-              {
-                auth: 'finance:deposit:callback-payload',
-                text: $t('page.finance.deposit.payload'),
-                onClick: () => onPayload(row),
-              },
-            ]"
-            align="center"
-          />
-        </template>
-      </CallbackGrid>
-    </ElDialog>
-
-    <ElDialog
-      v-model="payloadOpen"
-      :title="$t('page.finance.deposit.payload')"
-      width="min(92vw, 760px)"
-    >
-      <pre v-loading="payloadLoading" class="finance-records__payload">{{
-        payload
-      }}</pre>
-    </ElDialog>
   </Page>
 </template>
-
-<style scoped>
-.finance-records__payload {
-  min-height: 8rem;
-  max-height: 60vh;
-  padding: 1rem;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  background: var(--el-fill-color-lighter);
-}
-</style>

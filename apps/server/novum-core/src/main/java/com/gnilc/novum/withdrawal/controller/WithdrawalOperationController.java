@@ -5,40 +5,53 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.novum.withdrawal.entity.dto.AdminWithdrawalPageDto;
 import com.gnilc.novum.withdrawal.entity.vo.AdminWithdrawalDetailVo;
 import com.gnilc.novum.withdrawal.entity.vo.AdminWithdrawalVo;
-import com.gnilc.novum.withdrawal.entity.dto.WithdrawalBatchPaidDto;
+import com.gnilc.novum.withdrawal.entity.dto.TransferReconciliationDto;
+import com.gnilc.novum.withdrawal.entity.dto.TransferInitiationDto;
+import com.gnilc.novum.withdrawal.entity.dto.WithdrawalRecipientDto;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalRejectionDto;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalRemarkDto;
+import com.gnilc.novum.withdrawal.entity.dto.WithdrawalTerminationDto;
+import com.gnilc.novum.withdrawal.entity.vo.TransferChannelOptionVo;
+import com.gnilc.novum.withdrawal.entity.vo.TransferInitiationVo;
 import com.gnilc.novum.withdrawal.service.WithdrawalAdministrationService;
+import com.gnilc.novum.payment.entity.vo.TransferOrderQueryVo;
+import com.gnilc.novum.payment.service.PaymentQueryService;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Admin Withdrawal review、paid 与 remark API。 */
+import java.util.List;
+
+/** Admin Withdrawal 审核、Transfer 与 remark API。 */
 @RestController
 @RequestMapping("/withdrawal-admin")
 public class WithdrawalOperationController {
-    private final WithdrawalAdministrationService operations;
+    private final WithdrawalAdministrationService withdrawalAdministrationService;
+    private final PaymentQueryService paymentQueryService;
 
-    public WithdrawalOperationController(WithdrawalAdministrationService operations) {
-        this.operations = operations;
+    public WithdrawalOperationController(
+            WithdrawalAdministrationService withdrawalAdministrationService,
+            PaymentQueryService paymentQueryService) {
+        this.withdrawalAdministrationService = withdrawalAdministrationService;
+        this.paymentQueryService = paymentQueryService;
     }
 
     @PostMapping("/page")
     public R<PageResult<AdminWithdrawalVo>> getPage(
             @RequestBody AdminWithdrawalPageDto dto) {
-        return R.success(operations.getPage(dto));
+        return R.success(withdrawalAdministrationService.getPage(dto));
     }
 
     @PostMapping("/info/{id}")
     public R<AdminWithdrawalDetailVo> getDetail(@PathVariable("id") Long id) {
-        return R.success(operations.getDetail(id));
+        return R.success(withdrawalAdministrationService.getDetail(id));
     }
 
     @PostMapping("/approve/{id}")
     public R<?> approve(@PathVariable("id") Long id) {
-        operations.approve(id);
+        withdrawalAdministrationService.approve(id);
         return R.success();
     }
 
@@ -46,19 +59,76 @@ public class WithdrawalOperationController {
     public R<?> reject(
             @PathVariable("id") Long id,
             @RequestBody WithdrawalRejectionDto dto) {
-        operations.reject(id, dto);
+        withdrawalAdministrationService.reject(id, dto);
         return R.success();
     }
 
-    @PostMapping("/paid/{id}")
-    public R<?> markPaid(@PathVariable("id") Long id) {
-        operations.markPaid(id);
+    @PostMapping("/initiate-transfer/{id}")
+    public R<TransferInitiationVo> initiateTransfer(
+            @PathVariable("id") Long id,
+            @RequestBody TransferInitiationDto dto) {
+        return R.success(withdrawalAdministrationService.initiateTransfer(
+                id, dto));
+    }
+
+    @PostMapping("/transfer-channels/{id}")
+    public R<List<TransferChannelOptionVo>> getTransferChannels(
+            @PathVariable("id") Long id) {
+        return R.success(
+                withdrawalAdministrationService.getTransferChannels(id));
+    }
+
+    @PostMapping("/retry-transfer/{id}")
+    public R<TransferInitiationVo> retryTransfer(
+            @PathVariable("id") Long id) {
+        return R.success(
+                withdrawalAdministrationService.retryTransfer(id));
+    }
+
+    @PostMapping("/query-transfer-order/{transactionNo}")
+    public R<TransferOrderQueryVo> queryTransferOrder(
+            @PathVariable("transactionNo") String transactionNo) {
+        return R.success(
+                paymentQueryService.queryTransferOrder(transactionNo));
+    }
+
+    @PostMapping("/confirm-transfer-acknowledged/{id}")
+    public R<?> confirmTransferAcknowledged(
+            @PathVariable("id") Long id,
+            @RequestBody TransferReconciliationDto dto) {
+        withdrawalAdministrationService.confirmTransferAcknowledged(id, dto);
         return R.success();
     }
 
-    @PostMapping("/paid/batch")
-    public R<?> markBatchPaid(@RequestBody WithdrawalBatchPaidDto dto) {
-        operations.markBatchPaid(dto);
+    @PostMapping("/confirm-transfer-succeeded/{id}")
+    public R<?> confirmTransferSucceeded(
+            @PathVariable("id") Long id,
+            @RequestBody TransferReconciliationDto dto) {
+        withdrawalAdministrationService.confirmTransferSucceeded(id, dto);
+        return R.success();
+    }
+
+    @PostMapping("/confirm-transfer-failed/{id}")
+    public R<?> confirmTransferFailed(
+            @PathVariable("id") Long id,
+            @RequestBody TransferReconciliationDto dto) {
+        withdrawalAdministrationService.confirmTransferFailed(id, dto);
+        return R.success();
+    }
+
+    @PostMapping("/terminate-transfer/{id}")
+    public R<?> terminateTransfer(
+            @PathVariable("id") Long id,
+            @RequestBody WithdrawalTerminationDto dto) {
+        withdrawalAdministrationService.terminateTransfer(id, dto);
+        return R.success();
+    }
+
+    @PostMapping("/recipient/{id}")
+    public R<?> updateRecipient(
+            @PathVariable("id") Long id,
+            @RequestBody WithdrawalRecipientDto dto) {
+        withdrawalAdministrationService.updateRecipient(id, dto);
         return R.success();
     }
 
@@ -66,7 +136,7 @@ public class WithdrawalOperationController {
     public R<?> updateRemark(
             @PathVariable("id") Long id,
             @RequestBody WithdrawalRemarkDto dto) {
-        operations.updateRemark(id, dto);
+        withdrawalAdministrationService.updateRemark(id, dto);
         return R.success();
     }
 }

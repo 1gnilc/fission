@@ -33,7 +33,7 @@ describe('router setup', () => {
       'my/about-us',
       'team/referral-tier/desc',
       'my/bank-account',
-      'my/bank-account/edit',
+      'my/bank-account/bind',
       'my/bank-account/options',
       'login',
       'register',
@@ -64,7 +64,7 @@ describe('router setup', () => {
       'about-us',
       'referral-tier-desc',
       'bank-account',
-      'bank-account-edit',
+      'bank-account-bind',
       'bank-account-options',
       'login',
       'register',
@@ -113,7 +113,7 @@ describe('router setup', () => {
       'my-setting',
       'my-security',
       'bank-account',
-      'bank-account-edit',
+      'bank-account-bind',
       'bank-account-options',
     ]) {
       expect(

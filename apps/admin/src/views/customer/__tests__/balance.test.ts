@@ -74,7 +74,6 @@ vi.mock('@vben/common-ui', async () => {
 vi.mock('@vben/utils', () => ({ isEqual: vi.fn(() => runtime.equal) }));
 vi.mock('element-plus', () => ({
   ElMessage: { success: vi.fn() },
-  ElMessageBox: { confirm: runtime.confirm },
 }));
 
 function drawerOptions() {
@@ -124,7 +123,7 @@ describe('customer balance adjustment', () => {
     wrapper.unmount();
   });
 
-  it('confirms and records an addition as a dedicated request', async () => {
+  it('records an addition directly from the Drawer confirmation action', async () => {
     const wrapper = shallowMount(BalanceDrawer);
     const options = drawerOptions();
     await options.onOpenChange(true);
@@ -132,9 +131,7 @@ describe('customer balance adjustment', () => {
 
     await options.onConfirm();
 
-    expect(runtime.confirm).toHaveBeenCalledOnce();
-    expect(runtime.confirm.mock.calls[0]?.[0]).toContain('NGN');
-    expect(runtime.confirm.mock.calls[0]?.[0]).toContain('25.50');
+    expect(runtime.confirm).not.toHaveBeenCalled();
     expect(runtime.api.addCustomerBalance).toHaveBeenCalledWith({
       amount: '25.50',
       customerId: '7',
@@ -171,21 +168,7 @@ describe('customer balance adjustment', () => {
     expect(wrapper.emitted('success')).toHaveLength(1);
   });
 
-  it('formats the maximum supported amount without losing precision', async () => {
-    const wrapper = shallowMount(BalanceDrawer);
-    const options = drawerOptions();
-    await options.onOpenChange(true);
-    runtime.formValues = { amount: '99999999999999999.99' };
-
-    await options.onConfirm();
-
-    expect(runtime.confirm.mock.calls[0]?.[0]).toContain(
-      '99,999,999,999,999,999.99',
-    );
-    wrapper.unmount();
-  });
-
-  it('stops on validation failure or confirmation cancellation', async () => {
+  it('stops on validation failure', async () => {
     const wrapper = shallowMount(BalanceDrawer);
     const options = drawerOptions();
     await options.onOpenChange(true);
@@ -195,9 +178,6 @@ describe('customer balance adjustment', () => {
     await options.onConfirm();
     expect(runtime.confirm).not.toHaveBeenCalled();
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
-
-    runtime.confirm.mockRejectedValueOnce(new Error('cancelled'));
-    await options.onConfirm();
     expect(runtime.api.addCustomerBalance).not.toHaveBeenCalled();
     expect(runtime.api.deductCustomerBalance).not.toHaveBeenCalled();
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();

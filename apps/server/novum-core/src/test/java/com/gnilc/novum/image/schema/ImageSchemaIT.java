@@ -35,7 +35,8 @@ class ImageSchemaIT {
             System.getProperty("app.test.mysql.image", "mysql:8.4.0")))
             .withDatabaseName("novum_image_schema_test")
             .withUsername("test")
-            .withPassword("test");
+            .withPassword("test")
+            .withCommand("--log-bin-trust-function-creators=1");
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -46,7 +47,8 @@ class ImageSchemaIT {
     void createBaseline() {
         jdbc.execute("""
                 DROP TABLE IF EXISTS
-                    sys_image, nv_customer, sys_i18n, sys_admin,
+                    sys_image, nv_customer, sys_i18n,
+                    sys_admin,
                     az_role_menu, az_role_permission, az_user_role,
                     az_menu, az_permission, az_user, az_role
                 """);

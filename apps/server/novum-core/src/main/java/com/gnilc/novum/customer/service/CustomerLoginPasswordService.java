@@ -8,13 +8,13 @@ import org.springframework.stereotype.Service;
 /** Customer 登录密码规则、编码和匹配。 */
 @Service
 public class CustomerLoginPasswordService {
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
     private final BCryptPasswordEncoder passwordEncoder;
 
     /** 创建 Customer 登录密码服务。 */
     public CustomerLoginPasswordService(
-            I18nMessageService messages, BCryptPasswordEncoder passwordEncoder) {
-        this.messages = messages;
+            I18nMessageService i18nMessageService, BCryptPasswordEncoder passwordEncoder) {
+        this.i18nMessageService = i18nMessageService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -33,7 +33,7 @@ public class CustomerLoginPasswordService {
         Preconditions.checkArgument(length >= 8 && length <= 64
                         && password.codePoints().noneMatch(Character::isWhitespace)
                         && categories >= 3,
-                messages.get("system.customer.password.weak"));
+                i18nMessageService.get("system.customer.password.weak"));
     }
 
     /** 使用 BCrypt 编码已校验的 Customer 登录密码。 */

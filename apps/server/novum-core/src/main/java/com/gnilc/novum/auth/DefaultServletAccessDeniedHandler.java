@@ -25,11 +25,11 @@ public class DefaultServletAccessDeniedHandler implements AccessDeniedHandler {
     private static final String JSON_CONTENT_TYPE = "application/json;charset=UTF-8";
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
     private final LocaleResolver localeResolver;
 
-    public DefaultServletAccessDeniedHandler(I18nMessageService messages, LocaleResolver localeResolver) {
-        this.messages = messages;
+    public DefaultServletAccessDeniedHandler(I18nMessageService i18nMessageService, LocaleResolver localeResolver) {
+        this.i18nMessageService = i18nMessageService;
         this.localeResolver = localeResolver;
     }
 
@@ -55,7 +55,7 @@ public class DefaultServletAccessDeniedHandler implements AccessDeniedHandler {
             try {
                 writeForbiddenResponse(
                         response,
-                        messages.get(ACCESS_DENIED_MESSAGE,
+                        i18nMessageService.get(ACCESS_DENIED_MESSAGE,
                                 localeResolver.resolveLocale(request)));
             } catch (IOException e) {
                 throw new IllegalStateException("Failed to write access denied response", e);

@@ -1,0 +1,54 @@
+package com.gnilc.novum.payment.controller;
+
+import com.gnilc.common.utils.R;
+import com.gnilc.novum.payment.entity.dto.PaymentBankDto;
+import com.gnilc.novum.payment.entity.dto.PaymentBankImportDto;
+import com.gnilc.novum.payment.entity.vo.PaymentBankImportVo;
+import com.gnilc.novum.payment.entity.vo.PaymentBankVo;
+import com.gnilc.novum.payment.service.PaymentBankService;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/payment-bank")
+public class PaymentBankController {
+    private final PaymentBankService paymentBankService;
+
+    public PaymentBankController(PaymentBankService paymentBankService) {
+        this.paymentBankService = paymentBankService;
+    }
+
+    @PostMapping("/list")
+    public R<List<PaymentBankVo>> getList() {
+        return R.success(paymentBankService.getList(false));
+    }
+
+    @PostMapping("/enabled")
+    public R<List<PaymentBankVo>> getEnabled() {
+        return R.success(paymentBankService.getList(true));
+    }
+
+    @PostMapping("/create")
+    public R<Long> create(@RequestBody PaymentBankDto dto) {
+        return R.success(paymentBankService.create(dto));
+    }
+
+    @PostMapping("/import")
+    public R<PaymentBankImportVo> importBanks(
+            @RequestBody PaymentBankImportDto dto) {
+        return R.success(paymentBankService.importBanks(dto));
+    }
+
+    @PostMapping("/update/{id}")
+    public R<?> update(
+            @PathVariable("id") Long id,
+            @RequestBody PaymentBankDto dto) {
+        paymentBankService.update(id, dto);
+        return R.success();
+    }
+}

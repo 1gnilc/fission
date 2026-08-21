@@ -32,18 +32,18 @@ const deposit = {
   gift: '100.00',
   principal: '3000.00',
   status: 'PAID' as const,
-  txnId: 'PT20260814010203004000000',
+  transactionNo: 'PT20260814010203004000000',
 };
 const withdrawal = {
+  accountHolder: 'Amina Bello',
   accountNumber: '5514790707925347',
-  amount: '1000.00',
+  amount: '1000',
   bankCode: '057',
   bankName: 'Sterling Bank',
   createTime: '2026-08-14T08:00:00Z',
-  fee: '250.00',
-  holder: 'Amina Bello',
+  fee: '250',
   id: '501',
-  netAmount: '750.00',
+  netAmount: '750',
   status: 'APPROVED' as const,
 };
 
@@ -82,10 +82,10 @@ describe('finance record views', () => {
 
     await wrapper.get('.ledger-records__record').trigger('click');
     await vi.waitFor(() => {
-      expect(financeApi.getDeposit).toHaveBeenCalledWith(deposit.txnId);
+      expect(financeApi.getDeposit).toHaveBeenCalledWith(deposit.transactionNo);
     });
     expect(wrapper.text()).toContain('充值详情');
-    expect(wrapper.text()).toContain(deposit.txnId);
+    expect(wrapper.text()).toContain(deposit.transactionNo);
   });
 
   it('switches Withdrawal status with tabs and opens Withdrawal details', async () => {
@@ -94,17 +94,33 @@ describe('finance record views', () => {
       '/fund/withdraw/records',
     );
 
-    expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(5);
+    const tabs = wrapper.findAll('.ledger-records__tab');
+    expect(tabs.map((tab) => tab.text())).toEqual([
+      '全部状态',
+      '处理中',
+      '已驳回',
+      '已支付',
+      '转账失败',
+    ]);
     expect(financeApi.getWithdrawalPage).toHaveBeenCalledWith(1, 10, undefined);
     expect(financeApi.getCustomerLedgerPage).not.toHaveBeenCalled();
 
-    await wrapper.findAll('.ledger-records__tab')[2]?.trigger('click');
+    await tabs[1]?.trigger('click');
     await vi.waitFor(() => {
-      expect(financeApi.getWithdrawalPage).toHaveBeenLastCalledWith(
-        1,
-        10,
+      expect(financeApi.getWithdrawalPage).toHaveBeenLastCalledWith(1, 10, [
+        'PENDING',
         'APPROVED',
-      );
+        'TRANSFER_INITIATING',
+        'TRANSFERRING',
+        'TRANSFER_RETRY_PENDING',
+      ]);
+    });
+
+    await tabs[4]?.trigger('click');
+    await vi.waitFor(() => {
+      expect(financeApi.getWithdrawalPage).toHaveBeenLastCalledWith(1, 10, [
+        'TRANSFER_FAILED',
+      ]);
     });
 
     await wrapper.get('.ledger-records__record').trigger('click');
@@ -113,6 +129,15 @@ describe('finance record views', () => {
     });
     expect(wrapper.text()).toContain('提现详情');
     expect(wrapper.text()).toContain(withdrawal.accountNumber);
+    expect(wrapper.get('.ledger-records__detail-list').text()).toContain(
+      '处理中',
+    );
+    expect(wrapper.text()).toContain('₦1,000');
+    expect(wrapper.text()).not.toContain('₦1,000.00');
+    expect(wrapper.text()).toContain('您的提现正在处理中。');
+    expect(wrapper.get('.ledger-records__detail-list').text()).not.toContain(
+      '已通过',
+    );
   });
 
   async function mountView(component: typeof DepositRecordsView, path: string) {

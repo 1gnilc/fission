@@ -26,28 +26,28 @@ public class CustomerLedgerQueryService {
     private static final Set<LedgerType> EXPENSE_TYPES = Set.of(
             LedgerType.WITHDRAWAL_HOLD, LedgerType.PENALTY, LedgerType.PRODUCT_PURCHASE);
 
-    private final CustomerLedgerService ledger;
-    private final CustomerLedgerDao ledgerDao;
-    private final CustomerContextService customerContext;
-    private final I18nMessageService messages;
+    private final CustomerLedgerService customerLedgerService;
+    private final CustomerLedgerDao customerLedgerDao;
+    private final CustomerContextService customerContextService;
+    private final I18nMessageService i18nMessageService;
 
     public CustomerLedgerQueryService(
-            CustomerLedgerService ledger,
-            CustomerLedgerDao ledgerDao,
-            CustomerContextService customerContext,
-            I18nMessageService messages) {
-        this.ledger = ledger;
-        this.ledgerDao = ledgerDao;
-        this.customerContext = customerContext;
-        this.messages = messages;
+            CustomerLedgerService customerLedgerService,
+            CustomerLedgerDao customerLedgerDao,
+            CustomerContextService customerContextService,
+            I18nMessageService i18nMessageService) {
+        this.customerLedgerService = customerLedgerService;
+        this.customerLedgerDao = customerLedgerDao;
+        this.customerContextService = customerContextService;
+        this.i18nMessageService = i18nMessageService;
     }
 
     public PageResult<CustomerLedgerVo> getCustomerPage(CustomerLedgerPageDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.ledger.query.required"));
+                i18nMessageService.get("system.ledger.query.required"));
         validateDirectionType(dto.getDirection(), dto.getType());
-        CustomerBo customer = customerContext.requireCurrentCustomer();
-        IPage<CustomerLedgerBo> page = ledger.lambdaQuery()
+        CustomerBo customer = customerContextService.requireCurrentCustomer();
+        IPage<CustomerLedgerBo> page = customerLedgerService.lambdaQuery()
                 .eq(CustomerLedgerBo::getCustomerId, customer.getId())
                 .eq(dto.getDirection() != null,
                         CustomerLedgerBo::getDirection, dto.getDirection())
@@ -63,16 +63,16 @@ public class CustomerLedgerQueryService {
 
     public PageResult<AdminLedgerVo> getAdminPage(AdminLedgerPageDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.ledger.query.required"));
+                i18nMessageService.get("system.ledger.query.required"));
         Preconditions.checkArgument((dto.getDialCode() == null) == (dto.getPhone() == null),
-                messages.get("system.customer.phone.complete.required"));
+                i18nMessageService.get("system.customer.phone.complete.required"));
         validateDirectionType(dto.getDirection(), dto.getType());
         Preconditions.checkArgument(dto.getAmountMin() == null || dto.getAmountMin().signum() >= 0,
-                messages.get("system.ledger.amount.range.invalid"));
+                i18nMessageService.get("system.ledger.amount.range.invalid"));
         Preconditions.checkArgument(dto.getAmountMax() == null || dto.getAmountMax().signum() >= 0,
-                messages.get("system.ledger.amount.range.invalid"));
+                i18nMessageService.get("system.ledger.amount.range.invalid"));
         IPage<?> requested = dto.getPage();
-        return PageResult.of(ledgerDao.selectAdminPage(
+        return PageResult.of(customerLedgerDao.selectAdminPage(
                 new Page<>(requested.getCurrent(), requested.getSize()), dto));
     }
 
@@ -83,7 +83,7 @@ public class CustomerLedgerQueryService {
         LedgerDirection expected = EXPENSE_TYPES.contains(type)
                 ? LedgerDirection.EXPENSE : LedgerDirection.INCOME;
         Preconditions.checkArgument(direction == expected,
-                messages.get("system.ledger.direction.type.invalid"));
+                i18nMessageService.get("system.ledger.direction.type.invalid"));
     }
 
     private CustomerLedgerVo toCustomerVo(CustomerLedgerBo entry) {

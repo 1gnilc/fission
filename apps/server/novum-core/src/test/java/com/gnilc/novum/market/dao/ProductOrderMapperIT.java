@@ -85,6 +85,9 @@ class ProductOrderMapperIT {
                 .isEqualTo(1);
         assertThat(orders.addEarning(order.getId(), workDate, new BigDecimal("1.00")))
                 .isZero();
+        assertThat(orders.addEarning(
+                order.getId(), workDate.minusDays(1), new BigDecimal("1.00")))
+                .isZero();
         assertThat(orders.decreaseEarningBalance(
                 order.getId(), customerId + 1, new BigDecimal("0.40")))
                 .isZero();

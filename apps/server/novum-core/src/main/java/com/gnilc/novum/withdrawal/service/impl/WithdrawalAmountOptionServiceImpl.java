@@ -24,14 +24,14 @@ import java.util.List;
 public class WithdrawalAmountOptionServiceImpl
         extends ServiceImpl<WithdrawalAmountOptionDao, WithdrawalAmountOptionBo>
         implements WithdrawalAmountOptionService {
-    private final SettingService settings;
-    private final I18nMessageService messages;
+    private final SettingService settingService;
+    private final I18nMessageService i18nMessageService;
 
     public WithdrawalAmountOptionServiceImpl(
-            SettingService settings,
-            I18nMessageService messages) {
-        this.settings = settings;
-        this.messages = messages;
+            SettingService settingService,
+            I18nMessageService i18nMessageService) {
+        this.settingService = settingService;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional
@@ -40,7 +40,7 @@ public class WithdrawalAmountOptionServiceImpl
         WithdrawalAmountOptionBo option = validate(dto);
         ensureUnique(option.getAmount(), null);
         Preconditions.checkError(save(option),
-                messages.get("system.withdrawal.amountOption.save.failed"));
+                i18nMessageService.get("system.withdrawal.amountOption.save.failed"));
         return option.getId();
     }
 
@@ -50,12 +50,12 @@ public class WithdrawalAmountOptionServiceImpl
         validateId(optionId);
         WithdrawalAmountOptionBo current = getById(optionId);
         Preconditions.checkCondition(current != null,
-                messages.get("system.withdrawal.amountOption.notFound"));
+                i18nMessageService.get("system.withdrawal.amountOption.notFound"));
         WithdrawalAmountOptionBo candidate = validate(dto);
         ensureUnique(candidate.getAmount(), optionId);
         current.setAmount(candidate.getAmount());
         Preconditions.checkError(updateById(current),
-                messages.get("system.withdrawal.amountOption.save.failed"));
+                i18nMessageService.get("system.withdrawal.amountOption.save.failed"));
     }
 
     @Transactional
@@ -63,9 +63,9 @@ public class WithdrawalAmountOptionServiceImpl
     public void remove(Long optionId) {
         validateId(optionId);
         Preconditions.checkCondition(getById(optionId) != null,
-                messages.get("system.withdrawal.amountOption.notFound"));
+                i18nMessageService.get("system.withdrawal.amountOption.notFound"));
         Preconditions.checkError(removeById(optionId),
-                messages.get("system.withdrawal.amountOption.remove.failed"));
+                i18nMessageService.get("system.withdrawal.amountOption.remove.failed"));
     }
 
     @Override
@@ -87,18 +87,18 @@ public class WithdrawalAmountOptionServiceImpl
 
     private WithdrawalAmountOptionBo validate(WithdrawalAmountOptionDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.withdrawal.amountOption.required"));
+                i18nMessageService.get("system.withdrawal.amountOption.required"));
         BigDecimal amount;
         try {
             amount = WithdrawalAmountRules.parse(dto.getAmount());
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
-                    messages.get("system.withdrawal.amount.invalid"), exception);
+                    i18nMessageService.get("system.withdrawal.amount.invalid"), exception);
         }
-        WithdrawalSettings configuration = settings.getWithdrawalSettings();
-        Preconditions.checkArgument(amount.compareTo(configuration.minAmount()) >= 0
-                        && amount.compareTo(configuration.maxAmount()) <= 0,
-                messages.get("system.withdrawal.amount.range.invalid"));
+        WithdrawalSettings configuration = settingService.getWithdrawalSettings();
+        Preconditions.checkArgument(amount.compareTo(configuration.getMinAmount()) >= 0
+                        && amount.compareTo(configuration.getMaxAmount()) <= 0,
+                i18nMessageService.get("system.withdrawal.amount.range.invalid"));
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
         option.setAmount(amount);
         return option;
@@ -109,12 +109,12 @@ public class WithdrawalAmountOptionServiceImpl
                 .eq(WithdrawalAmountOptionBo::getAmount, amount)
                 .ne(excludedId != null, WithdrawalAmountOptionBo::getId, excludedId));
         Preconditions.checkCondition(count == 0,
-                messages.get("system.withdrawal.amountOption.exists"));
+                i18nMessageService.get("system.withdrawal.amountOption.exists"));
     }
 
     private void validateId(Long optionId) {
         Preconditions.checkArgument(optionId != null && optionId > 0,
-                messages.get("system.withdrawal.amountOption.selection.required"));
+                i18nMessageService.get("system.withdrawal.amountOption.selection.required"));
     }
 
     private WithdrawalAmountOptionVo toVo(WithdrawalAmountOptionBo option) {
@@ -122,7 +122,8 @@ public class WithdrawalAmountOptionServiceImpl
         result.setId(option.getId());
         result.setCreateTime(option.getCreateTime());
         result.setUpdateTime(option.getUpdateTime());
-        result.setAmount(option.getAmount().setScale(2).toPlainString());
+        result.setAmount(WithdrawalAmountRules.formatWholeUnits(
+                option.getAmount()));
         return result;
     }
 }

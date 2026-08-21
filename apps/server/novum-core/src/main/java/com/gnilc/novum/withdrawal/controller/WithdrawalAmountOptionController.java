@@ -16,33 +16,33 @@ import java.util.List;
 @RestController
 @RequestMapping("/withdrawal-amount-option")
 public class WithdrawalAmountOptionController {
-    private final WithdrawalAmountOptionService amountOptions;
+    private final WithdrawalAmountOptionService withdrawalAmountOptionService;
 
-    public WithdrawalAmountOptionController(WithdrawalAmountOptionService amountOptions) {
-        this.amountOptions = amountOptions;
+    public WithdrawalAmountOptionController(WithdrawalAmountOptionService withdrawalAmountOptionService) {
+        this.withdrawalAmountOptionService = withdrawalAmountOptionService;
     }
 
     @PostMapping("/list")
     public R<List<WithdrawalAmountOptionVo>> getList() {
-        return R.success(amountOptions.getList());
+        return R.success(withdrawalAmountOptionService.getList());
     }
 
     @PostMapping("/create")
     public R<Long> create(@RequestBody WithdrawalAmountOptionDto dto) {
-        return R.success(amountOptions.create(dto));
+        return R.success(withdrawalAmountOptionService.create(dto));
     }
 
     @PostMapping("/update/{optionId}")
     public R<?> update(
             @PathVariable("optionId") Long optionId,
             @RequestBody WithdrawalAmountOptionDto dto) {
-        amountOptions.update(optionId, dto);
+        withdrawalAmountOptionService.update(optionId, dto);
         return R.success();
     }
 
     @PostMapping("/remove/{optionId}")
     public R<?> remove(@PathVariable("optionId") Long optionId) {
-        amountOptions.remove(optionId);
+        withdrawalAmountOptionService.remove(optionId);
         return R.success();
     }
 }

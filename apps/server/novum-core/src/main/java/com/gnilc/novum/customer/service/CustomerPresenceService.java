@@ -32,18 +32,18 @@ public class CustomerPresenceService {
     private final StringRedisTemplate redis;
     private final Ip2LocationService ip2LocationService;
     private final CustomerDao customerDao;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     /** 创建 Customer Online Presence 服务。 */
     public CustomerPresenceService(
             StringRedisTemplate redis,
             Ip2LocationService ip2LocationService,
             CustomerDao customerDao,
-            I18nMessageService messages) {
+            I18nMessageService i18nMessageService) {
         this.redis = redis;
         this.ip2LocationService = ip2LocationService;
         this.customerDao = customerDao;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     /** 创建或续期 Customer Online Presence。 */
@@ -63,13 +63,13 @@ public class CustomerPresenceService {
             Ip2LocationResult network = ip2LocationService.getLocation();
             int updated = customerDao.updateActiveNetwork(
                     customerId,
-                    network.ip(),
-                    network.countryCode(),
-                    network.region(),
-                    network.city());
+                    network.getIp(),
+                    network.getCountryCode(),
+                    network.getRegion(),
+                    network.getCity());
             if (updated != 1) {
                 throw new UnknownErrorException(
-                        messages.get("system.customer.presence.update.failed"));
+                        i18nMessageService.get("system.customer.presence.update.failed"));
             }
         } catch (RuntimeException exception) {
             redis.delete(key);
@@ -79,7 +79,7 @@ public class CustomerPresenceService {
 
     /** 判断指定 Customer 当前是否在线。 */
     public boolean isOnline(Long customerId) {
-        return customerId != null && Boolean.TRUE.equals(redis.hasKey(key(customerId)));
+        return customerId != null && redis.hasKey(key(customerId));
     }
 
     /** 生成 Customer Online Presence Redis Key。 */

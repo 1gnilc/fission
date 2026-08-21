@@ -55,6 +55,10 @@ function display(value: null | number | string | undefined) {
   return value === null || value === undefined || value === '' ? '-' : value;
 }
 
+function formatRate(value: null | string | undefined) {
+  return value ? `${value}%` : '-';
+}
+
 function formatNetwork(
   ip: string | undefined,
   countryCode: string | undefined,
@@ -144,6 +148,11 @@ function formatNetwork(
               <span class="tabular-nums">
                 {{ detail.currency }} {{ display(detail.balance) }}
               </span>
+            </ElDescriptionsItem>
+            <ElDescriptionsItem
+              :label="$t('page.customer.detail.dailyEarningRateOverride')"
+            >
+              {{ formatRate(detail.dailyEarningRateOverride) }}
             </ElDescriptionsItem>
             <ElDescriptionsItem
               :label="$t('page.customer.detail.depositTotal')"

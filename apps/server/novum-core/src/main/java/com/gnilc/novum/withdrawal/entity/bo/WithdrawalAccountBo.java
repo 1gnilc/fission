@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+import lombok.ToString;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -20,13 +21,14 @@ public class WithdrawalAccountBo implements Serializable {
 
     @TableId(type = IdType.AUTO)
     private Long id;
-    private Integer del;
     @TableField(fill = FieldFill.INSERT)
     private Instant createTime;
     @TableField(fill = FieldFill.UPDATE)
     private Instant updateTime;
     private Long customerId;
-    private String holder;
+    private Long paymentBankId;
+    private String accountHolder;
+
+    @ToString.Exclude
     private String accountNumber;
-    private String bankCode;
 }

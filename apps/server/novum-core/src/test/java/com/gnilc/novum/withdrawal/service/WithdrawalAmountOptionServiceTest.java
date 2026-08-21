@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.novum.setting.service.SettingService;
+import com.gnilc.novum.setting.service.WithdrawalSubmissionWindow;
 import com.gnilc.novum.setting.service.WithdrawalSettings;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalAmountOptionDto;
@@ -13,7 +14,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.EnumSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,8 +45,12 @@ class WithdrawalAmountOptionServiceTest {
                 new BigDecimal("1.00"),
                 new BigDecimal("1000.00"),
                 new BigDecimal("5000.00"),
-                LocalTime.of(9, 0),
-                LocalTime.of(12, 0)));
+                new WithdrawalSubmissionWindow(
+                        true,
+                        EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
+                        LocalTime.of(9, 0),
+                        LocalTime.of(12, 0),
+                        ZoneId.of("Africa/Lagos"))));
         doReturn(0L).when(amountOptions).count(any());
     }
 
@@ -58,11 +66,11 @@ class WithdrawalAmountOptionServiceTest {
 
         assertThat(amountOptions.create(dto)).isEqualTo(7L);
         verify(amountOptions).save(org.mockito.ArgumentMatchers.argThat(option ->
-                new BigDecimal("3000.00").equals(option.getAmount())));
+                new BigDecimal("3000").equals(option.getAmount())));
 
         dto.setAmount("3000.00000");
         assertThat(amountOptions.create(dto)).isEqualTo(7L);
-        dto.setAmount("3000.00100");
+        dto.setAmount("3000.01");
         assertThatThrownBy(() -> amountOptions.create(dto))
                 .isInstanceOf(InvalidArgumentException.class);
         dto.setAmount("6000.00");
@@ -80,7 +88,7 @@ class WithdrawalAmountOptionServiceTest {
 
         assertThat(amountOptions.getList())
                 .extracting(value -> value.getAmount())
-                .containsExactly("1000.00", "3000.00");
+                .containsExactly("1000", "3000");
         amountOptions.remove(1L);
 
         verify(amountOptions).removeById(1L);

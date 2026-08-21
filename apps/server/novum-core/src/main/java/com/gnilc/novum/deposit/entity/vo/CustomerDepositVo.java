@@ -8,7 +8,7 @@ import java.time.Instant;
 /** Customer 可见的 Deposit 快照。 */
 @Data
 public class CustomerDepositVo {
-    private String txnId;
+    private String transactionNo;
     private String channelTitle;
     private String principal;
     private String gift;

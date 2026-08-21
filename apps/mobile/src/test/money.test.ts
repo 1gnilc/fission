@@ -4,9 +4,12 @@ import {
   addMoneyStrings,
   compareMoneyStrings,
   formatNairaString,
+  formatWholeNairaString,
   multiplyMoneyByPercentage,
+  multiplyMoneyByPercentageToWholeUnits,
   parseNairaMinorUnits,
   subtractMoneyStrings,
+  subtractWholeMoneyStrings,
 } from '#/utils/money';
 
 describe('formatNairaString', () => {
@@ -21,6 +24,25 @@ describe('formatNairaString', () => {
     expect(formatNairaString('0', 'en-US')).toBe('₦0.00');
     expect(formatNairaString('12.5', 'en-US')).toBe('₦12.50');
     expect(formatNairaString('12.12000', 'en-US')).toBe('₦12.12');
+  });
+});
+
+describe('whole-unit money', () => {
+  it('accepts zero fractions and formats without decimals', () => {
+    expect(formatWholeNairaString('1000', 'en-US')).toBe('₦1,000');
+    expect(formatWholeNairaString('1000.00', 'en-US')).toBe('₦1,000');
+    expect(() => formatWholeNairaString('1000.01', 'en-US')).toThrow(
+      'Money must use whole units.',
+    );
+  });
+
+  it('rounds Withdrawal fees before subtracting them', () => {
+    expect(multiplyMoneyByPercentageToWholeUnits('30001', '1.00')).toBe('300');
+    expect(multiplyMoneyByPercentageToWholeUnits('1000', '30.05')).toBe('301');
+    expect(() =>
+      multiplyMoneyByPercentageToWholeUnits('1000.01', '1.00'),
+    ).toThrow('Money must use whole units.');
+    expect(subtractWholeMoneyStrings('1000.00', '300')).toBe('700');
   });
 });
 

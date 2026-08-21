@@ -8,6 +8,7 @@ import com.gnilc.novum.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import lombok.Value;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -17,7 +18,7 @@ import org.springframework.test.context.ContextConfiguration;
 
 import java.time.Instant;
 import java.time.LocalTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -338,15 +339,15 @@ class MarketApiIT extends AdminApiTestSupport {
     }
 
     @Test
-    void disabledProductBlocksPurchaseAndOrderEndsAtUtcBoundary() {
+    void disabledProductBlocksPurchaseAndOrderEndsAtConfiguredLocalBoundary() {
         MarketFixture disabled = prepareMarket("Disabled", "DISABLED", "Disabled One");
         String admin = bearer(loginAsDefaultAdmin().getAccessToken());
         Long categoryId = categoryId("DISABLED");
         String image = jdbc.queryForObject(
-                "SELECT image FROM nv_product WHERE id = ?", String.class, disabled.productId());
+                "SELECT image FROM nv_product WHERE id = ?", String.class, disabled.getProductId());
         given().header("Authorization", admin)
                 .contentType(ContentType.JSON)
-                .body(productBody(disabled.productId(), categoryId, "Disabled One", image, 1,
+                .body(productBody(disabled.getProductId(), categoryId, "Disabled One", image, 1,
                         "100.00", "1.00", "DISABLED"))
                 .post("/api/market/product/update")
                 .then().statusCode(200).body("code", equalTo(0));
@@ -361,9 +362,10 @@ class MarketApiIT extends AdminApiTestSupport {
                 .body("code", equalTo(0)).extract().response();
         Instant startTime = Instant.parse(response.path("data.startTime"));
         Instant endTime = Instant.parse(response.path("data.endTime"));
-        assertThat(endTime.atOffset(ZoneOffset.UTC).toLocalTime()).isEqualTo(LocalTime.MIDNIGHT);
-        assertThat(endTime.atOffset(ZoneOffset.UTC).toLocalDate())
-                .isEqualTo(startTime.atOffset(ZoneOffset.UTC).toLocalDate().plusDays(30));
+        ZoneId workTimeZone = ZoneId.of("Africa/Lagos");
+        assertThat(endTime.atZone(workTimeZone).toLocalTime()).isEqualTo(LocalTime.MIDNIGHT);
+        assertThat(endTime.atZone(workTimeZone).toLocalDate())
+                .isEqualTo(startTime.atZone(workTimeZone).toLocalDate().plusDays(30));
     }
 
     @Test
@@ -373,7 +375,7 @@ class MarketApiIT extends AdminApiTestSupport {
         int productLedgerCount = count("nv_customer_product_ledger");
         int customerLedgerCount = count("nv_customer_ledger");
         String balance = jdbc.queryForObject(
-                "SELECT balance FROM nv_customer WHERE id = ?", String.class, fixture.customerId());
+                "SELECT balance FROM nv_customer WHERE id = ?", String.class, fixture.getCustomerId());
         jdbc.execute("""
                 CREATE TRIGGER nv_market_test_product_ledger_insert_reject
                 BEFORE INSERT ON nv_customer_product_ledger
@@ -390,7 +392,7 @@ class MarketApiIT extends AdminApiTestSupport {
         assertThat(count("nv_customer_product_ledger")).isEqualTo(productLedgerCount);
         assertThat(count("nv_customer_ledger")).isEqualTo(customerLedgerCount);
         assertThat(jdbc.queryForObject(
-                "SELECT balance FROM nv_customer WHERE id = ?", String.class, fixture.customerId()))
+                "SELECT balance FROM nv_customer WHERE id = ?", String.class, fixture.getCustomerId()))
                 .isEqualTo(balance);
     }
 
@@ -398,7 +400,7 @@ class MarketApiIT extends AdminApiTestSupport {
     void insufficientPurchaseRollsBackAndExpiredProductCanBePurchasedAgain() {
         MarketFixture fixture = prepareMarket(
                 "Boundary", "BOUNDARY", "Boundary One", "0.01", "0.01");
-        jdbc.update("UPDATE nv_customer SET balance = 0.00 WHERE id = ?", fixture.customerId());
+        jdbc.update("UPDATE nv_customer SET balance = 0.00 WHERE id = ?", fixture.getCustomerId());
 
         purchase(fixture).then().statusCode(200)
                 .body("error", equalTo("Available balance is insufficient."));
@@ -410,10 +412,10 @@ class MarketApiIT extends AdminApiTestSupport {
                 "SELECT COUNT(*) FROM nv_customer_ledger WHERE type = 'PRODUCT_PURCHASE'", Integer.class))
                 .isZero();
 
-        jdbc.update("UPDATE nv_customer SET balance = 1.00 WHERE id = ?", fixture.customerId());
+        jdbc.update("UPDATE nv_customer SET balance = 1.00 WHERE id = ?", fixture.getCustomerId());
         String firstOrderId = purchase(fixture).then().statusCode(200)
                 .body("code", equalTo(0)).extract().path("data.id");
-        given().header("Authorization", fixture.customerBearer())
+        given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of("orderId", firstOrderId))
                 .post("/api/market/order/complete-work")
@@ -422,13 +424,13 @@ class MarketApiIT extends AdminApiTestSupport {
 
         jdbc.update("UPDATE nv_customer_product_order SET end_time = UTC_TIMESTAMP(6) WHERE id = ?",
                 Long.valueOf(firstOrderId));
-        given().header("Authorization", fixture.customerBearer())
+        given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of("orderId", firstOrderId))
                 .post("/api/market/order/complete-work")
                 .then().statusCode(200)
                 .body("error", equalTo("Work is not available for this order today."));
-        given().header("Authorization", fixture.customerBearer())
+        given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "orderId", firstOrderId,
@@ -442,7 +444,7 @@ class MarketApiIT extends AdminApiTestSupport {
         purchase(fixture).then().statusCode(200).body("code", equalTo(0));
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_order WHERE product_id = ?",
-                Integer.class, fixture.productId())).isEqualTo(2);
+                Integer.class, fixture.getProductId())).isEqualTo(2);
     }
 
     @Test
@@ -471,14 +473,14 @@ class MarketApiIT extends AdminApiTestSupport {
                 .post("/api/market/order/complete-work")
                 .then().statusCode(200).body("error", equalTo("Product order was not found."));
 
-        jdbc.update("UPDATE nv_customer SET status = 0 WHERE id = ?", fixture.customerId());
+        jdbc.update("UPDATE nv_customer SET status = 0 WHERE id = ?", fixture.getCustomerId());
         purchase(fixture).then().statusCode(401);
-        given().header("Authorization", fixture.customerBearer())
+        given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of("orderId", orderId))
                 .post("/api/market/order/complete-work")
                 .then().statusCode(401);
-        given().header("Authorization", fixture.customerBearer())
+        given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "orderId", orderId,
@@ -499,7 +501,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 .contains("An in-progress order already exists for this product.");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_order WHERE customer_id = ? AND product_id = ?",
-                Integer.class, fixture.customerId(), fixture.productId())).isEqualTo(1);
+                Integer.class, fixture.getCustomerId(), fixture.getProductId())).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_ledger WHERE type = 2",
                 Integer.class)).isEqualTo(1);
@@ -508,18 +510,18 @@ class MarketApiIT extends AdminApiTestSupport {
                 Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?",
-                String.class, fixture.customerId())).isEqualTo("900.00");
+                String.class, fixture.getCustomerId())).isEqualTo("900.00");
 
         MarketFixture raceFixture = prepareMarket("Race", "RACE", "Race One");
         String admin = bearer(loginAsDefaultAdmin().getAccessToken());
         Long categoryId = categoryId("RACE");
         String image = jdbc.queryForObject(
-                "SELECT image FROM nv_product WHERE id = ?", String.class, raceFixture.productId());
+                "SELECT image FROM nv_product WHERE id = ?", String.class, raceFixture.getProductId());
         List<Response> raceResponses = concurrently(List.of(
                 () -> purchase(raceFixture),
                 () -> given().header("Authorization", admin)
                         .contentType(ContentType.JSON)
-                        .body(productBody(raceFixture.productId(), categoryId, "Race One", image, 1,
+                        .body(productBody(raceFixture.getProductId(), categoryId, "Race One", image, 1,
                                 "120.00", "1.00", "ENABLED"))
                         .post("/api/market/product/update")));
 
@@ -531,13 +533,13 @@ class MarketApiIT extends AdminApiTestSupport {
                 .equals(updateResponse.path("error"))).isTrue();
         String orderAmount = jdbc.queryForObject(
                 "SELECT amount FROM nv_customer_product_order WHERE product_id = ?",
-                String.class, raceFixture.productId());
+                String.class, raceFixture.getProductId());
         String productAmount = jdbc.queryForObject(
-                "SELECT amount FROM nv_product WHERE id = ?", String.class, raceFixture.productId());
+                "SELECT amount FROM nv_product WHERE id = ?", String.class, raceFixture.getProductId());
         assertThat(orderAmount).isEqualTo(productAmount);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_order WHERE customer_id = ? AND end_time > UTC_TIMESTAMP(6)",
-                Integer.class, raceFixture.customerId())).isEqualTo(2);
+                Integer.class, raceFixture.getCustomerId())).isEqualTo(2);
     }
 
     @Test
@@ -564,7 +566,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 """, Long.valueOf(orderId));
 
         List<Response> responses = concurrently(2, () -> given()
-                .header("Authorization", fixture.customerBearer())
+                .header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of("orderId", orderId))
                 .post("/api/market/order/complete-work"));
@@ -595,9 +597,9 @@ class MarketApiIT extends AdminApiTestSupport {
     void paymentPasswordFailuresBlockFinancialOperationsWithoutSideEffects() {
         MarketFixture fixture = prepareMarket("Password", "PASSWORD", "Password One");
 
-        given().header("Authorization", fixture.customerBearer())
+        given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
-                .body(Map.of("productId", fixture.productId(), "paymentPassword", "000000"))
+                .body(Map.of("productId", fixture.getProductId(), "paymentPassword", "000000"))
                 .post("/api/market/order/purchase")
                 .then().statusCode(200)
                 .body("error", equalTo("Current payment password is incorrect."));
@@ -606,7 +608,7 @@ class MarketApiIT extends AdminApiTestSupport {
 
         String orderId = purchase(fixture).then().statusCode(200)
                 .body("code", equalTo(0)).extract().path("data.id");
-        given().header("Authorization", fixture.customerBearer())
+        given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of("orderId", orderId))
                 .post("/api/market/order/complete-work")
@@ -629,7 +631,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 String.class, Long.valueOf(orderId))).isEqualTo("1.00");
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?",
-                String.class, fixture.customerId())).isEqualTo("900.00");
+                String.class, fixture.getCustomerId())).isEqualTo("900.00");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_ledger WHERE order_id = ? AND type = 3",
                 Integer.class, Long.valueOf(orderId))).isZero();
@@ -642,14 +644,14 @@ class MarketApiIT extends AdminApiTestSupport {
     void concurrentTransfersCannotOverdrawEarningBalance() {
         MarketFixture fixture = prepareMarket("Transfer", "TRANSFER", "Transfer One");
         String orderId = purchase(fixture).path("data.id");
-        given().header("Authorization", fixture.customerBearer())
+        given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of("orderId", orderId))
                 .post("/api/market/order/complete-work")
                 .then().statusCode(200).body("code", equalTo(0));
 
         List<Response> responses = concurrently(2, () -> given()
-                .header("Authorization", fixture.customerBearer())
+                .header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "orderId", orderId,
@@ -665,7 +667,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 String.class, Long.valueOf(orderId))).isEqualTo("0.25");
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?",
-                String.class, fixture.customerId())).isEqualTo("900.75");
+                String.class, fixture.getCustomerId())).isEqualTo("900.75");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_ledger WHERE order_id = ? AND type = 3",
                 Integer.class, Long.valueOf(orderId))).isEqualTo(1);
@@ -697,10 +699,10 @@ class MarketApiIT extends AdminApiTestSupport {
     }
 
     private Response purchase(MarketFixture fixture) {
-        return given().header("Authorization", fixture.customerBearer())
+        return given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "productId", fixture.productId(),
+                        "productId", fixture.getProductId(),
                         "paymentPassword", "123456"))
                 .post("/api/market/order/purchase");
     }
@@ -710,7 +712,7 @@ class MarketApiIT extends AdminApiTestSupport {
             String orderId,
             String amount,
             String paymentPassword) {
-        return given().header("Authorization", fixture.customerBearer())
+        return given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "orderId", orderId,
@@ -872,6 +874,10 @@ class MarketApiIT extends AdminApiTestSupport {
                 .extract().path("data.accessToken");
     }
 
-    private record MarketFixture(Long customerId, Long productId, String customerBearer) {
+    @Value
+    private static class MarketFixture {
+        Long customerId;
+        Long productId;
+        String customerBearer;
     }
 }

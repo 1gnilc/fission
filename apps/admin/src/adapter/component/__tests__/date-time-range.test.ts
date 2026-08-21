@@ -16,11 +16,11 @@ vi.mock('element-plus/es/components/date-picker/index', async () => {
       inheritAttrs: false,
       props: {
         clearable: Boolean,
-        id: String,
-        modelValue: String,
-        name: String,
-        placeholder: String,
-        type: String,
+        id: { default: undefined, type: String },
+        modelValue: { default: undefined, type: String },
+        name: { default: undefined, type: String },
+        placeholder: { default: undefined, type: String },
+        type: { default: undefined, type: String },
       },
       emits: ['update:modelValue'],
       setup(props, { attrs, slots }) {

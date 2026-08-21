@@ -29,5 +29,8 @@ class SystemMessageBundleTest {
         assertThat(messages.get(
                 "system.customer.login.invalidCredentials", Locale.forLanguageTag("yo-NG")))
                 .isEqualTo("Nọ́ńbà fóònù tàbí ọ̀rọ̀ aṣínà kò tọ́.");
+        assertThat(messages.get(
+                "system.withdrawal.transfer.attempt.inconsistent", Locale.SIMPLIFIED_CHINESE))
+                .isEqualTo("提现转账处理数据不一致。");
     }
 }

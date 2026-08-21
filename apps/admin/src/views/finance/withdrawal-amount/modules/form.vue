@@ -15,7 +15,10 @@ import {
   updateWithdrawalAmountOption,
 } from '#/api';
 import { $t } from '#/locales';
-import { POSITIVE_AMOUNT_PATTERN } from '#/utils/amount';
+import {
+  canonicalizePositiveIntegerAmount,
+  POSITIVE_INTEGER_AMOUNT_PATTERN,
+} from '#/utils/amount';
 
 import { confirmDrawerClose } from '../../../system/components/dirty';
 
@@ -34,16 +37,16 @@ const schema: VbenFormSchema<WithdrawalAmountForm>[] = [
   {
     component: 'Input',
     componentProps: {
-      inputmode: 'decimal',
-      min: '0.01',
-      step: '0.01',
+      inputmode: 'numeric',
+      min: '1',
+      step: '1',
       type: 'number',
     },
-    defaultValue: '0.00',
+    defaultValue: '0',
     fieldName: 'amount',
     label: $t('page.finance.fields.amount'),
-    rules: z.string().regex(POSITIVE_AMOUNT_PATTERN, {
-      message: $t('page.finance.validation.positiveAmount'),
+    rules: z.string().regex(POSITIVE_INTEGER_AMOUNT_PATTERN, {
+      message: $t('page.finance.validation.positiveIntegerAmount'),
     }),
   },
 ];
@@ -66,11 +69,13 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
+    const amount = canonicalizePositiveIntegerAmount(values.amount);
+    if (amount === undefined) return;
     drawerApi.lock();
     try {
       await (values.id
-        ? updateWithdrawalAmountOption(values.id, values.amount)
-        : createWithdrawalAmountOption(values.amount));
+        ? updateWithdrawalAmountOption(values.id, amount)
+        : createWithdrawalAmountOption(amount));
       saved.value = true;
       ElMessage.success($t('page.finance.messages.saved'));
       emit('success');
@@ -84,7 +89,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     saved.value = false;
     const row = drawerApi.getData<Partial<FinanceApi.WithdrawalAmountOption>>();
     const values: WithdrawalAmountForm = {
-      amount: row.amount ?? '0.00',
+      amount: row.amount ?? '0',
       id: row.id,
     };
     drawerApi.setState({

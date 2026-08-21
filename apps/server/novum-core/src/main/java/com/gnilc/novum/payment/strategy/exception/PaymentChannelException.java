@@ -1,0 +1,12 @@
+package com.gnilc.novum.payment.strategy.exception;
+
+import com.gnilc.novum.payment.PaymentErrorSanitizer;
+
+/** 支付通道可识别失败的受检异常根类型。 */
+public abstract sealed class PaymentChannelException extends Exception
+        permits PaymentInitiationException, PaymentQueryException {
+    protected PaymentChannelException(String diagnostic, Throwable cause) {
+        super(PaymentErrorSanitizer.sanitize(
+                diagnostic, "PAYMENT_CHANNEL_FAILURE"), cause);
+    }
+}

@@ -2,12 +2,18 @@ package com.gnilc.novum.setting.entity.dto;
 
 import lombok.Data;
 
+import java.time.DayOfWeek;
+import java.util.Set;
+
 /** Withdrawal Setting 组写入输入。 */
 @Data
 public class WithdrawalSettingDto {
     private String feeRate;
     private String minAmount;
     private String maxAmount;
-    private String processingStart;
-    private String processingEnd;
+    private Boolean submissionWindowEnabled;
+    private Set<DayOfWeek> submissionWeekdays;
+    private String submissionStart;
+    private String submissionEnd;
+    private String submissionTimeZone;
 }

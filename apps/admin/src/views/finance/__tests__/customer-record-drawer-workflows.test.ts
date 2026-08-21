@@ -1,0 +1,572 @@
+/* eslint-disable vue/one-component-per-file -- Inline stubs keep Drawer lifecycle tests self-contained. */
+import type { Component } from 'vue';
+
+import { flushPromises, mount } from '@vue/test-utils';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import DepositCompletion from '../deposit/modules/completion.vue';
+import DepositDetail from '../deposit/modules/detail.vue';
+import WithdrawalDetail from '../withdrawal/modules/detail.vue';
+import WithdrawalOperation from '../withdrawal/modules/operation.vue';
+import Recipient from '../withdrawal/modules/recipient.vue';
+import TransferInitiation from '../withdrawal/modules/transfer-initiation.vue';
+
+interface GridConfig {
+  gridOptions: {
+    proxyConfig: {
+      ajax: {
+        query: (context: {
+          page: { currentPage: number; pageSize: number };
+        }) => Promise<{ list: Array<Record<string, unknown>>; total: number }>;
+      };
+    };
+  };
+}
+
+const runtime = vi.hoisted(() => ({
+  api: {
+    completeAdminDeposit: vi.fn(),
+    confirmWithdrawalTransferAcknowledged: vi.fn(),
+    confirmWithdrawalTransferFailed: vi.fn(),
+    confirmWithdrawalTransferSucceeded: vi.fn(),
+    getAdminDepositDetail: vi.fn(),
+    getAdminWithdrawalDetail: vi.fn(),
+    getPaymentTransactionData: vi.fn(),
+    getProviderCallbackLogPage: vi.fn(),
+    getProviderCallbackPayload: vi.fn(),
+    getWithdrawalTransferChannels: vi.fn(),
+    initiateWithdrawalTransfer: vi.fn(),
+    queryAdminDepositOrder: vi.fn(),
+    queryAdminWithdrawalTransferOrder: vi.fn(),
+    rejectWithdrawal: vi.fn(),
+    retryWithdrawalTransfer: vi.fn(),
+    terminateWithdrawalTransfer: vi.fn(),
+    updateWithdrawalRecipient: vi.fn(),
+    updateWithdrawalRemark: vi.fn(),
+  },
+  confirmClose: vi.fn(),
+  drawerApi: {
+    close: vi.fn(),
+    getData: vi.fn(),
+    lock: vi.fn(),
+    setState: vi.fn(),
+    unlock: vi.fn(),
+  },
+  drawerData: {} as Record<string, unknown>,
+  drawerOptions: undefined as Record<string, any> | undefined,
+  formApi: {
+    getValues: vi.fn(),
+    reset: vi.fn(),
+    setValues: vi.fn(),
+    validate: vi.fn(),
+  },
+  formValues: {} as Record<string, string>,
+  gridConfig: undefined as GridConfig | undefined,
+  messages: { success: vi.fn() },
+}));
+
+vi.mock('#/api', () => runtime.api);
+vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+vi.mock('#/views/system/components/dirty', () => ({
+  confirmDrawerClose: runtime.confirmClose,
+}));
+vi.mock('@vben/utils', () => ({
+  isEqual: (left: unknown, right: unknown) =>
+    JSON.stringify(left) === JSON.stringify(right),
+}));
+
+vi.mock('#/adapter/form', async () => {
+  const { defineComponent } = await import('vue');
+  const rule = { refine: () => rule };
+  return {
+    useVbenForm: () => [
+      defineComponent({ render: () => null }),
+      runtime.formApi,
+    ],
+    z: { string: () => rule },
+  };
+});
+
+vi.mock('@vben/common-ui', async () => {
+  const { defineComponent, h } = await import('vue');
+  return {
+    useVbenDrawer: (options: Record<string, any>) => {
+      runtime.drawerOptions = options;
+      const Drawer = defineComponent({
+        setup(_props, { slots }) {
+          return () =>
+            h('section', [
+              slots.default?.(),
+              options.footer === false
+                ? null
+                : h(
+                    'button',
+                    {
+                      'data-test': 'drawer-confirm',
+                      onClick: () => options.onConfirm?.(),
+                    },
+                    'confirm',
+                  ),
+            ]);
+        },
+      });
+      return [Drawer, runtime.drawerApi];
+    },
+  };
+});
+
+vi.mock('#/adapter/vxe-table', async () => {
+  const { defineComponent, h, ref } = await import('vue');
+  const Action = defineComponent({
+    props: { actions: { default: () => [], type: Array } },
+    setup(props) {
+      return () =>
+        h(
+          'div',
+          (props.actions as Array<{ onClick: () => void; text: string }>).map(
+            (action) => h('button', { onClick: action.onClick }, action.text),
+          ),
+        );
+    },
+  });
+  return {
+    VbenTableAction: Action,
+    useVbenVxeGrid: (config: GridConfig) => {
+      runtime.gridConfig = config;
+      const rows = ref<Array<Record<string, unknown>>>([]);
+      const query = vi.fn(async () => {
+        const result = await config.gridOptions.proxyConfig.ajax.query({
+          page: { currentPage: 1, pageSize: 20 },
+        });
+        rows.value = result.list;
+      });
+      const Grid = defineComponent({
+        setup(_props, { slots }) {
+          return () =>
+            h(
+              'div',
+              rows.value.map((row) => slots.action?.({ row })),
+            );
+        },
+      });
+      return [Grid, { query }];
+    },
+  };
+});
+
+vi.mock('element-plus', async () => {
+  const { defineComponent, h } = await import('vue');
+  const SlotContainer = defineComponent({
+    props: { title: { default: undefined, type: String } },
+    setup(props, { slots }) {
+      return () => h('div', [props.title, slots.default?.()]);
+    },
+  });
+  const Descriptions = defineComponent({
+    setup(_props, { slots }) {
+      return () => h('table', [h('tbody', slots.default?.())]);
+    },
+  });
+  const DescriptionsItem = defineComponent({
+    props: { label: { default: undefined, type: String } },
+    setup(props, { slots }) {
+      return () => h('tr', [h('th', props.label), h('td', slots.default?.())]);
+    },
+  });
+  const Button = defineComponent({
+    props: { disabled: Boolean, loading: Boolean },
+    emits: ['click'],
+    setup(props, { emit, slots }) {
+      return () =>
+        h(
+          'button',
+          {
+            disabled: props.disabled || props.loading,
+            onClick: () => emit('click'),
+          },
+          slots.default?.(),
+        );
+    },
+  });
+  const Input = defineComponent({
+    props: { modelValue: { default: '', type: String } },
+    emits: ['update:modelValue'],
+    setup(props, { emit }) {
+      return () =>
+        h('textarea', {
+          onInput: (event: Event) =>
+            emit(
+              'update:modelValue',
+              (event.target as HTMLTextAreaElement).value,
+            ),
+          value: props.modelValue,
+        });
+    },
+  });
+  const Select = defineComponent({
+    emits: ['update:modelValue'],
+    setup(_props, { emit, slots }) {
+      return () =>
+        h('div', [
+          h(
+            'button',
+            {
+              'data-test': 'select-channel',
+              onClick: () => emit('update:modelValue', 'CHANNEL-1'),
+            },
+            'select',
+          ),
+          slots.default?.(),
+        ]);
+    },
+  });
+  return {
+    ElAlert: SlotContainer,
+    ElButton: Button,
+    ElDescriptions: Descriptions,
+    ElDescriptionsItem: DescriptionsItem,
+    ElInput: Input,
+    ElMessage: runtime.messages,
+    ElOption: SlotContainer,
+    ElOptionGroup: SlotContainer,
+    ElSelect: Select,
+  };
+});
+
+function drawerOptions() {
+  if (!runtime.drawerOptions) throw new Error('Drawer options are missing');
+  return runtime.drawerOptions;
+}
+
+function mountDrawer(component: Component) {
+  return mount(component, {
+    global: {
+      directives: { access: () => undefined, loading: () => undefined },
+    },
+  });
+}
+
+function button(wrapper: ReturnType<typeof mount>, text: string) {
+  const result = wrapper
+    .findAll('button')
+    .find((candidate) => candidate.text() === text);
+  if (!result) throw new Error(`Missing button: ${text}`);
+  return result;
+}
+
+function withdrawal(overrides: Record<string, unknown> = {}) {
+  return {
+    accountHolder: 'Ada Customer',
+    accountNumber: '0123456789',
+    bankCode: 'NGR044',
+    bankName: 'Access Bank',
+    id: 'WITH-1',
+    remark: null,
+    status: 'APPROVED',
+    transactionNo: 'TRANSFER-1',
+    ...overrides,
+  };
+}
+
+describe('customer record Drawer workflows', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    runtime.drawerOptions = undefined;
+    runtime.drawerData = {};
+    runtime.drawerApi.getData.mockImplementation(() => runtime.drawerData);
+    runtime.drawerApi.close.mockResolvedValue(undefined);
+    runtime.confirmClose.mockResolvedValue(true);
+    runtime.formValues = {};
+    runtime.formApi.getValues.mockImplementation(async () => ({
+      ...runtime.formValues,
+    }));
+    runtime.formApi.reset.mockResolvedValue(undefined);
+    runtime.formApi.setValues.mockImplementation(async (values) => {
+      runtime.formValues = { ...values };
+    });
+    runtime.formApi.validate.mockResolvedValue({ valid: true });
+    for (const api of Object.values(runtime.api))
+      api.mockResolvedValue(undefined);
+  });
+
+  it('queries and completes a Deposit inside one Drawer', async () => {
+    runtime.drawerData = { transactionNo: 'DEP-1' };
+    runtime.api.queryAdminDepositOrder.mockResolvedValueOnce({
+      originalAmount: '100.00',
+      paidAmount: '100.00',
+      providerTransactionNo: 'PROVIDER-1',
+      queriedAt: '2026-08-20T01:02:03Z',
+      status: 'SUCCEEDED',
+    });
+    const wrapper = mountDrawer(DepositCompletion);
+    await drawerOptions().onOpenChange(true);
+
+    await button(wrapper, 'page.rbacCommon.search').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.findAll('table')).toHaveLength(1);
+    expect(wrapper.text()).toContain(
+      'page.finance.collectionOrderStatuses.SUCCEEDED',
+    );
+    expect(wrapper.text()).toContain('PROVIDER-1');
+    await wrapper.find('textarea').setValue('Admin reason');
+    await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.queryAdminDepositOrder).toHaveBeenCalledWith('DEP-1');
+    expect(runtime.api.completeAdminDeposit).toHaveBeenCalledWith(
+      'DEP-1',
+      'Admin reason',
+    );
+    expect(wrapper.emitted('success')).toHaveLength(1);
+  });
+
+  it('validates Deposit completion and keeps a failed submission available for retry', async () => {
+    runtime.drawerData = { transactionNo: 'DEP-1' };
+    const wrapper = mountDrawer(DepositCompletion);
+    const options = drawerOptions();
+    await options.onOpenChange(true);
+
+    await options.onConfirm();
+    expect(runtime.api.completeAdminDeposit).not.toHaveBeenCalled();
+    expect(wrapper.get('.finance-record-alert').text()).toContain(
+      'page.finance.deposit.completeReasonInvalid',
+    );
+
+    await wrapper.find('textarea').setValue('Admin reason');
+    runtime.api.completeAdminDeposit.mockRejectedValueOnce(
+      new Error('network'),
+    );
+    await expect(options.onConfirm()).rejects.toThrow('network');
+    expect(runtime.drawerApi.unlock).toHaveBeenCalledOnce();
+    expect(runtime.drawerApi.close).not.toHaveBeenCalled();
+
+    await options.onConfirm();
+    expect(runtime.api.completeAdminDeposit).toHaveBeenCalledTimes(2);
+    expect(runtime.drawerApi.close).toHaveBeenCalledOnce();
+  });
+
+  it('loads Deposit transaction data, callback logs, and payload in one Drawer', async () => {
+    runtime.drawerData = { transactionNo: 'DEP-1' };
+    runtime.api.getAdminDepositDetail.mockResolvedValueOnce({
+      paymentTransactionId: 'COLLECTION-ATTEMPT',
+    });
+    runtime.api.getPaymentTransactionData.mockResolvedValueOnce({
+      requestData: 'collection request',
+      responseData: 'collection response',
+    });
+    runtime.api.getProviderCallbackLogPage.mockResolvedValueOnce({
+      list: [{ id: 'LOG-1' }],
+      totalCount: 1,
+    });
+    runtime.api.getProviderCallbackPayload.mockResolvedValueOnce({
+      payload: 'callback payload',
+    });
+    const wrapper = mountDrawer(DepositDetail);
+    await drawerOptions().onOpenChange(true);
+    await flushPromises();
+
+    await button(
+      wrapper,
+      'page.finance.paymentTransaction.clickToLoad',
+    ).trigger('click');
+    await button(wrapper, 'page.finance.deposit.callbackLogs').trigger('click');
+    await flushPromises();
+    await button(wrapper, 'page.finance.deposit.payload').trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.getPaymentTransactionData).toHaveBeenCalledWith(
+      'COLLECTION-ATTEMPT',
+    );
+    expect(runtime.api.getProviderCallbackLogPage).toHaveBeenCalledWith({
+      currentPage: 1,
+      pageSize: 20,
+      transactionNo: 'DEP-1',
+    });
+    expect(wrapper.text()).toContain('callback payload');
+  });
+
+  it('keeps the latest Callback payload when an earlier request finishes late', async () => {
+    runtime.drawerData = { transactionNo: 'DEP-1' };
+    runtime.api.getAdminDepositDetail.mockResolvedValueOnce({
+      paymentTransactionId: 'COLLECTION-ATTEMPT',
+    });
+    runtime.api.getProviderCallbackLogPage.mockResolvedValueOnce({
+      list: [{ id: 'LOG-1' }, { id: 'LOG-2' }],
+      totalCount: 2,
+    });
+    let resolveFirst: ((value: { payload: string }) => void) | undefined;
+    runtime.api.getProviderCallbackPayload
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({ payload: 'latest payload' });
+    const wrapper = mountDrawer(DepositDetail);
+    await drawerOptions().onOpenChange(true);
+    await button(wrapper, 'page.finance.deposit.callbackLogs').trigger('click');
+    await flushPromises();
+    const payloadButtons = wrapper
+      .findAll('button')
+      .filter((item) => item.text() === 'page.finance.deposit.payload');
+    if (payloadButtons.length !== 2) throw new Error('Payload actions missing');
+
+    await payloadButtons[0]?.trigger('click');
+    await payloadButtons[1]?.trigger('click');
+    await flushPromises();
+    resolveFirst?.({ payload: 'stale payload' });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('latest payload');
+    expect(wrapper.text()).not.toContain('stale payload');
+  });
+
+  it('loads the current Withdrawal Attempt data into detail rows', async () => {
+    runtime.drawerData = withdrawal();
+    runtime.api.getAdminWithdrawalDetail.mockResolvedValueOnce({
+      id: 'WITH-1',
+      transactionNo: 'PT-CURRENT',
+      transferAttempts: [
+        { id: 'ATTEMPT-CURRENT', transactionNo: 'PT-CURRENT' },
+        { id: 'ATTEMPT-OLD', transactionNo: 'PT-OLD' },
+      ],
+    });
+    runtime.api.getPaymentTransactionData.mockResolvedValueOnce({
+      requestData: 'transfer request',
+      responseData: 'transfer response',
+    });
+    const wrapper = mountDrawer(WithdrawalDetail);
+    await drawerOptions().onOpenChange(true);
+    await flushPromises();
+
+    await button(
+      wrapper,
+      'page.finance.paymentTransaction.clickToLoad',
+    ).trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.getPaymentTransactionData).toHaveBeenCalledWith(
+      'ATTEMPT-CURRENT',
+    );
+    expect(wrapper.text()).toContain('transfer request');
+    expect(wrapper.text()).toContain('transfer response');
+  });
+
+  it('queries then confirms a Transfer result from the operation Drawer', async () => {
+    runtime.drawerData = {
+      operation: 'succeeded',
+      withdrawal: withdrawal(),
+    };
+    runtime.api.queryAdminWithdrawalTransferOrder.mockResolvedValueOnce({
+      providerTransactionNo: 'PROVIDER-1',
+      queriedAt: '2026-08-20T01:02:03Z',
+      status: 'SUCCESS',
+      transferAmount: '100.00',
+    });
+    const wrapper = mountDrawer(WithdrawalOperation);
+    await drawerOptions().onOpenChange(true);
+
+    await button(wrapper, 'page.finance.withdrawal.queryTransferOrder').trigger(
+      'click',
+    );
+    await wrapper.find('textarea').setValue('Admin verified');
+    await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.queryAdminWithdrawalTransferOrder).toHaveBeenCalledWith(
+      'TRANSFER-1',
+    );
+    expect(runtime.api.confirmWithdrawalTransferSucceeded).toHaveBeenCalledWith(
+      'WITH-1',
+      'Admin verified',
+    );
+    expect(wrapper.emitted('success')).toHaveLength(1);
+  });
+
+  it('validates the Transfer operation reason and protects edits on close', async () => {
+    runtime.drawerData = {
+      operation: 'failed',
+      withdrawal: withdrawal(),
+    };
+    const wrapper = mountDrawer(WithdrawalOperation);
+    const options = drawerOptions();
+    await options.onOpenChange(true);
+
+    await options.onConfirm();
+    expect(runtime.api.confirmWithdrawalTransferFailed).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain(
+      'page.finance.withdrawal.operationReasonInvalid',
+    );
+
+    await wrapper.find('textarea').setValue('Externally verified');
+    await options.onBeforeClose();
+    expect(runtime.confirmClose).toHaveBeenCalledWith(true);
+  });
+
+  it('submits Transfer initiation directly from one Drawer', async () => {
+    runtime.drawerData = withdrawal();
+    runtime.api.getWithdrawalTransferChannels.mockResolvedValueOnce([
+      {
+        id: 'CHANNEL-1',
+        provider: 'nekpay',
+        providerChannelCode: '520',
+        recommended: true,
+        title: 'NekPay',
+      },
+    ]);
+    const wrapper = mountDrawer(TransferInitiation);
+    await drawerOptions().onOpenChange(true);
+    await flushPromises();
+    await wrapper.find('[data-test="select-channel"]').trigger('click');
+    await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.initiateWithdrawalTransfer).toHaveBeenCalledWith(
+      'WITH-1',
+      'CHANNEL-1',
+    );
+    expect(wrapper.emitted('success')).toHaveLength(1);
+  });
+
+  it('protects a selected Transfer channel on close', async () => {
+    runtime.drawerData = withdrawal();
+    runtime.api.getWithdrawalTransferChannels.mockResolvedValueOnce([]);
+    const wrapper = mountDrawer(TransferInitiation);
+    const options = drawerOptions();
+    await options.onOpenChange(true);
+    await wrapper.find('[data-test="select-channel"]').trigger('click');
+
+    await options.onBeforeClose();
+    expect(runtime.confirmClose).toHaveBeenCalledWith(true);
+  });
+
+  it('submits recipient changes directly from one Drawer', async () => {
+    runtime.drawerData = withdrawal();
+    const wrapper = mountDrawer(Recipient);
+    await drawerOptions().onOpenChange(true);
+    runtime.formValues.reason = 'Bank details verified';
+
+    await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.updateWithdrawalRecipient).toHaveBeenCalledWith(
+      'WITH-1',
+      expect.objectContaining({ reason: 'Bank details verified' }),
+    );
+    expect(wrapper.emitted('success')).toHaveLength(1);
+  });
+
+  it('protects recipient edits on close', async () => {
+    runtime.drawerData = withdrawal();
+    mountDrawer(Recipient);
+    const options = drawerOptions();
+    await options.onOpenChange(true);
+    runtime.formValues.reason = 'Bank details verified';
+
+    await options.onBeforeClose();
+    expect(runtime.confirmClose).toHaveBeenCalledWith(true);
+  });
+});

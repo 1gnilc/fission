@@ -1,4 +1,5 @@
 import type { PageResult } from './customer';
+import type { Weekday } from './schedule';
 
 import { requestClient } from '#/api/request';
 
@@ -73,6 +74,11 @@ export interface ProductCustomerSummary {
   yesterdayEarnings: string;
 }
 
+export interface WorkConfig {
+  allowedWeekdays: Weekday[];
+  workAllowed: boolean;
+}
+
 export function getProductList() {
   return requestClient.post<Product[]>('/market/product/list');
 }
@@ -81,6 +87,10 @@ export function getProductSummaryList() {
   return requestClient.post<ProductCustomerSummary[]>(
     '/market/product/summary',
   );
+}
+
+export function getWorkConfig() {
+  return requestClient.post<WorkConfig>('/market/work/config');
 }
 
 export function purchaseProduct(productId: string, paymentPassword: string) {

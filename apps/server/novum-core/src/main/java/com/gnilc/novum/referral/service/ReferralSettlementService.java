@@ -13,27 +13,31 @@ import java.util.List;
 /** Deposit Completion 内资格化与两类 Referral Reward 的单一路径。 */
 @Service
 public class ReferralSettlementService {
-    private final SettingService settings;
-    private final ReferralTierService tiers;
-    private final ReferralQualificationService qualification;
-    private final ReferralRewardService rewards;
+    private final SettingService settingService;
+    private final ReferralTierService referralTierService;
+    private final ReferralQualificationService referralQualificationService;
+    private final ReferralRewardService referralRewardService;
 
     public ReferralSettlementService(
-            SettingService settings,
-            ReferralTierService tiers,
-            ReferralQualificationService qualification,
-            ReferralRewardService rewards) {
-        this.settings = settings;
-        this.tiers = tiers;
-        this.qualification = qualification;
-        this.rewards = rewards;
+            SettingService settingService,
+            ReferralTierService referralTierService,
+            ReferralQualificationService referralQualificationService,
+            ReferralRewardService referralRewardService) {
+        this.settingService = settingService;
+        this.referralTierService = referralTierService;
+        this.referralQualificationService = referralQualificationService;
+        this.referralRewardService = referralRewardService;
     }
 
     @Transactional
-    public void settle(CustomerBo depositor, BigDecimal principal, String txnId) {
-        ReferralLevelRates levelRates = settings.getReferralLevelRates();
-        List<ReferralTierBo> managedTiers = tiers.getManagedTiers();
-        qualification.qualify(depositor, managedTiers);
-        rewards.reward(depositor.getId(), principal, txnId, levelRates, managedTiers);
+    public void settle(
+            CustomerBo depositor,
+            BigDecimal principal,
+            String transactionNo) {
+        ReferralLevelRates levelRates = settingService.getReferralLevelRates();
+        List<ReferralTierBo> managedTiers = referralTierService.getManagedTiers();
+        referralQualificationService.qualify(depositor, managedTiers);
+        referralRewardService.reward(
+                depositor.getId(), principal, transactionNo, levelRates, managedTiers);
     }
 }

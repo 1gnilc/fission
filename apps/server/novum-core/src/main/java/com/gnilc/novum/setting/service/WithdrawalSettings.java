@@ -1,13 +1,14 @@
 package com.gnilc.novum.setting.service;
 
+import lombok.Value;
+
 import java.math.BigDecimal;
-import java.time.LocalTime;
 
 /** 一次 Withdrawal 配置读取的固定值快照。 */
-public record WithdrawalSettings(
-        BigDecimal feeRate,
-        BigDecimal minAmount,
-        BigDecimal maxAmount,
-        LocalTime processingStart,
-        LocalTime processingEnd) {
+@Value
+public class WithdrawalSettings {
+    BigDecimal feeRate;
+    BigDecimal minAmount;
+    BigDecimal maxAmount;
+    WithdrawalSubmissionWindow submissionWindow;
 }

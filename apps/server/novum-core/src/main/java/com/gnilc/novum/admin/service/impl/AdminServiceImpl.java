@@ -61,7 +61,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     private static final Pattern TOKEN_VALUE_PATTERN = Pattern.compile("\\S+");
 
     private final AdminSessionManager sessionManager;
-    private final AdminCacheService cacheService;
+    private final AdminCacheService adminCacheService;
     private final RoleService roleService;
     private final MenuService menuService;
     private final RoleMenuService roleMenuService;
@@ -69,11 +69,11 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     private final UserRoleService userRoleService;
     private final ApplicationEventPublisher eventPublisher;
     private final UserContextService userContextService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     /** 创建 Admin 应用服务。 */
     public AdminServiceImpl(AdminSessionManager sessionManager,
-                            AdminCacheService cacheService,
+                            AdminCacheService adminCacheService,
                             RoleService roleService,
                             MenuService menuService,
                             RoleMenuService roleMenuService,
@@ -81,9 +81,9 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
                             UserRoleService userRoleService,
                             ApplicationEventPublisher eventPublisher,
                             UserContextService userContextService,
-                            I18nMessageService messages) {
+                            I18nMessageService i18nMessageService) {
         this.sessionManager = sessionManager;
-        this.cacheService = cacheService;
+        this.adminCacheService = adminCacheService;
         this.roleService = roleService;
         this.menuService = menuService;
         this.roleMenuService = roleMenuService;
@@ -91,7 +91,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
         this.userRoleService = userRoleService;
         this.eventPublisher = eventPublisher;
         this.userContextService = userContextService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     /**
@@ -101,16 +101,16 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     public AdminTokenVo login(String username, String password) {
         if (StringUtils.isBlank(username) || StringUtils.isBlank(password)) {
             throw new AuthenticationFailedException(
-                    messages.get("system.admin.login.invalidCredentials"));
+                    i18nMessageService.get("system.admin.login.invalidCredentials"));
         }
         AdminBo bo = getAdminByUsername(username);
         if (bo == null || Boolean.FALSE.equals(bo.getStatus())) {
             throw new AuthenticationFailedException(
-                    messages.get("system.admin.login.invalidCredentials"));
+                    i18nMessageService.get("system.admin.login.invalidCredentials"));
         }
         if (!PASSWORD_ENCODER.matches(password, bo.getPassword())) {
             throw new AuthenticationFailedException(
-                    messages.get("system.admin.login.invalidCredentials"));
+                    i18nMessageService.get("system.admin.login.invalidCredentials"));
         }
         SessionTokenPair pair = sessionManager.createSession(bo.getUserId());
         return AdminTokenVo.of(pair.getAccessToken(), pair.getRefreshToken());
@@ -122,11 +122,11 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     @Override
     public AdminTokenVo refresh(String refreshToken) {
         if (StringUtils.isBlank(refreshToken)) {
-            throw new UnauthorizedException(messages.get("system.auth.session.expired"));
+            throw new UnauthorizedException(i18nMessageService.get("system.auth.session.expired"));
         }
         SessionTokenPair pair = sessionManager.refreshSession(refreshToken);
         if (pair == null) {
-            throw new UnauthorizedException(messages.get("system.auth.session.expired"));
+            throw new UnauthorizedException(i18nMessageService.get("system.auth.session.expired"));
         }
         return AdminTokenVo.of(pair.getAccessToken(), pair.getRefreshToken());
     }
@@ -137,7 +137,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     @Override
     public void logout(String refreshToken) {
         if (StringUtils.isBlank(refreshToken) || !sessionManager.logout(refreshToken)) {
-            throw new UnauthorizedException(messages.get("system.auth.unauthorized"));
+            throw new UnauthorizedException(i18nMessageService.get("system.auth.unauthorized"));
         }
     }
 
@@ -147,7 +147,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     @Override
     public AdminVo getUserInfo() {
         Long userId = userContextService.getUserId();
-        AdminVo vo = cacheService.getUserInfo(userId, () -> {
+        AdminVo vo = adminCacheService.getUserInfo(userId, () -> {
             AdminBo bo = getAdminByUserId(userId);
             if (bo == null) {
                 return null;
@@ -169,14 +169,14 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     @Override
     @Transactional
     public void updateProfile(AdminDto dto) {
-        Preconditions.checkArgument(dto != null, messages.get("system.admin.profile.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.admin.profile.required"));
         String nickname = dto.getNickname();
         Preconditions.checkArgument(StringUtils.isNotEmpty(nickname),
-                messages.get("system.admin.nickname.required"));
+                i18nMessageService.get("system.admin.nickname.required"));
         Preconditions.checkArgument(TEXT_VALUE_PATTERN.matcher(nickname).matches(),
-                messages.get("system.admin.nickname.invalid"));
+                i18nMessageService.get("system.admin.nickname.invalid"));
         Preconditions.checkArgument(nickname.codePointCount(0, nickname.length()) <= NICKNAME_MAX_LENGTH,
-                messages.get("system.admin.nickname.tooLong", NICKNAME_MAX_LENGTH));
+                i18nMessageService.get("system.admin.nickname.tooLong", NICKNAME_MAX_LENGTH));
         String avatar = dto.getAvatar();
         validateOptionalText(avatar, TOKEN_VALUE_PATTERN, PROFILE_TEXT_MAX_LENGTH,
                 "system.admin.avatar.invalid", "system.admin.avatar.tooLong");
@@ -186,7 +186,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
 
         AdminBo bo = getAdminByUserId(userContextService.getUserId());
         Preconditions.checkCondition(bo != null,
-                messages.get("system.admin.notFound.signIn"));
+                i18nMessageService.get("system.admin.notFound.signIn"));
         lambdaUpdate()
                 .set(AdminBo::getNickname, nickname)
                 .set(AdminBo::getAvatar, avatar)
@@ -201,15 +201,15 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     @Transactional
     public void updatePassword(String oldPassword, String newPassword) {
         Preconditions.checkArgument(StringUtils.isNotBlank(oldPassword),
-                messages.get("system.admin.password.current.required"));
+                i18nMessageService.get("system.admin.password.current.required"));
         validateStrongPassword(newPassword);
 
         Long userId = userContextService.getUserId();
         AdminBo bo = getAdminByUserId(userId);
         Preconditions.checkCondition(bo != null,
-                messages.get("system.admin.notFound.signIn"));
+                i18nMessageService.get("system.admin.notFound.signIn"));
         Preconditions.checkArgument(PASSWORD_ENCODER.matches(oldPassword, bo.getPassword()),
-                messages.get("system.admin.password.current.incorrect"));
+                i18nMessageService.get("system.admin.password.current.incorrect"));
 
         lambdaUpdate()
                 .set(AdminBo::getPassword, PASSWORD_ENCODER.encode(newPassword))
@@ -250,7 +250,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
      */
     @Override
     public List<String> getRoleCodes(Long userId) {
-        return cacheService.getRoleCodes(userId,
+        return adminCacheService.getRoleCodes(userId,
                 () -> Optional.ofNullable(roleService.getRoles(userId)).orElse(List.of()).stream()
                         .map(RoleBo::getCode)
                         .filter(StringUtils::isNotBlank)
@@ -263,7 +263,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
      */
     @Override
     public List<String> getMenuAccessCodes(Long userId) {
-        return cacheService.getMenuAccessCodes(userId,
+        return adminCacheService.getMenuAccessCodes(userId,
                 () -> Optional.ofNullable(userService.getMenus(userId)).orElse(List.of()).stream()
                         .filter(menu -> menu.getType() == MenuType.BUTTON)
                         .filter(MenuBo::getStatus)
@@ -278,7 +278,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     @Override
     public List<MenuRouteVo> getMenuRoutes() {
         Long userId = userContextService.getUserId();
-        return cacheService.getMenuRoutes(userId, () -> {
+        return adminCacheService.getMenuRoutes(userId, () -> {
             List<Long> roleIds = userRoleService.getRoleIds(userId);
             List<Long> menuIds = roleMenuService.getMenuIds(roleIds);
             return menuService.getMenuRoutes(menuIds);
@@ -349,7 +349,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     @Transactional
     public void saveAdminRoles(AdminRoleDto dto) {
         AdminBo bo = getById(dto.getId());
-        Preconditions.checkCondition(bo != null, messages.get("system.admin.notFound"));
+        Preconditions.checkCondition(bo != null, i18nMessageService.get("system.admin.notFound"));
         replaceAdminRoles(bo.getUserId(), dto.getRoleCodes());
     }
 
@@ -359,11 +359,11 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     @Override
     @Transactional
     public void removeAdmin(Long id) {
-        Preconditions.checkArgument(id != null, messages.get("system.admin.selection.required"));
+        Preconditions.checkArgument(id != null, i18nMessageService.get("system.admin.selection.required"));
         AdminBo bo = getById(id);
-        Preconditions.checkCondition(bo != null, messages.get("system.admin.notFound"));
+        Preconditions.checkCondition(bo != null, i18nMessageService.get("system.admin.notFound"));
         Preconditions.checkCondition(!Objects.equals(bo.getUserId(), userContextService.getUserId()),
-                messages.get("system.admin.current.delete"));
+                i18nMessageService.get("system.admin.current.delete"));
         sessionManager.cleanupUserSessions(bo.getUserId());
         bo.setUsername(bo.getUsername() + "_del_" + id);
         updateById(bo);
@@ -379,7 +379,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     @Override
     public PageResult<AdminVo> getAdminPage(AdminPageDto params) {
         Preconditions.checkArgument(params != null,
-                messages.get("system.admin.information.required"));
+                i18nMessageService.get("system.admin.information.required"));
         validateOptionalText(params.getUsername(), TOKEN_VALUE_PATTERN, USERNAME_MAX_LENGTH,
                 "system.admin.username.invalid", "system.admin.username.tooLong");
         validateOptionalText(params.getNickname(), TEXT_VALUE_PATTERN, NICKNAME_MAX_LENGTH,
@@ -436,45 +436,45 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
                 && password.chars().anyMatch(Character::isDigit)
                 && password.chars().anyMatch(ch -> !Character.isLetterOrDigit(ch));
         Preconditions.checkArgument(valid,
-                messages.get("system.admin.password.weak"));
+                i18nMessageService.get("system.admin.password.weak"));
     }
 
     /** 校验 Admin 创建或更新输入。 */
     private AdminBo validateAdmin(AdminDto dto, boolean update) {
-        Preconditions.checkArgument(dto != null, messages.get("system.admin.information.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.admin.information.required"));
         boolean usernameSpecified = dto.getUsername() != null;
         boolean nicknameSpecified = dto.getNickname() != null;
         AdminBo admin = update ? getAdmin(dto.getId()) : null;
         if (update) {
-            Preconditions.checkCondition(admin != null, messages.get("system.admin.notFound"));
+            Preconditions.checkCondition(admin != null, i18nMessageService.get("system.admin.notFound"));
             Preconditions.checkArgument(!usernameSpecified || StringUtils.isNotEmpty(dto.getUsername()),
-                    messages.get("system.admin.username.required"));
+                    i18nMessageService.get("system.admin.username.required"));
             Preconditions.checkArgument(!usernameSpecified
                             || TOKEN_VALUE_PATTERN.matcher(dto.getUsername()).matches(),
-                    messages.get("system.admin.username.invalid"));
+                    i18nMessageService.get("system.admin.username.invalid"));
             Preconditions.checkArgument(!nicknameSpecified || StringUtils.isNotEmpty(dto.getNickname()),
-                    messages.get("system.admin.nickname.required"));
+                    i18nMessageService.get("system.admin.nickname.required"));
             Preconditions.checkArgument(!nicknameSpecified
                             || TEXT_VALUE_PATTERN.matcher(dto.getNickname()).matches(),
-                    messages.get("system.admin.nickname.invalid"));
+                    i18nMessageService.get("system.admin.nickname.invalid"));
         } else {
             Preconditions.checkArgument(StringUtils.isNotEmpty(dto.getUsername()),
-                    messages.get("system.admin.username.required"));
+                    i18nMessageService.get("system.admin.username.required"));
             Preconditions.checkArgument(TOKEN_VALUE_PATTERN.matcher(dto.getUsername()).matches(),
-                    messages.get("system.admin.username.invalid"));
+                    i18nMessageService.get("system.admin.username.invalid"));
             Preconditions.checkArgument(StringUtils.isNotBlank(dto.getPassword()),
-                    messages.get("system.admin.password.required"));
+                    i18nMessageService.get("system.admin.password.required"));
             Preconditions.checkArgument(StringUtils.isNotEmpty(dto.getNickname()),
-                    messages.get("system.admin.nickname.required"));
+                    i18nMessageService.get("system.admin.nickname.required"));
             Preconditions.checkArgument(TEXT_VALUE_PATTERN.matcher(dto.getNickname()).matches(),
-                    messages.get("system.admin.nickname.invalid"));
+                    i18nMessageService.get("system.admin.nickname.invalid"));
         }
         Preconditions.checkArgument(dto.getUsername() == null
                         || dto.getUsername().codePointCount(0, dto.getUsername().length()) <= USERNAME_MAX_LENGTH,
-                messages.get("system.admin.username.tooLong", USERNAME_MAX_LENGTH));
+                i18nMessageService.get("system.admin.username.tooLong", USERNAME_MAX_LENGTH));
         Preconditions.checkArgument(dto.getNickname() == null
                         || dto.getNickname().codePointCount(0, dto.getNickname().length()) <= NICKNAME_MAX_LENGTH,
-                messages.get("system.admin.nickname.tooLong", NICKNAME_MAX_LENGTH));
+                i18nMessageService.get("system.admin.nickname.tooLong", NICKNAME_MAX_LENGTH));
         validateOptionalText(dto.getAvatar(), TOKEN_VALUE_PATTERN, PROFILE_TEXT_MAX_LENGTH,
                 "system.admin.avatar.invalid", "system.admin.avatar.tooLong");
         validateOptionalText(dto.getDesc(), TEXT_VALUE_PATTERN, PROFILE_TEXT_MAX_LENGTH,
@@ -484,13 +484,13 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
         String username = dto.getUsername();
         if (!update || username != null && !username.equals(admin.getUsername())) {
             Preconditions.checkArgument(getAdminByUsername(username) == null,
-                    messages.get("system.admin.username.exists"));
+                    i18nMessageService.get("system.admin.username.exists"));
         }
         if (update) {
             boolean disablesCurrentAdmin = Boolean.TRUE.equals(admin.getStatus())
                     && Boolean.FALSE.equals(dto.getStatus())
                     && Objects.equals(admin.getUserId(), userContextService.getUserId());
-            Preconditions.checkCondition(!disablesCurrentAdmin, messages.get("system.admin.current.disable"));
+            Preconditions.checkCondition(!disablesCurrentAdmin, i18nMessageService.get("system.admin.current.disable"));
         }
         if (!update || dto.getPassword() != null) {
             validateStrongPassword(dto.getPassword());
@@ -507,10 +507,10 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
             String tooLongMessageKey) {
         Preconditions.checkArgument(value == null || StringUtils.isNotEmpty(value)
                         && format.matcher(value).matches(),
-                messages.get(invalidMessageKey));
+                i18nMessageService.get(invalidMessageKey));
         Preconditions.checkArgument(value == null
                         || value.codePointCount(0, value.length()) <= maxLength,
-                messages.get(tooLongMessageKey, maxLength));
+                i18nMessageService.get(tooLongMessageKey, maxLength));
     }
 
     /**
@@ -538,10 +538,10 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
         List<String> codes = roleCodes == null ? List.of() : roleCodes;
         List<Long> roleIds = codes.stream()
                 .map(code -> {
-                    Preconditions.checkArgument(StringUtils.isNotBlank(code), messages.get("rbac.role.code.required"));
+                    Preconditions.checkArgument(StringUtils.isNotBlank(code), i18nMessageService.get("rbac.role.code.required"));
                     RoleBo bo = roleService.getRoleByCode(code);
                     Preconditions.checkCondition(bo != null,
-                            messages.get("rbac.role.notFound"));
+                            i18nMessageService.get("rbac.role.notFound"));
                     return bo.getId();
                 })
                 .toList();

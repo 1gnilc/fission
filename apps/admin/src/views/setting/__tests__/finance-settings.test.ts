@@ -9,16 +9,22 @@ import DomainSettingPage from '../components/domain-setting-page.vue';
 const runtime = vi.hoisted(() => ({
   accessCodes: [] as string[],
   api: {
+    SettingApi: {
+      Weekdays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
+    },
     getPaymentSetting: vi.fn(),
     getReferralLevelSetting: vi.fn(),
     getReferralTierRules: vi.fn(),
     getWithdrawalSetting: vi.fn(),
+    getWorkSetting: vi.fn(),
     updatePaymentSetting: vi.fn(),
     updateReferralLevelSetting: vi.fn(),
     updateReferralTierRules: vi.fn(),
     updateWithdrawalSetting: vi.fn(),
+    updateWorkSetting: vi.fn(),
   },
   confirm: vi.fn(),
+  errorHandler: vi.fn(),
   leaveGuards: [] as Array<() => Promise<boolean>>,
   query: vi.fn(),
   tableRowsKey: Symbol('settingsTableRows'),
@@ -209,12 +215,17 @@ vi.mock('element-plus', async () => {
   return {
     ElAlert: container('ElAlert'),
     ElButton,
+    ElCheckbox: container('ElCheckbox'),
+    ElCheckboxGroup: container('ElCheckboxGroup'),
     ElForm: container('ElForm'),
     ElFormItem: container('ElFormItem'),
     ElInput,
     ElInputNumber,
-    ElMessage: { success: vi.fn() },
+    ElMessage: { error: vi.fn(), success: vi.fn() },
     ElMessageBox: { confirm: runtime.confirm },
+    ElOption: container('ElOption'),
+    ElSelect: container('ElSelect'),
+    ElSwitch: ElInput,
     ElTable,
     ElTableColumn,
     ElTimePicker: ElInput,
@@ -247,11 +258,19 @@ describe('finance setting workflows', () => {
       feeRate: '1.50',
       maxAmount: '100.00',
       minAmount: '10.00',
-      processingEnd: '18:00',
-      processingStart: '09:00',
+      submissionEnd: '18:00',
+      submissionStart: '09:00',
+      submissionTimeZone: 'Africa/Lagos',
+      submissionWeekdays: ['MONDAY', 'TUESDAY'],
+      submissionWindowEnabled: true,
+    });
+    runtime.api.getWorkSetting.mockResolvedValue({
+      allowedWeekdays: ['MONDAY', 'SATURDAY'],
+      timeZone: 'Africa/Lagos',
     });
     runtime.api.updatePaymentSetting.mockResolvedValue(undefined);
     runtime.api.updateReferralTierRules.mockResolvedValue(undefined);
+    runtime.api.updateWorkSetting.mockResolvedValue(undefined);
     runtime.confirm.mockResolvedValue(undefined);
   });
 
@@ -317,7 +336,30 @@ describe('finance setting workflows', () => {
     wrapper.unmount();
   });
 
-  it('uses number inputs while preserving Withdrawal Setting decimal strings', async () => {
+  it('accepts Payment origins with fragments and submits the origin', async () => {
+    const wrapper = mount(DomainSettingPage, {
+      props: { kind: 'payment' },
+      global: {
+        directives: {
+          access: () => undefined,
+          loading: () => undefined,
+        },
+      },
+    });
+    await flushPromises();
+    const input = wrapper.find('textarea');
+    await input.setValue('https://one.example.test/#/fund/deposit');
+
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.updatePaymentSetting).toHaveBeenCalledWith({
+      redirectOrigins: 'https://one.example.test',
+    });
+    wrapper.unmount();
+  });
+
+  it('normalizes Withdrawal amount bounds to whole units', async () => {
     const wrapper = mount(DomainSettingPage, {
       props: { kind: 'withdrawal' },
       global: {
@@ -328,18 +370,95 @@ describe('finance setting workflows', () => {
     const numbers = wrapper.findAll('input[type="number"]');
     expect(numbers).toHaveLength(3);
     await numbers[0]?.setValue('2.50');
-    await numbers[1]?.setValue('10.25');
-    await numbers[2]?.setValue('99999999999999999.99');
+    await numbers[1]?.setValue('10.00');
+    await numbers[2]?.setValue('99999999999999999.00');
     await saveButton(wrapper).trigger('click');
     await flushPromises();
 
     expect(runtime.api.updateWithdrawalSetting).toHaveBeenCalledWith({
       feeRate: '2.50',
-      maxAmount: '99999999999999999.99',
-      minAmount: '10.25',
-      processingEnd: '18:00',
-      processingStart: '09:00',
+      maxAmount: '99999999999999999',
+      minAmount: '10',
+      submissionEnd: '18:00',
+      submissionStart: '09:00',
+      submissionTimeZone: 'Africa/Lagos',
+      submissionWeekdays: ['MONDAY', 'TUESDAY'],
+      submissionWindowEnabled: true,
     });
+    wrapper.unmount();
+  });
+
+  it('rejects fractional Withdrawal amount bounds before saving', async () => {
+    const wrapper = mount(DomainSettingPage, {
+      props: { kind: 'withdrawal' },
+      global: {
+        directives: { access: () => undefined, loading: () => undefined },
+      },
+    });
+    await flushPromises();
+    const numbers = wrapper.findAll('input[type="number"]');
+    await numbers[1]?.setValue('10.25');
+
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.updateWithdrawalSetting).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('keeps Work Setting independent from Withdrawal Setting', async () => {
+    const wrapper = mount(DomainSettingPage, {
+      props: { kind: 'work' },
+      global: {
+        directives: { access: () => undefined, loading: () => undefined },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain('page.finance.weekdays.MONDAY');
+    expect(runtime.api.getWorkSetting).toHaveBeenCalledOnce();
+    expect(runtime.api.getWithdrawalSetting).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('keeps edited Work Setting values after failure and retries successfully', async () => {
+    runtime.api.updateWorkSetting
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(undefined);
+    const wrapper = mount(DomainSettingPage, {
+      props: { kind: 'work' },
+      global: {
+        config: { errorHandler: runtime.errorHandler },
+        directives: { access: () => undefined, loading: () => undefined },
+      },
+    });
+    await flushPromises();
+    const component = wrapper.vm as unknown as {
+      form: {
+        allowedWeekdays: string[];
+        timeZone: string;
+      };
+    };
+    component.form.allowedWeekdays = ['TUESDAY'];
+    component.form.timeZone = 'Africa/Accra';
+    await wrapper.vm.$nextTick();
+
+    const button = saveButton(wrapper);
+    await button.trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.updateWorkSetting).toHaveBeenCalledWith({
+      allowedWeekdays: ['TUESDAY'],
+      timeZone: 'Africa/Accra',
+    });
+    expect(button.element.disabled).toBe(false);
+    expect(component.form).toMatchObject({
+      allowedWeekdays: ['TUESDAY'],
+      timeZone: 'Africa/Accra',
+    });
+
+    await button.trigger('click');
+    await flushPromises();
+    expect(runtime.api.updateWorkSetting).toHaveBeenCalledTimes(2);
     wrapper.unmount();
   });
 

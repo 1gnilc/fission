@@ -42,6 +42,9 @@ describe('ledger view', () => {
     expect(wrapper.text()).toContain('注册赠送');
     expect(wrapper.text()).toContain('+₦1,000.00');
     expect(wrapper.text()).toContain('2026-08-14 16:00:00');
+    const records = wrapper.findAll('.ledger-records__record');
+    expect(records[2]?.text()).toContain('−₦1,000');
+    expect(records[2]?.text()).not.toContain('−₦1,000.00');
 
     financeApi.getCustomerLedgerPage.mockResolvedValueOnce(
       page([

@@ -5,8 +5,9 @@ import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.novum.deposit.DepositAmountRules;
 import com.gnilc.novum.deposit.entity.bo.DepositAmountOptionBo;
-import com.gnilc.novum.deposit.entity.bo.DepositChannelBo;
 import com.gnilc.novum.deposit.entity.vo.DepositCatalogVo;
+import com.gnilc.novum.payment.entity.bo.PaymentChannelBo;
+import com.gnilc.novum.payment.service.PaymentChannelService;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -16,25 +17,24 @@ import java.util.List;
 /** 构建 Customer 可选择的 Deposit catalog。 */
 @Service
 public class DepositCatalogService {
-    private final DepositAmountOptionService amountOptions;
-    private final DepositChannelService depositChannels;
-    private final I18nMessageService messages;
+    private final DepositAmountOptionService depositAmountOptionService;
+    private final PaymentChannelService paymentChannelService;
+    private final I18nMessageService i18nMessageService;
 
     public DepositCatalogService(
-            DepositAmountOptionService amountOptions,
-            DepositChannelService depositChannels,
-            I18nMessageService messages) {
-        this.amountOptions = amountOptions;
-        this.depositChannels = depositChannels;
-        this.messages = messages;
+            DepositAmountOptionService depositAmountOptionService,
+            PaymentChannelService paymentChannelService,
+            I18nMessageService i18nMessageService) {
+        this.depositAmountOptionService = depositAmountOptionService;
+        this.paymentChannelService = paymentChannelService;
+        this.i18nMessageService = i18nMessageService;
     }
 
     public DepositCatalogVo getCatalog() {
-        List<DepositChannelBo> enabledChannels = depositChannels.listEnabled();
+        List<PaymentChannelBo> enabledChannels = paymentChannelService.listEnabled();
         List<DepositCatalogVo.Amount> amounts = new ArrayList<>();
-        for (DepositAmountOptionBo option : amountOptions.listAscending()) {
-            List<DepositCatalogVo.Channel> channels = mapChannels(
-                    enabledChannels, option.getAmount());
+        for (DepositAmountOptionBo option : depositAmountOptionService.listAscending()) {
+            List<DepositCatalogVo.Channel> channels = mapChannels(enabledChannels);
             if (channels.isEmpty()) {
                 continue;
             }
@@ -51,14 +51,14 @@ public class DepositCatalogService {
 
     public List<DepositCatalogVo.Channel> getChannels(String amount) {
         BigDecimal parsed = parseAmount(amount);
-        boolean availableOption = amountOptions.listAscending().stream()
+        boolean availableOption = depositAmountOptionService.listAscending().stream()
                 .anyMatch(option -> option.getAmount().compareTo(parsed) == 0);
         Preconditions.checkArgument(availableOption,
-                messages.get("system.deposit.amount.unavailable"));
+                i18nMessageService.get("system.deposit.amount.unavailable"));
         List<DepositCatalogVo.Channel> channels = mapChannels(
-                depositChannels.listEnabled(), parsed);
+                paymentChannelService.listEnabled());
         Preconditions.checkCondition(!channels.isEmpty(),
-                messages.get("system.deposit.channel.unavailable"));
+                i18nMessageService.get("system.deposit.paymentChannel.unavailable"));
         return channels;
     }
 
@@ -67,21 +67,18 @@ public class DepositCatalogService {
             return DepositAmountRules.parse(value, true);
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
-                    messages.get("system.deposit.amount.unavailable"), exception);
+                    i18nMessageService.get("system.deposit.amount.unavailable"), exception);
         }
     }
 
     private List<DepositCatalogVo.Channel> mapChannels(
-            List<DepositChannelBo> channels,
-            BigDecimal amount) {
+            List<PaymentChannelBo> channels) {
         return channels.stream()
-                .filter(channel -> amount.compareTo(channel.getMinAmount()) >= 0
-                        && amount.compareTo(channel.getMaxAmount()) <= 0)
                 .map(this::toChannel)
                 .toList();
     }
 
-    private DepositCatalogVo.Channel toChannel(DepositChannelBo channel) {
+    private DepositCatalogVo.Channel toChannel(PaymentChannelBo channel) {
         DepositCatalogVo.Channel result = new DepositCatalogVo.Channel();
         result.setId(channel.getId());
         result.setTitle(channel.getTitle());

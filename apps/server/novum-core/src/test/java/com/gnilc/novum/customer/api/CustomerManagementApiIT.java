@@ -8,6 +8,7 @@ import com.gnilc.novum.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import lombok.Value;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -68,7 +69,7 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 .body("data.list[0].online", equalTo(true))
                 .body("data.list[0].qualifiedCount", equalTo("0"))
                 .body("data.list[0].referralTier", equalTo("REGULAR"))
-                .body("data.list[0].autoTier", equalTo(true))
+                .body("data.list[0].autoTier", equalTo(false))
                 .body("data.list[0].regIp", equalTo("127.0.0.1"))
                 .body("data.list[0].activeIp", equalTo("198.51.100.8"))
                 .body("data.list[0].activeCountryCode", equalTo("NG"))
@@ -271,7 +272,7 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
         assertThat(redis.hasKey("customer:payment-password:failure:" + customerId)).isFalse();
         assertThat(redis.hasKey("customer:payment-password:lock:" + customerId)).isFalse();
 
-        given().header("Authorization", bearer(customer.accessToken()))
+        given().header("Authorization", bearer(customer.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body(Map.of("newPassword", "654321"))
                 .post("/api/customer/payment-password/update")
@@ -307,11 +308,11 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
         CustomerTokens customer = loginCustomer("Strong#123");
         jdbc.update("UPDATE nv_customer SET status = 0 WHERE id = ?", customerId());
 
-        given().header("X-Refresh-Token", customer.refreshToken())
+        given().header("X-Refresh-Token", customer.getRefreshToken())
                 .post("/api/customer/refresh")
                 .then().statusCode(200)
                 .body("code", equalTo(10002));
-        given().header("Authorization", bearer(customer.accessToken()))
+        given().header("Authorization", bearer(customer.getAccessToken()))
                 .get("/api/customer/user-info")
                 .then().statusCode(401);
     }
@@ -340,20 +341,20 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
     }
 
     private void assertRevoked(CustomerTokens customer) {
-        given().header("Authorization", bearer(customer.accessToken()))
+        given().header("Authorization", bearer(customer.getAccessToken()))
                 .get("/api/customer/user-info")
                 .then().statusCode(401);
-        given().header("X-Refresh-Token", customer.refreshToken())
+        given().header("X-Refresh-Token", customer.getRefreshToken())
                 .post("/api/customer/refresh")
                 .then().statusCode(401);
     }
 
     private void assertSessionRemainsValid(CustomerTokens customer) {
-        given().header("Authorization", bearer(customer.accessToken()))
+        given().header("Authorization", bearer(customer.getAccessToken()))
                 .get("/api/customer/user-info")
                 .then().statusCode(200)
                 .body("code", equalTo(0));
-        given().header("X-Refresh-Token", customer.refreshToken())
+        given().header("X-Refresh-Token", customer.getRefreshToken())
                 .post("/api/customer/refresh")
                 .then().statusCode(200)
                 .body("code", equalTo(0));
@@ -395,6 +396,9 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 String.class);
     }
 
-    private record CustomerTokens(String accessToken, String refreshToken) {
+    @Value
+    private static class CustomerTokens {
+        String accessToken;
+        String refreshToken;
     }
 }

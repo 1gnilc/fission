@@ -33,7 +33,7 @@ public interface ProductOrderDao extends BaseMapper<ProductOrderBo> {
                 last_earning_date = #{workDate},
                 update_time = UTC_TIMESTAMP(6)
             WHERE id = #{orderId} AND del = 0
-              AND (last_earning_date IS NULL OR last_earning_date <> #{workDate})
+              AND (last_earning_date IS NULL OR last_earning_date < #{workDate})
             """)
     int addEarning(
             @Param("orderId") Long orderId,

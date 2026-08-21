@@ -3,6 +3,7 @@ package com.gnilc.novum.customer.controller;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.novum.customer.entity.dto.CustomerBalanceAdjustmentDto;
+import com.gnilc.novum.customer.entity.dto.CustomerDailyEarningRateDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordReplacementDto;
 import com.gnilc.novum.customer.entity.dto.CustomerPageDto;
 import com.gnilc.novum.customer.entity.dto.CustomerPaymentPasswordResetDto;
@@ -64,6 +65,14 @@ public class CustomerAdministrationController {
     @PostMapping("/status/update")
     public R<?> updateStatus(@RequestBody CustomerStatusDto dto) {
         customerService.updateStatus(dto);
+        return R.success();
+    }
+
+    /** 设置或清空指定 Customer 的 Daily Earning Rate Override。 */
+    @PostMapping("/daily-earning-rate/update")
+    public R<?> updateDailyEarningRateOverride(
+            @RequestBody CustomerDailyEarningRateDto dto) {
+        customerService.updateDailyEarningRateOverride(dto);
         return R.success();
     }
 

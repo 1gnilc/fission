@@ -18,8 +18,6 @@ app:
     database: ${IP2LOCATION_DB_PATH}
   payment:
     callback-base-url: https://api.qintcb.xyz
-    connect-timeout: 5s
-    response-timeout: 15s
   s3:
     endpoint: ${S3_ENDPOINT}
     region: auto

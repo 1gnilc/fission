@@ -6,10 +6,13 @@ import {
   getCustomerInfo,
   getCustomerPage,
   getCustomerSupportSettings,
+  getCustomerWithdrawalAccount,
   getRegSetting,
   getSettingLogPage,
   replaceCustomerPassword,
   resetCustomerPaymentPassword,
+  saveCustomerWithdrawalAccount,
+  updateCustomerDailyEarningRate,
   updateCustomerStatus,
   updateCustomerSupportSettings,
   updateRegSetting,
@@ -85,8 +88,16 @@ describe('customer and Setting API contracts', () => {
     await updateCustomerStatus('7', false);
     await addCustomerBalance({ amount: '25.50', customerId: '7' });
     await deductCustomerBalance({ amount: '5.25', customerId: '7' });
+    await updateCustomerDailyEarningRate('7', '8.25');
+    await getCustomerWithdrawalAccount('7/unsafe');
+    await saveCustomerWithdrawalAccount({
+      accountHolder: 'Amina Bello',
+      accountNumber: 'AB1234',
+      customerId: '7',
+      paymentBankId: '44',
+    });
 
-    expect(request.get).toHaveBeenCalledWith('/customer/info/7%2Funsafe');
+    expect(request.get.mock.calls).toEqual([['/customer/info/7%2Funsafe']]);
     expect(request.post.mock.calls).toEqual([
       [
         '/customer/page',
@@ -106,6 +117,20 @@ describe('customer and Setting API contracts', () => {
       ['/customer/status/update', { customerId: '7', status: false }],
       ['/customer/balance/add', { amount: '25.50', customerId: '7' }],
       ['/customer/balance/deduct', { amount: '5.25', customerId: '7' }],
+      [
+        '/customer/daily-earning-rate/update',
+        { customerId: '7', dailyEarningRateOverride: '8.25' },
+      ],
+      ['/customer/withdrawal-account/7%2Funsafe'],
+      [
+        '/customer/withdrawal-account/save',
+        {
+          accountHolder: 'Amina Bello',
+          accountNumber: 'AB1234',
+          customerId: '7',
+          paymentBankId: '44',
+        },
+      ],
     ]);
   });
 });

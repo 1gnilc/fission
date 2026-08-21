@@ -8,12 +8,14 @@ import com.gnilc.novum.setting.entity.dto.RegSettingDto;
 import com.gnilc.novum.setting.entity.dto.ReferralLevelSettingDto;
 import com.gnilc.novum.setting.entity.dto.SettingLogPageDto;
 import com.gnilc.novum.setting.entity.dto.WithdrawalSettingDto;
+import com.gnilc.novum.setting.entity.dto.WorkSettingDto;
 import com.gnilc.novum.setting.entity.vo.CustomerSupportSettingsVo;
 import com.gnilc.novum.setting.entity.vo.PaymentSettingVo;
 import com.gnilc.novum.setting.entity.vo.RegSettingVo;
 import com.gnilc.novum.setting.entity.vo.ReferralLevelSettingVo;
 import com.gnilc.novum.setting.entity.vo.SettingLogVo;
 import com.gnilc.novum.setting.entity.vo.WithdrawalSettingVo;
+import com.gnilc.novum.setting.entity.vo.WorkSettingVo;
 import com.gnilc.novum.setting.service.SettingService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -65,6 +67,19 @@ public class SettingController {
     @PostMapping("/withdrawal/update")
     public R<?> updateWithdrawalSetting(@RequestBody WithdrawalSettingDto dto) {
         settingService.updateWithdrawalSetting(dto);
+        return R.success();
+    }
+
+    /** 查询 Work Setting。 */
+    @PostMapping("/work")
+    public R<WorkSettingVo> getWorkSetting() {
+        return R.success(settingService.getWorkSetting());
+    }
+
+    /** 原子更新 Work Setting。 */
+    @PostMapping("/work/update")
+    public R<?> updateWorkSetting(@RequestBody WorkSettingDto dto) {
+        settingService.updateWorkSetting(dto);
         return R.success();
     }
 

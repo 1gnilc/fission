@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import { getWithdrawalBanks } from '#/api/core';
+import { getPaymentBanks } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
 import { bankAccountDraft, bankOptions, replaceBankOptions } from './model';
@@ -23,8 +23,8 @@ const filteredBanks = computed(() => {
   if (!normalizedQuery) return bankOptions;
 
   return bankOptions.filter(
-    ({ code, name }) =>
-      code.toLocaleLowerCase().includes(normalizedQuery) ||
+    ({ bankCode, name }) =>
+      bankCode.toLocaleLowerCase().includes(normalizedQuery) ||
       name.toLocaleLowerCase().includes(normalizedQuery),
   );
 });
@@ -35,8 +35,8 @@ const finished = computed(
   () => displayedCount.value >= filteredBanks.value.length,
 );
 
-function selectBank(bankCode: string) {
-  bankAccountDraft.bankCode = bankCode;
+function selectBank(paymentBankId: string) {
+  bankAccountDraft.paymentBankId = paymentBankId;
   router.back();
 }
 
@@ -46,8 +46,8 @@ async function loadBanks(refresh = false) {
   refreshing.value = refresh;
   error.value = false;
   try {
-    const banks = await getWithdrawalBanks();
-    replaceBankOptions(banks.map(({ code, name }) => ({ code, name })));
+    const banks = await getPaymentBanks();
+    replaceBankOptions(banks);
     displayedCount.value = PAGE_SIZE;
   } catch {
     error.value = true;
@@ -123,14 +123,14 @@ onMounted(() => void loadBanks());
             <div class="bank-account-options__list">
               <button
                 v-for="bank in visibleBanks"
-                :key="bank.code"
+                :key="bank.id"
                 class="bank-account-options__bank bank-account-options__bank--list"
                 :class="{
                   'bank-account-options__bank--selected':
-                    bank.code === bankAccountDraft.bankCode,
+                    bank.id === bankAccountDraft.paymentBankId,
                 }"
                 type="button"
-                @click="selectBank(bank.code)"
+                @click="selectBank(bank.id)"
               >
                 <span
                   class="bank-account-options__bank-mark"
@@ -143,11 +143,11 @@ onMounted(() => void loadBanks());
                     {{ bank.name }}
                   </strong>
                   <span class="bank-account-options__bank-code">
-                    {{ t('bankAccount.bankCode', { code: bank.code }) }}
+                    {{ t('bankAccount.bankCode', { code: bank.bankCode }) }}
                   </span>
                 </span>
                 <van-icon
-                  v-if="bank.code === bankAccountDraft.bankCode"
+                  v-if="bank.id === bankAccountDraft.paymentBankId"
                   class="bank-account-options__check"
                   name="success"
                   aria-hidden="true"

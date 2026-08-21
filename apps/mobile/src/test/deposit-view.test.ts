@@ -93,7 +93,7 @@ describe('deposit view', () => {
   it('opens the completed Deposit detail when initiation observes an early callback', async () => {
     financeApi.initiateDeposit.mockResolvedValue({
       status: 'PAID',
-      txnId: 'PT20260814010203004000000',
+      transactionNo: 'PT20260814010203004000000',
     });
     const { router, wrapper } = await mountView();
 
@@ -102,7 +102,7 @@ describe('deposit view', () => {
 
     expect(router.currentRoute.value.name).toBe('deposit-records');
     expect(router.currentRoute.value.query).toEqual({
-      txnId: 'PT20260814010203004000000',
+      transactionNo: 'PT20260814010203004000000',
     });
   });
 

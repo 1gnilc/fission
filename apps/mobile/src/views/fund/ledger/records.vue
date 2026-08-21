@@ -14,15 +14,9 @@ import {
   getWithdrawal,
   getWithdrawalPage,
 } from '#/api/core';
-import { formatNairaString } from '#/utils/money';
+import { formatNairaString, formatWholeNairaString } from '#/utils/money';
 
 type FinanceRecordKind = 'deposit' | 'ledger' | 'withdrawal';
-type RecordTabId =
-  | 'ALL'
-  | 'ledger'
-  | FinanceApi.DepositStatus
-  | FinanceApi.WithdrawalStatus;
-
 const props = withDefaults(
   defineProps<{
     embedded?: boolean;
@@ -32,6 +26,45 @@ const props = withDefaults(
     kind: 'ledger',
   },
 );
+const WITHDRAWAL_RECORD_TAB_IDS = [
+  'PROCESSING',
+  'REJECTED',
+  'PAID',
+  'TRANSFER_FAILED',
+] as const;
+type WithdrawalRecordTabId = (typeof WITHDRAWAL_RECORD_TAB_IDS)[number];
+type RecordTabId =
+  | 'ALL'
+  | 'ledger'
+  | FinanceApi.DepositStatus
+  | WithdrawalRecordTabId;
+
+const withdrawalStatusFilters = {
+  PAID: ['PAID'],
+  PROCESSING: [
+    'PENDING',
+    'APPROVED',
+    'TRANSFER_INITIATING',
+    'TRANSFERRING',
+    'TRANSFER_RETRY_PENDING',
+  ],
+  REJECTED: ['REJECTED'],
+  TRANSFER_FAILED: ['TRANSFER_FAILED'],
+} as const satisfies Record<
+  WithdrawalRecordTabId,
+  readonly FinanceApi.WithdrawalStatus[]
+>;
+
+function isWithdrawalRecordTabId(
+  tabId: RecordTabId,
+): tabId is WithdrawalRecordTabId {
+  return (
+    tabId === 'PROCESSING' ||
+    tabId === 'REJECTED' ||
+    tabId === 'PAID' ||
+    tabId === 'TRANSFER_FAILED'
+  );
+}
 
 interface DisplayRecord {
   amount: string;
@@ -43,6 +76,7 @@ interface DisplayRecord {
   key: string;
   resourceId?: string;
   typeKey: string;
+  wholeAmount?: boolean;
 }
 
 interface RecordTab {
@@ -98,10 +132,13 @@ const recordTabs = computed<RecordTab[]>(() => {
         id: 'ALL',
         labelKey: 'ledger.statuses.all',
       },
-      ...FinanceApi.WithdrawalStatuses.map((status) => ({
+      ...WITHDRAWAL_RECORD_TAB_IDS.map((tabId) => ({
         emptyKey: 'ledger.noWithdrawalRecords',
-        id: status,
-        labelKey: `ledger.statuses.${status}`,
+        id: tabId,
+        labelKey:
+          tabId === 'PROCESSING'
+            ? 'ledger.statusGroups.processing'
+            : `ledger.statuses.${tabId}`,
       })),
     ];
   }
@@ -126,7 +163,7 @@ const recordTabIds = new Set<RecordTabId>([
   'ALL',
   'ledger',
   ...FinanceApi.DepositStatuses,
-  ...FinanceApi.WithdrawalStatuses,
+  ...WITHDRAWAL_RECORD_TAB_IDS,
 ]);
 const tabStates = reactive(
   Object.fromEntries(
@@ -138,9 +175,16 @@ function formatMoney(amount: string) {
   return formatNairaString(amount, locale.value);
 }
 
+function formatWithdrawalMoney(amount: string) {
+  return formatWholeNairaString(amount, locale.value);
+}
+
 function formatSignedAmount(entry: DisplayRecord) {
   const sign = entry.direction === 'income' ? '+' : '−';
-  return `${sign}${formatMoney(entry.amount)}`;
+  const amount = entry.wholeAmount
+    ? formatWithdrawalMoney(entry.amount)
+    : formatMoney(entry.amount);
+  return `${sign}${amount}`;
 }
 
 function toLedgerRecord(
@@ -156,6 +200,8 @@ function toLedgerRecord(
     direction: entry.direction === 'INCOME' ? 'income' : 'expense',
     key: `ledger-${entry.createTime}-${entry.type}-${index}`,
     typeKey: `ledger.types.${entry.type}`,
+    wholeAmount:
+      entry.type === 'WITHDRAWAL_HOLD' || entry.type === 'WITHDRAWAL_RELEASE',
   };
 }
 
@@ -170,8 +216,8 @@ function toDepositRecord(
     detail: t(`ledger.statuses.${entry.status}`),
     detailKey: 'ledger.status',
     direction: 'income',
-    key: `deposit-${entry.txnId}-${index}`,
-    resourceId: entry.txnId,
+    key: `deposit-${entry.transactionNo}-${index}`,
+    resourceId: entry.transactionNo,
     typeKey: 'ledger.deposit',
   };
 }
@@ -184,13 +230,26 @@ function toWithdrawalRecord(
     amount: entry.amount,
     createdAt: entry.createTime,
     createdAtLabel: formatDateTime(entry.createTime),
-    detail: t(`ledger.statuses.${entry.status}`),
+    detail: t(withdrawalStatusLabelKey(entry.status)),
     detailKey: 'ledger.status',
     direction: 'expense',
     key: `withdrawal-${entry.id}-${index}`,
     resourceId: entry.id,
     typeKey: 'ledger.withdrawal',
+    wholeAmount: true,
   };
+}
+
+function withdrawalStatusLabelKey(status: FinanceApi.WithdrawalStatus) {
+  return isWithdrawalProcessing(status)
+    ? 'ledger.statusGroups.processing'
+    : `ledger.statuses.${status}`;
+}
+
+function isWithdrawalProcessing(status: FinanceApi.WithdrawalStatus) {
+  return withdrawalStatusFilters.PROCESSING.includes(
+    status as (typeof withdrawalStatusFilters.PROCESSING)[number],
+  );
 }
 
 async function requestPage(tabId: RecordTabId, currentPage: number) {
@@ -209,7 +268,9 @@ async function requestPage(tabId: RecordTabId, currentPage: number) {
     const page = await getWithdrawalPage(
       currentPage,
       PAGE_SIZE,
-      FinanceApi.WithdrawalStatuses.find((status) => status === tabId),
+      isWithdrawalRecordTabId(tabId)
+        ? withdrawalStatusFilters[tabId]
+        : undefined,
     );
     return {
       ...page,
@@ -289,8 +350,8 @@ async function continuePayment() {
   if (!deposit?.canContinue || continuing.value) return;
   continuing.value = true;
   try {
-    const result = await continueDeposit(deposit.txnId);
-    window.location.assign(result.payUrl);
+    const result = await continueDeposit(deposit.transactionNo);
+    window.location.assign(result.checkoutUrl);
   } finally {
     continuing.value = false;
   }
@@ -305,8 +366,11 @@ watch(activeTab, (tabId) => {
 
 onMounted(() => {
   void loadTab(activeTab.value);
-  if (props.kind === 'deposit' && typeof route.query.txnId === 'string') {
-    selectedResourceId.value = route.query.txnId;
+  if (
+    props.kind === 'deposit' &&
+    typeof route.query.transactionNo === 'string'
+  ) {
+    selectedResourceId.value = route.query.transactionNo;
     detailKind.value = 'deposit';
     detailOpen.value = true;
     void loadDetail();
@@ -441,15 +505,15 @@ onMounted(() => {
       <template v-else-if="depositDetail">
         <dl class="ledger-records__detail-list">
           <div>
-            <dt>{{ t('ledger.transactionId') }}</dt>
-            <dd>{{ depositDetail.txnId }}</dd>
+            <dt>{{ t('ledger.transactionNo') }}</dt>
+            <dd>{{ depositDetail.transactionNo }}</dd>
           </div>
           <div>
             <dt>{{ t('ledger.status') }}</dt>
             <dd>{{ t(`ledger.statuses.${depositDetail.status}`) }}</dd>
           </div>
           <div>
-            <dt>{{ t('ledger.channel') }}</dt>
+            <dt>{{ t('ledger.paymentChannel') }}</dt>
             <dd>{{ depositDetail.channelTitle }}</dd>
           </div>
           <div>
@@ -499,7 +563,7 @@ onMounted(() => {
           </div>
           <div>
             <dt>{{ t('ledger.status') }}</dt>
-            <dd>{{ t(`ledger.statuses.${withdrawalDetail.status}`) }}</dd>
+            <dd>{{ t(withdrawalStatusLabelKey(withdrawalDetail.status)) }}</dd>
           </div>
           <div>
             <dt>{{ t('ledger.bank') }}</dt>
@@ -511,20 +575,20 @@ onMounted(() => {
             <dt>{{ t('ledger.account') }}</dt>
             <dd>
               {{ withdrawalDetail.accountNumber }} ·
-              {{ withdrawalDetail.holder }}
+              {{ withdrawalDetail.accountHolder }}
             </dd>
           </div>
           <div>
             <dt>{{ t('ledger.amount') }}</dt>
-            <dd>{{ formatMoney(withdrawalDetail.amount) }}</dd>
+            <dd>{{ formatWithdrawalMoney(withdrawalDetail.amount) }}</dd>
           </div>
           <div>
             <dt>{{ t('ledger.fee') }}</dt>
-            <dd>{{ formatMoney(withdrawalDetail.fee) }}</dd>
+            <dd>{{ formatWithdrawalMoney(withdrawalDetail.fee) }}</dd>
           </div>
           <div>
             <dt>{{ t('ledger.netAmount') }}</dt>
-            <dd>{{ formatMoney(withdrawalDetail.netAmount) }}</dd>
+            <dd>{{ formatWithdrawalMoney(withdrawalDetail.netAmount) }}</dd>
           </div>
           <div>
             <dt>{{ t('ledger.appliedAt') }}</dt>
@@ -544,10 +608,10 @@ onMounted(() => {
           </div>
         </dl>
         <p
-          v-if="withdrawalDetail.status === 'APPROVED'"
+          v-if="isWithdrawalProcessing(withdrawalDetail.status)"
           class="ledger-records__detail-notice"
         >
-          {{ t('ledger.approvedNotice') }}
+          {{ t('ledger.processingNotice') }}
         </p>
         <p
           v-if="withdrawalDetail.status === 'REJECTED'"
@@ -555,7 +619,17 @@ onMounted(() => {
         >
           {{
             t('ledger.rejectedNotice', {
-              amount: formatMoney(withdrawalDetail.amount),
+              amount: formatWithdrawalMoney(withdrawalDetail.amount),
+            })
+          }}
+        </p>
+        <p
+          v-if="withdrawalDetail.status === 'TRANSFER_FAILED'"
+          class="ledger-records__detail-notice"
+        >
+          {{
+            t('ledger.transferFailedNotice', {
+              amount: formatWithdrawalMoney(withdrawalDetail.amount),
             })
           }}
         </p>

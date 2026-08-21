@@ -27,6 +27,7 @@
         <rest-assured.version>5.5.6</rest-assured.version>
         <ip2location.version>8.13.0</ip2location.version>
         <s3.sdk.version>2.51.0</s3.sdk.version>
+        <redisson.version>3.52.0</redisson.version>
     </properties>
 
     <dependencyManagement>
@@ -87,6 +88,12 @@
                 <groupId>software.amazon.awssdk</groupId>
                 <artifactId>url-connection-client</artifactId>
                 <version>${s3.sdk.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson</artifactId>
+                <version>${redisson.version}</version>
             </dependency>
 
             <dependency>

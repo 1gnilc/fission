@@ -26,15 +26,15 @@ public class BannerServiceImpl extends ServiceImpl<BannerDao, BannerBo> implemen
 
     private final ImageService imageService;
     private final TransactionScopedContentLock contentLock;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public BannerServiceImpl(
             ImageService imageService,
             TransactionScopedContentLock contentLock,
-            I18nMessageService messages) {
+            I18nMessageService i18nMessageService) {
         this.imageService = imageService;
         this.contentLock = contentLock;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -77,7 +77,7 @@ public class BannerServiceImpl extends ServiceImpl<BannerDao, BannerBo> implemen
         }
         long enabledCount = lambdaQuery().eq(BannerBo::getEnabled, true).count();
         Preconditions.checkCondition(enabledCount < MAX_ENABLED_BANNERS,
-                messages.get("system.content.banner.enabledLimit"));
+                i18nMessageService.get("system.content.banner.enabledLimit"));
         banner.setEnabled(true);
         updateById(banner);
     }
@@ -115,15 +115,15 @@ public class BannerServiceImpl extends ServiceImpl<BannerDao, BannerBo> implemen
 
     private void validateBanner(BannerDto dto) {
         Preconditions.checkArgument(dto != null && imageService.isReady(dto.getImageObjectKey()),
-                messages.get("system.content.image.invalid"));
+                i18nMessageService.get("system.content.image.invalid"));
         Preconditions.checkArgument(dto.getSort() != null && dto.getSort() >= 0,
-                messages.get("system.content.banner.sort.invalid"));
+                i18nMessageService.get("system.content.banner.sort.invalid"));
     }
 
     private BannerBo requireBanner(Long id) {
-        Preconditions.checkArgument(id != null, messages.get("system.content.selection.required"));
+        Preconditions.checkArgument(id != null, i18nMessageService.get("system.content.selection.required"));
         BannerBo banner = getById(id);
-        Preconditions.checkCondition(banner != null, messages.get("system.content.banner.notFound"));
+        Preconditions.checkCondition(banner != null, i18nMessageService.get("system.content.banner.notFound"));
         return banner;
     }
 

@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class DepositInitiateDto {
     private String amount;
-    private Long channelId;
+    private Long paymentChannelId;
     private String redirectUrl;
 }

@@ -63,56 +63,57 @@ class DepositControllerTest {
     @Test
     void initiateDelegatesTheCustomerInputAndReturnsThePaymentResult() throws Exception {
         DepositInitiateVo result = new DepositInitiateVo();
-        result.setTxnId("PT20260814010203004000000");
+        result.setTransactionNo("PT20260814010203004000000");
         result.setStatus(DepositStatus.PENDING);
-        result.setPayUrl("https://provider.test/pay/7");
+        result.setCheckoutUrl("https://provider.test/pay/7");
         when(deposits.initiate(any())).thenReturn(result);
 
         mvc.perform(post("/deposit/initiate")
                         .contentType("application/json")
                         .content("""
-                                {"amount":"3000.00","channelId":9,
+                                {"amount":"3000.00","paymentChannelId":9,
                                  "redirectUrl":"https://mobile.example.test/fund/deposit"}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.txnId")
+                .andExpect(jsonPath("$.data.transactionNo")
                         .value("PT20260814010203004000000"))
                 .andExpect(jsonPath("$.data.status").value("PENDING"))
-                .andExpect(jsonPath("$.data.payUrl")
+                .andExpect(jsonPath("$.data.checkoutUrl")
                         .value("https://provider.test/pay/7"));
 
         verify(deposits).initiate(org.mockito.ArgumentMatchers.argThat(dto ->
                 "3000.00".equals(dto.getAmount())
-                        && dto.getChannelId() == 9L
+                        && dto.getPaymentChannelId() == 9L
                         && dto.getRedirectUrl().startsWith("https://mobile.example.test")));
     }
 
     @Test
     void historyDetailAndContinueUseTransactionIdWithoutProviderDiagnostics() throws Exception {
         CustomerDepositVo item = new CustomerDepositVo();
-        item.setTxnId("PT20260814010203004000000");
+        item.setTransactionNo("PT20260814010203004000000");
         item.setPrincipal("3000.00");
         item.setStatus(DepositStatus.PENDING);
         item.setCanContinue(true);
         when(deposits.getPage(any())).thenReturn(new PageResult<>(List.of(item), 1, 10, 1));
-        when(deposits.getDetail(item.getTxnId())).thenReturn(item);
+        when(deposits.getDetail(item.getTransactionNo())).thenReturn(item);
         DepositContinueVo continueResult = new DepositContinueVo();
-        continueResult.setPayUrl("https://provider.test/pay/7");
-        when(deposits.continuePayment(item.getTxnId())).thenReturn(continueResult);
+        continueResult.setCheckoutUrl("https://provider.test/pay/7");
+        when(deposits.continuePayment(item.getTransactionNo())).thenReturn(continueResult);
 
         mvc.perform(post("/deposit/page")
                         .contentType("application/json")
                         .content("{\"status\":\"PENDING\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.list[0].txnId").value(item.getTxnId()))
-                .andExpect(jsonPath("$.data.list[0].payUrl").doesNotExist());
-        mvc.perform(post("/deposit/info/{txnId}", item.getTxnId()))
+                .andExpect(jsonPath("$.data.list[0].transactionNo")
+                        .value(item.getTransactionNo()))
+                .andExpect(jsonPath("$.data.list[0].checkoutUrl").doesNotExist());
+        mvc.perform(post("/deposit/info/{transactionNo}", item.getTransactionNo()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.canContinue").value(true))
                 .andExpect(jsonPath("$.data.gateway").doesNotExist());
-        mvc.perform(post("/deposit/continue/{txnId}", item.getTxnId()))
+        mvc.perform(post("/deposit/continue/{transactionNo}", item.getTransactionNo()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.payUrl")
+                .andExpect(jsonPath("$.data.checkoutUrl")
                         .value("https://provider.test/pay/7"));
     }
 

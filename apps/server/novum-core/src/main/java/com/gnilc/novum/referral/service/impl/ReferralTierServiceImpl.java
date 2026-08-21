@@ -39,16 +39,16 @@ public class ReferralTierServiceImpl
             "(?:0|[1-9][0-9]?)\\.[0-9]{2}");
 
     private final ReferralTierDao referralTierDao;
-    private final CustomerService customers;
-    private final I18nMessageService messages;
+    private final CustomerService customerService;
+    private final I18nMessageService i18nMessageService;
 
     public ReferralTierServiceImpl(
             ReferralTierDao referralTierDao,
-            CustomerService customers,
-            I18nMessageService messages) {
+            CustomerService customerService,
+            I18nMessageService i18nMessageService) {
         this.referralTierDao = referralTierDao;
-        this.customers = customers;
-        this.messages = messages;
+        this.customerService = customerService;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -89,7 +89,7 @@ public class ReferralTierServiceImpl
             tier.setThreshold(value.getThreshold());
             tier.setRate(rate);
             Preconditions.checkError(referralTierDao.updateById(tier) == 1,
-                    messages.get("system.referral.tier.update.failed"));
+                    i18nMessageService.get("system.referral.tier.update.failed"));
         }
     }
 
@@ -97,36 +97,36 @@ public class ReferralTierServiceImpl
     @Transactional
     public void setCustomerTier(Long customerId, CustomerReferralTierDto dto) {
         Preconditions.checkArgument(dto != null && ALL_TIERS.contains(dto.getTier()),
-                messages.get("system.referral.tier.invalid"));
-        CustomerBo customer = customers.getCustomer(customerId, true);
+                i18nMessageService.get("system.referral.tier.invalid"));
+        CustomerBo customer = customerService.getCustomer(customerId, true);
         Preconditions.checkCondition(customer != null,
-                messages.get("system.customer.notFound"));
+                i18nMessageService.get("system.customer.notFound"));
         customer.setReferralTier(dto.getTier());
         customer.setAutoTier(false);
-        Preconditions.checkError(customers.updateById(customer),
-                messages.get("system.referral.tier.update.failed"));
+        Preconditions.checkError(customerService.updateById(customer),
+                i18nMessageService.get("system.referral.tier.update.failed"));
     }
 
     @Override
     @Transactional
     public void enableAutomaticTier(Long customerId) {
-        CustomerBo customer = customers.getCustomer(customerId, true);
+        CustomerBo customer = customerService.getCustomer(customerId, true);
         Preconditions.checkCondition(customer != null,
-                messages.get("system.customer.notFound"));
+                i18nMessageService.get("system.customer.notFound"));
         List<ReferralTierBo> managed = getManagedTiers();
         String target = highestQualified(customer.getQualifiedCount(), managed);
         if (ALL_TIERS.indexOf(target) > ALL_TIERS.indexOf(customer.getReferralTier())) {
             customer.setReferralTier(target);
         }
         customer.setAutoTier(true);
-        Preconditions.checkError(customers.updateById(customer),
-                messages.get("system.referral.tier.update.failed"));
+        Preconditions.checkError(customerService.updateById(customer),
+                i18nMessageService.get("system.referral.tier.update.failed"));
     }
 
     private List<ReferralTierItemDto> validateGroup(ReferralTierGroupDto dto) {
         if (dto == null || dto.getTiers() == null || dto.getTiers().size() != 3) {
             throw new InvalidArgumentException(
-                    messages.get("system.referral.tier.group.required"));
+                    i18nMessageService.get("system.referral.tier.group.required"));
         }
         List<ReferralTierItemDto> tiers = dto.getTiers();
         long previousThreshold = 0;
@@ -140,13 +140,13 @@ public class ReferralTierServiceImpl
                     || tier.getRate() == null
                     || !RATE_PATTERN.matcher(tier.getRate()).matches()) {
                 throw new InvalidArgumentException(
-                        messages.get("system.referral.tier.group.invalid"));
+                        i18nMessageService.get("system.referral.tier.group.invalid"));
             }
             BigDecimal rate = new BigDecimal(tier.getRate());
             if (rate.compareTo(previousRate) <= 0
                     || rate.compareTo(new BigDecimal("100.00")) >= 0) {
                 throw new InvalidArgumentException(
-                        messages.get("system.referral.tier.group.invalid"));
+                        i18nMessageService.get("system.referral.tier.group.invalid"));
             }
             previousThreshold = tier.getThreshold();
             previousRate = rate;
@@ -156,13 +156,13 @@ public class ReferralTierServiceImpl
 
     private void requireFixedTiers(List<ReferralTierBo> tiers) {
         Preconditions.checkError(tiers != null && tiers.size() == 3,
-                messages.get("system.referral.tier.configuration.invalid"));
+                i18nMessageService.get("system.referral.tier.configuration.invalid"));
         for (int index = 0; index < tiers.size(); index++) {
             ReferralTierBo tier = tiers.get(index);
             Preconditions.checkError(tier != null
                             && MANAGED_TIERS.get(index).equals(tier.getTier())
                             && tier.getSortOrder() == index + 1,
-                    messages.get("system.referral.tier.configuration.invalid"));
+                    i18nMessageService.get("system.referral.tier.configuration.invalid"));
         }
     }
 

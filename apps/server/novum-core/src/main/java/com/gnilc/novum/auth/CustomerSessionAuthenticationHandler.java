@@ -26,7 +26,7 @@ public class CustomerSessionAuthenticationHandler implements ServletAuthenticati
     private static final Pattern BEARER_TOKEN_PATTERN = Pattern.compile("^Bearer\\s+(\\S+)$", Pattern.CASE_INSENSITIVE);
 
     private final CustomerSessionManager sessionManager;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
     private final LocaleResolver localeResolver;
     private final CustomerService customerService;
 
@@ -34,11 +34,11 @@ public class CustomerSessionAuthenticationHandler implements ServletAuthenticati
     public CustomerSessionAuthenticationHandler(
             CustomerSessionManager sessionManager,
             CustomerService customerService,
-            I18nMessageService messages,
+            I18nMessageService i18nMessageService,
             LocaleResolver localeResolver) {
         this.sessionManager = sessionManager;
         this.customerService = customerService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
         this.localeResolver = localeResolver;
     }
 
@@ -70,7 +70,7 @@ public class CustomerSessionAuthenticationHandler implements ServletAuthenticati
 
     /** 创建本地化的 Access Token 认证失败结果。 */
     private AuthenticationResult invalidAccessToken(ServletAuthenticationContext context) {
-        return AuthenticationResult.failed(messages.get(
+        return AuthenticationResult.failed(i18nMessageService.get(
                 INVALID_ACCESS_TOKEN_MESSAGE,
                 localeResolver.resolveLocale(context.getRequest())));
     }

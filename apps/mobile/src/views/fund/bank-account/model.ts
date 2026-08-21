@@ -1,44 +1,31 @@
-import { reactive } from 'vue';
+import type { FinanceApi } from '#/api/core/finance';
+
+import { reactive, ref } from 'vue';
 
 interface BankAccountDraft {
-  accountId?: string;
+  accountHolder: string;
   accountNumber: string;
-  bankCode: string;
-  holder: string;
-  mode: 'create' | 'edit';
+  paymentBankId: string;
 }
 
-interface BankOption {
-  code: string;
-  name: string;
-}
+type BankOption = Omit<FinanceApi.PaymentBank, 'enabled'>;
 
-interface SavedBankAccount {
-  accountNumber: string;
-  bankCode: string;
-  holder: string;
-  available: boolean;
-  bankName: string;
-  id: string;
-}
+type SavedBankAccount = FinanceApi.WithdrawalAccount;
 
 const bankOptions = reactive<BankOption[]>([]);
-const savedBankAccounts = reactive<SavedBankAccount[]>([]);
+const savedBankAccount = ref<SavedBankAccount>();
 
 const bankAccountDraft = reactive<BankAccountDraft>({
+  accountHolder: '',
   accountNumber: '',
-  bankCode: '',
-  holder: '',
-  mode: 'create',
+  paymentBankId: '',
 });
 
-function resetBankAccountDraft(account?: SavedBankAccount) {
+function resetBankAccountDraft() {
   Object.assign(bankAccountDraft, {
-    accountId: account?.id,
-    accountNumber: account?.accountNumber ?? '',
-    bankCode: account?.bankCode ?? '',
-    holder: account?.holder ?? '',
-    mode: account ? 'edit' : 'create',
+    accountHolder: '',
+    accountNumber: '',
+    paymentBankId: '',
   });
 }
 
@@ -46,16 +33,16 @@ function replaceBankOptions(values: BankOption[]) {
   bankOptions.splice(0, bankOptions.length, ...values);
 }
 
-function replaceSavedBankAccounts(values: SavedBankAccount[]) {
-  savedBankAccounts.splice(0, savedBankAccounts.length, ...values);
+function replaceSavedBankAccount(value: null | SavedBankAccount) {
+  savedBankAccount.value = value ?? undefined;
 }
 
 export {
   bankAccountDraft,
   bankOptions,
   replaceBankOptions,
-  replaceSavedBankAccounts,
+  replaceSavedBankAccount,
   resetBankAccountDraft,
-  savedBankAccounts,
+  savedBankAccount,
 };
 export type { BankOption, SavedBankAccount };

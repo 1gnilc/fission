@@ -21,51 +21,51 @@ import java.util.List;
 @RequestMapping("/sys/i18n-message")
 public class I18nMessageController {
 
-    private final DynamicI18nMessageService i18nMessageService;
+    private final DynamicI18nMessageService dynamicI18nMessageService;
 
-    public I18nMessageController(DynamicI18nMessageService i18nMessageService) {
-        this.i18nMessageService = i18nMessageService;
+    public I18nMessageController(DynamicI18nMessageService dynamicI18nMessageService) {
+        this.dynamicI18nMessageService = dynamicI18nMessageService;
     }
 
     @PostMapping("/bundle/{category}")
     public R<Map<String, Object>> getMessageBundle(
             @PathVariable("category") String category) {
-        return R.success(i18nMessageService.getMessageBundle(category));
+        return R.success(dynamicI18nMessageService.getMessageBundle(category));
     }
 
     @PostMapping("/page")
     public R<PageResult<I18nMessageItemVo>> getMessagePage(
             @RequestBody I18nMessagePageDto dto) {
-        return R.success(i18nMessageService.getMessagePage(dto));
+        return R.success(dynamicI18nMessageService.getMessagePage(dto));
     }
 
     @PostMapping("/categories")
     public R<List<String>> getSupportedCategories() {
-        return R.success(i18nMessageService.getSupportedCategories());
+        return R.success(dynamicI18nMessageService.getSupportedCategories());
     }
 
     @PostMapping("/values/{messageKey}")
     public R<I18nMessageVo> getMessageValues(
             @PathVariable("messageKey") String messageKey) {
-        return R.success(i18nMessageService.getMessageValues(messageKey));
+        return R.success(dynamicI18nMessageService.getMessageValues(messageKey));
     }
 
     @PostMapping("/create")
     public R<I18nMessageVo> createMessage(
             @Valid @RequestBody I18nMessageDto dto) {
-        return R.success(i18nMessageService.createMessage(dto));
+        return R.success(dynamicI18nMessageService.createMessage(dto));
     }
 
     @PostMapping("/save")
     public R<I18nMessageVo> saveMessage(
             @Valid @RequestBody I18nMessageDto dto) {
-        return R.success(i18nMessageService.saveMessage(dto));
+        return R.success(dynamicI18nMessageService.saveMessage(dto));
     }
 
     @PostMapping("/remove/{messageKey}")
     public R<?> removeMessage(
             @PathVariable("messageKey") String messageKey) {
-        i18nMessageService.removeMessage(messageKey);
+        dynamicI18nMessageService.removeMessage(messageKey);
         return R.success();
     }
 }

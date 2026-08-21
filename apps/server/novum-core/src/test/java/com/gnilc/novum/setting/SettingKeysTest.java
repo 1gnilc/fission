@@ -4,8 +4,12 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -61,8 +65,13 @@ class SettingKeysTest {
                 "WITHDRAWAL_FEE_RATE",
                 "WITHDRAWAL_MIN_AMOUNT",
                 "WITHDRAWAL_MAX_AMOUNT",
-                "WITHDRAWAL_PROCESSING_START_TIME",
-                "WITHDRAWAL_PROCESSING_END_TIME");
+                "WITHDRAWAL_SUBMISSION_WINDOW_ENABLED",
+                "WITHDRAWAL_SUBMISSION_WEEKDAYS",
+                "WITHDRAWAL_SUBMISSION_START_TIME",
+                "WITHDRAWAL_SUBMISSION_END_TIME",
+                "WITHDRAWAL_SUBMISSION_TIME_ZONE",
+                "WORK_SCHEDULE_WEEKDAYS",
+                "WORK_SCHEDULE_TIME_ZONE");
     }
 
     @Test
@@ -72,6 +81,9 @@ class SettingKeysTest {
         assertThat(key.format(key.parse(
                 "https://mobile.example.com,http://localhost:6088")))
                 .isEqualTo("https://mobile.example.com,http://localhost:6088");
+        assertThat(key.format(key.parse(
+                "https://mobile.example.com#/deposit")))
+                .isEqualTo("https://mobile.example.com");
         assertThatIllegalArgumentException().isThrownBy(
                 () -> key.parse("https://Mobile.Example.com:443,http://localhost:6088"));
         assertThatIllegalArgumentException().isThrownBy(
@@ -105,16 +117,37 @@ class SettingKeysTest {
     }
 
     @Test
-    void withdrawalKeysOwnFeeRangeAndLiteralProcessingTimes() {
+    void scheduleKeysOwnCanonicalWeekdaysTimesAndTimeZones() {
         assertThat(SettingKeys.WITHDRAWAL_FEE_RATE.parse("0.00"))
                 .isEqualByComparingTo("0.00");
         assertThat(SettingKeys.WITHDRAWAL_MIN_AMOUNT.parse("1000.00"))
-                .isEqualByComparingTo("1000.00");
-        assertThat(SettingKeys.WITHDRAWAL_PROCESSING_START_TIME.parse("09:00"))
-                .isEqualTo(LocalTime.of(9, 0));
-        assertThat(SettingKeys.WITHDRAWAL_PROCESSING_END_TIME.format(
-                LocalTime.of(12, 0))).isEqualTo("12:00");
+                .isEqualTo(new BigDecimal("1000"));
+        assertThat(SettingKeys.WITHDRAWAL_MIN_AMOUNT.format(
+                new BigDecimal("1000.00"))).isEqualTo("1000");
         assertThatIllegalArgumentException().isThrownBy(
-                () -> SettingKeys.WITHDRAWAL_PROCESSING_START_TIME.parse("9:00"));
+                () -> SettingKeys.WITHDRAWAL_MIN_AMOUNT.parse("1000.01"));
+        assertThat(SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED.parse("true"))
+                .isTrue();
+        assertThat(SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME.parse("09:00"))
+                .isEqualTo(LocalTime.of(9, 0));
+        assertThat(SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME.format(
+                LocalTime.of(12, 0))).isEqualTo("12:00");
+        assertThat(SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS.parse(
+                "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY"))
+                .isEqualTo(EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY));
+        assertThat(SettingKeys.WORK_SCHEDULE_WEEKDAYS.format(Set.of(
+                DayOfWeek.SATURDAY,
+                DayOfWeek.MONDAY)))
+                .isEqualTo("MONDAY,SATURDAY");
+        assertThat(SettingKeys.WORK_SCHEDULE_WEEKDAYS.parse(""))
+                .isEqualTo(EnumSet.noneOf(DayOfWeek.class));
+        assertThat(SettingKeys.WORK_SCHEDULE_TIME_ZONE.parse("Africa/Lagos"))
+                .isEqualTo(ZoneId.of("Africa/Lagos"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME.parse("9:00"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS.parse("MONDAY,MONDAY"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> SettingKeys.WORK_SCHEDULE_TIME_ZONE.parse("+01:00"));
     }
 }

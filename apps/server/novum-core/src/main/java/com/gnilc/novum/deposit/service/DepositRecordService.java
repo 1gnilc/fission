@@ -7,9 +7,9 @@ import com.gnilc.novum.deposit.entity.enums.DepositStatus;
 
 /** Deposit 记录持久化服务。 */
 public interface DepositRecordService extends IService<DepositBo> {
-    DepositBo getByTxnId(String txnId, boolean lock);
+    DepositBo getById(Long id, boolean lock);
 
-    DepositBo getCustomerDeposit(String txnId, Long customerId);
+    DepositBo getCustomerDeposit(Long id, Long customerId);
 
     IPage<DepositBo> getCustomerPage(
             Long customerId,

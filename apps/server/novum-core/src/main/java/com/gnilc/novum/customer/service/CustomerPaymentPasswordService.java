@@ -52,44 +52,44 @@ public class CustomerPaymentPasswordService {
                     """, Long.class);
 
     private final CustomerDao customerDao;
-    private final CustomerLoginPasswordService passwordService;
+    private final CustomerLoginPasswordService customerLoginPasswordService;
     private final CustomerContextService customerContextService;
     private final StringRedisTemplate redisTemplate;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     /** 创建 Customer 支付密码服务。 */
     public CustomerPaymentPasswordService(
             CustomerDao customerDao,
-            CustomerLoginPasswordService passwordService,
+            CustomerLoginPasswordService customerLoginPasswordService,
             CustomerContextService customerContextService,
             StringRedisTemplate redisTemplate,
-            I18nMessageService messages) {
+            I18nMessageService i18nMessageService) {
         this.customerDao = customerDao;
-        this.passwordService = passwordService;
+        this.customerLoginPasswordService = customerLoginPasswordService;
         this.customerContextService = customerContextService;
         this.redisTemplate = redisTemplate;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     /** 修改或首次设置当前 Customer 支付密码。 */
     @Transactional
     public void changePaymentPassword(CustomerPaymentPasswordChangeDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.customer.paymentPassword.change.required"));
+                i18nMessageService.get("system.customer.paymentPassword.change.required"));
         validate(dto.getNewPassword());
         CustomerBo customer = customerContextService.requireCurrentCustomer();
         if (StringUtils.isNotBlank(customer.getPaymentPassword())) {
             Preconditions.checkArgument(dto.getCurrentPassword() != null,
-                    messages.get("system.customer.paymentPassword.current.required"));
+                    i18nMessageService.get("system.customer.paymentPassword.current.required"));
             PasswordVerifyResult result = verify(customer, dto.getCurrentPassword());
             Preconditions.checkCondition(result != PasswordVerifyResult.LOCKED,
-                    messages.get("system.customer.paymentPassword.locked"));
+                    i18nMessageService.get("system.customer.paymentPassword.locked"));
             Preconditions.checkArgument(result == PasswordVerifyResult.CORRECT,
-                    messages.get("system.customer.paymentPassword.current.incorrect"));
+                    i18nMessageService.get("system.customer.paymentPassword.current.incorrect"));
         }
         Preconditions.checkError(updatePaymentPassword(
-                        customer.getId(), passwordService.encode(dto.getNewPassword())),
-                messages.get("system.customer.paymentPassword.update.failed"));
+                        customer.getId(), customerLoginPasswordService.encode(dto.getNewPassword())),
+                i18nMessageService.get("system.customer.paymentPassword.update.failed"));
         clearStateForWrite(customer.getId());
     }
 
@@ -99,7 +99,7 @@ public class CustomerPaymentPasswordService {
         Long customerId = dto == null ? null : dto.getCustomerId();
         CustomerBo customer = customerContextService.requireCustomer(customerId);
         Preconditions.checkError(updatePaymentPassword(customer.getId(), null),
-                messages.get("system.customer.paymentPassword.reset.failed"));
+                i18nMessageService.get("system.customer.paymentPassword.reset.failed"));
         clearStateForWrite(customer.getId());
     }
 
@@ -118,7 +118,7 @@ public class CustomerPaymentPasswordService {
             return PasswordVerifyResult.LOCKED;
         }
         if (paymentPassword != null
-                && passwordService.matches(paymentPassword, customer.getPaymentPassword())) {
+                && customerLoginPasswordService.matches(paymentPassword, customer.getPaymentPassword())) {
             Long cleared = redisTemplate.execute(
                     CLEAR_VERIFIED_STATE_SCRIPT, List.of(failureKey, lockKey));
             return Long.valueOf(1L).equals(cleared)
@@ -138,7 +138,7 @@ public class CustomerPaymentPasswordService {
     private void validate(String paymentPassword) {
         Preconditions.checkArgument(paymentPassword != null
                         && PAYMENT_PASSWORD_PATTERN.matcher(paymentPassword).matches(),
-                messages.get("system.customer.paymentPassword.invalid"));
+                i18nMessageService.get("system.customer.paymentPassword.invalid"));
     }
 
     private boolean updatePaymentPassword(Long customerId, String paymentPassword) {

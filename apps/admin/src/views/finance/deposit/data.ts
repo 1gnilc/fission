@@ -13,13 +13,13 @@ const dateTimeRangeComponentProps = {
 } as const;
 
 export function useGridFormSchema(
-  channels: Ref<FinanceApi.DepositChannel[]>,
+  channels: Ref<FinanceApi.PaymentChannel[]>,
 ): VbenFormSchema[] {
   return [
     {
       component: 'Input',
-      fieldName: 'txnId',
-      label: $t('page.finance.fields.transactionId'),
+      fieldName: 'transactionNo',
+      label: $t('page.finance.fields.transactionNo'),
     },
     {
       component: 'Input',
@@ -64,8 +64,8 @@ export function useGridFormSchema(
           value: channel.id,
         })),
       }),
-      fieldName: 'channelId',
-      label: $t('page.finance.fields.channel'),
+      fieldName: 'paymentChannelId',
+      label: $t('page.finance.fields.paymentChannel'),
     },
     {
       component: 'Input',
@@ -107,9 +107,9 @@ export function useGridFormSchema(
 export function useColumns(): VxeTableGridColumns<FinanceApi.Deposit> {
   return [
     {
-      field: 'txnId',
-      minWidth: 190,
-      title: $t('page.finance.fields.transactionId'),
+      field: 'transactionNo',
+      minWidth: 230,
+      title: $t('page.finance.fields.transactionNo'),
     },
     {
       field: 'customerId',
@@ -120,7 +120,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Deposit> {
     {
       field: 'channelTitle',
       minWidth: 150,
-      title: $t('page.finance.fields.channel'),
+      title: $t('page.finance.fields.paymentChannel'),
     },
     {
       field: 'principal',
@@ -168,7 +168,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Deposit> {
   ];
 }
 
-export function useCallbackColumns(): VxeTableGridColumns<FinanceApi.CallbackLog> {
+export function useCallbackColumns(): VxeTableGridColumns<FinanceApi.ProviderCallbackLog> {
   return [
     {
       field: 'createTime',
@@ -185,11 +185,6 @@ export function useCallbackColumns(): VxeTableGridColumns<FinanceApi.CallbackLog
       field: 'httpStatus',
       title: 'HTTP',
       width: 90,
-    },
-    {
-      field: 'clientIp',
-      title: 'IP',
-      width: 150,
     },
     {
       field: 'message',

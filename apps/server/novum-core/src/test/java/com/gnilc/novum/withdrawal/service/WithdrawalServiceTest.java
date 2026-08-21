@@ -1,144 +1,235 @@
 package com.gnilc.novum.withdrawal.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.novum.customer.entity.bo.CustomerBo;
-import com.gnilc.novum.customer.entity.enums.PasswordVerifyResult;
 import com.gnilc.novum.customer.service.CustomerContextService;
 import com.gnilc.novum.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.novum.customer.service.CustomerService;
-import com.gnilc.novum.finance.entity.bo.CustomerLedgerBo;
-import com.gnilc.novum.finance.entity.enums.LedgerType;
 import com.gnilc.novum.finance.service.CustomerLedgerService;
+import com.gnilc.novum.payment.service.PaymentBankService;
 import com.gnilc.novum.setting.service.SettingService;
 import com.gnilc.novum.setting.service.WithdrawalSettings;
+import com.gnilc.novum.setting.service.WithdrawalSubmissionWindow;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAccountBo;
-import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAmountOptionBo;
-import com.gnilc.novum.withdrawal.entity.bo.WithdrawalBankBo;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalBo;
+import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalSubmitDto;
-import com.gnilc.novum.withdrawal.entity.vo.WithdrawalAmountOptionVo;
+import com.gnilc.novum.withdrawal.entity.dto.WithdrawalPageDto;
+import com.gnilc.novum.withdrawal.entity.enums.WithdrawalStatus;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalTime;
-import java.time.ZoneOffset;
-import java.util.List;
+import java.time.ZoneId;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class WithdrawalServiceTest {
-    @Test
-    void configurationReturnsOnlyAmountOptionsInsideTheCurrentRange() {
-        WithdrawalAmountOptionService options = mock(WithdrawalAmountOptionService.class);
-        SettingService settings = mock(SettingService.class);
-        WithdrawalService service = new WithdrawalService(
-                mock(CustomerContextService.class),
-                mock(CustomerService.class),
-                mock(CustomerPaymentPasswordService.class),
-                mock(WithdrawalAccountService.class),
-                mock(WithdrawalBankService.class),
-                options,
+    private final CustomerContextService customerContextService =
+            mock(CustomerContextService.class);
+    private final WithdrawalRecordService withdrawalRecordService =
+            mock(WithdrawalRecordService.class);
+    private final CustomerService customerService = mock(CustomerService.class);
+    private final CustomerPaymentPasswordService paymentPasswords =
+            mock(CustomerPaymentPasswordService.class);
+    private final WithdrawalAccountService accounts = mock(WithdrawalAccountService.class);
+    private final PaymentBankService banks = mock(PaymentBankService.class);
+    private final WithdrawalAmountOptionService amountOptions =
+            mock(WithdrawalAmountOptionService.class);
+    private final SettingService settings = mock(SettingService.class);
+    private final CustomerLedgerService ledgers = mock(CustomerLedgerService.class);
+    private final I18nMessageService i18nMessageService =
+            mock(I18nMessageService.class);
+    @SuppressWarnings("unchecked")
+    private final LambdaQueryChainWrapper<WithdrawalBo> query =
+            mock(LambdaQueryChainWrapper.class);
+    private WithdrawalService withdrawalService;
+
+    @BeforeEach
+    void setUp() {
+        withdrawalService = new WithdrawalService(
+                customerContextService,
+                customerService,
+                paymentPasswords,
+                accounts,
+                banks,
+                amountOptions,
                 settings,
-                mock(WithdrawalRecordService.class),
-                mock(CustomerLedgerService.class),
-                Clock.systemUTC(),
-                mock(I18nMessageService.class));
-        when(settings.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
-                new BigDecimal("5.00"),
-                new BigDecimal("1000.00"),
-                new BigDecimal("4000.00"),
-                LocalTime.of(9, 0),
-                LocalTime.of(12, 0)));
-        when(options.getList()).thenReturn(List.of(
-                amountOption("500.00"),
-                amountOption("1000.00"),
-                amountOption("3000.00"),
-                amountOption("5000.00")));
-
-        var result = service.getConfig();
-
-        assertThat(result.getAmounts()).containsExactly("1000.00", "3000.00");
+                withdrawalRecordService,
+                ledgers,
+                Clock.fixed(Instant.parse("2026-08-16T10:00:00Z"), ZoneId.of("UTC")),
+                i18nMessageService);
+        CustomerBo customer = new CustomerBo();
+        customer.setId(7L);
+        when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
+        when(withdrawalRecordService.lambdaQuery()).thenReturn(query);
+        when(query.eq(any(), any())).thenReturn(query);
+        when(query.in(anyBoolean(), any(), any(Collection.class))).thenReturn(query);
+        when(query.orderByDesc(any(SFunction.class))).thenReturn(query);
+        when(query.page(any(IPage.class))).thenReturn(new Page<>());
     }
 
     @Test
-    void submissionHoldsRequestedAmountAndAppendsOneLedgerEntry() {
-        CustomerContextService context = mock(CustomerContextService.class);
-        CustomerService customers = mock(CustomerService.class);
-        CustomerPaymentPasswordService passwords = mock(CustomerPaymentPasswordService.class);
-        WithdrawalAccountService accounts = mock(WithdrawalAccountService.class);
-        WithdrawalBankService banks = mock(WithdrawalBankService.class);
-        WithdrawalAmountOptionService options = mock(WithdrawalAmountOptionService.class);
-        SettingService settings = mock(SettingService.class);
-        WithdrawalRecordService records = mock(WithdrawalRecordService.class);
-        CustomerLedgerService ledger = mock(CustomerLedgerService.class);
-        WithdrawalService service = new WithdrawalService(
-                context, customers, passwords, accounts, banks, options,
-                settings, records, ledger,
-                Clock.fixed(Instant.parse("2026-08-14T05:00:00Z"), ZoneOffset.UTC),
-                mock(I18nMessageService.class));
-        CustomerBo sessionCustomer = new CustomerBo();
-        sessionCustomer.setId(41L);
-        when(context.requireCurrentCustomer()).thenReturn(sessionCustomer);
+    void pageFiltersByEveryRequestedStatus() {
+        Set<WithdrawalStatus> statuses = EnumSet.of(
+                WithdrawalStatus.PENDING,
+                WithdrawalStatus.APPROVED,
+                WithdrawalStatus.TRANSFERRING);
+        WithdrawalPageDto dto = new WithdrawalPageDto();
+        dto.setStatuses(statuses);
+
+        withdrawalService.getPage(dto);
+
+        verify(query).in(eq(true), any(), eq(statuses));
+    }
+
+    @Test
+    void pageDoesNotFilterWhenStatusCollectionIsEmpty() {
+        WithdrawalPageDto dto = new WithdrawalPageDto();
+        dto.setStatuses(Set.of());
+
+        withdrawalService.getPage(dto);
+
+        verify(query).in(eq(false), any(), eq(Set.of()));
+    }
+
+    @Test
+    void pageRejectsMissingRequestBeforeResolvingCustomer() {
+        when(i18nMessageService.get("system.withdrawal.query.required"))
+                .thenReturn("Withdrawal query is required.");
+
+        assertThatThrownBy(() -> withdrawalService.getPage(null))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Withdrawal query is required.");
+
+        verifyNoInteractions(customerContextService, withdrawalRecordService);
+    }
+
+    @Test
+    void submitRejectsAClosedWindowBeforeHoldingBalanceOrCreatingAWithdrawal() {
         CustomerBo customer = new CustomerBo();
-        customer.setId(41L);
+        customer.setId(7L);
         customer.setBalance(new BigDecimal("5000.00"));
-        customer.setPaymentPassword("bcrypt-hash");
-        when(customers.getCustomer(41L, true)).thenReturn(customer);
+        customer.setPaymentPassword("encoded");
+        when(customerService.getCustomer(7L, true)).thenReturn(customer);
         WithdrawalAccountBo account = new WithdrawalAccountBo();
-        account.setId(8L);
-        account.setCustomerId(41L);
-        account.setHolder("Segun Kazeem");
+        account.setCustomerId(7L);
+        account.setPaymentBankId(44L);
+        account.setAccountHolder("Amina Bello");
         account.setAccountNumber("AB1234");
-        account.setBankCode("044");
-        when(accounts.getOwned(8L, 41L)).thenReturn(account);
-        WithdrawalBankBo bank = new WithdrawalBankBo();
-        bank.setCode("044");
-        bank.setName("Access Bank");
-        bank.setStatus(true);
-        when(banks.getEnabledByCode("044")).thenReturn(bank);
-        when(passwords.verifyPaymentPassword(41L, "123456"))
-                .thenReturn(PasswordVerifyResult.CORRECT);
+        when(accounts.getByCustomerId(7L)).thenReturn(account);
+        when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
+                .thenReturn(com.gnilc.novum.customer.entity.enums.PasswordVerifyResult.CORRECT);
+        com.gnilc.novum.payment.entity.bo.PaymentBankBo bank =
+                new com.gnilc.novum.payment.entity.bo.PaymentBankBo();
+        bank.setId(44L);
+        bank.setBankCode("EXAMPLE");
+        bank.setName("Example Bank");
+        when(banks.getEnabled(44L)).thenReturn(bank);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
-        option.setAmount(new BigDecimal("1000.00"));
-        when(options.getByAmount(new BigDecimal("1000.00"))).thenReturn(option);
+        option.setAmount(new BigDecimal("3000"));
+        when(amountOptions.getByAmount(new BigDecimal("3000"))).thenReturn(option);
         when(settings.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
-                new BigDecimal("5.00"),
+                BigDecimal.ZERO.setScale(2),
                 new BigDecimal("1000.00"),
-                new BigDecimal("1000000.00"),
-                LocalTime.of(9, 0),
-                LocalTime.of(12, 0)));
-        when(customers.decreaseBalance(41L, new BigDecimal("1000.00"))).thenReturn(true);
-        when(records.save(any(WithdrawalBo.class))).thenAnswer(invocation -> {
-            WithdrawalBo withdrawal = invocation.getArgument(0);
-            withdrawal.setId(17L);
-            return true;
-        });
-        when(ledger.append(any())).thenReturn(true);
+                new BigDecimal("5000.00"),
+                new WithdrawalSubmissionWindow(
+                        true,
+                        EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
+                        LocalTime.of(9, 0),
+                        LocalTime.of(12, 0),
+                        ZoneId.of("Africa/Lagos"))));
+        when(i18nMessageService.get("system.withdrawal.submissionWindow.closed"))
+                .thenReturn("Withdrawal applications are not accepted at this time.");
         WithdrawalSubmitDto dto = new WithdrawalSubmitDto();
-        dto.setAccountId(8L);
-        dto.setAmount("1000.00");
+        dto.setAmount("3000.00");
         dto.setPaymentPassword("123456");
 
-        var result = service.submit(dto);
+        assertThatThrownBy(() -> withdrawalService.submit(dto))
+                .isInstanceOf(com.gnilc.common.exception.IllegalConditionException.class)
+                .hasMessage("Withdrawal applications are not accepted at this time.");
 
-        assertThat(result.getFee()).isEqualTo("50.00");
-        assertThat(result.getNetAmount()).isEqualTo("950.00");
-        verify(ledger).append(org.mockito.ArgumentMatchers.argThat(entry ->
-                entry.getType() == LedgerType.WITHDRAWAL_HOLD
-                        && entry.getRef().equals("17")
-                        && entry.getBalanceBefore().compareTo(new BigDecimal("5000.00")) == 0
-                        && entry.getBalanceAfter().compareTo(new BigDecimal("4000.00")) == 0));
+        verify(customerService, never()).decreaseBalance(any(), any());
+        verify(withdrawalRecordService, never()).save(any(WithdrawalBo.class));
+        verifyNoInteractions(ledgers);
     }
 
-    private WithdrawalAmountOptionVo amountOption(String amount) {
-        WithdrawalAmountOptionVo option = new WithdrawalAmountOptionVo();
-        option.setAmount(amount);
-        return option;
+    @Test
+    void submitRoundsTheFeeBeforeCalculatingTheTransferAmount() {
+        CustomerBo customer = new CustomerBo();
+        customer.setId(7L);
+        customer.setBalance(new BigDecimal("50000.00"));
+        customer.setPaymentPassword("encoded");
+        when(customerService.getCustomer(7L, true)).thenReturn(customer);
+        WithdrawalAccountBo account = new WithdrawalAccountBo();
+        account.setCustomerId(7L);
+        account.setPaymentBankId(44L);
+        account.setAccountHolder("Amina Bello");
+        account.setAccountNumber("AB1234");
+        when(accounts.getByCustomerId(7L)).thenReturn(account);
+        when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
+                .thenReturn(com.gnilc.novum.customer.entity.enums.PasswordVerifyResult.CORRECT);
+        com.gnilc.novum.payment.entity.bo.PaymentBankBo bank =
+                new com.gnilc.novum.payment.entity.bo.PaymentBankBo();
+        bank.setId(44L);
+        bank.setBankCode("EXAMPLE");
+        bank.setName("Example Bank");
+        when(banks.getEnabled(44L)).thenReturn(bank);
+        WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
+        option.setAmount(new BigDecimal("30001"));
+        when(amountOptions.getByAmount(new BigDecimal("30001"))).thenReturn(option);
+        when(settings.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
+                new BigDecimal("1.00"),
+                new BigDecimal("1000"),
+                new BigDecimal("50000"),
+                new WithdrawalSubmissionWindow(
+                        false,
+                        EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
+                        LocalTime.of(9, 0),
+                        LocalTime.of(12, 0),
+                        ZoneId.of("Africa/Lagos"))));
+        when(customerService.decreaseBalance(7L, new BigDecimal("30001")))
+                .thenReturn(true);
+        when(withdrawalRecordService.save(any(WithdrawalBo.class)))
+                .thenAnswer(invocation -> {
+                    invocation.<WithdrawalBo>getArgument(0).setId(91L);
+                    return true;
+                });
+        when(ledgers.append(any())).thenReturn(true);
+        WithdrawalSubmitDto dto = new WithdrawalSubmitDto();
+        dto.setAmount("30001.00");
+        dto.setPaymentPassword("123456");
+
+        var result = withdrawalService.submit(dto);
+
+        assertThat(result.getAmount()).isEqualTo("30001");
+        assertThat(result.getFee()).isEqualTo("300");
+        assertThat(result.getNetAmount()).isEqualTo("29701");
+        verify(withdrawalRecordService).save(
+                org.mockito.ArgumentMatchers.argThat(withdrawal ->
+                        new BigDecimal("300").equals(withdrawal.getFee())
+                                && new BigDecimal("29701")
+                                        .equals(withdrawal.getNetAmount())));
     }
 }

@@ -75,6 +75,10 @@ public class CustomerBo implements Serializable {
     /** Customer 可用 NGN 余额。 */
     private BigDecimal balance;
 
+    /** 覆盖所有 Product 的 Customer Daily Earning Rate；未指定时为 {@code null}。 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private BigDecimal dailyEarningRateOverride;
+
     /** Customer 累计已付 Deposit Principal。 */
     private BigDecimal depositTotal;
 

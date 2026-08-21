@@ -9,20 +9,20 @@
         c.dial_code,
         c.phone,
         c.nickname,
-        w.withdrawal_account_id,
-        w.holder,
+        w.account_holder,
         w.account_number,
         w.bank_code,
         w.bank_name,
-        CAST(w.amount AS CHAR) AS amount,
-        CAST(w.fee AS CHAR) AS fee,
-        CAST(w.net_amount AS CHAR) AS net_amount,
+        TRIM(TRAILING '.00' FROM CAST(w.amount AS CHAR)) AS amount,
+        TRIM(TRAILING '.00' FROM CAST(w.fee AS CHAR)) AS fee,
+        TRIM(TRAILING '.00' FROM CAST(w.net_amount AS CHAR)) AS net_amount,
         w.status,
         w.create_time,
         w.review_time,
         w.paid_time,
         w.rejection_reason,
-        w.admin_remark
+        w.remark,
+        w.termination_reason
     </sql>
 
     <select id="selectAdminPage"
@@ -73,18 +73,6 @@
         SELECT * FROM nv_withdrawal WHERE id = #{id} FOR UPDATE
     </select>
 
-    <select id="selectByIdsForUpdate"
-            resultType="com.gnilc.novum.withdrawal.entity.bo.WithdrawalBo">
-        SELECT *
-          FROM nv_withdrawal
-         WHERE id IN
-         <foreach collection="ids" item="id" open="(" separator="," close=")">
-             #{id}
-         </foreach>
-         ORDER BY id ASC
-         FOR UPDATE
-    </select>
-
     <update id="transitionStatus">
         UPDATE nv_withdrawal
            SET status = #{targetStatus},
@@ -102,7 +90,26 @@
 
     <update id="updateRemark">
         UPDATE nv_withdrawal
-           SET admin_remark = #{remark},
+           SET remark = #{remark},
+               update_time = UTC_TIMESTAMP(6)
+         WHERE id = #{id}
+    </update>
+
+    <update id="terminate">
+        UPDATE nv_withdrawal
+           SET status = 'TRANSFER_FAILED',
+               termination_reason = #{terminationReason},
+               update_time = UTC_TIMESTAMP(6)
+         WHERE id = #{id}
+           AND status = 'TRANSFER_RETRY_PENDING'
+    </update>
+
+    <update id="updateRecipient">
+        UPDATE nv_withdrawal
+           SET bank_code = #{bankCode},
+               bank_name = #{bankName},
+               account_holder = #{accountHolder},
+               account_number = #{accountNumber},
                update_time = UTC_TIMESTAMP(6)
          WHERE id = #{id}
     </update>

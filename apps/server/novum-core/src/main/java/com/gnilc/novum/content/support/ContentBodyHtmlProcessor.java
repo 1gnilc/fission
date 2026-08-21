@@ -34,17 +34,17 @@ public class ContentBodyHtmlProcessor {
     private static final Pattern TEXT_ALIGN_VALUE = Pattern.compile("left|center|right|justify");
 
     private final ImageService imageService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
-    public ContentBodyHtmlProcessor(ImageService imageService, I18nMessageService messages) {
+    public ContentBodyHtmlProcessor(ImageService imageService, I18nMessageService i18nMessageService) {
         this.imageService = imageService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     /** Validates without changing the accepted client string. */
     public void validate(String html) {
         Preconditions.checkArgument(StringUtils.isNotBlank(html),
-                messages.get("system.content.body.required"));
+                i18nMessageService.get("system.content.body.required"));
         Document document = parse(html);
         validateChildren(document.body());
     }
@@ -64,16 +64,16 @@ public class ContentBodyHtmlProcessor {
         Document document = Document.createShell("");
         document.body().appendChildren(parser.parseFragmentInput(html, document.body(), ""));
         Preconditions.checkArgument(parser.getErrors().isEmpty(),
-                messages.get("system.content.body.invalid"));
+                i18nMessageService.get("system.content.body.invalid"));
         return document;
     }
 
     private void validateChildren(Node parent) {
         for (Node node : parent.childNodes()) {
             Preconditions.checkArgument(node instanceof Element || node instanceof TextNode,
-                    messages.get("system.content.body.invalid"));
+                    i18nMessageService.get("system.content.body.invalid"));
             Preconditions.checkArgument(!(node instanceof Comment) && !(node instanceof DataNode),
-                    messages.get("system.content.body.invalid"));
+                    i18nMessageService.get("system.content.body.invalid"));
             if (node instanceof Element element) {
                 validateElement(element);
                 validateChildren(element);
@@ -84,7 +84,7 @@ public class ContentBodyHtmlProcessor {
     private void validateElement(Element element) {
         String tag = element.normalName();
         Preconditions.checkArgument(ALLOWED_TAGS.contains(tag),
-                messages.get("system.content.body.invalid"));
+                i18nMessageService.get("system.content.body.invalid"));
         for (Attribute attribute : element.attributes()) {
             validateAttribute(tag, attribute.getKey(), attribute.getValue());
         }
@@ -92,9 +92,9 @@ public class ContentBodyHtmlProcessor {
             String objectKey = element.attr("data-object-key");
             Preconditions.checkArgument(StringUtils.isNotBlank(objectKey)
                             && imageService.isReady(objectKey),
-                    messages.get("system.content.image.invalid"));
+                    i18nMessageService.get("system.content.image.invalid"));
             Preconditions.checkArgument(!element.hasAttr("src"),
-                    messages.get("system.content.image.invalid"));
+                    i18nMessageService.get("system.content.image.invalid"));
         }
     }
 
@@ -121,7 +121,7 @@ public class ContentBodyHtmlProcessor {
                     && "style".equals(name)
                     && isAllowedStyle(tag, value);
         };
-        Preconditions.checkArgument(valid, messages.get("system.content.body.invalid"));
+        Preconditions.checkArgument(valid, i18nMessageService.get("system.content.body.invalid"));
     }
 
     private boolean isAllowedStyle(String tag, String style) {

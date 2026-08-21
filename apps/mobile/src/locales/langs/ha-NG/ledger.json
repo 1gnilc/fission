@@ -2,11 +2,10 @@
   "account": "Asusu",
   "amount": "Adadin da aka nema",
   "appliedAt": "Lokacin nema",
-  "approvedNotice": "An amince. Biyan banki na waje har yanzu yana jiran aiki.",
   "balanceAfter": "Ma'auni bayan canji",
   "balanceDetails": "Bayanan ma'auni",
   "bank": "Banki",
-  "channel": "Tashar ajiya",
+  "paymentChannel": "Payment Channel",
   "close": "Rufe",
   "continuePayment": "Ci gaba da biya",
   "createdAt": "Lokacin ƙirƙira",
@@ -29,6 +28,7 @@
   "newDeposit": "Ƙirƙiri sabon ajiya",
   "paidAt": "Lokacin biya",
   "principal": "Babban kuɗi",
+  "processingNotice": "Ana sarrafa cire kuɗin ku.",
   "refreshSuccess": "An sabunta",
   "registrationGift": "Kyautar rajista",
   "rejectedNotice": "An mayar da cikakken adadin da aka riƙe {amount}.",
@@ -36,16 +36,22 @@
   "retry": "Sake gwadawa",
   "reviewedAt": "Lokacin dubawa",
   "status": "Matsayi",
+  "statusGroups": {
+    "processing": "Ana sarrafawa"
+  },
   "statuses": {
     "all": "Duk matsayi",
     "APPROVED": "An amince",
     "CANCELLED": "An soke",
     "PAID": "An biya",
     "PENDING": "Ana jira",
-    "REJECTED": "An ƙi"
+    "REJECTED": "An ƙi",
+    "TRANSFER_FAILED": "Transfer ya gaza",
+    "TRANSFERRING": "Ana Transfer"
   },
   "title": "Bayanan ma'auni",
-  "transactionId": "Lambar ciniki",
+  "transactionNo": "Payment Transaction Number",
+  "transferFailedNotice": "Transfer ya gaza kuma an saki cikakken adadin da aka riƙe {amount}.",
   "types": {
     "COMPANY_REWARD": "Ladan kamfani",
     "DEPOSIT": "Babban kuɗin ajiya",

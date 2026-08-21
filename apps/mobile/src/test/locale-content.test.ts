@@ -47,8 +47,9 @@ describe('locale content', () => {
     expect(inviteEnUS.level3Commission).toContain('every successful deposit');
   });
 
-  it('uses the concise label for all finance statuses', () => {
+  it('uses concise finance status labels', () => {
     expect(ledgerEnUS.statuses.all).toBe('All');
+    expect(ledgerEnUS.statuses.TRANSFER_FAILED).toBe('Failed');
   });
 
   it('exposes Company Reward as a localized Mobile ledger type', () => {

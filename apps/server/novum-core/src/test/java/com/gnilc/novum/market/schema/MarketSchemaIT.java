@@ -52,7 +52,7 @@ class MarketSchemaIT {
     }
 
     @Test
-    void marketSchemaEnforcesNamesLevelsAndImmutableLedgers() {
+    void marketSchemaEnforcesNamesAndLevelsAndAllowsLedgerMutation() {
         runScript("sql/schema/19_market.sql");
 
         jdbc.update("""
@@ -101,12 +101,18 @@ class MarketSchemaIT {
 
         assertThatThrownBy(() -> insertEarning(orderId, customerId, productId))
                 .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> jdbc.update(
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM information_schema.triggers
+                 WHERE trigger_schema = database()
+                   AND event_object_table = 'nv_customer_product_ledger'
+                """, Integer.class)).isZero();
+        assertThat(jdbc.update(
                 "UPDATE nv_customer_product_ledger SET amount = 2.00"))
-                .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> jdbc.update(
+                .isEqualTo(1);
+        assertThat(jdbc.update(
                 "DELETE FROM nv_customer_product_ledger"))
-                .isInstanceOf(RuntimeException.class);
+                .isEqualTo(1);
     }
 
     @Test

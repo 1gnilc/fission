@@ -14,15 +14,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/customer-ledger")
 public class CustomerLedgerController {
-    private final CustomerLedgerQueryService ledgerQueryService;
+    private final CustomerLedgerQueryService customerLedgerQueryService;
 
-    public CustomerLedgerController(CustomerLedgerQueryService ledgerQueryService) {
-        this.ledgerQueryService = ledgerQueryService;
+    public CustomerLedgerController(CustomerLedgerQueryService customerLedgerQueryService) {
+        this.customerLedgerQueryService = customerLedgerQueryService;
     }
 
     @PostMapping("/page")
     public R<PageResult<CustomerLedgerVo>> getPage(
             @RequestBody CustomerLedgerPageDto dto) {
-        return R.success(ledgerQueryService.getCustomerPage(dto));
+        return R.success(customerLedgerQueryService.getCustomerPage(dto));
     }
 }

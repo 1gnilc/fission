@@ -14,23 +14,22 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { useAuthStore, usePreferences } from '#/stores';
-import BankAccountEdit from '#/views/fund/bank-account/edit.vue';
-import BankAccountList from '#/views/fund/bank-account/index.vue';
+import BankAccountBind from '#/views/fund/bank-account/bind.vue';
+import BankAccountView from '#/views/fund/bank-account/index.vue';
 import {
   bankAccountDraft,
   replaceBankOptions,
-  replaceSavedBankAccounts,
+  replaceSavedBankAccount,
   resetBankAccountDraft,
 } from '#/views/fund/bank-account/model';
 import BankAccountOptions from '#/views/fund/bank-account/options.vue';
 
 const financeApi = vi.hoisted(() => ({
-  createWithdrawalAccount: vi.fn(),
-  getWithdrawalAccounts: vi.fn(),
-  getWithdrawalBanks: vi.fn(),
-  removeWithdrawalAccount: vi.fn(),
-  updateWithdrawalAccount: vi.fn(),
+  bindWithdrawalAccount: vi.fn(),
+  getWithdrawalAccount: vi.fn(),
+  getPaymentBanks: vi.fn(),
 }));
+const vantApi = vi.hoisted(() => ({ showToast: vi.fn() }));
 
 vi.mock('#/api/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#/api/core')>()),
@@ -39,78 +38,80 @@ vi.mock('#/api/core', async (importOriginal) => ({
 
 vi.mock('vant/es', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vant/es')>()),
-  showToast: vi.fn(),
+  ...vantApi,
 }));
 
 const account = {
+  accountHolder: 'Amina Bello',
   accountNumber: '5514790707925347',
   available: true,
   bankCode: '057',
   bankName: 'Sterling Bank',
-  holder: 'Amina Bello',
   id: '91',
+  paymentBankId: '58',
 };
 const banks = Array.from({ length: 58 }, (_, index) => ({
-  code: index === 57 ? '057' : `${index + 30}`,
+  bankCode: index === 57 ? '057' : `${index + 30}`,
+  channelTags: [],
+  enabled: true,
   id: `${index + 1}`,
   name: index === 57 ? 'Zenith Bank' : `Bank ${index + 1}`,
-  status: true,
 }));
 
 describe('bank account views', () => {
-  it('renders the saved account and opens the add form', async () => {
+  it('keeps the change action but directs the Customer to their manager', async () => {
     const { router, wrapper } = await mountView(
-      BankAccountList,
+      BankAccountView,
       '/my/bank-account',
     );
 
-    expect(wrapper.findAll('.bank-account-list__account')).toHaveLength(1);
+    expect(wrapper.findAll('.bank-account-view__account')).toHaveLength(1);
     expect(wrapper.text()).toContain('Sterling Bank');
     expect(wrapper.text()).toContain('5514790707925347');
-    expect(
-      wrapper.get('.bank-account-list__add').attributes('aria-label'),
-    ).toBe('添加银行账户');
+    expect(wrapper.find('.bank-account-view__add').exists()).toBe(false);
 
-    await wrapper.get('.bank-account-list__add').trigger('click');
+    await wrapper.get('.bank-account-view__account').trigger('click');
     await flushPromises();
 
-    expect(router.currentRoute.value.name).toBe('bank-account-edit');
-    expect(bankAccountDraft.mode).toBe('create');
+    expect(vantApi.showToast).toHaveBeenCalledWith({
+      message: '如需修改提现账户，请联系客户经理。',
+    });
+    expect(router.currentRoute.value.name).toBe('bank-account');
   });
 
   it('keeps payment verification out of the saved account fields', async () => {
     const { wrapper } = await mountView(
-      BankAccountEdit,
-      '/my/bank-account/edit',
+      BankAccountBind,
+      '/my/bank-account/bind',
     );
 
-    expect(wrapper.findAll('.bank-account-edit__setting')).toHaveLength(3);
-    expect(wrapper.text()).toContain('持卡人姓名');
+    expect(wrapper.findAll('.bank-account-bind__setting')).toHaveLength(3);
+    expect(wrapper.text()).toContain('账户持有人');
     expect(wrapper.text()).toContain('银行账号');
     expect(wrapper.text()).toContain('所属银行');
     expect(wrapper.find('input[name="paymentPassword"]').exists()).toBe(false);
     expect(bankAccountDraft).not.toHaveProperty('paymentPassword');
     expect(
-      wrapper.get('.bank-account-edit__submit').attributes(),
+      wrapper.get('.bank-account-bind__submit').attributes(),
     ).toHaveProperty('disabled');
   });
 
   it('saves automatically after entering the six-digit payment password', async () => {
     const { router, wrapper } = await mountView(
-      BankAccountEdit,
-      '/my/bank-account/edit',
+      BankAccountBind,
+      '/my/bank-account/bind',
     );
 
-    await wrapper.get('input[name="holder"]').setValue('Amina Bello');
+    await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.bankCode = '057';
+    bankAccountDraft.paymentBankId = '58';
     await nextTick();
 
     expect(
-      wrapper.get('.bank-account-edit__submit').attributes('disabled'),
+      wrapper.get('.bank-account-bind__submit').attributes('disabled'),
     ).toBeUndefined();
 
-    await wrapper.get('.bank-account-edit__form').trigger('submit');
+    await wrapper.get('.bank-account-bind__form').trigger('submit');
     await nextTick();
 
     const dialog = wrapper.findComponent(Dialog);
@@ -121,7 +122,7 @@ describe('bank account views', () => {
     expect(dialog.props('showConfirmButton')).toBe(false);
     expect(passwordInput.exists()).toBe(true);
     expect(keyboard.props('show')).toBe(true);
-    expect(router.currentRoute.value.name).toBe('bank-account-edit');
+    expect(router.currentRoute.value.name).toBe('bank-account-bind');
 
     keyboard.vm.$emit('update:modelValue', '123456');
     await flushPromises();
@@ -129,45 +130,37 @@ describe('bank account views', () => {
     expect(dialog.props('show')).toBe(false);
     expect(passwordInput.props('value')).toBe('');
     expect(keyboard.props('show')).toBe(false);
-    expect(financeApi.createWithdrawalAccount).toHaveBeenCalledWith({
+    expect(financeApi.bindWithdrawalAccount).toHaveBeenCalledWith({
+      accountHolder: 'Amina Bello',
       accountNumber: '0123456789',
-      bankCode: '057',
-      holder: 'Amina Bello',
       paymentPassword: '123456',
+      paymentBankId: '58',
     });
     expect(router.currentRoute.value.name).toBe('bank-account');
   });
 
-  it('does not accumulate list entries in history after repeated saves', async () => {
+  it('returns to the account page without retaining the binding form in history', async () => {
     window.history.replaceState({}, '', '/');
     const history = createWebHistory();
     const { router, wrapper } = await mountView(
-      BankAccountEdit,
-      '/my/bank-account/edit',
+      BankAccountBind,
+      '/my/bank-account/bind',
       ['/my', '/my/bank-account'],
       history,
     );
 
-    for (const [index, accountNumber] of [
-      '0123456789',
-      '9876543210',
-    ].entries()) {
-      if (index > 0) {
-        await router.push({ name: 'bank-account-edit' });
-      }
-      await wrapper.get('input[name="holder"]').setValue('Amina Bello');
-      await wrapper.get('input[name="accountNumber"]').setValue(accountNumber);
-      bankAccountDraft.bankCode = '057';
-      await nextTick();
+    await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
+    await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
+    bankAccountDraft.paymentBankId = '58';
+    await nextTick();
 
-      await wrapper.get('.bank-account-edit__form').trigger('submit');
-      wrapper
-        .findComponent(NumberKeyboard)
-        .vm.$emit('update:modelValue', '123456');
-      await flushPromises();
+    await wrapper.get('.bank-account-bind__form').trigger('submit');
+    wrapper
+      .findComponent(NumberKeyboard)
+      .vm.$emit('update:modelValue', '123456');
+    await flushPromises();
 
-      expect(router.currentRoute.value.name).toBe('bank-account');
-    }
+    expect(router.currentRoute.value.name).toBe('bank-account');
 
     router.back();
     await flushPromises();
@@ -179,8 +172,8 @@ describe('bank account views', () => {
 
   it('directs an unset Customer to the Customer payment-password page', async () => {
     const { router, wrapper } = await mountView(
-      BankAccountEdit,
-      '/my/bank-account/edit',
+      BankAccountBind,
+      '/my/bank-account/bind',
     );
     const push = vi.spyOn(router, 'push').mockResolvedValue(undefined);
     useAuthStore().userInfo = {
@@ -189,22 +182,22 @@ describe('bank account views', () => {
       paymentPasswordSet: false,
       phone: '8012345678',
     };
-    await wrapper.get('input[name="holder"]').setValue('Amina Bello');
+    await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.bankCode = '057';
+    bankAccountDraft.paymentBankId = '58';
     await nextTick();
 
-    await wrapper.get('.bank-account-edit__form').trigger('submit');
+    await wrapper.get('.bank-account-bind__form').trigger('submit');
     await flushPromises();
 
     expect(push).toHaveBeenCalledWith({ name: 'my-security-payment-password' });
-    expect(financeApi.createWithdrawalAccount).not.toHaveBeenCalled();
+    expect(financeApi.bindWithdrawalAccount).not.toHaveBeenCalled();
   });
 
   it('refreshes Customer identity and redirects when the backend reports an unset password', async () => {
     const { router, wrapper } = await mountView(
-      BankAccountEdit,
-      '/my/bank-account/edit',
+      BankAccountBind,
+      '/my/bank-account/bind',
     );
     const auth = useAuthStore();
     const currentCustomer = {
@@ -222,16 +215,16 @@ describe('bank account views', () => {
       auth.userInfo = refreshedCustomer;
       return refreshedCustomer;
     });
-    financeApi.createWithdrawalAccount.mockRejectedValueOnce({
+    financeApi.bindWithdrawalAccount.mockRejectedValueOnce({
       isAxiosError: true,
       response: { status: 400 },
     });
-    await wrapper.get('input[name="holder"]').setValue('Amina Bello');
+    await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.bankCode = '057';
+    bankAccountDraft.paymentBankId = '58';
     await nextTick();
 
-    await wrapper.get('.bank-account-edit__form').trigger('submit');
+    await wrapper.get('.bank-account-bind__form').trigger('submit');
     wrapper
       .findComponent(NumberKeyboard)
       .vm.$emit('update:modelValue', '123456');
@@ -245,7 +238,7 @@ describe('bank account views', () => {
     const { wrapper } = await mountView(
       BankAccountOptions,
       '/my/bank-account/options',
-      ['/my/bank-account/edit'],
+      ['/my/bank-account/bind'],
     );
 
     expect(wrapper.findAll('.bank-account-options__bank--list')).toHaveLength(
@@ -268,23 +261,22 @@ describe('bank account views', () => {
 
     await wrapper.get('.bank-account-options__bank--list').trigger('click');
 
-    expect(bankAccountDraft.bankCode).toBe('057');
+    expect(bankAccountDraft.paymentBankId).toBe('58');
   });
 
   async function mountView(
-    component: typeof BankAccountEdit,
+    component: typeof BankAccountBind,
     path: string,
     previousPaths: string[] = [],
     history: RouterHistory = createMemoryHistory(),
   ) {
     resetBankAccountDraft();
     replaceBankOptions([]);
-    replaceSavedBankAccounts([]);
-    financeApi.createWithdrawalAccount.mockReset().mockResolvedValue('92');
-    financeApi.getWithdrawalAccounts.mockReset().mockResolvedValue([account]);
-    financeApi.getWithdrawalBanks.mockReset().mockResolvedValue(banks);
-    financeApi.removeWithdrawalAccount.mockReset().mockResolvedValue(null);
-    financeApi.updateWithdrawalAccount.mockReset().mockResolvedValue(null);
+    replaceSavedBankAccount(null);
+    financeApi.bindWithdrawalAccount.mockReset().mockResolvedValue(null);
+    financeApi.getWithdrawalAccount.mockReset().mockResolvedValue(account);
+    financeApi.getPaymentBanks.mockReset().mockResolvedValue(banks);
+    vantApi.showToast.mockReset();
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');
@@ -297,14 +289,14 @@ describe('bank account views', () => {
           path: '/my',
         },
         {
-          component: BankAccountList,
+          component: BankAccountView,
           name: 'bank-account',
           path: '/my/bank-account',
         },
         {
-          component: BankAccountEdit,
-          name: 'bank-account-edit',
-          path: '/my/bank-account/edit',
+          component: BankAccountBind,
+          name: 'bank-account-bind',
+          path: '/my/bank-account/bind',
         },
         {
           component: BankAccountOptions,
