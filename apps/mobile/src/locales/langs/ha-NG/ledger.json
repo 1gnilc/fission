@@ -2,7 +2,6 @@
   "account": "Asusu",
   "amount": "Adadin da aka nema",
   "appliedAt": "Lokacin nema",
-  "approvedNotice": "An amince. Ba a fara Transfer ba tukuna.",
   "balanceAfter": "Ma'auni bayan canji",
   "balanceDetails": "Bayanan ma'auni",
   "bank": "Banki",
@@ -29,6 +28,7 @@
   "newDeposit": "Ƙirƙiri sabon ajiya",
   "paidAt": "Lokacin biya",
   "principal": "Babban kuɗi",
+  "processingNotice": "Ana sarrafa cire kuɗin ku.",
   "refreshSuccess": "An sabunta",
   "registrationGift": "Kyautar rajista",
   "rejectedNotice": "An mayar da cikakken adadin da aka riƙe {amount}.",
@@ -36,6 +36,9 @@
   "retry": "Sake gwadawa",
   "reviewedAt": "Lokacin dubawa",
   "status": "Matsayi",
+  "statusGroups": {
+    "processing": "Ana sarrafawa"
+  },
   "statuses": {
     "all": "Duk matsayi",
     "APPROVED": "An amince",
@@ -49,7 +52,6 @@
   "title": "Bayanan ma'auni",
   "transactionNo": "Payment Transaction Number",
   "transferFailedNotice": "Transfer ya gaza kuma an saki cikakken adadin da aka riƙe {amount}.",
-  "transferringNotice": "An fara Transfer kuma ana jiran sakamakon banki na ƙarshe.",
   "types": {
     "COMPANY_REWARD": "Ladan kamfani",
     "DEPOSIT": "Babban kuɗin ajiya",

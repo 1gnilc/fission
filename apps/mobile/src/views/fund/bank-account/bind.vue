@@ -4,37 +4,22 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import axios from 'axios';
-import { showConfirmDialog } from 'vant';
 
-import {
-  createWithdrawalAccount,
-  removeWithdrawalAccount,
-  updateWithdrawalAccount,
-} from '#/api/core';
+import { bindWithdrawalAccount } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
 
 import { bankAccountDraft, bankOptions, resetBankAccountDraft } from './model';
 
-type AccountOperation = 'remove' | 'save';
-
 const { t } = useI18n();
 const router = useRouter();
 const auth = useAuthStore();
 const paymentPassword = ref('');
-const operation = ref<AccountOperation>('save');
 const submitting = ref(false);
 const showPaymentKeyboard = ref(false);
 const showPaymentPasswordDialog = ref(false);
 const selectedBank = computed(() =>
   bankOptions.find(({ id }) => id === bankAccountDraft.paymentBankId),
-);
-const title = computed(() =>
-  t(
-    bankAccountDraft.mode === 'edit'
-      ? 'bankAccount.editTitle'
-      : 'bankAccount.addTitle',
-  ),
 );
 const canSubmit = computed(
   () =>
@@ -47,28 +32,13 @@ function selectBank() {
   void router.push({ name: 'bank-account-options' });
 }
 
-async function requestPaymentPassword(
-  nextOperation: AccountOperation = 'save',
-) {
-  if (nextOperation === 'save' && !canSubmit.value) return;
+async function requestPaymentPassword() {
+  if (!canSubmit.value) return;
   if (auth.userInfo?.paymentPasswordSet === false) {
     showToast({ message: t('bankAccount.setPaymentPassword'), type: 'fail' });
     await router.push({ name: 'my-security-payment-password' });
     return;
   }
-  if (nextOperation === 'remove') {
-    try {
-      await showConfirmDialog({
-        cancelButtonText: t('bankAccount.cancel'),
-        message: t('bankAccount.deleteConfirmation'),
-        title: t('bankAccount.delete'),
-      });
-    } catch {
-      return;
-    }
-  }
-
-  operation.value = nextOperation;
   paymentPassword.value = '';
   showPaymentPasswordDialog.value = true;
   showPaymentKeyboard.value = true;
@@ -99,26 +69,18 @@ async function saveVerifiedAccount() {
   showPaymentKeyboard.value = false;
   const secret = paymentPassword.value;
   try {
-    if (operation.value === 'remove') {
-      if (!bankAccountDraft.accountId) return;
-      await removeWithdrawalAccount(bankAccountDraft.accountId, secret);
-      showToast({ message: t('bankAccount.deleted'), type: 'success' });
-    } else {
-      const data = {
-        accountHolder: bankAccountDraft.accountHolder
-          .trim()
-          .replaceAll(/\s+/gu, ' '),
-        accountNumber: bankAccountDraft.accountNumber
-          .replaceAll(/\s/gu, '')
-          .replaceAll(/[a-z]/g, (value) => value.toUpperCase()),
-        paymentPassword: secret,
-        paymentBankId: bankAccountDraft.paymentBankId,
-      };
-      await (bankAccountDraft.accountId
-        ? updateWithdrawalAccount(bankAccountDraft.accountId, data)
-        : createWithdrawalAccount(data));
-      showToast({ message: t('bankAccount.saved'), type: 'success' });
-    }
+    const data = {
+      accountHolder: bankAccountDraft.accountHolder
+        .trim()
+        .replaceAll(/\s+/gu, ' '),
+      accountNumber: bankAccountDraft.accountNumber
+        .replaceAll(/\s/gu, '')
+        .replaceAll(/[a-z]/g, (value) => value.toUpperCase()),
+      paymentPassword: secret,
+      paymentBankId: bankAccountDraft.paymentBankId,
+    };
+    await bindWithdrawalAccount(data);
+    showToast({ message: t('bankAccount.saved'), type: 'success' });
     resetBankAccountDraft();
     await returnToAccountList();
   } catch (error: unknown) {
@@ -149,18 +111,18 @@ watch(paymentPassword, (value) => {
 </script>
 
 <template>
-  <main class="mobile-page bank-account-page bank-account-edit">
-    <NavBar left-arrow :title="title" />
+  <main class="mobile-page bank-account-page bank-account-bind">
+    <NavBar left-arrow :title="t('bankAccount.addTitle')" />
 
-    <div class="mobile-page__content bank-account-edit__content">
+    <div class="mobile-page__content bank-account-bind__content">
       <form
-        class="bank-account-edit__form"
+        class="bank-account-bind__form"
         @submit.prevent="requestPaymentPassword()"
       >
-        <div class="bank-account-edit__settings">
+        <div class="bank-account-bind__settings">
           <van-field
             v-model="bankAccountDraft.accountHolder"
-            class="bank-account-edit__setting"
+            class="bank-account-bind__setting"
             autocomplete="name"
             clearable
             :label="t('bankAccount.accountHolder')"
@@ -174,7 +136,7 @@ watch(paymentPassword, (value) => {
 
           <van-field
             v-model="bankAccountDraft.accountNumber"
-            class="bank-account-edit__setting"
+            class="bank-account-bind__setting"
             autocomplete="off"
             clearable
             :label="t('bankAccount.accountNumber')"
@@ -187,26 +149,26 @@ watch(paymentPassword, (value) => {
           </van-field>
 
           <button
-            class="bank-account-edit__setting bank-account-edit__bank"
+            class="bank-account-bind__setting bank-account-bind__bank"
             type="button"
             @click="selectBank"
           >
-            <span class="bank-account-edit__setting-icon" aria-hidden="true">
+            <span class="bank-account-bind__setting-icon" aria-hidden="true">
               <van-icon name="balance-o" />
             </span>
-            <span class="bank-account-edit__setting-label">
+            <span class="bank-account-bind__setting-label">
               {{ t('bankAccount.bank') }}
             </span>
             <span
-              class="bank-account-edit__setting-value"
+              class="bank-account-bind__setting-value"
               :class="{
-                'bank-account-edit__setting-value--placeholder': !selectedBank,
+                'bank-account-bind__setting-value--placeholder': !selectedBank,
               }"
             >
               {{ selectedBank?.name ?? t('bankAccount.selectBank') }}
             </span>
             <van-icon
-              class="bank-account-edit__setting-arrow"
+              class="bank-account-bind__setting-arrow"
               name="arrow"
               aria-hidden="true"
             />
@@ -215,7 +177,7 @@ watch(paymentPassword, (value) => {
 
         <van-button
           block
-          class="bank-account-edit__submit"
+          class="bank-account-bind__submit"
           :disabled="!canSubmit"
           native-type="submit"
           type="primary"
@@ -223,34 +185,24 @@ watch(paymentPassword, (value) => {
         >
           {{ t('bankAccount.save') }}
         </van-button>
-        <van-button
-          v-if="bankAccountDraft.mode === 'edit'"
-          block
-          class="bank-account-edit__delete"
-          :disabled="submitting"
-          type="danger"
-          @click="requestPaymentPassword('remove')"
-        >
-          {{ t('bankAccount.delete') }}
-        </van-button>
       </form>
     </div>
 
     <van-dialog
       v-model:show="showPaymentPasswordDialog"
-      class="bank-account-edit__verification-dialog"
+      class="bank-account-bind__verification-dialog"
       :cancel-button-text="t('bankAccount.cancel')"
       show-cancel-button
       :show-confirm-button="false"
       :title="t('bankAccount.verifyPaymentPassword')"
       @cancel="cancelPaymentPassword"
     >
-      <div class="bank-account-edit__verification">
-        <p class="bank-account-edit__verification-copy">
+      <div class="bank-account-bind__verification">
+        <p class="bank-account-bind__verification-copy">
           {{ t('bankAccount.paymentPasswordPrompt') }}
         </p>
         <div
-          class="bank-account-edit__pin-control"
+          class="bank-account-bind__pin-control"
           role="button"
           tabindex="0"
           :aria-label="`${t('bankAccount.paymentPassword')} ${paymentPassword.length}/6`"
@@ -259,7 +211,7 @@ watch(paymentPassword, (value) => {
           @keydown.space.prevent="showPaymentKeyboard = true"
         >
           <van-password-input
-            class="bank-account-edit__pin"
+            class="bank-account-bind__pin"
             :focused="showPaymentKeyboard"
             :value="paymentPassword"
             @focus="showPaymentKeyboard = true"
@@ -270,7 +222,7 @@ watch(paymentPassword, (value) => {
 
     <van-number-keyboard
       v-model="paymentPassword"
-      class="bank-account-edit__keyboard"
+      class="bank-account-bind__keyboard"
       :maxlength="6"
       :show="showPaymentPasswordDialog && showPaymentKeyboard"
       :title="t('bankAccount.paymentPassword')"
@@ -281,7 +233,7 @@ watch(paymentPassword, (value) => {
 </template>
 
 <style scoped lang="scss">
-.bank-account-edit {
+.bank-account-bind {
   &__content,
   &__form {
     display: grid;
@@ -295,7 +247,7 @@ watch(paymentPassword, (value) => {
     border-radius: 8px;
   }
 
-  :deep(.van-field.bank-account-edit__setting) {
+  :deep(.van-field.bank-account-bind__setting) {
     display: grid;
     grid-template:
       'icon label' auto
@@ -306,7 +258,7 @@ watch(paymentPassword, (value) => {
     background: var(--color-surface);
   }
 
-  :deep(.van-field.bank-account-edit__setting + .van-field) {
+  :deep(.van-field.bank-account-bind__setting + .van-field) {
     border-top: 1px solid var(--color-border);
   }
 
@@ -428,11 +380,11 @@ watch(paymentPassword, (value) => {
     border-radius: 8px;
   }
 
-  :deep(.van-password-input.bank-account-edit__pin) {
+  :deep(.van-password-input.bank-account-bind__pin) {
     margin: 0;
   }
 
-  :deep(.bank-account-edit__pin .van-password-input__security) {
+  :deep(.bank-account-bind__pin .van-password-input__security) {
     overflow: hidden;
     border-radius: 8px;
   }
@@ -444,7 +396,7 @@ watch(paymentPassword, (value) => {
   }
 }
 
-:global(.bank-account-edit__verification-dialog) {
+:global(.bank-account-bind__verification-dialog) {
   --van-dialog-radius: 8px;
   --van-dialog-width: min(360px, calc(100vw - 32px));
 
@@ -453,15 +405,15 @@ watch(paymentPassword, (value) => {
   transform: none;
 }
 
-:global(.van-number-keyboard.bank-account-edit__keyboard) {
+:global(.van-number-keyboard.bank-account-bind__keyboard) {
   right: 0;
   width: min(100%, var(--mobile-page-width));
   margin: 0 auto;
 }
 
 @media (max-width: 359px) {
-  .bank-account-edit {
-    :deep(.van-field.bank-account-edit__setting) {
+  .bank-account-bind {
+    :deep(.van-field.bank-account-bind__setting) {
       padding-right: 12px;
       padding-left: 12px;
     }

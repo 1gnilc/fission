@@ -138,10 +138,10 @@ export const routes: RouteRecordRaw[] = [
         path: 'my/bank-account',
       },
       {
-        component: () => import('#/views/fund/bank-account/edit.vue'),
+        component: () => import('#/views/fund/bank-account/bind.vue'),
         meta: { requiresAuth: true, title: 'bankAccount.formTitle' },
-        name: 'bank-account-edit',
-        path: 'my/bank-account/edit',
+        name: 'bank-account-bind',
+        path: 'my/bank-account/bind',
       },
       {
         component: () => import('#/views/fund/bank-account/options.vue'),

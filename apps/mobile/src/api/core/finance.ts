@@ -1,4 +1,5 @@
 import type { PageResult } from './customer';
+import type { Weekday } from './schedule';
 
 import { requestClient } from '#/api/request';
 
@@ -7,7 +8,9 @@ export namespace FinanceApi {
   export const WithdrawalStatuses = [
     'PENDING',
     'APPROVED',
+    'TRANSFER_INITIATING',
     'TRANSFERRING',
+    'TRANSFER_RETRY_PENDING',
     'REJECTED',
     'PAID',
     'TRANSFER_FAILED',
@@ -68,11 +71,10 @@ export namespace FinanceApi {
 
   export interface PaymentBank {
     bankCode: string;
+    channelTags: string[];
     enabled: boolean;
     id: string;
     name: string;
-    provider: 'nekpay';
-    providerChannelCode: string;
   }
 
   export interface WithdrawalAccount {
@@ -83,8 +85,6 @@ export namespace FinanceApi {
     bankName: string;
     id: string;
     paymentBankId: string;
-    provider: 'nekpay';
-    providerChannelCode: string;
   }
 
   export interface WithdrawalConfig {
@@ -92,8 +92,11 @@ export namespace FinanceApi {
     feeRate: string;
     maxAmount: string;
     minAmount: string;
-    processingEnd: string;
-    processingStart: string;
+    submissionAllowed: boolean;
+    submissionEnd: string;
+    submissionStart: string;
+    submissionWeekdays: Weekday[];
+    submissionWindowEnabled: boolean;
   }
 
   export interface Withdrawal {
@@ -107,8 +110,6 @@ export namespace FinanceApi {
     id: string;
     netAmount: string;
     paidTime?: string;
-    provider: 'nekpay';
-    providerChannelCode: string;
     rejectionReason?: string;
     reviewTime?: string;
     status: WithdrawalStatus;
@@ -174,9 +175,9 @@ export function getPaymentBanks() {
   return requestClient.post<FinanceApi.PaymentBank[]>('/payment-bank/enabled');
 }
 
-export function getWithdrawalAccounts() {
-  return requestClient.post<FinanceApi.WithdrawalAccount[]>(
-    '/withdrawal-account/list',
+export function getWithdrawalAccount() {
+  return requestClient.post<FinanceApi.WithdrawalAccount | null>(
+    '/withdrawal-account/query',
   );
 }
 
@@ -185,25 +186,8 @@ type WithdrawalAccountInput = Pick<
   'accountHolder' | 'accountNumber' | 'paymentBankId'
 > & { paymentPassword: string };
 
-export function createWithdrawalAccount(data: WithdrawalAccountInput) {
-  return requestClient.post<string>('/withdrawal-account/create', data);
-}
-
-export function updateWithdrawalAccount(
-  id: string,
-  data: WithdrawalAccountInput,
-) {
-  return requestClient.post<null>(
-    `/withdrawal-account/update/${encodeURIComponent(id)}`,
-    data,
-  );
-}
-
-export function removeWithdrawalAccount(id: string, paymentPassword: string) {
-  return requestClient.post<null>(
-    `/withdrawal-account/remove/${encodeURIComponent(id)}`,
-    { paymentPassword },
-  );
+export function bindWithdrawalAccount(data: WithdrawalAccountInput) {
+  return requestClient.post<null>('/withdrawal-account/bind', data);
 }
 
 export function getWithdrawalConfig() {
@@ -211,7 +195,6 @@ export function getWithdrawalConfig() {
 }
 
 export function submitWithdrawal(data: {
-  accountId: string;
   amount: string;
   paymentPassword: string;
 }) {
@@ -221,11 +204,11 @@ export function submitWithdrawal(data: {
 export function getWithdrawalPage(
   currentPage: number,
   pageSize: number,
-  status?: FinanceApi.WithdrawalStatus,
+  statuses?: readonly FinanceApi.WithdrawalStatus[],
 ) {
   return requestClient.post<PageResult<FinanceApi.Withdrawal>>(
     '/withdrawal/page',
-    { currentPage, pageSize, status },
+    { currentPage, pageSize, statuses },
   );
 }
 

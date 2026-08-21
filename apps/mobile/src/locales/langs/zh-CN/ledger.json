@@ -2,7 +2,6 @@
   "account": "收款账户",
   "amount": "申请金额",
   "appliedAt": "申请时间",
-  "approvedNotice": "审核已通过，尚未发起转账。",
   "balanceAfter": "变动后余额",
   "balanceDetails": "余额明细",
   "bank": "银行",
@@ -29,6 +28,7 @@
   "newDeposit": "新建充值",
   "paidAt": "付款时间",
   "principal": "充值本金",
+  "processingNotice": "您的提现正在处理中。",
   "refreshSuccess": "刷新成功",
   "registrationGift": "注册赠送",
   "rejectedNotice": "已释放全部预扣金额 {amount}。",
@@ -36,6 +36,9 @@
   "retry": "重试",
   "reviewedAt": "审核时间",
   "status": "状态",
+  "statusGroups": {
+    "processing": "处理中"
+  },
   "statuses": {
     "all": "全部状态",
     "APPROVED": "已通过",
@@ -49,7 +52,6 @@
   "title": "余额明细",
   "transactionNo": "支付交易号",
   "transferFailedNotice": "转账失败，已释放全部预扣金额 {amount}。",
-  "transferringNotice": "转账已发起，正在等待银行最终结果。",
   "types": {
     "COMPANY_REWARD": "公司奖励",
     "DEPOSIT": "充值本金",

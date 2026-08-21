@@ -2,7 +2,6 @@
   "account": "Account",
   "amount": "Requested amount",
   "appliedAt": "Applied at",
-  "approvedNotice": "Approved. The transfer has not been initiated yet.",
   "balanceAfter": "Balance after change",
   "balanceDetails": "Balance details",
   "bank": "Bank",
@@ -29,6 +28,7 @@
   "newDeposit": "Create a new deposit",
   "paidAt": "Paid at",
   "principal": "Principal",
+  "processingNotice": "Your withdrawal is being processed.",
   "refreshSuccess": "Refreshed",
   "registrationGift": "Registration gift",
   "rejectedNotice": "The full held amount {amount} has been released.",
@@ -36,6 +36,9 @@
   "retry": "Retry",
   "reviewedAt": "Reviewed at",
   "status": "Status",
+  "statusGroups": {
+    "processing": "Processing"
+  },
   "statuses": {
     "all": "All",
     "APPROVED": "Approved",
@@ -43,13 +46,12 @@
     "PAID": "Paid",
     "PENDING": "Pending",
     "REJECTED": "Rejected",
-    "TRANSFER_FAILED": "Transfer failed",
+    "TRANSFER_FAILED": "Failed",
     "TRANSFERRING": "Transferring"
   },
   "title": "Balance details",
   "transactionNo": "Payment transaction number",
   "transferFailedNotice": "The transfer failed and the full held amount {amount} has been released.",
-  "transferringNotice": "The transfer has been initiated and is awaiting a final bank result.",
   "types": {
     "COMPANY_REWARD": "Company reward",
     "DEPOSIT": "Deposit principal",

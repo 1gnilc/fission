@@ -127,7 +127,7 @@ describe('setting view', () => {
     await router.replace('/my');
     await router.push('/my/setting');
     await router.isReady();
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupI18n(createApp(SettingView));
     const wrapper = mount(
       { components: { RouterView }, template: '<RouterView />' },
       {
@@ -175,7 +175,7 @@ describe('setting view', () => {
     });
     await router.push('/my/setting');
     await router.isReady();
-    const i18n = await setupI18n(createApp({}));
+    const i18n = await setupI18n(createApp(SettingView));
     return mount(SettingView, {
       global: {
         plugins: [pinia, router, i18n],

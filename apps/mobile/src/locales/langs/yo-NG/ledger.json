@@ -2,7 +2,6 @@
   "account": "Àkọọ́lẹ̀",
   "amount": "Iye tí a béèrè",
   "appliedAt": "Àkókò ìbéèrè",
-  "approvedNotice": "A ti fọwọ́ sí. A kò tíì bẹ̀rẹ̀ Transfer.",
   "balanceAfter": "Ìwọ̀ntúnwọ̀nsì lẹ́yìn àyípadà",
   "balanceDetails": "Àlàyé ìwọ̀ntúnwọ̀nsì",
   "bank": "Banki",
@@ -29,6 +28,7 @@
   "newDeposit": "Ṣẹ̀dá fífi owó kún tuntun",
   "paidAt": "Àkókò sísan",
   "principal": "Owó fífi kún",
+  "processingNotice": "A ń ṣiṣẹ́ lórí yíyọ owó rẹ.",
   "refreshSuccess": "A ti sọ di tuntun",
   "registrationGift": "Ẹ̀bùn ìforúkọsílẹ̀",
   "rejectedNotice": "A ti dá gbogbo iye tí a dì mú {amount} padà.",
@@ -36,6 +36,9 @@
   "retry": "Gbìyànjú lẹ́ẹ̀kansi",
   "reviewedAt": "Àkókò àyẹ̀wò",
   "status": "Ipò",
+  "statusGroups": {
+    "processing": "Ń ṣiṣẹ́"
+  },
   "statuses": {
     "all": "Gbogbo ipò",
     "APPROVED": "A fọwọ́ sí",
@@ -49,7 +52,6 @@
   "title": "Àlàyé ìwọ̀ntúnwọ̀nsì",
   "transactionNo": "Payment Transaction Number",
   "transferFailedNotice": "Transfer kùnà, a sì ti tú gbogbo iye tí a dì mú {amount} sílẹ̀.",
-  "transferringNotice": "A ti bẹ̀rẹ̀ Transfer, a ń dúró de àbájáde banki tó gbẹ̀yìn.",
   "types": {
     "COMPANY_REWARD": "Ẹ̀san ilé-iṣẹ́",
     "DEPOSIT": "Owó fífi kún",

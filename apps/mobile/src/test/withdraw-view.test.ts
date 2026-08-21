@@ -13,7 +13,7 @@ import WithdrawView from '#/views/fund/withdraw/index.vue';
 
 const financeApi = vi.hoisted(() => ({
   getCustomerUserInfo: vi.fn(),
-  getWithdrawalAccounts: vi.fn(),
+  getWithdrawalAccount: vi.fn(),
   getWithdrawalConfig: vi.fn(),
   submitWithdrawal: vi.fn(),
 }));
@@ -48,10 +48,18 @@ describe('withdraw view', () => {
         (option) => option.attributes('disabled') !== undefined,
       ),
     ).toHaveLength(9);
-    expect(wrapper.text()).toContain('₦1,000.00');
+    expect(wrapper.text()).toContain('₦1,000');
     expect(wrapper.text()).toContain('25%');
-    expect(wrapper.text()).toContain('₦250.00');
-    expect(wrapper.text()).toContain('₦750.00');
+    expect(wrapper.text()).toContain('₦250');
+    expect(wrapper.text()).toContain('₦750');
+  });
+
+  it('keeps fractional account balances outside the Withdrawal integer rule', async () => {
+    const wrapper = await mountView('1000.25');
+
+    expect(wrapper.get('.withdraw-page__balance-value').text()).toBe(
+      '₦1,000.25',
+    );
   });
 
   it('submits automatically after entering the six-digit payment password', async () => {
@@ -76,8 +84,7 @@ describe('withdraw view', () => {
     expect(passwordInput.props('value')).toBe('');
     expect(keyboard.props('show')).toBe(false);
     expect(financeApi.submitWithdrawal).toHaveBeenCalledWith({
-      accountId: '91',
-      amount: '1000.00',
+      amount: '1000',
       paymentPassword: '123456',
     });
     expect(wrapper.vm.$router.currentRoute.value.name).toBe('withdraw-records');
@@ -104,62 +111,65 @@ describe('withdraw view', () => {
     expect(financeApi.getWithdrawalConfig).toHaveBeenCalledTimes(1);
   });
 
-  async function mountView() {
+  async function mountView(balance = '1000.00') {
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('en-US');
     useAuthStore().setAccessToken('customer-token');
     financeApi.getCustomerUserInfo.mockReset().mockResolvedValue({
-      balance: '1000.00',
+      balance,
       dialCode: '234',
       nickname: 'Amina',
       paymentPasswordSet: true,
       phone: '8012345678',
     });
-    financeApi.getWithdrawalAccounts.mockReset().mockResolvedValue([
-      {
-        accountHolder: 'Amina Bello',
-        accountNumber: '5514790707925347',
-        available: true,
-        bankCode: '057',
-        bankName: 'Sterling Bank',
-        id: '91',
-        paymentBankId: '58',
-        provider: 'nekpay',
-        providerChannelCode: '520',
-      },
-    ]);
+    financeApi.getWithdrawalAccount.mockReset().mockResolvedValue({
+      accountHolder: 'Amina Bello',
+      accountNumber: '5514790707925347',
+      available: true,
+      bankCode: '057',
+      bankName: 'Sterling Bank',
+      id: '91',
+      paymentBankId: '58',
+    });
     financeApi.getWithdrawalConfig.mockReset().mockResolvedValue({
       amounts: [
-        '1000.00',
-        '3000.00',
-        '5000.00',
-        '10000.00',
-        '30000.00',
-        '50000.00',
-        '100000.00',
-        '300000.00',
-        '500000.00',
-        '1000000.00',
+        '1000',
+        '3000',
+        '5000',
+        '10000',
+        '30000',
+        '50000',
+        '100000',
+        '300000',
+        '500000',
+        '1000000',
       ],
       feeRate: '25.00',
-      maxAmount: '1000000.00',
-      minAmount: '1000.00',
-      processingEnd: '12:00',
-      processingStart: '09:00',
+      maxAmount: '1000000',
+      minAmount: '1000',
+      submissionAllowed: true,
+      submissionEnd: '12:00',
+      submissionStart: '09:00',
+      submissionWeekdays: [
+        'MONDAY',
+        'TUESDAY',
+        'WEDNESDAY',
+        'THURSDAY',
+        'FRIDAY',
+      ],
+      submissionWindowEnabled: true,
     });
     financeApi.submitWithdrawal.mockReset().mockResolvedValue({
       accountHolder: 'Amina Bello',
       accountNumber: '5514790707925347',
-      amount: '1000.00',
+      amount: '1000',
       bankCode: '057',
       bankName: 'Sterling Bank',
       createTime: '2026-08-14T08:00:00Z',
-      fee: '250.00',
+      fee: '250',
       id: '501',
-      netAmount: '750.00',
-      provider: 'nekpay',
-      providerChannelCode: '520',
+      netAmount: '750',
       status: 'PENDING',
     });
     const router = createRouter({
@@ -175,6 +185,11 @@ describe('withdraw view', () => {
           component: { template: '<div />' },
           name: 'my-security-payment-password',
           path: '/my/security/payment-password',
+        },
+        {
+          component: { template: '<div />' },
+          name: 'bank-account',
+          path: '/my/bank-account',
         },
       ],
     });

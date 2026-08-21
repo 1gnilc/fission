@@ -11,6 +11,7 @@ import {
   completeWork,
   getProductList,
   getProductSummaryList,
+  getWorkConfig,
   purchaseProduct,
   transferProductEarnings,
 } from '#/api/core';
@@ -25,6 +26,7 @@ vi.mock('#/api/core', async (importOriginal) => {
     completeWork: vi.fn(),
     getProductList: vi.fn(),
     getProductSummaryList: vi.fn(),
+    getWorkConfig: vi.fn(),
     purchaseProduct: vi.fn(),
     transferProductEarnings: vi.fn(),
   };
@@ -34,6 +36,7 @@ const mocks = {
   completeWork: vi.mocked(completeWork),
   getProductList: vi.mocked(getProductList),
   getProductSummaryList: vi.mocked(getProductSummaryList),
+  getWorkConfig: vi.mocked(getWorkConfig),
   purchaseProduct: vi.mocked(purchaseProduct),
   transferProductEarnings: vi.mocked(transferProductEarnings),
 };
@@ -43,6 +46,17 @@ describe('market view', () => {
     vi.clearAllMocks();
     mocks.getProductList.mockResolvedValue(PRODUCTS);
     mocks.getProductSummaryList.mockResolvedValue(SUMMARIES);
+    mocks.getWorkConfig.mockResolvedValue({
+      allowedWeekdays: [
+        'MONDAY',
+        'TUESDAY',
+        'WEDNESDAY',
+        'THURSDAY',
+        'FRIDAY',
+        'SATURDAY',
+      ],
+      workAllowed: true,
+    });
     mocks.purchaseProduct.mockResolvedValue(order('order-2'));
     mocks.completeWork.mockResolvedValue(order('order-1'));
     mocks.transferProductEarnings.mockResolvedValue(null);
@@ -70,6 +84,28 @@ describe('market view', () => {
     );
     expect(mocks.getProductList).toHaveBeenCalledOnce();
     expect(mocks.getProductSummaryList).toHaveBeenCalledOnce();
+    expect(mocks.getWorkConfig).toHaveBeenCalledOnce();
+    expect(wrapper.text()).toContain(
+      'Work days: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday',
+    );
+  });
+
+  it('does not complete work outside the configured weekdays', async () => {
+    mocks.getWorkConfig.mockResolvedValueOnce({
+      allowedWeekdays: ['MONDAY', 'TUESDAY'],
+      workAllowed: false,
+    });
+    const { wrapper } = await mountView(true);
+
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('.market-page__plan')).toHaveLength(2);
+    });
+
+    const action = wrapper.findAll('.market-page__action')[0];
+    expect(action?.text()).toContain('Work is unavailable today');
+    expect(action?.attributes('disabled')).toBeDefined();
+    await action?.trigger('click');
+    expect(mocks.completeWork).not.toHaveBeenCalled();
   });
 
   it('purchases with the payment password and completes work on the active order', async () => {

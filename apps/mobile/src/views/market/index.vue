@@ -3,6 +3,7 @@ import type {
   Product,
   ProductCustomerSummary,
   ProductOrderBalance,
+  WorkConfig,
 } from '#/api/core';
 
 import { computed, onMounted, ref, watch } from 'vue';
@@ -13,6 +14,7 @@ import {
   completeWork,
   getProductList,
   getProductSummaryList,
+  getWorkConfig,
   purchaseProduct,
   transferProductEarnings,
 } from '#/api/core';
@@ -20,7 +22,12 @@ import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
 import { formatNairaString, parseNairaMinorUnits } from '#/utils/money';
 
-type ProductActionStatus = 'available' | 'completed' | 'disabled' | 'ready';
+type ProductActionStatus =
+  | 'available'
+  | 'closed'
+  | 'completed'
+  | 'disabled'
+  | 'ready';
 type PendingOperation =
   | { amount: string; orderId: string; type: 'transfer' }
   | { productId: string; type: 'purchase' };
@@ -52,6 +59,7 @@ const selectedOrderId = ref('');
 const selectedProduct = ref<Product>();
 const submittingPassword = ref(false);
 const transferAmount = ref('');
+const workConfig = ref<WorkConfig>();
 
 const summaryByProduct = computed(
   () => new Map(summaries.value.map((summary) => [summary.productId, summary])),
@@ -106,7 +114,8 @@ function selectedSummary() {
 function getProductStatus(product: Product): ProductActionStatus {
   const summary = summaryFor(product);
   if (summary.activeOrderId) {
-    return summary.workCompletedToday ? 'completed' : 'ready';
+    if (summary.workCompletedToday) return 'completed';
+    return workConfig.value?.workAllowed === false ? 'closed' : 'ready';
   }
   return product.status === 'DISABLED' ? 'disabled' : 'available';
 }
@@ -115,6 +124,7 @@ function getActionLabel(product: Product) {
   const status = getProductStatus(product);
   if (status === 'ready') return t('market.startWork');
   if (status === 'completed') return t('market.workCompleted');
+  if (status === 'closed') return t('market.workUnavailable');
   if (status === 'disabled') return t('market.disabled');
   return t('market.purchase');
 }
@@ -133,7 +143,17 @@ async function loadMarket() {
 }
 
 async function loadSummaries() {
-  summaries.value = auth.authenticated ? await getProductSummaryList() : [];
+  if (!auth.authenticated) {
+    summaries.value = [];
+    workConfig.value = undefined;
+    return;
+  }
+  const [nextSummaries, nextWorkConfig] = await Promise.all([
+    getProductSummaryList(),
+    getWorkConfig(),
+  ]);
+  summaries.value = nextSummaries;
+  workConfig.value = nextWorkConfig;
 }
 
 async function requireAuthentication() {
@@ -149,7 +169,9 @@ async function onProductAction(product: Product) {
   if (!(await requireAuthentication())) return;
   const summary = summaryFor(product);
   if (summary.activeOrderId) {
-    if (summary.workCompletedToday) return;
+    if (summary.workCompletedToday || workConfig.value?.workAllowed === false) {
+      return;
+    }
     operationProductId.value = product.id;
     try {
       await completeWork(summary.activeOrderId);
@@ -231,6 +253,12 @@ function closePaymentPassword() {
 function orderLabel(order: ProductOrderBalance) {
   return `${order.orderNo} · ${formatMoney(order.earningBalance)}`;
 }
+
+function formatWeekdays() {
+  return (workConfig.value?.allowedWeekdays ?? [])
+    .map((day) => t(`weekdays.${day}`))
+    .join(', ');
+}
 </script>
 
 <template>
@@ -263,6 +291,9 @@ function orderLabel(order: ProductOrderBalance) {
       <van-empty :description="t('market.empty')" />
     </section>
     <section v-else class="market-page__plans" :aria-label="t('market.title')">
+      <p v-if="workConfig" class="market-page__work-schedule">
+        {{ t('market.allowedWeekdays', { days: formatWeekdays() }) }}
+      </p>
       <article
         v-for="product in products"
         :key="product.id"
@@ -304,6 +335,7 @@ function orderLabel(order: ProductOrderBalance) {
               type="button"
               :disabled="
                 getProductStatus(product) === 'completed' ||
+                getProductStatus(product) === 'closed' ||
                 getProductStatus(product) === 'disabled' ||
                 operationProductId === product.id
               "
@@ -491,6 +523,16 @@ function orderLabel(order: ProductOrderBalance) {
     display: grid;
     gap: 12px;
     padding: 12px;
+  }
+
+  &__work-schedule {
+    padding: 10px 12px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-text-2);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
   }
 
   &__plan {
