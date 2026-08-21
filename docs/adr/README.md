@@ -28,3 +28,5 @@ All repository ADRs live in this directory, including decisions scoped to a sing
 - [0024: Route Provider callbacks through Payment Transaction snapshots](0024-route-provider-callbacks-through-payment-transaction-snapshots.md)
 - [0025: Use a polymorphic Payment Transaction reference](0025-use-a-polymorphic-payment-transaction-reference.md)
 - [0026: Claim Transfer Initiation before Provider I/O](0026-claim-transfer-initiation-before-provider-io.md)
+- [0027: Allow sequential Transfer Attempts per Withdrawal](0027-allow-sequential-transfer-attempts-per-withdrawal.md)
+- [0028: Model append-only audit rows without update or delete fields](0028-model-append-only-audit-rows-without-update-or-delete-fields.md)
