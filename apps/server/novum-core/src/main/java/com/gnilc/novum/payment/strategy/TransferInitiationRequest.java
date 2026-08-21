@@ -1,36 +1,55 @@
 package com.gnilc.novum.payment.strategy;
 
+import lombok.Value;
+
 import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Instant;
 
-public record TransferInitiationRequest(
-        TransferChannelConfig config,
-        String transactionNo,
-        BigDecimal amount,
-        Instant initiatedAt,
-        URI callbackUrl,
-        String description,
-        TransferRecipient recipient) {
-    public TransferInitiationRequest {
+/** 发起代付所需的不可变交易事实、收款人和通道 Snapshot。 */
+@Value
+public class TransferInitiationRequest {
+    TransferChannelConfig config;
+    String transactionNo;
+    BigDecimal amount;
+    Instant initiatedAt;
+    URI callbackUrl;
+    String description;
+    TransferRecipient recipient;
+
+    public TransferInitiationRequest(
+            TransferChannelConfig config,
+            String transactionNo,
+            BigDecimal amount,
+            Instant initiatedAt,
+            URI callbackUrl,
+            String description,
+            TransferRecipient recipient) {
         if (config == null
-                || !isAbsolute(config.endpoint())
+                || !isAbsolute(config.getEndpoint())
                 || !isAbsolute(callbackUrl)
                 || recipient == null
                 || amount == null
                 || amount.signum() <= 0
                 || initiatedAt == null
                 || isAnyBlank(
-                config.mchId(),
-                config.providerChannelCode(),
-                config.secret(),
+                config.getMchId(),
+                config.getProviderChannelCode(),
+                config.getSecret(),
                 transactionNo,
                 description,
-                recipient.bankCode(),
-                recipient.accountHolder(),
-                recipient.accountNumber())) {
+                recipient.getBankCode(),
+                recipient.getAccountHolder(),
+                recipient.getAccountNumber())) {
             throw new IllegalArgumentException("Transfer request is invalid");
         }
+        this.config = config;
+        this.transactionNo = transactionNo;
+        this.amount = amount;
+        this.initiatedAt = initiatedAt;
+        this.callbackUrl = callbackUrl;
+        this.description = description;
+        this.recipient = recipient;
     }
 
     private static boolean isAbsolute(URI value) {

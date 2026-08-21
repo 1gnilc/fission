@@ -1,12 +1,17 @@
 package com.gnilc.novum.payment.strategy;
 
+import lombok.Value;
+
 import java.net.URI;
 
-public record CollectionChannelConfig(
-        String mchId,
-        String providerChannelCode,
-        URI endpoint,
-        String secret) {
+/** 代收请求固定使用的通道执行配置，日志输出会隐藏 Secret。 */
+@Value
+public class CollectionChannelConfig {
+    String mchId;
+    String providerChannelCode;
+    URI endpoint;
+    String secret;
+
     @Override
     public String toString() {
         return "CollectionChannelConfig[mchId=" + mchId

@@ -10,9 +10,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.util.List;
-
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -25,49 +24,37 @@ class WithdrawalAccountControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(
-                new WithdrawalAccountController(accounts))
+        mvc = MockMvcBuilders.standaloneSetup(new WithdrawalAccountController(accounts))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
     @Test
-    void customerAccountRoutesDelegateTheCustomerScopedContracts() throws Exception {
+    void customerRoutesExposeOneNullableAccountAndOneBindOperation() throws Exception {
         WithdrawalAccountVo account = new WithdrawalAccountVo();
         account.setId(9L);
         account.setAccountNumber("AB1234");
-        when(accounts.getList()).thenReturn(List.of(account));
-        when(accounts.create(org.mockito.ArgumentMatchers.any())).thenReturn(10L);
+        when(accounts.getCurrent()).thenReturn(account);
 
-        mvc.perform(post("/withdrawal-account/list"))
+        mvc.perform(post("/withdrawal-account/query"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].accountNumber").value("AB1234"));
-        mvc.perform(post("/withdrawal-account/create")
+                .andExpect(jsonPath("$.data.accountNumber").value("AB1234"));
+        mvc.perform(post("/withdrawal-account/bind")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"accountHolder":"Amina Bello","accountNumber":"AB1234",
                                  "paymentBankId":44,"paymentPassword":"123456"}
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").value(10));
-        mvc.perform(post("/withdrawal-account/remove/{id}", 9)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"paymentPassword\":\"654321\"}"))
+                """))
                 .andExpect(status().isOk());
 
-        verify(accounts).create(org.mockito.ArgumentMatchers.argThat(dto ->
+        verify(accounts).bindCurrent(org.mockito.ArgumentMatchers.argThat(dto ->
                 "123456".equals(dto.getPaymentPassword())
-                        && Long.valueOf(44L).equals(dto.getPaymentBankId())
-                        && "Amina Bello".equals(dto.getAccountHolder())));
-        verify(accounts).remove(
-                org.mockito.ArgumentMatchers.eq(9L),
-                org.mockito.ArgumentMatchers.argThat(dto ->
-                        "654321".equals(dto.getPaymentPassword())));
+                        && Long.valueOf(44L).equals(dto.getPaymentBankId())));
     }
 
     @Test
     void mutationRejectsAnUnreadableRequestBody() throws Exception {
-        mvc.perform(post("/withdrawal-account/update/{id}", 9)
+        mvc.perform(post("/withdrawal-account/bind")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{"))
                 .andExpect(status().isBadRequest());
@@ -75,10 +62,10 @@ class WithdrawalAccountControllerTest {
 
     @Test
     void businessInvalidMutationUsesTheErrorEnvelope() throws Exception {
-        when(accounts.create(org.mockito.ArgumentMatchers.any()))
-                .thenThrow(new InvalidArgumentException("Invalid account."));
+        doThrow(new InvalidArgumentException("Invalid account."))
+                .when(accounts).bindCurrent(org.mockito.ArgumentMatchers.any());
 
-        mvc.perform(post("/withdrawal-account/create")
+        mvc.perform(post("/withdrawal-account/bind")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(10001))

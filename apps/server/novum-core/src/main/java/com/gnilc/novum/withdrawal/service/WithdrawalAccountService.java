@@ -1,22 +1,24 @@
 package com.gnilc.novum.withdrawal.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalAccountBo;
-import com.gnilc.novum.withdrawal.entity.dto.PaymentPasswordDto;
+import com.gnilc.novum.withdrawal.entity.dto.CustomerWithdrawalAccountDto;
 import com.gnilc.novum.withdrawal.entity.dto.WithdrawalAccountDto;
 import com.gnilc.novum.withdrawal.entity.vo.WithdrawalAccountVo;
 
-import java.util.List;
-
 /** Customer Withdrawal Account 管理。 */
-public interface WithdrawalAccountService extends IService<WithdrawalAccountBo> {
-    Long create(WithdrawalAccountDto dto);
+public interface WithdrawalAccountService {
+    /** 查询当前 Customer 唯一的 Withdrawal Account；未绑定时返回 {@code null}。 */
+    WithdrawalAccountVo getCurrent();
 
-    void update(Long accountId, WithdrawalAccountDto dto);
+    /** Customer 首次绑定自己的唯一 Withdrawal Account。 */
+    void bindCurrent(WithdrawalAccountDto dto);
 
-    void remove(Long accountId, PaymentPasswordDto dto);
+    /** 查询指定 Customer 唯一的 Withdrawal Account；未绑定时返回 {@code null}。 */
+    WithdrawalAccountVo getForCustomer(Long customerId);
 
-    List<WithdrawalAccountVo> getList();
+    /** Admin 创建或原地更新指定 Customer 的唯一 Withdrawal Account。 */
+    WithdrawalAccountVo saveForCustomer(CustomerWithdrawalAccountDto dto);
 
-    WithdrawalAccountBo getOwned(Long accountId, Long customerId);
+    /** 按 Customer ID 读取权威 Withdrawal Account 持久化对象。 */
+    WithdrawalAccountBo getByCustomerId(Long customerId);
 }

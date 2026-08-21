@@ -51,7 +51,7 @@ class WithdrawalMapperIT {
         assertThat(page.getRecords()).singleElement().satisfies(row -> {
             assertThat(row.getId()).isEqualTo(withdrawalId);
             assertThat(row.getAccountNumber()).isEqualTo("1000000002");
-            assertThat(row.getNetAmount()).isEqualTo("990.00");
+            assertThat(row.getNetAmount()).isEqualTo("990");
         });
         assertThat(withdrawals.selectByIdForUpdate(withdrawalId).getStatus())
                 .isEqualTo(WithdrawalStatus.PENDING);
@@ -76,7 +76,7 @@ class WithdrawalMapperIT {
         assertThat(detail.getStatus()).isEqualTo(WithdrawalStatus.APPROVED);
         assertThat(detail.getReviewTime()).isEqualTo(reviewed);
         assertThat(detail.getRemark()).isEqualTo("Reviewed");
-        assertThat(detail.getProviderChannelCode()).isEqualTo("520");
+        assertThat(detail.getTerminationReason()).isNull();
         assertThat(withdrawalAccounts.selectById(accountId).getAccountHolder())
                 .isEqualTo("Mapper Customer");
     }
@@ -98,17 +98,17 @@ class WithdrawalMapperIT {
     private long insertAccount(CustomerBo customer) {
         jdbc.update("""
                 INSERT INTO nv_payment_bank (
-                    create_time, provider, provider_channel_code, name, bank_code, enabled
-                ) VALUES (UTC_TIMESTAMP(6), 'nekpay', '520', 'Mapper Bank', 'MAPPER-BANK', 1)
+                    create_time, name, bank_code, channel_tags, enabled
+                ) VALUES (UTC_TIMESTAMP(6), 'Mapper Bank', 'MAPPER-BANK', '', 1)
                 """);
         Long paymentBankId = jdbc.queryForObject(
                 "SELECT id FROM nv_payment_bank WHERE bank_code = 'MAPPER-BANK'",
                 Long.class);
         jdbc.update("""
                 INSERT INTO nv_withdrawal_account (
-                    del, create_time, customer_id, payment_bank_id,
+                    create_time, customer_id, payment_bank_id,
                     account_holder, account_number
-                ) VALUES (0, UTC_TIMESTAMP(6), ?, ?, 'Mapper Customer', '1000000002')
+                ) VALUES (UTC_TIMESTAMP(6), ?, ?, 'Mapper Customer', '1000000002')
                 """, customer.getId(), paymentBankId);
         return jdbc.queryForObject(
                 "SELECT id FROM nv_withdrawal_account WHERE account_number = '1000000002'",
@@ -118,10 +118,10 @@ class WithdrawalMapperIT {
     private long insertWithdrawal(CustomerBo customer) {
         jdbc.update("""
                 INSERT INTO nv_withdrawal (
-                    create_time, customer_id, provider, provider_channel_code,
-                    account_holder, account_number, bank_code, bank_name,
+                    create_time, customer_id, account_holder, account_number,
+                    bank_code, bank_name,
                     amount, fee, net_amount, status
-                ) VALUES ('2026-08-14 11:00:00', ?, 'nekpay', '520', 'Mapper Customer',
+                ) VALUES ('2026-08-14 11:00:00', ?, 'Mapper Customer',
                           '1000000002', 'MAPPER-BANK', 'Mapper Bank',
                           1000.00, 10.00, 990.00, 'PENDING')
                 """, customer.getId());

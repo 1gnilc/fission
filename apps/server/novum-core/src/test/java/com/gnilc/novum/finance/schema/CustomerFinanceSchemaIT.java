@@ -127,7 +127,7 @@ class CustomerFinanceSchemaIT {
     }
 
     @Test
-    void settingLogsAndLedgerEntriesRejectMutation() {
+    void settingLogsAndLedgerEntriesAllowMutationWithoutTriggers() {
         runScript("sql/schema/11_customer_finance.sql");
         seedCustomer();
         jdbc.update("""
@@ -137,16 +137,14 @@ class CustomerFinanceSchemaIT {
                 """);
         insertLedger("REGISTRATION_GIFT", "41");
 
-        assertThatThrownBy(() -> jdbc.update(
-                "UPDATE nv_setting_log SET new_value = '2.00'"))
-                .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM nv_setting_log"))
-                .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> jdbc.update(
-                "UPDATE nv_customer_ledger SET remark = 'changed'"))
-                .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM nv_customer_ledger"))
-                .isInstanceOf(RuntimeException.class);
+        assertThat(triggerCount("nv_setting_log")).isZero();
+        assertThat(triggerCount("nv_customer_ledger")).isZero();
+        assertThat(jdbc.update("UPDATE nv_setting_log SET new_value = '2.00'"))
+                .isEqualTo(1);
+        assertThat(jdbc.update("UPDATE nv_customer_ledger SET remark = 'changed'"))
+                .isEqualTo(1);
+        assertThat(jdbc.update("DELETE FROM nv_setting_log")).isEqualTo(1);
+        assertThat(jdbc.update("DELETE FROM nv_customer_ledger")).isEqualTo(1);
     }
 
     @Test
@@ -169,9 +167,32 @@ class CustomerFinanceSchemaIT {
         assertThat(columnDefinition("nv_payment_transaction", "transaction_no"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "NO");
+        assertThat(columnDefinition("nv_payment_transaction", "request_data"))
+                .containsEntry("data_type", "mediumtext")
+                .containsEntry("is_nullable", "YES");
+        assertThat(columnDefinition("nv_payment_transaction", "response_data"))
+                .containsEntry("data_type", "mediumtext")
+                .containsEntry("is_nullable", "YES");
         assertThat(columnDefinition("nv_provider_callback_log", "payload"))
                 .containsEntry("data_type", "mediumtext")
                 .containsEntry("is_nullable", "NO");
+        assertThat(triggerCount("nv_provider_callback_log")).isZero();
+        jdbc.update("""
+                INSERT INTO nv_provider_callback_log (
+                    create_time, payment_transaction_id, transaction_no, payload,
+                    result, message, http_status
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 1, 'PT20260821000000000000001', '{}',
+                    'APPLIED', 'accepted', 200
+                )
+                """);
+        assertThat(jdbc.update("""
+                UPDATE nv_provider_callback_log
+                   SET message = 'changed'
+                """))
+                .isEqualTo(1);
+        assertThat(jdbc.update("DELETE FROM nv_provider_callback_log"))
+                .isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_setting WHERE name = 'PAYMENT_REDIRECT_ORIGINS'",
                 Integer.class)).isZero();
@@ -181,9 +202,18 @@ class CustomerFinanceSchemaIT {
                  WHERE table_schema = database()
                    AND table_name = 'nv_payment_transaction'
                    AND index_name IN (
-                       'uk_payment_transaction_no', 'uk_payment_transaction_ref'
+                       'uk_payment_transaction_no',
+                       'idx_payment_reference_status',
+                       'idx_payment_reference_created'
                    )
-                """, Integer.class)).isEqualTo(2);
+                """, Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM information_schema.statistics
+                 WHERE table_schema = database()
+                   AND table_name = 'nv_payment_transaction'
+                   AND index_name = 'uk_payment_transaction_ref'
+                """, Integer.class)).isZero();
     }
 
     @Test
@@ -239,22 +269,116 @@ class CustomerFinanceSchemaIT {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_referral_tier", Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM nv_payment_bank", Integer.class)).isEqualTo(445);
+                "SELECT COUNT(*) FROM nv_payment_bank", Integer.class)).isZero();
+        assertThat(columnDefinition("nv_payment_bank", "channel_tags"))
+                .containsEntry("data_type", "varchar")
+                .containsEntry("is_nullable", "NO");
         assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*) FROM nv_payment_bank
-                 WHERE provider = 'nekpay' AND provider_channel_code = '520'
-                """, Integer.class)).isEqualTo(445);
+                SELECT COUNT(*)
+                  FROM information_schema.statistics
+                 WHERE table_schema = database()
+                   AND table_name = 'nv_payment_bank'
+                   AND index_name = 'uk_payment_bank_code'
+                   AND non_unique = 0
+                """, Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM information_schema.columns
+                 WHERE table_schema = database()
+                   AND table_name = 'nv_payment_bank'
+                   AND column_name IN ('provider', 'provider_channel_code')
+                """, Integer.class)).isZero();
+        assertThat(columnDefinition("nv_withdrawal", "termination_reason"))
+                .containsEntry("data_type", "varchar")
+                .containsEntry("is_nullable", "YES");
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM information_schema.tables
+                 WHERE table_schema = database()
+                   AND table_name = 'nv_withdrawal_recipient_change_log'
+                """, Integer.class)).isEqualTo(1);
+        jdbc.update("""
+                INSERT INTO nv_payment_bank (
+                    del, create_time, name, bank_code, channel_tags, enabled
+                ) VALUES
+                    (0, UTC_TIMESTAMP(6), 'Lower', 'abc', '', 1),
+                    (0, UTC_TIMESTAMP(6), 'Upper', 'ABC', '', 1)
+                """);
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO nv_payment_bank (
+                    del, create_time, name, bank_code, channel_tags, enabled
+                ) VALUES (0, UTC_TIMESTAMP(6), 'Duplicate', 'abc', '', 1)
+                """))
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO nv_withdrawal (
+                    create_time, customer_id, account_holder, account_number,
+                    bank_code, bank_name, amount, fee, net_amount,
+                    status, termination_reason
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 1, 'Holder', '1', 'abc', 'Bank',
+                    100.00, 0.00, 100.00, 'TRANSFER_FAILED', ''
+                )
+                """))
+                .isInstanceOf(RuntimeException.class);
+        jdbc.update("""
+                INSERT INTO nv_withdrawal_recipient_change_log (
+                    create_time, withdrawal_id, customer_id, admin_id, reason,
+                    before_bank_code, before_bank_name, before_account_holder,
+                    before_account_number, after_bank_code, after_bank_name,
+                    after_account_holder, after_account_number
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 1, 1, 1, 'Correction',
+                    'abc', 'Old Bank', 'Old Holder', '1',
+                    'ABC', 'New Bank', 'New Holder', '2'
+                )
+                """);
+        assertThat(triggerCount("nv_withdrawal_recipient_change_log")).isZero();
+        assertThat(jdbc.update("""
+                UPDATE nv_withdrawal_recipient_change_log
+                   SET reason = 'Changed'
+                """)).isEqualTo(1);
+        assertThat(jdbc.update("""
+                DELETE FROM nv_withdrawal_recipient_change_log
+                """)).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_withdrawal_amount_option", Integer.class))
                 .isEqualTo(10);
         assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM information_schema.columns
+                 WHERE table_schema = database()
+                   AND table_name = 'nv_withdrawal_account'
+                   AND column_name = 'del'
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM information_schema.statistics
+                 WHERE table_schema = database()
+                   AND table_name = 'nv_withdrawal_account'
+                   AND index_name = 'uk_withdrawal_account_customer'
+                   AND non_unique = 0
+                """, Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM nv_setting
                  WHERE name IN (
                     'WITHDRAWAL_FEE_RATE', 'WITHDRAWAL_MIN_AMOUNT',
-                    'WITHDRAWAL_MAX_AMOUNT', 'WITHDRAWAL_PROCESSING_START_TIME',
+                    'WITHDRAWAL_MAX_AMOUNT',
+                    'WITHDRAWAL_SUBMISSION_WINDOW_ENABLED',
+                    'WITHDRAWAL_SUBMISSION_WEEKDAYS',
+                    'WITHDRAWAL_SUBMISSION_START_TIME',
+                    'WITHDRAWAL_SUBMISSION_END_TIME',
+                    'WITHDRAWAL_SUBMISSION_TIME_ZONE',
+                    'WORK_SCHEDULE_WEEKDAYS', 'WORK_SCHEDULE_TIME_ZONE'
+                 )
+                """, Integer.class)).isEqualTo(10);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM nv_setting
+                 WHERE name IN (
+                    'WITHDRAWAL_PROCESSING_START_TIME',
                     'WITHDRAWAL_PROCESSING_END_TIME'
                  )
-                """, Integer.class)).isEqualTo(5);
+                """, Integer.class)).isZero();
         assertThat(columnDefinition("nv_customer", "ever_deposited"))
                 .containsEntry("data_type", "tinyint")
                 .containsEntry("is_nullable", "NO");
@@ -274,11 +398,13 @@ class CustomerFinanceSchemaIT {
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM az_permission
                  WHERE code IN (
+                    'GET:/provider-callback/collection/{transactionNo}',
+                    'GET:/provider-callback/transfer/{transactionNo}',
                     'POST:/provider-callback/collection/{transactionNo}',
                     'POST:/provider-callback/transfer/{transactionNo}'
                  )
                    AND public_access = 1 AND del = 0
-                """, Integer.class)).isEqualTo(2);
+                """, Integer.class)).isEqualTo(4);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_permission binding
@@ -291,12 +417,34 @@ class CustomerFinanceSchemaIT {
                 """, Integer.class)).isEqualTo(1);
         assertThat(rolePermissionCount(
                 "finance:manager",
-                "POST:/withdrawal-account/list"))
+                "POST:/withdrawal-account/query"))
+                .isZero();
+        assertThat(rolePermissionCount(
+                "customer",
+                "POST:/withdrawal-account/query"))
+                .isEqualTo(1);
+        assertThat(rolePermissionCount(
+                "customer",
+                "POST:/withdrawal-account/bind"))
+                .isEqualTo(1);
+        assertThat(rolePermissionCount(
+                "customer",
+                "POST:/withdrawal-account/save"))
                 .isZero();
         assertThat(rolePermissionCount(
                 "finance:manager",
                 "POST:/withdrawal-admin/page"))
                 .isEqualTo(1);
+        assertThat(List.of(
+                "POST:/payment-bank/import",
+                "POST:/payment-transaction/data/{id}",
+                "POST:/withdrawal-admin/transfer-channels/{id}",
+                "POST:/withdrawal-admin/retry-transfer/{id}",
+                "POST:/withdrawal-admin/confirm-transfer-acknowledged/{id}",
+                "POST:/withdrawal-admin/terminate-transfer/{id}",
+                "POST:/withdrawal-admin/recipient/{id}"))
+                .allSatisfy(permission -> assertThat(rolePermissionCount(
+                        "finance:manager", permission)).isEqualTo(1));
         assertThat(rolePermissionCount(
                 "customer:manager",
                 "POST:/customer/balance/add"))
@@ -305,6 +453,12 @@ class CustomerFinanceSchemaIT {
                 "customer:manager",
                 "POST:/customer/balance/deduct"))
                 .isEqualTo(1);
+        assertThat(List.of(
+                "POST:/customer/daily-earning-rate/update",
+                "POST:/customer/withdrawal-account/{customerId}",
+                "POST:/customer/withdrawal-account/save"))
+                .allSatisfy(permission -> assertThat(rolePermissionCount(
+                        "customer:manager", permission)).isEqualTo(1));
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM az_menu
                  WHERE name IN ('Finance', 'Deposit', 'Withdrawal', 'Ledger')
@@ -323,12 +477,15 @@ class CustomerFinanceSchemaIT {
                            OR message_key IN (
                               'menu.system.paymentSetting.title',
                               'menu.system.withdrawalSetting.title',
+                              'menu.system.workSetting.title',
                               'menu.system.referralLevelSetting.title',
                               'menu.system.update',
                               'menu.customer.updateReferralTier',
                               'menu.customer.enableAutomaticTier',
                               'menu.customer.addBalance',
-                              'menu.customer.deductBalance')
+                              'menu.customer.deductBalance',
+                              'menu.customer.dailyEarningRate',
+                              'menu.customer.withdrawalAccount')
                         GROUP BY message_key
                        HAVING COUNT(DISTINCT locale) <> 4
                   ) incomplete_message
@@ -336,9 +493,23 @@ class CustomerFinanceSchemaIT {
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_menu
-                 WHERE access_code IN ('customer:balance:add', 'customer:balance:deduct')
+                 WHERE access_code IN (
+                    'customer:balance:add', 'customer:balance:deduct',
+                    'customer:daily-earning-rate:update',
+                    'customer:withdrawal-account:manage'
+                 )
                    AND del = 0
-                """, Integer.class)).isEqualTo(2);
+                """, Integer.class)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_menu
+                 WHERE access_code IN (
+                    'finance:payment-bank:import',
+                    'finance:withdrawal:transfer-acknowledged',
+                    'finance:withdrawal:recipient',
+                    'finance:withdrawal:terminate',
+                    'finance:payment-transaction:data'
+                 ) AND del = 0
+                """, Integer.class)).isEqualTo(5);
     }
 
     private int rolePermissionCount(String roleCode, String permissionCode) {
@@ -670,15 +841,20 @@ class CustomerFinanceSchemaIT {
                 """, type, ref);
     }
 
+    private int triggerCount(String tableName) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM information_schema.triggers
+                 WHERE trigger_schema = database()
+                   AND event_object_table = ?
+                """, Integer.class, tableName);
+    }
+
     private void runScript(String path) {
         new ResourceDatabasePopulator(new ClassPathResource(path)).execute(dataSource);
     }
 
     private void dropSchema() {
-        jdbc.execute("DROP TRIGGER IF EXISTS nv_setting_log_reject_update");
-        jdbc.execute("DROP TRIGGER IF EXISTS nv_setting_log_reject_delete");
-        jdbc.execute("DROP TRIGGER IF EXISTS nv_ledger_reject_update");
-        jdbc.execute("DROP TRIGGER IF EXISTS nv_ledger_reject_delete");
         jdbc.execute("""
                 DROP TABLE IF EXISTS
                     nv_withdrawal, nv_withdrawal_amount_option,

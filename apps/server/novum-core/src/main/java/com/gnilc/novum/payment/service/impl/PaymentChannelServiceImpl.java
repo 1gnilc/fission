@@ -15,6 +15,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
 
@@ -22,10 +23,10 @@ import java.util.List;
 public class PaymentChannelServiceImpl
         extends ServiceImpl<PaymentChannelDao, PaymentChannelBo>
         implements PaymentChannelService {
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
-    public PaymentChannelServiceImpl(I18nMessageService messages) {
-        this.messages = messages;
+    public PaymentChannelServiceImpl(I18nMessageService i18nMessageService) {
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -102,6 +103,23 @@ public class PaymentChannelServiceImpl
                 .one();
     }
 
+    @Override
+    public PaymentChannelBo getForMchBalanceQuery(Long id) {
+        return require(id);
+    }
+
+    @Override
+    @Transactional
+    public void updateAvailableBalance(
+            Long id,
+            BigDecimal availableBalance) {
+        Preconditions.checkArgument(availableBalance != null,
+                message("balance.invalid"));
+        PaymentChannelBo channel = require(id);
+        channel.setAvailableBalance(availableBalance);
+        Preconditions.checkError(updateById(channel), message("save.failed"));
+    }
+
     private PaymentChannelBo validate(PaymentChannelDto dto, PaymentChannelBo current) {
         Preconditions.checkArgument(dto != null, message("required"));
         PaymentChannelBo channel = new PaymentChannelBo();
@@ -142,8 +160,7 @@ public class PaymentChannelServiceImpl
         Preconditions.checkArgument(uri.isAbsolute()
                         && "https".equalsIgnoreCase(uri.getScheme())
                         && uri.getHost() != null
-                        && uri.getUserInfo() == null
-                        && uri.getFragment() == null,
+                        && uri.getUserInfo() == null,
                 message("endpoint.invalid"));
         return uri.toString();
     }
@@ -188,10 +205,11 @@ public class PaymentChannelServiceImpl
         result.setCollectionEndpoint(channel.getCollectionEndpoint());
         result.setTransferEndpoint(channel.getTransferEndpoint());
         result.setEnabled(channel.getEnabled());
+        result.setAvailableBalance(channel.getAvailableBalance());
         return result;
     }
 
     private String message(String suffix) {
-        return messages.get("system.payment.channel." + suffix);
+        return i18nMessageService.get("system.payment.channel." + suffix);
     }
 }

@@ -92,7 +92,7 @@ class TeamApiIT extends ApiTestSupport {
                 .body("data.level3Count", equalTo("1"))
                 .body("data.invitationCode", equalTo("123456"))
                 .body("data.referralTier", equalTo("REGULAR"))
-                .body("data.autoTier", equalTo(true));
+                .body("data.autoTier", equalTo(false));
     }
 
     @Test

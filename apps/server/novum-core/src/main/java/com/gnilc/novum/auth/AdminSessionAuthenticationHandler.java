@@ -24,15 +24,15 @@ public class AdminSessionAuthenticationHandler implements ServletAuthenticationH
     private static final Pattern BEARER_TOKEN_PATTERN = Pattern.compile("^Bearer\\s+(\\S+)$", Pattern.CASE_INSENSITIVE);
 
     private final AdminSessionManager sessionManager;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
     private final LocaleResolver localeResolver;
 
     public AdminSessionAuthenticationHandler(
             AdminSessionManager sessionManager,
-            I18nMessageService messages,
+            I18nMessageService i18nMessageService,
             LocaleResolver localeResolver) {
         this.sessionManager = sessionManager;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
         this.localeResolver = localeResolver;
     }
 
@@ -62,7 +62,7 @@ public class AdminSessionAuthenticationHandler implements ServletAuthenticationH
     }
 
     private AuthenticationResult invalidAccessToken(ServletAuthenticationContext context) {
-        return AuthenticationResult.failed(messages.get(
+        return AuthenticationResult.failed(i18nMessageService.get(
                 INVALID_ACCESS_TOKEN_MESSAGE,
                 localeResolver.resolveLocale(context.getRequest())));
     }

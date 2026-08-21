@@ -6,6 +6,7 @@ import com.gnilc.novum.payment.entity.dto.PaymentChannelDto;
 import com.gnilc.novum.payment.entity.enums.PaymentProvider;
 import com.gnilc.novum.payment.entity.vo.PaymentChannelVo;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface PaymentChannelService extends IService<PaymentChannelBo> {
@@ -22,4 +23,8 @@ public interface PaymentChannelService extends IService<PaymentChannelBo> {
     PaymentChannelBo getEnabled(Long id);
 
     PaymentChannelBo getEnabled(PaymentProvider provider, String providerChannelCode);
+
+    PaymentChannelBo getForMchBalanceQuery(Long id);
+
+    void updateAvailableBalance(Long id, BigDecimal availableBalance);
 }

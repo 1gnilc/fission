@@ -50,6 +50,11 @@ public class CustomerDetailVo {
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal balance;
 
+    /** 覆盖所有 Product 的 Customer Daily Earning Rate；未指定时为空。 */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private BigDecimal dailyEarningRateOverride;
+
     /** 被管理 Customer 累计已付的 NGN Deposit Principal。 */
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal depositTotal;

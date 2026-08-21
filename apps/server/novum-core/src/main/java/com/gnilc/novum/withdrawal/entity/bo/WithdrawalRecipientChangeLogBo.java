@@ -1,0 +1,36 @@
+package com.gnilc.novum.withdrawal.entity.bo;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+import lombok.ToString;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.time.Instant;
+
+@Data
+@TableName("nv_withdrawal_recipient_change_log")
+public class WithdrawalRecipientChangeLogBo implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    @TableId(type = IdType.AUTO)
+    private Long id;
+    private Instant createTime;
+    private Long withdrawalId;
+    private Long customerId;
+    private Long adminId;
+    private String reason;
+    private String beforeBankCode;
+    private String beforeBankName;
+    private String beforeAccountHolder;
+    @ToString.Exclude
+    private String beforeAccountNumber;
+    private String afterBankCode;
+    private String afterBankName;
+    private String afterAccountHolder;
+    @ToString.Exclude
+    private String afterAccountNumber;
+}

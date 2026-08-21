@@ -44,11 +44,19 @@ class CustomerAdministrationControllerTest {
     void administrationRoutesUseDedicatedResponseAndWriteTypes() throws Exception {
         CustomerDetailVo customer = new CustomerDetailVo();
         customer.setId(7L);
+        customer.setDailyEarningRateOverride(new java.math.BigDecimal("12.50"));
         when(customerService.getCustomerInfo(7L)).thenReturn(customer);
 
         mvc.perform(get("/customer/info/7"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.id").value("7"));
+                .andExpect(jsonPath("$.data.id").value("7"))
+                .andExpect(jsonPath("$.data.dailyEarningRateOverride").value("12.50"));
+        mvc.perform(post("/customer/daily-earning-rate/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"customerId":7,"dailyEarningRateOverride":"8.25"}
+                                """))
+                .andExpect(status().isOk());
         mvc.perform(post("/customer/password/replace")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -73,6 +81,9 @@ class CustomerAdministrationControllerTest {
                 .andExpect(status().isOk());
 
         verify(customerService).getCustomerInfo(7L);
+        verify(customerService).updateDailyEarningRateOverride(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && "8.25".equals(dto.getDailyEarningRateOverride())));
         verify(customerService).replacePassword(argThat(dto ->
                 Long.valueOf(7L).equals(dto.getCustomerId())
                         && "Replaced#456".equals(dto.getNewPassword())));

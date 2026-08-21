@@ -1,35 +1,48 @@
 package com.gnilc.novum.payment.strategy.nekpay;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gnilc.novum.common.ip2.Ip2LocationService;
 import com.gnilc.novum.payment.callback.CallbackProcessingResult;
-import com.gnilc.novum.payment.callback.CollectionCallback;
 import com.gnilc.novum.payment.callback.CollectionCallbackProcessor;
+import com.gnilc.novum.payment.callback.TransferCallback;
 import com.gnilc.novum.payment.callback.TransferCallbackProcessor;
-import com.gnilc.novum.payment.entity.bo.PaymentTransactionBo;
+import com.gnilc.novum.payment.callback.TransferOutcome;
 import com.gnilc.novum.payment.entity.bo.ProviderCallbackLogBo;
 import com.gnilc.novum.payment.entity.enums.ProviderCallbackLogResult;
 import com.gnilc.novum.payment.http.PaymentProviderHttpClient;
 import com.gnilc.novum.payment.http.ProviderHttpResponse;
-import com.gnilc.novum.payment.service.PaymentTransactionService;
 import com.gnilc.novum.payment.service.ProviderCallbackLogService;
+import com.gnilc.novum.payment.strategy.CollectionCallbackConfig;
 import com.gnilc.novum.payment.strategy.CollectionCallbackContext;
 import com.gnilc.novum.payment.strategy.CollectionChannelConfig;
 import com.gnilc.novum.payment.strategy.CollectionInitiationRequest;
 import com.gnilc.novum.payment.strategy.CollectionInitiationResult;
+import com.gnilc.novum.payment.strategy.CollectionOrderQueryRequest;
+import com.gnilc.novum.payment.strategy.CollectionOrderQueryResult;
+import com.gnilc.novum.payment.strategy.CollectionOrderStatus;
+import com.gnilc.novum.payment.strategy.PaymentInitiationRecorder;
+import com.gnilc.novum.payment.strategy.PaymentOrderQueryRateLimiter;
+import com.gnilc.novum.payment.strategy.QueryRateLimitDecision;
+import com.gnilc.novum.payment.strategy.TransferCallbackConfig;
+import com.gnilc.novum.payment.strategy.TransferCallbackContext;
 import com.gnilc.novum.payment.strategy.TransferChannelConfig;
 import com.gnilc.novum.payment.strategy.TransferInitiationRequest;
 import com.gnilc.novum.payment.strategy.TransferInitiationResult;
-import com.gnilc.novum.payment.strategy.TransferInitiationStatus;
 import com.gnilc.novum.payment.strategy.TransferRecipient;
+import com.gnilc.novum.payment.strategy.exception.PaymentInitiationRejectedException;
+import com.gnilc.novum.payment.strategy.exception.PaymentInitiationUncertainException;
+import com.gnilc.novum.payment.strategy.mchmd5.CallbackResponseWriter;
+import com.gnilc.novum.payment.strategy.mchmd5.MchMd5Signer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -37,117 +50,322 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class NekPayPaymentChannelStrategyTest {
     private static final Instant INITIATED_AT =
             Instant.parse("2026-08-18T01:02:03Z");
-    private static final String TRANSACTION_NO = "PT20260818010203000000000";
+    private static final String TRANSACTION_NO =
+            "PT20260818010203000000000";
     private static final String SECRET = "test-secret";
 
-    private final PaymentProviderHttpClient http =
+    private final PaymentProviderHttpClient httpClient =
             mock(PaymentProviderHttpClient.class);
-    private final CollectionCallbackProcessor collectionCallbacks =
+    private final PaymentInitiationRecorder initiationRecorder =
+            mock(PaymentInitiationRecorder.class);
+    private final PaymentOrderQueryRateLimiter orderQueryRateLimiter =
+            mock(PaymentOrderQueryRateLimiter.class);
+    private final CollectionCallbackProcessor collectionCallbackProcessor =
             mock(CollectionCallbackProcessor.class);
-    private final TransferCallbackProcessor transferCallbacks =
+    private final TransferCallbackProcessor transferCallbackProcessor =
             mock(TransferCallbackProcessor.class);
-    private final ProviderCallbackLogService callbackLogs =
+    private final ProviderCallbackLogService callbackLogService =
             mock(ProviderCallbackLogService.class);
-    private final PaymentTransactionService transactions =
-            mock(PaymentTransactionService.class);
-    private final Ip2LocationService ip2Location = mock(Ip2LocationService.class);
-    private final NekPaySigner signer = new NekPaySigner();
+    private final MchMd5Signer signer = new MchMd5Signer();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private NekPayPaymentChannelStrategy strategy;
 
     @BeforeEach
     void setUp() {
+        when(orderQueryRateLimiter.acquire(any()))
+                .thenReturn(QueryRateLimitDecision.allowed());
+        when(callbackLogService.appendIndependent(any())).thenReturn(true);
         strategy = new NekPayPaymentChannelStrategy(
-                http,
+                httpClient,
+                initiationRecorder,
+                orderQueryRateLimiter,
                 signer,
                 objectMapper,
-                collectionCallbacks,
-                transferCallbacks,
-                callbackLogs,
-                transactions,
-                ip2Location,
+                collectionCallbackProcessor,
+                transferCallbackProcessor,
+                callbackLogService,
+                new CallbackResponseWriter(),
                 Clock.fixed(INITIATED_AT, ZoneOffset.UTC));
     }
 
     @Test
-    void initiateCollectionMapsAndVerifiesTheNekPayProtocol() throws Exception {
-        Map<String, String> response = new LinkedHashMap<>();
-        response.put("signType", "MD5");
-        response.put("respCode", "SUCCESS");
-        response.put("tradeResult", "1");
-        response.put("tradeMsg", "request success");
-        response.put("mchId", "merchant-1");
-        response.put("mchOrderNo", TRANSACTION_NO);
-        response.put("oriAmount", "10.00");
-        response.put("tradeAmount", "10.00");
-        response.put("orderDate", "2026-08-18 01:02:03");
-        response.put("orderNo", "provider-1");
-        response.put("payInfo", "https://checkout.test/order/provider-1");
-        response.put("sign", signer.sign(response, SECRET));
-        when(http.postForm(any(), any())).thenReturn(new ProviderHttpResponse(
-                200, objectMapper.writeValueAsString(response)));
+    void collectionInitiationUsesNekPayBankCodeAndAuditsBeforeProcessing()
+            throws Exception {
+        when(httpClient.postForm(any(), any())).thenReturn(response(
+                signedCollectionResponse("1")));
 
         CollectionInitiationResult result = strategy.initiateCollection(
                 collectionRequest());
 
-        assertThat(result.checkoutUrl()).isEqualTo(
+        assertThat(result.getProviderTransactionNo()).isEqualTo("provider-1");
+        assertThat(result.getCheckoutUrl()).isEqualTo(
                 URI.create("https://checkout.test/order/provider-1"));
-        assertThat(result.providerTransactionNo()).isEqualTo("provider-1");
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, String>> fields =
-                ArgumentCaptor.forClass(Map.class);
-        verify(http).postForm(
-                org.mockito.ArgumentMatchers.eq(
-                        URI.create("https://provider.test/collection")),
-                fields.capture());
-        assertThat(fields.getValue())
-                .containsEntry("pay_type", "520")
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(httpClient).postForm(
+                eq(URI.create("https://provider.test/collection")),
+                body.capture());
+        assertThat(decodeForm(body.getValue()))
                 .containsEntry("bank_code", "NGR044")
                 .containsEntry("trade_amount", "10.00")
-                .containsEntry("goods_name", "Deposit " + TRANSACTION_NO)
                 .containsEntry("sign_type", "MD5");
-        assertThat(signer.verify(
-                fields.getValue(), SECRET, fields.getValue().get("sign"))).isTrue();
+        InOrder order = inOrder(initiationRecorder, httpClient);
+        order.verify(initiationRecorder)
+                .recordRequest(TRANSACTION_NO, body.getValue());
+        order.verify(httpClient).postForm(any(), any());
+        order.verify(initiationRecorder)
+                .recordResponse(eq(TRANSACTION_NO), any());
     }
 
     @Test
-    void initiateTransferTreatsProviderFailAsUncertain() {
-        when(http.postForm(any(), any())).thenReturn(new ProviderHttpResponse(
-                200, "{\"respCode\":\"FAIL\",\"errorMsg\":"
-                        + "\"pending account=0000000000 sign=secret-value\"}"));
+    void collectionInitiationAcceptsAnEndpointWithAFragment()
+            throws Exception {
+        when(httpClient.postForm(any(), any())).thenReturn(response(
+                signedCollectionResponse("1")));
+        CollectionInitiationRequest request = new CollectionInitiationRequest(
+                new CollectionChannelConfig(
+                        "merchant-1",
+                        "520",
+                        URI.create(
+                                "https://provider.test/collection#/route"),
+                        SECRET),
+                TRANSACTION_NO,
+                BigDecimal.TEN,
+                INITIATED_AT,
+                URI.create("http://localhost:8080/callback#route"),
+                URI.create("http://localhost:6088/#/fund/deposit"),
+                "Deposit " + TRANSACTION_NO);
+
+        CollectionInitiationResult result =
+                strategy.initiateCollection(request);
+
+        assertThat(result.getProviderTransactionNo()).isEqualTo("provider-1");
+        verify(httpClient).postForm(
+                eq(URI.create(
+                        "https://provider.test/collection#/route")),
+                any());
+    }
+
+    @Test
+    void transferRespCodeFailIsUncertain() throws Exception {
+        when(httpClient.postForm(any(), any())).thenReturn(response(Map.of(
+                "respCode", "FAIL",
+                "errorMsg", "Provider result is pending")));
+
+        assertThatThrownBy(() -> strategy.initiateTransfer(transferRequest()))
+                .isInstanceOf(PaymentInitiationUncertainException.class);
+    }
+
+    @Test
+    void transferAmountReachesNekPayAsAnInteger() throws Exception {
+        when(httpClient.postForm(any(), any())).thenReturn(response(
+                signedTransferResponse("4")));
+
+        strategy.initiateTransfer(transferRequest());
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(httpClient).postForm(any(), body.capture());
+        assertThat(decodeForm(body.getValue()))
+                .containsEntry("transfer_amount", "10");
+    }
+
+    @Test
+    void verifiedTransferFailureIsRejected() throws Exception {
+        when(httpClient.postForm(any(), any())).thenReturn(response(
+                signedTransferResponse("2")));
+
+        assertThatThrownBy(() -> strategy.initiateTransfer(transferRequest()))
+                .isInstanceOf(PaymentInitiationRejectedException.class);
+    }
+
+    @Test
+    void verifiedTransferProcessingReturnsSuccessOnlyResult() throws Exception {
+        when(httpClient.postForm(any(), any())).thenReturn(response(
+                signedTransferResponse("4")));
 
         TransferInitiationResult result = strategy.initiateTransfer(
                 transferRequest());
 
-        assertThat(result.status()).isEqualTo(TransferInitiationStatus.UNCERTAIN);
-        assertThat(result.providerTransactionNo()).isNull();
-        assertThat(result.errorMessage())
-                .contains("NekPay: pending")
-                .contains("account=[REDACTED]")
-                .contains("sign=[REDACTED]")
-                .doesNotContain("0000000000")
-                .doesNotContain("secret-value");
+        assertThat(result.getProviderTransactionNo()).isEqualTo("provider-1");
     }
 
     @Test
-    void transportObjectsRedactSecretsAndAccountNumbersFromStringOutput() {
-        assertThat(collectionRequest().toString()).doesNotContain(SECRET);
-        assertThat(transferRequest().toString())
-                .doesNotContain(SECRET)
-                .doesNotContain("0000000000");
+    void collectionOrderQueryReturnsVerifiedProviderFact() throws Exception {
+        Map<String, String> response = new LinkedHashMap<>();
+        response.put("respCode", "SUCCESS");
+        response.put("tradeMsg", "success");
+        response.put("tradeResult", "0");
+        response.put("mchId", "merchant-1");
+        response.put("mchOrderNo", TRANSACTION_NO);
+        response.put("oriAmount", "10.00");
+        response.put("tradeAmount", "0.00");
+        response.put("orderDate", "2026-08-18 01:02:03");
+        response.put("orderNo", "provider-1");
+        response.put("signType", "MD5");
+        response.put("sign", signer.sign(response, SECRET));
+        when(httpClient.postForm(any(), any())).thenReturn(response(response));
+
+        CollectionOrderQueryResult result = strategy.queryCollectionOrder(
+                new CollectionOrderQueryRequest(
+                        collectionConfig(),
+                        TRANSACTION_NO,
+                        new BigDecimal("10.00"),
+                        INITIATED_AT,
+                        "provider-1"));
+
+        assertThat(result.getStatus()).isEqualTo(CollectionOrderStatus.UNPAID);
+        assertThat(result.getPaidAmount()).isEqualByComparingTo("0.00");
+        verify(orderQueryRateLimiter).acquire(TRANSACTION_NO);
     }
 
     @Test
-    void handleCollectionCallbackVerifiesBeforeProcessingAndRedactsTheLog()
+    void transferCallbackNormalizesNekPayRejectionToFailedOutcome()
             throws Exception {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("respCode", "SUCCESS");
+        fields.put("version", "1.0");
+        fields.put("merNo", "merchant-1");
+        fields.put("merTransferId", TRANSACTION_NO);
+        fields.put("transferAmount", "10.00");
+        fields.put("tradeNo", "provider-1");
+        fields.put("tradeResult", "3");
+        fields.put("signType", "MD5");
+        fields.put("sign", signer.sign(fields, SECRET));
+        MockHttpServletRequest request = formRequest(fields);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(transferCallbackProcessor.process(any()))
+                .thenReturn(CallbackProcessingResult.APPLIED);
+
+        strategy.handleTransferCallback(
+                new TransferCallbackContext(
+                        77L,
+                        new TransferCallbackConfig("merchant-1", SECRET),
+                        TRANSACTION_NO,
+                        BigDecimal.TEN,
+                        "provider-1"),
+                request,
+                response);
+
+        ArgumentCaptor<TransferCallback> callback =
+                ArgumentCaptor.forClass(TransferCallback.class);
+        verify(transferCallbackProcessor).process(callback.capture());
+        assertThat(callback.getValue().getOutcome())
+                .isEqualTo(TransferOutcome.FAILED);
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getContentAsString()).isEqualTo("success");
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getResult())
+                .isEqualTo(ProviderCallbackLogResult.APPLIED);
+        assertThat(log.getValue().getPayload())
+                .contains("sign=%5BREDACTED%5D")
+                .doesNotContain(fields.get("sign"));
+    }
+
+    @Test
+    void invalidCallbackIsLoggedOnceAndReturnsBadRequest() throws Exception {
+        Map<String, String> fields = signedCollectionCallback();
+        fields.put("sign", "invalid-signature");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(
+                collectionCallbackContext(),
+                formRequest(fields),
+                response);
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString()).isEqualTo("failure");
+        verify(collectionCallbackProcessor, never()).process(any());
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getResult())
+                .isEqualTo(ProviderCallbackLogResult.INVALID);
+        assertThat(log.getValue().getPayload())
+                .doesNotContain("invalid-signature");
+    }
+
+    @Test
+    void callbackProcessorFailureDoesNotEscapeAndReturnsServerError()
+            throws Exception {
+        when(collectionCallbackProcessor.process(any()))
+                .thenThrow(new IllegalStateException("database unavailable"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(
+                collectionCallbackContext(),
+                formRequest(signedCollectionCallback()),
+                response);
+
+        assertThat(response.getStatus()).isEqualTo(500);
+        assertThat(response.getContentAsString()).isEqualTo("failure");
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getResult())
+                .isEqualTo(ProviderCallbackLogResult.PROCESSING_FAILED);
+    }
+
+    @Test
+    void callbackLogFailureReturnsServerErrorWithoutSecondAppend()
+            throws Exception {
+        when(collectionCallbackProcessor.process(any()))
+                .thenReturn(CallbackProcessingResult.APPLIED);
+        when(callbackLogService.appendIndependent(any())).thenReturn(false);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(
+                collectionCallbackContext(),
+                formRequest(signedCollectionCallback()),
+                response);
+
+        assertThat(response.getStatus()).isEqualTo(500);
+        assertThat(response.getContentAsString()).isEqualTo("failure");
+        verify(callbackLogService, times(1)).appendIndependent(any());
+    }
+
+    private CollectionInitiationRequest collectionRequest() {
+        return new CollectionInitiationRequest(
+                collectionConfig(),
+                TRANSACTION_NO,
+                BigDecimal.TEN,
+                INITIATED_AT,
+                URI.create("http://localhost:8080/callback"),
+                URI.create("http://localhost:6088/#/fund/deposit"),
+                "Deposit " + TRANSACTION_NO);
+    }
+
+    private CollectionChannelConfig collectionConfig() {
+        return new CollectionChannelConfig(
+                "merchant-1",
+                "520",
+                URI.create("https://provider.test/collection"),
+                SECRET);
+    }
+
+    private CollectionCallbackContext collectionCallbackContext() {
+        return new CollectionCallbackContext(
+                77L,
+                new CollectionCallbackConfig("merchant-1", SECRET),
+                TRANSACTION_NO,
+                BigDecimal.TEN,
+                "provider-1");
+    }
+
+    private Map<String, String> signedCollectionCallback() {
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("tradeResult", "1");
         fields.put("oriAmount", "10.00");
@@ -158,67 +376,7 @@ class NekPayPaymentChannelStrategyTest {
         fields.put("orderDate", "2026-08-18 01:02:03");
         fields.put("signType", "MD5");
         fields.put("sign", signer.sign(fields, SECRET));
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setMethod("POST");
-        request.setContentType("application/x-www-form-urlencoded");
-        fields.forEach(request::addParameter);
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        when(collectionCallbacks.process(any()))
-                .thenReturn(CallbackProcessingResult.APPLIED);
-        PaymentTransactionBo transaction = new PaymentTransactionBo();
-        transaction.setId(77L);
-        when(transactions.getByTransactionNo(TRANSACTION_NO, false))
-                .thenReturn(transaction);
-        when(callbackLogs.appendIndependent(any())).thenReturn(true);
-        when(ip2Location.getRequestIp()).thenReturn("127.0.0.1");
-
-        strategy.handleCollectionCallback(
-                new CollectionCallbackContext(
-                        new CollectionChannelConfig(
-                                "merchant-1",
-                                "520",
-                                URI.create("https://provider.test/collection"),
-                                SECRET),
-                        TRANSACTION_NO,
-                        new BigDecimal("10.00"),
-                        INITIATED_AT,
-                        "provider-1"),
-                request,
-                response);
-
-        assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.getContentAsString()).isEqualTo("success");
-        ArgumentCaptor<CollectionCallback> callback =
-                ArgumentCaptor.forClass(CollectionCallback.class);
-        verify(collectionCallbacks).process(callback.capture());
-        assertThat(callback.getValue().transactionNo()).isEqualTo(TRANSACTION_NO);
-        assertThat(callback.getValue().collectedAmount())
-                .isEqualByComparingTo("10.00");
-        ArgumentCaptor<ProviderCallbackLogBo> log =
-                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
-        verify(callbackLogs).appendIndependent(log.capture());
-        assertThat(log.getValue().getPaymentTransactionId()).isEqualTo(77L);
-        assertThat(log.getValue().getResult())
-                .isEqualTo(ProviderCallbackLogResult.APPLIED);
-        assertThat(log.getValue().getPayload())
-                .doesNotContain(fields.get("sign"))
-                .contains("sign=%5BREDACTED%5D");
-    }
-
-    private CollectionInitiationRequest collectionRequest() {
-        return new CollectionInitiationRequest(
-                new CollectionChannelConfig(
-                        "merchant-1",
-                        "520",
-                        URI.create("https://provider.test/collection"),
-                        SECRET),
-                TRANSACTION_NO,
-                new BigDecimal("10.00"),
-                INITIATED_AT,
-                URI.create("https://callback.test/provider-callback/collection/"
-                        + TRANSACTION_NO),
-                URI.create("https://mobile.test/deposit"),
-                "Deposit " + TRANSACTION_NO);
+        return fields;
     }
 
     private TransferInitiationRequest transferRequest() {
@@ -229,11 +387,73 @@ class NekPayPaymentChannelStrategyTest {
                         URI.create("https://provider.test/transfer"),
                         SECRET),
                 TRANSACTION_NO,
-                new BigDecimal("10.00"),
+                BigDecimal.TEN,
                 INITIATED_AT,
-                URI.create("https://callback.test/provider-callback/transfer/"
-                        + TRANSACTION_NO),
+                URI.create("https://merchant.test/transfer-callback"),
                 "Withdrawal " + TRANSACTION_NO,
-                new TransferRecipient("NGR044", "Test Recipient", "0000000000"));
+                new TransferRecipient(
+                        "NGR044", "Synthetic Recipient", "0000000000"));
+    }
+
+    private Map<String, String> signedCollectionResponse(String tradeResult) {
+        Map<String, String> response = new LinkedHashMap<>();
+        response.put("signType", "MD5");
+        response.put("respCode", "SUCCESS");
+        response.put("tradeResult", tradeResult);
+        response.put("tradeMsg", "request success");
+        response.put("mchId", "merchant-1");
+        response.put("mchOrderNo", TRANSACTION_NO);
+        response.put("oriAmount", "10.00");
+        response.put("tradeAmount", "10.00");
+        response.put("orderDate", "2026-08-18 01:02:03");
+        response.put("orderNo", "provider-1");
+        response.put("payInfo", "https://checkout.test/order/provider-1");
+        response.put("sign", signer.sign(response, SECRET));
+        return response;
+    }
+
+    private Map<String, String> signedTransferResponse(String tradeResult) {
+        Map<String, String> response = new LinkedHashMap<>();
+        response.put("signType", "MD5");
+        response.put("respCode", "SUCCESS");
+        response.put("errorMsg", null);
+        response.put("mchId", "merchant-1");
+        response.put("merTransferId", TRANSACTION_NO);
+        response.put("transferAmount", "10.00");
+        response.put("applyDate", "2026-08-18 01:02:03");
+        response.put("tradeNo", "provider-1");
+        response.put("tradeResult", tradeResult);
+        response.put("sign", signer.sign(response, SECRET));
+        return response;
+    }
+
+    private ProviderHttpResponse response(Map<String, String> fields)
+            throws Exception {
+        return ProviderHttpResponse.fromBytes(
+                200,
+                objectMapper.writeValueAsBytes(fields),
+                "application/json");
+    }
+
+    private MockHttpServletRequest formRequest(Map<String, String> fields) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod("POST");
+        request.setContentType("application/x-www-form-urlencoded");
+        fields.forEach(request::addParameter);
+        return request;
+    }
+
+    private Map<String, String> decodeForm(String body) {
+        Map<String, String> result = new LinkedHashMap<>();
+        for (String pair : body.split("&")) {
+            int separator = pair.indexOf('=');
+            result.put(
+                    URLDecoder.decode(
+                            pair.substring(0, separator), StandardCharsets.UTF_8),
+                    URLDecoder.decode(
+                            pair.substring(separator + 1),
+                            StandardCharsets.UTF_8));
+        }
+        return result;
     }
 }

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
 import com.gnilc.novum.admin.support.AdminApiTestConfiguration;
 import com.gnilc.novum.admin.support.AdminApiTestSupport;
-import com.gnilc.novum.payment.strategy.nekpay.NekPaySigner;
+import com.gnilc.novum.payment.strategy.mchmd5.MchMd5Signer;
 import com.gnilc.novum.support.SystemContainerContextInitializer;
 import com.gnilc.novum.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
@@ -26,11 +26,13 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
 
@@ -52,16 +54,19 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     private static final String PROVIDER_TRANSACTION_NO = "NEK-TRANSFER-1";
 
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private NekPaySigner signer;
+    @Autowired private MchMd5Signer signer;
     @Autowired private ObjectMapper objectMapper;
 
     private final AtomicReference<Map<String, String>> transferRequest =
             new AtomicReference<>();
+    private final AtomicReference<byte[]> providerRequestBody =
+            new AtomicReference<>();
     private HttpServer provider;
     private String customerToken;
     private Long paymentBankId;
+    private Long paymentChannelId;
+    private Long otherPaymentChannelId;
     private Long customerId;
-    private Long accountId;
 
     @BeforeEach
     void configureCustomerAndAccount() throws Exception {
@@ -82,6 +87,34 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 COLLECTION_SECRET,
                 providerUrl("/transfer"),
                 TRANSFER_SECRET);
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    del, create_time, title, provider, provider_channel_code, mch_id,
+                    collection_endpoint, collection_secret,
+                    transfer_endpoint, transfer_secret, enabled
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), 'Other NekPay Channel', 'nekpay', '523', ?,
+                    ?, ?, ?, ?, 1
+                )
+                """,
+                MCH_ID,
+                providerUrl("/collection"),
+                COLLECTION_SECRET,
+                providerUrl("/transfer"),
+                TRANSFER_SECRET);
+        paymentChannelId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_channel WHERE title = ?",
+                Long.class,
+                "NekPay API Channel");
+        otherPaymentChannelId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_channel WHERE title = ?",
+                Long.class,
+                "Other NekPay Channel");
+        jdbc.update("""
+                INSERT INTO nv_payment_bank (
+                    del, create_time, name, bank_code, channel_tags, enabled
+                ) VALUES (0, UTC_TIMESTAMP(6), 'Access Bank', '044', ?, 1)
+                """, paymentChannelId.toString());
         customerToken = loginCustomer(CUSTOMER_PHONE, "Strong#123");
         customerId = jdbc.queryForObject(
                 "SELECT id FROM nv_customer WHERE phone = ?",
@@ -92,14 +125,12 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 UPDATE nv_setting
                    SET value = CASE name
                        WHEN 'WITHDRAWAL_FEE_RATE' THEN '1.00'
-                       WHEN 'WITHDRAWAL_PROCESSING_START_TIME' THEN '00:00'
-                       WHEN 'WITHDRAWAL_PROCESSING_END_TIME' THEN '23:59'
+                       WHEN 'WITHDRAWAL_SUBMISSION_WINDOW_ENABLED' THEN 'false'
                        ELSE value
                    END
                  WHERE name IN (
                      'WITHDRAWAL_FEE_RATE',
-                     'WITHDRAWAL_PROCESSING_START_TIME',
-                     'WITHDRAWAL_PROCESSING_END_TIME'
+                     'WITHDRAWAL_SUBMISSION_WINDOW_ENABLED'
                  )
                 """);
         given().header("Authorization", bearer(customerToken))
@@ -112,22 +143,22 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .post("/api/payment-bank/enabled")
                 .then().statusCode(200)
                 .body("data.size()", org.hamcrest.Matchers.greaterThan(0))
-                .body("data[0].provider", equalTo("nekpay"))
-                .body("data[0].providerChannelCode", equalTo(PROVIDER_CHANNEL_CODE))
+                .body("data[0].provider", nullValue())
+                .body("data[0].providerChannelCode", nullValue())
+                .body("data[0].channelTags[0]", equalTo(
+                        paymentChannelId.toString()))
                 .extract().path("data[0].id");
         paymentBankId = Long.valueOf(paymentBankIdValue.toString());
-        Object accountIdValue = given().header("Authorization", bearer(customerToken))
+        given().header("Authorization", bearer(customerToken))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "accountHolder", "API Customer",
                         "accountNumber", "1000000099",
                         "paymentBankId", paymentBankId,
                         "paymentPassword", PAYMENT_PASSWORD))
-                .post("/api/withdrawal-account/create")
+                .post("/api/withdrawal-account/bind")
                 .then().statusCode(200)
-                .body("code", equalTo(0))
-                .extract().path("data");
-        accountId = Long.valueOf(accountIdValue.toString());
+                .body("code", equalTo(0));
     }
 
     @AfterEach
@@ -138,25 +169,40 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     }
 
     @Test
-    void duplicateWithdrawalAccountUsesTheValidationErrorEnvelope() {
+    void customerCannotReplaceABoundWithdrawalAccount() {
         given().header("Authorization", bearer(customerToken))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "accountHolder", "API Customer",
-                        "accountNumber", "1000000099",
+                        "accountNumber", "2000000099",
                         "paymentBankId", paymentBankId,
                         "paymentPassword", PAYMENT_PASSWORD))
-                .post("/api/withdrawal-account/create")
+                .post("/api/withdrawal-account/bind")
                 .then().statusCode(200)
-                .body("code", equalTo(10001))
-                .body("error", equalTo("Withdrawal Account already exists."));
+                .body("code", equalTo(10002));
 
+        given().header("Authorization", bearer(customerToken))
+                .post("/api/withdrawal-account/query")
+                .then().statusCode(200)
+                .body("data.accountNumber", equalTo("1000000099"));
+    }
+
+    @Test
+    void fractionalWithdrawalAmountIsRejectedBeforeHoldingBalance() {
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "amount", "1000.01",
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit")
+                .then().statusCode(200)
+                .body("code", equalTo(10001));
+
+        assertThat(customerBalance()).isEqualByComparingTo("2000.00");
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM nv_withdrawal_account "
-                        + "WHERE payment_bank_id = ? AND account_number = ? AND del = 0",
+                "SELECT COUNT(*) FROM nv_withdrawal WHERE customer_id = ?",
                 Integer.class,
-                paymentBankId,
-                "1000000099")).isEqualTo(1);
+                customerId)).isZero();
     }
 
     @Test
@@ -165,7 +211,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .post("/api/withdrawal/config")
                 .then().statusCode(200)
                 .body("data.feeRate", equalTo("1.00"))
-                .body("data.amounts[0]", equalTo("1000.00"));
+                .body("data.submissionAllowed", equalTo(true))
+                .body("data.amounts[0]", equalTo("1000"));
 
         Long withdrawalId = submitWithdrawal();
         assertThat(customerBalance()).isEqualByComparingTo("1000.00");
@@ -185,12 +232,22 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .body(Map.of("remark", "Bank transfer confirmed"))
                 .post("/api/withdrawal-admin/remark/{id}", withdrawalId)
                 .then().statusCode(200).body("code", equalTo(0));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/withdrawal-admin/transfer-channels/{id}", withdrawalId)
+                .then().statusCode(200)
+                .body("data.size()", equalTo(2))
+                .body("data[0].id", equalTo(paymentChannelId.toString()))
+                .body("data[0].recommended", equalTo(true))
+                .body("data[1].recommended", equalTo(false));
         Response initiation = given()
                 .header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("paymentChannelId", otherPaymentChannelId))
                 .post("/api/withdrawal-admin/initiate-transfer/{id}", withdrawalId)
                 .then().statusCode(200)
                 .body("code", equalTo(0))
-                .body("data.status", equalTo("ACCEPTED"))
+                .body("data.providerTransactionNo",
+                        equalTo("NEK-TRANSFER-1"))
                 .extract().response();
         String transactionNo = initiation.path("data.transactionNo");
         Map<String, String> initiated = transferRequest.get();
@@ -198,7 +255,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         assertThat(initiated)
                 .containsEntry("mch_id", MCH_ID)
                 .containsEntry("mch_transferId", transactionNo)
-                .containsEntry("transfer_amount", "990.00")
+                .containsEntry("transfer_amount", "990")
                 .containsEntry("receive_name", "API Customer")
                 .containsEntry("receive_account", "1000000099")
                 .containsEntry("back_url",
@@ -206,9 +263,27 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                                 + transactionNo);
         assertThat(signer.verify(
                 initiated, TRANSFER_SECRET, initiated.get("sign"))).isTrue();
-        given().contentType(ContentType.URLENC)
-                .formParams(transferCallback(transactionNo, initiated, "1"))
-                .post("/api/provider-callback/transfer/{transactionNo}", transactionNo)
+        Long paymentTransactionId = jdbc.queryForObject("""
+                SELECT id FROM nv_payment_transaction
+                 WHERE type = 'WITHDRAWAL' AND ref_id = ?
+                """, Long.class, withdrawalId);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/payment-transaction/data/{id}", paymentTransactionId)
+                .then().statusCode(200)
+                .header("Cache-Control",
+                        "no-store, no-cache, must-revalidate, max-age=0")
+                .body("data.requestData", equalTo(
+                        new String(
+                                providerRequestBody.get(),
+                                StandardCharsets.UTF_8)))
+                .body("data.requestData", org.hamcrest.Matchers.containsString(
+                        "receive_account=1000000099"))
+                .body("data.requestData", org.hamcrest.Matchers.containsString(
+                        "sign="))
+                .body("data.responseData", org.hamcrest.Matchers.containsString(
+                        "\"respCode\":\"SUCCESS\""));
+        given().queryParams(transferCallback(transactionNo, initiated, "1"))
+                .get("/api/provider-callback/transfer/{transactionNo}", transactionNo)
                 .then().statusCode(200).body(equalTo("success"));
 
         given().header("Authorization", bearer(customerToken))
@@ -218,11 +293,37 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("data.totalCount", equalTo(1))
                 .body("data.list[0].id", equalTo(withdrawalId.toString()))
-                .body("data.list[0].amount", equalTo("1000.00"))
-                .body("data.list[0].fee", equalTo("10.00"))
-                .body("data.list[0].netAmount", equalTo("990.00"))
+                .body("data.list[0].amount", equalTo("1000"))
+                .body("data.list[0].fee", equalTo("10"))
+                .body("data.list[0].netAmount", equalTo("990"))
                 .body("data.list[0].status", equalTo("PAID"))
                 .body("data.list[0].remark", nullValue());
+
+        jdbc.update("""
+                INSERT INTO nv_withdrawal (
+                    create_time, customer_id, account_holder, account_number,
+                    bank_code, bank_name,
+                    amount, fee, net_amount, status
+                ) VALUES
+                    (UTC_TIMESTAMP(6) - INTERVAL 3 SECOND, ?,
+                     'API Customer', '1000000099', '044', 'Access Bank',
+                     1000.00, 10.00, 990.00, 'PENDING'),
+                    (UTC_TIMESTAMP(6) - INTERVAL 2 SECOND, ?,
+                     'API Customer', '1000000099', '044', 'Access Bank',
+                     1000.00, 10.00, 990.00, 'APPROVED')
+                """, customerId, customerId);
+
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "currentPage", 1,
+                        "pageSize", 20,
+                        "statuses", List.of("PENDING", "APPROVED")))
+                .post("/api/withdrawal/page")
+                .then().statusCode(200)
+                .body("data.totalCount", equalTo(2))
+                .body("data.list.status", containsInAnyOrder(
+                        "PENDING", "APPROVED"));
 
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
@@ -245,6 +346,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 """, Integer.class, transactionNo)).isEqualTo(1);
 
         given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("paymentChannelId", paymentChannelId))
                 .post("/api/withdrawal-admin/initiate-transfer/{id}", withdrawalId)
                 .then().statusCode(200).body("code", equalTo(10002));
         assertThat(jdbc.queryForObject(
@@ -254,7 +357,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     }
 
     @Test
-    void failedTransferCallbackReleasesTheHoldAndRejectsAConflictingSuccess() {
+    void failedAttemptCanBeReplacedAndOnlyAdminTerminationReleasesTheHold() {
         Long withdrawalId = submitWithdrawal();
         TokenPair admin = loginAsDefaultAdmin();
         given().header("Authorization", bearer(admin.getAccessToken()))
@@ -262,6 +365,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .then().statusCode(200).body("code", equalTo(0));
         Response initiation = given()
                 .header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("paymentChannelId", paymentChannelId))
                 .post("/api/withdrawal-admin/initiate-transfer/{id}", withdrawalId)
                 .then().statusCode(200).body("code", equalTo(0))
                 .extract().response();
@@ -276,16 +381,86 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         given().contentType(ContentType.URLENC).formParams(failed)
                 .post("/api/provider-callback/transfer/{transactionNo}", transactionNo)
                 .then().statusCode(200).body(equalTo("success"));
+        assertThat(customerBalance()).isEqualByComparingTo("1000.00");
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM nv_withdrawal WHERE id = ?",
+                String.class,
+                withdrawalId)).isEqualTo("TRANSFER_RETRY_PENDING");
+        assertThat(jdbc.queryForList(
+                "SELECT type FROM nv_customer_ledger WHERE customer_id = ? "
+                        + "AND ref = ? ORDER BY id",
+                String.class,
+                customerId,
+                withdrawalId.toString()))
+                .containsExactly("WITHDRAWAL_HOLD");
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "bankCode", "999",
+                        "bankName", "Fallback Bank",
+                        "accountHolder", "Fallback Recipient",
+                        "accountNumber", "2000000099",
+                        "reason", "Use the externally verified fallback account"))
+                .post("/api/withdrawal-admin/recipient/{id}", withdrawalId)
+                .then().statusCode(200).body("code", equalTo(0));
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM nv_withdrawal_recipient_change_log
+                 WHERE withdrawal_id = ?
+                   AND before_account_number = '1000000099'
+                   AND after_account_number = '2000000099'
+                """, Integer.class, withdrawalId)).isEqualTo(1);
+
+        Response nextInitiation = given()
+                .header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("paymentChannelId", otherPaymentChannelId))
+                .post("/api/withdrawal-admin/initiate-transfer/{id}", withdrawalId)
+                .then().statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.providerTransactionNo",
+                        equalTo("NEK-TRANSFER-1"))
+                .extract().response();
+        String nextTransactionNo = nextInitiation.path("data.transactionNo");
+        Map<String, String> nextInitiated = transferRequest.get();
+        assertThat(nextTransactionNo).isNotEqualTo(transactionNo);
+        assertThat(nextInitiated)
+                .containsEntry("bank_code", "999")
+                .containsEntry("receive_name", "Fallback Recipient")
+                .containsEntry("receive_account", "2000000099");
+
         given().contentType(ContentType.URLENC)
                 .formParams(transferCallback(transactionNo, initiated, "1"))
                 .post("/api/provider-callback/transfer/{transactionNo}", transactionNo)
                 .then().statusCode(409).body(equalTo("failure"));
-
-        assertThat(customerBalance()).isEqualByComparingTo("2000.00");
         assertThat(jdbc.queryForObject(
                 "SELECT status FROM nv_withdrawal WHERE id = ?",
                 String.class,
-                withdrawalId)).isEqualTo("TRANSFER_FAILED");
+                withdrawalId)).isEqualTo("TRANSFERRING");
+
+        given().contentType(ContentType.URLENC)
+                .formParams(transferCallback(
+                        nextTransactionNo, nextInitiated, "2"))
+                .post("/api/provider-callback/transfer/{transactionNo}",
+                        nextTransactionNo)
+                .then().statusCode(200).body(equalTo("success"));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("reason", "No further transfer route is available"))
+                .post("/api/withdrawal-admin/terminate-transfer/{id}", withdrawalId)
+                .then().statusCode(200).body("code", equalTo(0));
+
+        assertThat(customerBalance()).isEqualByComparingTo("2000.00");
+        assertThat(jdbc.queryForMap("""
+                SELECT status, termination_reason
+                  FROM nv_withdrawal
+                 WHERE id = ?
+                """, withdrawalId))
+                .containsEntry("status", "TRANSFER_FAILED")
+                .containsEntry(
+                        "termination_reason",
+                        "No further transfer route is available");
         assertThat(jdbc.queryForList(
                 "SELECT type FROM nv_customer_ledger WHERE customer_id = ? "
                         + "AND ref = ? ORDER BY id",
@@ -298,6 +473,10 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                  WHERE transaction_no = ? ORDER BY id
                 """, String.class, transactionNo))
                 .containsExactly("APPLIED", "DUPLICATE", "OUTCOME_CONFLICT");
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM nv_payment_transaction
+                 WHERE type = 'WITHDRAWAL' AND ref_id = ?
+                """, Integer.class, withdrawalId)).isEqualTo(2);
     }
 
     @Test
@@ -338,8 +517,9 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         provider = HttpServer.create(
                 new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         provider.createContext("/transfer", exchange -> {
-            Map<String, String> request = parseForm(
-                    exchange.getRequestBody().readAllBytes());
+            byte[] requestBody = exchange.getRequestBody().readAllBytes();
+            providerRequestBody.set(requestBody);
+            Map<String, String> request = parseForm(requestBody);
             transferRequest.set(request);
             Map<String, String> response = new LinkedHashMap<>();
             response.put("respCode", "SUCCESS");
@@ -401,16 +581,15 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         Response response = given().header("Authorization", bearer(customerToken))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "accountId", accountId,
                         "amount", "1000.00",
                         "paymentPassword", PAYMENT_PASSWORD))
                 .post("/api/withdrawal/submit")
                 .then().statusCode(200)
                 .body("code", equalTo(0))
                 .body("data.status", equalTo("PENDING"))
-                .body("data.amount", equalTo("1000.00"))
-                .body("data.fee", equalTo("10.00"))
-                .body("data.netAmount", equalTo("990.00"))
+                .body("data.amount", equalTo("1000"))
+                .body("data.fee", equalTo("10"))
+                .body("data.netAmount", equalTo("990"))
                 .extract().response();
         Object withdrawalId = response.path("data.id");
         return Long.valueOf(withdrawalId.toString());

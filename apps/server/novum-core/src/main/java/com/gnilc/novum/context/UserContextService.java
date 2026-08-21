@@ -10,21 +10,21 @@ import org.springframework.stereotype.Service;
 /** 提供当前执行环境中的可信 Access Identity。 */
 @Service
 public class UserContextService {
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     /** 创建用户上下文服务。 */
-    public UserContextService(I18nMessageService messages) {
-        this.messages = messages;
+    public UserContextService(I18nMessageService i18nMessageService) {
+        this.i18nMessageService = i18nMessageService;
     }
 
     /** 获取当前已认证 RBAC User ID。 */
     public Long getUserId() {
         AccessPrincipal principal = DefaultAccessPrincipalHolder.getPrincipal();
         Preconditions.checkArgument(principal != null,
-                messages.get("system.auth.session.expired"));
+                i18nMessageService.get("system.auth.session.expired"));
         String identifier = principal.getIdentifier();
         Preconditions.checkArgument(StringUtils.isNotBlank(identifier),
-                messages.get("system.auth.session.expired"));
+                i18nMessageService.get("system.auth.session.expired"));
         return Long.valueOf(identifier);
     }
 }

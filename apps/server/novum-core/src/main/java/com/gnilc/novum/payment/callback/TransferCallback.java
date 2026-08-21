@@ -1,10 +1,13 @@
 package com.gnilc.novum.payment.callback;
 
+import lombok.Value;
+
 import java.math.BigDecimal;
 
-public record TransferCallback(
-        String transactionNo,
-        String providerTransactionNo,
-        BigDecimal amount,
-        TransferOutcome outcome) {
+@Value
+public class TransferCallback {
+    String transactionNo;
+    String providerTransactionNo;
+    BigDecimal amount;
+    TransferOutcome outcome;
 }

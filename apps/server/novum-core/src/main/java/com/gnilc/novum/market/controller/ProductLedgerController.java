@@ -13,14 +13,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/market/ledger")
 public class ProductLedgerController {
-    private final ProductOrderService orderService;
+    private final ProductOrderService productOrderService;
 
-    public ProductLedgerController(ProductOrderService orderService) {
-        this.orderService = orderService;
+    public ProductLedgerController(ProductOrderService productOrderService) {
+        this.productOrderService = productOrderService;
     }
 
     @PostMapping("/page")
     public R<PageResult<ProductLedgerVo>> page(@RequestBody ProductLedgerPageDto dto) {
-        return R.success(orderService.pageLedgers(dto));
+        return R.success(productOrderService.pageLedgers(dto));
     }
 }

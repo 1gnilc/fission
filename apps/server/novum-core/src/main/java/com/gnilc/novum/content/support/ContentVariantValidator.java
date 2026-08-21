@@ -16,32 +16,32 @@ public class ContentVariantValidator {
     private static final int TITLE_MAX_LENGTH = 255;
 
     private final ContentBodyHtmlProcessor bodyHtmlProcessor;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public ContentVariantValidator(
             ContentBodyHtmlProcessor bodyHtmlProcessor,
-            I18nMessageService messages) {
+            I18nMessageService i18nMessageService) {
         this.bodyHtmlProcessor = bodyHtmlProcessor;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     public void validate(List<ContentVariantDto> variants) {
         Preconditions.checkArgument(variants != null && !variants.isEmpty(),
-                messages.get("system.content.variant.required"));
+                i18nMessageService.get("system.content.variant.required"));
         EnumSet<ContentLocale> locales = EnumSet.noneOf(ContentLocale.class);
         for (ContentVariantDto variant : variants) {
             Preconditions.checkArgument(variant != null && variant.getLocale() != null,
-                    messages.get("system.content.locale.required"));
+                    i18nMessageService.get("system.content.locale.required"));
             Preconditions.checkArgument(locales.add(variant.getLocale()),
-                    messages.get("system.content.locale.duplicate"));
+                    i18nMessageService.get("system.content.locale.duplicate"));
             Preconditions.checkArgument(StringUtils.isNotBlank(variant.getTitle()),
-                    messages.get("system.content.title.required"));
+                    i18nMessageService.get("system.content.title.required"));
             Preconditions.checkArgument(
                     variant.getTitle().codePointCount(0, variant.getTitle().length()) <= TITLE_MAX_LENGTH,
-                    messages.get("system.content.title.tooLong"));
+                    i18nMessageService.get("system.content.title.tooLong"));
             bodyHtmlProcessor.validate(variant.getBody());
         }
         Preconditions.checkArgument(locales.contains(ContentLocale.ENGLISH),
-                messages.get("system.content.english.required"));
+                i18nMessageService.get("system.content.english.required"));
     }
 }

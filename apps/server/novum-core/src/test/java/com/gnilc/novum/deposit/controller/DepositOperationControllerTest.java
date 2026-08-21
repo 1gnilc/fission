@@ -5,6 +5,7 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.novum.deposit.entity.vo.AdminDepositDetailVo;
 import com.gnilc.novum.deposit.entity.vo.AdminDepositVo;
 import com.gnilc.novum.deposit.service.DepositAdministrationService;
+import com.gnilc.novum.payment.service.PaymentQueryService;
 import com.gnilc.novum.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,11 +25,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DepositOperationControllerTest {
     private static final String TRANSACTION_NO = "PT20260814010203004000000";
     private final DepositAdministrationService deposits = mock(DepositAdministrationService.class);
+    private final PaymentQueryService queries = mock(PaymentQueryService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new DepositOperationController(deposits))
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new DepositOperationController(deposits, queries))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -41,6 +44,7 @@ class DepositOperationControllerTest {
                 .thenReturn(new PageResult<>(List.of(row), 1, 10, 1));
         AdminDepositDetailVo detail = new AdminDepositDetailVo();
         detail.setTransactionNo(TRANSACTION_NO);
+        detail.setPaymentTransactionId(9L);
         when(deposits.getDetail(TRANSACTION_NO)).thenReturn(detail);
         mvc.perform(post("/deposit-admin/page")
                         .contentType("application/json").content("{}"))
@@ -49,6 +53,9 @@ class DepositOperationControllerTest {
                         .value(TRANSACTION_NO));
         mvc.perform(post("/deposit-admin/info/{transactionNo}", TRANSACTION_NO))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.paymentTransactionId").value(9))
+                .andExpect(jsonPath("$.data.mchId").doesNotExist())
+                .andExpect(jsonPath("$.data.endpoint").doesNotExist())
                 .andExpect(jsonPath("$.data.secret").doesNotExist());
         mvc.perform(post("/deposit-admin/complete/{transactionNo}", TRANSACTION_NO)
                         .contentType("application/json")

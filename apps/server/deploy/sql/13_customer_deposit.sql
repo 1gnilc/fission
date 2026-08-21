@@ -3,9 +3,6 @@
 
 SET NAMES utf8mb4;
 
-DROP TRIGGER IF EXISTS nv_provider_callback_log_reject_update;
-DROP TRIGGER IF EXISTS nv_provider_callback_log_reject_delete;
-
 ALTER TABLE nv_setting_log
     MODIFY old_value varchar(4000) DEFAULT NULL COMMENT '变更前规范值；首次创建时为空';
 
@@ -28,10 +25,14 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
         COLLATE utf8mb4_bin NOT NULL COMMENT 'Transfer Endpoint',
     transfer_secret varchar(4000) NOT NULL COMMENT 'Transfer Secret',
     enabled tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
+    available_balance decimal(19,2) DEFAULT NULL
+        COMMENT '最近一次成功查询的 Mch Available Balance',
     PRIMARY KEY (id),
     UNIQUE KEY uk_payment_channel_provider_code (provider, provider_channel_code),
     KEY idx_payment_channel_enabled (enabled),
-    CONSTRAINT ck_payment_channel_provider CHECK (provider IN ('nekpay'))
+    CONSTRAINT ck_payment_channel_provider CHECK (
+        provider IN ('nekpay', 'watchpay')
+    )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Payment Channel';
 
@@ -118,9 +119,16 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
     completion_admin_id bigint DEFAULT NULL COMMENT '人工对账 Admin User ID',
     completion_time datetime(6) DEFAULT NULL COMMENT '完成时间（UTC）',
     completion_reason varchar(500) DEFAULT NULL COMMENT '人工完成或对账原因',
+    error_msg varchar(500) DEFAULT NULL
+        COMMENT '脱敏 Transfer Initiation 错误',
+    request_data mediumtext DEFAULT NULL
+        COMMENT '最近一次 Provider 同步请求原始 Body',
+    response_data mediumtext DEFAULT NULL
+        COMMENT '最近一次 Provider 同步响应原始 Body',
     PRIMARY KEY (id),
     UNIQUE KEY uk_payment_transaction_no (transaction_no),
-    UNIQUE KEY uk_payment_transaction_ref (type, ref_id),
+    KEY idx_payment_reference_status (type, ref_id, status, id),
+    KEY idx_payment_reference_created (type, ref_id, create_time, id),
     KEY idx_payment_created (create_time, id),
     KEY idx_payment_status (status),
     CONSTRAINT ck_payment_type_operation CHECK (
@@ -160,7 +168,6 @@ CREATE TABLE IF NOT EXISTS nv_provider_callback_log (
     content_type varchar(191) DEFAULT NULL COMMENT 'Callback Content-Type',
     result varchar(32) NOT NULL COMMENT 'Provider Callback Log Result',
     message varchar(500) NOT NULL COMMENT '稳定诊断消息',
-    client_ip varchar(45) NOT NULL COMMENT 'Callback Client IP',
     http_status int NOT NULL COMMENT '返回给 Provider 的 HTTP 状态',
     truncated tinyint(1) NOT NULL DEFAULT '0' COMMENT '请求体是否截断',
     PRIMARY KEY (id),
@@ -173,12 +180,4 @@ CREATE TABLE IF NOT EXISTS nv_provider_callback_log (
         )
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='不可变 Provider Callback Log';
-
-CREATE TRIGGER nv_provider_callback_log_reject_update
-BEFORE UPDATE ON nv_provider_callback_log
-FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Provider Callback Logs are immutable';
-
-CREATE TRIGGER nv_provider_callback_log_reject_delete
-BEFORE DELETE ON nv_provider_callback_log
-FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Provider Callback Logs are immutable';
+  COMMENT='Provider Callback Log';

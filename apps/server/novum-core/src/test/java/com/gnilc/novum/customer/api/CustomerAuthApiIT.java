@@ -78,7 +78,7 @@ class CustomerAuthApiIT extends ApiTestSupport {
                 """, Long.class);
         Map<String, Object> customer = jdbc.queryForMap("""
                 SELECT password, nickname, invitation_code, referrer_id,
-                       reg_ip, reg_country_code, reg_region, reg_city
+                       reg_ip, reg_country_code, reg_region, reg_city, auto_tier
                   FROM nv_customer
                  WHERE id = ?
                 """, customerId);
@@ -92,7 +92,8 @@ class CustomerAuthApiIT extends ApiTestSupport {
                 .containsEntry("reg_ip", "203.0.113.7")
                 .containsEntry("reg_country_code", "NG")
                 .containsEntry("reg_region", "Lagos")
-                .containsEntry("reg_city", "Lagos");
+                .containsEntry("reg_city", "Lagos")
+                .containsEntry("auto_tier", false);
         assertThat(customer.get("invitation_code").toString())
                 .matches("\\d{6}")
                 .isNotEqualTo("000000")

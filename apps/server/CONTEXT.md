@@ -40,7 +40,7 @@ The Server establishes identities, evaluates access to protected targets, and en
 
 **Setting**: A backend-owned runtime business rule persisted as a unique uppercase constant name and string value. Project code accesses a Setting through its centralized named constant rather than repeating its name literal. _Avoid_: Business Setting, Application Property, Feature Flag
 
-**Setting Log**: The append-only record of one Admin change to a Setting, retaining its previous value, new value, Admin identity, and creation time.
+**Setting Log**: The historical record created for one Admin change to a Setting, retaining its previous value, new value, Admin identity, and creation time.
 
 ## Client Network Identity
 

@@ -28,7 +28,7 @@
 - 创建默认 `Dashboard` 和隐藏的 `Profile` 菜单；
 - 建立默认管理员与 `admin` 角色的绑定关系。
 
-该脚本依赖 `01_rbac.sql`，可以重复执行。它不会覆盖已有默认管理员资料，并会确保默认管理员、RBAC 用户、内置角色及三者的有效关系存在；如果这些默认记录被逻辑删除，脚本会恢复其 `del` 状态，并恢复默认管理员的启用状态。它不会覆盖已有记录的密码或其他资料字段，也不能替代数据库迁移。
+该脚本依赖 `01_rbac.sql`，可以重复执行。脚本不会覆盖已有默认管理员资料，并会确保默认管理员、RBAC 用户、内置角色及三者的有效关系存在；如果这些默认记录被逻辑删除，脚本会恢复其 `del` 状态，并恢复默认管理员的启用状态。它不会覆盖已有记录的密码或其他资料字段，也不能替代数据库迁移。
 
 默认管理员凭据：
 
@@ -69,7 +69,7 @@
 
 ### `08_customer.sql`
 
-创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色，并初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点。
+创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持可空的全产品 Daily Earning Rate Override。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点。
 
 默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、密码 `aA80666888..`、邀请码 `666888`。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
 
@@ -83,7 +83,7 @@
 
 ### `11_customer_finance.sql`
 
-创建 typed Setting、不可变 Setting Log 和 Customer Ledger，并初始化 `REG_GIFT_AMOUNT=0.00`。Setting Log 和 Ledger 的更新、删除由 MySQL Trigger 拒绝；执行账号必须拥有 `TRIGGER` 权限。启用 binary logging 且数据库未信任函数创建者时，还需由数据库管理员按平台安全策略配置 `log_bin_trust_function_creators`，普通应用账号不应获得 `SUPER` 权限。
+创建 typed Setting、Setting Log 和 Customer Ledger，并初始化 `REG_GIFT_AMOUNT=0.00`。
 
 ### `12_customer_operations.sql`
 
@@ -91,7 +91,7 @@
 
 ### `13_customer_deposit.sql`
 
-创建 Payment Channel、充值金额选项、Customer Deposit、同时承载收款与转账的 Payment Transaction，以及不可变 Provider Callback Log 数据结构；逐项补齐 10 个默认充值金额。Payment Channel 不写入任何默认商户或密钥，必须由授权管理员单独配置。
+创建 Payment Channel、充值金额选项、Customer Deposit、同时承载收款与转账的 Payment Transaction，以及 Provider Callback Log 数据结构；逐项补齐 10 个默认充值金额。Payment Channel 不写入任何默认商户或密钥，必须由授权管理员单独配置。
 
 ### `14_customer_referral.sql`
 
@@ -99,7 +99,7 @@
 
 ### `15_customer_withdrawal.sql`
 
-创建提现账户、提现金额选项和 Customer Withdrawal 数据结构及提现 Setting。
+创建每个 Customer 最多一个的提现账户、提现金额选项、Customer Withdrawal、Withdrawal Recipient Change Log 数据结构，以及 Withdrawal Submission Window 和 Work Schedule Setting。
 
 ### `16_payment_banks.sql`
 
@@ -115,18 +115,20 @@
 
 ### `19_market.sql`
 
-创建 Product Category、Product、Customer Earning Product Order 和不可变 Customer Earning Product Ledger Entry 表，初始化 Market 管理角色、Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API 权限。Product Category 与未使用 Product 由专用 Mapper 物理删除；Product Ledger 的更新和删除由 MySQL Trigger 拒绝，执行账号必须满足与 `11_customer_finance.sql` 相同的 Trigger 权限要求。
+创建 Product Category、Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 表，初始化 Market 管理角色、Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API 权限。Product Category 与未使用 Product 由专用 Mapper 物理删除。
 
 ### `20_admin_operations.sql`
 
-创建内置 `deposit:manager`、`withdrawal:manager` 和 `business-setting:manager` 小范围角色，按固定权限和菜单集合维护其授权，并初始化两个 Admin User：
+创建内置 `deposit:manager`、`deposit:operator`、`withdrawal:manager`、`business-setting:manager` 和 `customer-ledger:viewer` 小范围角色，按固定权限和菜单集合维护其授权，并初始化三个 Admin User：
 
 - `qi176531`：业务管理员，拥有 Customer、Finance、Content、Market 和指定业务设置能力，不包含 RBAC、i18n、图片管理等技术维护角色；
+- `qi1767643`：运营管理员，拥有 Customer、Content、Market、指定业务设置、客户充值、客户提现和客户账本查看能力；提现流程可以读取可用支付通道，但不能查看或维护支付通道配置、充值金额选项、支付银行和提现金额选项；
 - `qi298743`：业务员，仅拥有 Customer 管理、客户充值记录和客户提现记录能力。
 
-两个账号同时保留所有 Admin User 必需的 `admin` 基线角色。首次初始化使用需求指定的默认密码；重复执行只恢复账号和固定角色范围，不覆盖已有密码或资料。首次登录后必须立即修改默认密码。
+三个账号同时保留所有 Admin User 必需的 `admin` 基线角色。首次初始化使用需求指定的默认密码；重复执行只恢复账号和固定角色范围，不覆盖已有密码或资料。首次登录后必须立即修改默认密码。
 
 - `qi176531` 默认密码：`2VDx5wNHjyg`
+- `qi1767643` 默认密码：`vtKbN3pn8nQ2J4`
 - `qi298743` 默认密码：`TAPA4ZMFqtA`
 
 ## 首次部署
@@ -199,7 +201,7 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 
 ## 已有数据库升级
 
-本目录主要维护当前版本的空库初始化脚本。Payment Channel / NekPay 改造的上一上线版本升级脚本是 `../changeset/2026-08-18-payment-channel.sql`：必须先备份并进入维护窗口，按脚本内预检清空开放中的充值/支付操作后执行；随后执行 `16_payment_banks.sql`，再由授权管理员录入 Payment Channel 商户配置。其他历史版本仍不能通过重复执行空库脚本升级。
+本目录只维护当前版本的空库初始化脚本。本次已有数据库升级使用项目根目录 `.output/incremental.sql`，基线固定为 Git 提交 `e1e00c5197ff4af3194f2ba6e8f510df7d45d160`。该脚本不保证幂等；执行前必须停止应用写入并完成数据库备份，不得通过重复执行空库建表脚本替代迁移。
 
 ## 幂等性边界
 
@@ -214,13 +216,13 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 - `08_customer.sql` 会创建 Customer、客户团队成员关系及其约束，初始化或恢复顶层 Customer `234/80666888`，并恢复内置 `customer` 角色及其绑定；
 - `09_customer_permissions.sql` 会恢复四条 Customer 权限和当前信息角色绑定，不创建菜单；
 - `10_image.sql` 会恢复图片表、内置图片管理资源及默认管理员绑定，并清理头像字段中的开发阶段绝对 URL；
-- `11_customer_finance.sql` 会恢复 Reg Gift Setting 和不可变审计 Trigger，但不会覆盖已有 Setting 值或 Ledger；
+- `11_customer_finance.sql` 会恢复 Reg Gift Setting，但不会覆盖已有 Setting 值或 Ledger；
 - `12_customer_operations.sql` 会恢复 Setting、Customer 和 Team 的内置角色、权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
 - `13_customer_deposit.sql` 至 `16_payment_banks.sql` 会恢复缺失的当前结构、Setting 和基础选项，不会写入 Payment Channel 密钥，也不会重复插入已有业务记录或 Payment Bank 路由；
 - `17_customer_finance_permissions.sql` 会恢复 Finance、充值、提现、账本和推荐设置的内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
 - `18_content.sql` 会恢复 Content 与 Customer Support 的当前结构、Setting、内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值或内容数据；
-- `19_market.sql` 会恢复 Market 管理角色、权限、菜单、默认管理员绑定和 Product Ledger 不可变 Trigger，但不会覆盖已有动态翻译值或删除 Market 业务数据；
-- `20_admin_operations.sql` 会恢复三个小范围内置角色、两个指定 Admin User 及其固定授权范围；已有账号的密码和资料保持不变；
+- `19_market.sql` 会恢复 Market 管理角色、权限、菜单和默认管理员绑定，但不会覆盖已有动态翻译值或删除 Market 业务数据；
+- `20_admin_operations.sql` 会恢复五个小范围内置角色、三个指定 Admin User 及其固定授权范围；已有账号的密码和资料保持不变；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 
@@ -235,7 +237,7 @@ deploy/sql/<script>.sql -> sql/schema/<script>.sql
 当前测试加载方式如下：
 
 - `gnilc-auth-rbac` 的 `RbacSchemaIT` 验证 `01_rbac.sql`、`03_framework_permissions.sql` 和 `04_rbac_permissions.sql`，其他模块集成测试只加载 `01_rbac.sql`；
-- `novum-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `20_admin_operations.sql`，包括上一版结构补列、不可变 Trigger 与整套脚本重复执行；共享应用集成测试按 `01` 至 `20` 顺序初始化；
+- `novum-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `20_admin_operations.sql`，包括上一版结构补列、约束与整套脚本重复执行；共享应用集成测试按 `01` 至 `20` 顺序初始化；
 - `novum-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `20_admin_operations.sql`，确保全库清理后框架、RBAC、Admin、Customer、Setting、Finance、国际化、图片、Content、Market 和业务角色均恢复到真实部署基线；
 - `novum-bootstrap` 会复制并按 `01` 至 `20` 顺序执行部署 SQL，以验证最终应用组合和启动。
 

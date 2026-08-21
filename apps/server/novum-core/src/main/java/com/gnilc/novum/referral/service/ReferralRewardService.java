@@ -25,17 +25,17 @@ import java.util.stream.Collectors;
 public class ReferralRewardService {
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100.00");
 
-    private final CustomerService customers;
-    private final CustomerLedgerService ledger;
-    private final I18nMessageService messages;
+    private final CustomerService customerService;
+    private final CustomerLedgerService customerLedgerService;
+    private final I18nMessageService i18nMessageService;
 
     public ReferralRewardService(
-            CustomerService customers,
-            CustomerLedgerService ledger,
-            I18nMessageService messages) {
-        this.customers = customers;
-        this.ledger = ledger;
-        this.messages = messages;
+            CustomerService customerService,
+            CustomerLedgerService customerLedgerService,
+            I18nMessageService i18nMessageService) {
+        this.customerService = customerService;
+        this.customerLedgerService = customerLedgerService;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional
@@ -45,14 +45,14 @@ public class ReferralRewardService {
             String transactionNo,
             ReferralLevelRates levelRates,
             List<ReferralTierBo> managedTiers) {
-        List<CustomerBo> ancestors = customers.getReferralAncestors(depositorId);
+        List<CustomerBo> ancestors = customerService.getReferralAncestors(depositorId);
         List<BigDecimal> rates = levelRates.asList();
         Map<String, ReferralTierBo> tierByName = managedTiers.stream()
                 .collect(Collectors.toMap(ReferralTierBo::getTier, Function.identity()));
         for (int level = 0; level < ancestors.size() && level < rates.size(); level++) {
-            CustomerBo recipient = customers.getCustomer(ancestors.get(level).getId(), true);
+            CustomerBo recipient = customerService.getCustomer(ancestors.get(level).getId(), true);
             Preconditions.checkError(recipient != null && recipient.getBalance() != null,
-                    messages.get("system.referral.reward.recipient.unavailable"));
+                    i18nMessageService.get("system.referral.reward.recipient.unavailable"));
             credit(recipient, rewardAmount(principal, rates.get(level)),
                     LedgerType.REFERRAL_LEVEL_REWARD, transactionNo);
             if (level == 0) {
@@ -80,8 +80,8 @@ public class ReferralRewardService {
         }
         BigDecimal before = customer.getBalance();
         BigDecimal after = before.add(amount);
-        Preconditions.checkError(customers.increaseBalance(customer.getId(), amount),
-                messages.get("system.referral.reward.balance.failed"));
+        Preconditions.checkError(customerService.increaseBalance(customer.getId(), amount),
+                i18nMessageService.get("system.referral.reward.balance.failed"));
         CustomerLedgerBo entry = new CustomerLedgerBo();
         entry.setCustomerId(customer.getId());
         entry.setAmount(amount);
@@ -90,8 +90,8 @@ public class ReferralRewardService {
         entry.setRef(transactionNo);
         entry.setBalanceBefore(before);
         entry.setBalanceAfter(after);
-        Preconditions.checkError(ledger.append(entry),
-                messages.get("system.referral.reward.ledger.failed"));
+        Preconditions.checkError(customerLedgerService.append(entry),
+                i18nMessageService.get("system.referral.reward.ledger.failed"));
         customer.setBalance(after);
     }
 }

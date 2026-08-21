@@ -15,32 +15,32 @@ import java.util.List;
 @RestController
 @RequestMapping("/market/category")
 public class ProductCategoryController {
-    private final ProductCategoryService categoryService;
+    private final ProductCategoryService productCategoryService;
 
-    public ProductCategoryController(ProductCategoryService categoryService) {
-        this.categoryService = categoryService;
+    public ProductCategoryController(ProductCategoryService productCategoryService) {
+        this.productCategoryService = productCategoryService;
     }
 
     @PostMapping("/create")
     public R<?> create(@RequestBody ProductCategoryDto dto) {
-        categoryService.create(dto);
+        productCategoryService.create(dto);
         return R.success();
     }
 
     @PostMapping("/update")
     public R<?> update(@RequestBody ProductCategoryDto dto) {
-        categoryService.update(dto);
+        productCategoryService.update(dto);
         return R.success();
     }
 
     @PostMapping("/remove/{id}")
     public R<?> remove(@PathVariable("id") Long id) {
-        categoryService.remove(id);
+        productCategoryService.remove(id);
         return R.success();
     }
 
     @PostMapping("/list")
     public R<List<ProductCategoryVo>> list() {
-        return R.success(categoryService.listCategories());
+        return R.success(productCategoryService.listCategories());
     }
 }

@@ -3,6 +3,7 @@ package com.gnilc.novum.customer.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
+import com.baomidou.mybatisplus.extension.conditions.update.LambdaUpdateChainWrapper;
 import com.gnilc.auth.authz.rbac.entity.bo.RoleBo;
 import com.gnilc.auth.authz.rbac.service.RoleService;
 import com.gnilc.auth.authz.rbac.service.UserService;
@@ -18,6 +19,7 @@ import com.gnilc.novum.common.ip2.Ip2LocationService;
 import com.gnilc.novum.customer.dao.CustomerDao;
 import com.gnilc.novum.customer.entity.bo.CustomerBo;
 import com.gnilc.novum.customer.entity.dto.CustomerBalanceAdjustmentDto;
+import com.gnilc.novum.customer.entity.dto.CustomerDailyEarningRateDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.novum.customer.entity.dto.CustomerPageDto;
 import com.gnilc.novum.customer.entity.dto.CustomerRegistrationDto;
@@ -59,6 +61,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -247,6 +251,49 @@ class CustomerServiceImplTest {
             assertThat(summary.getOnline()).isTrue();
         });
         verify(presenceService).isOnline(CUSTOMER_ID);
+    }
+
+    @Test
+    void adminCanSetAndClearTheCustomerDailyEarningRateOverride() {
+        CustomerBo customer = customer();
+        when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(customer);
+        LambdaUpdateChainWrapper<CustomerBo> update = mock(
+                LambdaUpdateChainWrapper.class, Answers.RETURNS_SELF);
+        doReturn(update).when(customers).lambdaUpdate();
+        doReturn(update).when(update).set(any(SFunction.class), nullable(Object.class));
+        doReturn(update).when(update).eq(any(SFunction.class), any());
+        when(update.update()).thenReturn(true);
+        CustomerDailyEarningRateDto dto = new CustomerDailyEarningRateDto();
+        dto.setCustomerId(CUSTOMER_ID);
+        dto.setDailyEarningRateOverride("12.5000");
+
+        customers.updateDailyEarningRateOverride(dto);
+
+        verify(update).set(any(SFunction.class), argThat(value ->
+                value instanceof BigDecimal decimal
+                        && decimal.compareTo(new BigDecimal("12.50")) == 0));
+        customer.setDailyEarningRateOverride(new BigDecimal("12.50"));
+        dto.setDailyEarningRateOverride(null);
+        customers.updateDailyEarningRateOverride(dto);
+        verify(update).set(any(SFunction.class), isNull());
+        verify(update, times(2)).update();
+    }
+
+    @Test
+    void customerDailyEarningRateOverrideRejectsZeroAndValuesAboveOneHundred() {
+        CustomerBo customer = customer();
+        when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(customer);
+        CustomerDailyEarningRateDto dto = new CustomerDailyEarningRateDto();
+        dto.setCustomerId(CUSTOMER_ID);
+
+        dto.setDailyEarningRateOverride("0.00");
+        assertThatThrownBy(() -> customers.updateDailyEarningRateOverride(dto))
+                .isInstanceOf(InvalidArgumentException.class);
+        dto.setDailyEarningRateOverride("100.01");
+        assertThatThrownBy(() -> customers.updateDailyEarningRateOverride(dto))
+                .isInstanceOf(InvalidArgumentException.class);
+
+        verify(customers, never()).lambdaUpdate();
     }
 
     @Test

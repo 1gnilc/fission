@@ -44,7 +44,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
     private final CustomerContextService customerContextService;
     private final ReferralTierDao referralTierDao;
     private final SettingService settingService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
     private final Clock clock;
 
     /** 创建 Team Customer 服务实现。 */
@@ -53,13 +53,13 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
             CustomerContextService customerContextService,
             ReferralTierDao referralTierDao,
             SettingService settingService,
-            I18nMessageService messages,
+            I18nMessageService i18nMessageService,
             Clock clock) {
         this.teamCustomerDao = teamCustomerDao;
         this.customerContextService = customerContextService;
         this.referralTierDao = referralTierDao;
         this.settingService = settingService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
         this.clock = clock;
     }
 
@@ -72,7 +72,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         Preconditions.checkError(ancestorCustomerIds != null
                         && ancestorCustomerIds.size() <= MAX_REFERRAL_LEVEL
                         && referredCustomerId != null,
-                messages.get("system.customer.registration.failed"));
+                i18nMessageService.get("system.customer.registration.failed"));
         Set<Long> uniqueAncestorIds = new HashSet<>();
         List<TeamCustomerBo> relationships = new ArrayList<>(ancestorCustomerIds.size());
         for (int index = 0; index < ancestorCustomerIds.size(); index++) {
@@ -80,7 +80,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
             Preconditions.checkCondition(ancestorCustomerId != null
                             && !ancestorCustomerId.equals(referredCustomerId)
                             && uniqueAncestorIds.add(ancestorCustomerId),
-                    messages.get("system.customer.referral.cycle"));
+                    i18nMessageService.get("system.customer.referral.cycle"));
             TeamCustomerBo relationship = new TeamCustomerBo();
             relationship.setCustomerId(ancestorCustomerId);
             relationship.setTeamCustomerId(referredCustomerId);
@@ -92,12 +92,12 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         }
         try {
             Preconditions.checkError(saveBatch(relationships),
-                    messages.get("system.customer.registration.failed"));
+                    i18nMessageService.get("system.customer.registration.failed"));
         } catch (UnknownErrorException exception) {
             throw exception;
         } catch (RuntimeException exception) {
             throw new UnknownErrorException(
-                    messages.get("system.customer.registration.failed"), exception);
+                    i18nMessageService.get("system.customer.registration.failed"), exception);
         }
     }
 
@@ -108,7 +108,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
                         && dto.getTimezoneOffsetMinutes() != null
                         && dto.getTimezoneOffsetMinutes() >= -720
                         && dto.getTimezoneOffsetMinutes() <= 840,
-                messages.get("system.customer.team.timezone.invalid"));
+                i18nMessageService.get("system.customer.team.timezone.invalid"));
         ZoneOffset offset = ZoneOffset.ofTotalSeconds(dto.getTimezoneOffsetMinutes() * 60);
         LocalDate localToday = clock.instant().atOffset(offset).toLocalDate();
         LocalDateTime todayStart = LocalDateTime.ofInstant(
@@ -129,9 +129,9 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         result.setTodayTeamSize(counts.getTodayTeamSize());
         result.setTodayValidSize(counts.getTodayValidSize());
         ReferralLevelRates levelRates = settingService.getReferralLevelRates();
-        result.setLevel1CommissionRate(formatDecimal(levelRates.level1()));
-        result.setLevel2CommissionRate(formatDecimal(levelRates.level2()));
-        result.setLevel3CommissionRate(formatDecimal(levelRates.level3()));
+        result.setLevel1CommissionRate(formatDecimal(levelRates.getLevel1()));
+        result.setLevel2CommissionRate(formatDecimal(levelRates.getLevel2()));
+        result.setLevel3CommissionRate(formatDecimal(levelRates.getLevel3()));
         result.setLevel1TotalEarned(formatDecimal(counts.getLevel1TotalEarned()));
         result.setLevel2TotalEarned(formatDecimal(counts.getLevel2TotalEarned()));
         result.setLevel3TotalEarned(formatDecimal(counts.getLevel3TotalEarned()));
@@ -150,7 +150,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
                         && dto.getLevel() != null
                         && dto.getLevel() >= 1
                         && dto.getLevel() <= MAX_REFERRAL_LEVEL,
-                messages.get("system.customer.team.level.invalid"));
+                i18nMessageService.get("system.customer.team.level.invalid"));
         CustomerBo customer = customerContextService.requireCurrentCustomer();
         IPage<TeamCustomerVo> page = teamCustomerDao.getTeamCustomerPage(
                 dto.getPage(), customer.getId(), dto.getLevel());
@@ -177,7 +177,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
             Long qualifiedCount) {
         List<ReferralTierBo> managed = referralTierDao.selectManaged();
         Preconditions.checkError(managed != null && managed.size() == 3,
-                messages.get("system.referral.tier.configuration.invalid"));
+                i18nMessageService.get("system.referral.tier.configuration.invalid"));
         if ("REGULAR".equals(currentTier)) {
             overview.setCurrentTierRate("0.00");
             applyNextTier(overview, managed.get(0), qualifiedCount);
@@ -197,7 +197,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
             return;
         }
         throw new UnknownErrorException(
-                messages.get("system.referral.tier.configuration.invalid"));
+                i18nMessageService.get("system.referral.tier.configuration.invalid"));
     }
 
     private void applyNextTier(

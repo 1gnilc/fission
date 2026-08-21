@@ -40,7 +40,7 @@ class WithdrawalTransferClaimServiceTest {
         when(messages.get(anyString()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         when(withdrawals.selectByIdForUpdate(7L)).thenReturn(withdrawal());
-        when(channels.getEnabled(PaymentProvider.NEKPAY, "520"))
+        when(channels.getEnabled(3L))
                 .thenReturn(channel());
         when(transactions.save(any(PaymentTransactionBo.class))).thenReturn(true);
         when(callbackUrls.create(any(), anyString()))
@@ -53,7 +53,7 @@ class WithdrawalTransferClaimServiceTest {
                 Clock.fixed(Instant.parse("2026-08-18T00:00:00Z"), ZoneOffset.UTC),
                 messages);
 
-        assertThatThrownBy(() -> service.claim(7L))
+        assertThatThrownBy(() -> service.create(7L, 3L))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("system.withdrawal.transfer.result.invalid");
 
@@ -65,8 +65,6 @@ class WithdrawalTransferClaimServiceTest {
     private WithdrawalBo withdrawal() {
         WithdrawalBo withdrawal = new WithdrawalBo();
         withdrawal.setId(7L);
-        withdrawal.setProvider(PaymentProvider.NEKPAY);
-        withdrawal.setProviderChannelCode("520");
         withdrawal.setAccountHolder("Test Recipient");
         withdrawal.setAccountNumber(" ");
         withdrawal.setBankCode("NGR044");

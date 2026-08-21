@@ -3,6 +3,7 @@ package com.gnilc.novum.setting.controller;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.novum.setting.entity.vo.ReferralLevelSettingVo;
 import com.gnilc.novum.setting.entity.vo.WithdrawalSettingVo;
+import com.gnilc.novum.setting.entity.vo.WorkSettingVo;
 import com.gnilc.novum.setting.service.SettingService;
 import com.gnilc.novum.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.time.DayOfWeek;
+import java.util.EnumSet;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -37,8 +41,12 @@ class SettingControllerTest {
         withdrawal.setFeeRate("1.50");
         withdrawal.setMinAmount("1000.00");
         withdrawal.setMaxAmount("5000.00");
-        withdrawal.setProcessingStart("09:00");
-        withdrawal.setProcessingEnd("18:30");
+        withdrawal.setSubmissionWindowEnabled(true);
+        withdrawal.setSubmissionWeekdays(EnumSet.range(
+                DayOfWeek.MONDAY, DayOfWeek.FRIDAY));
+        withdrawal.setSubmissionStart("09:00");
+        withdrawal.setSubmissionEnd("18:30");
+        withdrawal.setSubmissionTimeZone("Africa/Lagos");
         when(settings.getWithdrawalSetting()).thenReturn(withdrawal);
         ReferralLevelSettingVo referral = new ReferralLevelSettingVo();
         referral.setLevel1Rate("10.00");
@@ -46,7 +54,7 @@ class SettingControllerTest {
 
         mvc.perform(post("/setting/withdrawal"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.processingEnd").value("18:30"));
+                .andExpect(jsonPath("$.data.submissionEnd").value("18:30"));
         mvc.perform(post("/setting/referral-level"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.level1Rate").value("10.00"));
@@ -54,14 +62,41 @@ class SettingControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"feeRate":"1.50","minAmount":"1000.00",
-                                 "maxAmount":"5000.00","processingStart":"09:00",
-                                 "processingEnd":"18:30"}
+                                 "maxAmount":"5000.00","submissionWindowEnabled":true,
+                                 "submissionWeekdays":["MONDAY","TUESDAY","WEDNESDAY",
+                                 "THURSDAY","FRIDAY"],"submissionStart":"09:00",
+                                 "submissionEnd":"18:30","submissionTimeZone":"Africa/Lagos"}
                                 """))
                 .andExpect(status().isOk());
 
         verify(settings).updateWithdrawalSetting(
                 org.mockito.ArgumentMatchers.argThat(value ->
-                        "18:30".equals(value.getProcessingEnd())));
+                        "18:30".equals(value.getSubmissionEnd())));
+    }
+
+    @Test
+    void workSettingHasAnIndependentQueryAndUpdateContract() throws Exception {
+        WorkSettingVo work = new WorkSettingVo();
+        work.setAllowedWeekdays(EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.SATURDAY));
+        work.setTimeZone("Africa/Lagos");
+        when(settings.getWorkSetting()).thenReturn(work);
+
+        mvc.perform(post("/setting/work"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.allowedWeekdays[0]").value("MONDAY"))
+                .andExpect(jsonPath("$.data.timeZone").value("Africa/Lagos"));
+        mvc.perform(post("/setting/work/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"allowedWeekdays":["MONDAY","SATURDAY"],
+                                 "timeZone":"America/New_York"}
+                                """))
+                .andExpect(status().isOk());
+
+        verify(settings).updateWorkSetting(org.mockito.ArgumentMatchers.argThat(value ->
+                "America/New_York".equals(value.getTimeZone())
+                        && value.getAllowedWeekdays().equals(EnumSet.of(
+                        DayOfWeek.MONDAY, DayOfWeek.SATURDAY))));
     }
 
     @Test

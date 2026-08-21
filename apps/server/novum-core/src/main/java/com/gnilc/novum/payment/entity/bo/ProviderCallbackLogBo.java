@@ -30,7 +30,6 @@ public class ProviderCallbackLogBo implements Serializable {
     private String contentType;
     private ProviderCallbackLogResult result;
     private String message;
-    private String clientIp;
     private Integer httpStatus;
     private Boolean truncated;
 }

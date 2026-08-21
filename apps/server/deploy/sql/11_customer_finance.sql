@@ -3,11 +3,6 @@
 
 SET NAMES utf8mb4;
 
-DROP TRIGGER IF EXISTS nv_setting_log_reject_update;
-DROP TRIGGER IF EXISTS nv_setting_log_reject_delete;
-DROP TRIGGER IF EXISTS nv_ledger_reject_update;
-DROP TRIGGER IF EXISTS nv_ledger_reject_delete;
-
 CREATE TABLE IF NOT EXISTS nv_setting (
     name varchar(191) NOT NULL COMMENT '已注册的 Setting 名称',
     value varchar(4000) NOT NULL COMMENT 'Setting 的规范字符串值',
@@ -26,7 +21,7 @@ CREATE TABLE IF NOT EXISTS nv_setting_log (
     KEY idx_setting_log_name (name),
     KEY idx_setting_log_admin (admin_id),
     KEY idx_setting_log_created (create_time, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='不可变 Setting Log';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Setting Log';
 
 CREATE TABLE IF NOT EXISTS nv_customer_ledger (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Customer Ledger Entry ID',
@@ -38,14 +33,14 @@ CREATE TABLE IF NOT EXISTS nv_customer_ledger (
     ref varchar(64) NOT NULL COMMENT '触发余额变动的业务记录引用',
     balance_before decimal(19,2) NOT NULL COMMENT '变动前可用余额',
     balance_after decimal(19,2) NOT NULL COMMENT '变动后可用余额',
-    remark varchar(500) DEFAULT NULL COMMENT '不可变可选备注',
+    remark varchar(500) DEFAULT NULL COMMENT '可选备注',
     PRIMARY KEY (id),
     UNIQUE KEY uk_customer_type_ref (customer_id, type, ref),
     KEY idx_customer_ledger_created (customer_id, create_time, id),
     CONSTRAINT ck_ledger_amount CHECK (amount > 0),
     CONSTRAINT ck_ledger_direction CHECK (direction IN ('INCOME', 'EXPENSE')),
     CONSTRAINT ck_ledger_balances CHECK (balance_before >= 0 AND balance_after >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='不可变 Customer Ledger';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Customer Ledger';
 
 UPDATE nv_setting old_setting
 LEFT JOIN nv_setting reg_setting ON reg_setting.name = 'REG_GIFT_AMOUNT'
@@ -67,19 +62,3 @@ SELECT 'REG_GIFT_AMOUNT', '0.00'
 WHERE NOT EXISTS (
     SELECT 1 FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT'
 );
-
-CREATE TRIGGER nv_setting_log_reject_update
-BEFORE UPDATE ON nv_setting_log
-FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Setting Logs are immutable';
-
-CREATE TRIGGER nv_setting_log_reject_delete
-BEFORE DELETE ON nv_setting_log
-FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Setting Logs are immutable';
-
-CREATE TRIGGER nv_ledger_reject_update
-BEFORE UPDATE ON nv_customer_ledger
-FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Customer Ledger Entries are immutable';
-
-CREATE TRIGGER nv_ledger_reject_delete
-BEFORE DELETE ON nv_customer_ledger
-FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Customer Ledger Entries are immutable';

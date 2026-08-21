@@ -17,6 +17,7 @@ import com.gnilc.novum.common.ip2.Ip2LocationService;
 import com.gnilc.novum.customer.dao.CustomerDao;
 import com.gnilc.novum.customer.entity.bo.CustomerBo;
 import com.gnilc.novum.customer.entity.dto.CustomerBalanceAdjustmentDto;
+import com.gnilc.novum.customer.entity.dto.CustomerDailyEarningRateDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordChangeDto;
 import com.gnilc.novum.customer.entity.dto.CustomerLoginPasswordReplacementDto;
@@ -77,54 +78,58 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     private static final int PROFILE_VALUE_MAX_LENGTH = 500;
     private static final int EMAIL_MAX_LENGTH = 255;
     private static final BigDecimal MAX_BALANCE = new BigDecimal("99999999999999999.99");
+    private static final BigDecimal MIN_DAILY_EARNING_RATE = new BigDecimal("0.01");
+    private static final BigDecimal MAX_DAILY_EARNING_RATE = new BigDecimal("100.00");
+    private static final Pattern DAILY_EARNING_RATE_PATTERN = Pattern.compile(
+            "(?:0|[1-9][0-9]{0,2})(?:\\.[0-9]+)?");
     private static final Set<String> SUPPORTED_DIAL_CODES = Set.of("1", "234");
     private static final Pattern TEXT_VALUE_PATTERN = Pattern.compile("\\S(?:.*\\S)?");
 
     private final CustomerSessionManager sessionManager;
-    private final CustomerLoginPasswordService loginPasswordService;
+    private final CustomerLoginPasswordService customerLoginPasswordService;
     private final RoleService roleService;
     private final UserService userService;
     private final TeamCustomerService teamCustomerService;
     private final SettingService settingService;
     private final CustomerLedgerService customerLedgerService;
     private final CustomerDao customerDao;
-    private final CustomerPresenceService presenceService;
+    private final CustomerPresenceService customerPresenceService;
     private final ImageService imageService;
     private final Ip2LocationService ip2LocationService;
     private final CustomerContextService customerContextService;
     private final Validator validator;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     /** 创建 Customer 应用服务。 */
     public CustomerServiceImpl(
             CustomerSessionManager sessionManager,
-            CustomerLoginPasswordService loginPasswordService,
+            CustomerLoginPasswordService customerLoginPasswordService,
             RoleService roleService,
             UserService userService,
             TeamCustomerService teamCustomerService,
             SettingService settingService,
             CustomerLedgerService customerLedgerService,
             CustomerDao customerDao,
-            CustomerPresenceService presenceService,
+            CustomerPresenceService customerPresenceService,
             ImageService imageService,
             Ip2LocationService ip2LocationService,
             CustomerContextService customerContextService,
             Validator validator,
-            I18nMessageService messages) {
+            I18nMessageService i18nMessageService) {
         this.sessionManager = sessionManager;
-        this.loginPasswordService = loginPasswordService;
+        this.customerLoginPasswordService = customerLoginPasswordService;
         this.roleService = roleService;
         this.userService = userService;
         this.teamCustomerService = teamCustomerService;
         this.settingService = settingService;
         this.customerLedgerService = customerLedgerService;
         this.customerDao = customerDao;
-        this.presenceService = presenceService;
+        this.customerPresenceService = customerPresenceService;
         this.imageService = imageService;
         this.ip2LocationService = ip2LocationService;
         this.customerContextService = customerContextService;
         this.validator = validator;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     /** 原子完成受邀请 Customer 注册。 */
@@ -132,18 +137,18 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     @Override
     public void register(CustomerRegistrationDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.customer.registration.required"));
+                i18nMessageService.get("system.customer.registration.required"));
         String phone = dto.getPhone();
         String ownerInvitationCode = dto.getInvitationCode();
         validateCustomer(dto, phone, ownerInvitationCode);
         Preconditions.checkCondition(getCustomerByPhone(dto.getDialCode(), phone) == null,
-                messages.get("system.customer.phone.exists"));
+                i18nMessageService.get("system.customer.phone.exists"));
 
         CustomerBo referrer = getCustomerByInvitationCode(ownerInvitationCode);
         Preconditions.checkArgument(referrer != null,
-                messages.get("system.customer.invitationCode.notFound"));
+                i18nMessageService.get("system.customer.invitationCode.notFound"));
         Preconditions.checkCondition(Boolean.TRUE.equals(referrer.getStatus()),
-                messages.get("system.customer.invitationCode.ownerDisabled"));
+                i18nMessageService.get("system.customer.invitationCode.ownerDisabled"));
         List<CustomerBo> ancestors = resolveAncestors(referrer);
         BigDecimal registrationGift = settingService.get(
                 SettingKeys.REG_GIFT_AMOUNT);
@@ -151,12 +156,12 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
 
         Long userId = userService.createUser();
         Preconditions.checkError(userId != null,
-                messages.get("system.customer.registration.failed"));
+                i18nMessageService.get("system.customer.registration.failed"));
         CustomerBo customer = createCustomer(
                 dto, phone, referrer, registrationNetwork, userId);
         saveCustomer(customer);
         Preconditions.checkError(userService.bindRole(userId, CUSTOMER_ROLE),
-                messages.get("system.customer.registration.failed"));
+                i18nMessageService.get("system.customer.registration.failed"));
 
         teamCustomerService.createRelationships(
                 ancestors.stream().map(CustomerBo::getId).toList(), customer.getId());
@@ -179,12 +184,12 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 ? null
                 : getCustomerByPhone(dialCode, phone);
         if (customer == null || StringUtils.isBlank(password)
-                || !loginPasswordService.matches(password, customer.getPassword())) {
+                || !customerLoginPasswordService.matches(password, customer.getPassword())) {
             throw new AuthenticationFailedException(
-                    messages.get("system.customer.login.invalidCredentials"));
+                    i18nMessageService.get("system.customer.login.invalidCredentials"));
         }
         if (!Boolean.TRUE.equals(customer.getStatus())) {
-            throw new IllegalConditionException(messages.get("system.customer.login.disabled"));
+            throw new IllegalConditionException(i18nMessageService.get("system.customer.login.disabled"));
         }
         SessionTokenPair pair = sessionManager.createSession(customer.getUserId());
         return CustomerTokenVo.of(pair.getAccessToken(), pair.getRefreshToken());
@@ -194,23 +199,23 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     @Override
     public CustomerTokenVo refresh(String refreshToken) {
         if (StringUtils.isBlank(refreshToken)) {
-            throw new UnauthorizedException(messages.get("system.auth.session.expired"));
+            throw new UnauthorizedException(i18nMessageService.get("system.auth.session.expired"));
         }
         Long userId = sessionManager.resolveRefreshUserId(refreshToken);
         if (userId == null) {
-            throw new UnauthorizedException(messages.get("system.auth.session.expired"));
+            throw new UnauthorizedException(i18nMessageService.get("system.auth.session.expired"));
         }
         CustomerBo customer = getCustomerByUserId(userId);
         if (customer == null) {
-            throw new UnauthorizedException(messages.get("system.auth.session.expired"));
+            throw new UnauthorizedException(i18nMessageService.get("system.auth.session.expired"));
         }
         if (!Boolean.TRUE.equals(customer.getStatus())) {
             sessionManager.cleanupUserSessions(userId);
-            throw new IllegalConditionException(messages.get("system.customer.login.disabled"));
+            throw new IllegalConditionException(i18nMessageService.get("system.customer.login.disabled"));
         }
         SessionTokenPair pair = sessionManager.refreshSession(refreshToken);
         if (pair == null) {
-            throw new UnauthorizedException(messages.get("system.auth.session.expired"));
+            throw new UnauthorizedException(i18nMessageService.get("system.auth.session.expired"));
         }
         return CustomerTokenVo.of(pair.getAccessToken(), pair.getRefreshToken());
     }
@@ -219,7 +224,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     @Override
     public void logout(String refreshToken) {
         if (StringUtils.isBlank(refreshToken) || !sessionManager.logout(refreshToken)) {
-            throw new UnauthorizedException(messages.get("system.auth.unauthorized"));
+            throw new UnauthorizedException(i18nMessageService.get("system.auth.unauthorized"));
         }
     }
 
@@ -230,7 +235,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         if (customer == null) {
             return null;
         }
-        presenceService.touch(customer);
+        customerPresenceService.touch(customer);
         CustomerInfoVo info = new CustomerInfoVo();
         info.setDialCode(customer.getDialCode());
         info.setPhone(customer.getPhone());
@@ -251,24 +256,24 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     @Override
     public void updateProfile(CustomerProfileDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.customer.profile.required"));
+                i18nMessageService.get("system.customer.profile.required"));
         String nickname = dto.getNickname();
         Preconditions.checkArgument(StringUtils.isNotEmpty(nickname),
-                messages.get("system.customer.nickname.required"));
+                i18nMessageService.get("system.customer.nickname.required"));
         Preconditions.checkArgument(TEXT_VALUE_PATTERN.matcher(nickname).matches(),
-                messages.get("system.customer.nickname.invalid"));
+                i18nMessageService.get("system.customer.nickname.invalid"));
         Preconditions.checkArgument(
                 nickname.codePointCount(0, nickname.length()) <= NICKNAME_MAX_LENGTH,
-                messages.get("system.customer.nickname.tooLong", NICKNAME_MAX_LENGTH));
+                i18nMessageService.get("system.customer.nickname.tooLong", NICKNAME_MAX_LENGTH));
 
         String avatar = dto.getAvatar();
         Preconditions.checkArgument(avatar == null || StringUtils.isNotEmpty(avatar),
-                messages.get("system.customer.avatar.invalid"));
+                i18nMessageService.get("system.customer.avatar.invalid"));
         Preconditions.checkArgument(avatar == null
                         || avatar.codePointCount(0, avatar.length()) <= PROFILE_VALUE_MAX_LENGTH,
-                messages.get("system.customer.avatar.tooLong", PROFILE_VALUE_MAX_LENGTH));
+                i18nMessageService.get("system.customer.avatar.tooLong", PROFILE_VALUE_MAX_LENGTH));
         Preconditions.checkCondition(avatar == null || imageService.isReady(avatar),
-                messages.get("system.customer.avatar.invalid"));
+                i18nMessageService.get("system.customer.avatar.invalid"));
 
         String email = dto.getEmail();
         Preconditions.checkArgument(email == null
@@ -276,7 +281,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                         && email.codePointCount(0, email.length()) <= EMAIL_MAX_LENGTH
                         && validator.validateValue(
                                 CustomerProfileDto.class, "email", email).isEmpty(),
-                messages.get("system.customer.email.invalid"));
+                i18nMessageService.get("system.customer.email.invalid"));
 
         CustomerBo customer = customerContextService.requireCurrentCustomer();
         boolean updated = lambdaUpdate()
@@ -286,7 +291,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 .eq(CustomerBo::getId, customer.getId())
                 .update();
         Preconditions.checkError(updated,
-                messages.get("system.customer.profile.update.failed"));
+                i18nMessageService.get("system.customer.profile.update.failed"));
     }
 
     /** 修改当前 Customer 登录密码。 */
@@ -294,40 +299,40 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     @Override
     public void changePassword(CustomerLoginPasswordChangeDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.customer.password.change.required"));
+                i18nMessageService.get("system.customer.password.change.required"));
         Preconditions.checkArgument(StringUtils.isNotBlank(dto.getCurrentPassword()),
-                messages.get("system.customer.password.current.required"));
-        loginPasswordService.validate(dto.getNewPassword());
+                i18nMessageService.get("system.customer.password.current.required"));
+        customerLoginPasswordService.validate(dto.getNewPassword());
 
         CustomerBo customer = customerContextService.requireCurrentCustomer();
-        Preconditions.checkArgument(loginPasswordService.matches(
+        Preconditions.checkArgument(customerLoginPasswordService.matches(
                         dto.getCurrentPassword(), customer.getPassword()),
-                messages.get("system.customer.password.current.incorrect"));
+                i18nMessageService.get("system.customer.password.current.incorrect"));
         boolean updated = lambdaUpdate()
-                .set(CustomerBo::getPassword, loginPasswordService.encode(dto.getNewPassword()))
+                .set(CustomerBo::getPassword, customerLoginPasswordService.encode(dto.getNewPassword()))
                 .eq(CustomerBo::getId, customer.getId())
                 .update();
         Preconditions.checkError(updated,
-                messages.get("system.customer.password.update.failed"));
+                i18nMessageService.get("system.customer.password.update.failed"));
     }
 
     /** 分页查询 Customer 信息。 */
     @Override
     public PageResult<CustomerSummaryVo> getCustomerPage(CustomerPageDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.customer.query.required"));
+                i18nMessageService.get("system.customer.query.required"));
         String dialCode = dto.getDialCode();
         String phone = dto.getPhone();
         String nickname = dto.getNickname();
         Preconditions.checkArgument(
                 dialCode == null || SUPPORTED_DIAL_CODES.contains(dialCode),
-                messages.get("system.customer.phone.invalid"));
+                i18nMessageService.get("system.customer.phone.invalid"));
         Preconditions.checkArgument(phone == null || phone.matches("[0-9]{1,15}"),
-                messages.get("system.customer.phone.invalid"));
+                i18nMessageService.get("system.customer.phone.invalid"));
         Preconditions.checkArgument(nickname == null || StringUtils.isNotEmpty(nickname)
                         && TEXT_VALUE_PATTERN.matcher(nickname).matches()
                         && nickname.codePointCount(0, nickname.length()) <= NICKNAME_MAX_LENGTH,
-                messages.get("system.customer.nickname.invalid"));
+                i18nMessageService.get("system.customer.nickname.invalid"));
         IPage<CustomerBo> page = lambdaQuery()
                 .eq(dialCode != null, CustomerBo::getDialCode, dialCode)
                 .eq(phone != null, CustomerBo::getPhone, phone)
@@ -354,7 +359,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             result.setQualifiedCount(customer.getQualifiedCount());
             result.setReferralTier(customer.getReferralTier());
             result.setAutoTier(customer.getAutoTier());
-            result.setOnline(presenceService.isOnline(customer.getId()));
+            result.setOnline(customerPresenceService.isOnline(customer.getId()));
             result.setRegIp(customer.getRegIp());
             result.setRegCountryCode(customer.getRegCountryCode());
             result.setRegRegion(customer.getRegRegion());
@@ -384,6 +389,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         result.setStatus(customer.getStatus());
         result.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
         result.setBalance(customer.getBalance());
+        result.setDailyEarningRateOverride(customer.getDailyEarningRateOverride());
         result.setDepositTotal(customer.getDepositTotal());
         result.setWithdrawTotal(customer.getWithdrawTotal());
         result.setCurrency("NGN");
@@ -400,7 +406,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         result.setActiveCountryCode(customer.getActiveCountryCode());
         result.setActiveRegion(customer.getActiveRegion());
         result.setActiveCity(customer.getActiveCity());
-        result.setOnline(presenceService.isOnline(customer.getId()));
+        result.setOnline(customerPresenceService.isOnline(customer.getId()));
         return result;
     }
 
@@ -411,13 +417,13 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         Long customerId = dto == null ? null : dto.getCustomerId();
         String newPassword = dto == null ? null : dto.getNewPassword();
         CustomerBo customer = customerContextService.requireCustomer(customerId);
-        loginPasswordService.validate(newPassword);
+        customerLoginPasswordService.validate(newPassword);
         boolean updated = lambdaUpdate()
-                .set(CustomerBo::getPassword, loginPasswordService.encode(newPassword))
+                .set(CustomerBo::getPassword, customerLoginPasswordService.encode(newPassword))
                 .eq(CustomerBo::getId, customer.getId())
                 .update();
         Preconditions.checkError(updated,
-                messages.get("system.customer.password.update.failed"));
+                i18nMessageService.get("system.customer.password.update.failed"));
     }
 
     /** 更新指定 Customer Account Status。 */
@@ -427,7 +433,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         Long customerId = dto == null ? null : dto.getCustomerId();
         Boolean status = dto == null ? null : dto.getStatus();
         Preconditions.checkArgument(status != null,
-                messages.get("system.customer.status.required"));
+                i18nMessageService.get("system.customer.status.required"));
         CustomerBo customer = customerContextService.requireCustomer(customerId);
         if (Objects.equals(customer.getStatus(), status)) {
             return;
@@ -437,10 +443,28 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 .eq(CustomerBo::getId, customer.getId())
                 .update();
         Preconditions.checkError(updated,
-                messages.get("system.customer.status.update.failed"));
+                i18nMessageService.get("system.customer.status.update.failed"));
         if (Boolean.FALSE.equals(status)) {
             sessionManager.cleanupUserSessionsAfterCommit(customer.getUserId());
         }
+    }
+
+    /** 设置或清空指定 Customer 的 Daily Earning Rate Override。 */
+    @Transactional
+    @Override
+    public void updateDailyEarningRateOverride(CustomerDailyEarningRateDto dto) {
+        Long customerId = dto == null ? null : dto.getCustomerId();
+        CustomerBo customer = customerContextService.requireCustomer(customerId);
+        BigDecimal rate = parseDailyEarningRateOverride(
+                dto.getDailyEarningRateOverride());
+        if (sameDecimal(customer.getDailyEarningRateOverride(), rate)) {
+            return;
+        }
+        Preconditions.checkError(lambdaUpdate()
+                        .set(CustomerBo::getDailyEarningRateOverride, rate)
+                        .eq(CustomerBo::getId, customer.getId())
+                        .update(),
+                i18nMessageService.get("system.customer.dailyEarningRate.update.failed"));
     }
 
     /** 以 Company Reward 增加指定 Customer 的可用余额。 */
@@ -579,20 +603,20 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                         && SUPPORTED_DIAL_CODES.contains(dto.getDialCode())
                         && phone != null
                         && phone.matches("[0-9]{1,15}"),
-                messages.get("system.customer.phone.invalid"));
-        loginPasswordService.validate(dto.getPassword());
+                i18nMessageService.get("system.customer.phone.invalid"));
+        customerLoginPasswordService.validate(dto.getPassword());
         Preconditions.checkArgument(invitationCode != null,
-                messages.get("system.customer.invitationCode.required"));
+                i18nMessageService.get("system.customer.invitationCode.required"));
         Preconditions.checkArgument(invitationCode.matches("[0-9]{6}")
                         && !"000000".equals(invitationCode),
-                messages.get("system.customer.invitationCode.invalid"));
+                i18nMessageService.get("system.customer.invitationCode.invalid"));
     }
 
     /** 记录注册赠送余额和对应 Ledger Entry。 */
     private void creditRegistrationGift(Long customerId, BigDecimal amount) {
         BigDecimal formattedAmount = formatAmount(amount);
         Preconditions.checkError(increaseBalance(customerId, formattedAmount),
-                messages.get("system.customer.balance.update.failed"));
+                i18nMessageService.get("system.customer.balance.update.failed"));
         CustomerLedgerBo ledger = new CustomerLedgerBo();
         ledger.setCustomerId(customerId);
         ledger.setAmount(formattedAmount);
@@ -602,7 +626,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         ledger.setBalanceBefore(BigDecimal.ZERO.setScale(2));
         ledger.setBalanceAfter(formattedAmount);
         Preconditions.checkError(customerLedgerService.append(ledger),
-                messages.get("system.customer.balance.update.failed"));
+                i18nMessageService.get("system.customer.balance.update.failed"));
     }
 
     /** 锁定 Customer 后原子更新余额并追加不可变 Ledger Entry。 */
@@ -612,12 +636,12 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         BigDecimal amount = formatPositiveAdjustmentAmount(dto.getAmount());
         CustomerBo customer = getCustomer(customerId, true);
         Preconditions.checkCondition(customer != null,
-                messages.get("system.customer.notFound"));
+                i18nMessageService.get("system.customer.notFound"));
         BigDecimal balanceBefore = customer.getBalance();
         Preconditions.checkError(balanceBefore != null
                         && balanceBefore.signum() >= 0
                         && DecimalRules.hasAtMostTwoDecimalPlaces(balanceBefore),
-                messages.get("system.customer.balance.invalid"));
+                i18nMessageService.get("system.customer.balance.invalid"));
         balanceBefore = balanceBefore.setScale(2, RoundingMode.UNNECESSARY);
 
         LedgerDirection direction;
@@ -627,17 +651,17 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             direction = LedgerDirection.INCOME;
             balanceAfter = balanceBefore.add(amount);
             Preconditions.checkCondition(balanceAfter.compareTo(MAX_BALANCE) <= 0,
-                    messages.get("system.customer.balance.limit.exceeded"));
+                    i18nMessageService.get("system.customer.balance.limit.exceeded"));
             updated = increaseBalance(customerId, amount);
         } else {
             direction = LedgerDirection.EXPENSE;
             Preconditions.checkCondition(balanceBefore.compareTo(amount) >= 0,
-                    messages.get("system.customer.balance.insufficient"));
+                    i18nMessageService.get("system.customer.balance.insufficient"));
             balanceAfter = balanceBefore.subtract(amount);
             updated = decreaseBalance(customerId, amount);
         }
         Preconditions.checkError(updated,
-                messages.get("system.customer.balance.update.failed"));
+                i18nMessageService.get("system.customer.balance.update.failed"));
 
         CustomerLedgerBo ledger = new CustomerLedgerBo();
         ledger.setCustomerId(customerId);
@@ -648,13 +672,13 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         ledger.setBalanceBefore(balanceBefore);
         ledger.setBalanceAfter(balanceAfter);
         Preconditions.checkError(customerLedgerService.append(ledger),
-                messages.get("system.customer.balance.update.failed"));
+                i18nMessageService.get("system.customer.balance.update.failed"));
     }
 
     /** 校验 Customer ID。 */
     private void validateCustomerId(Long customerId) {
         Preconditions.checkArgument(customerId != null && customerId > 0,
-                messages.get("system.customer.selection.required"));
+                i18nMessageService.get("system.customer.selection.required"));
     }
 
     /** 校验有效精度并格式化非负金额。 */
@@ -662,7 +686,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         Preconditions.checkArgument(amount != null
                         && amount.signum() >= 0
                         && DecimalRules.hasAtMostTwoDecimalPlaces(amount),
-                messages.get("system.customer.balance.amount.invalid"));
+                i18nMessageService.get("system.customer.balance.amount.invalid"));
         return amount.setScale(2, RoundingMode.UNNECESSARY);
     }
 
@@ -672,8 +696,27 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                         && amount.signum() > 0
                         && DecimalRules.hasAtMostTwoDecimalPlaces(amount)
                         && amount.precision() - amount.scale() <= 17,
-                messages.get("system.customer.balance.adjustment.amount.invalid"));
+                i18nMessageService.get("system.customer.balance.adjustment.amount.invalid"));
         return amount.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    /** 解析可为空的 Customer Daily Earning Rate Override。 */
+    private BigDecimal parseDailyEarningRateOverride(String value) {
+        if (value == null) {
+            return null;
+        }
+        Preconditions.checkArgument(DAILY_EARNING_RATE_PATTERN.matcher(value).matches(),
+                i18nMessageService.get("system.customer.dailyEarningRate.invalid"));
+        BigDecimal rate = new BigDecimal(value);
+        Preconditions.checkArgument(DecimalRules.hasAtMostTwoDecimalPlaces(rate)
+                        && rate.compareTo(MIN_DAILY_EARNING_RATE) >= 0
+                        && rate.compareTo(MAX_DAILY_EARNING_RATE) <= 0,
+                i18nMessageService.get("system.customer.dailyEarningRate.invalid"));
+        return rate.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    private boolean sameDecimal(BigDecimal left, BigDecimal right) {
+        return left == null ? right == null : right != null && left.compareTo(right) == 0;
     }
 
     /**
@@ -686,9 +729,9 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         while (ancestor != null) {
             Long ancestorId = ancestor.getId();
             Preconditions.checkError(ancestorId != null,
-                    messages.get("system.customer.registration.failed"));
+                    i18nMessageService.get("system.customer.registration.failed"));
             Preconditions.checkCondition(visitedCustomerIds.add(ancestorId),
-                    messages.get("system.customer.referral.cycle"));
+                    i18nMessageService.get("system.customer.referral.cycle"));
             if (ancestors.size() < MAX_REFERRAL_LEVEL) {
                 ancestors.add(ancestor);
             }
@@ -698,7 +741,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             }
             ancestor = getCustomer(nextAncestorId);
             Preconditions.checkError(ancestor != null,
-                    messages.get("system.customer.registration.failed"));
+                    i18nMessageService.get("system.customer.registration.failed"));
         }
         return ancestors;
     }
@@ -714,14 +757,14 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         customer.setUserId(userId);
         customer.setDialCode(dto.getDialCode());
         customer.setPhone(phone);
-        customer.setPassword(loginPasswordService.encode(dto.getPassword()));
+        customer.setPassword(customerLoginPasswordService.encode(dto.getPassword()));
         customer.setNickname(phone);
         customer.setStatus(Boolean.TRUE);
         customer.setReferrerId(referrer.getId());
-        customer.setRegIp(registrationNetwork.ip());
-        customer.setRegCountryCode(registrationNetwork.countryCode());
-        customer.setRegRegion(registrationNetwork.region());
-        customer.setRegCity(registrationNetwork.city());
+        customer.setRegIp(registrationNetwork.getIp());
+        customer.setRegCountryCode(registrationNetwork.getCountryCode());
+        customer.setRegRegion(registrationNetwork.getRegion());
+        customer.setRegCity(registrationNetwork.getCity());
         return customer;
     }
 
@@ -741,7 +784,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             }
         }
         throw new UnknownErrorException(
-                messages.get("system.customer.registration.failed"), lastFailure);
+                i18nMessageService.get("system.customer.registration.failed"), lastFailure);
     }
 
     /** 查询指定 RBAC User 的去重角色编码。 */

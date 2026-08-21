@@ -2,6 +2,8 @@ package com.gnilc.novum.referral.service;
 
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.novum.customer.constant.TeamCustomerConstant;
+import com.gnilc.novum.customer.entity.bo.CustomerBo;
 import com.gnilc.novum.customer.service.CustomerService;
 import com.gnilc.novum.referral.dao.ReferralTierDao;
 import com.gnilc.novum.referral.entity.bo.ReferralTierBo;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -61,6 +64,31 @@ class ReferralTierServiceTest {
         verify(dao, never()).selectManagedForUpdate();
         verify(dao, never()).updateById(
                 org.mockito.ArgumentMatchers.any(ReferralTierBo.class));
+    }
+
+    @Test
+    void adminEnablesAutomaticTierAndAppliesTheHighestCurrentQualification() {
+        ReferralTierDao dao = mock(ReferralTierDao.class);
+        CustomerService customers = mock(CustomerService.class);
+        ReferralTierService service = new ReferralTierServiceImpl(
+                dao, customers, mock(I18nMessageService.class));
+        CustomerBo customer = new CustomerBo();
+        customer.setId(7L);
+        customer.setQualifiedCount(12L);
+        customer.setReferralTier(TeamCustomerConstant.REFERRAL_TIER_REGULAR);
+        customer.setAutoTier(false);
+        when(customers.getCustomer(7L, true)).thenReturn(customer);
+        when(dao.selectManaged()).thenReturn(List.of(
+                tier(1L, "GOLD", 3L, "13.00", 1),
+                tier(2L, "PLATINUM", 10L, "16.00", 2),
+                tier(3L, "DIAMOND", 20L, "20.00", 3)));
+        when(customers.updateById(customer)).thenReturn(true);
+
+        service.enableAutomaticTier(7L);
+
+        assertThat(customer.getAutoTier()).isTrue();
+        assertThat(customer.getReferralTier()).isEqualTo("PLATINUM");
+        verify(customers).updateById(customer);
     }
 
     private ReferralTierGroupDto group(ReferralTierItemDto... items) {

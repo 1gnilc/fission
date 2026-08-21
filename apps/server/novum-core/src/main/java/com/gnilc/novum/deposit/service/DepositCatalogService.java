@@ -17,23 +17,23 @@ import java.util.List;
 /** 构建 Customer 可选择的 Deposit catalog。 */
 @Service
 public class DepositCatalogService {
-    private final DepositAmountOptionService amountOptions;
-    private final PaymentChannelService paymentChannels;
-    private final I18nMessageService messages;
+    private final DepositAmountOptionService depositAmountOptionService;
+    private final PaymentChannelService paymentChannelService;
+    private final I18nMessageService i18nMessageService;
 
     public DepositCatalogService(
-            DepositAmountOptionService amountOptions,
-            PaymentChannelService paymentChannels,
-            I18nMessageService messages) {
-        this.amountOptions = amountOptions;
-        this.paymentChannels = paymentChannels;
-        this.messages = messages;
+            DepositAmountOptionService depositAmountOptionService,
+            PaymentChannelService paymentChannelService,
+            I18nMessageService i18nMessageService) {
+        this.depositAmountOptionService = depositAmountOptionService;
+        this.paymentChannelService = paymentChannelService;
+        this.i18nMessageService = i18nMessageService;
     }
 
     public DepositCatalogVo getCatalog() {
-        List<PaymentChannelBo> enabledChannels = paymentChannels.listEnabled();
+        List<PaymentChannelBo> enabledChannels = paymentChannelService.listEnabled();
         List<DepositCatalogVo.Amount> amounts = new ArrayList<>();
-        for (DepositAmountOptionBo option : amountOptions.listAscending()) {
+        for (DepositAmountOptionBo option : depositAmountOptionService.listAscending()) {
             List<DepositCatalogVo.Channel> channels = mapChannels(enabledChannels);
             if (channels.isEmpty()) {
                 continue;
@@ -51,14 +51,14 @@ public class DepositCatalogService {
 
     public List<DepositCatalogVo.Channel> getChannels(String amount) {
         BigDecimal parsed = parseAmount(amount);
-        boolean availableOption = amountOptions.listAscending().stream()
+        boolean availableOption = depositAmountOptionService.listAscending().stream()
                 .anyMatch(option -> option.getAmount().compareTo(parsed) == 0);
         Preconditions.checkArgument(availableOption,
-                messages.get("system.deposit.amount.unavailable"));
+                i18nMessageService.get("system.deposit.amount.unavailable"));
         List<DepositCatalogVo.Channel> channels = mapChannels(
-                paymentChannels.listEnabled());
+                paymentChannelService.listEnabled());
         Preconditions.checkCondition(!channels.isEmpty(),
-                messages.get("system.deposit.paymentChannel.unavailable"));
+                i18nMessageService.get("system.deposit.paymentChannel.unavailable"));
         return channels;
     }
 
@@ -67,7 +67,7 @@ public class DepositCatalogService {
             return DepositAmountRules.parse(value, true);
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
-                    messages.get("system.deposit.amount.unavailable"), exception);
+                    i18nMessageService.get("system.deposit.amount.unavailable"), exception);
         }
     }
 

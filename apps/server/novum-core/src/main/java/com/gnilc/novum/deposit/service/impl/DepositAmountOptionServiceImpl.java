@@ -22,10 +22,10 @@ import java.util.List;
 public class DepositAmountOptionServiceImpl
         extends ServiceImpl<DepositAmountOptionDao, DepositAmountOptionBo>
         implements DepositAmountOptionService {
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
-    public DepositAmountOptionServiceImpl(I18nMessageService messages) {
-        this.messages = messages;
+    public DepositAmountOptionServiceImpl(I18nMessageService i18nMessageService) {
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional
@@ -34,7 +34,7 @@ public class DepositAmountOptionServiceImpl
         DepositAmountOptionBo option = validate(dto);
         ensureUnique(option.getAmount(), null);
         Preconditions.checkError(save(option),
-                messages.get("system.deposit.amountOption.save.failed"));
+                i18nMessageService.get("system.deposit.amountOption.save.failed"));
         return option.getId();
     }
 
@@ -44,13 +44,13 @@ public class DepositAmountOptionServiceImpl
         validateId(optionId);
         DepositAmountOptionBo current = getById(optionId);
         Preconditions.checkCondition(current != null,
-                messages.get("system.deposit.amountOption.notFound"));
+                i18nMessageService.get("system.deposit.amountOption.notFound"));
         DepositAmountOptionBo candidate = validate(dto);
         ensureUnique(candidate.getAmount(), optionId);
         current.setAmount(candidate.getAmount());
         current.setGift(candidate.getGift());
         Preconditions.checkError(updateById(current),
-                messages.get("system.deposit.amountOption.save.failed"));
+                i18nMessageService.get("system.deposit.amountOption.save.failed"));
     }
 
     @Transactional
@@ -58,9 +58,9 @@ public class DepositAmountOptionServiceImpl
     public void remove(Long optionId) {
         validateId(optionId);
         Preconditions.checkCondition(getById(optionId) != null,
-                messages.get("system.deposit.amountOption.notFound"));
+                i18nMessageService.get("system.deposit.amountOption.notFound"));
         Preconditions.checkError(removeById(optionId),
-                messages.get("system.deposit.amountOption.remove.failed"));
+                i18nMessageService.get("system.deposit.amountOption.remove.failed"));
     }
 
     @Override
@@ -86,7 +86,7 @@ public class DepositAmountOptionServiceImpl
 
     private DepositAmountOptionBo validate(DepositAmountOptionDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.deposit.amountOption.required"));
+                i18nMessageService.get("system.deposit.amountOption.required"));
         DepositAmountOptionBo option = new DepositAmountOptionBo();
         option.setAmount(parse(dto.getAmount(), true));
         option.setGift(parse(dto.getGift(), false));
@@ -98,7 +98,7 @@ public class DepositAmountOptionServiceImpl
             return DepositAmountRules.parse(value, positive);
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
-                    messages.get("system.deposit.amount.invalid"), exception);
+                    i18nMessageService.get("system.deposit.amount.invalid"), exception);
         }
     }
 
@@ -107,12 +107,12 @@ public class DepositAmountOptionServiceImpl
                 .eq(DepositAmountOptionBo::getAmount, amount)
                 .ne(excludedId != null, DepositAmountOptionBo::getId, excludedId));
         Preconditions.checkCondition(count == 0,
-                messages.get("system.deposit.amountOption.exists"));
+                i18nMessageService.get("system.deposit.amountOption.exists"));
     }
 
     private void validateId(Long optionId) {
         Preconditions.checkArgument(optionId != null && optionId > 0,
-                messages.get("system.deposit.amountOption.selection.required"));
+                i18nMessageService.get("system.deposit.amountOption.selection.required"));
     }
 
     private DepositAmountOptionVo toVo(DepositAmountOptionBo option) {

@@ -3,9 +3,6 @@
 
 SET NAMES utf8mb4;
 
-DROP TRIGGER IF EXISTS nv_customer_product_ledger_reject_update;
-DROP TRIGGER IF EXISTS nv_customer_product_ledger_reject_delete;
-
 CREATE TABLE IF NOT EXISTS nv_product_category (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Product Category ID',
     del tinyint NOT NULL DEFAULT 0 COMMENT 'Repository deletion marker; Market deletes physically',
@@ -96,7 +93,7 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_order (
 
 CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Customer Product Ledger Entry ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT 'Deletion marker; ledger entries are immutable',
+    del tinyint NOT NULL DEFAULT 0 COMMENT 'Deletion marker',
     create_time datetime(6) NOT NULL COMMENT 'Created at UTC',
     update_time datetime(6) DEFAULT NULL COMMENT 'Never updated',
     order_id bigint NOT NULL,
@@ -125,17 +122,7 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
         OR (type IN (2, 3) AND work_date IS NULL)
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='Immutable Customer Earning Product Ledger Entry';
-
-CREATE TRIGGER nv_customer_product_ledger_reject_update
-BEFORE UPDATE ON nv_customer_product_ledger
-FOR EACH ROW SIGNAL SQLSTATE '45000'
-SET MESSAGE_TEXT = 'Customer Product Ledger Entries are immutable';
-
-CREATE TRIGGER nv_customer_product_ledger_reject_delete
-BEFORE DELETE ON nv_customer_product_ledger
-FOR EACH ROW SIGNAL SQLSTATE '45000'
-SET MESSAGE_TEXT = 'Customer Product Ledger Entries are immutable';
+  COMMENT='Customer Earning Product Ledger Entry';
 
 DROP TEMPORARY TABLE IF EXISTS market_role_seed;
 CREATE TEMPORARY TABLE market_role_seed (

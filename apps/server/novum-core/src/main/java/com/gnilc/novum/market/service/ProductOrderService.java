@@ -11,6 +11,7 @@ import com.gnilc.novum.market.entity.dto.ProductTransferOutDto;
 import com.gnilc.novum.market.entity.vo.ProductCustomerSummaryVo;
 import com.gnilc.novum.market.entity.vo.ProductLedgerVo;
 import com.gnilc.novum.market.entity.vo.ProductOrderVo;
+import com.gnilc.novum.market.entity.vo.WorkConfigVo;
 
 import java.util.List;
 
@@ -21,4 +22,5 @@ public interface ProductOrderService extends IService<ProductOrderBo> {
     PageResult<ProductOrderVo> pageOrders(ProductOrderPageDto dto);
     PageResult<ProductLedgerVo> pageLedgers(ProductLedgerPageDto dto);
     List<ProductCustomerSummaryVo> getProductSummaries();
+    WorkConfigVo getWorkConfig();
 }

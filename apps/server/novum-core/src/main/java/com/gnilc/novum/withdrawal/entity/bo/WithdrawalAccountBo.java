@@ -21,7 +21,6 @@ public class WithdrawalAccountBo implements Serializable {
 
     @TableId(type = IdType.AUTO)
     private Long id;
-    private Integer del;
     @TableField(fill = FieldFill.INSERT)
     private Instant createTime;
     @TableField(fill = FieldFill.UPDATE)

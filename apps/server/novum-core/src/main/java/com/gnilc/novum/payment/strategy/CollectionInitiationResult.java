@@ -1,8 +1,12 @@
 package com.gnilc.novum.payment.strategy;
 
+import lombok.Value;
+
 import java.net.URI;
 
-public record CollectionInitiationResult(
-        URI checkoutUrl,
-        String providerTransactionNo) {
+/** 代收发起成功结果；不存在空值或失败状态分支。 */
+@Value
+public class CollectionInitiationResult {
+    URI checkoutUrl;
+    String providerTransactionNo;
 }

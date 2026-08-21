@@ -43,7 +43,7 @@ class ProviderCallbackLogControllerTest {
                 .thenReturn(new PageResult<>(List.of(row), 1, 20, 1));
         ProviderCallbackPayloadVo payload = new ProviderCallbackPayloadVo();
         payload.setId(9L);
-        payload.setPayload("sign=[REDACTED]");
+        payload.setPayload("sign=callback-signature");
         when(logs.getPayload(9L)).thenReturn(payload);
 
         mvc.perform(post("/provider-callback-log/page")
@@ -53,7 +53,8 @@ class ProviderCallbackLogControllerTest {
                 .andExpect(jsonPath("$.data.list[0].payload").doesNotExist());
         mvc.perform(post("/provider-callback-log/payload/{id}", 9))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.payload").value("sign=[REDACTED]"));
+                .andExpect(jsonPath("$.data.payload")
+                        .value("sign=callback-signature"));
     }
 
     @Test

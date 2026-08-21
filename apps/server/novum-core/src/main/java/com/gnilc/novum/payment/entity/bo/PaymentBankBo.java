@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.gnilc.novum.payment.entity.enums.PaymentProvider;
 import lombok.Data;
 
 import java.io.Serial;
@@ -29,9 +28,8 @@ public class PaymentBankBo implements Serializable {
     @TableField(fill = FieldFill.UPDATE)
     private Instant updateTime;
 
-    private PaymentProvider provider;
-    private String providerChannelCode;
     private String name;
     private String bankCode;
+    private String channelTags;
     private Boolean enabled;
 }

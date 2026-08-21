@@ -46,18 +46,18 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
 
     private final S3Service s3Service;
     private final S3Properties properties;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
     private final Clock clock;
 
     /** 创建 Managed Image 服务。 */
     public ImageServiceImpl(
             S3Service s3Service,
             S3Properties properties,
-            I18nMessageService messages,
+            I18nMessageService i18nMessageService,
             Clock clock) {
         this.s3Service = s3Service;
         this.properties = properties;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
         this.clock = clock;
     }
 
@@ -66,11 +66,11 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
     @Transactional
     public ImagePresignVo presign(String contentType, Long contentLength) {
         Preconditions.checkArgument(EXTENSIONS.containsKey(contentType),
-                messages.get("system.image.contentType.unsupported"));
+                i18nMessageService.get("system.image.contentType.unsupported"));
         Preconditions.checkArgument(contentLength != null && contentLength > 0,
-                messages.get("system.image.contentLength.invalid"));
+                i18nMessageService.get("system.image.contentLength.invalid"));
         Preconditions.checkArgument(contentLength <= properties.getMaxFileSize(),
-                messages.get("system.image.contentLength.tooLarge"));
+                i18nMessageService.get("system.image.contentLength.tooLarge"));
 
         Instant now = clock.instant();
         String objectKey = createObjectKey(contentType, now);
@@ -102,14 +102,14 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
     @Transactional
     public ImageVo finalize(String objectKey) {
         Preconditions.checkArgument(StringUtils.isNotEmpty(objectKey),
-                messages.get("system.image.objectKey.required"));
+                i18nMessageService.get("system.image.objectKey.required"));
         ImageBo image = getByObjectKey(objectKey);
-        Preconditions.checkCondition(image != null, messages.get("system.image.notFound"));
+        Preconditions.checkCondition(image != null, i18nMessageService.get("system.image.notFound"));
         if (image.getStatus() == ImageStatus.READY) {
             return toVo(image);
         }
         Preconditions.checkCondition(image.getExpiresAt() == null || clock.instant().isBefore(image.getExpiresAt()),
-                messages.get("system.image.upload.expired"));
+                i18nMessageService.get("system.image.upload.expired"));
 
         S3ObjectMetadata metadata = s3Service.getObjectMetadata(objectKey);
         boolean matches = metadata != null
@@ -118,7 +118,7 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
                 && metadata.getContentLength() <= properties.getMaxFileSize();
         if (!matches) {
             s3Service.deleteObject(objectKey);
-            throw new IllegalConditionException(messages.get("system.image.metadata.mismatch"));
+            throw new IllegalConditionException(i18nMessageService.get("system.image.metadata.mismatch"));
         }
 
         image.setStatus(ImageStatus.READY);
@@ -141,9 +141,9 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
     @Override
     @Transactional
     public void removeImage(Long id) {
-        Preconditions.checkArgument(id != null, messages.get("system.image.selection.required"));
+        Preconditions.checkArgument(id != null, i18nMessageService.get("system.image.selection.required"));
         ImageBo image = getById(id);
-        Preconditions.checkCondition(image != null, messages.get("system.image.notFound"));
+        Preconditions.checkCondition(image != null, i18nMessageService.get("system.image.notFound"));
         s3Service.deleteObject(image.getObjectKey());
         removeById(id);
     }

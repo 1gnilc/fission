@@ -18,18 +18,18 @@ import java.util.List;
  */
 @Component
 public class AdminCacheEventListener {
-    private final AdminCacheService cacheService;
+    private final AdminCacheService adminCacheService;
     private final UserRoleService userRoleService;
 
-    public AdminCacheEventListener(AdminCacheService cacheService, UserRoleService userRoleService) {
-        this.cacheService = cacheService;
+    public AdminCacheEventListener(AdminCacheService adminCacheService, UserRoleService userRoleService) {
+        this.adminCacheService = adminCacheService;
         this.userRoleService = userRoleService;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void handleAdmin(AdminEvent event) {
         if (event != null) {
-            reset(() -> cacheService.removeUserInfo(event.getUserId()));
+            reset(() -> adminCacheService.removeUserInfo(event.getUserId()));
         }
     }
 
@@ -37,8 +37,8 @@ public class AdminCacheEventListener {
     public void handleMenu(MenuEvent event) {
         if (event != null) {
             reset(() -> {
-                cacheService.removeAllMenuAccessCodes();
-                cacheService.removeAllMenuRoutes();
+                adminCacheService.removeAllMenuAccessCodes();
+                adminCacheService.removeAllMenuRoutes();
             });
         }
     }
@@ -62,9 +62,9 @@ public class AdminCacheEventListener {
     public void handleAllAuthorization(AuthorizationEvent<Void> event) {
         if (event != null && event.getType() == AuthorizationEvent.Type.ALL) {
             reset(() -> {
-                cacheService.removeAllRoleCodes();
-                cacheService.removeAllMenuAccessCodes();
-                cacheService.removeAllMenuRoutes();
+                adminCacheService.removeAllRoleCodes();
+                adminCacheService.removeAllMenuAccessCodes();
+                adminCacheService.removeAllMenuRoutes();
             });
         }
     }
@@ -72,7 +72,7 @@ public class AdminCacheEventListener {
     private void resetRoleCodes(List<Long> userIds) {
         if (!CollectionUtils.isEmpty(userIds)) {
             List<Long> affectedUserIds = userIds.stream().distinct().toList();
-            reset(() -> affectedUserIds.forEach(cacheService::removeRoleCodes));
+            reset(() -> affectedUserIds.forEach(adminCacheService::removeRoleCodes));
         }
     }
 
@@ -80,8 +80,8 @@ public class AdminCacheEventListener {
         if (!CollectionUtils.isEmpty(userIds)) {
             List<Long> affectedUserIds = userIds.stream().distinct().toList();
             reset(() -> affectedUserIds.forEach(userId -> {
-                cacheService.removeMenuAccessCodes(userId);
-                cacheService.removeMenuRoutes(userId);
+                adminCacheService.removeMenuAccessCodes(userId);
+                adminCacheService.removeMenuRoutes(userId);
             }));
         }
     }
@@ -89,9 +89,9 @@ public class AdminCacheEventListener {
     private void resetUserAuthorization(Long userId) {
         if (userId != null) {
             reset(() -> {
-                cacheService.removeRoleCodes(userId);
-                cacheService.removeMenuAccessCodes(userId);
-                cacheService.removeMenuRoutes(userId);
+                adminCacheService.removeRoleCodes(userId);
+                adminCacheService.removeMenuAccessCodes(userId);
+                adminCacheService.removeMenuRoutes(userId);
             });
         }
     }
@@ -107,11 +107,11 @@ public class AdminCacheEventListener {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    cacheService.scheduleSecondDelete(resetAction);
+                    adminCacheService.scheduleSecondDelete(resetAction);
                 }
             });
             return;
         }
-        cacheService.scheduleSecondDelete(resetAction);
+        adminCacheService.scheduleSecondDelete(resetAction);
     }
 }

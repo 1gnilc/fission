@@ -17,29 +17,29 @@ import java.math.BigDecimal;
 
 @Service
 public class WithdrawalReleaseService {
-    private final CustomerService customers;
-    private final CustomerLedgerService ledger;
-    private final I18nMessageService messages;
+    private final CustomerService customerService;
+    private final CustomerLedgerService customerLedgerService;
+    private final I18nMessageService i18nMessageService;
 
     public WithdrawalReleaseService(
-            CustomerService customers,
-            CustomerLedgerService ledger,
-            I18nMessageService messages) {
-        this.customers = customers;
-        this.ledger = ledger;
-        this.messages = messages;
+            CustomerService customerService,
+            CustomerLedgerService customerLedgerService,
+            I18nMessageService i18nMessageService) {
+        this.customerService = customerService;
+        this.customerLedgerService = customerLedgerService;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void release(WithdrawalBo withdrawal) {
-        CustomerBo customer = customers.getCustomer(
+        CustomerBo customer = customerService.getCustomer(
                 withdrawal.getCustomerId(), true);
         Preconditions.checkError(customer != null && customer.getBalance() != null,
-                messages.get("system.customer.notFound"));
+                i18nMessageService.get("system.customer.notFound"));
         BigDecimal before = customer.getBalance();
-        Preconditions.checkError(customers.increaseBalance(
+        Preconditions.checkError(customerService.increaseBalance(
                         customer.getId(), withdrawal.getAmount()),
-                messages.get("system.withdrawal.release.failed"));
+                i18nMessageService.get("system.withdrawal.release.failed"));
 
         CustomerLedgerBo entry = new CustomerLedgerBo();
         entry.setCustomerId(customer.getId());
@@ -49,7 +49,7 @@ public class WithdrawalReleaseService {
         entry.setRef(withdrawal.getId().toString());
         entry.setBalanceBefore(before);
         entry.setBalanceAfter(before.add(withdrawal.getAmount()));
-        Preconditions.checkError(ledger.append(entry),
-                messages.get("system.withdrawal.ledger.append.failed"));
+        Preconditions.checkError(customerLedgerService.append(entry),
+                i18nMessageService.get("system.withdrawal.ledger.append.failed"));
     }
 }

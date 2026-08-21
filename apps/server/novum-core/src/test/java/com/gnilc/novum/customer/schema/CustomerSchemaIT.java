@@ -20,6 +20,7 @@ import org.testcontainers.utility.DockerImageName;
 import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase.Replace.NONE;
 
 @JdbcTest
@@ -35,7 +36,8 @@ class CustomerSchemaIT {
             System.getProperty("app.test.mysql.image", "mysql:8.4.0")))
             .withDatabaseName("gnilc_customer_schema_test")
             .withUsername("test")
-            .withPassword("test");
+            .withPassword("test")
+            .withCommand("--log-bin-trust-function-creators=1");
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -56,7 +58,7 @@ class CustomerSchemaIT {
         assertThat(columnNames("nv_customer")).containsExactly(
                 "id", "del", "create_time", "update_time", "user_id", "dial_code",
                 "phone", "password", "payment_password", "nickname", "avatar", "email",
-                "status", "balance",
+                "status", "balance", "daily_earning_rate_override",
                 "deposit_total", "withdraw_total", "qualified_count", "referral_tier",
                 "auto_tier", "invitation_code", "referrer_id", "reg_ip",
                 "reg_country_code", "reg_region", "reg_city", "active_ip",
@@ -64,6 +66,13 @@ class CustomerSchemaIT {
         assertThat(indexNames("nv_customer")).containsExactlyInAnyOrder(
                 "PRIMARY", "uk_phone_identity", "uk_user_id", "uk_invitation_code",
                 "idx_referrer", "idx_status");
+        assertThat(jdbc.queryForObject("""
+                SELECT column_default
+                  FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'nv_customer'
+                   AND column_name = 'auto_tier'
+                """, String.class)).isEqualTo("0");
         assertThat(columnNames("nv_team_customer")).containsExactly(
                 "id", "create_time", "customer_id", "team_customer_id", "level", "qualified");
         assertThat(indexNames("nv_team_customer")).containsExactlyInAnyOrder(
@@ -88,6 +97,9 @@ class CustomerSchemaIT {
         assertThat(count("az_role", "code = 'customer' AND del = 0 AND built_in = 1"))
                 .isEqualTo(1);
         assertThat(customerRoleBindingCount()).isEqualTo(1);
+        assertThatThrownBy(() -> jdbc.update("""
+                UPDATE nv_customer SET daily_earning_rate_override = 0.00
+                """)).isInstanceOf(RuntimeException.class);
     }
 
     @Test

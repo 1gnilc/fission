@@ -30,10 +30,13 @@ import com.gnilc.novum.payment.strategy.CollectionInitiationRequest;
 import com.gnilc.novum.payment.strategy.CollectionInitiationResult;
 import com.gnilc.novum.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.novum.payment.strategy.PaymentChannelStrategyRegistry;
+import com.gnilc.novum.payment.strategy.exception.PaymentInitiationException;
 import com.gnilc.novum.setting.SettingKeys;
 import com.gnilc.novum.setting.service.SettingService;
 import com.gnilc.novum.utils.ClientBusinessStringRules;
 import com.gnilc.novum.utils.IdUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -51,6 +54,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class DepositService {
+    private static final Logger LOGGER = LoggerFactory.getLogger(
+            DepositService.class);
     private static final Pattern CONTROL_PATTERN = Pattern.compile("[\\p{Cc}\\p{Cf}]");
 
     private final CustomerContextService customerContextService;
@@ -63,7 +68,7 @@ public class DepositService {
     private final PaymentChannelStrategyRegistry strategies;
     private final ProviderCallbackUrlFactory callbackUrls;
     private final Clock clock;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public DepositService(
             CustomerContextService customerContextService,
@@ -76,7 +81,7 @@ public class DepositService {
             PaymentChannelStrategyRegistry strategies,
             ProviderCallbackUrlFactory callbackUrls,
             Clock clock,
-            I18nMessageService messages) {
+            I18nMessageService i18nMessageService) {
         this.customerContextService = customerContextService;
         this.depositAmountOptionService = depositAmountOptionService;
         this.paymentChannelService = paymentChannelService;
@@ -87,20 +92,24 @@ public class DepositService {
         this.strategies = strategies;
         this.callbackUrls = callbackUrls;
         this.clock = clock;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
+    /**
+     * 创建充值记录并拉起代收。只有 Strategy 识别出的发起失败才关闭本地记录；
+     * 数据库等系统异常保持原异常语义，不伪装成支付失败。
+     */
     public DepositInitiateVo initiate(DepositInitiateDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.deposit.initiate.required"));
+                i18nMessageService.get("system.deposit.initiate.required"));
         BigDecimal amount = parseAmount(dto.getAmount());
         DepositAmountOptionBo option = depositAmountOptionService.getByAmount(amount);
         Preconditions.checkArgument(option != null,
-                messages.get("system.deposit.amount.unavailable"));
+                i18nMessageService.get("system.deposit.amount.unavailable"));
         PaymentChannelBo channel = paymentChannelService.getEnabled(
                 dto.getPaymentChannelId());
         Preconditions.checkArgument(channel != null,
-                messages.get("system.deposit.paymentChannel.unavailable"));
+                i18nMessageService.get("system.deposit.paymentChannel.unavailable"));
         URI redirectUrl = validateRedirectUrl(dto.getRedirectUrl());
         CustomerBo customer = customerContextService.requireCurrentCustomer();
 
@@ -111,38 +120,44 @@ public class DepositService {
             PaymentChannelStrategy strategy = strategies.require(
                     channel.getProvider());
             CollectionInitiationResult initiated = strategy.initiateCollection(
-                    initiationRequest(records.transaction()));
+                    initiationRequest(records.getTransaction()));
             URI checkoutUrl = validateCheckoutUrl(
-                    initiated == null ? null : initiated.checkoutUrl());
+                    initiated.getCheckoutUrl());
             String providerTransactionNo = validateProviderTransactionNo(
-                    initiated == null ? null : initiated.providerTransactionNo());
+                    initiated.getProviderTransactionNo());
             DepositRecords updated = depositPersistenceService.completeInitiation(
                     records, checkoutUrl.toString(), providerTransactionNo);
             if (isPaid(updated)) {
-                return result(updated.transaction().getTransactionNo(),
+                return result(updated.getTransaction().getTransactionNo(),
                         DepositStatus.PAID, null);
             }
-            return result(updated.transaction().getTransactionNo(),
+            return result(updated.getTransaction().getTransactionNo(),
                     DepositStatus.PENDING, checkoutUrl.toString());
-        } catch (RuntimeException exception) {
+        } catch (PaymentInitiationException exception) {
+            // 已识别的非成功结果结束本次充值发起，避免返回空结果或伪成功。
             if (depositPersistenceService.closeInitiation(records)) {
+                LOGGER.warn(
+                        "Collection initiation closed: transactionNo={}, failure={}",
+                        records.getTransaction().getTransactionNo(),
+                        exception.getClass().getSimpleName());
                 throw new UnknownErrorException(
-                        messages.get("system.deposit.initiate.failed"), exception);
+                        i18nMessageService.get("system.deposit.initiate.failed"), exception);
             }
+            // Callback 可能先一步完成交易；关闭失败后必须重新读取最终事实。
             DepositRecords current = depositPersistenceService.getRecords(
-                    records.transaction().getTransactionNo());
+                    records.getTransaction().getTransactionNo());
             if (isPaid(current)) {
-                return result(current.transaction().getTransactionNo(),
+                return result(current.getTransaction().getTransactionNo(),
                         DepositStatus.PAID, null);
             }
             throw new UnknownErrorException(
-                    messages.get("system.deposit.state.conflict"), exception);
+                    i18nMessageService.get("system.deposit.state.conflict"), exception);
         }
     }
 
     public PageResult<CustomerDepositVo> getPage(DepositPageDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.deposit.query.required"));
+                i18nMessageService.get("system.deposit.query.required"));
         CustomerBo customer = customerContextService.requireCurrentCustomer();
         IPage<?> requested = dto.getPage();
         IPage<DepositBo> page = depositRecordService.getCustomerPage(
@@ -152,8 +167,7 @@ public class DepositService {
                 .map(DepositBo::getId)
                 .toList();
         Map<Long, PaymentTransactionBo> transactionByDepositId =
-                paymentTransactionService.getByReferences(
-                                PaymentTransactionType.DEPOSIT, depositIds)
+                paymentTransactionService.getCollectionsByDepositIds(depositIds)
                         .stream()
                         .collect(Collectors.toMap(
                                 PaymentTransactionBo::getRefId,
@@ -167,18 +181,18 @@ public class DepositService {
 
     public CustomerDepositVo getDetail(String transactionNo) {
         DepositRecords records = requireCustomerRecords(transactionNo);
-        return toCustomerVo(records.deposit(), records.transaction());
+        return toCustomerVo(records.getDeposit(), records.getTransaction());
     }
 
     public DepositContinueVo continuePayment(String transactionNo) {
         DepositRecords records = requireCustomerRecords(transactionNo);
-        Preconditions.checkCondition(records.deposit().getStatus() == DepositStatus.PENDING
-                        && records.transaction().getStatus()
+        Preconditions.checkCondition(records.getDeposit().getStatus() == DepositStatus.PENDING
+                        && records.getTransaction().getStatus()
                         == PaymentTransactionStatus.IN_PROGRESS
-                        && records.transaction().getCheckoutUrl() != null,
-                messages.get("system.deposit.continue.unavailable"));
+                        && records.getTransaction().getCheckoutUrl() != null,
+                i18nMessageService.get("system.deposit.continue.unavailable"));
         DepositContinueVo result = new DepositContinueVo();
-        result.setCheckoutUrl(records.transaction().getCheckoutUrl());
+        result.setCheckoutUrl(records.getTransaction().getCheckoutUrl());
         return result;
     }
 
@@ -199,12 +213,12 @@ public class DepositService {
             }
         }
         throw new UnknownErrorException(
-                messages.get("system.deposit.transactionNo.failed"), collision);
+                i18nMessageService.get("system.deposit.transactionNo.failed"), collision);
     }
 
     private DepositRecords requireCustomerRecords(String transactionNo) {
         Preconditions.checkArgument(IdUtils.isValidTransactionNo(transactionNo),
-                messages.get("system.deposit.notFound"));
+                i18nMessageService.get("system.deposit.notFound"));
         PaymentTransactionBo transaction = paymentTransactionService
                 .getByTransactionNo(transactionNo, false);
         CustomerBo customer = customerContextService.requireCurrentCustomer();
@@ -214,7 +228,7 @@ public class DepositService {
                 : depositRecordService.getCustomerDeposit(
                         transaction.getRefId(), customer.getId());
         Preconditions.checkCondition(deposit != null,
-                messages.get("system.deposit.notFound"));
+                i18nMessageService.get("system.deposit.notFound"));
         return new DepositRecords(deposit, transaction);
     }
 
@@ -295,11 +309,11 @@ public class DepositService {
 
     private URI validateRedirectUrl(String value) {
         URI uri = parseHttpUrl(value,
-                messages.get("system.deposit.redirectUrl.invalid"));
+                i18nMessageService.get("system.deposit.redirectUrl.invalid"));
         List<URI> origins = settingService.get(SettingKeys.PAYMENT_REDIRECT_ORIGINS);
         boolean allowed = origins.stream().anyMatch(origin -> sameOrigin(origin, uri));
         Preconditions.checkArgument(allowed,
-                messages.get("system.deposit.redirectUrl.notAllowed"));
+                i18nMessageService.get("system.deposit.redirectUrl.notAllowed"));
         return uri;
     }
 
@@ -308,9 +322,8 @@ public class DepositService {
                         && uri.isAbsolute()
                         && "https".equalsIgnoreCase(uri.getScheme())
                         && uri.getHost() != null
-                        && uri.getRawUserInfo() == null
-                        && uri.getFragment() == null,
-                messages.get("system.deposit.checkoutUrl.invalid"));
+                        && uri.getRawUserInfo() == null,
+                i18nMessageService.get("system.deposit.checkoutUrl.invalid"));
         return uri;
     }
 
@@ -320,7 +333,7 @@ public class DepositService {
                         && value.codePointCount(0, value.length()) <= 191
                         && !ClientBusinessStringRules.hasBoundaryWhitespace(value)
                         && !CONTROL_PATTERN.matcher(value).find(),
-                messages.get("system.deposit.initiate.failed"));
+                i18nMessageService.get("system.deposit.initiate.failed"));
         return value;
     }
 
@@ -337,7 +350,6 @@ public class DepositService {
             Preconditions.checkArgument(uri.isAbsolute()
                             && uri.getHost() != null
                             && uri.getRawUserInfo() == null
-                            && uri.getFragment() == null
                             && ("http".equalsIgnoreCase(scheme)
                             || "https".equalsIgnoreCase(scheme)),
                     message);
@@ -365,13 +377,13 @@ public class DepositService {
             return DepositAmountRules.parse(value, true);
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
-                    messages.get("system.deposit.amount.unavailable"), exception);
+                    i18nMessageService.get("system.deposit.amount.unavailable"), exception);
         }
     }
 
     private boolean isPaid(DepositRecords records) {
-        return records.deposit().getStatus() == DepositStatus.PAID
-                && records.transaction().getStatus()
+        return records.getDeposit().getStatus() == DepositStatus.PAID
+                && records.getTransaction().getStatus()
                 == PaymentTransactionStatus.COMPLETED;
     }
 

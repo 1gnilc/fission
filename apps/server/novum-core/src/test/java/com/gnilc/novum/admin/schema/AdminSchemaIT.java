@@ -35,7 +35,8 @@ class AdminSchemaIT {
             System.getProperty("app.test.mysql.image", "mysql:8.4.0")))
             .withDatabaseName("gnilc_admin_schema_test")
             .withUsername("test")
-            .withPassword("test");
+            .withPassword("test")
+            .withCommand("--log-bin-trust-function-creators=1");
 
     @Autowired
     private JdbcTemplate jdbc;

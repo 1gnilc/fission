@@ -11,6 +11,7 @@ import lombok.ToString;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Data
@@ -45,4 +46,5 @@ public class PaymentChannelBo implements Serializable {
     private String transferSecret;
 
     private Boolean enabled;
+    private BigDecimal availableBalance;
 }

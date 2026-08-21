@@ -3,7 +3,7 @@ package com.gnilc.novum.deposit.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
 import com.gnilc.novum.customer.support.CustomerApiTestConfiguration;
-import com.gnilc.novum.payment.strategy.nekpay.NekPaySigner;
+import com.gnilc.novum.payment.strategy.mchmd5.MchMd5Signer;
 import com.gnilc.novum.support.SystemContainerContextInitializer;
 import com.gnilc.novum.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
@@ -49,7 +49,7 @@ class DepositApiIT extends ApiTestSupport {
     private static final String PROVIDER_TRANSACTION_NO = "NEK-COLLECTION-1";
 
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private NekPaySigner signer;
+    @Autowired private MchMd5Signer signer;
     @Autowired private ObjectMapper objectMapper;
 
     private final AtomicReference<Map<String, String>> collectionRequest =
@@ -73,7 +73,9 @@ class DepositApiIT extends ApiTestSupport {
             response.put("tradeAmount", request.get("trade_amount"));
             response.put("orderDate", request.get("order_date"));
             response.put("orderNo", PROVIDER_TRANSACTION_NO);
-            response.put("payInfo", "https://pay.example.test/session");
+            response.put(
+                    "payInfo",
+                    "https://pay.example.test/session#/NGN_TRANSFER");
             response.put("signType", "MD5");
             response.put("sign", signer.sign(response, COLLECTION_SECRET));
             byte[] body = objectMapper.writeValueAsBytes(response);
@@ -86,7 +88,7 @@ class DepositApiIT extends ApiTestSupport {
         provider.start();
         jdbc.update("""
                 INSERT INTO nv_setting (name, value)
-                VALUES ('PAYMENT_REDIRECT_ORIGINS', 'https://mobile.example.test')
+                VALUES ('PAYMENT_REDIRECT_ORIGINS', 'http://localhost:6088')
                 ON DUPLICATE KEY UPDATE value = VALUES(value)
                 """);
         jdbc.update("""
@@ -122,6 +124,8 @@ class DepositApiIT extends ApiTestSupport {
     void customerInitiatesAndCompletesDepositExactlyOnceThroughSignedCallback() {
         String accessToken = login("8031234567", "Strong#123");
         Long channelId = channelId();
+        String redirectUrl =
+                "http://localhost:6088/#/fund/deposit?paymentReturn=1";
 
         given().header("Authorization", bearer(accessToken))
                 .post("/api/deposit/catalog")
@@ -137,12 +141,13 @@ class DepositApiIT extends ApiTestSupport {
                 .body(Map.of(
                         "amount", "100.00",
                         "paymentChannelId", channelId,
-                        "redirectUrl", "https://mobile.example.test/fund"))
+                        "redirectUrl", redirectUrl))
                 .post("/api/deposit/initiate")
                 .then().statusCode(200)
                 .body("code", equalTo(0))
                 .body("data.status", equalTo("PENDING"))
-                .body("data.checkoutUrl", equalTo("https://pay.example.test/session"))
+                .body("data.checkoutUrl", equalTo(
+                        "https://pay.example.test/session#/NGN_TRANSFER"))
                 .extract().response();
         String transactionNo = initiation.path("data.transactionNo");
         Map<String, String> initiated = collectionRequest.get();
@@ -153,6 +158,7 @@ class DepositApiIT extends ApiTestSupport {
                 .containsEntry("pay_type", PROVIDER_CHANNEL_CODE)
                 .containsEntry("bank_code", "NGR044")
                 .containsEntry("trade_amount", "100.00")
+                .containsEntry("page_url", redirectUrl)
                 .containsEntry("notify_url",
                         "https://api.example.test/provider-callback/collection/"
                                 + transactionNo);
@@ -160,7 +166,8 @@ class DepositApiIT extends ApiTestSupport {
                 initiated, COLLECTION_SECRET, initiated.get("sign"))).isTrue();
 
         Map<String, String> callback = collectionCallback(transactionNo, initiated);
-        sendCallback(transactionNo, callback).statusCode(200).body(equalTo("success"));
+        sendGetCallback(transactionNo, callback)
+                .statusCode(200).body(equalTo("success"));
         sendCallback(transactionNo, callback).statusCode(200).body(equalTo("success"));
 
         given().header("Authorization", bearer(accessToken))
@@ -250,6 +257,14 @@ class DepositApiIT extends ApiTestSupport {
         return given().contentType(ContentType.URLENC)
                 .formParams(fields)
                 .post("/api/provider-callback/collection/{transactionNo}", transactionNo)
+                .then();
+    }
+
+    private io.restassured.response.ValidatableResponse sendGetCallback(
+            String transactionNo,
+            Map<String, String> fields) {
+        return given().queryParams(fields)
+                .get("/api/provider-callback/collection/{transactionNo}", transactionNo)
                 .then();
     }
 

@@ -38,26 +38,26 @@ import java.util.stream.Collectors;
 public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements NewsService {
     private static final String NEWS_AUTHOR = "Quality Integration";
 
-    private final NewsVariantDao variantDao;
+    private final NewsVariantDao newsVariantDao;
     private final ImageService imageService;
     private final ContentVariantValidator variantValidator;
     private final ContentLocaleResolver localeResolver;
     private final ContentBodyHtmlProcessor bodyHtmlProcessor;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public NewsServiceImpl(
-            NewsVariantDao variantDao,
+            NewsVariantDao newsVariantDao,
             ImageService imageService,
             ContentVariantValidator variantValidator,
             ContentLocaleResolver localeResolver,
             ContentBodyHtmlProcessor bodyHtmlProcessor,
-            I18nMessageService messages) {
-        this.variantDao = variantDao;
+            I18nMessageService i18nMessageService) {
+        this.newsVariantDao = newsVariantDao;
         this.imageService = imageService;
         this.variantValidator = variantValidator;
         this.localeResolver = localeResolver;
         this.bodyHtmlProcessor = bodyHtmlProcessor;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -93,7 +93,7 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
         news.setCoverImageObjectKey(dto.getCoverImageObjectKey());
         news.setPublicationTime(dto.getPublicationTime());
         updateById(news);
-        variantDao.delete(Wrappers.<NewsVariantBo>lambdaQuery()
+        newsVariantDao.delete(Wrappers.<NewsVariantBo>lambdaQuery()
                 .eq(NewsVariantBo::getNewsId, id));
         saveVariants(id, dto.getVariants());
     }
@@ -119,12 +119,12 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
     public void setViewCount(Long id, Long viewCount) {
         requireNews(id);
         Preconditions.checkArgument(viewCount != null && viewCount >= 0,
-                messages.get("system.content.news.viewCount.invalid"));
+                i18nMessageService.get("system.content.news.viewCount.invalid"));
         boolean updated = lambdaUpdate()
                 .eq(NewsBo::getId, id)
                 .set(NewsBo::getViewCount, viewCount)
                 .update();
-        Preconditions.checkError(updated, messages.get("system.content.news.updateFailed"));
+        Preconditions.checkError(updated, i18nMessageService.get("system.content.news.updateFailed"));
     }
 
     @Override
@@ -153,9 +153,9 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
     @Override
     @Transactional
     public NewsDetailVo getEnabledNewsDetail(Long id, Locale locale) {
-        Preconditions.checkArgument(id != null, messages.get("system.content.selection.required"));
+        Preconditions.checkArgument(id != null, i18nMessageService.get("system.content.selection.required"));
         int updated = baseMapper.incrementEnabledViewCount(id);
-        Preconditions.checkCondition(updated == 1, messages.get("system.content.news.unavailable"));
+        Preconditions.checkCondition(updated == 1, i18nMessageService.get("system.content.news.unavailable"));
         long viewCount = baseMapper.selectLastIncrementedViewCount();
         NewsBo news = getById(id);
         List<ContentVariantVo> variants = loadVariants(List.of(id)).getOrDefault(id, List.of());
@@ -173,18 +173,18 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
     }
 
     private void validate(NewsDto dto) {
-        Preconditions.checkArgument(dto != null, messages.get("system.content.news.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.content.news.required"));
         Preconditions.checkArgument(imageService.isReady(dto.getCoverImageObjectKey()),
-                messages.get("system.content.image.invalid"));
+                i18nMessageService.get("system.content.image.invalid"));
         Preconditions.checkArgument(dto.getPublicationTime() != null,
-                messages.get("system.content.news.publicationTime.required"));
+                i18nMessageService.get("system.content.news.publicationTime.required"));
         variantValidator.validate(dto.getVariants());
     }
 
     private NewsBo requireNews(Long id) {
-        Preconditions.checkArgument(id != null, messages.get("system.content.selection.required"));
+        Preconditions.checkArgument(id != null, i18nMessageService.get("system.content.selection.required"));
         NewsBo news = getById(id);
-        Preconditions.checkCondition(news != null, messages.get("system.content.news.notFound"));
+        Preconditions.checkCondition(news != null, i18nMessageService.get("system.content.news.notFound"));
         return news;
     }
 
@@ -195,7 +195,7 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
             variant.setLocale(source.getLocale());
             variant.setTitle(source.getTitle());
             variant.setBody(source.getBody());
-            variantDao.insert(variant);
+            newsVariantDao.insert(variant);
         }
     }
 
@@ -203,7 +203,7 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
         if (newsIds.isEmpty()) {
             return Map.of();
         }
-        return variantDao.selectList(Wrappers.<NewsVariantBo>lambdaQuery()
+        return newsVariantDao.selectList(Wrappers.<NewsVariantBo>lambdaQuery()
                         .in(NewsVariantBo::getNewsId, newsIds)
                         .orderByAsc(NewsVariantBo::getLocale))
                 .stream()

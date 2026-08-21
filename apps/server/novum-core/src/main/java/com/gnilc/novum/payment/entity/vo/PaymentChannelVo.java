@@ -3,6 +3,8 @@ package com.gnilc.novum.payment.entity.vo;
 import com.gnilc.novum.payment.entity.enums.PaymentProvider;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 @Data
 public class PaymentChannelVo {
     private Long id;
@@ -13,4 +15,5 @@ public class PaymentChannelVo {
     private String collectionEndpoint;
     private String transferEndpoint;
     private Boolean enabled;
+    private BigDecimal availableBalance;
 }

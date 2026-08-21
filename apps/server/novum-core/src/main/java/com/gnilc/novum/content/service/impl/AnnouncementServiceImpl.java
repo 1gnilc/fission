@@ -35,26 +35,26 @@ import java.util.stream.Collectors;
 @Service
 public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, AnnouncementBo>
         implements AnnouncementService {
-    private final AnnouncementVariantDao variantDao;
+    private final AnnouncementVariantDao announcementVariantDao;
     private final ContentVariantValidator variantValidator;
     private final ContentLocaleResolver localeResolver;
     private final ContentBodyHtmlProcessor bodyHtmlProcessor;
     private final TransactionScopedContentLock contentLock;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public AnnouncementServiceImpl(
-            AnnouncementVariantDao variantDao,
+            AnnouncementVariantDao announcementVariantDao,
             ContentVariantValidator variantValidator,
             ContentLocaleResolver localeResolver,
             ContentBodyHtmlProcessor bodyHtmlProcessor,
             TransactionScopedContentLock contentLock,
-            I18nMessageService messages) {
-        this.variantDao = variantDao;
+            I18nMessageService i18nMessageService) {
+        this.announcementVariantDao = announcementVariantDao;
         this.variantValidator = variantValidator;
         this.localeResolver = localeResolver;
         this.bodyHtmlProcessor = bodyHtmlProcessor;
         this.contentLock = contentLock;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -76,7 +76,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
     @Override
     @Transactional
     public void createAnnouncement(AnnouncementDto dto) {
-        Preconditions.checkArgument(dto != null, messages.get("system.content.announcement.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.content.announcement.required"));
         variantValidator.validate(dto.getVariants());
         AnnouncementBo announcement = new AnnouncementBo();
         announcement.setEnabled(false);
@@ -88,9 +88,9 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
     @Transactional
     public void updateAnnouncement(Long id, AnnouncementDto dto) {
         AnnouncementBo announcement = requireAnnouncement(id);
-        Preconditions.checkArgument(dto != null, messages.get("system.content.announcement.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.content.announcement.required"));
         variantValidator.validate(dto.getVariants());
-        variantDao.delete(Wrappers.<AnnouncementVariantBo>lambdaQuery()
+        announcementVariantDao.delete(Wrappers.<AnnouncementVariantBo>lambdaQuery()
                 .eq(AnnouncementVariantBo::getAnnouncementId, id));
         saveVariants(id, dto.getVariants());
         updateById(announcement);
@@ -106,7 +106,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         }
         Preconditions.checkCondition(
                 !lambdaQuery().eq(AnnouncementBo::getEnabled, true).exists(),
-                messages.get("system.content.announcement.enabledLimit"));
+                i18nMessageService.get("system.content.announcement.enabledLimit"));
         announcement.setEnabled(true);
         updateById(announcement);
     }
@@ -145,10 +145,10 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
     }
 
     private AnnouncementBo requireAnnouncement(Long id) {
-        Preconditions.checkArgument(id != null, messages.get("system.content.selection.required"));
+        Preconditions.checkArgument(id != null, i18nMessageService.get("system.content.selection.required"));
         AnnouncementBo announcement = getById(id);
         Preconditions.checkCondition(announcement != null,
-                messages.get("system.content.announcement.notFound"));
+                i18nMessageService.get("system.content.announcement.notFound"));
         return announcement;
     }
 
@@ -159,7 +159,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
             variant.setLocale(source.getLocale());
             variant.setTitle(source.getTitle());
             variant.setBody(source.getBody());
-            variantDao.insert(variant);
+            announcementVariantDao.insert(variant);
         }
     }
 
@@ -167,7 +167,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         if (announcementIds.isEmpty()) {
             return Map.of();
         }
-        return variantDao.selectList(Wrappers.<AnnouncementVariantBo>lambdaQuery()
+        return announcementVariantDao.selectList(Wrappers.<AnnouncementVariantBo>lambdaQuery()
                         .in(AnnouncementVariantBo::getAnnouncementId, announcementIds)
                         .orderByAsc(AnnouncementVariantBo::getLocale))
                 .stream()

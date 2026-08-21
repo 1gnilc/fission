@@ -17,29 +17,29 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/withdrawal")
 public class WithdrawalController {
-    private final WithdrawalService withdrawals;
+    private final WithdrawalService withdrawalService;
 
-    public WithdrawalController(WithdrawalService withdrawals) {
-        this.withdrawals = withdrawals;
+    public WithdrawalController(WithdrawalService withdrawalService) {
+        this.withdrawalService = withdrawalService;
     }
 
     @PostMapping("/config")
     public R<WithdrawalConfigVo> getConfig() {
-        return R.success(withdrawals.getConfig());
+        return R.success(withdrawalService.getConfig());
     }
 
     @PostMapping("/submit")
     public R<WithdrawalVo> submit(@RequestBody WithdrawalSubmitDto dto) {
-        return R.success(withdrawals.submit(dto));
+        return R.success(withdrawalService.submit(dto));
     }
 
     @PostMapping("/page")
     public R<PageResult<WithdrawalVo>> getPage(@RequestBody WithdrawalPageDto dto) {
-        return R.success(withdrawals.getPage(dto));
+        return R.success(withdrawalService.getPage(dto));
     }
 
     @PostMapping("/info/{id}")
     public R<WithdrawalVo> getDetail(@PathVariable("id") Long id) {
-        return R.success(withdrawals.getDetail(id));
+        return R.success(withdrawalService.getDetail(id));
     }
 }

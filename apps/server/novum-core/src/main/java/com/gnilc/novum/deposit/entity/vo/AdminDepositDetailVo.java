@@ -9,11 +9,10 @@ import lombok.EqualsAndHashCode;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class AdminDepositDetailVo extends AdminDepositVo {
+    private Long paymentTransactionId;
     private PaymentTransactionStatus transactionStatus;
     private PaymentProvider provider;
     private String providerChannelCode;
-    private String mchId;
-    private String endpoint;
     private String providerTransactionNo;
     private String checkoutUrl;
     private String collectionRedirectUrl;

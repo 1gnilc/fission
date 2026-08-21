@@ -73,4 +73,15 @@ public class PaymentTransactionBo implements Serializable {
 
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String completionReason;
+
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String errorMsg;
+
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    @ToString.Exclude
+    private String requestData;
+
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    @ToString.Exclude
+    private String responseData;
 }

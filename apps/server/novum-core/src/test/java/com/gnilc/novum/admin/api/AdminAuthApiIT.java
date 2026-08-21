@@ -216,11 +216,11 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .body("data[4].children.name", contains("ProductCategory", "Product"))
                 .body("data[5].name", equalTo("System"))
                 .body("data[5].path", equalTo("/system"))
-                .body("data[5].children.size()", equalTo(12))
+                .body("data[5].children.size()", equalTo(13))
                 .body("data[5].children.name", contains(
                         "I18nMessage", "Admin", "Role", "Permission", "Menu", "Image",
                         "RegSetting", "PaymentSetting", "WithdrawalSetting",
-                        "ReferralLevelSetting", "SettingLog", "CustomerSupportSetting"))
+                        "WorkSetting", "ReferralLevelSetting", "SettingLog", "CustomerSupportSetting"))
                 .body("data[5].children[0].path", equalTo("/system/i18n-message"))
                 .body("data[5].children[0].meta.title", equalTo("menu.i18nMessage.title"))
                 .body("data[6].name", equalTo("Profile"))

@@ -20,4 +20,29 @@ class DecimalRulesTest {
         assertThat(DecimalRules.hasAtMostTwoDecimalPlaces(new BigDecimal("12.12100"))).isFalse();
         assertThat(DecimalRules.hasAtMostTwoDecimalPlaces(null)).isFalse();
     }
+
+    @Test
+    void recognizesPositiveIntegersAcrossSupportedNumberInputs() {
+        assertThat(DecimalRules.isPositiveInteger("1000")).isTrue();
+        assertThat(DecimalRules.isPositiveInteger("1000.00")).isTrue();
+        assertThat(DecimalRules.isPositiveInteger(new BigDecimal("1000.00"))).isTrue();
+        assertThat(DecimalRules.isPositiveInteger(1000.0D)).isTrue();
+        assertThat(DecimalRules.isPositiveInteger(1000L)).isTrue();
+    }
+
+    @Test
+    void rejectsNonPositiveFractionalAndNonFiniteValuesAsPositiveIntegers() {
+        assertThat(DecimalRules.isPositiveInteger("1000.01")).isFalse();
+        assertThat(DecimalRules.isPositiveInteger("invalid")).isFalse();
+        assertThat(DecimalRules.isPositiveInteger(BigDecimal.ZERO)).isFalse();
+        assertThat(DecimalRules.isPositiveInteger(new BigDecimal("-1"))).isFalse();
+        assertThat(DecimalRules.isPositiveInteger(Double.NaN)).isFalse();
+        assertThat(DecimalRules.isPositiveInteger(Double.POSITIVE_INFINITY)).isFalse();
+    }
+
+    @Test
+    void normalizesPositiveIntegersWithoutFractionalScale() {
+        assertThat(DecimalRules.normalizePositiveInteger(
+                new BigDecimal("1000.00"))).isEqualTo(new BigDecimal("1000"));
+    }
 }

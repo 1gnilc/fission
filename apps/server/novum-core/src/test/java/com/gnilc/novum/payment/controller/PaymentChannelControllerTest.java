@@ -3,6 +3,7 @@ package com.gnilc.novum.payment.controller;
 import com.gnilc.novum.payment.entity.enums.PaymentProvider;
 import com.gnilc.novum.payment.entity.vo.PaymentChannelVo;
 import com.gnilc.novum.payment.service.PaymentChannelService;
+import com.gnilc.novum.payment.service.PaymentQueryService;
 import com.gnilc.novum.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,12 +23,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class PaymentChannelControllerTest {
     private final PaymentChannelService channels = mock(PaymentChannelService.class);
+    private final PaymentQueryService queries = mock(PaymentQueryService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                        new PaymentChannelController(channels))
+                        new PaymentChannelController(channels, queries))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }

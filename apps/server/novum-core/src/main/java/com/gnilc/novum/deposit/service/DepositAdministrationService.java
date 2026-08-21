@@ -25,25 +25,25 @@ import java.math.BigDecimal;
 @Service
 public class DepositAdministrationService {
     private final DepositDao depositDao;
-    private final DepositRecordService deposits;
-    private final PaymentTransactionService transactions;
-    private final DepositCompletionService completion;
-    private final UserContextService userContext;
-    private final I18nMessageService messages;
+    private final DepositRecordService depositRecordService;
+    private final PaymentTransactionService paymentTransactionService;
+    private final DepositCompletionService depositCompletionService;
+    private final UserContextService userContextService;
+    private final I18nMessageService i18nMessageService;
 
     public DepositAdministrationService(
             DepositDao depositDao,
-            DepositRecordService deposits,
-            PaymentTransactionService transactions,
-            DepositCompletionService completion,
-            UserContextService userContext,
-            I18nMessageService messages) {
+            DepositRecordService depositRecordService,
+            PaymentTransactionService paymentTransactionService,
+            DepositCompletionService depositCompletionService,
+            UserContextService userContextService,
+            I18nMessageService i18nMessageService) {
         this.depositDao = depositDao;
-        this.deposits = deposits;
-        this.transactions = transactions;
-        this.completion = completion;
-        this.userContext = userContext;
-        this.messages = messages;
+        this.depositRecordService = depositRecordService;
+        this.paymentTransactionService = paymentTransactionService;
+        this.depositCompletionService = depositCompletionService;
+        this.userContextService = userContextService;
+        this.i18nMessageService = i18nMessageService;
     }
 
     public PageResult<AdminDepositVo> getPage(AdminDepositPageDto dto) {
@@ -56,49 +56,49 @@ public class DepositAdministrationService {
 
     public AdminDepositDetailVo getDetail(String transactionNo) {
         Preconditions.checkArgument(IdUtils.isValidTransactionNo(transactionNo),
-                messages.get("system.deposit.notFound"));
+                i18nMessageService.get("system.deposit.notFound"));
         AdminDepositDetailVo result = depositDao.selectAdminDetail(transactionNo);
         Preconditions.checkCondition(result != null,
-                messages.get("system.deposit.notFound"));
+                i18nMessageService.get("system.deposit.notFound"));
         return result;
     }
 
     public void complete(String transactionNo, DepositCompletionDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.deposit.completion.required"));
-        PaymentTransactionBo transaction = transactions.getByTransactionNo(
+                i18nMessageService.get("system.deposit.completion.required"));
+        PaymentTransactionBo transaction = paymentTransactionService.getByTransactionNo(
                 transactionNo, false);
         DepositBo deposit = transaction == null
                 || transaction.getType() != PaymentTransactionType.DEPOSIT
                 ? null
-                : deposits.getById(transaction.getRefId(), false);
+                : depositRecordService.getById(transaction.getRefId(), false);
         Preconditions.checkCondition(deposit != null,
-                messages.get("system.deposit.notFound"));
-        completion.complete(new DepositCompletionCommand(
+                i18nMessageService.get("system.deposit.notFound"));
+        depositCompletionService.complete(new DepositCompletionCommand(
                 transactionNo,
                 deposit.getPrincipal(),
                 PaymentCompletionSource.ADMIN,
-                userContext.getUserId(),
+                userContextService.getUserId(),
                 dto.getReason()));
     }
 
     private void validateQuery(AdminDepositPageDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("system.deposit.query.required"));
+                i18nMessageService.get("system.deposit.query.required"));
         Preconditions.checkArgument((dto.getDialCode() == null) == (dto.getPhone() == null),
-                messages.get("system.customer.phone.complete.required"));
+                i18nMessageService.get("system.customer.phone.complete.required"));
         validateAmount(dto.getPrincipalMin());
         validateAmount(dto.getPrincipalMax());
         Preconditions.checkArgument(dto.getPrincipalMin() == null
                         || dto.getPrincipalMax() == null
                         || dto.getPrincipalMax().compareTo(dto.getPrincipalMin()) >= 0,
-                messages.get("system.deposit.principal.range.invalid"));
+                i18nMessageService.get("system.deposit.principal.range.invalid"));
     }
 
     private void validateAmount(BigDecimal amount) {
         Preconditions.checkArgument(amount == null
                         || amount.signum() >= 0
                         && DecimalRules.hasAtMostTwoDecimalPlaces(amount),
-                messages.get("system.deposit.principal.range.invalid"));
+                i18nMessageService.get("system.deposit.principal.range.invalid"));
     }
 }

@@ -5,6 +5,7 @@ import com.gnilc.novum.payment.entity.enums.PaymentOperation;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Locale;
 
 @Component
@@ -23,10 +24,8 @@ public class ProviderCallbackUrlFactory {
         String operationPath = operation == PaymentOperation.COLLECTION
                 ? "collection"
                 : "transfer";
-        String prefix = base.toString().replaceAll("/+$", "");
-        URI callback = URI.create(prefix + "/provider-callback/"
-                + operationPath + "/" + transactionNo);
-        if (callback.getFragment() != null || callback.getRawUserInfo() != null) {
+        URI callback = callbackUri(base, operationPath, transactionNo);
+        if (callback.getRawUserInfo() != null) {
             throw new IllegalStateException("Provider callback URL is invalid");
         }
         return callback;
@@ -36,8 +35,7 @@ public class ProviderCallbackUrlFactory {
         if (base == null
                 || !base.isAbsolute()
                 || base.getHost() == null
-                || base.getRawUserInfo() != null
-                || base.getFragment() != null) {
+                || base.getRawUserInfo() != null) {
             return false;
         }
         if ("https".equalsIgnoreCase(base.getScheme())) {
@@ -53,5 +51,27 @@ public class ProviderCallbackUrlFactory {
                 || "127.0.0.1".equals(normalized)
                 || "::1".equals(normalized)
                 || "[::1]".equals(normalized);
+    }
+
+    private URI callbackUri(
+            URI base,
+            String operationPath,
+            String transactionNo) {
+        String basePath = base.getPath() == null
+                ? "" : base.getPath().replaceAll("/+$", "");
+        String callbackPath = basePath + "/provider-callback/"
+                + operationPath + "/" + transactionNo;
+        try {
+            // Fragment 不参与服务端 HTTP 路由，生成 Callback 地址时直接忽略。
+            return new URI(
+                    base.getScheme(),
+                    base.getAuthority(),
+                    callbackPath,
+                    base.getQuery(),
+                    null);
+        } catch (URISyntaxException exception) {
+            throw new IllegalStateException(
+                    "Provider callback URL is invalid", exception);
+        }
     }
 }

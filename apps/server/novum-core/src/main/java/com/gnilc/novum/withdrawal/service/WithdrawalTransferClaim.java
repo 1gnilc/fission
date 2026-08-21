@@ -3,9 +3,11 @@ package com.gnilc.novum.withdrawal.service;
 import com.gnilc.novum.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.novum.payment.strategy.TransferInitiationRequest;
 import com.gnilc.novum.withdrawal.entity.bo.WithdrawalBo;
+import lombok.Value;
 
-public record WithdrawalTransferClaim(
-        WithdrawalBo withdrawal,
-        PaymentTransactionBo transaction,
-        TransferInitiationRequest request) {
+@Value
+public class WithdrawalTransferClaim {
+    WithdrawalBo withdrawal;
+    PaymentTransactionBo transaction;
+    TransferInitiationRequest request;
 }

@@ -8,8 +8,6 @@ import com.gnilc.novum.payment.entity.vo.ProviderCallbackLogVo;
 import com.gnilc.novum.payment.entity.vo.ProviderCallbackPayloadVo;
 
 public interface ProviderCallbackLogService extends IService<ProviderCallbackLogBo> {
-    boolean append(ProviderCallbackLogBo log);
-
     boolean appendIndependent(ProviderCallbackLogBo log);
 
     PageResult<ProviderCallbackLogVo> getPage(ProviderCallbackLogPageDto dto);

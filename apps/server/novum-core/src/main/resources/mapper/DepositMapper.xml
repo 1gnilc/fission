@@ -68,11 +68,10 @@
     <select id="selectAdminDetail"
             resultType="com.gnilc.novum.deposit.entity.vo.AdminDepositDetailVo">
         SELECT <include refid="adminDepositColumns"/>,
+               p.id AS payment_transaction_id,
                p.status AS transaction_status,
                p.provider,
                p.provider_channel_code,
-               p.mch_id,
-               p.endpoint,
                p.provider_transaction_no,
                p.checkout_url,
                p.collection_redirect_url,

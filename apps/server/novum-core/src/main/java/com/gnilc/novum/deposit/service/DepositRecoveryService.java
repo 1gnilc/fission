@@ -14,16 +14,16 @@ import java.time.Instant;
 public class DepositRecoveryService {
     private static final Duration STALE_AGE = Duration.ofMinutes(40);
 
-    private final PaymentTransactionService transactions;
-    private final DepositPersistenceService persistence;
+    private final PaymentTransactionService paymentTransactionService;
+    private final DepositPersistenceService depositPersistenceService;
     private final Clock clock;
 
     public DepositRecoveryService(
-            PaymentTransactionService transactions,
-            DepositPersistenceService persistence,
+            PaymentTransactionService paymentTransactionService,
+            DepositPersistenceService depositPersistenceService,
             Clock clock) {
-        this.transactions = transactions;
-        this.persistence = persistence;
+        this.paymentTransactionService = paymentTransactionService;
+        this.depositPersistenceService = depositPersistenceService;
         this.clock = clock;
     }
 
@@ -31,8 +31,8 @@ public class DepositRecoveryService {
     public void recover() {
         Instant cutoff = clock.instant().minus(STALE_AGE);
         for (PaymentTransactionBo transaction
-                : transactions.getStaleInProgressDeposits(cutoff)) {
-            persistence.closeStale(transaction.getTransactionNo(), cutoff);
+                : paymentTransactionService.getStaleInProgressDeposits(cutoff)) {
+            depositPersistenceService.closeStale(transaction.getTransactionNo(), cutoff);
         }
     }
 }

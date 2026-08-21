@@ -6,7 +6,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -14,10 +21,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeFormatterBuilder;
-import java.time.format.ResolverStyle;
 
 /**
  * 所有受支持 Setting 的权威注册表。
@@ -58,14 +61,24 @@ public final class SettingKeys {
 
     public static final SettingKey<BigDecimal> WITHDRAWAL_FEE_RATE = percentageKey(
             "WITHDRAWAL_FEE_RATE");
-    public static final SettingKey<BigDecimal> WITHDRAWAL_MIN_AMOUNT = new SettingKey<>(
-            "WITHDRAWAL_MIN_AMOUNT", SettingKeys::parseAmount, SettingKeys::formatAmount);
-    public static final SettingKey<BigDecimal> WITHDRAWAL_MAX_AMOUNT = new SettingKey<>(
-            "WITHDRAWAL_MAX_AMOUNT", SettingKeys::parseAmount, SettingKeys::formatAmount);
-    public static final SettingKey<LocalTime> WITHDRAWAL_PROCESSING_START_TIME = timeKey(
-            "WITHDRAWAL_PROCESSING_START_TIME");
-    public static final SettingKey<LocalTime> WITHDRAWAL_PROCESSING_END_TIME = timeKey(
-            "WITHDRAWAL_PROCESSING_END_TIME");
+    public static final SettingKey<BigDecimal> WITHDRAWAL_MIN_AMOUNT =
+            positiveIntegerAmountKey("WITHDRAWAL_MIN_AMOUNT");
+    public static final SettingKey<BigDecimal> WITHDRAWAL_MAX_AMOUNT =
+            positiveIntegerAmountKey("WITHDRAWAL_MAX_AMOUNT");
+    public static final SettingKey<Boolean> WITHDRAWAL_SUBMISSION_WINDOW_ENABLED = booleanKey(
+            "WITHDRAWAL_SUBMISSION_WINDOW_ENABLED");
+    public static final SettingKey<Set<DayOfWeek>> WITHDRAWAL_SUBMISSION_WEEKDAYS = weekdaysKey(
+            "WITHDRAWAL_SUBMISSION_WEEKDAYS");
+    public static final SettingKey<LocalTime> WITHDRAWAL_SUBMISSION_START_TIME = timeKey(
+            "WITHDRAWAL_SUBMISSION_START_TIME");
+    public static final SettingKey<LocalTime> WITHDRAWAL_SUBMISSION_END_TIME = timeKey(
+            "WITHDRAWAL_SUBMISSION_END_TIME");
+    public static final SettingKey<ZoneId> WITHDRAWAL_SUBMISSION_TIME_ZONE = timeZoneKey(
+            "WITHDRAWAL_SUBMISSION_TIME_ZONE");
+    public static final SettingKey<Set<DayOfWeek>> WORK_SCHEDULE_WEEKDAYS = weekdaysKey(
+            "WORK_SCHEDULE_WEEKDAYS");
+    public static final SettingKey<ZoneId> WORK_SCHEDULE_TIME_ZONE = timeZoneKey(
+            "WORK_SCHEDULE_TIME_ZONE");
 
     private static final Map<String, SettingKey<?>> KEYS_BY_NAME = Map.ofEntries(
             Map.entry(REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT),
@@ -79,10 +92,18 @@ public final class SettingKeys {
             Map.entry(WITHDRAWAL_FEE_RATE.getName(), WITHDRAWAL_FEE_RATE),
             Map.entry(WITHDRAWAL_MIN_AMOUNT.getName(), WITHDRAWAL_MIN_AMOUNT),
             Map.entry(WITHDRAWAL_MAX_AMOUNT.getName(), WITHDRAWAL_MAX_AMOUNT),
-            Map.entry(WITHDRAWAL_PROCESSING_START_TIME.getName(),
-                    WITHDRAWAL_PROCESSING_START_TIME),
-            Map.entry(WITHDRAWAL_PROCESSING_END_TIME.getName(),
-                    WITHDRAWAL_PROCESSING_END_TIME));
+            Map.entry(WITHDRAWAL_SUBMISSION_WINDOW_ENABLED.getName(),
+                    WITHDRAWAL_SUBMISSION_WINDOW_ENABLED),
+            Map.entry(WITHDRAWAL_SUBMISSION_WEEKDAYS.getName(),
+                    WITHDRAWAL_SUBMISSION_WEEKDAYS),
+            Map.entry(WITHDRAWAL_SUBMISSION_START_TIME.getName(),
+                    WITHDRAWAL_SUBMISSION_START_TIME),
+            Map.entry(WITHDRAWAL_SUBMISSION_END_TIME.getName(),
+                    WITHDRAWAL_SUBMISSION_END_TIME),
+            Map.entry(WITHDRAWAL_SUBMISSION_TIME_ZONE.getName(),
+                    WITHDRAWAL_SUBMISSION_TIME_ZONE),
+            Map.entry(WORK_SCHEDULE_WEEKDAYS.getName(), WORK_SCHEDULE_WEEKDAYS),
+            Map.entry(WORK_SCHEDULE_TIME_ZONE.getName(), WORK_SCHEDULE_TIME_ZONE));
     private static final List<String> NAMES = List.copyOf(KEYS_BY_NAME.keySet());
 
     /** 禁止实例化 Setting 注册表。 */
@@ -122,6 +143,33 @@ public final class SettingKeys {
         return value.setScale(2, RoundingMode.UNNECESSARY);
     }
 
+    /** 创建只接受正整数数值并规范输出为整数的金额 Setting。 */
+    private static SettingKey<BigDecimal> positiveIntegerAmountKey(String name) {
+        return new SettingKey<>(
+                name,
+                SettingKeys::parsePositiveIntegerAmount,
+                SettingKeys::formatPositiveIntegerAmount);
+    }
+
+    private static BigDecimal parsePositiveIntegerAmount(String value) {
+        if (value == null || !AMOUNT_PATTERN.matcher(value).matches()) {
+            throw new IllegalArgumentException("Invalid Setting amount");
+        }
+        return validatePositiveIntegerAmount(new BigDecimal(value));
+    }
+
+    private static String formatPositiveIntegerAmount(BigDecimal value) {
+        return validatePositiveIntegerAmount(value).toPlainString();
+    }
+
+    private static BigDecimal validatePositiveIntegerAmount(BigDecimal value) {
+        if (!DecimalRules.isPositiveInteger(value)
+                || value.compareTo(MAX_AMOUNT) > 0) {
+            throw new IllegalArgumentException("Invalid Setting amount");
+        }
+        return DecimalRules.normalizePositiveInteger(value);
+    }
+
     private static SettingKey<BigDecimal> percentageKey(String name) {
         return new SettingKey<>(name,
                 SettingKeys::parsePercentage,
@@ -152,6 +200,79 @@ public final class SettingKeys {
         return new SettingKey<>(name, SettingKeys::parseTime, SettingKeys::formatTime);
     }
 
+    private static SettingKey<Boolean> booleanKey(String name) {
+        return new SettingKey<>(name, SettingKeys::parseBoolean, SettingKeys::formatBoolean);
+    }
+
+    private static Boolean parseBoolean(String value) {
+        if (!"true".equals(value) && !"false".equals(value)) {
+            throw new IllegalArgumentException("Invalid Setting boolean");
+        }
+        return Boolean.valueOf(value);
+    }
+
+    private static String formatBoolean(Boolean value) {
+        if (value == null) {
+            throw new IllegalArgumentException("Invalid Setting boolean");
+        }
+        return value.toString();
+    }
+
+    private static SettingKey<Set<DayOfWeek>> weekdaysKey(String name) {
+        return new SettingKey<>(name, SettingKeys::parseWeekdays, SettingKeys::formatWeekdays);
+    }
+
+    private static Set<DayOfWeek> parseWeekdays(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("Invalid Setting weekdays");
+        }
+        EnumSet<DayOfWeek> weekdays = EnumSet.noneOf(DayOfWeek.class);
+        if (value.isEmpty()) {
+            return weekdays;
+        }
+        for (String item : value.split(",", -1)) {
+            try {
+                if (!weekdays.add(DayOfWeek.valueOf(item))) {
+                    throw new IllegalArgumentException("Duplicate Setting weekday");
+                }
+            } catch (RuntimeException exception) {
+                throw new IllegalArgumentException("Invalid Setting weekdays", exception);
+            }
+        }
+        return weekdays;
+    }
+
+    private static String formatWeekdays(Set<DayOfWeek> weekdays) {
+        if (weekdays == null || weekdays.stream().anyMatch(value -> value == null)) {
+            throw new IllegalArgumentException("Invalid Setting weekdays");
+        }
+        List<String> values = new ArrayList<>();
+        for (DayOfWeek weekday : DayOfWeek.values()) {
+            if (weekdays.contains(weekday)) {
+                values.add(weekday.name());
+            }
+        }
+        return String.join(",", values);
+    }
+
+    private static SettingKey<ZoneId> timeZoneKey(String name) {
+        return new SettingKey<>(name, SettingKeys::parseTimeZone, SettingKeys::formatTimeZone);
+    }
+
+    private static ZoneId parseTimeZone(String value) {
+        if (value == null || !ZoneId.getAvailableZoneIds().contains(value)) {
+            throw new IllegalArgumentException("Invalid Setting time zone");
+        }
+        return ZoneId.of(value);
+    }
+
+    private static String formatTimeZone(ZoneId value) {
+        if (value == null || !ZoneId.getAvailableZoneIds().contains(value.getId())) {
+            throw new IllegalArgumentException("Invalid Setting time zone");
+        }
+        return value.getId();
+    }
+
     private static LocalTime parseTime(String value) {
         if (value == null || !value.matches("[0-9]{2}:[0-9]{2}")) {
             throw new IllegalArgumentException("Invalid Setting time");
@@ -180,7 +301,10 @@ public final class SettingKeys {
         for (String item : values) {
             URI origin = canonicalOrigin(item);
             String canonical = origin.toString();
-            if (!canonical.equals(item)) {
+            int fragmentStart = item.indexOf('#');
+            String comparable = fragmentStart < 0
+                    ? item : item.substring(0, fragmentStart);
+            if (!canonical.equals(comparable)) {
                 throw new IllegalArgumentException("Non-canonical redirect origin");
             }
             if (!canonicalValues.add(canonical)) {
@@ -223,7 +347,6 @@ public final class SettingKeys {
                     || host == null
                     || uri.getRawUserInfo() != null
                     || uri.getRawQuery() != null
-                    || uri.getRawFragment() != null
                     || (path != null && !path.isEmpty() && !"/".equals(path))) {
                 throw new IllegalArgumentException("Invalid redirect origin");
             }

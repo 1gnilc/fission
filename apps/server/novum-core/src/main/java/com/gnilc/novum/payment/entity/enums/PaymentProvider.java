@@ -7,7 +7,8 @@ import lombok.Getter;
 
 @Getter
 public enum PaymentProvider {
-    NEKPAY("nekpay");
+    NEKPAY("nekpay"),
+    WATCHPAY("watchpay");
 
     @EnumValue
     @JsonValue

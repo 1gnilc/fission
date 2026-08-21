@@ -23,16 +23,10 @@ import java.util.List;
 public class ProviderCallbackLogServiceImpl
         extends ServiceImpl<ProviderCallbackLogDao, ProviderCallbackLogBo>
         implements ProviderCallbackLogService {
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
-    public ProviderCallbackLogServiceImpl(I18nMessageService messages) {
-        this.messages = messages;
-    }
-
-    @Override
-    @Transactional
-    public boolean append(ProviderCallbackLogBo log) {
-        return save(log);
+    public ProviderCallbackLogServiceImpl(I18nMessageService i18nMessageService) {
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -46,7 +40,7 @@ public class ProviderCallbackLogServiceImpl
             ProviderCallbackLogPageDto dto) {
         Preconditions.checkArgument(dto != null
                         && IdUtils.isValidTransactionNo(dto.getTransactionNo()),
-                messages.get("system.payment.callbackLog.query.invalid"));
+                i18nMessageService.get("system.payment.callbackLog.query.invalid"));
         IPage<?> requested = dto.getPage();
         long pageSize = Math.min(requested.getSize(), 100L);
         IPage<ProviderCallbackLogBo> page = lambdaQuery()
@@ -63,10 +57,10 @@ public class ProviderCallbackLogServiceImpl
     @Override
     public ProviderCallbackPayloadVo getPayload(Long id) {
         Preconditions.checkArgument(id != null && id > 0,
-                messages.get("system.payment.callbackLog.notFound"));
+                i18nMessageService.get("system.payment.callbackLog.notFound"));
         ProviderCallbackLogBo log = getById(id);
         Preconditions.checkCondition(log != null,
-                messages.get("system.payment.callbackLog.notFound"));
+                i18nMessageService.get("system.payment.callbackLog.notFound"));
         ProviderCallbackPayloadVo result = new ProviderCallbackPayloadVo();
         result.setId(log.getId());
         result.setPayload(log.getPayload());
@@ -83,7 +77,6 @@ public class ProviderCallbackLogServiceImpl
         result.setContentType(log.getContentType());
         result.setResult(log.getResult());
         result.setMessage(log.getMessage());
-        result.setClientIp(log.getClientIp());
         result.setHttpStatus(log.getHttpStatus());
         result.setTruncated(log.getTruncated());
         return result;

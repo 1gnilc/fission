@@ -15,20 +15,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/provider-callback-log")
 public class ProviderCallbackLogController {
-    private final ProviderCallbackLogService callbackLogs;
+    private final ProviderCallbackLogService providerCallbackLogService;
 
-    public ProviderCallbackLogController(ProviderCallbackLogService callbackLogs) {
-        this.callbackLogs = callbackLogs;
+    public ProviderCallbackLogController(ProviderCallbackLogService providerCallbackLogService) {
+        this.providerCallbackLogService = providerCallbackLogService;
     }
 
     @PostMapping("/page")
     public R<PageResult<ProviderCallbackLogVo>> getPage(
             @RequestBody ProviderCallbackLogPageDto dto) {
-        return R.success(callbackLogs.getPage(dto));
+        return R.success(providerCallbackLogService.getPage(dto));
     }
 
     @PostMapping("/payload/{id}")
     public R<ProviderCallbackPayloadVo> getPayload(@PathVariable("id") Long id) {
-        return R.success(callbackLogs.getPayload(id));
+        return R.success(providerCallbackLogService.getPayload(id));
     }
 }

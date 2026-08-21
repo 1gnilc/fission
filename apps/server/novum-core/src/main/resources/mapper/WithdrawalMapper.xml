@@ -9,22 +9,20 @@
         c.dial_code,
         c.phone,
         c.nickname,
-        w.provider,
-        w.provider_channel_code,
         w.account_holder,
         w.account_number,
         w.bank_code,
         w.bank_name,
-        CAST(w.amount AS CHAR) AS amount,
-        CAST(w.fee AS CHAR) AS fee,
-        CAST(w.net_amount AS CHAR) AS net_amount,
+        TRIM(TRAILING '.00' FROM CAST(w.amount AS CHAR)) AS amount,
+        TRIM(TRAILING '.00' FROM CAST(w.fee AS CHAR)) AS fee,
+        TRIM(TRAILING '.00' FROM CAST(w.net_amount AS CHAR)) AS net_amount,
         w.status,
         w.create_time,
         w.review_time,
         w.paid_time,
         w.rejection_reason,
         w.remark,
-        w.error_msg
+        w.termination_reason
     </sql>
 
     <select id="selectAdminPage"
@@ -97,11 +95,22 @@
          WHERE id = #{id}
     </update>
 
-    <update id="updateTransferError">
+    <update id="terminate">
         UPDATE nv_withdrawal
-           SET error_msg = #{errorMsg},
+           SET status = 'TRANSFER_FAILED',
+               termination_reason = #{terminationReason},
                update_time = UTC_TIMESTAMP(6)
          WHERE id = #{id}
-           AND status = #{expectedStatus}
+           AND status = 'TRANSFER_RETRY_PENDING'
+    </update>
+
+    <update id="updateRecipient">
+        UPDATE nv_withdrawal
+           SET bank_code = #{bankCode},
+               bank_name = #{bankName},
+               account_holder = #{accountHolder},
+               account_number = #{accountNumber},
+               update_time = UTC_TIMESTAMP(6)
+         WHERE id = #{id}
     </update>
 </mapper>

@@ -13,23 +13,23 @@ import org.springframework.stereotype.Service;
 public class CustomerContextService {
     private final CustomerDao customerDao;
     private final UserContextService userContextService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     /** 创建 Customer 上下文服务。 */
     public CustomerContextService(
             CustomerDao customerDao,
             UserContextService userContextService,
-            I18nMessageService messages) {
+            I18nMessageService i18nMessageService) {
         this.customerDao = customerDao;
         this.userContextService = userContextService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     /** 获取当前 Access Identity 对应的已启用 Customer。 */
     public CustomerBo requireCurrentCustomer() {
         CustomerBo customer = findCurrentCustomer();
         Preconditions.checkCondition(customer != null,
-                messages.get("system.customer.notFound"));
+                i18nMessageService.get("system.customer.notFound"));
         return customer;
     }
 
@@ -38,17 +38,17 @@ public class CustomerContextService {
         CustomerBo customer = customerDao.selectOne(new LambdaQueryWrapper<CustomerBo>()
                 .eq(CustomerBo::getUserId, userContextService.getUserId()));
         Preconditions.checkCondition(customer == null || Boolean.TRUE.equals(customer.getStatus()),
-                messages.get("system.customer.login.disabled"));
+                i18nMessageService.get("system.customer.login.disabled"));
         return customer;
     }
 
     /** 获取指定 Customer，不存在时抛出业务异常。 */
     public CustomerBo requireCustomer(Long customerId) {
         Preconditions.checkArgument(customerId != null && customerId > 0,
-                messages.get("system.customer.selection.required"));
+                i18nMessageService.get("system.customer.selection.required"));
         CustomerBo customer = customerDao.selectById(customerId);
         Preconditions.checkCondition(customer != null,
-                messages.get("system.customer.notFound"));
+                i18nMessageService.get("system.customer.notFound"));
         return customer;
     }
 }

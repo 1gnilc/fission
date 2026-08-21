@@ -14,8 +14,11 @@ public class AdminWithdrawalVo {
     private String dialCode;
     private String phone;
     private String nickname;
+    private Long paymentChannelId;
+    private String channelTitle;
     private PaymentProvider provider;
     private String providerChannelCode;
+    private String transactionNo;
     private String accountHolder;
     private String accountNumber;
     private String bankCode;
@@ -30,4 +33,5 @@ public class AdminWithdrawalVo {
     private String rejectionReason;
     private String remark;
     private String errorMsg;
+    private String terminationReason;
 }

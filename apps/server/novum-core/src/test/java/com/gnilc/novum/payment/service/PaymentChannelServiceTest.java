@@ -69,6 +69,27 @@ class PaymentChannelServiceTest {
     }
 
     @Test
+    void createAcceptsProviderEndpointsWithFragments() {
+        doAnswer(invocation -> {
+            PaymentChannelBo channel = invocation.getArgument(0);
+            channel.setId(9L);
+            return true;
+        }).when(channels).save(any(PaymentChannelBo.class));
+        PaymentChannelDto dto = channel(true);
+        dto.setCollectionEndpoint(
+                "https://provider.test/collection#/collection-route");
+        dto.setTransferEndpoint(
+                "https://provider.test/transfer#/transfer-route");
+
+        assertThat(channels.create(dto)).isEqualTo(9L);
+
+        verify(channels).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                dto.getCollectionEndpoint().equals(saved.getCollectionEndpoint())
+                        && dto.getTransferEndpoint().equals(
+                        saved.getTransferEndpoint())));
+    }
+
+    @Test
     void createAcceptsExactCodePointLimitsIncludingSupplementaryUnicode() {
         doAnswer(invocation -> {
             PaymentChannelBo channel = invocation.getArgument(0);
@@ -127,7 +148,7 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.update(9L, dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Payment Provider and Provider Channel Code cannot be changed.");
+                .hasMessage("Payment channel type and channel code cannot be changed.");
     }
 
     @Test
@@ -137,7 +158,8 @@ class PaymentChannelServiceTest {
         PaymentChannelVo result = channels.getDetail(9L);
         String inputString = channel(true).toString();
 
-        assertThat(result).hasNoNullFieldsOrProperties();
+        assertThat(result)
+                .hasNoNullFieldsOrPropertiesExcept("availableBalance");
         assertThat(PaymentChannelVo.class.getDeclaredFields())
                 .noneMatch(field -> field.getName().toLowerCase().contains("secret"));
         assertThat(inputString)

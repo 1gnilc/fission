@@ -13,7 +13,6 @@ public class ProviderCallbackLogVo {
     private String contentType;
     private ProviderCallbackLogResult result;
     private String message;
-    private String clientIp;
     private Integer httpStatus;
     private Boolean truncated;
 }

@@ -29,11 +29,11 @@ public class ProductCategoryServiceImpl
     private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Za-z][A-Za-z0-9_]{0,63}$");
 
     private final ProductDao productDao;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
-    public ProductCategoryServiceImpl(ProductDao productDao, I18nMessageService messages) {
+    public ProductCategoryServiceImpl(ProductDao productDao, I18nMessageService i18nMessageService) {
         this.productDao = productDao;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -59,7 +59,7 @@ public class ProductCategoryServiceImpl
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ProductBo>()
                         .eq(ProductBo::getCategoryId, category.getId())) > 0;
         Preconditions.checkCondition(!referenced || category.getCode().equals(dto.getCode()),
-                messages.get("system.market.category.code.used"));
+                i18nMessageService.get("system.market.category.code.used"));
         category.setName(dto.getName());
         category.setCode(dto.getCode());
         try {
@@ -76,9 +76,9 @@ public class ProductCategoryServiceImpl
         boolean referenced = productDao.selectCount(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ProductBo>()
                         .eq(ProductBo::getCategoryId, category.getId())) > 0;
-        Preconditions.checkCondition(!referenced, messages.get("system.market.category.remove.used"));
+        Preconditions.checkCondition(!referenced, i18nMessageService.get("system.market.category.remove.used"));
         Preconditions.checkError(baseMapper.hardDeleteById(category.getId()) == 1,
-                messages.get("system.market.category.remove.failed"));
+                i18nMessageService.get("system.market.category.remove.failed"));
     }
 
     @Override
@@ -91,18 +91,18 @@ public class ProductCategoryServiceImpl
     @Override
     public ProductCategoryBo require(Long id) {
         Preconditions.checkArgument(id != null && id > 0,
-                messages.get("system.market.category.selection.required"));
+                i18nMessageService.get("system.market.category.selection.required"));
         ProductCategoryBo category = getById(id);
-        Preconditions.checkCondition(category != null, messages.get("system.market.category.notFound"));
+        Preconditions.checkCondition(category != null, i18nMessageService.get("system.market.category.notFound"));
         return category;
     }
 
     @Override
     public ProductCategoryBo requireForUpdate(Long id) {
         Preconditions.checkArgument(id != null && id > 0,
-                messages.get("system.market.category.selection.required"));
+                i18nMessageService.get("system.market.category.selection.required"));
         ProductCategoryBo category = baseMapper.selectByIdForUpdate(id);
-        Preconditions.checkCondition(category != null, messages.get("system.market.category.notFound"));
+        Preconditions.checkCondition(category != null, i18nMessageService.get("system.market.category.notFound"));
         return category;
     }
 
@@ -116,15 +116,15 @@ public class ProductCategoryServiceImpl
     }
 
     private void validate(ProductCategoryDto dto, boolean update) {
-        Preconditions.checkArgument(dto != null, messages.get("system.market.category.input.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.market.category.input.required"));
         if (update) {
             Preconditions.checkArgument(dto.getId() != null && dto.getId() > 0,
-                    messages.get("system.market.category.selection.required"));
+                    i18nMessageService.get("system.market.category.selection.required"));
         }
         Preconditions.checkArgument(validName(dto.getName()),
-                messages.get("system.market.category.name.invalid"));
+                i18nMessageService.get("system.market.category.name.invalid"));
         Preconditions.checkArgument(dto.getCode() != null && CODE_PATTERN.matcher(dto.getCode()).matches(),
-                messages.get("system.market.category.code.invalid"));
+                i18nMessageService.get("system.market.category.code.invalid"));
     }
 
     private boolean validName(String name) {
@@ -147,6 +147,6 @@ public class ProductCategoryServiceImpl
     }
 
     private IllegalConditionException duplicate(DataIntegrityViolationException cause) {
-        return new IllegalConditionException(messages.get("system.market.category.duplicate"), cause);
+        return new IllegalConditionException(i18nMessageService.get("system.market.category.duplicate"), cause);
     }
 }
