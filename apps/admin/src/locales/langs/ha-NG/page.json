@@ -11,10 +11,12 @@
       "addBalance": "Ƙara ma'auni",
       "deductBalance": "Rage ma'auni",
       "detail": "Duba cikakkun bayanai",
+      "manageWithdrawalAccount": "Sarrafa Withdrawal Account",
       "enableAutomaticTier": "Kunna mataki na atomatik",
       "replacePassword": "Sauya kalmar sirri",
       "resetPaymentPassword": "Sake saita kalmar sirrin biyan kuɗi",
       "retry": "Sake gwadawa",
+      "updateDailyEarningRate": "Gyara daily earning rate",
       "updateReferralTier": "Canja matakin referral"
     },
     "table": {
@@ -34,14 +36,21 @@
       "balanceAddTitle": "Ƙara ma'aunin Customer",
       "balanceDeductTitle": "Rage ma'aunin Customer",
       "detailTitle": "Cikakkun bayanan Customer",
+      "dailyEarningRateTitle": "Gyara daily earning rate",
       "passwordTitle": "Sauya kalmar sirrin Customer",
-      "referralTierTitle": "Canja matakin referral"
+      "referralTierTitle": "Canja matakin referral",
+      "withdrawalAccountTitle": "Sarrafa Withdrawal Account"
     },
     "form": {
       "balanceAmount": "Adadin ma'auni (NGN)",
+      "accountHolder": "Mai asusu",
+      "accountNumber": "Lambar asusu",
       "newPassword": "Sabuwar kalmar sirri",
       "confirmPassword": "Tabbatar da kalmar sirri",
-      "referralTier": "Matakin referral"
+      "dailyEarningRate": "Adadin ribar yau da kullum (%)",
+      "dailyEarningRateHelp": "Bar shi babu komai don amfani da adadin ribar kowane Product",
+      "referralTier": "Matakin referral",
+      "withdrawalBank": "Bankin Withdrawal"
     },
     "detail": {
       "phone": "Lambar waya",
@@ -56,6 +65,7 @@
       "offlineValue": "Ba ya kan layi",
       "created": "Lokacin rajista",
       "balance": "Ma'aunin da ake da shi",
+      "dailyEarningRateOverride": "Adadin ribar yau da kullum",
       "depositTotal": "Jimillar ajiya",
       "withdrawTotal": "Jimillar cire kuɗi",
       "invitationCode": "Lambar gayyata",
@@ -73,17 +83,20 @@
     },
     "validation": {
       "balanceAmount": "Shigar da adadi sama da 0, mai lambobi har 17 kafin digo da 2 bayan digo",
+      "accountHolder": "Shigar da ingantaccen mai asusu ba tare da sarari a gefe ba",
+      "accountNumber": "Yi amfani da haruffan ASCII manya 1 zuwa 64",
+      "dailyEarningRate": "Shigar da 0.01 zuwa 100.00 ko bar shi babu komai",
       "password": "Yi amfani da haruffa 8 zuwa 64 ba tare da sarari ba, kuma aƙalla nau'i uku daga manyan haruffa, ƙananan haruffa, lambobi da alamomi",
       "passwordMismatch": "Kalmomin sirrin ba su yi daidai ba"
     },
     "messages": {
       "automaticTierConfirm": "A kunna ci gaban mataki na atomatik ga {name}? Customer na iya hawa nan take zuwa mataki mafi girma da ya cancanta kuma ba za a rage shi ta atomatik ba.",
       "automaticTierSuccess": "An kunna ci gaban mataki na atomatik",
-      "balanceAddConfirm": "A ƙara {amount} ga ma'aunin {name}? Wannan zai ƙirƙiri rijistar ladan kamfani.",
       "balanceAddSuccess": "An ƙara ma'aunin Customer",
-      "balanceDeductConfirm": "A rage {amount} daga ma'aunin {name}? Wannan zai ƙirƙiri rijistar tara.",
+      "balanceAdjustmentWarning": "Wannan aikin yana canza ma'aunin Customer kai tsaye kuma yana ƙirƙirar rijistar kuɗi. A tabbatar da adadin kafin aikawa.",
       "balanceDeductSuccess": "An rage ma'aunin Customer",
       "detailFailed": "Ba a iya loda cikakkun bayanan Customer ba",
+      "dailyEarningRateSuccess": "An sabunta daily earning rate na Customer",
       "passwordSuccess": "An sauya kalmar sirrin Customer",
       "paymentPasswordResetConfirm": "A sake saita kalmar sirrin biyan kuɗin {name} zuwa ba a saita ba? Ba za a samar da wata kalma ba kuma zaman Customer zai ci gaba.",
       "paymentPasswordResetTitle": "Sake saita kalmar sirrin biyan kuɗi",
@@ -91,7 +104,8 @@
       "referralTierSuccess": "An sabunta matakin referral na Customer",
       "statusConfirm": "A saita {name} zuwa {status}?",
       "statusTitle": "Canja matsayin Customer",
-      "statusSuccess": "An sabunta matsayin Customer"
+      "statusSuccess": "An sabunta matsayin Customer",
+      "withdrawalAccountSuccess": "An adana Withdrawal Account na Customer"
     }
   },
   "referralTiers": {
@@ -114,35 +128,46 @@
     },
     "paymentChannel": {
       "fields": {
+        "availableBalance": "Available balance",
         "collectionEndpoint": "Adireshin Collection",
         "collectionSecret": "Sirrin Collection",
         "mchId": "Merchant ID",
-        "provider": "Payment Provider",
-        "providerChannelCode": "Provider Channel Code",
+        "provider": "Nau'in tashar biyan kuɗi",
+        "providerChannelCode": "Lambar tashar biyan kuɗi",
         "title": "Taken Payment Channel",
         "transferEndpoint": "Adireshin Transfer",
         "transferSecret": "Sirrin Transfer"
       },
+      "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
+      "queryBalance": "Query Mch balance",
       "title": "Payment Channels"
     },
     "paymentProviders": {
-      "nekpay": "NekPay"
+      "nekpay": "NekPay",
+      "watchpay": "WatchPay"
     },
     "depositSources": {
       "ADMIN": "Admin",
-      "PROVIDER": "Mai ba da biyan kuɗi"
+      "PROVIDER": "Tashar biyan kuɗi"
     },
     "depositStatuses": {
       "CANCELLED": "An soke",
       "PAID": "An biya",
       "PENDING": "Ana jira"
     },
+    "collectionOrderStatuses": {
+      "FAILED": "Failed",
+      "SUCCEEDED": "Succeeded",
+      "UNPAID": "Unpaid"
+    },
     "deposit": {
-      "callbackLogs": "Rajistan callback na Provider",
+      "callbackLogs": "Rajistan callback na tashar biyan kuɗi",
       "complete": "Kammala",
       "completeReason": "Shigar da dalilin kammalawar Admin",
+      "completeReasonInvalid": "Dalilin kammalawar Admin dole ya ƙunshi haruffa 1 zuwa 500",
       "detailTitle": "Cikakkun bayanan ajiya",
       "payload": "Bayanan da aka aika",
+      "queryOrder": "Odar tashar biyan kuɗi",
       "title": "Ajiya"
     },
     "fields": {
@@ -172,14 +197,21 @@
       "mchId": "Merchant ID",
       "netAmount": "Adadin da za a biya",
       "levelRate": "Kason ladan tura L{level}",
-      "processingEnd": "Ƙarshen sarrafawa",
-      "processingStart": "Farkon sarrafawa",
+      "allowedWeekdays": "Kwanakin mako da aka yarda",
+      "submissionEnd": "Ƙarshen lokacin nema",
+      "submissionStart": "Farkon lokacin nema",
+      "submissionWindowEnabled": "Takaita lokacin Withdrawal",
+      "timeZone": "Time zone",
       "phone": "Waya",
       "paidRange": "Lokacin biya",
+      "originalAmount": "Original amount",
+      "paidAmount": "Paid amount",
       "paymentChannel": "Payment Channel",
       "principal": "Asalin kuɗi",
-      "provider": "Payment Provider",
-      "providerChannelCode": "Provider Channel Code",
+      "provider": "Nau'in tashar biyan kuɗi",
+      "providerChannelCode": "Lambar tashar biyan kuɗi",
+      "providerTransactionNo": "Lambar cinikin tashar biyan kuɗi",
+      "queriedAt": "Queried at",
       "rate": "Kaso",
       "reason": "Dalili",
       "reference": "Manunin kasuwanci",
@@ -219,6 +251,8 @@
       "DEPOSIT_GIFT": "Kyautar ajiya",
       "COMPANY_REWARD": "Ladan kamfani",
       "PENALTY": "Tara",
+      "PRODUCT_EARNING_TRANSFER": "Canja kuɗin samun samfur zuwa ma'auni",
+      "PRODUCT_PURCHASE": "Siyan samfur",
       "REFERRAL_LEVEL_REWARD": "Ladan referral level",
       "REFERRAL_TIER_REWARD": "Ladan referral tier",
       "REGISTRATION_GIFT": "Kyautar rajista",
@@ -239,21 +273,71 @@
       "decimal": "Shigar da adadi wanda bai wuce gurbi biyu bayan digo ba",
       "nonNegativeAmount": "Shigar da adadi na 0 ko fiye, wanda bai wuce lambobi 17 kafin digo da gurbi 2 bayan digo ba",
       "positiveAmount": "Shigar da adadi fiye da 0, wanda bai wuce lambobi 17 kafin digo da gurbi 2 bayan digo ba",
-      "redirectOriginsInvalid": "Shigar da HTTPS origins na musamman kawai; HTTP na localhost ne kawai"
+      "positiveIntegerAmount": "Shigar da cikakken adadi fiye da 0; ana karɓar siffofin sifili kamar 1000.00",
+      "redirectOriginsInvalid": "Shigar da HTTPS origins na musamman kawai; HTTP na localhost ne kawai",
+      "submissionWindowInvalid": "Zaɓi aƙalla rana ɗaya kuma farkon lokaci ya kasance kafin ƙarshen lokaci"
     },
     "withdrawalAmount": {
       "title": "Zaɓuɓɓukan adadin cire kuɗi"
     },
     "paymentBank": {
       "fields": {
-        "bankCode": "Bank Code",
-        "provider": "Payment Provider",
-        "providerChannelCode": "Provider Channel Code"
+        "bankCode": "Lambar banki",
+        "channelTags": "Alamomin channel",
+        "channelTagsPlaceholder": "Zaɓi Payment Channels masu aiki"
       },
-      "title": "Payment Banks"
+      "filteredBlankRows": "Layukan banza da aka cire",
+      "formatHint": "Ana karanta sheet na farko: column na farko Lambar banki ce, na biyu kuma Suna. Ana iya saka header na Lambar banki / Suna; fayil ɗin CSV ya kasance UTF-8.",
+      "import": "Shigo",
+      "importTitle": "Shigo da bankunan biya",
+      "messages": {
+        "channelTagsInvalid": "Yi amfani da Payment Channel IDs masu lamba tabbatacciya, a raba su da waƙafi ba tare da sarari ba",
+        "fileTooLarge": "Girman fayil ɗin jadawali kada ya wuce 10 MB",
+        "fileTypeInvalid": "Ana karɓar fayilolin .xlsx, .xls, .csv, da .ods kawai",
+        "incompleteRows": "Lambar banki ko suna ya ɓace a layuka: {rows}",
+        "imported": "An ƙirƙira {created}, an haɗa {merged}, ba a canza {unchanged}",
+        "noRows": "Fayil ɗin ba ya ɗauke da bayanan banki da za a shigo da su",
+        "parseFailed": "Ba a iya karanta jadawalin ba. A duba abun ciki da tsarin fayil",
+        "parsedCount": "An karanta layuka {count} don wannan shigo da bayanai",
+        "selectFileRequired": "Da farko a zaɓi kuma a samu nasarar karanta fayil ɗin jadawali",
+        "tooManyRows": "Ana iya shigo da iyakar layukan banki 1000 a lokaci guda"
+      },
+      "noFile": "Ba a zaɓi fayil ba",
+      "parsedRows": "Sakamakon karantawa",
+      "selectFile": "Zaɓi fayil ɗin jadawali",
+      "title": "Bankunan biya"
+    },
+    "paymentTransaction": {
+      "clickToLoad": "Click to query",
+      "requestData": "Request data",
+      "responseData": "Response data"
+    },
+    "paymentTransactionStatuses": {
+      "COMPLETED": "An kammala",
+      "FAILED": "Ya gaza",
+      "IN_PROGRESS": "Ana sarrafawa"
+    },
+    "transferOrderStatuses": {
+      "ACCEPTED": "Accepted",
+      "FAILED": "Failed",
+      "PROCESSING": "Processing",
+      "REJECTED": "Rejected",
+      "SUCCEEDED": "Succeeded"
     },
     "withdrawalSetting": {
       "title": "Saitunan cire kuɗi"
+    },
+    "workSetting": {
+      "title": "Saitunan aiki"
+    },
+    "weekdays": {
+      "FRIDAY": "Jumma'a",
+      "MONDAY": "Litinin",
+      "SATURDAY": "Asabar",
+      "SUNDAY": "Lahadi",
+      "THURSDAY": "Alhamis",
+      "TUESDAY": "Talata",
+      "WEDNESDAY": "Laraba"
     },
     "withdrawalStatuses": {
       "APPROVED": "An amince",
@@ -261,25 +345,48 @@
       "PENDING": "Ana jira",
       "REJECTED": "An ƙi",
       "TRANSFER_FAILED": "Transfer ya gaza",
+      "TRANSFER_INITIATING": "Ana fara Transfer",
+      "TRANSFER_RETRY_PENDING": "Transfer na jiran sake gwadawa",
       "TRANSFERRING": "Ana Transfer"
     },
     "withdrawal": {
+      "accountHolder": "Account holder",
+      "accountNumber": "Account number",
       "approve": "Amince",
+      "attemptHistory": "Tarihin sarrafa canja kuɗi",
+      "confirmTransferAcknowledged": "Confirm transfer acknowledged",
+      "confirmTransferAcknowledgedImpact": "Tabbatar ne kawai idan hujjar waje ta nuna tashar biyan kuɗi ta karɓi canja kuɗin ko tana sarrafa shi.",
       "confirmTransferFailed": "Tabbatar Transfer ya gaza",
-      "confirmTransferFailedImpact": "Wannan zai sanya Withdrawal zuwa TRANSFER_FAILED na dindindin kuma ya saki duk kuɗin da aka riƙe. Yi kawai bayan Payment Provider ya nuna Transfer ya gaza ko an ƙi shi.",
+      "confirmTransferFailedImpact": "Wannan zai rufe rikodin sarrafa canja kuɗi na yanzu a matsayin wanda ya gaza kuma ya riƙe kuɗin cirewa har sai an zaɓi wata tashar biyan kuɗi ko an ƙare cirewar. Tabbatar ne kawai bayan hujjar waje ta nuna canja kuɗin ya gaza ko an ƙi shi.",
       "confirmTransferSucceeded": "Tabbatar Transfer ya yi nasara",
-      "confirmTransferSucceededImpact": "Wannan zai sanya Withdrawal zuwa PAID na dindindin. Yi kawai bayan Payment Provider ya nuna Transfer ya yi nasara.",
+      "confirmTransferSucceededImpact": "Wannan zai sanya cire kuɗin zuwa PAID na dindindin. Yi kawai bayan tashar biyan kuɗi ta nuna canja kuɗin ya yi nasara.",
       "detailTitle": "Cikakkun bayanan cire kuɗi",
+      "editRecipient": "Edit transfer recipient",
       "editRemark": "Gyara bayanin Admin",
       "errorMsg": "Kuskuren fara Transfer",
       "initiateTransfer": "Fara Transfer",
-      "initiateTransferImpact": "Wannan zai aika Transfer zuwa Payment Provider. Ba za a sake gwadawa ba har sai Callback ko external reconciliation ya tabbatar da sakamakon.",
+      "queryTransferOrder": "Bincika odar tashar biyan kuɗi",
+      "initiateTransferImpact": "Wannan zai aika buƙatar canja kuɗi zuwa tashar biyan kuɗi. Idan amsar karɓa ba ta tabbata ba, a sake rikodin sarrafa canja kuɗin da tashar da lambar cinikinsa na asali.",
+      "otherChannels": "Other available channels",
+      "recommendedChannels": "Recommended",
+      "recipientChangeReason": "Dalilin gyara",
+      "recipientChangeImpact": "Wannan zai sauya mai karɓar cire kuɗi {id}. Buƙatar canja kuɗi ta gaba za ta yi amfani da sabon bayanin banki; tarihin sarrafa canja kuɗi ba zai canza ba.",
+      "recipientInvalid": "Shigar da ingantaccen bayanin bankin mai karɓar canja kuɗi ba tare da sarari a gefe ba",
+      "recipientReasonInvalid": "Shigar da dalilin gyara mai haruffa 1 zuwa 500 ba tare da sarari a gefe ba",
+      "operationReasonInvalid": "Dalilin aikin dole ya ƙunshi haruffa 1 zuwa 500. Remark na iya zama babu komai amma bai wuce haruffa 500 ba",
       "reject": "Ƙi",
+      "rejectImpact": "Wannan zai ƙi Withdrawal {id} kuma ya saki kuɗin da aka riƙe. A tabbatar da Withdrawal kafin aikawa.",
       "rejectionReason": "Dalilin ƙin yarda",
       "reconciliationReason": "Shigar da dalilin external reconciliation",
       "remark": "Bayani",
+      "retryTransfer": "Retry transfer initiation",
+      "retryTransferImpact": "Wannan zai sake aika buƙatar canja kuɗi {transactionNo} ta tashar biyan kuɗin da aka kayyade. Yi haka ne kawai idan babu wata buƙata da ke gudana ga wannan rikodin sarrafa canja kuɗi.",
+      "retryTransferTransactionMissing": "Lambar cinikin canja kuɗi ta yanzu ta ɓace. Sake loda cire kuɗin kafin sake gwadawa.",
+      "selectChannel": "Select a payment channel",
+      "terminateTransfer": "Terminate withdrawal",
+      "terminateTransferImpact": "Wannan zai sa cire kuɗi {id} ya gaza na ƙarshe, ya saki kuɗin da aka riƙe, kuma ya hana sake aika canja kuɗi. Shigar da dalilin ƙarshe.",
+      "terminationReason": "Termination reason",
       "transferAccepted": "An karɓi fara Transfer",
-      "transferUncertain": "Sakamakon fara Transfer bai tabbata ba; jira callback ko a yi external reconciliation",
       "title": "Cire kuɗi"
     }
   }

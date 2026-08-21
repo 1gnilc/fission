@@ -13,14 +13,18 @@ import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import { getPaymentBanks } from '#/api';
 import { $t } from '#/locales';
 
-import { defaultPaymentProvider } from '../payment-provider-options';
 import { useColumns } from './data';
 import Form from './modules/form.vue';
+import Import from './modules/import.vue';
 
 const loadFailed = ref(false);
 
 const [FormDrawer, formDrawerApi] = useVbenDrawer({
   connectedComponent: Form,
+  destroyOnClose: true,
+});
+const [ImportDrawer, importDrawerApi] = useVbenDrawer({
+  connectedComponent: Import,
   destroyOnClose: true,
 });
 
@@ -51,9 +55,11 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentBank>({
 });
 
 function onCreate() {
-  formDrawerApi
-    .setData({ enabled: true, provider: defaultPaymentProvider })
-    .open();
+  formDrawerApi.setData({ channelTags: [], enabled: true }).open();
+}
+
+function onImport() {
+  importDrawerApi.open();
 }
 
 function onEdit(row: FinanceApi.PaymentBank) {
@@ -68,6 +74,7 @@ function onRefresh() {
 <template>
   <Page auto-content-height>
     <FormDrawer @success="onRefresh" />
+    <ImportDrawer @success="onRefresh" />
 
     <ElAlert
       v-if="loadFailed"
@@ -82,6 +89,15 @@ function onRefresh() {
 
     <Grid :table-title="$t('page.finance.paymentBank.title')">
       <template #toolbar-tools>
+        <VbenButton
+          v-access:code="'finance:payment-bank:import'"
+          size="sm"
+          variant="outline"
+          @click="onImport"
+        >
+          <IconifyIcon icon="lucide:file-up" class="mr-2 size-4" />
+          {{ $t('page.finance.paymentBank.import') }}
+        </VbenButton>
         <VbenButton
           v-access:code="'finance:payment-bank:create'"
           size="sm"

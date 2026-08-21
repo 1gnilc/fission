@@ -108,7 +108,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Deposit> {
   return [
     {
       field: 'transactionNo',
-      minWidth: 190,
+      minWidth: 230,
       title: $t('page.finance.fields.transactionNo'),
     },
     {
@@ -185,11 +185,6 @@ export function useCallbackColumns(): VxeTableGridColumns<FinanceApi.ProviderCal
       field: 'httpStatus',
       title: 'HTTP',
       width: 90,
-    },
-    {
-      field: 'clientIp',
-      title: 'IP',
-      width: 150,
     },
     {
       field: 'message',

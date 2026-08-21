@@ -105,6 +105,25 @@ describe('admin locale runtime', () => {
       REGULAR: '普通',
     });
   });
+
+  it('provides product ledger type names in every supported locale', () => {
+    expect(enPage.finance.ledgerTypes).toMatchObject({
+      PRODUCT_EARNING_TRANSFER: 'Product earnings transfer',
+      PRODUCT_PURCHASE: 'Product purchase',
+    });
+    expect(haPage.finance.ledgerTypes).toMatchObject({
+      PRODUCT_EARNING_TRANSFER: "Canja kuɗin samun samfur zuwa ma'auni",
+      PRODUCT_PURCHASE: 'Siyan samfur',
+    });
+    expect(yoPage.finance.ledgerTypes).toMatchObject({
+      PRODUCT_EARNING_TRANSFER: 'Gbigbe èrè ọ̀jà sí ìwọ̀ntúnwọ̀nsì',
+      PRODUCT_PURCHASE: 'Ríra ọ̀jà',
+    });
+    expect(zhPage.finance.ledgerTypes).toMatchObject({
+      PRODUCT_EARNING_TRANSFER: '收益产品收益转入余额',
+      PRODUCT_PURCHASE: '收益产品购买',
+    });
+  });
 });
 
 function messageKeys(value: object, prefix = ''): string[] {

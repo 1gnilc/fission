@@ -5,11 +5,10 @@ import type { SettingApi } from '#/api';
 import { computed, onMounted, ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 
-import { Page, VbenButton } from '@vben/common-ui';
-import { IconifyIcon } from '@vben/icons';
+import { Page } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
 
-import { ElAlert, ElMessage, ElMessageBox } from 'element-plus';
+import { ElAlert, ElButton, ElMessage, ElMessageBox } from 'element-plus';
 
 import { useVbenForm, z } from '#/adapter/form';
 import {
@@ -167,42 +166,38 @@ onMounted(load);
 
 <template>
   <Page>
-    <div class="customer-support mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      <div class="customer-support__header mb-6 border-b pb-4">
-        <h1 class="text-xl font-semibold">
-          {{ $t('page.customerSupport.title') }}
-        </h1>
-      </div>
+    <section class="setting-page">
+      <header class="setting-page__header">
+        <h1>{{ $t('page.customerSupport.title') }}</h1>
+      </header>
 
       <ElAlert
         v-if="loadFailed"
-        class="mb-5"
         :title="$t('page.customerSupport.messages.loadFailed')"
         type="error"
         show-icon
       >
-        <template #default>
-          <VbenButton size="sm" variant="outline" @click="load">
-            <IconifyIcon icon="lucide:refresh-cw" class="mr-2 size-4" />
-            {{ $t('page.customerSupport.actions.retry') }}
-          </VbenButton>
-        </template>
+        <ElButton @click="load">
+          {{ $t('page.customerSupport.actions.retry') }}
+        </ElButton>
       </ElAlert>
 
-      <div v-else v-loading="loading" class="customer-support__form max-w-xl">
+      <div v-else v-loading="loading" class="setting-page__form">
         <Form />
-        <div class="mt-5 flex justify-end">
-          <VbenButton
+        <div class="setting-page__actions">
+          <ElButton
             v-access:code="'setting:customer-support:update'"
+            type="primary"
             :disabled="!dirty || loading"
             :loading="saving"
             @click="save"
           >
-            <IconifyIcon icon="lucide:save" class="mr-2 size-4" />
             {{ $t('page.rbacCommon.save') }}
-          </VbenButton>
+          </ElButton>
         </div>
       </div>
-    </div>
+    </section>
   </Page>
 </template>
+
+<style scoped src="./components/setting-page-layout.css"></style>

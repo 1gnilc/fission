@@ -15,10 +15,15 @@ interface FinanceAction {
   loading?: boolean;
   onClick?: () => Promise<void> | void;
   text: string;
+  tooltip?: string | { content: string };
 }
 
 interface GridConfig {
   formOptions?: {
+    commonConfig?: {
+      labelClass?: string;
+      labelWidth?: number;
+    };
     schema: Array<{ fieldName: string }>;
     submitOnChange: boolean;
   };
@@ -46,6 +51,7 @@ const runtime = vi.hoisted(() => ({
   api: {
     approveWithdrawal: vi.fn(),
     completeAdminDeposit: vi.fn(),
+    confirmWithdrawalTransferAcknowledged: vi.fn(),
     confirmWithdrawalTransferFailed: vi.fn(),
     confirmWithdrawalTransferSucceeded: vi.fn(),
     getAdminDepositDetail: vi.fn(),
@@ -54,10 +60,17 @@ const runtime = vi.hoisted(() => ({
     getAdminWithdrawalDetail: vi.fn(),
     getAdminWithdrawalPage: vi.fn(),
     getPaymentChannels: vi.fn(),
+    getPaymentTransactionData: vi.fn(),
     getProviderCallbackLogPage: vi.fn(),
     getProviderCallbackPayload: vi.fn(),
+    getWithdrawalTransferChannels: vi.fn(),
     initiateWithdrawalTransfer: vi.fn(),
+    queryAdminDepositOrder: vi.fn(),
+    queryAdminWithdrawalTransferOrder: vi.fn(),
     rejectWithdrawal: vi.fn(),
+    retryWithdrawalTransfer: vi.fn(),
+    terminateWithdrawalTransfer: vi.fn(),
+    updateWithdrawalRecipient: vi.fn(),
     updateWithdrawalRemark: vi.fn(),
   },
   financeApi: {
@@ -75,19 +88,29 @@ const runtime = vi.hoisted(() => ({
       'WORK_EARNING',
       'REFERRAL_LEVEL_REWARD',
       'REFERRAL_TIER_REWARD',
+      'PRODUCT_PURCHASE',
+      'PRODUCT_EARNING_TRANSFER',
     ],
     WithdrawalStatuses: [
       'PENDING',
       'APPROVED',
+      'TRANSFER_INITIATING',
       'TRANSFERRING',
+      'TRANSFER_RETRY_PENDING',
       'REJECTED',
       'PAID',
       'TRANSFER_FAILED',
     ],
   },
   confirm: vi.fn(),
+  drawerOpens: [] as Array<Record<string, unknown>>,
   errorHandler: vi.fn(),
   gridConfigs: [] as GridConfig[],
+  messages: {
+    error: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+  },
   prompt: vi.fn(),
   query: vi.fn(),
 }));
@@ -120,6 +143,10 @@ vi.mock('#/adapter/vxe-table', async () => {
               {
                 disabled: action.disabled || action.loading,
                 onClick: () => action.onClick?.(),
+                title:
+                  typeof action.tooltip === 'string'
+                    ? action.tooltip
+                    : action.tooltip?.content,
               },
               action.text,
             ),
@@ -195,7 +222,33 @@ vi.mock('@vben/common-ui', async () => {
         return () => h('main', slots.default?.());
       },
     }),
+    useVbenForm: () => [
+      defineComponent({ render: () => null }),
+      {
+        getValues: vi.fn(async () => ({})),
+        reset: vi.fn(async () => undefined),
+        setValues: vi.fn(async () => undefined),
+        validate: vi.fn(async () => ({ valid: true })),
+      },
+    ],
+    useVbenDrawer: () => {
+      let data: Record<string, unknown> = {};
+      const api = {
+        open() {
+          runtime.drawerOpens.push(data);
+          return api;
+        },
+        setData(value: Record<string, unknown>) {
+          data = value;
+          return api;
+        },
+      };
+      return [defineComponent({ render: () => null }), api];
+    },
     VbenButton: Button,
+    z: {
+      string: () => ({ refine: () => ({}) }),
+    },
   };
 });
 
@@ -224,6 +277,54 @@ vi.mock('element-plus', async () => {
         );
     },
   });
+  const ElSelect = defineComponent({
+    emits: ['update:modelValue'],
+    setup(_props, { emit, slots }) {
+      return () =>
+        h('div', [
+          h(
+            'button',
+            {
+              'data-test': 'select-channel',
+              onClick: () => emit('update:modelValue', 'CHANNEL-1'),
+            },
+            'select channel',
+          ),
+          slots.default?.(),
+        ]);
+    },
+  });
+  const ElInput = defineComponent({
+    props: { modelValue: { default: '', type: String } },
+    emits: ['update:modelValue'],
+    setup(props, { emit }) {
+      return () =>
+        h('textarea', {
+          onInput: (event: Event) =>
+            emit(
+              'update:modelValue',
+              (event.target as HTMLTextAreaElement).value,
+            ),
+          value: props.modelValue,
+        });
+    },
+  });
+  const slotContainer = (name: string) =>
+    defineComponent({
+      name,
+      setup(_props, { slots }) {
+        return () => h('div', slots.default?.());
+      },
+    });
+  const ElDialog = defineComponent({
+    props: { modelValue: Boolean },
+    setup(props, { slots }) {
+      return () =>
+        props.modelValue
+          ? h('div', [slots.default?.(), slots.footer?.()])
+          : null;
+    },
+  });
   return {
     ElAlert: defineComponent({
       setup(_props, { slots }) {
@@ -231,14 +332,18 @@ vi.mock('element-plus', async () => {
       },
     }),
     ElButton,
-    ElDescriptions: container('ElDescriptions'),
-    ElDescriptionsItem: container('ElDescriptionsItem'),
-    ElDialog: container('ElDialog'),
-    ElMessage: { success: vi.fn(), warning: vi.fn() },
+    ElDescriptions: slotContainer('ElDescriptions'),
+    ElDescriptionsItem: slotContainer('ElDescriptionsItem'),
+    ElDialog,
+    ElInput,
+    ElMessage: runtime.messages,
     ElMessageBox: { confirm: runtime.confirm, prompt: runtime.prompt },
+    ElOption: slotContainer('ElOption'),
+    ElOptionGroup: slotContainer('ElOptionGroup'),
     ElPagination: container('ElPagination'),
     ElTable: container('ElTable'),
     ElTableColumn: container('ElTableColumn'),
+    ElSelect,
     ElTag: defineComponent({
       setup(_props, { slots }) {
         return () => h('span', slots.default?.());
@@ -282,6 +387,7 @@ describe('finance record workflows', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     runtime.gridConfigs.length = 0;
+    runtime.drawerOpens.length = 0;
     runtime.api.getAdminDepositPage.mockResolvedValue({
       list: [{ id: '1', status: 'PENDING', transactionNo: 'DEP-1' }],
       totalCount: 1,
@@ -295,13 +401,22 @@ describe('finance record workflows', () => {
       totalCount: 0,
     });
     runtime.api.getPaymentChannels.mockResolvedValue([]);
+    runtime.api.getWithdrawalTransferChannels.mockResolvedValue([
+      {
+        id: 'CHANNEL-1',
+        provider: 'nekpay',
+        providerChannelCode: '520',
+        recommended: true,
+        title: 'NekPay',
+      },
+    ]);
     runtime.confirm.mockResolvedValue(undefined);
     runtime.prompt.mockResolvedValue({ value: 'Admin reason' });
     for (const [name, api] of Object.entries(runtime.api)) {
       if (!name.startsWith('get')) api.mockResolvedValue(undefined);
     }
     runtime.api.initiateWithdrawalTransfer.mockResolvedValue({
-      status: 'ACCEPTED',
+      providerTransactionNo: 'PROVIDER-1',
       transactionNo: 'TRANSFER-1',
     });
   });
@@ -332,6 +447,7 @@ describe('finance record workflows', () => {
     );
 
     expect(config.formOptions?.submitOnChange).toBe(false);
+    expect(config.formOptions?.commonConfig).toEqual({ labelWidth: 120 });
     expect(config.gridOptions.columns.map(({ field }) => field)).toContain(
       'operation',
     );
@@ -377,6 +493,20 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
+  it('opens the Deposit detail Drawer with the selected record', async () => {
+    const wrapper = mountPage(DepositPage);
+    await flushPromises();
+
+    await button(wrapper, 'page.finance.common.detail').trigger('click');
+
+    expect(runtime.drawerOpens).toContainEqual({
+      id: '1',
+      status: 'PENDING',
+      transactionNo: 'DEP-1',
+    });
+    wrapper.unmount();
+  });
+
   it('shows a retry when the deposit channel catalog fails to load', async () => {
     runtime.api.getPaymentChannels
       .mockRejectedValueOnce(new Error('network'))
@@ -392,78 +522,18 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it('does not complete a deposit when the reason prompt is cancelled', async () => {
-    runtime.prompt.mockRejectedValueOnce(new Error('cancelled'));
+  it('opens Deposit completion in a Drawer without mutating the record', async () => {
     const wrapper = mountPage(DepositPage);
     await flushPromises();
 
     await button(wrapper, 'page.finance.deposit.complete').trigger('click');
-    await flushPromises();
 
     expect(runtime.api.completeAdminDeposit).not.toHaveBeenCalled();
-    wrapper.unmount();
-  });
-
-  it('completes a pending deposit and refreshes authoritative grid data', async () => {
-    const wrapper = mountPage(DepositPage);
-    await flushPromises();
-
-    await button(wrapper, 'page.finance.deposit.complete').trigger('click');
-    await flushPromises();
-
-    expect(runtime.api.completeAdminDeposit).toHaveBeenCalledWith(
-      'DEP-1',
-      'Admin reason',
-    );
-    expect(runtime.api.getAdminDepositPage).toHaveBeenCalledTimes(2);
-    wrapper.unmount();
-  });
-
-  it('loads callback logs through a paginated nested grid', async () => {
-    runtime.api.getProviderCallbackLogPage.mockResolvedValue({
-      list: [{ id: 'LOG-1', result: 'APPLIED' }],
-      totalCount: 1,
-    });
-    const wrapper = mountPage(DepositPage);
-    await flushPromises();
-
-    await button(wrapper, 'page.finance.deposit.callbackLogs').trigger('click');
-    await flushPromises();
-
-    const config = gridConfigWithField('httpStatus');
-    expect(config.gridOptions.columns.map(({ field }) => field)).toEqual([
-      'createTime',
-      'result',
-      'httpStatus',
-      'clientIp',
-      'message',
-      'operation',
-    ]);
-    expect(runtime.api.getProviderCallbackLogPage).toHaveBeenCalledWith({
-      currentPage: 1,
-      pageSize: 20,
+    expect(runtime.drawerOpens).toContainEqual({
+      id: '1',
+      status: 'PENDING',
       transactionNo: 'DEP-1',
     });
-    wrapper.unmount();
-  });
-
-  it('keeps a failed deposit completion unlocked for retry', async () => {
-    runtime.api.completeAdminDeposit
-      .mockRejectedValueOnce(new Error('network'))
-      .mockResolvedValueOnce(undefined);
-    const wrapper = mountPage(DepositPage);
-    await flushPromises();
-
-    await button(wrapper, 'page.finance.deposit.complete').trigger('click');
-    await flushPromises();
-    expect(
-      button(wrapper, 'page.finance.deposit.complete').attributes('disabled'),
-    ).toBeUndefined();
-
-    await button(wrapper, 'page.finance.deposit.complete').trigger('click');
-    await flushPromises();
-    expect(runtime.api.completeAdminDeposit).toHaveBeenCalledTimes(2);
-    expect(runtime.api.getAdminDepositPage).toHaveBeenCalledTimes(2);
     wrapper.unmount();
   });
 
@@ -494,6 +564,7 @@ describe('finance record workflows', () => {
     );
 
     expect(config.formOptions?.submitOnChange).toBe(false);
+    expect(config.formOptions?.commonConfig).toEqual({ labelWidth: 120 });
     expect(
       config.formOptions?.schema.map(({ fieldName }) => fieldName),
     ).toEqual([
@@ -554,6 +625,19 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
+  it('opens the Withdrawal detail Drawer with the selected record', async () => {
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
+
+    await button(wrapper, 'page.finance.common.detail').trigger('click');
+
+    expect(runtime.drawerOpens).toContainEqual({
+      id: 'WITH-1',
+      status: 'PENDING',
+    });
+    wrapper.unmount();
+  });
+
   it('does not mutate a withdrawal when confirmation and prompts are cancelled', async () => {
     runtime.confirm.mockRejectedValueOnce(new Error('cancelled'));
     runtime.prompt.mockRejectedValue(new Error('cancelled'));
@@ -573,47 +657,19 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it.each([
-    {
-      api: 'approveWithdrawal' as const,
-      button: 'page.finance.withdrawal.approve',
-      status: 'PENDING',
-    },
-    {
-      api: 'rejectWithdrawal' as const,
-      button: 'page.finance.withdrawal.reject',
-      status: 'PENDING',
-    },
-    {
-      api: 'initiateWithdrawalTransfer' as const,
-      button: 'page.finance.withdrawal.initiateTransfer',
-      status: 'APPROVED',
-    },
-    {
-      api: 'updateWithdrawalRemark' as const,
-      button: 'page.finance.withdrawal.editRemark',
-      status: 'PENDING',
-    },
-  ])(
-    'runs $api then refreshes the authoritative grid row',
-    async ({ api, button: label, status }) => {
-      runtime.api.getAdminWithdrawalPage.mockResolvedValue({
-        list: [{ id: 'WITH-1', status }],
-        totalCount: 1,
-      });
-      const wrapper = mountPage(WithdrawalPage);
-      await flushPromises();
+  it('approves then refreshes the authoritative Withdrawal row', async () => {
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
 
-      await button(wrapper, label).trigger('click');
-      await flushPromises();
+    await button(wrapper, 'page.finance.withdrawal.approve').trigger('click');
+    await flushPromises();
 
-      expect(runtime.api[api]).toHaveBeenCalledOnce();
-      expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledTimes(2);
-      wrapper.unmount();
-    },
-  );
+    expect(runtime.api.approveWithdrawal).toHaveBeenCalledOnce();
+    expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+  });
 
-  it('describes the non-retryable effect before initiating a Transfer', async () => {
+  it('opens the owned Transfer workflow and refreshes after its success', async () => {
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
       list: [{ id: 'WITH-1', status: 'APPROVED' }],
       totalCount: 1,
@@ -624,50 +680,105 @@ describe('finance record workflows', () => {
     await button(wrapper, 'page.finance.withdrawal.initiateTransfer').trigger(
       'click',
     );
-    await flushPromises();
+    expect(runtime.drawerOpens).toContainEqual({
+      id: 'WITH-1',
+      status: 'APPROVED',
+    });
 
-    expect(runtime.confirm).toHaveBeenCalledWith(
-      'page.finance.withdrawal.initiateTransferImpact',
-      'page.finance.withdrawal.initiateTransfer',
-      { type: 'warning' },
-    );
     wrapper.unmount();
   });
 
-  it.each([
-    {
-      api: 'confirmWithdrawalTransferSucceeded' as const,
-      button: 'page.finance.withdrawal.confirmTransferSucceeded',
-    },
-    {
-      api: 'confirmWithdrawalTransferFailed' as const,
-      button: 'page.finance.withdrawal.confirmTransferFailed',
-    },
-  ])(
-    'reconciles one transferring withdrawal through $api',
-    async ({ api, button: label }) => {
-      runtime.api.getAdminWithdrawalPage.mockResolvedValue({
-        list: [{ id: 'WITH-1', status: 'TRANSFERRING' }],
-        totalCount: 1,
-      });
-      const wrapper = mountPage(WithdrawalPage);
-      await flushPromises();
+  it('blocks Transfer retry when the active transaction number is missing', async () => {
+    runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+      list: [
+        {
+          id: 'WITH-1',
+          status: 'TRANSFER_INITIATING',
+          transactionNo: null,
+        },
+      ],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
 
-      await button(wrapper, label).trigger('click');
-      await flushPromises();
+    expect(
+      button(wrapper, 'page.finance.withdrawal.retryTransfer').attributes(
+        'disabled',
+      ),
+    ).toBeDefined();
+    expect(
+      button(wrapper, 'page.finance.withdrawal.retryTransfer').attributes(
+        'title',
+      ),
+    ).toBe('page.finance.withdrawal.retryTransferTransactionMissing');
+    await button(wrapper, 'page.finance.withdrawal.retryTransfer').trigger(
+      'click',
+    );
+    await flushPromises();
 
-      expect(runtime.api[api]).toHaveBeenCalledWith('WITH-1', 'Admin reason');
-      expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledTimes(2);
-      expect(runtime.prompt).toHaveBeenCalledWith(
-        api === 'confirmWithdrawalTransferSucceeded'
-          ? 'page.finance.withdrawal.confirmTransferSucceededImpact'
-          : 'page.finance.withdrawal.confirmTransferFailedImpact',
-        label,
-        expect.objectContaining({ type: 'warning' }),
-      );
-      wrapper.unmount();
-    },
-  );
+    expect(runtime.api.retryWithdrawalTransfer).not.toHaveBeenCalled();
+    expect(runtime.confirm).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('opens the operation Drawer for the fixed active Transfer retry', async () => {
+    runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+      list: [
+        {
+          id: 'WITH-1',
+          status: 'TRANSFER_INITIATING',
+          transactionNo: 'TRANSFER-1',
+        },
+      ],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
+
+    await button(wrapper, 'page.finance.withdrawal.retryTransfer').trigger(
+      'click',
+    );
+
+    expect(runtime.drawerOpens).toContainEqual({
+      operation: 'retry',
+      withdrawal: {
+        id: 'WITH-1',
+        status: 'TRANSFER_INITIATING',
+        transactionNo: 'TRANSFER-1',
+      },
+    });
+    wrapper.unmount();
+  });
+
+  it('opens the operation Drawer for Transfer reconciliation', async () => {
+    runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+      list: [
+        {
+          id: 'WITH-1',
+          status: 'TRANSFERRING',
+          transactionNo: 'TRANSFER-1',
+        },
+      ],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
+
+    await button(
+      wrapper,
+      'page.finance.withdrawal.confirmTransferSucceeded',
+    ).trigger('click');
+    expect(runtime.drawerOpens).toContainEqual({
+      operation: 'succeeded',
+      withdrawal: {
+        id: 'WITH-1',
+        status: 'TRANSFERRING',
+        transactionNo: 'TRANSFER-1',
+      },
+    });
+    wrapper.unmount();
+  });
 
   it('hides state actions for a rejected withdrawal', async () => {
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({

@@ -22,9 +22,11 @@ import { $t } from '#/locales';
 
 import { formatReferralTier, useColumns, useGridFormSchema } from './data';
 import Balance from './modules/balance.vue';
+import DailyEarningRate from './modules/daily-earning-rate.vue';
 import Detail from './modules/detail.vue';
 import Password from './modules/password.vue';
 import ReferralTier from './modules/referral-tier.vue';
+import WithdrawalAccount from './modules/withdrawal-account.vue';
 
 const { hasAccessByCodes } = useAccess();
 const automaticTierUpdatingIds = ref(new Set<string>());
@@ -43,6 +45,14 @@ const [BalanceDrawer, balanceDrawerApi] = useVbenDrawer({
 });
 const [ReferralTierDrawer, referralTierDrawerApi] = useVbenDrawer({
   connectedComponent: ReferralTier,
+  destroyOnClose: true,
+});
+const [DailyEarningRateDrawer, dailyEarningRateDrawerApi] = useVbenDrawer({
+  connectedComponent: DailyEarningRate,
+  destroyOnClose: true,
+});
+const [WithdrawalAccountDrawer, withdrawalAccountDrawerApi] = useVbenDrawer({
+  connectedComponent: WithdrawalAccount,
   destroyOnClose: true,
 });
 
@@ -105,6 +115,14 @@ function openReferralTier(row: CustomerApi.Summary) {
   referralTierDrawerApi
     .setData({ customerId: row.id, tier: row.referralTier })
     .open();
+}
+
+function openDailyEarningRate(row: CustomerApi.Summary) {
+  dailyEarningRateDrawerApi.setData({ customerId: row.id }).open();
+}
+
+function openWithdrawalAccount(row: CustomerApi.Summary) {
+  withdrawalAccountDrawerApi.setData({ customerId: row.id }).open();
 }
 
 async function enableAutomaticTier(row: CustomerApi.Summary) {
@@ -193,6 +211,8 @@ function formatNetwork(
     <PasswordDrawer @success="refresh" />
     <BalanceDrawer @success="refresh" />
     <ReferralTierDrawer @success="refresh" />
+    <DailyEarningRateDrawer @success="refresh" />
+    <WithdrawalAccountDrawer />
     <Grid :table-title="$t('page.customer.title')">
       <template #phone="{ row }">
         <span class="whitespace-nowrap">
@@ -281,6 +301,16 @@ function formatNetwork(
               loading: automaticTierUpdatingIds.has(row.id),
               text: $t('page.customer.actions.enableAutomaticTier'),
               onClick: () => enableAutomaticTier(row),
+            },
+            {
+              auth: 'customer:daily-earning-rate:update',
+              text: $t('page.customer.actions.updateDailyEarningRate'),
+              onClick: () => openDailyEarningRate(row),
+            },
+            {
+              auth: 'customer:withdrawal-account:manage',
+              text: $t('page.customer.actions.manageWithdrawalAccount'),
+              onClick: () => openWithdrawalAccount(row),
             },
           ]"
           align="center"

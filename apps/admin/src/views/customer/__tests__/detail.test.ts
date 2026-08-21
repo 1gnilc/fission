@@ -14,6 +14,7 @@ const customer = {
   balance: '120.00',
   createTime: '2026-08-13T09:00:00Z',
   currency: 'NGN' as const,
+  dailyEarningRateOverride: '8.25',
   depositTotal: '200.00',
   dialCode: '234',
   email: 'ada@example.test',
@@ -106,6 +107,7 @@ describe('customer detail drawer', () => {
 
     expect(wrapper.text()).toContain('page.referralTiers.REGULAR');
     expect(wrapper.text()).toContain('3');
+    expect(wrapper.text()).toContain('8.25%');
     expect(wrapper.text()).not.toContain(
       'page.customer.actions.updateReferralTier',
     );

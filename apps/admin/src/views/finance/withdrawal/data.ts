@@ -37,9 +37,9 @@ export function useGridFormSchema(): VbenFormSchema[] {
     {
       component: 'Input',
       componentProps: {
-        inputmode: 'decimal',
+        inputmode: 'numeric',
         min: 0,
-        step: '0.01',
+        step: '1',
         type: 'number',
       },
       fieldName: 'amountMin',
@@ -48,9 +48,9 @@ export function useGridFormSchema(): VbenFormSchema[] {
     {
       component: 'Input',
       componentProps: {
-        inputmode: 'decimal',
+        inputmode: 'numeric',
         min: 0,
-        step: '0.01',
+        step: '1',
         type: 'number',
       },
       fieldName: 'amountMax',

@@ -22,6 +22,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.LedgerEntry>({
   formOptions: {
     schema: useGridFormSchema(),
     submitOnChange: false,
+    collapsed: true,
   },
   gridOptions: {
     columns: useColumns(),

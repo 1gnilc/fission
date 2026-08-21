@@ -47,8 +47,26 @@ export namespace CustomerApi {
   }
 
   export interface Detail extends Summary {
+    dailyEarningRateOverride: null | string;
     invitationCode?: string;
     referrerId?: string;
+  }
+
+  export interface WithdrawalAccount {
+    accountHolder: string;
+    accountNumber: string;
+    available: boolean;
+    bankCode?: string;
+    bankName?: string;
+    id: string;
+    paymentBankId: string;
+  }
+
+  export interface WithdrawalAccountInput {
+    accountHolder: string;
+    accountNumber: string;
+    customerId: string;
+    paymentBankId: string;
   }
 
   export interface Query extends PageParams {
@@ -93,6 +111,31 @@ export function updateCustomerStatus(customerId: string, status: boolean) {
     customerId,
     status,
   });
+}
+
+export function updateCustomerDailyEarningRate(
+  customerId: string,
+  dailyEarningRateOverride: null | string,
+) {
+  return requestClient.post<null>('/customer/daily-earning-rate/update', {
+    customerId,
+    dailyEarningRateOverride,
+  });
+}
+
+export function getCustomerWithdrawalAccount(customerId: string) {
+  return requestClient.post<CustomerApi.WithdrawalAccount | null>(
+    `/customer/withdrawal-account/${encodeURIComponent(customerId)}`,
+  );
+}
+
+export function saveCustomerWithdrawalAccount(
+  data: CustomerApi.WithdrawalAccountInput,
+) {
+  return requestClient.post<CustomerApi.WithdrawalAccount>(
+    '/customer/withdrawal-account/save',
+    data,
+  );
 }
 
 export function addCustomerBalance(data: CustomerApi.BalanceAdjustmentInput) {

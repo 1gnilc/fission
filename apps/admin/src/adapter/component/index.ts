@@ -19,7 +19,7 @@ import type {
   UploadProps,
 } from 'element-plus';
 
-import type { Component, PropType } from 'vue';
+import type { Component } from 'vue';
 
 import type {
   ApiComponentSharedProps,
@@ -28,6 +28,8 @@ import type {
   IconPickerProps,
 } from '@vben/common-ui';
 import type { Recordable } from '@vben/types';
+
+import type { DateTimeRangeProps } from './date-time-range';
 
 import { defineAsyncComponent, defineComponent, h, ref } from 'vue';
 
@@ -41,21 +43,17 @@ import { $t } from '@vben/locales';
 
 import { ElNotification } from 'element-plus';
 
+import { DateTimeRange, ElDatePicker } from './date-time-range';
+
+export type { DateTimeRangeProps, DateTimeRangeValue } from './date-time-range';
+export {
+  DateTimeRange,
+  splitRangeAttribute,
+  updateDateTimeRangeValue,
+} from './date-time-range';
+
 type ElTreeSelectSchemaProps = InstanceType<typeof ElTreeSelectType>['$props'];
 type ElTimePickerSchemaProps = InstanceType<typeof ElTimePickerType>['$props'];
-
-export type DateTimeRangeValue = Array<null | string | undefined>;
-
-export type DateTimeRangeProps = Omit<
-  DatePickerProps,
-  'modelValue' | 'placeholder' | 'type'
-> & {
-  endPlaceholder?: string;
-  id?: string | string[];
-  modelValue?: DateTimeRangeValue;
-  name?: string | string[];
-  startPlaceholder?: string;
-};
 
 const ElButton = defineAsyncComponent(() =>
   Promise.all([
@@ -81,109 +79,6 @@ const ElCheckboxGroup = defineAsyncComponent(() =>
     import('element-plus/es/components/checkbox-group/style/css'),
   ]).then(([res]) => res.ElCheckboxGroup),
 );
-const ElDatePicker = defineAsyncComponent(() =>
-  Promise.all([
-    import('element-plus/es/components/date-picker/index'),
-    import('element-plus/es/components/date-picker/style/css'),
-  ]).then(([res]) => res.ElDatePicker),
-);
-
-export const DateTimeRange = defineComponent({
-  name: 'DateTimeRange',
-  inheritAttrs: false,
-  props: {
-    clearable: { default: true, type: Boolean },
-    disabled: Boolean,
-    endPlaceholder: String,
-    format: { default: 'YYYY-MM-DD HH:mm:ss', type: String },
-    id: { type: [Array, String] as PropType<string | string[]> },
-    modelValue: {
-      default: () => [],
-      type: Array as PropType<DateTimeRangeValue>,
-    },
-    name: { type: [Array, String] as PropType<string | string[]> },
-    startPlaceholder: String,
-    valueFormat: { default: 'YYYY-MM-DD HH:mm:ss', type: String },
-  },
-  emits: ['update:modelValue'],
-  setup(props, { attrs, emit, slots }) {
-    const ids = () => splitRangeAttribute(props.id, 'end');
-    const names = () => splitRangeAttribute(props.name, 'end');
-
-    function update(index: 0 | 1, value: null | string | undefined) {
-      emit(
-        'update:modelValue',
-        updateDateTimeRangeValue(props.modelValue, index, value),
-      );
-    }
-
-    return () =>
-      h(
-        'div',
-        {
-          class: ['grid w-full grid-cols-1 gap-2 sm:grid-cols-2', attrs.class],
-        },
-        [
-          h(
-            ElDatePicker,
-            {
-              ...attrs,
-              clearable: props.clearable,
-              disabled: props.disabled,
-              format: props.format,
-              id: ids()[0],
-              modelValue: props.modelValue[0],
-              name: names()[0],
-              placeholder: props.startPlaceholder,
-              style: [attrs.style, { width: '100%' }],
-              type: 'datetime',
-              valueFormat: props.valueFormat,
-              'onUpdate:modelValue': (value: null | string | undefined) =>
-                update(0, value),
-            },
-            slots,
-          ),
-          h(
-            ElDatePicker,
-            {
-              ...attrs,
-              clearable: props.clearable,
-              disabled: props.disabled,
-              format: props.format,
-              id: ids()[1],
-              modelValue: props.modelValue[1],
-              name: names()[1],
-              placeholder: props.endPlaceholder,
-              style: [attrs.style, { width: '100%' }],
-              type: 'datetime',
-              valueFormat: props.valueFormat,
-              'onUpdate:modelValue': (value: null | string | undefined) =>
-                update(1, value),
-            },
-            slots,
-          ),
-        ],
-      );
-  },
-});
-
-export function updateDateTimeRangeValue(
-  current: DateTimeRangeValue,
-  index: 0 | 1,
-  value: null | string | undefined,
-) {
-  const next: DateTimeRangeValue = [current[0], current[1]];
-  next[index] = value || undefined;
-  return next.some((item) => item !== undefined) ? next : [];
-}
-
-export function splitRangeAttribute(
-  value: string | string[] | undefined,
-  suffix: string,
-) {
-  if (Array.isArray(value)) return value;
-  return value ? [value, `${value}_${suffix}`] : [];
-}
 const ElDivider = defineAsyncComponent(() =>
   Promise.all([
     import('element-plus/es/components/divider/index'),

@@ -1,49 +1,61 @@
 <script setup lang="ts">
+import type { WithdrawalOperation } from './operation';
+
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { FinanceApi } from '#/api';
 
 import { ref } from 'vue';
 
-import { Page } from '@vben/common-ui';
+import { Page, useVbenDrawer } from '@vben/common-ui';
 import { trimToNull } from '@vben/utils';
 
 import {
   ElAlert,
   ElButton,
-  ElDialog,
   ElMessage,
   ElMessageBox,
   ElTag,
 } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import {
-  approveWithdrawal,
-  confirmWithdrawalTransferFailed,
-  confirmWithdrawalTransferSucceeded,
-  getAdminWithdrawalDetail,
-  getAdminWithdrawalPage,
-  initiateWithdrawalTransfer,
-  rejectWithdrawal,
-  updateWithdrawalRemark,
-} from '#/api';
+import { approveWithdrawal, getAdminWithdrawalPage } from '#/api';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
 import { useColumns, useGridFormSchema } from './data';
+import Detail from './modules/detail.vue';
+import Operation from './modules/operation.vue';
+import Recipient from './modules/recipient.vue';
+import TransferInitiation from './modules/transfer-initiation.vue';
+
+import '../alert.css';
 
 const loadFailed = ref(false);
-const detailOpen = ref(false);
-const detailLoading = ref(false);
-const detailFailed = ref(false);
-const detail = ref<FinanceApi.Withdrawal>();
-const selectedId = ref('');
 const operatingIds = ref(new Set<string>());
+
+const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
+  connectedComponent: Detail,
+  destroyOnClose: true,
+});
+const [OperationDrawer, operationDrawerApi] = useVbenDrawer({
+  connectedComponent: Operation,
+  destroyOnClose: true,
+});
+const [RecipientDrawer, recipientDrawerApi] = useVbenDrawer({
+  connectedComponent: Recipient,
+  destroyOnClose: true,
+});
+const [TransferInitiationDrawer, transferInitiationDrawerApi] = useVbenDrawer({
+  connectedComponent: TransferInitiation,
+  destroyOnClose: true,
+});
 
 const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Withdrawal>({
   formOptions: {
+    commonConfig: { labelWidth: 120 },
     schema: useGridFormSchema(),
     submitOnChange: false,
+    collapsed: true,
   },
   gridOptions: {
     columns: useColumns(),
@@ -98,24 +110,8 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Withdrawal>({
   } as VxeTableGridOptions<FinanceApi.Withdrawal>,
 });
 
-async function onDetail(row: FinanceApi.Withdrawal) {
-  selectedId.value = row.id;
-  detailOpen.value = true;
-  await loadDetail();
-}
-
-async function loadDetail() {
-  if (!selectedId.value) return;
-  detailLoading.value = true;
-  detailFailed.value = false;
-  detail.value = undefined;
-  try {
-    detail.value = await getAdminWithdrawalDetail(selectedId.value);
-  } catch {
-    detailFailed.value = true;
-  } finally {
-    detailLoading.value = false;
-  }
+function onDetail(row: FinanceApi.Withdrawal) {
+  detailDrawerApi.setData(row).open();
 }
 
 async function onApprove(row: FinanceApi.Withdrawal) {
@@ -124,100 +120,61 @@ async function onApprove(row: FinanceApi.Withdrawal) {
   await runOperation(row.id, () => approveWithdrawal(row.id));
 }
 
-async function onReject(row: FinanceApi.Withdrawal) {
+function onReject(row: FinanceApi.Withdrawal) {
   if (row.status !== 'PENDING' && row.status !== 'APPROVED') return;
-  let result: Awaited<ReturnType<typeof ElMessageBox.prompt>>;
-  try {
-    result = await ElMessageBox.prompt(
-      $t('page.finance.withdrawal.rejectionReason'),
-      $t('page.finance.withdrawal.reject'),
-      {
-        inputPattern: /\S/u,
-        inputType: 'textarea',
-        type: 'warning',
-      },
-    );
-  } catch {
-    return;
-  }
-  await runOperation(row.id, () =>
-    rejectWithdrawal(row.id, result.value.trim()),
-  );
+  openOperation(row, 'reject');
 }
 
-async function onInitiateTransfer(row: FinanceApi.Withdrawal) {
-  if (row.status !== 'APPROVED') return;
+function onInitiateTransfer(row: FinanceApi.Withdrawal) {
+  if (row.status !== 'APPROVED' && row.status !== 'TRANSFER_RETRY_PENDING')
+    return;
+  transferInitiationDrawerApi.setData(row).open();
+}
+
+function onRetryTransfer(row: FinanceApi.Withdrawal) {
+  if (row.status !== 'TRANSFER_INITIATING') return;
+  if (!row.transactionNo) {
+    ElMessage.error(
+      $t('page.finance.withdrawal.retryTransferTransactionMissing'),
+    );
+    return;
+  }
+  openOperation(row, 'retry');
+}
+
+function onReconcileTransfer(
+  row: FinanceApi.Withdrawal,
+  outcome: 'acknowledged' | 'failed' | 'succeeded',
+) {
+  if (row.status !== 'TRANSFER_INITIATING' && row.status !== 'TRANSFERRING')
+    return;
+  openOperation(row, outcome);
+}
+
+function openOperation(
+  row: FinanceApi.Withdrawal,
+  operation: WithdrawalOperation,
+) {
+  operationDrawerApi.setData({ operation, withdrawal: row }).open();
+}
+
+function onTerminateTransfer(row: FinanceApi.Withdrawal) {
+  if (row.status !== 'TRANSFER_RETRY_PENDING') return;
+  openOperation(row, 'terminate');
+}
+
+function onEditRecipient(row: FinanceApi.Withdrawal) {
   if (
-    !(await confirmAction(
-      'page.finance.withdrawal.initiateTransfer',
-      'page.finance.withdrawal.initiateTransferImpact',
-    ))
+    row.status !== 'PENDING' &&
+    row.status !== 'APPROVED' &&
+    row.status !== 'TRANSFER_RETRY_PENDING'
   )
     return;
-  await runOperation(
-    row.id,
-    () => initiateWithdrawalTransfer(row.id),
-    (result) => {
-      if (result.status === 'ACCEPTED') {
-        ElMessage.success($t('page.finance.withdrawal.transferAccepted'));
-      } else {
-        ElMessage.warning($t('page.finance.withdrawal.transferUncertain'));
-      }
-    },
-  );
+  recipientDrawerApi.setData(row).open();
 }
 
-async function onReconcileTransfer(
-  row: FinanceApi.Withdrawal,
-  outcome: 'failed' | 'succeeded',
-) {
-  if (row.status !== 'TRANSFERRING') return;
-  const title =
-    outcome === 'succeeded'
-      ? $t('page.finance.withdrawal.confirmTransferSucceeded')
-      : $t('page.finance.withdrawal.confirmTransferFailed');
-  let result: Awaited<ReturnType<typeof ElMessageBox.prompt>>;
-  try {
-    result = await ElMessageBox.prompt(
-      $t(
-        outcome === 'succeeded'
-          ? 'page.finance.withdrawal.confirmTransferSucceededImpact'
-          : 'page.finance.withdrawal.confirmTransferFailedImpact',
-      ),
-      title,
-      {
-        inputPattern: /\S/u,
-        inputType: 'textarea',
-        type: 'warning',
-      },
-    );
-  } catch {
-    return;
-  }
-  await runOperation(row.id, () =>
-    outcome === 'succeeded'
-      ? confirmWithdrawalTransferSucceeded(row.id, result.value.trim())
-      : confirmWithdrawalTransferFailed(row.id, result.value.trim()),
-  );
-}
-
-async function onEditRemark(row: FinanceApi.Withdrawal) {
-  let result: Awaited<ReturnType<typeof ElMessageBox.prompt>>;
-  try {
-    result = await ElMessageBox.prompt(
-      $t('page.finance.withdrawal.remark'),
-      $t('page.finance.withdrawal.editRemark'),
-      {
-        inputType: 'textarea',
-        inputValue: row.remark ?? '',
-      },
-    );
-  } catch {
-    return;
-  }
-  await runOperation(row.id, () =>
-    updateWithdrawalRemark(row.id, result.value.trim() || null),
-  );
+function onEditRemark(row: FinanceApi.Withdrawal) {
+  openOperation(row, 'remark');
 }
 
 async function runOperation<Result>(
@@ -239,13 +196,16 @@ async function runOperation<Result>(
   }
 }
 
-async function confirmAction(key: string, messageKey?: string) {
+async function confirmAction(
+  key: string,
+  messageKey?: string,
+  messageParams?: Record<string, string>,
+) {
   try {
-    await ElMessageBox.confirm(
-      $t(messageKey ?? 'page.finance.messages.actionConfirm'),
-      $t(key),
-      { type: 'warning' },
-    );
+    const message = messageParams
+      ? $t(messageKey ?? 'page.finance.messages.actionConfirm', messageParams)
+      : $t(messageKey ?? 'page.finance.messages.actionConfirm');
+    await ElMessageBox.confirm(message, $t(key), { type: 'warning' });
     return true;
   } catch {
     return false;
@@ -256,6 +216,7 @@ function statusType(status: FinanceApi.WithdrawalStatus) {
   if (status === 'PAID') return 'success';
   if (status === 'REJECTED' || status === 'TRANSFER_FAILED') return 'danger';
   if (status === 'APPROVED') return 'primary';
+  if (status === 'TRANSFER_RETRY_PENDING') return 'danger';
   return 'warning';
 }
 
@@ -263,16 +224,24 @@ function onRetry() {
   void gridApi.query();
 }
 
-function onRetryDetail() {
-  void loadDetail();
+function onDrawerSuccess() {
+  void gridApi.query();
 }
 </script>
 
 <template>
   <Page auto-content-height>
+    <DetailDrawer />
+    <OperationDrawer @refresh="onDrawerSuccess" @success="onDrawerSuccess" />
+    <RecipientDrawer @success="onDrawerSuccess" />
+    <TransferInitiationDrawer
+      @refresh="onDrawerSuccess"
+      @success="onDrawerSuccess"
+    />
     <ElAlert
       v-if="loadFailed"
       :title="$t('page.finance.messages.loadFailed')"
+      class="finance-record-alert"
       type="error"
       show-icon
     >
@@ -321,26 +290,67 @@ function onRetryDetail() {
             },
             {
               auth: 'finance:withdrawal:transfer',
-              ifShow: row.status === 'APPROVED',
+              ifShow:
+                row.status === 'APPROVED' ||
+                row.status === 'TRANSFER_RETRY_PENDING',
               loading: operatingIds.has(row.id),
               text: $t('page.finance.withdrawal.initiateTransfer'),
               onClick: () => onInitiateTransfer(row),
             },
+            {
+              auth: 'finance:withdrawal:transfer',
+              disabled: !row.transactionNo,
+              ifShow: row.status === 'TRANSFER_INITIATING',
+              loading: operatingIds.has(row.id),
+              text: $t('page.finance.withdrawal.retryTransfer'),
+              tooltip: !row.transactionNo
+                ? $t('page.finance.withdrawal.retryTransferTransactionMissing')
+                : undefined,
+              onClick: () => onRetryTransfer(row),
+            },
           ]"
           :dropdown-actions="[
             {
+              auth: 'finance:withdrawal:transfer-acknowledged',
+              ifShow: row.status === 'TRANSFER_INITIATING',
+              loading: operatingIds.has(row.id),
+              text: $t('page.finance.withdrawal.confirmTransferAcknowledged'),
+              onClick: () => onReconcileTransfer(row, 'acknowledged'),
+            },
+            {
               auth: 'finance:withdrawal:transfer-succeeded',
-              ifShow: row.status === 'TRANSFERRING',
+              ifShow:
+                row.status === 'TRANSFER_INITIATING' ||
+                row.status === 'TRANSFERRING',
               loading: operatingIds.has(row.id),
               text: $t('page.finance.withdrawal.confirmTransferSucceeded'),
               onClick: () => onReconcileTransfer(row, 'succeeded'),
             },
             {
               auth: 'finance:withdrawal:transfer-failed',
-              ifShow: row.status === 'TRANSFERRING',
+              ifShow:
+                row.status === 'TRANSFER_INITIATING' ||
+                row.status === 'TRANSFERRING',
               loading: operatingIds.has(row.id),
               text: $t('page.finance.withdrawal.confirmTransferFailed'),
               onClick: () => onReconcileTransfer(row, 'failed'),
+            },
+            {
+              auth: 'finance:withdrawal:recipient',
+              ifShow:
+                row.status === 'PENDING' ||
+                row.status === 'APPROVED' ||
+                row.status === 'TRANSFER_RETRY_PENDING',
+              loading: operatingIds.has(row.id),
+              text: $t('page.finance.withdrawal.editRecipient'),
+              onClick: () => onEditRecipient(row),
+            },
+            {
+              auth: 'finance:withdrawal:terminate',
+              ifShow: row.status === 'TRANSFER_RETRY_PENDING',
+              loading: operatingIds.has(row.id),
+              text: $t('page.finance.withdrawal.terminateTransfer'),
+              onClick: () => onTerminateTransfer(row),
             },
             {
               auth: 'finance:withdrawal:remark',
@@ -353,104 +363,5 @@ function onRetryDetail() {
         />
       </template>
     </Grid>
-
-    <ElDialog
-      v-model="detailOpen"
-      :title="$t('page.finance.withdrawal.detailTitle')"
-      width="min(92vw, 760px)"
-    >
-      <ElAlert
-        v-if="detailFailed"
-        :title="$t('page.finance.messages.loadFailed')"
-        type="error"
-      >
-        <ElButton @click="onRetryDetail">
-          {{ $t('page.finance.common.retry') }}
-        </ElButton>
-      </ElAlert>
-      <div v-else v-loading="detailLoading" class="finance-records__detail">
-        <dl v-if="detail">
-          <div>
-            <dt>ID</dt>
-            <dd>{{ detail.id }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.fields.status') }}</dt>
-            <dd>
-              {{ $t(`page.finance.withdrawalStatuses.${detail.status}`) }}
-            </dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.fields.customer') }}</dt>
-            <dd>+{{ detail.dialCode }} {{ detail.phone }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.fields.bankAccount') }}</dt>
-            <dd>
-              {{ detail.bankName }} · {{ detail.accountNumber }} ·
-              {{ detail.accountHolder }}
-            </dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.fields.provider') }}</dt>
-            <dd>{{ detail.provider }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.fields.providerChannelCode') }}</dt>
-            <dd>{{ detail.providerChannelCode }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.fields.amount') }}</dt>
-            <dd>{{ detail.amount }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.fields.fee') }}</dt>
-            <dd>{{ detail.fee }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.fields.netAmount') }}</dt>
-            <dd>{{ detail.netAmount }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.withdrawal.rejectionReason') }}</dt>
-            <dd>{{ detail.rejectionReason || '-' }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.withdrawal.remark') }}</dt>
-            <dd>{{ detail.remark || '-' }}</dd>
-          </div>
-          <div>
-            <dt>{{ $t('page.finance.withdrawal.errorMsg') }}</dt>
-            <dd>{{ detail.errorMsg || '-' }}</dd>
-          </div>
-        </dl>
-      </div>
-    </ElDialog>
   </Page>
 </template>
-
-<style scoped>
-.finance-records__detail dl {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  border: 1px solid var(--el-border-color);
-}
-
-.finance-records__detail dl div {
-  display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr);
-  border-bottom: 1px solid var(--el-border-color);
-}
-
-.finance-records__detail dt,
-.finance-records__detail dd {
-  padding: 0.75rem;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.finance-records__detail dt {
-  background: var(--el-fill-color-light);
-}
-</style>

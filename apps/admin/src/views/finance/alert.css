@@ -1,0 +1,10 @@
+.finance-record-alert .el-alert__content {
+  min-width: 0;
+  padding-right: 2rem;
+}
+
+.finance-record-alert .el-alert__title {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

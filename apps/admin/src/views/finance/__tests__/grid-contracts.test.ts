@@ -33,6 +33,7 @@ describe('finance grid contracts', () => {
   it('defines Deposit filters, dynamic channels, columns, and callback columns', () => {
     const channels = ref([
       {
+        availableBalance: null,
         collectionEndpoint: 'https://provider.example.test/collect',
         enabled: true,
         id: '7',
@@ -106,7 +107,6 @@ describe('finance grid contracts', () => {
       'createTime',
       'result',
       'httpStatus',
-      'clientIp',
       'message',
       'operation',
     ]);
@@ -140,7 +140,9 @@ describe('finance grid contracts', () => {
       options: [
         { value: 'PENDING' },
         { value: 'APPROVED' },
+        { value: 'TRANSFER_INITIATING' },
         { value: 'TRANSFERRING' },
+        { value: 'TRANSFER_RETRY_PENDING' },
         { value: 'REJECTED' },
         { value: 'PAID' },
         { value: 'TRANSFER_FAILED' },
@@ -204,6 +206,8 @@ describe('finance grid contracts', () => {
         { value: 'WORK_EARNING' },
         { value: 'REFERRAL_LEVEL_REWARD' },
         { value: 'REFERRAL_TIER_REWARD' },
+        { value: 'PRODUCT_PURCHASE' },
+        { value: 'PRODUCT_EARNING_TRANSFER' },
       ],
     });
     expect(fields(useLedgerColumns())).toEqual([
@@ -228,6 +232,7 @@ describe('finance grid contracts', () => {
       'mchId',
       'collectionEndpoint',
       'transferEndpoint',
+      'availableBalance',
       'enabled',
       'operation',
     ]);
@@ -241,9 +246,8 @@ describe('finance grid contracts', () => {
     expect(fields(usePaymentBankColumns())).toEqual([
       'id',
       'name',
-      'provider',
-      'providerChannelCode',
       'bankCode',
+      'channelTags',
       'enabled',
       'operation',
     ]);

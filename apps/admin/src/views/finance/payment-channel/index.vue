@@ -7,10 +7,10 @@ import { ref } from 'vue';
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 
-import { ElAlert, ElButton, ElTag } from 'element-plus';
+import { ElAlert, ElButton, ElMessageBox, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getPaymentChannels } from '#/api';
+import { getPaymentChannels, queryPaymentChannelMchBalance } from '#/api';
 import { $t } from '#/locales';
 
 import { defaultPaymentProvider } from '../payment-provider-options';
@@ -18,6 +18,7 @@ import { useColumns } from './data';
 import Form from './modules/form.vue';
 
 const loadFailed = ref(false);
+const queryingBalanceIds = ref(new Set<string>());
 
 const [FormDrawer, formDrawerApi] = useVbenDrawer({
   connectedComponent: Form,
@@ -62,6 +63,27 @@ function onEdit(row: FinanceApi.PaymentChannel) {
 
 function onRefresh() {
   void gridApi.query();
+}
+
+async function onQueryMchBalance(row: FinanceApi.PaymentChannel) {
+  if (queryingBalanceIds.value.has(row.id)) return;
+  queryingBalanceIds.value = new Set(queryingBalanceIds.value).add(row.id);
+  try {
+    const result = await queryPaymentChannelMchBalance(row.id);
+    await gridApi.query();
+    await ElMessageBox.alert(
+      $t('page.finance.paymentChannel.balanceResult', {
+        available: result.availableAmount,
+        frozen: result.frozenAmount,
+        total: result.totalAmount,
+      }),
+      $t('page.finance.paymentChannel.queryBalance'),
+    );
+  } finally {
+    const remaining = new Set(queryingBalanceIds.value);
+    remaining.delete(row.id);
+    queryingBalanceIds.value = remaining;
+  }
 }
 </script>
 
@@ -111,6 +133,11 @@ function onRefresh() {
               auth: 'finance:payment-channel:update',
               text: $t('page.rbacCommon.edit'),
               onClick: () => onEdit(row),
+            },
+            {
+              loading: queryingBalanceIds.has(row.id),
+              text: $t('page.finance.paymentChannel.queryBalance'),
+              onClick: () => onQueryMchBalance(row),
             },
           ]"
           align="center"

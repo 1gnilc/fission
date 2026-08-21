@@ -103,6 +103,23 @@ vi.mock('element-plus', async () => {
         return () => h('div', slots.default?.());
       },
     }),
+    ElButton: defineComponent({
+      inheritAttrs: false,
+      props: { disabled: Boolean, loading: Boolean },
+      emits: ['click'],
+      setup(props, { attrs, emit, slots }) {
+        return () =>
+          h(
+            'button',
+            {
+              ...attrs,
+              disabled: props.disabled || props.loading,
+              onClick: () => emit('click'),
+            },
+            slots.default?.(),
+          );
+      },
+    }),
     ElMessage: { success: vi.fn() },
     ElMessageBox: { confirm: runtime.messageBox.confirm },
   };

@@ -51,11 +51,13 @@ const runtime = vi.hoisted(() => ({
   grantedCodes: new Set([
     'customer:balance:add',
     'customer:balance:deduct',
+    'customer:daily-earning-rate:update',
     'customer:password:replace',
     'customer:payment-password:reset',
     'customer:referral-tier:automatic',
     'customer:referral-tier:update',
     'customer:status:update',
+    'customer:withdrawal-account:manage',
   ]),
   actions: [] as CustomerAction[],
   api: {
@@ -132,6 +134,16 @@ vi.mock('../modules/referral-tier.vue', async () => {
   return { default: defineComponent({ render: () => null }) };
 });
 
+vi.mock('../modules/daily-earning-rate.vue', async () => {
+  const { defineComponent } = await import('vue');
+  return { default: defineComponent({ render: () => null }) };
+});
+
+vi.mock('../modules/withdrawal-account.vue', async () => {
+  const { defineComponent } = await import('vue');
+  return { default: defineComponent({ render: () => null }) };
+});
+
 vi.mock('#/api', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
@@ -183,11 +195,13 @@ describe('customer administration page', () => {
     runtime.grantedCodes = new Set([
       'customer:balance:add',
       'customer:balance:deduct',
+      'customer:daily-earning-rate:update',
       'customer:password:replace',
       'customer:payment-password:reset',
       'customer:referral-tier:automatic',
       'customer:referral-tier:update',
       'customer:status:update',
+      'customer:withdrawal-account:manage',
     ]);
     runtime.actions.length = 0;
     runtime.drawerApis.length = 0;
@@ -216,6 +230,8 @@ describe('customer administration page', () => {
       'page.customer.actions.deductBalance',
       'page.customer.actions.updateReferralTier',
       'page.customer.actions.enableAutomaticTier',
+      'page.customer.actions.updateDailyEarningRate',
+      'page.customer.actions.manageWithdrawalAccount',
     ]);
     expect(runtime.actions[1]?.auth).toBe('customer:password:replace');
     expect(runtime.actions[2]?.auth).toBe('customer:payment-password:reset');
@@ -223,6 +239,8 @@ describe('customer administration page', () => {
     expect(runtime.actions[4]?.auth).toBe('customer:balance:deduct');
     expect(runtime.actions[5]?.auth).toBe('customer:referral-tier:update');
     expect(runtime.actions[6]?.auth).toBe('customer:referral-tier:automatic');
+    expect(runtime.actions[7]?.auth).toBe('customer:daily-earning-rate:update');
+    expect(runtime.actions[8]?.auth).toBe('customer:withdrawal-account:manage');
     expect(wrapper.text()).not.toContain('create');
     expect(wrapper.text()).not.toContain('remove');
     expect(wrapper.text()).not.toContain('edit');
@@ -305,6 +323,26 @@ describe('customer administration page', () => {
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
       'page.customer.actions.enableAutomaticTier',
+    ]);
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.grantedCodes = new Set(['customer:daily-earning-rate:update']);
+    wrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(runtime.actions.map((action) => action.text)).toEqual([
+      'page.customer.actions.detail',
+      'page.customer.actions.updateDailyEarningRate',
+    ]);
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.grantedCodes = new Set(['customer:withdrawal-account:manage']);
+    wrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(runtime.actions.map((action) => action.text)).toEqual([
+      'page.customer.actions.detail',
+      'page.customer.actions.manageWithdrawalAccount',
     ]);
     wrapper.unmount();
   });

@@ -14,6 +14,9 @@ import {
   getProviderCallbackLogPage,
   getProviderCallbackPayload,
   initiateWithdrawalTransfer,
+  queryAdminDepositOrder,
+  queryAdminWithdrawalTransferOrder,
+  queryPaymentChannelMchBalance,
   rejectWithdrawal,
   updateWithdrawalRemark,
 } from '..';
@@ -65,10 +68,12 @@ describe('finance operation API contracts', () => {
 
   it('loads a Payment Channel without returning write-only secrets', async () => {
     await getPaymentChannel('9/unsafe');
+    await queryPaymentChannelMchBalance('9/unsafe');
 
-    expect(request.post).toHaveBeenCalledWith(
-      '/payment-channel/info/9%2Funsafe',
-    );
+    expect(request.post.mock.calls).toEqual([
+      ['/payment-channel/info/9%2Funsafe'],
+      ['/payment-channel/query-mch-balance/9%2Funsafe'],
+    ]);
   });
 
   it('keeps Withdrawal state transitions and remark operations independent', async () => {
@@ -87,7 +92,8 @@ describe('finance operation API contracts', () => {
     await getAdminWithdrawalDetail('3/unsafe');
     await approveWithdrawal('3');
     await rejectWithdrawal('4', 'Identity mismatch');
-    await initiateWithdrawalTransfer('5');
+    await initiateWithdrawalTransfer('5', '9');
+    await queryAdminWithdrawalTransferOrder('PT/5');
     await confirmWithdrawalTransferSucceeded('6', 'Bank confirmed credit');
     await confirmWithdrawalTransferFailed('8', 'Bank confirmed rejection');
     await updateWithdrawalRemark('7', 'Bank reference 123');
@@ -97,7 +103,8 @@ describe('finance operation API contracts', () => {
       ['/withdrawal-admin/info/3%2Funsafe'],
       ['/withdrawal-admin/approve/3'],
       ['/withdrawal-admin/reject/4', { reason: 'Identity mismatch' }],
-      ['/withdrawal-admin/initiate-transfer/5'],
+      ['/withdrawal-admin/initiate-transfer/5', { paymentChannelId: '9' }],
+      ['/withdrawal-admin/query-transfer-order/PT%2F5'],
       [
         '/withdrawal-admin/confirm-transfer-succeeded/6',
         { reason: 'Bank confirmed credit' },
@@ -108,6 +115,14 @@ describe('finance operation API contracts', () => {
       ],
       ['/withdrawal-admin/remark/7', { remark: 'Bank reference 123' }],
     ]);
+  });
+
+  it('queries a Deposit Provider order without mutating local state', async () => {
+    await queryAdminDepositOrder('DEP/1');
+
+    expect(request.post).toHaveBeenCalledWith(
+      '/deposit-admin/query-order/DEP%2F1',
+    );
   });
 
   it('queries the complete read-only Admin ledger contract', async () => {

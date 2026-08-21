@@ -9,11 +9,13 @@ import DepositAmountPage from '../deposit-amount/index.vue';
 import DepositAmountForm from '../deposit-amount/modules/form.vue';
 import PaymentBankPage from '../payment-bank/index.vue';
 import PaymentBankForm from '../payment-bank/modules/form.vue';
+import PaymentChannelPage from '../payment-channel/index.vue';
 import PaymentChannelForm from '../payment-channel/modules/form.vue';
 import WithdrawalAmountForm from '../withdrawal-amount/modules/form.vue';
 
 interface FinanceAction {
   auth?: string;
+  loading?: boolean;
   onClick?: () => Promise<void> | void;
   popConfirm?: { confirm: () => Promise<void>; title: string };
   text: string;
@@ -60,14 +62,18 @@ interface GridConfig {
 const runtime = vi.hoisted(() => ({
   accessCodes: [] as string[],
   actions: [] as FinanceAction[],
+  alert: vi.fn(),
   api: {
-    FinanceApi: { PaymentProviders: ['nekpay'] as const },
+    FinanceApi: { PaymentProviders: ['nekpay', 'watchpay'] as const },
     createDepositAmountOption: vi.fn(),
     createPaymentBank: vi.fn(),
     createPaymentChannel: vi.fn(),
     createWithdrawalAmountOption: vi.fn(),
     getDepositAmountOptions: vi.fn(),
     getPaymentBanks: vi.fn(),
+    getPaymentChannels: vi.fn(),
+    importPaymentBanks: vi.fn(),
+    queryPaymentChannelMchBalance: vi.fn(),
     getWithdrawalAmountOptions: vi.fn(),
     removeDepositAmountOption: vi.fn(),
     removeWithdrawalAmountOption: vi.fn(),
@@ -188,10 +194,18 @@ vi.mock('@vben/common-ui', async () => {
     },
   });
   const Button = defineComponent({
+    props: { variant: { default: undefined, type: String } },
     emits: ['click'],
-    setup(_props, { emit, slots }) {
+    setup(props, { emit, slots }) {
       return () =>
-        h('button', { onClick: () => emit('click') }, slots.default?.());
+        h(
+          'button',
+          {
+            'data-variant': props.variant,
+            onClick: () => emit('click'),
+          },
+          slots.default?.(),
+        );
     },
   });
   return {
@@ -231,7 +245,10 @@ vi.mock('element-plus', async () => {
   return {
     ElAlert: Container,
     ElButton: Container,
+    ElDialog: Container,
+    ElInput: Container,
     ElMessage: { success: vi.fn() },
+    ElMessageBox: { alert: runtime.alert },
     ElTag: Container,
   };
 });
@@ -283,6 +300,7 @@ describe('finance option resource workflows', () => {
       new Set([
         'page.finance.validation.nonNegativeAmount',
         'page.finance.validation.positiveAmount',
+        'page.finance.validation.positiveIntegerAmount',
       ]),
     );
     wrappers.forEach((wrapper) => wrapper.unmount());
@@ -324,11 +342,23 @@ describe('finance option resource workflows', () => {
     runtime.api.getPaymentBanks.mockResolvedValue([
       {
         bankCode: 'BANK-CODE',
+        channelTags: [],
         enabled: true,
         id: '9',
         name: 'Original Bank',
-        provider: 'nekpay',
+      },
+    ]);
+    runtime.api.getPaymentChannels.mockResolvedValue([
+      {
+        availableBalance: null,
+        collectionEndpoint: 'https://provider.example.test/collection',
+        enabled: true,
+        id: '7',
+        mchId: 'merchant',
+        provider: 'watchpay',
         providerChannelCode: '520',
+        title: 'WatchPay',
+        transferEndpoint: 'https://provider.example.test/transfer',
       },
     ]);
   });
@@ -347,6 +377,15 @@ describe('finance option resource workflows', () => {
     const bankWrapper = mountPage(PaymentBankPage);
     await flushPromises();
     expect(runtime.accessCodes).toContain('finance:payment-bank:create');
+    expect(runtime.accessCodes).toContain('finance:payment-bank:import');
+    expect(
+      bankWrapper
+        .findAll('button')
+        .find(
+          (candidate) => candidate.text() === 'page.finance.paymentBank.import',
+        )
+        ?.attributes('data-variant'),
+    ).toBe('outline');
     expect(actionWithAuth('finance:payment-bank:update')).toBeDefined();
     expect(
       runtime.actions.some(
@@ -354,6 +393,32 @@ describe('finance option resource workflows', () => {
       ),
     ).toBe(false);
     bankWrapper.unmount();
+  });
+
+  it('queries and refreshes one Payment Channel Mch balance on demand', async () => {
+    runtime.api.queryPaymentChannelMchBalance.mockResolvedValueOnce({
+      availableAmount: '150.00',
+      frozenAmount: '50.00',
+      queriedAt: '2026-08-20T01:02:03Z',
+      totalAmount: '200.00',
+    });
+    const wrapper = mountPage(PaymentChannelPage);
+    await flushPromises();
+    const action = runtime.actions.find(
+      ({ text }) => text === 'page.finance.paymentChannel.queryBalance',
+    );
+    if (!action?.onClick) throw new Error('Missing Mch balance query action');
+
+    await action.onClick();
+    await flushPromises();
+
+    expect(runtime.api.queryPaymentChannelMchBalance).toHaveBeenCalledWith('7');
+    expect(runtime.api.getPaymentChannels).toHaveBeenCalledTimes(2);
+    expect(runtime.alert).toHaveBeenCalledWith(
+      'page.finance.paymentChannel.balanceResult',
+      'page.finance.paymentChannel.queryBalance',
+    );
+    wrapper.unmount();
   });
 
   it('validates, unlocks after failure, and retries a Deposit amount create', async () => {
@@ -384,11 +449,10 @@ describe('finance option resource workflows', () => {
   it('keeps the Payment Bank route immutable and normalizes its name', async () => {
     mountForm(PaymentBankForm, {
       bankCode: 'BANK-CODE',
+      channelTags: [],
       enabled: true,
       id: '9',
       name: 'Original Bank',
-      provider: 'nekpay',
-      providerChannelCode: '520',
     });
     const options = drawerOptions();
     await options.onOpenChange(true);
@@ -403,10 +467,9 @@ describe('finance option resource workflows', () => {
     await options.onConfirm();
     expect(runtime.api.updatePaymentBank).toHaveBeenCalledWith('9', {
       bankCode: 'BANK-CODE',
+      channelTags: [],
       enabled: true,
       name: 'Updated Bank',
-      provider: 'nekpay',
-      providerChannelCode: '520',
     });
   });
 
@@ -416,10 +479,9 @@ describe('finance option resource workflows', () => {
     await options.onOpenChange(true);
     runtime.formValues = {
       bankCode: 'NGR044',
+      channelTags: [],
       enabled: true,
       name: 'Access Bank',
-      provider: 'nekpay',
-      providerChannelCode: '520',
     };
     runtime.api.createPaymentBank.mockRejectedValueOnce(
       new Error('save failed'),
@@ -433,10 +495,9 @@ describe('finance option resource workflows', () => {
     await options.onConfirm();
     expect(runtime.api.createPaymentBank).toHaveBeenLastCalledWith({
       bankCode: 'NGR044',
+      channelTags: [],
       enabled: true,
       name: 'Access Bank',
-      provider: 'nekpay',
-      providerChannelCode: '520',
     });
     expect(runtime.drawerApi.close).toHaveBeenCalledOnce();
     expect(wrapper.emitted('success')).toHaveLength(1);
@@ -546,7 +607,7 @@ describe('finance option resource workflows', () => {
 
     expect(runtime.api.updateWithdrawalAmountOption).toHaveBeenCalledWith(
       '12',
-      '300.00',
+      '300',
     );
   });
 

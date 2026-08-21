@@ -7,11 +7,16 @@ import { Page } from '@vben/common-ui';
 import {
   ElAlert,
   ElButton,
+  ElCheckbox,
+  ElCheckboxGroup,
   ElForm,
   ElFormItem,
   ElInput,
   ElMessage,
   ElMessageBox,
+  ElOption,
+  ElSelect,
+  ElSwitch,
   ElTimePicker,
 } from 'element-plus';
 
@@ -19,24 +24,33 @@ import {
   getPaymentSetting,
   getReferralLevelSetting,
   getWithdrawalSetting,
+  getWorkSetting,
+  SettingApi,
   updatePaymentSetting,
   updateReferralLevelSetting,
   updateWithdrawalSetting,
+  updateWorkSetting,
 } from '#/api';
 import { $t } from '#/locales';
+import { canonicalizePositiveIntegerAmount } from '#/utils/amount';
 
-type SettingKind = 'payment' | 'referral-level' | 'withdrawal';
+type SettingKind = 'payment' | 'referral-level' | 'withdrawal' | 'work';
 
 interface DomainSettingForm {
+  allowedWeekdays: SettingApi.Weekday[];
   feeRate: string;
   level1Rate: string;
   level2Rate: string;
   level3Rate: string;
   maxAmount: string;
   minAmount: string;
-  processingEnd: string;
-  processingStart: string;
   redirectOrigins: string;
+  submissionEnd: string;
+  submissionStart: string;
+  submissionTimeZone: string;
+  submissionWeekdays: SettingApi.Weekday[];
+  submissionWindowEnabled: boolean;
+  timeZone: string;
 }
 
 const props = defineProps<{ kind: SettingKind }>();
@@ -52,6 +66,7 @@ const titleKey = computed(
       payment: 'page.finance.paymentSetting.title',
       'referral-level': 'page.finance.referralLevelSetting.title',
       withdrawal: 'page.finance.withdrawalSetting.title',
+      work: 'page.finance.workSetting.title',
     })[props.kind],
 );
 const updateAccessCode = computed(
@@ -60,9 +75,17 @@ const updateAccessCode = computed(
       payment: 'setting:payment:update',
       'referral-level': 'setting:referral-level:update',
       withdrawal: 'setting:withdrawal:update',
+      work: 'setting:work:update',
     })[props.kind],
 );
 const dirty = computed(() => serialize() !== initialValue.value);
+const weekdayOptions = computed(() =>
+  SettingApi.Weekdays.map((value) => ({
+    label: $t(`page.finance.weekdays.${value}`),
+    value,
+  })),
+);
+const timeZoneOptions = getTimeZoneOptions();
 
 async function load() {
   loading.value = true;
@@ -76,6 +99,8 @@ async function load() {
         : '';
     } else if (props.kind === 'withdrawal') {
       Object.assign(form, await getWithdrawalSetting());
+    } else if (props.kind === 'work') {
+      Object.assign(form, await getWorkSetting());
     } else {
       Object.assign(form, await getReferralLevelSetting());
     }
@@ -90,6 +115,8 @@ async function load() {
 async function save() {
   if (!dirty.value) return;
   let redirectOrigins = '';
+  let withdrawalMinAmount = '';
+  let withdrawalMaxAmount = '';
   if (props.kind === 'payment') {
     const normalizedOrigins = normalizeOrigins(form.redirectOrigins);
     if (normalizedOrigins === undefined) {
@@ -100,6 +127,27 @@ async function save() {
     }
     redirectOrigins = normalizedOrigins;
   }
+  if (
+    props.kind === 'withdrawal' &&
+    form.submissionWindowEnabled &&
+    (form.submissionWeekdays.length === 0 ||
+      !form.submissionStart ||
+      !form.submissionEnd ||
+      form.submissionStart >= form.submissionEnd)
+  ) {
+    ElMessage.error($t('page.finance.validation.submissionWindowInvalid'));
+    return;
+  }
+  if (props.kind === 'withdrawal') {
+    const minAmount = canonicalizePositiveIntegerAmount(form.minAmount);
+    const maxAmount = canonicalizePositiveIntegerAmount(form.maxAmount);
+    if (minAmount === undefined || maxAmount === undefined) {
+      ElMessage.error($t('page.finance.validation.positiveIntegerAmount'));
+      return;
+    }
+    withdrawalMinAmount = minAmount;
+    withdrawalMaxAmount = maxAmount;
+  }
   saving.value = true;
   try {
     if (props.kind === 'payment') {
@@ -109,10 +157,18 @@ async function save() {
     } else if (props.kind === 'withdrawal') {
       await updateWithdrawalSetting({
         feeRate: form.feeRate,
-        maxAmount: form.maxAmount,
-        minAmount: form.minAmount,
-        processingEnd: form.processingEnd,
-        processingStart: form.processingStart,
+        maxAmount: withdrawalMaxAmount,
+        minAmount: withdrawalMinAmount,
+        submissionEnd: form.submissionEnd,
+        submissionStart: form.submissionStart,
+        submissionTimeZone: form.submissionTimeZone,
+        submissionWeekdays: form.submissionWeekdays,
+        submissionWindowEnabled: form.submissionWindowEnabled,
+      });
+    } else if (props.kind === 'work') {
+      await updateWorkSetting({
+        allowedWeekdays: form.allowedWeekdays,
+        timeZone: form.timeZone,
       });
     } else {
       await updateReferralLevelSetting({
@@ -120,6 +176,10 @@ async function save() {
         level2Rate: form.level2Rate,
         level3Rate: form.level3Rate,
       });
+    }
+    if (props.kind === 'withdrawal') {
+      form.minAmount = withdrawalMinAmount;
+      form.maxAmount = withdrawalMaxAmount;
     }
     initialValue.value = serialize();
     ElMessage.success($t('page.finance.messages.saved'));
@@ -162,11 +222,7 @@ function normalizeOrigins(value: string) {
       const allowedProtocol =
         url.protocol === 'https:' || (url.protocol === 'http:' && loopback);
       const isOriginOnly =
-        !url.username &&
-        !url.password &&
-        !url.search &&
-        !url.hash &&
-        url.pathname === '/';
+        !url.username && !url.password && !url.search && url.pathname === '/';
       if (!allowedProtocol || !isOriginOnly || origins.has(url.origin)) {
         return undefined;
       }
@@ -180,16 +236,29 @@ function normalizeOrigins(value: string) {
 
 function emptyForm(): DomainSettingForm {
   return {
+    allowedWeekdays: [],
     feeRate: '0.00',
     level1Rate: '0.00',
     level2Rate: '0.00',
     level3Rate: '0.00',
-    maxAmount: '0.00',
-    minAmount: '0.00',
-    processingEnd: '00:00',
-    processingStart: '00:00',
+    maxAmount: '0',
+    minAmount: '0',
     redirectOrigins: '',
+    submissionEnd: '12:00',
+    submissionStart: '09:00',
+    submissionTimeZone: 'Africa/Lagos',
+    submissionWeekdays: [],
+    submissionWindowEnabled: true,
+    timeZone: 'Africa/Lagos',
   };
+}
+
+function getTimeZoneOptions() {
+  const supportedValuesOf = Reflect.get(Intl, 'supportedValuesOf') as
+    | ((key: string) => string[])
+    | undefined;
+  const values = supportedValuesOf?.('timeZone') ?? ['Africa/Lagos'];
+  return values.map((value) => ({ label: value, value }));
 }
 
 onMounted(load);
@@ -203,8 +272,8 @@ watch(
 
 <template>
   <Page>
-    <section class="domain-setting">
-      <header class="domain-setting__header">
+    <section class="setting-page">
+      <header class="setting-page__header">
         <h1>{{ $t(titleKey) }}</h1>
       </header>
 
@@ -220,7 +289,7 @@ watch(
       <ElForm
         v-else
         v-loading="loading"
-        class="domain-setting__form"
+        class="setting-page__form"
         label-position="top"
         :model="form"
       >
@@ -253,34 +322,84 @@ watch(
           <ElFormItem :label="$t('page.finance.fields.minimum')">
             <ElInput
               v-model="form.minAmount"
-              :min="0"
-              inputmode="decimal"
-              step="0.01"
+              :min="1"
+              inputmode="numeric"
+              step="1"
               type="number"
             />
           </ElFormItem>
           <ElFormItem :label="$t('page.finance.fields.maximum')">
             <ElInput
               v-model="form.maxAmount"
-              :min="0"
-              inputmode="decimal"
-              step="0.01"
+              :min="1"
+              inputmode="numeric"
+              step="1"
               type="number"
             />
           </ElFormItem>
-          <ElFormItem :label="$t('page.finance.fields.processingStart')">
+          <ElFormItem
+            :label="$t('page.finance.fields.submissionWindowEnabled')"
+          >
+            <ElSwitch v-model="form.submissionWindowEnabled" />
+          </ElFormItem>
+          <ElFormItem :label="$t('page.finance.fields.allowedWeekdays')">
+            <ElCheckboxGroup v-model="form.submissionWeekdays">
+              <ElCheckbox
+                v-for="option in weekdayOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </ElCheckbox>
+            </ElCheckboxGroup>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.finance.fields.submissionStart')">
             <ElTimePicker
-              v-model="form.processingStart"
+              v-model="form.submissionStart"
               format="HH:mm"
               value-format="HH:mm"
             />
           </ElFormItem>
-          <ElFormItem :label="$t('page.finance.fields.processingEnd')">
+          <ElFormItem :label="$t('page.finance.fields.submissionEnd')">
             <ElTimePicker
-              v-model="form.processingEnd"
+              v-model="form.submissionEnd"
               format="HH:mm"
               value-format="HH:mm"
             />
+          </ElFormItem>
+          <ElFormItem :label="$t('page.finance.fields.timeZone')">
+            <ElSelect v-model="form.submissionTimeZone" filterable>
+              <ElOption
+                v-for="option in timeZoneOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </ElSelect>
+          </ElFormItem>
+        </template>
+
+        <template v-else-if="kind === 'work'">
+          <ElFormItem :label="$t('page.finance.fields.allowedWeekdays')">
+            <ElCheckboxGroup v-model="form.allowedWeekdays">
+              <ElCheckbox
+                v-for="option in weekdayOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </ElCheckbox>
+            </ElCheckboxGroup>
+          </ElFormItem>
+          <ElFormItem :label="$t('page.finance.fields.timeZone')">
+            <ElSelect v-model="form.timeZone" filterable>
+              <ElOption
+                v-for="option in timeZoneOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </ElSelect>
           </ElFormItem>
         </template>
 
@@ -329,7 +448,7 @@ watch(
           </ElFormItem>
         </template>
 
-        <div class="domain-setting__actions">
+        <div class="setting-page__actions">
           <ElButton
             v-access:code="updateAccessCode"
             type="primary"
@@ -345,26 +464,4 @@ watch(
   </Page>
 </template>
 
-<style scoped>
-.domain-setting {
-  display: grid;
-  gap: 1rem;
-  max-width: 48rem;
-  padding: 1.5rem;
-}
-
-.domain-setting__header h1 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.domain-setting__form {
-  max-width: 36rem;
-}
-
-.domain-setting__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-</style>
+<style scoped src="./setting-page-layout.css"></style>

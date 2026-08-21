@@ -41,6 +41,11 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentChannel> {
       title: $t('page.finance.paymentChannel.fields.transferEndpoint'),
     },
     {
+      field: 'availableBalance',
+      title: $t('page.finance.paymentChannel.fields.availableBalance'),
+      width: 160,
+    },
+    {
       align: 'center',
       field: 'enabled',
       slots: { default: 'enabled' },
@@ -52,7 +57,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentChannel> {
       fixed: 'right',
       slots: { default: 'action' },
       title: $t('page.rbacCommon.actions'),
-      width: 150,
+      width: 240,
     },
   ];
 }

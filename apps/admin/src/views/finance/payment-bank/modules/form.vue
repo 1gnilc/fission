@@ -14,38 +14,19 @@ import { createPaymentBank, updatePaymentBank } from '#/api';
 import { $t } from '#/locales';
 
 import { confirmDrawerClose } from '../../../system/components/dirty';
-import {
-  defaultPaymentProvider,
-  paymentProviderOptions,
-} from '../../payment-provider-options';
 
 const emit = defineEmits<{ success: [] }>();
 
-type PaymentBankForm = FinanceApi.PaymentBankInput & { id?: string };
+type PaymentBankForm = Omit<FinanceApi.PaymentBankInput, 'channelTags'> & {
+  channelTagsText: string;
+  id?: string;
+};
 
 const initialValues = ref<PaymentBankForm>();
 const saved = ref(false);
 
 const schema: VbenFormSchema<PaymentBankForm>[] = [
   { component: 'Input', fieldName: 'id', hide: true },
-  {
-    component: 'Select',
-    componentProps: {
-      options: paymentProviderOptions,
-    },
-    dependencies: {
-      resolve: ({ values }) => ({
-        componentProps: {
-          disabled: Boolean(values.id),
-          options: paymentProviderOptions,
-        },
-      }),
-      triggerFields: ['id'],
-    },
-    fieldName: 'provider',
-    label: $t('page.finance.paymentBank.fields.provider'),
-    rules: 'required',
-  },
   {
     component: 'Input',
     componentProps: { maxlength: 100 },
@@ -58,26 +39,21 @@ const schema: VbenFormSchema<PaymentBankForm>[] = [
     componentProps: { maxlength: 191 },
     dependencies: {
       resolve: ({ values }) => ({
-        componentProps: { disabled: Boolean(values.id) },
-      }),
-      triggerFields: ['id'],
-    },
-    fieldName: 'providerChannelCode',
-    label: $t('page.finance.paymentBank.fields.providerChannelCode'),
-    rules: 'required',
-  },
-  {
-    component: 'Input',
-    componentProps: { maxlength: 191 },
-    dependencies: {
-      resolve: ({ values }) => ({
-        componentProps: { disabled: Boolean(values.id) },
+        componentProps: { disabled: Boolean(values.id), maxlength: 191 },
       }),
       triggerFields: ['id'],
     },
     fieldName: 'bankCode',
     label: $t('page.finance.paymentBank.fields.bankCode'),
     rules: 'required',
+  },
+  {
+    component: 'Input',
+    componentProps: {
+      placeholder: $t('page.finance.paymentBank.fields.channelTagsPlaceholder'),
+    },
+    fieldName: 'channelTagsText',
+    label: $t('page.finance.paymentBank.fields.channelTags'),
   },
   {
     component: 'Switch',
@@ -105,12 +81,13 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
+    const channelTags = parseChannelTags(values.channelTagsText);
+    if (!channelTags) return;
     const data: FinanceApi.PaymentBankInput = {
-      bankCode: values.bankCode.trim(),
+      bankCode: values.bankCode,
+      channelTags,
       enabled: values.enabled,
       name: normalizeDisplay(values.name),
-      provider: values.provider,
-      providerChannelCode: values.providerChannelCode.trim(),
     };
     drawerApi.lock();
     try {
@@ -131,11 +108,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const row = drawerApi.getData<Partial<FinanceApi.PaymentBank>>();
     const values: PaymentBankForm = {
       bankCode: row.bankCode ?? '',
+      channelTagsText: row.channelTags?.join(',') ?? '',
       enabled: row.enabled ?? true,
       id: row.id,
       name: row.name ?? '',
-      provider: row.provider ?? defaultPaymentProvider,
-      providerChannelCode: row.providerChannelCode ?? '',
     };
     drawerApi.setState({
       title: row.id
@@ -148,6 +124,21 @@ const [Drawer, drawerApi] = useVbenDrawer({
     initialValues.value = await formApi.getValues();
   },
 });
+
+function parseChannelTags(value: string) {
+  if (!value) return [];
+  const values = value.split(',');
+  if (values.some((item) => !/^[1-9]\d*$/u.test(item))) {
+    ElMessage.error($t('page.finance.paymentBank.messages.channelTagsInvalid'));
+    return undefined;
+  }
+  return [...new Set(values)].toSorted((left, right) => {
+    const leftValue = BigInt(left);
+    const rightValue = BigInt(right);
+    if (leftValue === rightValue) return 0;
+    return leftValue < rightValue ? -1 : 1;
+  });
+}
 
 function normalizeDisplay(value: string) {
   return value.trim().replaceAll(/\s+/gu, ' ');

@@ -3,6 +3,18 @@ import type { PageParams, PageResult } from '#/api/types';
 import { requestClient } from '#/api/request';
 
 export namespace SettingApi {
+  export const Weekdays = [
+    'MONDAY',
+    'TUESDAY',
+    'WEDNESDAY',
+    'THURSDAY',
+    'FRIDAY',
+    'SATURDAY',
+    'SUNDAY',
+  ] as const;
+
+  export type Weekday = (typeof Weekdays)[number];
+
   export interface PaymentSetting {
     redirectOrigins: string;
   }
@@ -43,8 +55,16 @@ export namespace SettingApi {
     feeRate: string;
     maxAmount: string;
     minAmount: string;
-    processingEnd: string;
-    processingStart: string;
+    submissionEnd: string;
+    submissionStart: string;
+    submissionTimeZone: string;
+    submissionWeekdays: Weekday[];
+    submissionWindowEnabled: boolean;
+  }
+
+  export interface WorkSetting {
+    allowedWeekdays: Weekday[];
+    timeZone: string;
   }
 
   export type ReferralTier = 'DIAMOND' | 'GOLD' | 'PLATINUM' | 'REGULAR';
@@ -87,6 +107,14 @@ export function getWithdrawalSetting() {
 
 export function updateWithdrawalSetting(data: SettingApi.WithdrawalSetting) {
   return requestClient.post<null>('/setting/withdrawal/update', data);
+}
+
+export function getWorkSetting() {
+  return requestClient.post<SettingApi.WorkSetting>('/setting/work');
+}
+
+export function updateWorkSetting(data: SettingApi.WorkSetting) {
+  return requestClient.post<null>('/setting/work/update', data);
 }
 
 export function getReferralLevelSetting() {

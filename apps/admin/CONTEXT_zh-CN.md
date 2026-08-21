@@ -60,13 +60,19 @@ Admin System 对管理员账户、RBAC 资源、导航和动态国际化消息�
 
 ## 客户财务
 
-**Setting Administration（Setting 管理）**：通过注册、提现、支付和推荐层级奖励分组管理固定运行时业务规则的 Admin 能力。它不提供任意键值创建或删除。_避免使用_：Generic Setting CRUD
+**Setting Administration（Setting 管理）**：通过注册、提现、支付、推荐层级奖励、Work Schedule 和客户支持分组管理固定运行时业务规则的 Admin 能力。它不提供任意键值创建或删除。_避免使用_：Generic Setting CRUD
 
 **Withdrawal Export（提现导出）**：符合当前 Admin 筛选条件的全部 Customer Withdrawal 的 `.xlsx` 表示，由后端生成并直接作为导出响应返回。空结果属于业务错误，不会创建文件。
 
 **Withdrawal Remark（提现备注）**：附加到 Withdrawal 的 Admin 内部备注。它绝不会作为 Transfer Description 发送给 Payment Provider。_避免使用_：Admin Remark、Transfer Remark、管理员备注
 
-**Transfer Reconciliation（转账对账处理）**：仅在 `TRANSFERRING` Withdrawal 长期没有明确回调时使用的单笔 Admin 操作。Admin 完成外部核实后，通过 Withdrawal Completion 确认 Transfer 成功，或通过 Withdrawal Release 确认 Transfer 失败；原因必填，并留下不可变的操作者审计。_避免使用_：Mark Paid、Batch Paid、Manual Callback、标记已支付、批量支付
+**Transfer Reconciliation（转账对账处理）**：活动 Transfer Attempt 缺少明确 Callback 时使用的单笔 Admin 操作。Admin 完成外部核实后，可以确认 Provider 已受理、成功或失败；原因必填，最终成功和失败在 Payment Transaction 上记录 Admin 身份、原因和完成时间。Provider Order Query 可以提供可选证据，但绝不是对账或重试的前置条件。_避免使用_：Mark Paid、Batch Paid、Manual Callback、标记已支付、批量支付
+
+**Provider Order Query（提供方订单查询）**：Admin 针对一笔 Collection 或 Transfer Payment Transaction，使用其固定 Payment Provider Snapshot 主动发起的只读查询。已验证结果只展示在当前弹窗，不持久化、不改变资金状态，也不是 Admin Deposit Completion、Transfer Reconciliation 或重试的前置条件。_避免使用_：Reconciliation、Manual Callback、Automatic Status Sync、自动同步状态
+
+**Mch Balance Query（商户余额查询）**：Admin 针对单个 Payment Channel 主动发起的 Provider 商户余额查询。列表加载时不自动批量执行，也不查询 Customer Balance。_避免使用_：Merchant Balance Query、Customer Balance Query、Automatic Channel Health Check、客户余额查询
+
+**Payment Channel Available Balance（支付通道可用余额）**：最近一次成功 Mch Balance Query 保存的可空、可能过期的运营快照。它只辅助 Admin 选择通道，不过滤通道、不拒绝 Transfer，也不证明 Provider 可用。_避免使用_：Customer Available Balance、Transfer Limit、Channel Health、客户可用余额
 
 **Deposit Export（充值导出）**：符合当前 Admin 筛选条件的全部 Deposit 的 `.xlsx` 表示，由后端生成并直接作为导出响应返回。空结果属于业务错误，不会创建文件。
 
@@ -84,4 +90,4 @@ Admin System 对管理员账户、RBAC 资源、导航和动态国际化消息�
 
 **Customer Access Administration（客户访问管理）**：Admin 在不删除身份的情况下启用或禁用 Customer 的能力。禁用会撤销 Customer Session 并阻止 Customer 主动操作，同时保留已有财务记录、Provider 回调、Admin 处理和被动推荐效果。_避免使用_：Customer Deletion、Financial Freeze
 
-**Customer Administration（客户管理）**：通过分页列表和详情视图对现有 Customer 进行以读取为主的管理，并提供凭据、访问状态、Referral Tier 和自动推荐等级状态的专用操作。它不能创建或删除 Customer，也不能通用编辑身份、Profile、推荐或财务数据。_避免使用_：Customer CRUD
+**Customer Administration（客户管理）**：通过分页列表和详情视图对现有 Customer 进行以读取为主的管理，并提供凭据、访问状态、Referral Tier、自动推荐等级状态、Customer Daily Earning Rate Override 和已保存 Withdrawal Account 的专用操作。它不能创建或删除 Customer，也不能通用编辑身份、Profile、推荐或财务数据。_避免使用_：Customer CRUD
