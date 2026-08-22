@@ -32,7 +32,7 @@ vite.config.ts.*
 /docs/local
 
 # Local deployment data
-/apps/server/novum-core/src/main/resources/IP2LOCATION-LITE-DB3.BIN.zip
+*/*.BIN.zip
 
 # Editors and developer-specific AI tools
 .idea/
@@ -44,3 +44,7 @@ vite.config.ts.*
 .claude
 .codex
 skills-lock.json
+
+# apps
+apps/server/deploy/backup
+apps/**/**.BIN.zip
