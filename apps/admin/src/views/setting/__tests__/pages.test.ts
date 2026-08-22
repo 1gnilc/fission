@@ -193,6 +193,11 @@ describe('setting administration pages', () => {
     });
     await flushPromises();
 
+    expect(runtime.formConfig?.commonConfig).toEqual({
+      componentProps: { class: 'w-full' },
+      labelWidth: 160,
+    });
+
     const button = wrapper
       .findAll('button')
       .find((candidate) => candidate.text().includes('page.rbacCommon.save'));

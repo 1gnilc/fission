@@ -62,7 +62,10 @@ const schema: VbenFormSchema<CustomerSupportForm>[] = [
 ];
 
 const [Form, formApi] = useVbenForm<CustomerSupportForm>({
-  commonConfig: { componentProps: { class: 'w-full' } },
+  commonConfig: {
+    componentProps: { class: 'w-full' },
+    labelWidth: 160,
+  },
   handleValuesChange(values) {
     currentValues.value = {
       supportHours: values.supportHours ?? '',
