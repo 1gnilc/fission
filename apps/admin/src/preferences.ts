@@ -20,7 +20,7 @@ export const overridesPreferences = defineOverridesPreferences({
   copyright: {
     ...appCopyrightPreferences,
     companyName: 'Quality Integration',
-    companySiteLink: 'https://github.com/1gnilc/novum',
+    companySiteLink: '',
     date: '2026',
     enable: false,
     settingShow: false,
