@@ -7,8 +7,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class TransactionScopedContentLock {
     public static final String BANNER_ENABLE = "BANNER_ENABLE";
-    public static final String ANNOUNCEMENT_ENABLE = "ANNOUNCEMENT_ENABLE";
-
     private final JdbcTemplate jdbc;
 
     public TransactionScopedContentLock(JdbcTemplate jdbc) {

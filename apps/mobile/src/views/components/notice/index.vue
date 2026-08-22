@@ -10,11 +10,13 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
+  acknowledge: [];
   'update:modelValue': [value: boolean];
 }>();
 
 function updateOpen(value: boolean) {
   emit('update:modelValue', value);
+  if (!value) emit('acknowledge');
 }
 
 function close() {

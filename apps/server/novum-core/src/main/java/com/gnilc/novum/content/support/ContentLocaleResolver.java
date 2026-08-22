@@ -11,7 +11,7 @@ import java.util.Locale;
 @Component
 public class ContentLocaleResolver {
     public ContentVariantVo resolve(Locale requestLocale, List<ContentVariantVo> variants) {
-        ContentLocale preferred = preferredLocale(requestLocale);
+        ContentLocale preferred = resolveLocale(requestLocale);
         return variants.stream()
                 .filter(variant -> variant.getLocale() == preferred)
                 .findFirst()
@@ -21,7 +21,7 @@ public class ContentLocaleResolver {
                         .orElseThrow());
     }
 
-    private ContentLocale preferredLocale(Locale locale) {
+    public ContentLocale resolveLocale(Locale locale) {
         if (locale != null && "ha-NG".equalsIgnoreCase(locale.toLanguageTag())) {
             return ContentLocale.HAUSA;
         }

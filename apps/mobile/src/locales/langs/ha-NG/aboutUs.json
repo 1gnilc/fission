@@ -1,15 +1,6 @@
 {
-  "gallery": "Hotunan bayanan kamfani",
-  "images": {
-    "ai": "Basirar wucin gadi ta Quality Integration",
-    "network": "Fasahar hanyar sadarwar 5G",
-    "nigeria": "Taswirar Najeriya",
-    "stage": "Dandalin fasahar 5G",
-    "vision": "Fasahar hangen nesa ta Quality Integration"
-  },
-  "introduction": {
-    "location": "Quality Integration tana Brookfield Square da ke New York. An ƙaddamar da aikin a watan Yuli na 2026, kuma ana shirin sanya hannun jarin kamfanin a Kasuwar Hannayen Jari ta New York a 2028.",
-    "mission": "Quality Integration na da burin inganta fasahohin gargajiya ta hanyar basirar wucin gadi ta 5G, domin rage ɓarnar albarkatu da ƙara yawan amfanin kamfanoni. Manyan fa'idodinta sun haɗa da rage lokacin aiki, sauƙaƙa ayyuka, samar da ƙarin sararin aiki, da tallafa wa gudanar da ayyuka da yawa a lokaci guda, ta haka a ƙara kuɗin shiga."
-  },
+  "empty": "Ba a saita bayanan kamfani ba tukuna.",
+  "loadFailed": "An kasa loda bayanan kamfani.",
+  "retry": "Sake gwadawa",
   "title": "Bayanan kamfani"
 }

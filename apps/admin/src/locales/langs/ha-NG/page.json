@@ -1,4 +1,90 @@
 {
+  "contentCommon": {
+    "locales": {
+      "en-US": "Turanci",
+      "ha-NG": "Hausa",
+      "yo-NG": "Yoruba"
+    }
+  },
+  "aboutUs": {
+    "title": "Abubuwan Game da Mu",
+    "actions": {
+      "retry": "Sake gwadawa",
+      "save": "Ajiye"
+    },
+    "form": {
+      "body": "Abun ciki",
+      "bodyPlaceholder": "Rubuta abun cikin Game da Mu"
+    },
+    "validation": {
+      "englishRequired": "Abun cikin Turanci wajibi ne",
+      "uploadPending": "Jira hotunan abun ciki su gama lodawa"
+    },
+    "messages": {
+      "bodyImageUploadFailed": "Loda hoton abun ciki ya gaza. Sake gwadawa.",
+      "loadFailed": "Ba a iya loda abubuwan Game da Mu ba",
+      "saveSuccess": "An ajiye abubuwan Game da Mu"
+    }
+  },
+  "announcement": {
+    "title": "Sanarwa",
+    "actions": {
+      "create": "Ƙirƙiri sanarwa",
+      "retry": "Sake gwadawa"
+    },
+    "table": {
+      "title": "Taken Turanci",
+      "scope": "Iyakar sanarwa",
+      "recipientCount": "Yawan masu karɓa",
+      "publishedAt": "An wallafa",
+      "status": "Matsayi",
+      "createTime": "An ƙirƙira"
+    },
+    "form": {
+      "scope": "Iyakar sanarwa",
+      "enabledScopeHint": "Kashe sanarwar kafin canja iyakarta",
+      "title": "Take",
+      "body": "Abun ciki",
+      "bodyPlaceholder": "Rubuta abun cikin sanarwa"
+    },
+    "scopes": {
+      "ALL_CUSTOMERS": "Duk Customers",
+      "SPECIFIC_CUSTOMERS": "Zaɓaɓɓun Customers"
+    },
+    "recipients": {
+      "candidates": "Sakamakon neman waya",
+      "dialCode": "Lambar ƙasa",
+      "phonePrefix": "Farkon lambar waya",
+      "searchPlaceholder": "Shigar da aƙalla lambobi 4",
+      "searchHint": "Ana iya nuna har Customers 20 a lokaci guda",
+      "searchFailed": "Ba a iya neman masu karɓa ba",
+      "retry": "Sake gwadawa",
+      "noMatches": "Babu Customer da ya dace",
+      "selected": "Customers da aka zaɓa: {count}",
+      "noneSelected": "Ba a zaɓi Customer ba"
+    },
+    "drawer": {
+      "createTitle": "Ƙirƙiri sanarwa",
+      "editTitle": "Gyara sanarwa"
+    },
+    "validation": {
+      "scopeRequired": "Zaɓi iyakar sanarwa",
+      "recipientsRequired": "Zaɓi masu karɓa 1 zuwa {count} don sanarwar da aka keɓance",
+      "recipientLimit": "Sanarwar da aka keɓance na iya samun masu karɓa {count} kawai",
+      "variantIncomplete": "Turanci wajibi ne; fassarar zaɓi tana buƙatar Take da Abun ciki",
+      "uploadPending": "Jira hotunan abun ciki su gama lodawa"
+    },
+    "messages": {
+      "bodyImageUploadFailed": "Loda hoton abun ciki ya gaza. Sake gwadawa.",
+      "detailLoadFailed": "Ba a iya loda cikakkun bayanan sanarwa ba",
+      "saveSuccess": "An ajiye sanarwa",
+      "statusConfirm": "A canja matsayin wannan sanarwar?",
+      "statusTitle": "Canja matsayin sanarwa",
+      "statusSuccess": "An sabunta matsayin sanarwa",
+      "removeConfirm": "A share wannan sanarwar amma a bar Managed Images ɗinta?",
+      "removeSuccess": "An share sanarwa"
+    }
+  },
   "customer": {
     "title": "Customers",
     "filters": {

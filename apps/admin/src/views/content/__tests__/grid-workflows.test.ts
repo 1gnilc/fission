@@ -80,14 +80,23 @@ vi.mock('#/adapter/vxe-table', async () => {
   const Grid = defineComponent({
     setup(_props, { slots }) {
       const row = {
+        scope: 'SPECIFIC_CUSTOMERS',
         id: '7',
+        publishedAt: '2026-08-21T10:15:30Z',
+        recipientCount: 2,
         variants: [
           { body: '<p>Body</p>', locale: 'en-US', title: 'English title' },
         ],
         viewCount: 12,
       };
       return () =>
-        h('div', [slots['toolbar-tools']?.(), slots.action?.({ row })]);
+        h('div', [
+          slots['toolbar-tools']?.(),
+          slots.scope?.({ row }),
+          slots.recipientCount?.({ row }),
+          slots.publishedAt?.({ row }),
+          slots.action?.({ row }),
+        ]);
     },
   });
   const Action = defineComponent({
@@ -119,6 +128,13 @@ vi.mock('#/adapter/vxe-table', async () => {
 
 vi.mock('#/api', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+vi.mock('@vben/utils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@vben/utils')>();
+  return {
+    ...actual,
+    formatDateTime: (value: string) => `formatted:${value}`,
+  };
+});
 
 vi.mock('@vben/access', () => ({
   useAccess: () => ({
@@ -159,11 +175,16 @@ vi.mock('@vben/icons', async () => {
 });
 
 vi.mock('element-plus', async () => {
-  const { defineComponent } = await import('vue');
+  const { defineComponent, h } = await import('vue');
   return {
     ElImage: defineComponent({ render: () => null }),
     ElMessage: { success: vi.fn() },
     ElMessageBox: { confirm: runtime.confirm, prompt: runtime.prompt },
+    ElTag: defineComponent({
+      setup(_props, { slots }) {
+        return () => h('span', slots.default?.());
+      },
+    }),
   };
 });
 
@@ -266,7 +287,15 @@ describe('content management grid workflows', () => {
     [
       AnnouncementPage,
       'content:announcement',
-      ['variants', 'enabled', 'createTime', 'operation'],
+      [
+        'variants',
+        'scope',
+        'recipientCount',
+        'publishedAt',
+        'enabled',
+        'createTime',
+        'operation',
+      ],
       ['content:announcement:update', 'content:announcement:remove'],
     ],
   ])(
@@ -299,6 +328,20 @@ describe('content management grid workflows', () => {
       }
     },
   );
+
+  it('renders Announcement Scope and targeted recipient count without phone expansion', () => {
+    runtime.grantedCodes = new Set();
+    const wrapper = mount(AnnouncementPage, {
+      global: { directives: { access: () => undefined } },
+    });
+
+    expect(wrapper.text()).toContain(
+      'page.announcement.scopes.SPECIFIC_CUSTOMERS',
+    );
+    expect(wrapper.text()).toContain('2');
+    expect(wrapper.text()).toContain('formatted:2026-08-21T10:15:30Z');
+    expect(wrapper.text()).not.toContain('8012345678');
+  });
 
   it('lets Banner content columns expand to fill the available width', () => {
     const columns = captureGrid(BannerPage, []).gridOptions.columns;
@@ -391,6 +434,9 @@ describe('content management grid workflows', () => {
       await expect(beforeChange(true, row)).resolves.toBe(false);
       await expect(beforeChange(true, row)).resolves.toBe(true);
       expect(enable).toHaveBeenCalledTimes(2);
+      expect(runtime.query).toHaveBeenCalledTimes(
+        page === AnnouncementPage ? 1 : 0,
+      );
     },
   );
 

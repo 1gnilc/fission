@@ -37,6 +37,11 @@ class UserContextServiceTest {
                 .hasMessage("Your login has expired. Please sign in again.");
     }
 
+    @Test
+    void optionalLookupReturnsNullForAnUnauthenticatedRequest() {
+        assertThat(userContextService.findUserId()).isNull();
+    }
+
     private static I18nMessageService messages() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");

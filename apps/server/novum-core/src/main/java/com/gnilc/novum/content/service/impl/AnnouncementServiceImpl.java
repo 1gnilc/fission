@@ -10,50 +10,73 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.novum.content.dao.AnnouncementDao;
 import com.gnilc.novum.content.dao.AnnouncementVariantDao;
 import com.gnilc.novum.content.entity.bo.AnnouncementBo;
+import com.gnilc.novum.content.entity.bo.AnnouncementRecipientBo;
 import com.gnilc.novum.content.entity.bo.AnnouncementVariantBo;
 import com.gnilc.novum.content.entity.dto.AnnouncementDto;
+import com.gnilc.novum.content.entity.dto.AnnouncementRecipientQueryDto;
 import com.gnilc.novum.content.entity.dto.ContentVariantDto;
+import com.gnilc.novum.content.entity.enums.AnnouncementScope;
 import com.gnilc.novum.content.entity.vo.AnnouncementDetailVo;
+import com.gnilc.novum.content.entity.vo.AnnouncementInfoVo;
+import com.gnilc.novum.content.entity.vo.AnnouncementRecipientVo;
 import com.gnilc.novum.content.entity.vo.AnnouncementVo;
 import com.gnilc.novum.content.entity.vo.ContentVariantVo;
+import com.gnilc.novum.content.service.AnnouncementRecipientService;
 import com.gnilc.novum.content.service.AnnouncementService;
 import com.gnilc.novum.content.support.ContentBodyHtmlProcessor;
 import com.gnilc.novum.content.support.ContentLocaleResolver;
 import com.gnilc.novum.content.support.ContentVariantValidator;
-import com.gnilc.novum.content.support.TransactionScopedContentLock;
+import com.gnilc.novum.customer.entity.bo.CustomerBo;
+import com.gnilc.novum.customer.service.CustomerContextService;
+import com.gnilc.novum.customer.service.CustomerService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, AnnouncementBo>
         implements AnnouncementService {
+    private static final int MAX_RECIPIENTS = 1_000;
+    private static final int RECIPIENT_SEARCH_LIMIT = 20;
+
     private final AnnouncementVariantDao announcementVariantDao;
+    private final AnnouncementRecipientService recipientService;
+    private final CustomerService customerService;
+    private final CustomerContextService customerContextService;
     private final ContentVariantValidator variantValidator;
     private final ContentLocaleResolver localeResolver;
     private final ContentBodyHtmlProcessor bodyHtmlProcessor;
-    private final TransactionScopedContentLock contentLock;
     private final I18nMessageService i18nMessageService;
 
     public AnnouncementServiceImpl(
             AnnouncementVariantDao announcementVariantDao,
+            AnnouncementRecipientService recipientService,
+            CustomerService customerService,
+            CustomerContextService customerContextService,
             ContentVariantValidator variantValidator,
             ContentLocaleResolver localeResolver,
             ContentBodyHtmlProcessor bodyHtmlProcessor,
-            TransactionScopedContentLock contentLock,
             I18nMessageService i18nMessageService) {
         this.announcementVariantDao = announcementVariantDao;
+        this.recipientService = recipientService;
+        this.customerService = customerService;
+        this.customerContextService = customerContextService;
         this.variantValidator = variantValidator;
         this.localeResolver = localeResolver;
         this.bodyHtmlProcessor = bodyHtmlProcessor;
-        this.contentLock = contentLock;
         this.i18nMessageService = i18nMessageService;
     }
 
@@ -63,58 +86,111 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         IPage<AnnouncementBo> page = lambdaQuery()
                 .orderByAsc(AnnouncementBo::getId)
                 .page(query.getPage());
-        Map<Long, List<ContentVariantVo>> variants = loadVariants(
-                page.getRecords().stream().map(AnnouncementBo::getId).toList());
+        List<Long> announcementIds = page.getRecords().stream()
+                .map(AnnouncementBo::getId)
+                .toList();
+        Map<Long, List<ContentVariantVo>> variants = loadVariants(announcementIds);
+        Map<Long, Long> recipientCounts = loadRecipientCounts(announcementIds);
         List<AnnouncementVo> items = page.getRecords().stream()
                 .map(announcement -> toAdminVo(
                         announcement,
-                        variants.getOrDefault(announcement.getId(), List.of())))
+                        variants.getOrDefault(announcement.getId(), List.of()),
+                        recipientCounts.getOrDefault(announcement.getId(), 0L)))
                 .toList();
         return PageResult.of(page, items);
     }
 
     @Override
+    public AnnouncementInfoVo getAnnouncementInfo(Long id) {
+        AnnouncementBo announcement = requireAnnouncement(id);
+        AnnouncementInfoVo result = new AnnouncementInfoVo();
+        result.setId(announcement.getId());
+        result.setEnabled(announcement.getEnabled());
+        result.setScope(announcement.getScope());
+        result.setVariants(loadVariants(List.of(id)).getOrDefault(id, List.of()));
+        result.setRecipients(loadRecipients(id));
+        return result;
+    }
+
+    @Override
+    public List<AnnouncementRecipientVo> searchRecipients(AnnouncementRecipientQueryDto dto) {
+        String dialCode = dto == null ? null : dto.getDialCode();
+        String phonePrefix = dto == null ? null : dto.getPhonePrefix();
+        Preconditions.checkArgument(dialCode != null && dialCode.matches("[0-9]{1,3}"),
+                i18nMessageService.get("system.content.announcement.recipientSearch.dialCodeInvalid"));
+        Preconditions.checkArgument(phonePrefix != null && phonePrefix.matches("[0-9]{4,15}"),
+                i18nMessageService.get("system.content.announcement.recipientSearch.invalid"));
+        return customerService.lambdaQuery()
+                .select(CustomerBo::getId, CustomerBo::getDialCode, CustomerBo::getPhone)
+                .eq(CustomerBo::getDialCode, dialCode)
+                .likeRight(CustomerBo::getPhone, phonePrefix)
+                .orderByAsc(CustomerBo::getPhone)
+                .orderByAsc(CustomerBo::getId)
+                .last("LIMIT " + RECIPIENT_SEARCH_LIMIT)
+                .list()
+                .stream()
+                .map(this::toRecipientVo)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public void createAnnouncement(AnnouncementDto dto) {
-        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.content.announcement.required"));
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.content.announcement.required"));
         variantValidator.validate(dto.getVariants());
+        Set<Long> recipientIds = validateRecipients(dto.getScope(), dto.getRecipientIds());
         AnnouncementBo announcement = new AnnouncementBo();
         announcement.setEnabled(false);
+        announcement.setScope(dto.getScope());
         save(announcement);
         saveVariants(announcement.getId(), dto.getVariants());
+        replaceRecipients(announcement.getId(), recipientIds);
     }
 
     @Override
     @Transactional
     public void updateAnnouncement(Long id, AnnouncementDto dto) {
-        AnnouncementBo announcement = requireAnnouncement(id);
-        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.content.announcement.required"));
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.content.announcement.required"));
         variantValidator.validate(dto.getVariants());
+        Set<Long> recipientIds = validateRecipients(dto.getScope(), dto.getRecipientIds());
+        AnnouncementBo announcement = requireAnnouncementForUpdate(id);
+        Preconditions.checkCondition(
+                !Boolean.TRUE.equals(announcement.getEnabled())
+                        || announcement.getScope() == dto.getScope(),
+                i18nMessageService.get("system.content.announcement.scope.enabled"));
+        announcement.setScope(dto.getScope());
         announcementVariantDao.delete(Wrappers.<AnnouncementVariantBo>lambdaQuery()
                 .eq(AnnouncementVariantBo::getAnnouncementId, id));
         saveVariants(id, dto.getVariants());
+        replaceRecipients(id, recipientIds);
         updateById(announcement);
     }
 
     @Override
     @Transactional
     public void enableAnnouncement(Long id) {
-        contentLock.acquire(TransactionScopedContentLock.ANNOUNCEMENT_ENABLE);
-        AnnouncementBo announcement = requireAnnouncement(id);
+        AnnouncementBo announcement = requireAnnouncementForUpdate(id);
         if (Boolean.TRUE.equals(announcement.getEnabled())) {
             return;
         }
-        Preconditions.checkCondition(
-                !lambdaQuery().eq(AnnouncementBo::getEnabled, true).exists(),
-                i18nMessageService.get("system.content.announcement.enabledLimit"));
+        if (announcement.getScope() == AnnouncementScope.SPECIFIC_CUSTOMERS) {
+            long recipientCount = recipientService.lambdaQuery()
+                    .eq(AnnouncementRecipientBo::getAnnouncementId, id)
+                    .count();
+            Preconditions.checkCondition(recipientCount >= 1 && recipientCount <= MAX_RECIPIENTS,
+                    i18nMessageService.get("system.content.announcement.recipients.required"));
+        }
         announcement.setEnabled(true);
+        announcement.setPublishedAt(Instant.now());
         updateById(announcement);
     }
 
     @Override
     @Transactional
     public void disableAnnouncement(Long id) {
-        AnnouncementBo announcement = requireAnnouncement(id);
+        AnnouncementBo announcement = requireAnnouncementForUpdate(id);
         announcement.setEnabled(false);
         updateById(announcement);
     }
@@ -122,31 +198,128 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
     @Override
     @Transactional
     public void removeAnnouncement(Long id) {
-        requireAnnouncement(id);
+        requireAnnouncementForUpdate(id);
+        recipientService.lambdaUpdate()
+                .eq(AnnouncementRecipientBo::getAnnouncementId, id)
+                .remove();
         removeById(id);
     }
 
     @Override
-    public AnnouncementDetailVo getEnabledAnnouncement(Locale locale) {
-        AnnouncementBo announcement = lambdaQuery()
-                .eq(AnnouncementBo::getEnabled, true)
-                .one();
-        if (announcement == null) {
-            return null;
+    @Transactional(readOnly = true)
+    public List<AnnouncementDetailVo> getApplicableAnnouncements(Locale locale) {
+        CustomerBo customer = customerContextService.findCurrentCustomerIfAuthenticated();
+        List<AnnouncementBo> announcements = new ArrayList<>();
+        if (customer != null) {
+            announcements.addAll(findApplicableTargetedAnnouncements(customer.getId()));
         }
-        List<ContentVariantVo> variants = loadVariants(List.of(announcement.getId()))
-                .getOrDefault(announcement.getId(), List.of());
-        ContentVariantVo variant = localeResolver.resolve(locale, variants);
-        AnnouncementDetailVo result = new AnnouncementDetailVo();
-        result.setId(announcement.getId());
-        result.setTitle(variant.getTitle());
-        result.setBody(bodyHtmlProcessor.present(variant.getBody()));
-        return result;
+        announcements.addAll(lambdaQuery()
+                .eq(AnnouncementBo::getEnabled, true)
+                .eq(AnnouncementBo::getScope, AnnouncementScope.ALL_CUSTOMERS)
+                .orderByDesc(AnnouncementBo::getPublishedAt)
+                .orderByDesc(AnnouncementBo::getId)
+                .list());
+        if (announcements.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<ContentVariantVo>> variants = loadVariants(announcements.stream()
+                .map(AnnouncementBo::getId)
+                .toList());
+        return announcements.stream()
+                .map(announcement -> toDetailVo(
+                        announcement,
+                        localeResolver.resolve(
+                                locale,
+                                variants.getOrDefault(announcement.getId(), List.of()))))
+                .toList();
+    }
+
+    private List<AnnouncementBo> findApplicableTargetedAnnouncements(Long customerId) {
+        List<Long> announcementIds = recipientService.lambdaQuery()
+                .select(AnnouncementRecipientBo::getAnnouncementId)
+                .eq(AnnouncementRecipientBo::getCustomerId, customerId)
+                .list()
+                .stream()
+                .map(AnnouncementRecipientBo::getAnnouncementId)
+                .distinct()
+                .toList();
+        if (announcementIds.isEmpty()) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(AnnouncementBo::getId, announcementIds)
+                .eq(AnnouncementBo::getEnabled, true)
+                .eq(AnnouncementBo::getScope, AnnouncementScope.SPECIFIC_CUSTOMERS)
+                .orderByDesc(AnnouncementBo::getPublishedAt)
+                .orderByDesc(AnnouncementBo::getId)
+                .list();
+    }
+
+    private Set<Long> validateRecipients(
+            AnnouncementScope scope,
+            List<Long> recipientIds) {
+        Preconditions.checkArgument(scope != null,
+                i18nMessageService.get("system.content.announcement.scope.required"));
+        if (scope == AnnouncementScope.ALL_CUSTOMERS) {
+            return Set.of();
+        }
+        Preconditions.checkArgument(recipientIds != null
+                        && recipientIds.stream().noneMatch(Objects::isNull),
+                i18nMessageService.get("system.content.announcement.recipients.required"));
+        Set<Long> uniqueIds = new HashSet<>(recipientIds);
+        Preconditions.checkArgument(!uniqueIds.isEmpty() && uniqueIds.size() <= MAX_RECIPIENTS,
+                i18nMessageService.get("system.content.announcement.recipients.limit"));
+        Preconditions.checkCondition(customerService.listByIds(uniqueIds).size() == uniqueIds.size(),
+                i18nMessageService.get("system.content.announcement.recipients.notFound"));
+        return Set.copyOf(uniqueIds);
+    }
+
+    private void replaceRecipients(Long announcementId, Set<Long> recipientIds) {
+        Set<Long> oldIds = recipientService.lambdaQuery()
+                .select(AnnouncementRecipientBo::getCustomerId)
+                .eq(AnnouncementRecipientBo::getAnnouncementId, announcementId)
+                .list()
+                .stream()
+                .map(AnnouncementRecipientBo::getCustomerId)
+                .collect(Collectors.toSet());
+        Set<Long> removeIds = new HashSet<>(oldIds);
+        removeIds.removeAll(recipientIds);
+        if (!removeIds.isEmpty()) {
+            recipientService.lambdaUpdate()
+                    .eq(AnnouncementRecipientBo::getAnnouncementId, announcementId)
+                    .in(AnnouncementRecipientBo::getCustomerId, removeIds)
+                    .remove();
+        }
+        List<AnnouncementRecipientBo> additions = recipientIds.stream()
+                .filter(recipientId -> !oldIds.contains(recipientId))
+                .map(recipientId -> {
+                    AnnouncementRecipientBo recipient = new AnnouncementRecipientBo();
+                    recipient.setAnnouncementId(announcementId);
+                    recipient.setCustomerId(recipientId);
+                    return recipient;
+                })
+                .toList();
+        if (!additions.isEmpty()) {
+            recipientService.saveBatch(additions);
+        }
     }
 
     private AnnouncementBo requireAnnouncement(Long id) {
-        Preconditions.checkArgument(id != null, i18nMessageService.get("system.content.selection.required"));
+        Preconditions.checkArgument(id != null,
+                i18nMessageService.get("system.content.selection.required"));
         AnnouncementBo announcement = getById(id);
+        Preconditions.checkCondition(announcement != null,
+                i18nMessageService.get("system.content.announcement.notFound"));
+        return announcement;
+    }
+
+    AnnouncementBo requireAnnouncementForUpdate(Long id) {
+        Preconditions.checkArgument(id != null,
+                i18nMessageService.get("system.content.selection.required"));
+        AnnouncementBo announcement = lambdaQuery()
+                .eq(AnnouncementBo::getId, id)
+                .last("FOR UPDATE")
+                .one();
         Preconditions.checkCondition(announcement != null,
                 i18nMessageService.get("system.content.announcement.notFound"));
         return announcement;
@@ -176,6 +349,45 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
                         Collectors.mapping(this::toVariantVo, Collectors.toList())));
     }
 
+    private Map<Long, Long> loadRecipientCounts(Collection<Long> announcementIds) {
+        if (announcementIds.isEmpty()) {
+            return Map.of();
+        }
+        return recipientService.lambdaQuery()
+                .select(AnnouncementRecipientBo::getAnnouncementId)
+                .in(AnnouncementRecipientBo::getAnnouncementId, announcementIds)
+                .list()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        AnnouncementRecipientBo::getAnnouncementId,
+                        Collectors.counting()));
+    }
+
+    private List<AnnouncementRecipientVo> loadRecipients(Long announcementId) {
+        List<Long> customerIds = recipientService.lambdaQuery()
+                .select(AnnouncementRecipientBo::getCustomerId)
+                .eq(AnnouncementRecipientBo::getAnnouncementId, announcementId)
+                .list()
+                .stream()
+                .map(AnnouncementRecipientBo::getCustomerId)
+                .distinct()
+                .toList();
+        if (customerIds.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, CustomerBo> customers = customerService.listByIds(customerIds)
+                .stream()
+                .collect(Collectors.toMap(CustomerBo::getId, Function.identity()));
+        return customerIds.stream()
+                .map(customers::get)
+                .filter(Objects::nonNull)
+                .map(this::toRecipientVo)
+                .sorted(Comparator.comparing(AnnouncementRecipientVo::getDialCode)
+                        .thenComparing(AnnouncementRecipientVo::getPhone)
+                        .thenComparing(AnnouncementRecipientVo::getId))
+                .toList();
+    }
+
     private ContentVariantVo toVariantVo(AnnouncementVariantBo variant) {
         ContentVariantVo result = new ContentVariantVo();
         result.setLocale(variant.getLocale());
@@ -184,11 +396,31 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         return result;
     }
 
+    private AnnouncementRecipientVo toRecipientVo(CustomerBo customer) {
+        AnnouncementRecipientVo result = new AnnouncementRecipientVo();
+        result.setId(customer.getId());
+        result.setDialCode(customer.getDialCode());
+        result.setPhone(customer.getPhone());
+        return result;
+    }
+
+    private AnnouncementDetailVo toDetailVo(
+            AnnouncementBo announcement,
+            ContentVariantVo variant) {
+        AnnouncementDetailVo result = new AnnouncementDetailVo();
+        result.setId(announcement.getId());
+        result.setTitle(variant.getTitle());
+        result.setBody(bodyHtmlProcessor.present(variant.getBody()));
+        return result;
+    }
+
     private AnnouncementVo toAdminVo(
             AnnouncementBo announcement,
-            List<ContentVariantVo> variants) {
+            List<ContentVariantVo> variants,
+            Long recipientCount) {
         AnnouncementVo result = new AnnouncementVo();
         BeanUtils.copyProperties(announcement, result);
+        result.setRecipientCount(recipientCount.intValue());
         result.setVariants(variants.stream()
                 .sorted(Comparator.comparing(ContentVariantVo::getLocale))
                 .toList());

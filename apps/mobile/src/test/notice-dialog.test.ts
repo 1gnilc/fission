@@ -38,8 +38,10 @@ describe('notice dialog', () => {
       'The final interpretation right belongs to this company.',
     );
 
+    await wrapper.get('.notice-dialog__close').trigger('click');
     await wrapper.findComponent(Button).trigger('click');
 
-    expect(wrapper.emitted('update:modelValue')).toEqual([[false]]);
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false], [false]]);
+    expect(wrapper.emitted('acknowledge')).toEqual([[], []]);
   });
 });

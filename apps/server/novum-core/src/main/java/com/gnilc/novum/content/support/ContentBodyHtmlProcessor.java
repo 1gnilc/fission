@@ -47,6 +47,11 @@ public class ContentBodyHtmlProcessor {
                 i18nMessageService.get("system.content.body.required"));
         Document document = parse(html);
         validateChildren(document.body());
+        boolean hasVisibleText = StringUtils.isNotBlank(
+                document.body().text().replace('\u00A0', ' '));
+        boolean hasManagedImage = !document.select("img[data-object-key]").isEmpty();
+        Preconditions.checkArgument(hasVisibleText || hasManagedImage,
+                i18nMessageService.get("system.content.body.required"));
     }
 
     /** Adds public image URLs to a response copy; stored HTML remains untouched. */

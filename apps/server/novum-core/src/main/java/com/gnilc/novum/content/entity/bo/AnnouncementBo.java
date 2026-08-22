@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.gnilc.novum.content.entity.enums.AnnouncementScope;
 import lombok.Data;
 
 import java.io.Serial;
@@ -25,4 +26,6 @@ public class AnnouncementBo implements Serializable {
     @TableField(fill = FieldFill.UPDATE)
     private Instant updateTime;
     private Boolean enabled;
+    private Instant publishedAt;
+    private AnnouncementScope scope;
 }

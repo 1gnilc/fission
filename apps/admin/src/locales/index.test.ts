@@ -79,6 +79,18 @@ describe('admin locale runtime', () => {
     expect(messageKeys(yoPage.customer)).toEqual(messageKeys(enPage.customer));
   });
 
+  it('provides every editorial-content workflow key in all supported locales', () => {
+    for (const page of [haPage, yoPage, zhPage]) {
+      expect(messageKeys(page.contentCommon)).toEqual(
+        messageKeys(enPage.contentCommon),
+      );
+      expect(messageKeys(page.aboutUs)).toEqual(messageKeys(enPage.aboutUs));
+      expect(messageKeys(page.announcement)).toEqual(
+        messageKeys(enPage.announcement),
+      );
+    }
+  });
+
   it('provides localized Referral Tier names in every supported locale', () => {
     expect(enPage.referralTiers).toEqual({
       DIAMOND: 'Diamond',

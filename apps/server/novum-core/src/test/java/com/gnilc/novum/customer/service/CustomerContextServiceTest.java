@@ -70,6 +70,26 @@ class CustomerContextServiceTest {
     }
 
     @Test
+    void optionalAuthenticatedLookupSkipsTheDatabaseForAnonymousAccess() {
+        when(userContextService.findUserId()).thenReturn(null);
+
+        assertThat(customerContextService.findCurrentCustomerIfAuthenticated()).isNull();
+        verify(customerDao, never()).selectOne(any());
+    }
+
+    @Test
+    void optionalAuthenticatedLookupReturnsEnabledCustomersAndRejectsDisabledOnes() {
+        when(userContextService.findUserId()).thenReturn(USER_ID);
+        CustomerBo enabled = customer(true);
+        when(customerDao.selectOne(any())).thenReturn(enabled, customer(false));
+
+        assertThat(customerContextService.findCurrentCustomerIfAuthenticated()).isSameAs(enabled);
+        assertThatThrownBy(customerContextService::findCurrentCustomerIfAuthenticated)
+                .isInstanceOf(IllegalConditionException.class)
+                .hasMessage("This Customer account is disabled.");
+    }
+
+    @Test
     void requireCustomerValidatesTheIdentifierAndRejectsMissingCustomers() {
         assertThatThrownBy(() -> customerContextService.requireCustomer(null))
                 .isInstanceOf(InvalidArgumentException.class)

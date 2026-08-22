@@ -9,8 +9,11 @@ CREATE TABLE IF NOT EXISTS nv_content_lock (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='内容并发约束锁';
 
 INSERT INTO nv_content_lock (name)
-VALUES ('BANNER_ENABLE'), ('ANNOUNCEMENT_ENABLE')
+VALUES ('BANNER_ENABLE')
 ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+DELETE FROM nv_content_lock
+WHERE name = 'ANNOUNCEMENT_ENABLE';
 
 CREATE TABLE IF NOT EXISTS nv_banner (
     id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
@@ -54,8 +57,15 @@ CREATE TABLE IF NOT EXISTS nv_announcement (
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
     enabled tinyint NOT NULL DEFAULT 0 COMMENT '启用状态',
+    published_at datetime(6) DEFAULT NULL COMMENT '最近一次发布时间（UTC）',
+    scope varchar(32) NOT NULL COMMENT 'ALL_CUSTOMERS 或 SPECIFIC_CUSTOMERS',
     PRIMARY KEY (id),
-    KEY idx_announcement_enabled (enabled, del, id)
+    KEY idx_announcement_scope_enabled (
+        scope, enabled, del, published_at, id
+    ),
+    CONSTRAINT ck_announcement_scope CHECK (
+        scope IN ('ALL_CUSTOMERS', 'SPECIFIC_CUSTOMERS')
+    )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Announcement';
 
 CREATE TABLE IF NOT EXISTS nv_announcement_variant (
@@ -67,6 +77,23 @@ CREATE TABLE IF NOT EXISTS nv_announcement_variant (
     PRIMARY KEY (id),
     UNIQUE KEY uk_announcement_variant_locale (announcement_id, locale)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Announcement Content Variant';
+
+CREATE TABLE IF NOT EXISTS nv_announcement_recipient (
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    announcement_id bigint NOT NULL COMMENT 'Targeted Announcement ID',
+    customer_id bigint NOT NULL COMMENT 'Announcement Recipient Customer ID',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_announcement_recipient (announcement_id, customer_id),
+    KEY idx_announcement_recipient_customer (customer_id, announcement_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Announcement Recipient';
+
+CREATE TABLE IF NOT EXISTS nv_about_us_variant (
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    locale varchar(20) NOT NULL COMMENT 'Content Locale',
+    body mediumtext NOT NULL COMMENT '原样保存的 Body HTML',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_about_us_variant_locale (locale)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='About Us Content Variant';
 
 ALTER TABLE nv_setting_log
     MODIFY COLUMN old_value varchar(4000) DEFAULT NULL COMMENT '变更前规范值',
@@ -96,14 +123,14 @@ DROP TEMPORARY TABLE IF EXISTS customer_support_permission_seed;
 UPDATE az_role
 SET del = 0,
     name = '内容管理员',
-    remark = '管理 Banner、News 和 Announcement',
+    remark = '管理 Banner、News、Announcement 和 About Us',
     built_in = 1,
     update_time = UTC_TIMESTAMP(6)
 WHERE code = 'content:manager';
 
 INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
 SELECT 0, UTC_TIMESTAMP(6), NULL, 'content:manager',
-       '内容管理员', '管理 Banner、News 和 Announcement', 1
+       '内容管理员', '管理 Banner、News、Announcement 和 About Us', 1
 WHERE NOT EXISTS (SELECT 1 FROM az_role WHERE code = 'content:manager');
 
 DROP TEMPORARY TABLE IF EXISTS content_permission_seed;
@@ -135,12 +162,17 @@ VALUES
     ('POST:/news/enabled/page', '/news/enabled/page', 'POST', 1),
     ('POST:/news/enabled/detail/{id}', '/news/enabled/detail/{id}', 'POST', 1),
     ('POST:/announcement/page', '/announcement/page', 'POST', 0),
+    ('POST:/announcement/info/{id}', '/announcement/info/{id}', 'POST', 0),
+    ('POST:/announcement/recipient/search', '/announcement/recipient/search', 'POST', 0),
     ('POST:/announcement/create', '/announcement/create', 'POST', 0),
     ('POST:/announcement/update/{id}', '/announcement/update/{id}', 'POST', 0),
     ('POST:/announcement/enable/{id}', '/announcement/enable/{id}', 'POST', 0),
     ('POST:/announcement/disable/{id}', '/announcement/disable/{id}', 'POST', 0),
     ('POST:/announcement/remove/{id}', '/announcement/remove/{id}', 'POST', 0),
-    ('POST:/announcement/enabled/current', '/announcement/enabled/current', 'POST', 1);
+    ('POST:/announcement/applicable/list', '/announcement/applicable/list', 'POST', 1),
+    ('POST:/about-us/info', '/about-us/info', 'POST', 0),
+    ('POST:/about-us/update', '/about-us/update', 'POST', 0),
+    ('POST:/about-us/current', '/about-us/current', 'POST', 1);
 
 INSERT INTO az_permission (
     del, create_time, update_time, code, name, target_identifier,
@@ -174,8 +206,10 @@ JOIN az_permission permission
       'POST:/news/enable/{id}', 'POST:/news/disable/{id}',
       'POST:/news/view-count/{id}', 'POST:/news/remove/{id}',
       'POST:/announcement/page', 'POST:/announcement/create',
+      'POST:/announcement/info/{id}', 'POST:/announcement/recipient/search',
       'POST:/announcement/update/{id}', 'POST:/announcement/enable/{id}',
-      'POST:/announcement/disable/{id}', 'POST:/announcement/remove/{id}'
+      'POST:/announcement/disable/{id}', 'POST:/announcement/remove/{id}',
+      'POST:/about-us/info', 'POST:/about-us/update'
   )
  AND permission.del = 0
 WHERE role.code = 'content:manager'
@@ -244,7 +278,11 @@ VALUES
     ('AnnouncementDisable', 'Announcement', 'button',
      'content:announcement:disable', NULL, NULL, NULL, 4, 'menu.content.disable'),
     ('AnnouncementRemove', 'Announcement', 'button',
-     'content:announcement:remove', NULL, NULL, NULL, 5, 'menu.content.remove');
+     'content:announcement:remove', NULL, NULL, NULL, 5, 'menu.content.remove'),
+    ('AboutUs', 'Content', 'menu', NULL, '/content/about-us',
+     '/content/about-us/index', 'lucide:info', 40, 'menu.content.aboutUs.title'),
+    ('AboutUsUpdate', 'AboutUs', 'button', 'content:about-us:update',
+     NULL, NULL, NULL, 1, 'menu.content.update');
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
@@ -351,6 +389,8 @@ VALUES
     ('menu.content.news.title', 'zh-CN', '新闻管理'),
     ('menu.content.announcement.title', 'en-US', 'Announcements'),
     ('menu.content.announcement.title', 'zh-CN', '公告管理'),
+    ('menu.content.aboutUs.title', 'en-US', 'About Us'),
+    ('menu.content.aboutUs.title', 'zh-CN', '关于我们'),
     ('menu.content.create', 'en-US', 'Create'),
     ('menu.content.create', 'zh-CN', '新建'),
     ('menu.content.update', 'en-US', 'Update'),

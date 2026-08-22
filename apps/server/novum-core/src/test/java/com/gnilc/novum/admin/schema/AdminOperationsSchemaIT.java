@@ -79,6 +79,51 @@ class AdminOperationsSchemaIT {
         assertThat(roleMenuRowCounts()).isEqualTo(firstRunRoleMenuRowCounts);
         assertThat(tableRowCounts()).isEqualTo(firstRunTableRowCounts);
 
+        assertThat(columnNames("nv_announcement")).containsExactly(
+                "id", "del", "create_time", "update_time", "enabled",
+                "published_at", "scope");
+        assertThat(indexNames("nv_announcement")).containsExactlyInAnyOrder(
+                "PRIMARY", "idx_announcement_scope_enabled");
+        assertThat(columnNames("nv_announcement_recipient")).containsExactly(
+                "id", "announcement_id", "customer_id");
+        assertThat(indexNames("nv_announcement_recipient")).containsExactlyInAnyOrder(
+                "PRIMARY", "uk_announcement_recipient",
+                "idx_announcement_recipient_customer");
+        assertThat(columnNames("nv_about_us_variant")).containsExactly(
+                "id", "locale", "body");
+        assertThat(indexNames("nv_about_us_variant")).containsExactlyInAnyOrder(
+                "PRIMARY", "uk_about_us_variant_locale");
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_permission
+                 WHERE code IN (
+                       'POST:/about-us/info',
+                       'POST:/about-us/update',
+                       'POST:/announcement/info/{id}',
+                       'POST:/announcement/recipient/search')
+                   AND public_access = 0
+                   AND built_in = 1
+                """, Integer.class)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_permission
+                 WHERE code IN (
+                       'POST:/about-us/current',
+                       'POST:/announcement/applicable/list')
+                   AND public_access = 1
+                   AND built_in = 1
+                """, Integer.class)).isEqualTo(2);
+        assertThat(rolePermissionCodes("content:manager")).contains(
+                "POST:/about-us/info",
+                "POST:/about-us/update",
+                "POST:/announcement/info/{id}",
+                "POST:/announcement/recipient/search");
+        assertThat(roleMenuNames("content:manager")).contains(
+                "Content", "AboutUs", "AboutUsUpdate");
+        assertThat(jdbc.queryForList(
+                "SELECT name FROM nv_content_lock ORDER BY name", String.class))
+                .containsExactly("BANNER_ENABLE");
+
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role
@@ -400,6 +445,25 @@ class AdminOperationsSchemaIT {
                     "SELECT COUNT(*) FROM `" + table + "`", Integer.class));
         }
         return rowCounts;
+    }
+
+    private List<String> columnNames(String table) {
+        return jdbc.queryForList("""
+                SELECT column_name
+                  FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = ?
+                 ORDER BY ordinal_position
+                """, String.class, table);
+    }
+
+    private List<String> indexNames(String table) {
+        return jdbc.queryForList("""
+                SELECT DISTINCT index_name
+                  FROM information_schema.statistics
+                 WHERE table_schema = DATABASE()
+                   AND table_name = ?
+                """, String.class, table);
     }
 
     private List<String> roleMenuNames(String roleCode) {

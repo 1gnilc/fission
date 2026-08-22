@@ -7,13 +7,13 @@ import { Swipe, SwipeItem } from 'vant';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
-import { usePreferences } from '#/stores';
+import { useHomeStore, usePreferences } from '#/stores';
 import NoticeDialog from '#/views/components/notice/index.vue';
 import HomeView from '#/views/home/index.vue';
 
 const api = vi.hoisted(() => ({
+  getApplicableAnnouncements: vi.fn(),
   getCustomerSupportSettings: vi.fn(),
-  getEnabledAnnouncement: vi.fn(),
   getEnabledBanners: vi.fn(),
   getEnabledNewsPage: vi.fn(),
 }));
@@ -43,6 +43,12 @@ const announcement = {
   body: '<p><strong>Dynamic announcement body</strong></p>',
   id: '9',
   title: 'Dynamic announcement title',
+};
+
+const secondAnnouncement = {
+  body: '<p>Second announcement body</p>',
+  id: '10',
+  title: 'Second announcement title',
 };
 
 const supportSettings = {
@@ -97,7 +103,7 @@ describe('home view', () => {
       totalCount: 1,
       totalPage: 1,
     });
-    api.getEnabledAnnouncement.mockResolvedValue(announcement);
+    api.getApplicableAnnouncements.mockResolvedValue([announcement]);
     api.getCustomerSupportSettings.mockResolvedValue(supportSettings);
   });
 
@@ -137,9 +143,50 @@ describe('home view', () => {
       title: announcement.title,
     });
 
-    notice.vm.$emit('update:modelValue', false);
+    notice.vm.$emit('acknowledge');
     await nextTick();
-    expect(notice.props('modelValue')).toBe(false);
+    expect(wrapper.findComponent(NoticeDialog).exists()).toBe(false);
+  });
+
+  it('acknowledges and advances through one loaded Announcement queue', async () => {
+    api.getApplicableAnnouncements.mockResolvedValueOnce([
+      announcement,
+      secondAnnouncement,
+    ]);
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const homeStore = useHomeStore();
+    const i18n = await setupI18n(createApp(HomeView));
+    const router = createHomeRouter();
+    await router.push('/');
+    await router.isReady();
+
+    const wrapper = mount(HomeView, {
+      global: {
+        plugins: [pinia, i18n, router],
+        stubs: { NavBar: true },
+      },
+    });
+    await flushPromises();
+
+    const notice = wrapper.findComponent(NoticeDialog);
+    expect(notice.props('title')).toBe(announcement.title);
+    expect(homeStore.shownAnnouncementIds).toEqual([]);
+
+    notice.vm.$emit('acknowledge');
+    await nextTick();
+    expect(homeStore.shownAnnouncementIds).toEqual([announcement.id]);
+    expect(notice.props('modelValue')).toBe(true);
+    expect(notice.props('title')).toBe(secondAnnouncement.title);
+
+    notice.vm.$emit('acknowledge');
+    await nextTick();
+    expect(homeStore.shownAnnouncementIds).toEqual([
+      announcement.id,
+      secondAnnouncement.id,
+    ]);
+    expect(wrapper.findComponent(NoticeDialog).exists()).toBe(false);
+    expect(api.getApplicableAnnouncements).toHaveBeenCalledTimes(1);
   });
 
   it('shows the Announcement only once per application runtime', async () => {
@@ -161,6 +208,8 @@ describe('home view', () => {
     expect(firstVisit.findComponent(NoticeDialog).props('modelValue')).toBe(
       true,
     );
+    firstVisit.findComponent(NoticeDialog).vm.$emit('acknowledge');
+    await nextTick();
     firstVisit.unmount();
 
     const secondVisit = mount(HomeView, {
@@ -171,9 +220,7 @@ describe('home view', () => {
     });
     await flushPromises();
 
-    expect(secondVisit.findComponent(NoticeDialog).props('modelValue')).toBe(
-      false,
-    );
+    expect(secondVisit.findComponent(NoticeDialog).exists()).toBe(false);
     secondVisit.unmount();
 
     const reopenedPinia = createPinia();
@@ -189,6 +236,50 @@ describe('home view', () => {
     expect(reopenedApp.findComponent(NoticeDialog).props('modelValue')).toBe(
       true,
     );
+  });
+
+  it('shows a different Announcement ID during the same application runtime', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const i18n = await setupI18n(createApp(HomeView));
+    const router = createHomeRouter();
+    await router.push('/');
+    await router.isReady();
+
+    const firstAnnouncement = mount(HomeView, {
+      global: {
+        plugins: [pinia, i18n, router],
+        stubs: { NavBar: true },
+      },
+    });
+    await flushPromises();
+    expect(
+      firstAnnouncement.findComponent(NoticeDialog).props('modelValue'),
+    ).toBe(true);
+    firstAnnouncement.unmount();
+
+    api.getApplicableAnnouncements.mockResolvedValue([
+      {
+        ...announcement,
+        id: '10',
+        title: 'Targeted announcement',
+      },
+    ]);
+    const targetedAnnouncement = mount(HomeView, {
+      global: {
+        plugins: [pinia, i18n, router],
+        stubs: { NavBar: true },
+      },
+    });
+    await flushPromises();
+
+    expect(
+      targetedAnnouncement.findComponent(NoticeDialog).props('modelValue'),
+    ).toBe(true);
+    expect(
+      targetedAnnouncement.findComponent(NoticeDialog).props('title'),
+    ).toBe('Targeted announcement');
+    expect(api.getApplicableAnnouncements).toHaveBeenCalledTimes(2);
   });
 
   it('opens Home destinations from their existing navigation controls', async () => {
@@ -247,7 +338,7 @@ describe('home view', () => {
 
   it('keeps successful Home regions usable when other Content reads fail', async () => {
     api.getEnabledBanners.mockRejectedValue(new Error('banner unavailable'));
-    api.getEnabledAnnouncement.mockRejectedValue(
+    api.getApplicableAnnouncements.mockRejectedValue(
       new Error('announcement unavailable'),
     );
     api.getCustomerSupportSettings.mockRejectedValue(
@@ -280,7 +371,7 @@ describe('home view', () => {
   });
 
   it('retries failed Announcement and Support reads independently', async () => {
-    api.getEnabledAnnouncement.mockRejectedValueOnce(
+    api.getApplicableAnnouncements.mockRejectedValueOnce(
       new Error('announcement unavailable'),
     );
     api.getCustomerSupportSettings.mockRejectedValueOnce(
@@ -300,7 +391,7 @@ describe('home view', () => {
 
     await wrapper.get('.home-page__announcement-state button').trigger('click');
     await flushPromises();
-    expect(api.getEnabledAnnouncement).toHaveBeenCalledTimes(2);
+    expect(api.getApplicableAnnouncements).toHaveBeenCalledTimes(2);
     expect(wrapper.findComponent(NoticeDialog).props('title')).toBe(
       announcement.title,
     );
@@ -342,7 +433,7 @@ describe('home view', () => {
 
     expect(api.getEnabledBanners).toHaveBeenCalledTimes(2);
     expect(api.getEnabledNewsPage).toHaveBeenCalledTimes(2);
-    expect(api.getEnabledAnnouncement).toHaveBeenCalledTimes(2);
+    expect(api.getApplicableAnnouncements).toHaveBeenCalledTimes(2);
     expect(api.getCustomerSupportSettings).toHaveBeenCalledTimes(2);
   });
 

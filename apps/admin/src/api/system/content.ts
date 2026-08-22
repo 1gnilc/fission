@@ -6,9 +6,19 @@ export namespace ContentApi {
   export const Locales = ['en-US', 'ha-NG', 'yo-NG'] as const;
   export type Locale = (typeof Locales)[number];
 
-  export interface Variant {
+  export const AnnouncementScopes = [
+    'ALL_CUSTOMERS',
+    'SPECIFIC_CUSTOMERS',
+  ] as const;
+  export const AnnouncementRecipientLimit = 1000;
+  export type AnnouncementScope = (typeof AnnouncementScopes)[number];
+
+  export interface BodyVariant {
     body: string;
     locale: Locale;
+  }
+
+  export interface Variant extends BodyVariant {
     title: string;
   }
 
@@ -42,10 +52,27 @@ export namespace ContentApi {
   }
 
   export interface Announcement {
+    scope: AnnouncementScope;
     createTime: string;
     enabled: boolean;
     id: string;
+    publishedAt: null | string;
+    recipientCount: number;
     updateTime?: null | string;
+    variants: Variant[];
+  }
+
+  export interface AnnouncementRecipient {
+    dialCode: string;
+    id: string;
+    phone: string;
+  }
+
+  export interface AnnouncementDetail {
+    scope: AnnouncementScope;
+    enabled: boolean;
+    id: string;
+    recipients: AnnouncementRecipient[];
     variants: Variant[];
   }
 }
@@ -55,7 +82,13 @@ export type NewsInput = Pick<
   ContentApi.News,
   'coverImageObjectKey' | 'publicationTime' | 'variants'
 >;
-export type AnnouncementInput = Pick<ContentApi.Announcement, 'variants'>;
+export type AnnouncementInput = Pick<
+  ContentApi.Announcement,
+  'scope' | 'variants'
+> & { recipientIds: string[] };
+export interface AboutUsInput {
+  variants: ContentApi.BodyVariant[];
+}
 
 export function getBannerPage(params?: PageParams) {
   return requestClient.post<PageResult<ContentApi.Banner>>(
@@ -136,6 +169,22 @@ export function getAnnouncementPage(params?: PageParams) {
   );
 }
 
+export function getAnnouncementInfo(announcementId: string) {
+  return requestClient.post<ContentApi.AnnouncementDetail>(
+    `/announcement/info/${encodeURIComponent(announcementId)}`,
+  );
+}
+
+export function searchAnnouncementRecipients(
+  dialCode: string,
+  phonePrefix: string,
+) {
+  return requestClient.post<ContentApi.AnnouncementRecipient[]>(
+    '/announcement/recipient/search',
+    { dialCode, phonePrefix },
+  );
+}
+
 export function createAnnouncement(data: AnnouncementInput) {
   return requestClient.post<null>('/announcement/create', data);
 }
@@ -166,4 +215,12 @@ export function removeAnnouncement(announcementId: string) {
   return requestClient.post<null>(
     `/announcement/remove/${encodeURIComponent(announcementId)}`,
   );
+}
+
+export function getAboutUsInfo() {
+  return requestClient.post<ContentApi.BodyVariant[]>('/about-us/info');
+}
+
+export function updateAboutUs(data: AboutUsInput) {
+  return requestClient.post<null>('/about-us/update', data);
 }

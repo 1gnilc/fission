@@ -111,7 +111,7 @@
 
 ### `18_content.sql`
 
-创建 Banner、News、Announcement 与 Customer Support Setting 数据结构，初始化内容管理和客户支持的角色、权限、菜单及默认管理员关系。
+创建 Banner、News、Announcement、Announcement Recipient、About Us 与 Customer Support Setting 数据结构；Announcement 包含 `ALL_CUSTOMERS` / `SPECIFIC_CUSTOMERS` Scope 和最近发布时间，允许同时启用多条公告。接收者搜索按国际区号和本地手机号前缀匹配，并复用 Customer Phone Identity 唯一索引。公开的 Applicable List 接口按 Targeted 优先、同 Scope 内最近发布时间及 ID 倒序返回全部可访问公告。脚本同时初始化内容管理和客户支持的角色、权限、菜单及默认管理员关系。
 
 ### `19_market.sql`
 
@@ -201,7 +201,17 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 
 ## 已有数据库升级
 
-本目录只维护当前版本的空库初始化脚本。本次已有数据库升级使用项目根目录 `.output/incremental.sql`，基线固定为 Git 提交 `e1e00c5197ff4af3194f2ba6e8f510df7d45d160`。该脚本不保证幂等；执行前必须停止应用写入并完成数据库备份，不得通过重复执行空库建表脚本替代迁移。
+本目录只维护当前版本的空库初始化脚本。本次已有数据库升级使用项目根目录 `.output/incremental.sql`，基线固定为 Git 提交 `a8123bd477e18b7073ad71487b9af932f229570c`。该脚本不保证幂等；执行前必须停止应用写入并完成数据库备份，不得通过重复执行空库建表脚本替代迁移。
+
+`.output` 是不进入 Git 的外部发布制品目录；普通 commit 或 PR 不会携带迁移文件。交付本次版本时必须单独附带 `.output/incremental-sql.zip` 和 `.output/SHA256SUMS`，并按以下顺序操作：
+
+1. 从受控发布制品取得 ZIP 与校验清单，在同一目录执行 `grep ' incremental-sql.zip$' SHA256SUMS | shasum -a 256 -c -`。
+2. 解压后执行 `grep ' incremental.sql$' SHA256SUMS | shasum -a 256 -c -`，并核对文件头声明的固定基线。
+3. 停止应用写入、完成数据库备份并确认目标数据库。
+4. 只执行一次 `incremental.sql`；失败时从备份恢复，不得在部分成功的数据库上重跑。
+5. 执行发布验收查询后再恢复应用写入。
+
+本次功能迁移会将既有 Announcement 迁为 `ALL_CUSTOMERS`；已启用记录保持启用，并以 `COALESCE(update_time, create_time)` 回填最近发布时间，已禁用记录的发布时间保持为空。迁移不生成 Recipient，About Us 初始为空；旧 `/announcement/enabled/current` 权限会替换为 `/announcement/applicable/list`，Announcement 启用数量锁会被移除，Banner 锁保持不变。发布前必须在上述固定基线的备份或预发布数据库按同一流程验证。
 
 ## 幂等性边界
 

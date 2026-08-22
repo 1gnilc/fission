@@ -2,11 +2,16 @@ import { defineStore } from 'pinia';
 
 export const useHomeStore = defineStore('home', {
   actions: {
-    markAnnouncementShown() {
-      this.announcementShown = true;
+    hasAnnouncementBeenShown(announcementId: string) {
+      return this.shownAnnouncementIds.includes(announcementId);
+    },
+    markAnnouncementShown(announcementId: string) {
+      if (!this.hasAnnouncementBeenShown(announcementId)) {
+        this.shownAnnouncementIds.push(announcementId);
+      }
     },
   },
   state: () => ({
-    announcementShown: false,
+    shownAnnouncementIds: [] as string[],
   }),
 });

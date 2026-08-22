@@ -58,6 +58,12 @@ Admin System 对管理员账户、RBAC 资源、导航和动态国际化消息�
 
 **I18n Fallback Locale（国际化回退语言区域）**：当前语言区域没有消息文本时使用的语言区域。回退语言为 `en-US`，每条动态消息都必须提供该语言的值。
 
+## 编辑内容管理
+
+**About Us Content Administration（关于我们内容管理）**：Content Manager 读取和更新单例 About Us Content 正文的能力。它不提供创建、删除、启用、禁用或版本操作。
+
+**Announcement Recipient Search（公告接收者搜索）**：在不枚举全部 Customer 的前提下，通过有界的本地手机号前缀查询将 Customer 添加到 Targeted Announcement，每条结果由 Country Calling Code 限定。它独立于 Customer Administration 授权，只把 Customer ID 作为接收者身份，仅暴露 Country Calling Code 与手机号，并且不使用 Customer Account Status。_避免使用_：Customer List、User Picker、客户列表、用户选择器
+
 ## 客户财务
 
 **Setting Administration（Setting 管理）**：通过注册、提现、支付、推荐层级奖励、Work Schedule 和客户支持分组管理固定运行时业务规则的 Admin 能力。它不提供任意键值创建或删除。_避免使用_：Generic Setting CRUD
