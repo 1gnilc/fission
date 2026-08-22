@@ -2,19 +2,20 @@
 
 [English](README.md)
 
-Novum 是一个面向 Java/Spring 应用的认证与授权框架，提供 RBAC 访问控制能力。项目采用 Maven 多模块结构，提供核心授权抽象、可选 Servlet 认证支持以及面向 RBAC 的实现。
+Novum Server 是 Admin System 和 Customer Platform 的 Spring Boot 产品后端。Maven reactor 将可复用的认证、授权、RBAC、配置和测试支持模块，与内容、Customer、财务、市场、支付、推荐、Setting 和提现等产品流程组合在一起。
 
-Java 包按职责区分：`com.gnilc.auth.authn.*` 表示认证，`com.gnilc.auth.authz.*` 表示授权，`com.gnilc.novum.*` 表示编排认证、授权和 RBAC 资源的系统后台管理模块。`com.gnilc.novum.auth.*` 放置后台管理员会话认证和系统访问拒绝响应等 auth adapter。
+Java 包按职责区分：`com.gnilc.auth.authn.*` 是可复用认证，`com.gnilc.auth.authz.*` 是可复用授权，`com.gnilc.novum.*` 放置 Novum 产品特定的 adapter 和业务流程。
 
 ## 模块
 
 - `gnilc-common`：common 模块的 parent/aggregator。
 - `gnilc-common/gnilc-common-core`（`gnilc-common-core`）：共享响应、分页、Bean 拷贝、前置条件和异常工具。
+- `gnilc-common/gnilc-common-config`（`gnilc-common-config`）：由运行时模块显式导入的惰性 Spring 共享基础设施。
 - `gnilc-common/gnilc-test-support`（`gnilc-test-support`）：无业务语义的共享测试容器、清理和测试工具。
 - `gnilc-auth`：认证与授权模块的 parent/aggregator。
-- `gnilc-auth/gnilc-auth-core`（`gnilc-auth-core`）：访问控制核心注解、决策、权限提供者以及可选 Servlet 认证/授权 adapter。
+- `gnilc-auth/gnilc-auth-core`（`gnilc-auth-core`）：访问决策、权限提供者以及可选 Servlet 认证/授权 adapter。
 - `gnilc-auth/gnilc-auth-rbac`（`gnilc-auth-rbac`）：RBAC 实体、Mapper、服务、Controller、权限提供者和缓存行为。
-- `novum-core`：后台管理员资料、会话和系统级 auth 编排。
+- `novum-core`：Admin、Customer、内容、财务、图片、市场、支付、推荐、Setting、会话和提现等产品特定流程。
 - `novum-bootstrap`：可执行应用和全应用集成边界。
 
 ## 授权核心
@@ -73,9 +74,9 @@ mvn clean package
 
 ## 分环境 S3 配置
 
-S3 配置直接放在 `application-dev.yml` 和 `application-prod.yml` 的 `app.s3` 下，基础 `application.yml` 不包含 S3 配置。不再需要环境变量加载脚本或 IDEA 环境文件配置。使用 `pnpm dev:server` 正常启动，或者在 IntelliJ IDEA 中直接运行或调试 `NovumBootApplication` 即可。
+S3 配置放在 `application-dev.yml` 和 `application-prod.yml` 的 `app.s3` 下，基础 `application.yml` 不包含 S3 配置。使用 `pnpm dev:server` 正常启动，或者在 IntelliJ IDEA 中直接运行或调试 `NovumBootApplication`。
 
-`application-dev.yml` 中的本地开发凭据仅用于当前工作环境，并通过 Git 的 `skip-worktree` 标记排除在交付内容之外。生产环境默认关闭 S3，必须配置独立的 endpoint、bucket、凭据和 public base URL 后才能启用；禁止把开发凭据复制到生产配置。
+`application-dev.yml` 即使在某台工作站被标记为 `skip-worktree`，仍然是 Git 跟踪文件；该标记不是交付或安全边界。交付前必须检查 staged diff，不得提交真实凭据。生产启动必须提供独立且完整的 endpoint、bucket、凭据和 public base URL，禁止复制开发凭据。
 
 生产环境的 Customer 位置解析要求 `IP2LOCATION_DB_PATH` 指向可读的 IP2Location LITE DB3 IPv6 BIN。BIN 属于部署数据，不得提交到仓库；开发和测试环境可以不配置，此时仍记录 Client IP，但位置字段为空。
 

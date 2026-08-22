@@ -1,13 +1,16 @@
 # Novum Monorepo
 
+[中文文档](README.zh-CN.md)
+
 This repository contains the Novum product as a pnpm and Turborepo monorepo based on [Vue Vben Admin](https://github.com/vbenjs/vue-vben-admin).
 
 ## Applications
 
 - `apps/admin`: Vue 3 + Element Plus administration UI, derived from Vben's `web-ele` application.
-- `apps/server`: Spring Boot 3 and Maven multi-module authentication and authorization server.
+- `apps/mobile`: independent Vue 3 + Vant Customer application.
+- `apps/server`: Spring Boot 3 and Maven multi-module product backend, including reusable authentication and RBAC modules.
 
-The Vben workspace packages required by the admin application remain under `packages/`, `internal/`, and `scripts/`.
+Reusable Vben-derived workspace packages and tooling remain under `packages/`, `internal/`, and `scripts/`.
 
 ## Requirements
 
@@ -23,17 +26,20 @@ The Vben workspace packages required by the admin application remain under `pack
 nvm use
 pnpm install
 pnpm dev:admin
+pnpm dev:mobile
 pnpm dev:server
 ```
 
-The admin UI runs on port `5777` and proxies `/api` requests to the server on port `3888`.
+Development port selection starts from [`apps/admin/.env.development`](apps/admin/.env.development), [`apps/mobile/.env.development`](apps/mobile/.env.development), and [`apps/server/novum-bootstrap/src/main/resources/application.yml`](apps/server/novum-bootstrap/src/main/resources/application.yml). If a starting port is occupied, use the first available higher port without editing these files or terminating the listener; do not duplicate current values in documentation. Mobile reads its development API proxy port from `VITE_APP_PROXY_TARGET_PORT`, which may be overridden for one process when Server selects a higher runtime port.
 
 ## Build and test
 
 ```bash
 pnpm build
 pnpm check
-pnpm test
+pnpm test:admin
+pnpm test:mobile
+pnpm test:server
 pnpm verify:server
 ```
 
@@ -41,4 +47,4 @@ See [apps/server/README.md](apps/server/README.md) for the server architecture a
 
 ## Repository guidance
 
-Shared agent instructions live in `AGENTS.md`. Start domain discovery from the root `CONTEXT.md`, which links module-owned contexts and the centralized ADR collection. See [docs/agents/instruction-files.md](docs/agents/instruction-files.md).
+Shared agent instructions live in `AGENTS.md`. Start domain discovery from the root [context index](CONTEXT.md), then use the centralized [ADR index](docs/adr/README.md) for durable decisions. See [docs/agents/instruction-files.md](docs/agents/instruction-files.md).

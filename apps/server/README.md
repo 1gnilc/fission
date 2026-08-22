@@ -2,19 +2,20 @@
 
 [中文文档](README.zh-CN.md)
 
-Novum is a Java/Spring authentication and authorization framework with RBAC-based access control support. It is organized as a multi-module Maven project and provides core authorization abstractions, optional Servlet authentication support, and an RBAC-oriented implementation.
+Novum Server is the Spring Boot product backend for the Admin System and Customer Platform. Its Maven reactor combines reusable authentication, authorization, RBAC, configuration, and test-support modules with the Novum application workflows for content, Customers, finance, market, payments, referrals, Settings, and Withdrawals.
 
-Packages remain purpose-specific: `com.gnilc.auth.authn.*` is authentication, `com.gnilc.auth.authz.*` is authorization, and `com.gnilc.novum.*` is the system administration module that coordinates authentication, authorization, and RBAC resources. `com.gnilc.novum.auth.*` contains the system-administration auth adapters for admin-session authentication and system access-denied responses.
+Packages remain purpose-specific: `com.gnilc.auth.authn.*` is reusable authentication, `com.gnilc.auth.authz.*` is reusable authorization, and `com.gnilc.novum.*` contains product-specific adapters and business workflows.
 
 ## Modules
 
 - `gnilc-common`: parent/aggregator for common modules.
 - `gnilc-common/gnilc-common-core` (`gnilc-common-core`): shared response, paging, bean-copy, validation, and exception utilities.
+- `gnilc-common/gnilc-common-config` (`gnilc-common-config`): inert shared Spring infrastructure imported explicitly by runtime modules.
 - `gnilc-common/gnilc-test-support` (`gnilc-test-support`): behavior-neutral shared test containers, cleanup, and test utilities.
 - `gnilc-auth`: parent/aggregator for authentication and authorization modules.
-- `gnilc-auth/gnilc-auth-core` (`gnilc-auth-core`): core access-control annotations, decisions, permission providers, and optional Servlet authentication/authorization adapters.
+- `gnilc-auth/gnilc-auth-core` (`gnilc-auth-core`): core access decisions, permission providers, and optional Servlet authentication/authorization adapters.
 - `gnilc-auth/gnilc-auth-rbac` (`gnilc-auth-rbac`): RBAC entities, mappers, services, controllers, permission providers, and cache behavior.
-- `novum-core`: administrator profiles, sessions, and system-level auth composition.
+- `novum-core`: product-specific Admin, Customer, content, finance, image, market, payment, referral, Setting, session, and Withdrawal workflows.
 - `novum-bootstrap`: executable application and whole-application integration boundary.
 
 ## Authorization core
@@ -73,9 +74,9 @@ mvn clean package
 
 ## Profile-specific S3 configuration
 
-S3 values are configured directly under `app.s3` in `application-dev.yml` and `application-prod.yml`; the base `application.yml` does not contain S3 settings. No environment loader or IDEA environment-file configuration is required. Start the backend normally with `pnpm dev:server`, or run/debug `NovumBootApplication` directly in IntelliJ IDEA.
+S3 values are configured under `app.s3` in `application-dev.yml` and `application-prod.yml`; the base `application.yml` does not contain S3 settings. Start the backend normally with `pnpm dev:server`, or run/debug `NovumBootApplication` directly in IntelliJ IDEA.
 
-Local development credentials in `application-dev.yml` are workstation-specific and excluded from delivery with Git's `skip-worktree` flag. Production S3 stays disabled until its own endpoint, bucket, credentials, and public base URL are configured; never copy development credentials into the production profile.
+`application-dev.yml` is tracked even when a workstation marks it `skip-worktree`; that flag is not a delivery or security boundary. Verify staged changes and never commit live credentials. Production startup requires its own complete endpoint, bucket, credentials, and public base URL; never copy development credentials into the production profile.
 
 Production Customer location lookup requires `IP2LOCATION_DB_PATH` to reference a readable IP2Location LITE DB3 IPv6 BIN. The BIN is deployment data and must not be committed; development and tests may omit it and will still record Client IP without location fields.
 

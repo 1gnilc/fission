@@ -6,5 +6,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["vite.config.ts"]
+  "include": ["env.d.ts", "vite.config.ts", "internal/**/*.ts"]
 }

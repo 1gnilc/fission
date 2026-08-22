@@ -1,6 +1,6 @@
 # Domain Documentation
 
-This repository uses multiple domain contexts. The root `CONTEXT.md` is their index; module `CONTEXT.md` files own their respective vocabularies. File location alone does not make any of them automatic agent input.
+This repository uses two business contexts plus vocabulary shared by their Server implementation. The root `CONTEXT.md` is their index and relationship map; module `CONTEXT.md` files own their respective glossaries. File location alone does not make any of them automatic agent input or determine vocabulary ownership.
 
 ## Reading Order
 
@@ -21,16 +21,26 @@ When a task crosses contexts, read each context instead of treating one glossary
 ├── docs/adr/                 # all architectural decisions
 ├── apps/admin/
 │   └── CONTEXT.md            # Admin System language
+├── apps/mobile/
+│   └── CONTEXT.md            # Customer Platform language
 └── apps/server/
-    └── CONTEXT.md            # Server authentication and authorization language
+    └── CONTEXT.md            # Shared Server Vocabulary
 ```
+
+## Ownership Routing
+
+- Shared Server Vocabulary owns access, Managed Image, Setting, and request-boundary language used across business contexts; it is not a separate business context.
+- Admin System owns operator-facing administration language.
+- Customer Platform owns Customer identity, content, finance, market, and referral language, even when the implementation lives in Server or is operated through Admin.
+- Cross-context workflows read every owning glossary; a source directory is not a shortcut for choosing only one context.
 
 ## Content Boundaries
 
-- `CONTEXT.md` defines stable domain terms in one or two sentences. It contains no package layout, class responsibilities, framework rules, API contracts, or implementation recipes.
+- The root `CONTEXT.md` only maps vocabulary owners and their relationships. Module `CONTEXT.md` files define stable domain terms in one or two sentences and contain no package layout, class responsibilities, framework rules, API contracts, or implementation recipes.
 - `AGENTS.md` records verifiable implementation and workflow instructions for agents.
 - ADRs record durable, costly-to-reverse decisions and their rationale. Keep every ADR in the root `docs/adr/`, including decisions scoped to one context.
 - Do not copy the same rule or definition into multiple files. Link to its canonical owner.
+- Keep only the canonical plain `CONTEXT.md` files; do not maintain localized copies that can drift independently.
 
 ## Vocabulary And Conflicts
 

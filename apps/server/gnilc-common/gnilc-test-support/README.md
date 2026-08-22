@@ -212,4 +212,4 @@ mvn test
 mvn verify
 ```
 
-完整测试分层和仓库约束见 [`../../docs/test/test-strategy.md`](../../docs/test/test-strategy.md) 和 [`../../docs/test/testing-guide.md`](../../docs/test/testing-guide.md)。
+完整测试分层和仓库约束见 [`../../../../docs/test/test-strategy.md`](../../../../docs/test/test-strategy.md) 和 [`../../../../docs/test/testing-guide.md`](../../../../docs/test/testing-guide.md)。

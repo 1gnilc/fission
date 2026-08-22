@@ -7,8 +7,9 @@
 
 ## Domain
 
-- Read [`CONTEXT.md`](CONTEXT.md) before changing authentication or authorization concepts.
-- For administrator, RBAC-management, menu, or dynamic-internationalization behavior, also read [`../admin/CONTEXT.md`](../admin/CONTEXT.md) and the relevant ADRs in the root [`docs/adr/`](../../docs/adr/).
+- Read the root [`CONTEXT.md`](../../CONTEXT.md), this module's [`Shared Server Vocabulary`](CONTEXT.md), and the relevant ADRs before changing Server behavior.
+- Read [`../admin/CONTEXT.md`](../admin/CONTEXT.md) for administrator, RBAC management, navigation, dynamic internationalization, and operator-facing workflows.
+- Read the Customer Platform [`../mobile/CONTEXT.md`](../mobile/CONTEXT.md) for Customer identity, editorial content, finance, market, referral, and customer-facing Setting workflows implemented in `novum-core`; read both application contexts when a workflow crosses them.
 - Authentication establishes identity; authorization decides whether that identity may access a target. Do not merge those responsibilities.
 
 ## Authorization Boundaries
@@ -17,22 +18,24 @@
 - Keep `AccessContext` limited to authorization facts. Servlet requests, responses, database connections, caches, and other execution objects belong in adapters or denied contexts.
 - Treat `AccessContextAdapter` as the execution-environment boundary. Environment, identity, and target resolvers are optional helpers used to construct the context.
 - Granted- and required-permission providers must opt into the current access environment so unrelated environments do not contribute permissions to one decision.
-- Keep system-specific authentication, authorization, RBAC, and administration adapters under `com.gnilc.novum.*`; do not move them into the framework-neutral auth core.
+- Keep Novum-specific authentication, authorization, RBAC, and administration adapters under `com.gnilc.novum.*`; do not move them into the reusable, application-neutral `gnilc-auth` modules.
 
 ## Session Boundaries
 
-- Keep access-token, refresh-token, pairing, revocation, cache-key, and TTL details inside the shared session engine and its domain-specific session managers.
-- Admin and Customer controllers consume their own session managers; they must not reconstruct token or Redis behavior or accept the other identity domain's tokens.
+- Follow [ADR-0014](../../docs/adr/0014-separate-customer-and-admin-identities.md) and [ADR-0017](../../docs/adr/0017-share-session-mechanics-without-sharing-identity.md). Controllers consume their identity domain's concrete session manager and must not reconstruct token behavior or accept the other domain's tokens.
 
 ## API Contracts
 
+- Preserve an existing handler's HTTP method unless the task explicitly changes that published contract. New handlers default to the backend standard's POST shape; Provider callbacks retain the GET-and-POST exception in [ADR-0024](../../docs/adr/0024-route-provider-callbacks-through-payment-transaction-snapshots.md).
 - `R.code` is a JSON business code, not an HTTP status. Express HTTP status only through the transport layer, such as `ResponseEntity` or `HttpServletResponse`.
 
 ## Java Data Types
 
-- Do not declare POJOs or transport data carriers as Java `record` types. Use ordinary classes with Lombok; prefer `@Value` for immutable data carriers and `@Data` where framework-managed mutation is required.
+- Do not declare POJOs or transport data carriers as Java `record` types. HTTP DTOs and VOs follow the backend standard's Lombok `@Data` shape; reserve `@Value` for internal immutable carriers that do not require framework-managed mutation.
 
-## Dependency Naming
+## Verification
 
-- In Spring beans, constructor-injected fields and parameters whose type is `XxxService` or `XxxDao` must use a singular responsibility name ending in `Service` or `Dao`: for example, `PaymentBankService paymentBankService`, `CustomerPaymentPasswordService paymentPasswordService`, and `PaymentBankDao paymentBankDao`.
-- Do not pluralize these dependency names or replace the `Service`/`Dao` suffix with role aliases such as `banks`, `messages`, or `repository`.
+- Before writing, changing, reviewing, or running Server tests, read [`docs/test/testing-guide.md`](../../docs/test/testing-guide.md).
+- Keep Java tests under the owning Maven module's `src/test`; do not use `src/intg-test`.
+- Run fast Server tests with `mvn -f apps/server/pom.xml test`.
+- Run the complete Server suite with `mvn -f apps/server/pom.xml verify`. It requires Docker for Testcontainers MySQL 8 and Redis 8; do not substitute H2, local services, or shared services.
