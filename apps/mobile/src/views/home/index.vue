@@ -6,8 +6,8 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import {
+  getApplicableAnnouncements,
   getCustomerSupportSettings,
-  getEnabledAnnouncement,
   getEnabledBanners,
   getEnabledNewsPage,
 } from '#/api/core';
@@ -29,7 +29,7 @@ const { t } = useI18n();
 const router = useRouter();
 const homeStore = useHomeStore();
 
-const announcement = ref<ContentApi.AnnouncementDetail | null>(null);
+const announcementQueue = ref<ContentApi.AnnouncementDetail[]>([]);
 const banners = ref<ContentApi.BannerCarouselItem[]>([]);
 const news = ref<ContentApi.NewsSummary[]>([]);
 const supportSettings = ref<ContentApi.CustomerSupportSettings | null>(null);
@@ -47,6 +47,7 @@ const supportFailed = ref(false);
 const newsSlots = computed(() =>
   Array.from({ length: HOME_NEWS_SLOT_COUNT }, (_, index) => news.value[index]),
 );
+const announcement = computed(() => announcementQueue.value[0] ?? null);
 
 async function loadBanners() {
   bannerLoading.value = true;
@@ -78,19 +79,27 @@ async function loadNews() {
   }
 }
 
-async function loadAnnouncement() {
-  announcement.value = null;
+async function loadAnnouncements() {
+  announcementQueue.value = [];
   announcementOpen.value = false;
   announcementFailed.value = false;
   try {
-    announcement.value = await getEnabledAnnouncement();
-    if (announcement.value && !homeStore.announcementShown) {
-      announcementOpen.value = true;
-      homeStore.markAnnouncementShown();
-    }
+    const announcements = await getApplicableAnnouncements();
+    announcementQueue.value = announcements.filter(
+      ({ id }) => !homeStore.hasAnnouncementBeenShown(id),
+    );
+    announcementOpen.value = announcementQueue.value.length > 0;
   } catch {
     announcementFailed.value = true;
   }
+}
+
+function onAnnouncementAcknowledged() {
+  const currentAnnouncement = announcement.value;
+  if (!currentAnnouncement) return;
+  homeStore.markAnnouncementShown(currentAnnouncement.id);
+  announcementQueue.value = announcementQueue.value.slice(1);
+  announcementOpen.value = announcementQueue.value.length > 0;
 }
 
 async function loadSupportSettings() {
@@ -112,7 +121,7 @@ async function refreshHome() {
     await Promise.all([
       loadBanners(),
       loadNews(),
-      loadAnnouncement(),
+      loadAnnouncements(),
       loadSupportSettings(),
     ]);
   } finally {
@@ -213,7 +222,7 @@ onMounted(refreshHome);
           role="status"
         >
           <span>{{ t('home.notice.unavailable') }}</span>
-          <van-button size="small" plain @click="loadAnnouncement">
+          <van-button size="small" plain @click="loadAnnouncements">
             {{ t('home.states.retry') }}
           </van-button>
         </div>
@@ -344,6 +353,7 @@ onMounted(refreshHome);
       :content="announcement.body"
       :close-text="t('home.notice.close')"
       :confirm-text="t('home.notice.confirm')"
+      @acknowledge="onAnnouncementAcknowledged"
     />
 
     <van-popup

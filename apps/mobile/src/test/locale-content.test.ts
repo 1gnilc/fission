@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FinanceApi } from '#/api/core/finance';
+import aboutUsEnUS from '#/locales/langs/en-US/aboutUs.json';
 import inviteEnUS from '#/locales/langs/en-US/invite.json';
 import ledgerEnUS from '#/locales/langs/en-US/ledger.json';
 import teamEnUS from '#/locales/langs/en-US/team.json';
@@ -17,14 +18,31 @@ import ledgerZhCN from '#/locales/langs/zh-CN/ledger.json';
 import teamZhCN from '#/locales/langs/zh-CN/team.json';
 
 describe('locale content', () => {
-  it('translates long-form company and referral tier copy', () => {
-    const englishLocation =
-      'Quality Integration is located in Brookfield Square, New York. The project launched in July 2026 and plans to list on the New York Stock Exchange in 2028.';
+  it('localizes About Us interface states without bundled editorial Content', () => {
+    for (const messages of [
+      aboutUsEnUS,
+      aboutUsZhCN,
+      aboutUsHaNG,
+      aboutUsYoNG,
+    ]) {
+      expect(Object.keys(messages).toSorted()).toEqual([
+        'empty',
+        'loadFailed',
+        'retry',
+        'title',
+      ]);
+      expect(messages.empty).toBeTruthy();
+      expect(messages.loadFailed).toBeTruthy();
+      expect(messages.retry).toBeTruthy();
+      expect(messages.title).toBeTruthy();
+    }
 
-    expect(aboutUsZhCN.introduction.location).not.toBe(englishLocation);
-    expect(aboutUsHaNG.introduction.location).not.toBe(englishLocation);
-    expect(aboutUsYoNG.introduction.location).not.toBe(englishLocation);
+    expect(aboutUsZhCN.empty).not.toBe(aboutUsEnUS.empty);
+    expect(aboutUsHaNG.empty).not.toBe(aboutUsEnUS.empty);
+    expect(aboutUsYoNG.empty).not.toBe(aboutUsEnUS.empty);
+  });
 
+  it('translates long-form referral tier copy', () => {
     for (const messages of [teamZhCN, teamHaNG, teamYoNG]) {
       expect(messages.referralTier.dailyCheckInRequirements).not.toBe(
         teamEnUS.referralTier.dailyCheckInRequirements,

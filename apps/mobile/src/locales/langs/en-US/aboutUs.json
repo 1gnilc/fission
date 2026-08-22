@@ -1,15 +1,6 @@
 {
-  "gallery": "Company profile gallery",
-  "images": {
-    "ai": "Quality Integration artificial intelligence",
-    "network": "5G network technology",
-    "nigeria": "Map of Nigeria",
-    "stage": "5G technology stage",
-    "vision": "Quality Integration vision technology"
-  },
-  "introduction": {
-    "location": "Quality Integration is located in Brookfield Square, New York. The project launched in July 2026 and plans to list on the New York Stock Exchange in 2028.",
-    "mission": "Quality Integration aims to replace traditional technologies with 5G artificial intelligence, reducing resource waste and increasing enterprise productivity. Its key advantages include reduced working hours, simplified operations, freed-up workspace, and support for multitasking, thereby increasing revenue."
-  },
+  "empty": "Company profile content has not been configured yet.",
+  "loadFailed": "Unable to load company profile.",
+  "retry": "Retry",
   "title": "Company profile"
 }

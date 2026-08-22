@@ -3,6 +3,10 @@ import type { PageResult } from './customer';
 import { requestClient } from '#/api/request';
 
 export namespace ContentApi {
+  export interface AboutUsContent {
+    body: string;
+  }
+
   export interface NewsPageParams {
     currentPage: number;
     pageSize: number;
@@ -39,6 +43,12 @@ export namespace ContentApi {
   }
 }
 
+export function getCurrentAboutUsContent() {
+  return requestClient.post<ContentApi.AboutUsContent | null>(
+    '/about-us/current',
+  );
+}
+
 export function getEnabledBanners() {
   return requestClient.post<ContentApi.BannerCarouselItem[]>(
     '/banner/enabled/list',
@@ -58,9 +68,9 @@ export function getEnabledNewsDetail(newsId: string) {
   );
 }
 
-export function getEnabledAnnouncement() {
-  return requestClient.post<ContentApi.AnnouncementDetail | null>(
-    '/announcement/enabled/current',
+export function getApplicableAnnouncements() {
+  return requestClient.post<ContentApi.AnnouncementDetail[]>(
+    '/announcement/applicable/list',
   );
 }
 
