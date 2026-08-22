@@ -10,13 +10,17 @@ import {
   enableAnnouncement,
   enableBanner,
   enableNews,
+  getAboutUsInfo,
+  getAnnouncementInfo,
   getAnnouncementPage,
   getBannerPage,
   getNewsPage,
   removeAnnouncement,
   removeBanner,
   removeNews,
+  searchAnnouncementRecipients,
   setNewsViewCount,
+  updateAboutUs,
   updateAnnouncement,
   updateBanner,
   updateNews,
@@ -80,11 +84,15 @@ describe('content administration API contracts', () => {
 
   it('uses the Announcement resource endpoints', async () => {
     const data = {
+      scope: 'SPECIFIC_CUSTOMERS' as const,
+      recipientIds: ['21', '34'],
       variants: [
         { body: '<p>Body</p>', locale: 'en-US' as const, title: 'Title' },
       ],
     };
     await getAnnouncementPage({ currentPage: 1, pageSize: 20 });
+    await getAnnouncementInfo('9/unsafe');
+    await searchAnnouncementRecipients('234', '8012');
     await createAnnouncement(data);
     await updateAnnouncement('9/unsafe', data);
     await enableAnnouncement('9/unsafe');
@@ -93,11 +101,33 @@ describe('content administration API contracts', () => {
 
     expect(request.post.mock.calls).toEqual([
       ['/announcement/page', { currentPage: 1, pageSize: 20 }],
+      ['/announcement/info/9%2Funsafe'],
+      [
+        '/announcement/recipient/search',
+        { dialCode: '234', phonePrefix: '8012' },
+      ],
       ['/announcement/create', data],
       ['/announcement/update/9%2Funsafe', data],
       ['/announcement/enable/9%2Funsafe'],
       ['/announcement/disable/9%2Funsafe'],
       ['/announcement/remove/9%2Funsafe'],
+    ]);
+  });
+
+  it('reads and updates the singleton About Us Content through update-only endpoints', async () => {
+    const data = {
+      variants: [
+        { body: '<p>About Novum</p>', locale: 'en-US' as const },
+        { body: '<p>Game da Novum</p>', locale: 'ha-NG' as const },
+      ],
+    };
+
+    await getAboutUsInfo();
+    await updateAboutUs(data);
+
+    expect(request.post.mock.calls).toEqual([
+      ['/about-us/info'],
+      ['/about-us/update', data],
     ]);
   });
 });

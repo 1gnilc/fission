@@ -16,6 +16,7 @@ interface DrawerOptions {
 const runtime = vi.hoisted(() => ({
   api: {
     createAnnouncement: vi.fn(),
+    getAnnouncementInfo: vi.fn(),
     updateAnnouncement: vi.fn(),
   },
   confirmClose: vi.fn(),
@@ -50,6 +51,13 @@ vi.mock('@vben/common-ui', async () => {
       runtime.drawerOptions = options;
       return [Drawer, runtime.drawerApi];
     },
+    VbenButton: defineComponent({
+      emits: ['click'],
+      setup(_, { emit, slots }) {
+        return () =>
+          h('button', { onClick: () => emit('click') }, slots.default?.());
+      },
+    }),
   };
 });
 
@@ -78,6 +86,7 @@ vi.mock('element-plus', async () => {
     },
   });
   return {
+    ElAlert: SlotContainer,
     ElInput: defineComponent({
       name: 'ElInput',
       props: { modelValue: { default: undefined, type: String } },
@@ -85,14 +94,31 @@ vi.mock('element-plus', async () => {
       render: () => null,
     }),
     ElMessage: runtime.messages,
+    ElRadio: SlotContainer,
+    ElRadioGroup: defineComponent({
+      name: 'ElRadioGroup',
+      props: {
+        disabled: Boolean,
+        modelValue: { default: undefined, type: String },
+      },
+      emits: ['update:modelValue'],
+      setup(_, { slots }) {
+        return () => h('div', slots.default?.());
+      },
+    }),
     ElTabPane: SlotContainer,
     ElTabs: SlotContainer,
   };
 });
 
 vi.mock('#/api', () => ({
-  ContentApi: { Locales: ['en-US', 'ha-NG', 'yo-NG'] },
+  ContentApi: {
+    AnnouncementScopes: ['ALL_CUSTOMERS', 'SPECIFIC_CUSTOMERS'],
+    AnnouncementRecipientLimit: 1000,
+    Locales: ['en-US', 'ha-NG', 'yo-NG'],
+  },
   createAnnouncement: runtime.api.createAnnouncement,
+  getAnnouncementInfo: runtime.api.getAnnouncementInfo,
   updateAnnouncement: runtime.api.updateAnnouncement,
 }));
 vi.mock('#/composables/use-image-upload', () => ({
@@ -104,6 +130,17 @@ vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('#/views/system/components/dirty', () => ({
   confirmDrawerClose: runtime.confirmClose,
 }));
+vi.mock('../modules/recipient-selector.vue', async () => {
+  const { defineComponent } = await import('vue');
+  return {
+    default: defineComponent({
+      name: 'RecipientSelector',
+      props: { modelValue: { default: () => [], type: Array } },
+      emits: ['update:modelValue'],
+      render: () => null,
+    }),
+  };
+});
 
 describe('announcement form workflow', () => {
   beforeEach(() => {
@@ -111,13 +148,20 @@ describe('announcement form workflow', () => {
     runtime.equal = true;
     runtime.drawerData = {
       row: {
+        enabled: true,
         id: '9',
-        variants: [{ body: '<p>Body</p>', locale: 'en-US', title: 'Title' }],
       },
     };
     runtime.drawerApi.getData.mockImplementation(() => runtime.drawerData);
     runtime.drawerApi.close.mockResolvedValue(undefined);
     runtime.api.createAnnouncement.mockResolvedValue(undefined);
+    runtime.api.getAnnouncementInfo.mockResolvedValue({
+      scope: 'SPECIFIC_CUSTOMERS',
+      enabled: true,
+      id: '9',
+      recipients: [{ dialCode: '234', id: '21', phone: '8012345678' }],
+      variants: [{ body: '<p>Body</p>', locale: 'en-US', title: 'Title' }],
+    });
     runtime.api.updateAnnouncement.mockResolvedValue(undefined);
     runtime.confirmClose.mockResolvedValue(true);
   });
@@ -172,6 +216,120 @@ describe('announcement form workflow', () => {
     expect(runtime.api.createAnnouncement).not.toHaveBeenCalled();
   });
 
+  it('requires an explicit Scope when creating an Announcement', async () => {
+    runtime.drawerData = {};
+    const wrapper = mount(AnnouncementForm);
+    const options = runtime.drawerOptions;
+    if (!options) throw new Error('Drawer options were not captured');
+    await options.onOpenChange(true);
+    expect(
+      wrapper.findComponent({ name: 'ElRadioGroup' }).props('modelValue'),
+    ).toBeUndefined();
+    wrapper
+      .findAllComponents({ name: 'ElInput' })[0]
+      ?.vm.$emit('update:modelValue', 'Title');
+    wrapper
+      .findAllComponents({ name: 'VbenTiptap' })[0]
+      ?.vm.$emit('update:modelValue', '<p>Body</p>');
+    await wrapper.vm.$nextTick();
+
+    await options.onConfirm();
+
+    expect(runtime.messages.error).toHaveBeenCalledWith(
+      'page.announcement.validation.scopeRequired',
+    );
+    expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
+    expect(runtime.api.createAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it('loads edit details, locks an enabled Scope, and keeps recipients editable', async () => {
+    const wrapper = mount(AnnouncementForm);
+    const options = runtime.drawerOptions;
+    if (!options) throw new Error('Drawer options were not captured');
+    await options.onOpenChange(true);
+
+    expect(runtime.api.getAnnouncementInfo).toHaveBeenCalledWith('9');
+    expect(
+      wrapper.findComponent({ name: 'ElRadioGroup' }).props(),
+    ).toMatchObject({
+      disabled: true,
+      modelValue: 'SPECIFIC_CUSTOMERS',
+    });
+    const selector = wrapper.findComponent({ name: 'RecipientSelector' });
+    expect(selector.props('modelValue')).toEqual([
+      { dialCode: '234', id: '21', phone: '8012345678' },
+    ]);
+
+    selector.vm.$emit('update:modelValue', [
+      { dialCode: '234', id: '21', phone: '8012345678' },
+      { dialCode: '1', id: '34', phone: '2025550123' },
+    ]);
+    await wrapper.vm.$nextTick();
+    await options.onConfirm();
+
+    expect(runtime.api.updateAnnouncement).toHaveBeenCalledWith('9', {
+      scope: 'SPECIFIC_CUSTOMERS',
+      recipientIds: ['21', '34'],
+      variants: [{ body: '<p>Body</p>', locale: 'en-US', title: 'Title' }],
+    });
+  });
+
+  it('allows a disabled Announcement to switch to all Customers and clears recipients', async () => {
+    runtime.api.getAnnouncementInfo.mockResolvedValueOnce({
+      scope: 'SPECIFIC_CUSTOMERS',
+      enabled: false,
+      id: '9',
+      recipients: [{ dialCode: '234', id: '21', phone: '8012345678' }],
+      variants: [{ body: '<p>Body</p>', locale: 'en-US', title: 'Title' }],
+    });
+    const wrapper = mount(AnnouncementForm);
+    const options = runtime.drawerOptions;
+    if (!options) throw new Error('Drawer options were not captured');
+    await options.onOpenChange(true);
+    const scope = wrapper.findComponent({ name: 'ElRadioGroup' });
+    expect(scope.props('disabled')).toBe(false);
+
+    scope.vm.$emit('update:modelValue', 'ALL_CUSTOMERS');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.findComponent({ name: 'RecipientSelector' }).exists()).toBe(
+      false,
+    );
+    await options.onConfirm();
+
+    expect(runtime.api.updateAnnouncement).toHaveBeenCalledWith('9', {
+      scope: 'ALL_CUSTOMERS',
+      recipientIds: [],
+      variants: [{ body: '<p>Body</p>', locale: 'en-US', title: 'Title' }],
+    });
+  });
+
+  it('keeps an edit unavailable after detail loading fails and permits retry', async () => {
+    runtime.api.getAnnouncementInfo.mockRejectedValueOnce(
+      new Error('load failed'),
+    );
+    const wrapper = mount(AnnouncementForm);
+    const options = runtime.drawerOptions;
+    if (!options) throw new Error('Drawer options were not captured');
+
+    await options.onOpenChange(true);
+    await options.onConfirm();
+    expect(runtime.api.updateAnnouncement).not.toHaveBeenCalled();
+    expect(wrapper.findComponent({ name: 'RecipientSelector' }).exists()).toBe(
+      false,
+    );
+    expect(wrapper.get('button').text()).toBe(
+      'page.announcement.actions.retry',
+    );
+
+    await wrapper.get('button').trigger('click');
+    await vi.waitFor(() =>
+      expect(runtime.api.getAnnouncementInfo).toHaveBeenCalledTimes(2),
+    );
+    expect(wrapper.findComponent({ name: 'RecipientSelector' }).exists()).toBe(
+      true,
+    );
+  });
+
   it('unlocks after an update failure, preserves input, and permits retry', async () => {
     mount(AnnouncementForm);
     const options = runtime.drawerOptions;
@@ -202,6 +360,9 @@ describe('announcement form workflow', () => {
     wrapper
       .findAllComponents({ name: 'VbenTiptap' })[0]
       ?.vm.$emit('update:modelValue', '<p> Exact body </p>');
+    wrapper
+      .findComponent({ name: 'ElRadioGroup' })
+      .vm.$emit('update:modelValue', 'ALL_CUSTOMERS');
     await wrapper.vm.$nextTick();
     let resolveSave: (() => void) | undefined;
     runtime.api.createAnnouncement.mockReturnValueOnce(
@@ -217,6 +378,8 @@ describe('announcement form workflow', () => {
     expect(runtime.drawerApi.lock).toHaveBeenCalledOnce();
     expect(runtime.drawerApi.close).not.toHaveBeenCalled();
     expect(runtime.api.createAnnouncement).toHaveBeenCalledWith({
+      scope: 'ALL_CUSTOMERS',
+      recipientIds: [],
       variants: [
         {
           body: '<p> Exact body </p>',

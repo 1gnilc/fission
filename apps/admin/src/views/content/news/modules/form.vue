@@ -29,6 +29,8 @@ import {
 import { $t } from '#/locales';
 import { confirmDrawerClose } from '#/views/system/components/dirty';
 
+import { hasRichTextContent } from '../../rich-text';
+
 export interface NewsFormDrawerData {
   row?: ContentApi.News;
 }
@@ -147,20 +149,11 @@ const [Form, formApi] = useVbenForm<NewsFieldsForm>({
   wrapperClass: 'grid-cols-1',
 });
 
-function hasBodyContent(body: string) {
-  const template = document.createElement('template');
-  template.innerHTML = body;
-  return Boolean(
-    template.content.textContent?.trim() ||
-    template.content.querySelector('img'),
-  );
-}
-
 function validateVariants() {
   for (const locale of ContentConstants.Locales) {
     const variant = variants.value[locale];
     const hasTitle = variant.title.trim().length > 0;
-    const hasBody = hasBodyContent(variant.body);
+    const hasBody = hasRichTextContent(variant.body);
     if (locale === 'en-US' ? !hasTitle || !hasBody : hasTitle !== hasBody) {
       activeLocale.value = locale;
       ElMessage.error($t('page.news.validation.variantIncomplete'));

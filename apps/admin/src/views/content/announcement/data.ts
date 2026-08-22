@@ -18,6 +18,25 @@ export function useColumns(
       title: $t('page.announcement.table.title'),
     },
     {
+      field: 'scope',
+      slots: { default: 'scope' },
+      title: $t('page.announcement.table.scope'),
+      width: 180,
+    },
+    {
+      align: 'center',
+      field: 'recipientCount',
+      slots: { default: 'recipientCount' },
+      title: $t('page.announcement.table.recipientCount'),
+      width: 140,
+    },
+    {
+      field: 'publishedAt',
+      slots: { default: 'publishedAt' },
+      title: $t('page.announcement.table.publishedAt'),
+      width: 180,
+    },
+    {
       align: 'center',
       cellRender: {
         attrs: { beforeChange: onEnabledChange, canChange },

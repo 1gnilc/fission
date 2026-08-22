@@ -5,8 +5,9 @@ import type { ContentApi } from '#/api';
 import { useAccess } from '@vben/access';
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
+import { formatDateTime } from '@vben/utils';
 
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import {
@@ -81,6 +82,7 @@ async function onEnabledChange(enabled: boolean, row: ContentApi.Announcement) {
   try {
     await (enabled ? enableAnnouncement(row.id) : disableAnnouncement(row.id));
     ElMessage.success($t('page.announcement.messages.statusSuccess'));
+    await gridApi.query();
     return true;
   } catch {
     return false;
@@ -117,6 +119,17 @@ function refresh() {
         <span class="announcement-management__title">
           {{ getEnglishTitle(row) }}
         </span>
+      </template>
+      <template #scope="{ row }">
+        <ElTag effect="plain">
+          {{ $t(`page.announcement.scopes.${row.scope}`) }}
+        </ElTag>
+      </template>
+      <template #recipientCount="{ row }">
+        {{ row.scope === 'SPECIFIC_CUSTOMERS' ? row.recipientCount : '—' }}
+      </template>
+      <template #publishedAt="{ row }">
+        {{ row.publishedAt ? formatDateTime(row.publishedAt) : '—' }}
       </template>
       <template #action="{ row }">
         <VbenTableAction
