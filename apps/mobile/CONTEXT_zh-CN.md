@@ -30,6 +30,32 @@ Mobile Application 独立于管理系统为 Customer 提供服务。
 
 **Customer Account Status（客户账户状态）**：Customer 的启用或禁用访问状态。禁用状态会撤销 Customer Session，并阻止登录、刷新和 Customer 主动操作，但不会删除身份、取消已有财务记录、移除 Referral Relationship、抑制被动 Referral Reward、暂停 Qualified Direct Referral 计数或暂停自动 Referral Tier Progression。重新启用后必须重新登录。财务限制属于不同关注点。_避免使用_：Reward Status、Financial Freeze
 
+## 编辑内容
+
+**About Us Content（关于我们内容）**：由 Admin 维护并展示在 `/my/about-us` 的可缺省单例多语言富文本正文；页面与导航标题仍是该资源之外的 Mobile 界面文案。首次保存前，Mobile 保留路由并展示本地化空状态，不回退至打包内容；首次保存后，Admin 原地更新它，不提供创建、删除、启用、禁用或版本化生命周期。_避免使用_：About Us Setting、About Us Publication、关于我们设置、关于我们发布物
+
+**Editorial Content Locale（编辑内容语言区域）**：Admin 编写业务内容时可用的三个语言区域之一：`en-US`、`ha-NG` 或 `yo-NG`。
+
+**Content Variant（内容语言版本）**：一个编辑内容资源针对某一 Editorial Content Locale 编写的版本。英文版本必填；Hausa 与 Yoruba 版本可选，缺失时回退至英文。
+
+**Announcement Scope（适用范围）**：Announcement 对用户的适用规则：`ALL_CUSTOMERS` 或 `SPECIFIC_CUSTOMERS`。它只能在 Announcement 禁用时切换；选择全部用户会清空显式接收者，选择指定用户则要求接收者集合非空。_避免使用_：Announcement Audience、公告受众、User Type、Announcement Type、用户类型、公告类型
+
+**Announcement Enablement（公告启用状态）**：人工控制 Announcement 是否具备展示资格的状态；任一 Scope 均可同时启用任意数量的 Announcement，公告没有定时开始或失效时间。
+
+**All-Customer Announcement（全体 Customer 公告）**：面向全部 Customer 的 Announcement，可以同时启用多条。
+
+**Targeted Announcement（指定 Customer 公告）**：面向一个由 1 至 1000 名 Customer 组成、明确且可立即变更的集合的 Announcement，可以同时启用多条且接收者集合可以重叠；Customer 命中的每条公告都各自适用。_避免使用_：User Announcement、Personal Announcement、用户公告、个人公告
+
+**Announcement Recipient（公告接收者）**：被明确纳入某个 Targeted Announcement 的 Customer。接收者关系与 Customer Account Status 相互独立；禁用 Customer 会保留关系，但在该 Customer 重新启用并登录前不能访问公告。
+
+**Announcement Publication Time（公告发布时间）**：Announcement 最近一次从禁用切换为启用时记录的 UTC 时间点，用于决定展示顺序；禁用后仍然保留，只有首次已知发布前为 `null`。重新启用会刷新该时间，正文编辑不会。_避免使用_：Announcement Create Time、Announcement Update Time、公告创建时间、公告更新时间
+
+**Applicable Announcement（适用公告）**：适用于一次 Mobile 访问的已启用 Announcement。已认证 Customer 获得自己作为接收者的全部 Targeted Announcement 以及全部 All-Customer Announcement；匿名访问只获得 All-Customer Announcement，Server 解析时绝不接受 Mobile 传入的 Customer 标识。_避免使用_：Current Announcement、当前公告
+
+**Announcement Presentation Queue（公告展示队列）**：Server 一次加载按权威顺序返回全部 Applicable Announcement 后形成、由 Mobile 每次展示一条的固定有序集合。Targeted Announcement 排在 All-Customer Announcement 之前；同一 Scope 内，Announcement Publication Time 较晚的排在较早的前面，时间相同时由较大的 Announcement ID 优先。确认第一条后在本地继续下一条直到队列耗尽；Server 后续变更只影响下一次加载。
+
+**Announcement Acknowledgement（公告确认）**：确认或关闭 Announcement 时产生的同一个 Customer 侧结果，以 Announcement ID 标识并且只在当前 Mobile 应用运行期内存在；两个控件不会产生不同的业务状态，该结果不是持久化或按身份隔离的回执。_避免使用_：Announcement Read Receipt、Announcement Close Result、Announcement Confirm Result、公告已读回执、公告关闭结果
+
 ## 财务
 
 **Platform Currency（平台货币）**：所有 Customer 余额和财务记录使用的唯一货币。当前每个 Customer 的 Platform Currency 都是尼日利亚奈拉（`NGN`），与 Country Calling Code 无关。

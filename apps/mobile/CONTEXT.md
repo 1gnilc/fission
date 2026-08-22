@@ -28,6 +28,32 @@ The Mobile Application serves Customers independently of the administration syst
 
 **Customer Account Status**: The enabled or disabled access state of a Customer. Disabled status revokes Customer Sessions and blocks login, refresh, and Customer-initiated operations, but does not delete the identity, cancel existing financial records, remove Referral Relationships, suppress passive Referral Rewards, pause Qualified Direct Referral counting, or pause automatic Referral Tier Progression. Re-enabling requires a new login. A financial restriction is a distinct concern. _Avoid_: Reward Status, Financial Freeze
 
+## Editorial Content
+
+**About Us Content**: The optional singleton localized rich-text body displayed at `/my/about-us` and maintained by Admin; the page and navigation title remain Mobile interface text outside this resource. Before its first save, Mobile keeps the route visible and presents a localized empty state without bundled-content fallback; afterward Admin updates it in place without create, delete, enable, disable, or version lifecycles. _Avoid_: About Us Setting, About Us Publication
+
+**Editorial Content Locale**: One of the three locales available for Admin-authored business content: `en-US`, `ha-NG`, or `yo-NG`.
+
+**Content Variant**: The version of an editorial content resource authored for one Editorial Content Locale. The English variant is required; Hausa and Yoruba variants are optional and fall back to English when absent.
+
+**Announcement Scope**: The applicability rule of an Announcement: `ALL_CUSTOMERS` or `SPECIFIC_CUSTOMERS`. It may change only while the Announcement is disabled; selecting all Customers clears explicit recipients, while selecting specific Customers requires a non-empty recipient set. _Avoid_: Announcement Audience, User Type, Announcement Type
+
+**Announcement Enablement**: The manually controlled state that determines whether an Announcement is eligible for presentation; any number of Announcements in either scope may be enabled concurrently, and Announcements have no scheduled start or expiry.
+
+**All-Customer Announcement**: An Announcement addressed to every Customer. Multiple All-Customer Announcements may be enabled concurrently.
+
+**Targeted Announcement**: An Announcement addressed to an explicit, immediately mutable set of 1 through 1,000 Customers. Multiple Targeted Announcements may be enabled concurrently, their recipient sets may overlap, and every matching Announcement is independently applicable to a Customer. _Avoid_: User Announcement, Personal Announcement
+
+**Announcement Recipient**: A Customer explicitly included in a Targeted Announcement. Recipient membership is independent of Customer Account Status; disabling a Customer preserves the membership but prevents access until the Customer is re-enabled and signs in.
+
+**Announcement Publication Time**: The most recent UTC instant at which an Announcement changed from disabled to enabled. It determines presentation order, remains present when the Announcement is disabled, and is `null` only before the first known publication; re-enabling refreshes it, while content editing does not. _Avoid_: Announcement Create Time, Announcement Update Time
+
+**Applicable Announcement**: An enabled Announcement eligible for one Mobile access. An authenticated Customer receives every Targeted Announcement for which they are a recipient plus every All-Customer Announcement, while anonymous access receives only All-Customer Announcements; Server resolution never accepts a Customer identifier from Mobile. _Avoid_: Current Announcement
+
+**Announcement Presentation Queue**: The fixed ordered collection of all Applicable Announcements returned in authoritative Server order by one load and presented one at a time by Mobile. Targeted Announcements precede All-Customer Announcements; within each scope, later Announcement Publication Time precedes earlier time and a larger Announcement ID breaks ties. Acknowledging the first advances locally to the next until the queue is exhausted; later Server changes apply only to a subsequent load.
+
+**Announcement Acknowledgement**: The single Customer-facing outcome shared by confirming or closing an Announcement. It is identified by Announcement ID and exists only for the current Mobile application runtime; the two controls do not create distinct business states, and the outcome is not a persistent or identity-scoped receipt. _Avoid_: Announcement Read Receipt, Announcement Close Result, Announcement Confirm Result
+
 ## Finance
 
 **Platform Currency**: The single currency used for all Customer balances and financial records. The current Platform Currency is Nigerian naira (`NGN`) for every Customer, independent of Country Calling Code.

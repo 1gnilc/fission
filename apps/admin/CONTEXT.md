@@ -56,6 +56,12 @@ The Admin System provides authenticated administration of administrator accounts
 
 **I18n Fallback Locale**: The locale used when the active locale has no message text. The fallback is `en-US`, whose value is required for every dynamic message.
 
+## Editorial Content Administration
+
+**About Us Content Administration**: The Content Manager capability to read and update the singleton About Us Content body. It provides no create, delete, enable, disable, or version operation.
+
+**Announcement Recipient Search**: The bounded national-phone-prefix lookup used to add Customers to a Targeted Announcement without enumerating the Customer population; each result is qualified by Country Calling Code. It is authorized independently from Customer Administration, retains Customer ID only as the recipient identity, exposes Country Calling Code and phone only, and does not use Customer Account Status. _Avoid_: Customer List, User Picker
+
 ## Customer Finance
 
 **Setting Administration**: Admin management of the fixed runtime business rules through Registration, Withdrawal, Payment, Referral Level Reward, Work Schedule, and Customer Support groups. It does not expose arbitrary key/value creation or deletion. _Avoid_: Generic Setting CRUD

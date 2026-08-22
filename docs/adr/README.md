@@ -30,3 +30,6 @@ All repository ADRs live in this directory, including decisions scoped to a sing
 - [0026: Claim Transfer Initiation before Provider I/O](0026-claim-transfer-initiation-before-provider-io.md)
 - [0027: Allow sequential Transfer Attempts per Withdrawal](0027-allow-sequential-transfer-attempts-per-withdrawal.md)
 - [0028: Model append-only audit rows without update or delete fields](0028-model-append-only-audit-rows-without-update-or-delete-fields.md)
+- [0029: Resolve the Current Announcement by scope (superseded by 0031)](0029-resolve-current-announcement-by-scope.md)
+- [0030: Model content-owned value rows without independent lifecycle fields](0030-model-content-owned-value-rows-without-independent-lifecycle-fields.md)
+- [0031: Present Applicable Announcements as a runtime queue](0031-present-applicable-announcements-as-a-runtime-queue.md)
