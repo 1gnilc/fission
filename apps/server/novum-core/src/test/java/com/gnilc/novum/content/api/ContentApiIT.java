@@ -14,8 +14,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -24,8 +26,10 @@ import java.util.concurrent.TimeUnit;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 @ApiTest
@@ -186,7 +190,64 @@ class ContentApiIT extends AdminApiTestSupport {
     }
 
     @Test
-    void announcementUsesLocaleFallbackAndRejectsASecondEnabledRecord() {
+    void aboutUsStartsEmptyAndUpdatesLocalizedRichTextInPlace() {
+        TokenPair admin = loginAsDefaultAdmin();
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/about-us/info")
+                .then().statusCode(200)
+                .body("code", equalTo(0))
+                .body("data", hasSize(0));
+        given().header("Accept-Language", "en-US")
+                .post("/api/about-us/current")
+                .then().statusCode(200)
+                .body("code", equalTo(0))
+                .body("data", nullValue());
+
+        seedReadyImage(BODY_KEY);
+        String englishBody = "<p> Exact About Us body </p><img data-object-key=\""
+                + BODY_KEY + "\">";
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "variants": [
+                            {"locale":"en-US","body":"%s"},
+                            {"locale":"ha-NG","body":"<p>Game da mu</p>"}
+                          ]
+                        }
+                        """.formatted(englishBody.replace("\"", "\\\"")))
+                .post("/api/about-us/update")
+                .then().statusCode(200).body("code", equalTo(0));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT body FROM nv_about_us_variant WHERE locale = 'en-US'",
+                String.class)).isEqualTo(englishBody);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/about-us/info")
+                .then().statusCode(200)
+                .body("data", hasSize(2))
+                .body("data[0].locale", equalTo("en-US"))
+                .body("data[0].body", equalTo(
+                        "<p> Exact About Us body </p><img data-object-key=\""
+                                + BODY_KEY + "\" src=\"https://images.example.test/"
+                                + BODY_KEY + "\">"));
+        given().header("Accept-Language", "ha-NG")
+                .post("/api/about-us/current")
+                .then().statusCode(200)
+                .body("data.body", equalTo("<p>Game da mu</p>"));
+        given().header("Accept-Language", "yo-NG")
+                .post("/api/about-us/current")
+                .then().statusCode(200)
+                .body("data.body", equalTo(
+                        "<p> Exact About Us body </p><img data-object-key=\""
+                                + BODY_KEY + "\" src=\"https://images.example.test/"
+                                + BODY_KEY + "\">"));
+    }
+
+    @Test
+    void applicableAnnouncementsIncludeEveryEnabledRecordInPublicationOrder() {
+        seedReadyImage(BODY_KEY);
         TokenPair admin = loginAsDefaultAdmin();
         createAnnouncement(admin, "First announcement", "Sanarwa ta farko");
         createAnnouncement(admin, "Second announcement", "Sanarwa ta biyu");
@@ -205,7 +266,11 @@ class ContentApiIT extends AdminApiTestSupport {
                 Long.valueOf(firstId))).isTrue();
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
-                .body(announcementBody("Updated announcement", "Sabunta sanarwa"))
+                .body(announcementBody("Updated announcement", "Sabunta sanarwa")
+                        .replace(
+                                "<p> Exact announcement body </p>",
+                                "<p> Exact announcement body </p><img data-object-key=\\\""
+                                        + BODY_KEY + "\\\">"))
                 .post("/api/announcement/update/" + firstId)
                 .then().statusCode(200).body("code", equalTo(0));
         assertThat(jdbc.queryForObject(
@@ -216,7 +281,9 @@ class ContentApiIT extends AdminApiTestSupport {
                 "SELECT body FROM nv_announcement_variant"
                         + " WHERE announcement_id = ? AND locale = 'en-US'",
                 String.class,
-                Long.valueOf(firstId))).isEqualTo("<p> Exact announcement body </p>");
+                Long.valueOf(firstId))).isEqualTo(
+                        "<p> Exact announcement body </p><img data-object-key=\""
+                                + BODY_KEY + "\">");
 
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
@@ -236,16 +303,24 @@ class ContentApiIT extends AdminApiTestSupport {
                 .then().statusCode(200).body("code", equalTo(0));
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .post("/api/announcement/enable/" + secondId)
-                .then().statusCode(200).body("code", equalTo(10002));
+                .then().statusCode(200).body("code", equalTo(0));
 
         given().header("Accept-Language", "ha-NG")
-                .post("/api/announcement/enabled/current")
+                .post("/api/announcement/applicable/list")
                 .then().statusCode(200)
-                .body("data.title", equalTo("Sabunta sanarwa"));
+                .body("data", hasSize(2))
+                .body("data[0].title", equalTo("Sanarwa ta biyu"))
+                .body("data[1].title", equalTo("Sabunta sanarwa"));
         given().header("Accept-Language", "yo-NG")
-                .post("/api/announcement/enabled/current")
+                .post("/api/announcement/applicable/list")
                 .then().statusCode(200)
-                .body("data.title", equalTo("Updated announcement"));
+                .body("data", hasSize(2))
+                .body("data[0].title", equalTo("Second announcement"))
+                .body("data[1].title", equalTo("Updated announcement"))
+                .body("data[1].body", equalTo(
+                        "<p> Exact announcement body </p><img data-object-key=\""
+                                + BODY_KEY + "\" src=\"https://images.example.test/"
+                                + BODY_KEY + "\">"));
     }
 
     @Test
@@ -271,25 +346,373 @@ class ContentApiIT extends AdminApiTestSupport {
     }
 
     @Test
-    void concurrentAnnouncementEnablesCannotCreateTwoCurrentRecords() throws Exception {
+    void applicableAnnouncementsPrioritizeEveryMatchingTargetedRecord() {
+        TokenPair admin = loginAsDefaultAdmin();
+        Long customerId = jdbc.queryForObject(
+                "SELECT id FROM nv_customer WHERE dial_code = '234' AND phone = '80666888'",
+                Long.class);
+        createAnnouncement(admin, "First global", "Global na farko");
+        Long firstGlobalId = jdbc.queryForObject(
+                "SELECT MAX(id) FROM nv_announcement", Long.class);
+        createAnnouncement(admin, "Second global", "Global na biyu");
+        Long secondGlobalId = jdbc.queryForObject(
+                "SELECT MAX(id) FROM nv_announcement", Long.class);
+        createAnnouncement(
+                admin,
+                "First targeted",
+                "Targeted na farko",
+                "SPECIFIC_CUSTOMERS",
+                List.of(customerId));
+        Long firstTargetedId = jdbc.queryForObject(
+                "SELECT MAX(id) FROM nv_announcement", Long.class);
+        createAnnouncement(
+                admin,
+                "Second targeted",
+                "Targeted na biyu",
+                "SPECIFIC_CUSTOMERS",
+                List.of(customerId));
+        Long secondTargetedId = jdbc.queryForObject(
+                "SELECT MAX(id) FROM nv_announcement", Long.class);
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{\"currentPage\":1,\"pageSize\":20}")
+                .post("/api/announcement/page")
+                .then().statusCode(200)
+                .body("data.list[0].scope", equalTo("ALL_CUSTOMERS"))
+                .body("data.list[0].recipientCount", equalTo(0))
+                .body("data.list[2].scope", equalTo("SPECIFIC_CUSTOMERS"))
+                .body("data.list[2].recipientCount", equalTo(1));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/info/" + firstTargetedId)
+                .then().statusCode(200)
+                .body("data.scope", equalTo("SPECIFIC_CUSTOMERS"))
+                .body("data.recipients", hasSize(1))
+                .body("data.recipients[0].dialCode", equalTo("234"))
+                .body("data.recipients[0].phone", equalTo("80666888"));
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/enable/" + firstGlobalId)
+                .then().statusCode(200).body("code", equalTo(0));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/enable/" + firstTargetedId)
+                .then().statusCode(200).body("code", equalTo(0));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/enable/" + secondGlobalId)
+                .then().statusCode(200).body("code", equalTo(0));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/enable/" + secondTargetedId)
+                .then().statusCode(200).body("code", equalTo(0));
+
+        given().post("/api/announcement/applicable/list")
+                .then().statusCode(200)
+                .body("data", hasSize(2))
+                .body("data.id", contains(
+                        String.valueOf(secondGlobalId),
+                        String.valueOf(firstGlobalId)))
+                .body("data.title", contains("Second global", "First global"));
+        String customerAccessToken = loginAsDefaultCustomer();
+        given().header("Authorization", bearer(customerAccessToken))
+                .post("/api/announcement/applicable/list")
+                .then().statusCode(200)
+                .body("data", hasSize(4))
+                .body("data.id", contains(
+                        String.valueOf(secondTargetedId),
+                        String.valueOf(firstTargetedId),
+                        String.valueOf(secondGlobalId),
+                        String.valueOf(firstGlobalId)))
+                .body("data.title", contains(
+                        "Second targeted", "First targeted",
+                        "Second global", "First global"));
+        String nonRecipientAccessToken = loginCustomer(
+                "234", "8031234567", "Strong#123");
+        given().header("Authorization", bearer(nonRecipientAccessToken))
+                .post("/api/announcement/applicable/list")
+                .then().statusCode(200)
+                .body("data.id", contains(
+                        String.valueOf(secondGlobalId),
+                        String.valueOf(firstGlobalId)));
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/disable/" + secondTargetedId)
+                .then().statusCode(200).body("code", equalTo(0));
+        given().header("Authorization", bearer(customerAccessToken))
+                .post("/api/announcement/applicable/list")
+                .then().statusCode(200)
+                .body("data.id", contains(
+                        String.valueOf(firstTargetedId),
+                        String.valueOf(secondGlobalId),
+                        String.valueOf(firstGlobalId)));
+    }
+
+    @Test
+    void announcementValidatesScopeAndOneToOneThousandRecipients() {
+        TokenPair admin = loginAsDefaultAdmin();
+        String missingScope = announcementBody("Missing scope", "Babu scope")
+                .replace("\"scope\": \"ALL_CUSTOMERS\",", "");
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(missingScope)
+                .post("/api/announcement/create")
+                .then().statusCode(200).body("code", equalTo(10001));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(announcementBody(
+                        "No recipients", "Babu recipients", "SPECIFIC_CUSTOMERS", List.of()))
+                .post("/api/announcement/create")
+                .then().statusCode(200).body("code", equalTo(10001));
+
+        List<Long> customerIds = seedCustomers(1_000, "7", 700_000);
+        createAnnouncement(
+                admin,
+                "One thousand recipients",
+                "Recipients dubu daya",
+                "SPECIFIC_CUSTOMERS",
+                customerIds);
+        Long announcementId = jdbc.queryForObject(
+                "SELECT MAX(id) FROM nv_announcement", Long.class);
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_announcement_recipient WHERE announcement_id = ?",
+                Integer.class,
+                announcementId)).isEqualTo(1_000);
+
+        List<Long> tooManyCustomerIds = new ArrayList<>(customerIds);
+        tooManyCustomerIds.add(jdbc.queryForObject(
+                "SELECT id FROM nv_customer WHERE phone = '80666888'", Long.class));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(announcementBody(
+                        "Too many", "Sun yi yawa", "SPECIFIC_CUSTOMERS", tooManyCustomerIds))
+                .post("/api/announcement/create")
+                .then().statusCode(200).body("code", equalTo(10001));
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_announcement", Integer.class)).isEqualTo(1);
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/enable/" + announcementId)
+                .then().statusCode(200).body("code", equalTo(0));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(announcementBody(
+                        "Changed scope", "Scope ya canza",
+                        "ALL_CUSTOMERS", List.of()))
+                .post("/api/announcement/update/" + announcementId)
+                .then().statusCode(200).body("code", equalTo(10002));
+        assertThat(jdbc.queryForObject(
+                "SELECT scope FROM nv_announcement WHERE id = ?",
+                String.class,
+                announcementId)).isEqualTo("SPECIFIC_CUSTOMERS");
+
+        Long replacementCustomerId = jdbc.queryForObject(
+                "SELECT id FROM nv_customer WHERE phone = '8031234567'", Long.class);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(announcementBody(
+                        "Updated recipients", "An sabunta recipients",
+                        "SPECIFIC_CUSTOMERS", List.of(replacementCustomerId)))
+                .post("/api/announcement/update/" + announcementId)
+                .then().statusCode(200).body("code", equalTo(0));
+        assertThat(jdbc.queryForList(
+                "SELECT customer_id FROM nv_announcement_recipient WHERE announcement_id = ?",
+                Long.class,
+                announcementId)).containsExactly(replacementCustomerId);
+    }
+
+    @Test
+    void publicationTimeChangesOnlyAfterARealEnableTransition() {
+        TokenPair admin = loginAsDefaultAdmin();
+        createAnnouncement(admin, "Publication lifecycle", "Tsarin wallafawa");
+        Long announcementId = jdbc.queryForObject(
+                "SELECT MAX(id) FROM nv_announcement", Long.class);
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{\"currentPage\":1,\"pageSize\":20}")
+                .post("/api/announcement/page")
+                .then().statusCode(200)
+                .body("data.list[0].publishedAt", nullValue());
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/enable/" + announcementId)
+                .then().statusCode(200).body("code", equalTo(0));
+        Timestamp firstPublicationTime = jdbc.queryForObject(
+                "SELECT published_at FROM nv_announcement WHERE id = ?",
+                Timestamp.class,
+                announcementId);
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(announcementBody("Edited while enabled", "An gyara"))
+                .post("/api/announcement/update/" + announcementId)
+                .then().statusCode(200).body("code", equalTo(0));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/enable/" + announcementId)
+                .then().statusCode(200).body("code", equalTo(0));
+        assertThat(jdbc.queryForObject(
+                "SELECT published_at FROM nv_announcement WHERE id = ?",
+                Timestamp.class,
+                announcementId)).isEqualTo(firstPublicationTime);
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/disable/" + announcementId)
+                .then().statusCode(200).body("code", equalTo(0));
+        assertThat(jdbc.queryForObject(
+                "SELECT published_at FROM nv_announcement WHERE id = ?",
+                Timestamp.class,
+                announcementId)).isEqualTo(firstPublicationTime);
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/announcement/enable/" + announcementId)
+                .then().statusCode(200).body("code", equalTo(0));
+        assertThat(jdbc.queryForObject(
+                "SELECT published_at FROM nv_announcement WHERE id = ?",
+                Timestamp.class,
+                announcementId)).isAfter(firstPublicationTime);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{\"currentPage\":1,\"pageSize\":20}")
+                .post("/api/announcement/page")
+                .then().statusCode(200)
+                .body("data.list[0].publishedAt", notNullValue());
+    }
+
+    @Test
+    void recipientSearchRequiresDialCodeAndFourDigitsAndReturnsTwentyMinimalPrefixMatches() {
+        TokenPair admin = loginAsDefaultAdmin();
+        seedCustomers(45, "8051", 710_000);
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{\"phonePrefix\":\"8051\"}")
+                .post("/api/announcement/recipient/search")
+                .then().statusCode(200).body("code", equalTo(10001));
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{\"dialCode\":\"234\",\"phonePrefix\":\"805\"}")
+                .post("/api/announcement/recipient/search")
+                .then().statusCode(200).body("code", equalTo(10001));
+
+        Response response = given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{\"dialCode\":\"234\",\"phonePrefix\":\"8051\"}")
+                .post("/api/announcement/recipient/search");
+        response.then().statusCode(200)
+                .body("code", equalTo(0))
+                .body("data", hasSize(20));
+        List<Map<String, Object>> matches = response.path("data");
+        assertThat(matches).allSatisfy(match -> {
+            assertThat(match).containsOnlyKeys("id", "dialCode", "phone");
+            assertThat(match.get("dialCode")).isEqualTo("234");
+            assertThat((String) match.get("phone")).startsWith("8051");
+        });
+    }
+
+    @Test
+    void concurrentAnnouncementEnablesAllowEveryScopeRecord() throws Exception {
         TokenPair admin = loginAsDefaultAdmin();
         createAnnouncement(admin, "First", "Na farko");
         createAnnouncement(admin, "Second", "Na biyu");
+        Long customerId = jdbc.queryForObject(
+                "SELECT id FROM nv_customer WHERE phone = '80666888'", Long.class);
+        createAnnouncement(
+                admin, "First targeted", "Na farko targeted",
+                "SPECIFIC_CUSTOMERS", List.of(customerId));
+        createAnnouncement(
+                admin, "Second targeted", "Na biyu targeted",
+                "SPECIFIC_CUSTOMERS", List.of(customerId));
         Response page = given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body("{\"currentPage\":1,\"pageSize\":20}")
                 .post("/api/announcement/page");
-        List<String> ids = page.path("data.list.id");
+        List<String> allCustomerIds = page.path(
+                "data.list.findAll { it.scope == 'ALL_CUSTOMERS' }.id");
+        List<String> targetedIds = page.path(
+                "data.list.findAll { it.scope == 'SPECIFIC_CUSTOMERS' }.id");
 
-        List<Integer> codes = enableConcurrently(
+        List<Integer> allCustomerCodes = enableConcurrently(
                 admin,
-                ids,
+                allCustomerIds,
+                "/api/announcement/enable/");
+        List<Integer> targetedCodes = enableConcurrently(
+                admin,
+                targetedIds,
                 "/api/announcement/enable/");
 
-        assertThat(codes).containsExactlyInAnyOrder(0, 10002);
+        assertThat(allCustomerCodes).containsOnly(0).hasSize(2);
+        assertThat(targetedCodes).containsOnly(0).hasSize(2);
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM nv_announcement WHERE enabled = 1 AND del = 0",
-                Integer.class)).isEqualTo(1);
+                "SELECT COUNT(*) FROM nv_announcement"
+                        + " WHERE scope = 'ALL_CUSTOMERS' AND enabled = 1 AND del = 0",
+                Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_announcement"
+                        + " WHERE scope = 'SPECIFIC_CUSTOMERS' AND enabled = 1 AND del = 0",
+                Integer.class)).isEqualTo(2);
+    }
+
+    @Test
+    void concurrentEnableAndScopeChangePreserveAValidEnabledAnnouncement() throws Exception {
+        TokenPair admin = loginAsDefaultAdmin();
+        Long customerId = jdbc.queryForObject(
+                "SELECT id FROM nv_customer WHERE phone = '80666888'", Long.class);
+        createAnnouncement(
+                admin,
+                "Concurrent targeted",
+                "Concurrent targeted Hausa",
+                "SPECIFIC_CUSTOMERS",
+                List.of(customerId));
+        Long announcementId = jdbc.queryForObject(
+                "SELECT MAX(id) FROM nv_announcement", Long.class);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        try {
+            Future<Integer> enableCode = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return given().header("Authorization", bearer(admin.getAccessToken()))
+                        .post("/api/announcement/enable/" + announcementId)
+                        .then().statusCode(200)
+                        .extract().path("code");
+            });
+            Future<Integer> updateCode = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return given().header("Authorization", bearer(admin.getAccessToken()))
+                        .contentType(ContentType.JSON)
+                        .body(announcementBody(
+                                "Concurrent global",
+                                "Concurrent global Hausa",
+                                "ALL_CUSTOMERS",
+                                List.of()))
+                        .post("/api/announcement/update/" + announcementId)
+                        .then().statusCode(200)
+                        .extract().path("code");
+            });
+
+            assertThat(enableCode.get(20, TimeUnit.SECONDS)).isEqualTo(0);
+            assertThat(updateCode.get(20, TimeUnit.SECONDS)).isIn(0, 10002);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        String scope = jdbc.queryForObject(
+                "SELECT scope FROM nv_announcement WHERE id = ?",
+                String.class,
+                announcementId);
+        Boolean enabled = jdbc.queryForObject(
+                "SELECT enabled FROM nv_announcement WHERE id = ?",
+                Boolean.class,
+                announcementId);
+        int recipientCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_announcement_recipient WHERE announcement_id = ?",
+                Integer.class,
+                announcementId);
+        assertThat(enabled).isTrue();
+        if ("SPECIFIC_CUSTOMERS".equals(scope)) {
+            assertThat(recipientCount).isEqualTo(1);
+        } else {
+            assertThat(scope).isEqualTo("ALL_CUSTOMERS");
+            assertThat(recipientCount).isZero();
+        }
     }
 
     @Test
@@ -359,6 +782,14 @@ class ContentApiIT extends AdminApiTestSupport {
                 .body(newsBody("<p>Body</p>"))
                 .post("/api/news/create")
                 .then().statusCode(403);
+        given().header("Authorization", bearer(limited.getAccessToken()))
+                .post("/api/about-us/info")
+                .then().statusCode(403);
+        given().header("Authorization", bearer(limited.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{\"dialCode\":\"234\",\"phonePrefix\":\"8051\"}")
+                .post("/api/announcement/recipient/search")
+                .then().statusCode(403);
     }
 
     private void seedReadyImage(String objectKey) {
@@ -423,22 +854,90 @@ class ContentApiIT extends AdminApiTestSupport {
     }
 
     private void createAnnouncement(TokenPair admin, String englishTitle, String hausaTitle) {
+        createAnnouncement(
+                admin, englishTitle, hausaTitle, "ALL_CUSTOMERS", List.of());
+    }
+
+    private void createAnnouncement(
+            TokenPair admin,
+            String englishTitle,
+            String hausaTitle,
+            String scope,
+            List<Long> recipientIds) {
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
-                .body(announcementBody(englishTitle, hausaTitle))
+                .body(announcementBody(englishTitle, hausaTitle, scope, recipientIds))
                 .post("/api/announcement/create")
                 .then().statusCode(200).body("code", equalTo(0));
     }
 
     private String announcementBody(String englishTitle, String hausaTitle) {
+        return announcementBody(
+                englishTitle, hausaTitle, "ALL_CUSTOMERS", List.of());
+    }
+
+    private String announcementBody(
+            String englishTitle,
+            String hausaTitle,
+            String scope,
+            List<Long> recipientIds) {
         return """
                 {
+                  "scope": "%s",
+                  "recipientIds": %s,
                   "variants": [
                     {"locale":"en-US","title":"%s","body":"<p> Exact announcement body </p>"},
                     {"locale":"ha-NG","title":"%s","body":"<p> Exact Hausa body </p>"}
                   ]
                 }
-                """.formatted(englishTitle, hausaTitle);
+                """.formatted(scope, recipientIds, englishTitle, hausaTitle);
+    }
+
+    private String loginAsDefaultCustomer() {
+        return loginCustomer("234", "80666888", "aA80666888..");
+    }
+
+    private String loginCustomer(String dialCode, String phone, String password) {
+        return given().contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "dialCode": "%s",
+                          "phone": "%s",
+                          "password": "%s"
+                        }
+                        """.formatted(dialCode, phone, password))
+                .post("/api/customer/login")
+                .then().statusCode(200).body("code", equalTo(0))
+                .extract().path("data.accessToken");
+    }
+
+    private List<Long> seedCustomers(int count, String phonePrefix, int invitationBase) {
+        List<Object[]> rows = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) {
+            rows.add(new Object[]{
+                    2_000_000L + invitationBase + index,
+                    index % 2 == 0 ? "234" : "1",
+                    phonePrefix + String.format("%010d", index),
+                    phonePrefix + index,
+                    index % 2,
+                    String.valueOf(invitationBase + index)
+            });
+        }
+        jdbc.batchUpdate("""
+                INSERT INTO nv_customer (
+                    del, create_time, update_time, user_id, dial_code, phone,
+                    password, nickname, status, invitation_code, referrer_id,
+                    reg_ip, reg_country_code, reg_region, reg_city
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), NULL, ?, ?, ?,
+                    'unused-test-hash', ?, ?, ?, NULL,
+                    '127.0.0.1', 'unknown', 'unknown', 'unknown'
+                )
+                """, rows);
+        return jdbc.queryForList(
+                "SELECT id FROM nv_customer WHERE phone LIKE ? ORDER BY id",
+                Long.class,
+                phonePrefix + "%");
     }
 
     private String newsBody(String body) {

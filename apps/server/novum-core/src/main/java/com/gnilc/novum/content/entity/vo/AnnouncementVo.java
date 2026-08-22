@@ -1,6 +1,7 @@
 package com.gnilc.novum.content.entity.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.gnilc.novum.content.entity.enums.AnnouncementScope;
 import lombok.Data;
 
 import java.time.Instant;
@@ -15,5 +16,9 @@ public class AnnouncementVo {
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Instant updateTime;
     private Boolean enabled;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
+    private Instant publishedAt;
+    private AnnouncementScope scope;
+    private Integer recipientCount;
     private List<ContentVariantVo> variants;
 }

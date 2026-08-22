@@ -4,7 +4,10 @@ import com.gnilc.common.utils.PageParams;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.novum.content.entity.dto.AnnouncementDto;
+import com.gnilc.novum.content.entity.dto.AnnouncementRecipientQueryDto;
 import com.gnilc.novum.content.entity.vo.AnnouncementDetailVo;
+import com.gnilc.novum.content.entity.vo.AnnouncementInfoVo;
+import com.gnilc.novum.content.entity.vo.AnnouncementRecipientVo;
 import com.gnilc.novum.content.entity.vo.AnnouncementVo;
 import com.gnilc.novum.content.service.AnnouncementService;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Locale;
 
 @RestController
@@ -27,6 +31,17 @@ public class AnnouncementController {
     @PostMapping("/page")
     public R<PageResult<AnnouncementVo>> getAnnouncementPage(@RequestBody PageParams params) {
         return R.success(announcementService.getAnnouncementPage(params));
+    }
+
+    @PostMapping("/info/{id}")
+    public R<AnnouncementInfoVo> getAnnouncementInfo(@PathVariable("id") Long id) {
+        return R.success(announcementService.getAnnouncementInfo(id));
+    }
+
+    @PostMapping("/recipient/search")
+    public R<List<AnnouncementRecipientVo>> searchAnnouncementRecipients(
+            @RequestBody AnnouncementRecipientQueryDto dto) {
+        return R.success(announcementService.searchRecipients(dto));
     }
 
     @PostMapping("/create")
@@ -61,8 +76,8 @@ public class AnnouncementController {
         return R.success();
     }
 
-    @PostMapping("/enabled/current")
-    public R<AnnouncementDetailVo> getEnabledAnnouncement(Locale locale) {
-        return R.success(announcementService.getEnabledAnnouncement(locale));
+    @PostMapping("/applicable/list")
+    public R<List<AnnouncementDetailVo>> getApplicableAnnouncements(Locale locale) {
+        return R.success(announcementService.getApplicableAnnouncements(locale));
     }
 }

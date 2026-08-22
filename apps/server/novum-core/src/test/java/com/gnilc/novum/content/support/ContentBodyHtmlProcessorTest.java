@@ -60,6 +60,23 @@ class ContentBodyHtmlProcessorTest {
     }
 
     @Test
+    void rejectsMarkupWithoutVisibleTextOrManagedImages() {
+        assertThatThrownBy(() -> processor.validate("<p><br></p><span>&nbsp;</span>"))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("system.content.body.required");
+    }
+
+    @Test
+    void acceptsAReadyManagedImageWithoutText() {
+        String objectKey = "images/2026/08/21/about-us.png";
+        when(imageService.isReady(objectKey)).thenReturn(true);
+
+        assertThatCode(() -> processor.validate(
+                "<img data-object-key=\"" + objectKey + "\">"))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void rejectsActiveContentUnsafeUrlsAndUnmanagedImages() {
         assertInvalid("<p>Body</p><script>alert(1)</script>");
         assertInvalid("<p><a href=\"javascript:alert(1)\">link</a></p>");

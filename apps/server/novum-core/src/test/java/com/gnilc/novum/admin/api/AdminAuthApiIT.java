@@ -206,10 +206,11 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .body("data[3].name", equalTo("Content"))
                 .body("data[3].path", equalTo("/content"))
                 .body("data[3].meta.title", equalTo("menu.content.title"))
-                .body("data[3].children.size()", equalTo(3))
-                .body("data[3].children.name", contains("Banner", "News", "Announcement"))
+                .body("data[3].children.size()", equalTo(4))
+                .body("data[3].children.name", contains(
+                        "Banner", "News", "Announcement", "AboutUs"))
                 .body("data[3].children.path", contains(
-                        "/content/banner", "/content/news", "/content/announcement"))
+                        "/content/banner", "/content/news", "/content/announcement", "/content/about-us"))
                 .body("data[4].name", equalTo("MarketManagement"))
                 .body("data[4].path", equalTo("/market-management"))
                 .body("data[4].meta.title", equalTo("menu.market.title"))

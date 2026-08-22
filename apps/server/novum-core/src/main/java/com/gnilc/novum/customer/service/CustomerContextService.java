@@ -42,6 +42,19 @@ public class CustomerContextService {
         return customer;
     }
 
+    /** 查询可选的当前 Customer；匿名或非 Customer 身份返回 {@code null}。 */
+    public CustomerBo findCurrentCustomerIfAuthenticated() {
+        Long userId = userContextService.findUserId();
+        if (userId == null) {
+            return null;
+        }
+        CustomerBo customer = customerDao.selectOne(new LambdaQueryWrapper<CustomerBo>()
+                .eq(CustomerBo::getUserId, userId));
+        Preconditions.checkCondition(customer == null || Boolean.TRUE.equals(customer.getStatus()),
+                i18nMessageService.get("system.customer.login.disabled"));
+        return customer;
+    }
+
     /** 获取指定 Customer，不存在时抛出业务异常。 */
     public CustomerBo requireCustomer(Long customerId) {
         Preconditions.checkArgument(customerId != null && customerId > 0,

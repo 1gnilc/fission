@@ -19,12 +19,22 @@ public class UserContextService {
 
     /** 获取当前已认证 RBAC User ID。 */
     public Long getUserId() {
+        Long userId = findUserId();
+        Preconditions.checkArgument(userId != null,
+                i18nMessageService.get("system.auth.session.expired"));
+        return userId;
+    }
+
+    /** 获取可选的当前 RBAC User ID；匿名请求返回 {@code null}。 */
+    public Long findUserId() {
         AccessPrincipal principal = DefaultAccessPrincipalHolder.getPrincipal();
-        Preconditions.checkArgument(principal != null,
-                i18nMessageService.get("system.auth.session.expired"));
+        if (principal == null) {
+            return null;
+        }
         String identifier = principal.getIdentifier();
-        Preconditions.checkArgument(StringUtils.isNotBlank(identifier),
-                i18nMessageService.get("system.auth.session.expired"));
+        if (StringUtils.isBlank(identifier)) {
+            return null;
+        }
         return Long.valueOf(identifier);
     }
 }
