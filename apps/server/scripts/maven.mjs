@@ -12,7 +12,7 @@ const tasks = {
   clean: [[...commonArgs, 'clean']],
   dev: [
     [...commonArgs, '-DskipTests', 'install'],
-    [...commonArgs, '-pl', 'novum-bootstrap', 'spring-boot:run'],
+    [...commonArgs, '-pl', 'fission-bootstrap', 'spring-boot:run'],
   ],
   test: [[...commonArgs, 'test']],
   typecheck: [[...commonArgs, '-DskipTests', 'compile']],

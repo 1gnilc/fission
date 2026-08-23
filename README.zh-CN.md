@@ -1,4 +1,4 @@
-# Novum Monorepo
+# Fission Monorepo
 
 [English](README.md)
 
@@ -26,7 +26,7 @@ pnpm install
 pnpm dev
 ```
 
-统一启动器从 [`apps/admin/.env.development`](apps/admin/.env.development)、[`apps/mobile/.env.development`](apps/mobile/.env.development) 和 [`apps/server/novum-bootstrap/src/main/resources/application.yml`](apps/server/novum-bootstrap/src/main/resources/application.yml) 读取起始端口。它不会终止现有监听器，而是为每个服务预留从配置值开始向上的首个可用端口，通过临时进程覆盖启动各服务，将两个前端代理都指向实际 Server 端口，并报告实际 URL。`pnpm dev:admin`、`pnpm dev:mobile` 和 `pnpm dev:server` 仍可用于需要人工协调的单服务开发。
+统一启动器从 [`apps/admin/.env.development`](apps/admin/.env.development)、[`apps/mobile/.env.development`](apps/mobile/.env.development) 和 [`apps/server/fission-bootstrap/src/main/resources/application.yml`](apps/server/fission-bootstrap/src/main/resources/application.yml) 读取起始端口。它不会终止现有监听器，而是为每个服务预留从配置值开始向上的首个可用端口，通过临时进程覆盖启动各服务，将两个前端代理都指向实际 Server 端口，并报告实际 URL。`pnpm dev:admin`、`pnpm dev:mobile` 和 `pnpm dev:server` 仍可用于需要人工协调的单服务开发。
 
 ## 构建和测试
 

@@ -1,0 +1,215 @@
+package com.gnilc.fission.payment.service.impl;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.gnilc.common.base.Preconditions;
+import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.fission.payment.dao.PaymentChannelDao;
+import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
+import com.gnilc.fission.payment.entity.dto.PaymentChannelDto;
+import com.gnilc.fission.payment.entity.enums.PaymentProvider;
+import com.gnilc.fission.payment.entity.vo.PaymentChannelVo;
+import com.gnilc.fission.payment.service.PaymentChannelService;
+import com.gnilc.fission.utils.ClientBusinessStringRules;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.net.URI;
+import java.util.List;
+
+@Service
+public class PaymentChannelServiceImpl
+        extends ServiceImpl<PaymentChannelDao, PaymentChannelBo>
+        implements PaymentChannelService {
+    private final I18nMessageService i18nMessageService;
+
+    public PaymentChannelServiceImpl(I18nMessageService i18nMessageService) {
+        this.i18nMessageService = i18nMessageService;
+    }
+
+    @Override
+    @Transactional
+    public Long create(PaymentChannelDto dto) {
+        PaymentChannelBo channel = validate(dto, null);
+        requireSecrets(channel);
+        ensureUnique(channel, null);
+        Preconditions.checkError(save(channel), message("save.failed"));
+        return channel.getId();
+    }
+
+    @Override
+    @Transactional
+    public void update(Long id, PaymentChannelDto dto) {
+        PaymentChannelBo current = require(id);
+        PaymentChannelBo candidate = validate(dto, current);
+        Preconditions.checkArgument(current.getProvider() == candidate.getProvider()
+                        && current.getProviderChannelCode().equals(
+                        candidate.getProviderChannelCode()),
+                message("identity.immutable"));
+        ensureUnique(candidate, id);
+        current.setTitle(candidate.getTitle());
+        current.setMchId(candidate.getMchId());
+        current.setCollectionEndpoint(candidate.getCollectionEndpoint());
+        current.setTransferEndpoint(candidate.getTransferEndpoint());
+        current.setEnabled(candidate.getEnabled());
+        if (candidate.getCollectionSecret() != null) {
+            current.setCollectionSecret(candidate.getCollectionSecret());
+        }
+        if (candidate.getTransferSecret() != null) {
+            current.setTransferSecret(candidate.getTransferSecret());
+        }
+        Preconditions.checkError(updateById(current), message("save.failed"));
+    }
+
+    @Override
+    public List<PaymentChannelVo> getList() {
+        return lambdaQuery().orderByAsc(PaymentChannelBo::getId).list()
+                .stream().map(this::toVo).toList();
+    }
+
+    @Override
+    public PaymentChannelVo getDetail(Long id) {
+        return toVo(require(id));
+    }
+
+    @Override
+    public List<PaymentChannelBo> listEnabled() {
+        return lambdaQuery()
+                .eq(PaymentChannelBo::getEnabled, true)
+                .orderByAsc(PaymentChannelBo::getId)
+                .list();
+    }
+
+    @Override
+    public PaymentChannelBo getEnabled(Long id) {
+        return id == null ? null : lambdaQuery()
+                .eq(PaymentChannelBo::getId, id)
+                .eq(PaymentChannelBo::getEnabled, true)
+                .one();
+    }
+
+    @Override
+    public PaymentChannelBo getEnabled(
+            PaymentProvider provider, String providerChannelCode) {
+        if (provider == null || providerChannelCode == null) {
+            return null;
+        }
+        return lambdaQuery()
+                .eq(PaymentChannelBo::getProvider, provider)
+                .eq(PaymentChannelBo::getProviderChannelCode, providerChannelCode)
+                .eq(PaymentChannelBo::getEnabled, true)
+                .one();
+    }
+
+    @Override
+    public PaymentChannelBo getForMchBalanceQuery(Long id) {
+        return require(id);
+    }
+
+    @Override
+    @Transactional
+    public void updateAvailableBalance(
+            Long id,
+            BigDecimal availableBalance) {
+        Preconditions.checkArgument(availableBalance != null,
+                message("balance.invalid"));
+        PaymentChannelBo channel = require(id);
+        channel.setAvailableBalance(availableBalance);
+        Preconditions.checkError(updateById(channel), message("save.failed"));
+    }
+
+    private PaymentChannelBo validate(PaymentChannelDto dto, PaymentChannelBo current) {
+        Preconditions.checkArgument(dto != null, message("required"));
+        PaymentChannelBo channel = new PaymentChannelBo();
+        Preconditions.checkArgument(
+                ClientBusinessStringRules.isCanonicalDisplayName(dto.getTitle(), 100),
+                message("title.invalid"));
+        channel.setTitle(dto.getTitle());
+        Preconditions.checkArgument(dto.getProvider() != null, message("provider.invalid"));
+        channel.setProvider(dto.getProvider());
+        channel.setProviderChannelCode(required(dto.getProviderChannelCode(), 191));
+        channel.setMchId(required(dto.getMchId(), 191));
+        channel.setCollectionEndpoint(endpoint(dto.getCollectionEndpoint()));
+        channel.setTransferEndpoint(endpoint(dto.getTransferEndpoint()));
+        channel.setCollectionSecret(secret(dto.getCollectionSecret(), current));
+        channel.setTransferSecret(secret(dto.getTransferSecret(), current));
+        Preconditions.checkArgument(dto.getEnabled() != null, message("enabled.required"));
+        channel.setEnabled(dto.getEnabled());
+        return channel;
+    }
+
+    private String secret(String value, PaymentChannelBo current) {
+        if (current != null && StringUtils.isBlank(value)) {
+            return null;
+        }
+        return required(value, 4000);
+    }
+
+    private URI parse(String value) {
+        try {
+            return URI.create(value);
+        } catch (RuntimeException exception) {
+            throw new IllegalArgumentException(message("endpoint.invalid"), exception);
+        }
+    }
+
+    private String endpoint(String value) {
+        URI uri = parse(required(value, 2048));
+        Preconditions.checkArgument(uri.isAbsolute()
+                        && "https".equalsIgnoreCase(uri.getScheme())
+                        && uri.getHost() != null
+                        && uri.getUserInfo() == null,
+                message("endpoint.invalid"));
+        return uri.toString();
+    }
+
+    private String required(String value, int maxLength) {
+        Preconditions.checkArgument(StringUtils.isNotEmpty(value)
+                        && value.codePointCount(0, value.length()) <= maxLength
+                        && !ClientBusinessStringRules.hasBoundaryWhitespace(value),
+                message("value.invalid"));
+        return value;
+    }
+
+    private void requireSecrets(PaymentChannelBo channel) {
+        Preconditions.checkArgument(channel.getCollectionSecret() != null
+                        && channel.getTransferSecret() != null,
+                message("secret.required"));
+    }
+
+    private void ensureUnique(PaymentChannelBo channel, Long excludedId) {
+        long count = count(Wrappers.<PaymentChannelBo>lambdaQuery()
+                .eq(PaymentChannelBo::getProvider, channel.getProvider())
+                .eq(PaymentChannelBo::getProviderChannelCode,
+                        channel.getProviderChannelCode())
+                .ne(excludedId != null, PaymentChannelBo::getId, excludedId));
+        Preconditions.checkCondition(count == 0, message("identity.exists"));
+    }
+
+    private PaymentChannelBo require(Long id) {
+        Preconditions.checkArgument(id != null && id > 0, message("notFound"));
+        PaymentChannelBo channel = getById(id);
+        Preconditions.checkCondition(channel != null, message("notFound"));
+        return channel;
+    }
+
+    private PaymentChannelVo toVo(PaymentChannelBo channel) {
+        PaymentChannelVo result = new PaymentChannelVo();
+        result.setId(channel.getId());
+        result.setTitle(channel.getTitle());
+        result.setProvider(channel.getProvider());
+        result.setProviderChannelCode(channel.getProviderChannelCode());
+        result.setMchId(channel.getMchId());
+        result.setCollectionEndpoint(channel.getCollectionEndpoint());
+        result.setTransferEndpoint(channel.getTransferEndpoint());
+        result.setEnabled(channel.getEnabled());
+        result.setAvailableBalance(channel.getAvailableBalance());
+        return result;
+    }
+
+    private String message(String suffix) {
+        return i18nMessageService.get("system.payment.channel." + suffix);
+    }
+}

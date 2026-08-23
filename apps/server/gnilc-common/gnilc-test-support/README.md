@@ -21,7 +21,7 @@
 
 ```xml
 <dependency>
-    <groupId>com.gnilc.novum</groupId>
+    <groupId>com.gnilc.fission</groupId>
     <artifactId>gnilc-test-support</artifactId>
     <version>${project.version}</version>
     <scope>test</scope>

@@ -9,7 +9,7 @@ import { loadEnv } from './index';
 const temporaryDirectories: string[] = [];
 
 async function createEnvironment(files: Record<string, string>) {
-  const directory = await mkdtemp(join(tmpdir(), 'novum-vite-config-'));
+  const directory = await mkdtemp(join(tmpdir(), 'fission-vite-config-'));
   temporaryDirectories.push(directory);
   await Promise.all(
     Object.entries(files).map(([name, content]) =>

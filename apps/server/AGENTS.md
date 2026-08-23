@@ -9,7 +9,7 @@
 
 - Read the root [`CONTEXT.md`](../../CONTEXT.md), this module's [`Shared Server Vocabulary`](CONTEXT.md), and the relevant ADRs before changing Server behavior.
 - Read [`../admin/CONTEXT.md`](../admin/CONTEXT.md) for administrator, RBAC management, navigation, dynamic internationalization, and operator-facing workflows.
-- Read the Customer Platform [`../mobile/CONTEXT.md`](../mobile/CONTEXT.md) for Customer identity, editorial content, finance, market, referral, and customer-facing Setting workflows implemented in `novum-core`; read both application contexts when a workflow crosses them.
+- Read the Customer Platform [`../mobile/CONTEXT.md`](../mobile/CONTEXT.md) for Customer identity, editorial content, finance, market, referral, and customer-facing Setting workflows implemented in `fission-core`; read both application contexts when a workflow crosses them.
 - Authentication establishes identity; authorization decides whether that identity may access a target. Do not merge those responsibilities.
 
 ## Authorization Boundaries
@@ -19,7 +19,7 @@
 - Treat `AccessContextAdapter` as the Access Context Adaptation boundary. Environment, identity, and target resolvers are optional helpers used to construct the context.
 - Granted- and required-permission providers own Permission Resolution and must opt into the current Access Environment so unrelated environments do not contribute permissions to one decision.
 - `AccessDecision` orchestrates permission providers and applies the Permission Checking strategy. Access Denied Handling remains outside the decision and runs only after a denied result.
-- Keep Novum-specific authentication, authorization, RBAC, and administration adapters under `com.gnilc.novum.*`; do not move them into the reusable, application-neutral `gnilc-auth` modules.
+- Keep Fission-specific authentication, authorization, RBAC, and administration adapters under `com.gnilc.fission.*`; do not move them into the reusable, application-neutral `gnilc-auth` modules.
 
 ## Session Boundaries
 

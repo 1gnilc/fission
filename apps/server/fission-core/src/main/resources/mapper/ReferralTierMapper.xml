@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.referral.dao.ReferralTierDao">
+    <select id="selectManaged"
+            resultType="com.gnilc.fission.referral.entity.bo.ReferralTierBo">
+        SELECT id, create_time, update_time, tier, threshold, rate, sort_order
+          FROM nv_referral_tier
+         ORDER BY sort_order ASC
+    </select>
+
+    <select id="selectManagedForUpdate"
+            resultType="com.gnilc.fission.referral.entity.bo.ReferralTierBo">
+        SELECT id, create_time, update_time, tier, threshold, rate, sort_order
+          FROM nv_referral_tier
+         ORDER BY sort_order ASC
+         FOR UPDATE
+    </select>
+</mapper>

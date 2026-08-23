@@ -1,0 +1,76 @@
+package com.gnilc.fission.customer.entity.vo;
+
+import lombok.Data;
+
+/** 当前 Customer 的 Team Overview。 */
+@Data
+public class TeamOverviewVo {
+    /** L1 直接注册人数。 */
+    private Long directRegistrationCount;
+
+    /** Qualified Direct Referral 人数。 */
+    private Long qualifiedDirectReferralCount;
+
+    /** L1-L3 去重团队总人数。 */
+    private Long totalTeamSize;
+
+    /** L1 团队人数。 */
+    private Long level1Count;
+
+    /** L2 团队人数。 */
+    private Long level2Count;
+
+    /** L3 团队人数。 */
+    private Long level3Count;
+
+    /** L1-L3 中已完成至少一次 Deposit 的 Customer 数量。 */
+    private Long depositCustomerCount;
+
+    /** UTC 当日注册的 L1-L3 Customer 数量。 */
+    private Long todayTeamSize;
+
+    /** UTC 当日首次完成 Deposit 的 L1-L3 Customer 数量。 */
+    private Long todayValidSize;
+
+    /** L1 Referral Level Reward 当前佣金率。 */
+    private String level1CommissionRate;
+
+    /** L2 Referral Level Reward 当前佣金率。 */
+    private String level2CommissionRate;
+
+    /** L3 Referral Level Reward 当前佣金率。 */
+    private String level3CommissionRate;
+
+    /** L1 Referral Level Reward 累计收益。 */
+    private String level1TotalEarned;
+
+    /** L2 Referral Level Reward 累计收益。 */
+    private String level2TotalEarned;
+
+    /** L3 Referral Level Reward 累计收益。 */
+    private String level3TotalEarned;
+
+    /** 当前 Customer 的不可变邀请码。 */
+    private String invitationCode;
+
+    /** 当前 Customer 的 Referral Tier。 */
+    private String referralTier;
+
+    /** 是否自动进行 Referral Tier Progression。 */
+    private Boolean autoTier;
+
+    /** 当前 Referral Tier 已提交的两位小数 rate。 */
+    private String currentTierRate;
+
+    /** 下一 Referral Tier；最高 Tier 时为空。 */
+    private String nextTier;
+
+    /** 下一 Referral Tier 的 Qualified Direct Referral 阈值。 */
+    private Long nextTierThreshold;
+
+    /** 达到下一 Referral Tier 仍需的 Qualified Direct Referral 数量。 */
+    private Long nextTierRemaining;
+
+    /** 当前是否已是最高 Referral Tier。 */
+    private Boolean highestTier;
+}

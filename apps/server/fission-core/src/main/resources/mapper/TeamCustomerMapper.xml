@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.customer.dao.TeamCustomerDao">
+    <select id="getOverviewCounts"
+            resultType="com.gnilc.fission.customer.entity.bo.TeamOverviewCounts">
+        SELECT COALESCE(SUM(level = 1), 0) AS direct_registration_count,
+               COALESCE(SUM(level = 1 AND qualified = 1), 0)
+                   AS qualified_direct_referral_count,
+               COUNT(*) AS total_team_size,
+               COALESCE(SUM(level = 1), 0) AS level1_count,
+               COALESCE(SUM(level = 2), 0) AS level2_count,
+               COALESCE(SUM(level = 3), 0) AS level3_count,
+               (SELECT COUNT(*)
+                  FROM nv_team_customer deposit_relationship
+                 WHERE deposit_relationship.customer_id = #{customerId}
+                   AND EXISTS (
+                       SELECT 1
+                         FROM nv_deposit completed_deposit
+                        WHERE completed_deposit.customer_id =
+                              deposit_relationship.team_customer_id
+                          AND completed_deposit.status = 'PAID'
+                   )) AS deposit_customer_count,
+               (SELECT COUNT(*)
+                  FROM nv_team_customer today_relationship
+                  JOIN nv_customer today_member
+                    ON today_member.id = today_relationship.team_customer_id
+                   AND today_member.del = 0
+                 WHERE today_relationship.customer_id = #{customerId}
+                   AND today_member.create_time &gt;= #{todayStart}
+                   AND today_member.create_time &lt; #{tomorrowStart}
+               ) AS today_team_size,
+               (SELECT COUNT(*)
+                  FROM nv_team_customer valid_relationship
+                 WHERE valid_relationship.customer_id = #{customerId}
+                   AND EXISTS (
+                       SELECT 1
+                         FROM nv_deposit today_deposit
+                        WHERE today_deposit.customer_id =
+                              valid_relationship.team_customer_id
+                          AND today_deposit.status = 'PAID'
+                          AND today_deposit.paid_time &gt;= #{todayStart}
+                          AND today_deposit.paid_time &lt; #{tomorrowStart}
+                   )
+                   AND NOT EXISTS (
+                       SELECT 1
+                         FROM nv_deposit earlier_deposit
+                        WHERE earlier_deposit.customer_id =
+                              valid_relationship.team_customer_id
+                          AND earlier_deposit.status = 'PAID'
+                          AND earlier_deposit.paid_time &lt; #{todayStart}
+                   )) AS today_valid_size,
+               COALESCE((
+                   SELECT SUM(ledger.amount)
+                     FROM nv_customer_ledger ledger
+                     JOIN nv_payment_transaction payment
+                       ON payment.type = 'DEPOSIT'
+                      AND payment.transaction_no = ledger.ref
+                     JOIN nv_deposit deposit ON deposit.id = payment.ref_id
+                     JOIN nv_team_customer reward_relationship
+                       ON reward_relationship.customer_id = ledger.customer_id
+                      AND reward_relationship.team_customer_id = deposit.customer_id
+                      AND reward_relationship.level = 1
+                    WHERE ledger.customer_id = #{customerId}
+                      AND ledger.type = 'REFERRAL_LEVEL_REWARD'
+               ), 0.00) AS level1_total_earned,
+               COALESCE((
+                   SELECT SUM(ledger.amount)
+                     FROM nv_customer_ledger ledger
+                     JOIN nv_payment_transaction payment
+                       ON payment.type = 'DEPOSIT'
+                      AND payment.transaction_no = ledger.ref
+                     JOIN nv_deposit deposit ON deposit.id = payment.ref_id
+                     JOIN nv_team_customer reward_relationship
+                       ON reward_relationship.customer_id = ledger.customer_id
+                      AND reward_relationship.team_customer_id = deposit.customer_id
+                      AND reward_relationship.level = 2
+                    WHERE ledger.customer_id = #{customerId}
+                      AND ledger.type = 'REFERRAL_LEVEL_REWARD'
+               ), 0.00) AS level2_total_earned,
+               COALESCE((
+                   SELECT SUM(ledger.amount)
+                     FROM nv_customer_ledger ledger
+                     JOIN nv_payment_transaction payment
+                       ON payment.type = 'DEPOSIT'
+                      AND payment.transaction_no = ledger.ref
+                     JOIN nv_deposit deposit ON deposit.id = payment.ref_id
+                     JOIN nv_team_customer reward_relationship
+                       ON reward_relationship.customer_id = ledger.customer_id
+                      AND reward_relationship.team_customer_id = deposit.customer_id
+                      AND reward_relationship.level = 3
+                    WHERE ledger.customer_id = #{customerId}
+                      AND ledger.type = 'REFERRAL_LEVEL_REWARD'
+               ), 0.00) AS level3_total_earned
+          FROM nv_team_customer
+         WHERE customer_id = #{customerId}
+    </select>
+
+    <select id="getTeamCustomerPage"
+            resultType="com.gnilc.fission.customer.entity.vo.TeamCustomerVo">
+        SELECT member.avatar,
+               member.nickname,
+               member.dial_code,
+               member.phone,
+               member.create_time AS registration_time,
+               member.deposit_total,
+               member.withdraw_total,
+               relationship.qualified
+          FROM nv_team_customer relationship
+          JOIN nv_customer member
+            ON member.id = relationship.team_customer_id
+           AND member.del = 0
+         WHERE relationship.customer_id = #{customerId}
+           AND relationship.level = #{level}
+         ORDER BY member.create_time DESC, member.id DESC
+    </select>
+
+    <update id="qualifyDirect">
+        UPDATE nv_team_customer
+           SET qualified = 1
+         WHERE customer_id = #{customerId}
+           AND team_customer_id = #{teamCustomerId}
+           AND level = 1
+           AND qualified = 0
+    </update>
+</mapper>

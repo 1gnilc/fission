@@ -15,13 +15,13 @@
 
 ```xml
 <dependency>
-    <groupId>com.gnilc.novum</groupId>
+    <groupId>com.gnilc.fission</groupId>
     <artifactId>gnilc-common-core</artifactId>
     <version>${project.version}</version>
 </dependency>
 ```
 
-该模块可以被业务模块直接依赖，但不能反向依赖 `gnilc-auth-core`、`gnilc-auth-rbac`、`novum-core` 或 `novum-bootstrap`。
+该模块可以被业务模块直接依赖，但不能反向依赖 `gnilc-auth-core`、`gnilc-auth-rbac`、`fission-core` 或 `fission-bootstrap`。
 
 ## REST 异常处理
 

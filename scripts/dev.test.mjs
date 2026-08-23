@@ -30,12 +30,12 @@ function createChildren(processIds) {
 }
 
 async function createRepositoryConfig() {
-  const root = await mkdtemp(join(tmpdir(), 'novum-dev-launcher-'));
+  const root = await mkdtemp(join(tmpdir(), 'fission-dev-launcher-'));
   temporaryDirectories.push(root);
   await Promise.all([
     mkdir(join(root, 'apps/admin'), { recursive: true }),
     mkdir(join(root, 'apps/mobile'), { recursive: true }),
-    mkdir(join(root, 'apps/server/novum-bootstrap/src/main/resources'), {
+    mkdir(join(root, 'apps/server/fission-bootstrap/src/main/resources'), {
       recursive: true,
     }),
   ]);
@@ -53,7 +53,7 @@ async function createRepositoryConfig() {
     writeFile(
       join(
         root,
-        'apps/server/novum-bootstrap/src/main/resources/application.yml',
+        'apps/server/fission-bootstrap/src/main/resources/application.yml',
       ),
       'server:\n  port: 3888\n  servlet:\n    context-path: /api\n',
       'utf8',

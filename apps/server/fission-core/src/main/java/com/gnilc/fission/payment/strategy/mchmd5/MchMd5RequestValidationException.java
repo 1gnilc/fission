@@ -1,0 +1,14 @@
+package com.gnilc.fission.payment.strategy.mchmd5;
+
+/** Provider I/O 前发现的请求合同错误。 */
+public class MchMd5RequestValidationException extends Exception {
+    public MchMd5RequestValidationException(String diagnostic) {
+        super(diagnostic);
+    }
+
+    public MchMd5RequestValidationException(
+            String diagnostic,
+            Throwable cause) {
+        super(diagnostic, cause);
+    }
+}

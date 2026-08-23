@@ -1,6 +1,6 @@
 # Context Index
 
-Novum organizes its shared language into two business contexts plus vocabulary shared by their Server implementation. This index routes vocabulary ownership; a code path may implement behavior owned by more than one business context.
+Fission organizes its shared language into two business contexts plus vocabulary shared by their Server implementation. This index routes vocabulary ownership; a code path may implement behavior owned by more than one business context.
 
 ## Business Contexts
 
