@@ -26,5 +26,5 @@
 - Run repository formatting with `pnpm format` when Admin files require formatting, then inspect the resulting diff for unrelated changes.
 - Run repository lint with `pnpm lint`; Admin does not expose package-local formatter or lint scripts.
 - Run Admin type checking with `pnpm --filter=@app/admin run typecheck`.
-- Run Admin tests with `pnpm test:admin`; Admin does not currently expose a package-local `test` script.
+- Run Admin-only tests with `pnpm test:admin`; Admin does not currently expose a package-local `test` script. Run `pnpm test:workspace` when a change also affects shared frontend packages or root tooling.
 - Run the production build with `pnpm build:admin` when the change can affect bundling or route resolution.

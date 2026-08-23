@@ -82,7 +82,7 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Provider Order Query**: An Admin-triggered, read-only verification of one Collection or Transfer Payment Transaction against its snapshotted Payment Provider. It supplies optional evidence and is not Transfer Reconciliation or automatic status synchronization. _Avoid_: Reconciliation, Manual Callback, Automatic Status Sync
 
-**Mch Balance Query**: An Admin-triggered query of one Payment Channel's Provider merchant balance; `Mch` is the canonical code abbreviation for Merchant. It is never executed automatically while loading a list and does not inspect a Customer Balance. _Avoid_: Customer Balance Query, Automatic Channel Health Check
+**Mch Balance Query**: An Admin-triggered query of the Provider balance associated with one Payment Channel's Merchant ID. It is never executed automatically while loading a list and does not inspect a Customer Balance. _Avoid_: Customer Balance Query, Automatic Channel Health Check
 
 **Payment Channel Available Balance**: The nullable, potentially stale operational snapshot saved from the latest successful Mch Balance Query. It assists Admin channel selection but does not filter channels, reject Transfers, or establish Provider availability. _Avoid_: Customer Available Balance, Transfer Limit, Channel Health
 
@@ -90,7 +90,7 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Provider Callback Log**: The append-only diagnostic record of one Provider HTTP callback delivery for a Payment Transaction. Its Payment Operation distinguishes a Collection Callback from a Transfer Callback; each delivery is independent, while Admin Deposit Completion never creates one. _Avoid_: Payment Callback Log
 
-**Provider Callback Log Result**: The diagnostic classification of one logged delivery: `APPLIED`, `DUPLICATE`, `INVALID`, `OUTCOME_CONFLICT`, or `PROCESSING_FAILED`. _Avoid_: Callback Processing Result, Provider Outcome
+**Provider Callback Log Result**: The diagnostic classification of one logged delivery: `APPLIED`, `DUPLICATE`, `INVALID`, `OUTCOME_CONFLICT`, or `PROCESSING_FAILED`. _Distinct from_: Callback Processing Result. _Avoid_: Provider Outcome
 
 **Callback Payload**: The Provider input used to parse and verify one callback delivery and retained as diagnostic evidence by its Provider Callback Log. It is not necessarily an HTTP request body. _Avoid_: Raw Body
 

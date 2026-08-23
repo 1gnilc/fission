@@ -25,23 +25,25 @@ Reusable Vben-derived workspace packages and tooling remain under `packages/`, `
 ```bash
 nvm use
 pnpm install
-pnpm dev:admin
-pnpm dev:mobile
-pnpm dev:server
+pnpm dev
 ```
 
-Development port selection starts from [`apps/admin/.env.development`](apps/admin/.env.development), [`apps/mobile/.env.development`](apps/mobile/.env.development), and [`apps/server/novum-bootstrap/src/main/resources/application.yml`](apps/server/novum-bootstrap/src/main/resources/application.yml). If a starting port is occupied, use the first available higher port without editing these files or terminating the listener; do not duplicate current values in documentation. Mobile reads its development API proxy port from `VITE_APP_PROXY_TARGET_PORT`, which may be overridden for one process when Server selects a higher runtime port.
+The unified launcher reads starting ports from [`apps/admin/.env.development`](apps/admin/.env.development), [`apps/mobile/.env.development`](apps/mobile/.env.development), and [`apps/server/novum-bootstrap/src/main/resources/application.yml`](apps/server/novum-bootstrap/src/main/resources/application.yml). It reserves the first available port at or above each configured value without terminating existing listeners, passes transient overrides to each service, points both frontend proxies at the selected Server port, and reports the actual URLs. The `pnpm dev:admin`, `pnpm dev:mobile`, and `pnpm dev:server` commands remain available for manually coordinated single-service work.
 
 ## Build and test
 
 ```bash
 pnpm build
 pnpm check
+pnpm test
+pnpm test:workspace
 pnpm test:admin
 pnpm test:mobile
 pnpm test:server
 pnpm verify:server
 ```
+
+`pnpm test` runs the workspace frontend suite, Mobile tests, and Docker-free Server tests. Use the scoped commands for faster iteration; `pnpm verify:server` adds the Docker-backed Server integration suite.
 
 See [apps/server/README.md](apps/server/README.md) for the server architecture and [docs/test/testing-guide.md](docs/test/testing-guide.md) for mandatory server test conventions.
 

@@ -71,7 +71,7 @@
 
 创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持可空的全产品 Daily Earning Rate Override。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点，并为每个未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效 `customer` 角色绑定；Customer 是否启用不影响该基线绑定。
 
-默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、密码 `aA80666888..`、邀请码 `666888`。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
+默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、密码 `aA80666888..`、邀请码 `666888`。邀请码只在首次创建该顶层 Customer 时赋值，后续重跑保留其既有不可变值。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
 
 ### `09_customer_permissions.sql`
 

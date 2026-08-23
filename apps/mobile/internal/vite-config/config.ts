@@ -74,6 +74,7 @@ function defineConfig() {
             target: `http://localhost:${environment.proxyTargetPort}`,
           },
         },
+        strictPort: true,
       },
       test: {
         environment: 'happy-dom',

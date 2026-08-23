@@ -76,7 +76,7 @@ mvn clean package
 
 S3 values are configured under `app.s3` in `application-dev.yml` and `application-prod.yml`; the base `application.yml` does not contain S3 settings. Start the backend normally with `pnpm dev:server`, or run/debug `NovumBootApplication` directly in IntelliJ IDEA.
 
-`application-dev.yml` is tracked even when a workstation marks it `skip-worktree`; that flag is not a delivery or security boundary. Verify staged changes and never commit live credentials. Production startup requires its own complete endpoint, bucket, credentials, and public base URL; never copy development credentials into the production profile.
+The tracked `application-dev.yml` uses environment-backed, non-sensitive development placeholders. Override the database through `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`; override S3 through the corresponding `APP_S3_*` variables and the callback origin through `APP_PAYMENT_CALLBACK_BASE_URL`. Never place live credentials in the tracked file or rely on `skip-worktree` as a delivery or security boundary. Production startup requires its own complete endpoint, bucket, credentials, and public base URL; never copy development values into the production profile.
 
 Production Customer location lookup requires `IP2LOCATION_DB_PATH` to reference a readable IP2Location LITE DB3 IPv6 BIN. The BIN is deployment data and must not be committed; development and tests may omit it and will still record Client IP without location fields.
 

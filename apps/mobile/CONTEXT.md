@@ -4,7 +4,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ## Identity
 
-**Customer**: A person identity that uses the Customer Platform through the Mobile Application. It is distinct from an Admin User and does not inherit administrator roles, navigation, or session contracts. _Avoid_: Mobile User, Admin User, End User, App User
+**Customer**: A person identity that uses the Customer Platform through the Mobile Application and does not inherit administrator roles, navigation, or session contracts. _Distinct from_: Admin User. _Avoid_: Mobile User, End User, App User
 
 **Customer Session**: The authenticated login state of a Customer. It is independent of an Admin Session and can be refreshed or revoked without changing the Customer identity.
 
@@ -12,27 +12,29 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Client IP**: The network address attributed to a Customer request for presence, registration, and audit. It may be a valid forwarded address, the direct peer address, or unknown when neither is available. _Avoid_: Proxy IP
 
-**Allowed Weekdays**: The Admin-selected set of weekdays, in the owning schedule's configured Time Zone, on which a weekly business schedule permits its operation. It is an arbitrary set rather than a start-to-end weekday range; Withdrawal submission and Complete Work use separate Allowed Weekdays configurations. _Avoid_: Weekday Range, Start Weekday, End Weekday
-
 **Customer Access Baseline Role**: The mandatory built-in `customer` role retained by every non-deleted Customer, including a Customer whose account status is disabled. _Avoid_: Customer Admin Role, Mobile User Role
 
 **Country Calling Code**: The international telephone prefix that qualifies a Customer's national phone number. Customer registration and login submit only the string codes `"1"` and `"234"`; interface language is independent of this value. _Avoid_: Area Code, Registration Market, Language Code
 
 **Customer Phone Identity**: The unique pairing of Country Calling Code and national phone number used for registration and login. A Customer has no separate username or concatenated full-phone identity. _Avoid_: Username, Full Phone String
 
-**Phone Validation**: Backend validation that `dialCode` and `phone` contain only the permitted digits and lengths, without trimming or inferring a national numbering plan. Mobile limits selection to supported dialing codes but does not own the final validity decision.
+**Phone Validation**: Validation that Country Calling Code and national phone number contain only the permitted digits and lengths, without trimming or inferring a national numbering plan. Mobile limits selection to supported Country Calling Codes, while the backend owns the final validity decision.
 
 **Customer Password Rule**: A Customer password is 8-64 characters, contains at least three of uppercase letters, lowercase letters, digits, and special characters, and contains no whitespace. The rule applies at registration and every password change; changing it keeps existing Customer Sessions.
 
 **Customer Payment Password**: One nullable six-digit ASCII credential owned by a Customer and shared by every protected finance operation; initial setup requires a new value, while later changes require the current value. Five consecutive failures lock it for 30 minutes, while successful verification or an Admin reset clears the shared failure state and an Admin reset returns it to unset. _Avoid_: Withdrawal Account Payment Password, Withdrawal PIN
 
-**Customer Profile**: The Customer-maintained `nickname`, `avatar`, and optional `email`. It excludes Customer Phone Identity, Invitation Code, Referral Relationships, Referral Tier, Customer Account Status, financial values, and login password.
+**Customer Profile**: The Customer-maintained nickname, avatar, and optional email. It excludes Customer Phone Identity, Invitation Code, Referral Relationships, Referral Tier, Customer Account Status, financial values, and login password.
 
 **Customer Account Status**: The enabled or disabled access state of a Customer, distinct from any financial restriction. Disabled status revokes Customer Sessions and blocks Customer-initiated access while preserving identity, financial records, Referral Relationships, passive rewards, qualification counting, and tier progression; re-enabling requires a new login. _Avoid_: Reward Status, Financial Freeze
 
+## Scheduling
+
+**Allowed Weekdays**: The Admin-selected set of weekdays on which an owning weekly schedule permits its operation. Withdrawal submission and Complete Work have separate Allowed Weekdays configurations. _Avoid_: Weekday Range, Start Weekday, End Weekday
+
 ## Editorial Content
 
-**Banner**: An Admin-managed Managed Image presented in the Mobile carousel while enabled. Its ordering is explicit and independent of creation time.
+**Banner**: An Admin-managed carousel resource that references a Managed Image and is presented by Mobile while enabled. Its ordering is explicit and independent of creation time.
 
 **News**: A localized editorial article with a cover image, publication time, and view count. Mobile exposes only enabled News resources.
 
@@ -60,7 +62,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Applicable Announcement**: An enabled Announcement eligible for one Mobile access. An authenticated Customer receives every Targeted Announcement for which they are a recipient plus every All-Customer Announcement, while anonymous access receives only All-Customer Announcements; Server resolution never accepts a Customer identifier from Mobile. _Avoid_: Current Announcement
 
-**Announcement Presentation Queue**: The fixed collection returned by one Server load and presented one item at a time, ordered by Targeted before All-Customer, then later Announcement Publication Time, then larger Announcement ID. Acknowledgement advances locally until exhaustion, and later Server changes apply only to a subsequent load.
+**Announcement Presentation Queue**: The ordered collection of Applicable Announcements fixed for one Mobile load and presented one item at a time; see [ADR-0031](../../docs/adr/0031-present-applicable-announcements-as-a-runtime-queue.md). Announcement Acknowledgement advances through the queue until it is exhausted.
 
 **Announcement Acknowledgement**: The single Customer-facing outcome shared by confirming or closing an Announcement. It is identified by Announcement ID and exists only for the current Mobile application runtime; the two controls do not create distinct business states, and the outcome is not a persistent or identity-scoped receipt. _Avoid_: Announcement Read Receipt, Announcement Close Result, Announcement Confirm Result
 
@@ -74,9 +76,9 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Balance**: The authoritative current amount available to a Customer for supported Customer operations. It is a snapshot rather than a value reconstructed from the Customer Balance Ledger; see [ADR-0032](../../docs/adr/0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md).
 
-**Deposit**: A Customer's request to add funds, including its pending, paid, or cancelled lifecycle, funded by a successful Collection. The Chinese product label remains “充值”. _Avoid_: Recharge, Top Up, Collection
+**Deposit**: A Customer's request to add funds, including its pending, paid, or cancelled lifecycle, funded by a successful Collection. The Chinese product label remains “充值”. _Distinct from_: Collection. _Avoid_: Recharge, Top Up
 
-**Collection**: The Provider-facing operation that receives external funds for a Deposit through a Payment Channel and is carried by a Payment Transaction. It is distinct from the Deposit business record. _Avoid_: Deposit, Provider Payment, Pay-in
+**Collection**: The Provider-facing operation that receives external funds for a Deposit through a Payment Channel and is carried by a Payment Transaction. _Distinct from_: Deposit. _Avoid_: Provider Payment, Pay-in
 
 **Collection Initiation**: Submission of a new Collection request to the Provider. It does not mean that external funds have been received. _Avoid_: Collect, Pay, Create Payment
 
@@ -106,9 +108,9 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Bank Code**: The bank-routing code selected from a Payment Bank, copied into a Withdrawal Transfer Recipient, and submitted from that immutable recipient snapshot for a Transfer. It is distinct from Provider Channel Code; the current model does not map one bank to a different code per Payment Provider.
 
-**Bank Name**: The human-readable bank name of a Payment Bank. A Payment Transaction or Withdrawal snapshot qualifies it as `bankName` to distinguish it from other names.
+**Bank Name**: The human-readable name of a Payment Bank, retained in Payment Transaction and Withdrawal snapshots to identify the bank used by that operation.
 
-**Merchant ID**: The Provider-assigned merchant identity shared by a Payment Channel's Collection and Transfer operations. _Avoid_: Merchant Account, Merchant Code
+**Merchant ID**: The Provider-assigned merchant identity shared by a Payment Channel's Collection and Transfer operations. `Mch` is the canonical technical abbreviation for Merchant. _Avoid_: Merchant Account, Merchant Code
 
 **Collection Endpoint**: The Provider API address to which a Payment Channel submits Collection requests. _Avoid_: Collection Gateway, Deposit Gateway
 
@@ -140,11 +142,11 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Payment Transaction Number**: The globally unique, immutable merchant reference generated by Novum for a Payment Transaction. Retrying the same transaction reuses it, while a later Transfer Attempt receives a new number. _Avoid_: Transaction ID, Txn ID
 
-**Payment Transaction Type**: The business-resource classification of a Payment Transaction: `DEPOSIT` or `WITHDRAWAL`. Together with Reference ID it identifies the owning business record and is distinct from Payment Operation. _Avoid_: Payment Operation, Provider Type
+**Payment Transaction Type**: The business-resource classification of a Payment Transaction: `DEPOSIT` or `WITHDRAWAL`. Together with the owning business record's identity, it forms the Payment Transaction Reference. _Distinct from_: Payment Operation. _Avoid_: Provider Type
 
-**Payment Transaction Reference**: The polymorphic pairing of Payment Transaction Type and `refId` that identifies the Deposit or Withdrawal owning a Payment Transaction. It uniquely identifies a Collection Payment Transaction for a Deposit but is intentionally repeatable across sequential Transfer Attempts for one Withdrawal. _Avoid_: Deposit ID column, Withdrawal ID column
+**Payment Transaction Reference**: The polymorphic pairing of Payment Transaction Type and the owning Deposit or Withdrawal identity; see [ADR-0025](../../docs/adr/0025-use-a-polymorphic-payment-transaction-reference.md). It is unique for a Deposit's Collection but repeatable across a Withdrawal's sequential Transfer Attempts.
 
-**Provider Transaction Number**: The Provider-assigned reference for a Payment Transaction. It is distinct from Novum's Payment Transaction Number. _Avoid_: Payment Transaction Number
+**Provider Transaction Number**: The Provider-assigned reference for a Payment Transaction. _Distinct from_: Payment Transaction Number
 
 **Initiated At**: The UTC instant at which Novum initiates a Payment Transaction with the Provider. _Avoid_: Order Date, Apply Date, Requested At
 
@@ -166,41 +168,41 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Callback Processing Result**: The result after a verified Collection Callback or Transfer Callback reaches its business processor: `APPLIED`, `DUPLICATE`, or `OUTCOME_CONFLICT`. It is distinct from verification or processing failures and from the Provider transaction outcome. _Avoid_: Payment Callback Result, Callback Outcome, Verification Result
 
-**Callback Acknowledgement**: The Provider-protocol response written after Novum processes a Collection Callback or Transfer Callback. It is not persisted and is distinct from Callback Processing Result. _Avoid_: Callback Response, Ack Result
+**Callback Acknowledgement**: The Provider-protocol response written after Novum processes a Collection Callback or Transfer Callback. _Distinct from_: Callback Processing Result. _Avoid_: Callback Response, Ack Result
 
 ### Withdrawals And Transfers
 
-**Withdrawal**: A Customer request to remove whole NGN funds through a Withdrawal Account, represented by one held and reviewed business record and fulfilled by a successful Transfer. The Chinese product label remains “提现”. _Avoid_: Customer Withdrawal, Cash Out, Transfer
+**Withdrawal**: A Customer request to remove whole NGN funds through a Withdrawal Account, represented by one held and reviewed business record and fulfilled by a successful Transfer. The Chinese product label remains “提现”. _Distinct from_: Transfer. _Avoid_: Customer Withdrawal, Cash Out
 
 **Withdrawal Status**: The lifecycle state of a Withdrawal: `PENDING`, `APPROVED`, `TRANSFER_INITIATING`, `TRANSFERRING`, `TRANSFER_RETRY_PENDING`, `REJECTED`, `PAID`, or `TRANSFER_FAILED`. `TRANSFER_INITIATING` permits retry only within its fixed Transfer Attempt before Provider acknowledgement, `TRANSFERRING` means acknowledged but not paid, and conclusive failure enters `TRANSFER_RETRY_PENDING` while retaining the Withdrawal Hold and permitting another Payment Channel and attempt; Admin may reject only `PENDING` or `APPROVED` and may terminate retry pending only without an active attempt, while `REJECTED`, `PAID`, and `TRANSFER_FAILED` are final and Customers cannot cancel a Withdrawal. _Avoid_: Transfer Status
 
 **Withdrawal Termination Reason**: The required immutable Admin reason recorded when a `TRANSFER_RETRY_PENDING` Withdrawal is finally terminated as `TRANSFER_FAILED`. It is distinct from an attempt-completion reason, review-rejection reason, and editable Withdrawal Remark. _Avoid_: Transfer Error, Rejection Reason, Remark
 
-**Transfer**: The Provider-facing operation that sends funds for a Withdrawal to its bank account through a Payment Channel and is carried by a Payment Transaction whose Payment Operation is `TRANSFER`. It is distinct from the Withdrawal business record. _Avoid_: Withdrawal, Provider Payment, Pay-out
+**Transfer**: The Provider-facing operation that sends funds for a Withdrawal to its bank account through a Payment Channel and is carried by a Payment Transaction whose Payment Operation is `TRANSFER`. _Distinct from_: Withdrawal. _Avoid_: Provider Payment, Pay-out
 
-**Transfer Attempt**: One Withdrawal execution carried by a `TRANSFER` Payment Transaction with an immutable Payment Channel Snapshot and Payment Transaction Number, rather than a separate persisted business record. A Withdrawal may have sequential attempts but at most one active attempt; uncertainty retries in place, while conclusive failure ends an attempt before another begins. _Avoid_: Withdrawal, Transfer Retry Record
+**Transfer Attempt**: One execution of a Withdrawal's Transfer, identified by its Payment Transaction, immutable Payment Channel Snapshot, and Payment Transaction Number; see [ADR-0027](../../docs/adr/0027-allow-sequential-transfer-attempts-per-withdrawal.md). A Withdrawal may have sequential attempts but at most one active attempt. _Distinct from_: Withdrawal. _Avoid_: Transfer Retry Record
 
-**Transfer Attempt Error**: The sanitized most recent Transfer Initiation error of one Transfer Attempt. A retry may replace it and Provider acknowledgement clears it; final outcomes and reconciliation reasons remain separate facts. _Avoid_: Withdrawal Error, Transfer Outcome, Completion Reason
+**Transfer Attempt Error**: The sanitized most recent Transfer Initiation error of one Transfer Attempt. A retry may replace it and Provider acknowledgement clears it; final outcomes and reconciliation reasons remain separate facts. _Distinct from_: Transfer Outcome. _Avoid_: Withdrawal Error, Completion Reason
 
 **Transfer Initiation**: Submission of a new Transfer request to the Provider. It does not mean that funds have reached the bank account. _Avoid_: Payout, Pay, Mark Paid
 
 **Transfer Initiation Result**: The non-null synchronous, verified Provider acknowledgement containing a Provider Transaction Number; it exists only for accepted initiation and contains no failure or uncertainty state. It is not a final Transfer Outcome. _Avoid_: Transfer Initiation Status, Transfer Status, Transfer Success, Transfer Failure
 
-**Transfer Description**: The deterministic Provider-facing value `Withdrawal {transactionNo}` generated by the Withdrawal boundary. It is distinct from the internal Withdrawal Remark. _Avoid_: Admin Remark, Withdrawal Remark, Customer Input
+**Transfer Description**: The deterministic Provider-facing description generated by the Withdrawal boundary for a Transfer. _Distinct from_: Withdrawal Remark. _Avoid_: Admin Remark, Customer Input
 
 **Transfer Amount**: The whole NGN amount sent to the Withdrawal Transfer Recipient. It equals the requested Withdrawal amount minus Withdrawal Fee.
 
 **Transfer Outcome**: The Provider-reported business result `SUCCEEDED` or `FAILED`, with both Provider failure and rejection mapped to `FAILED`. It is distinct from Novum's Callback Processing Result and Payment Transaction Status.
 
-**Withdrawal Transfer Recipient**: The Bank Code, Bank Name, Account Holder, and Account Number owned by one Withdrawal for its active or next Transfer Attempt. Admin may replace it only with no active Transfer Attempt while Withdrawal Status is `PENDING`, `APPROVED`, or `TRANSFER_RETRY_PENDING`; the change never updates the saved Withdrawal Account. _Avoid_: Transfer Beneficiary, Receiver, Withdrawal Account
+**Withdrawal Transfer Recipient**: The Bank Code, Bank Name, Account Holder, and Account Number owned by one Withdrawal for its active or next Transfer Attempt. Admin may replace it only with no active Transfer Attempt while Withdrawal Status is `PENDING`, `APPROVED`, or `TRANSFER_RETRY_PENDING`; the change never updates the saved Withdrawal Account. _Distinct from_: Withdrawal Account. _Avoid_: Transfer Beneficiary, Receiver
 
-**Withdrawal Account**: A Customer's optional saved cardholder, bank, and account-number combination; a Customer may bind the single record once with Customer Payment Password, while Admin may create it when absent or replace it without that password. It cannot be deleted or unbound. _Avoid_: Customer Withdrawal Account List, Multiple Withdrawal Accounts, Customer Withdrawal Account Update
+**Withdrawal Account**: A Customer's optional saved Account Holder, Payment Bank, and Account Number combination. A Customer may bind the single record once with Customer Payment Password, while Admin may create it when absent or replace it without that password; it cannot be deleted or unbound. _Avoid_: Customer Withdrawal Account List, Multiple Withdrawal Accounts, Customer Withdrawal Account Update
 
-**Bank Account Identity**: The pairing of a Payment Bank ID and a country-neutral Account Number, globally unique among Withdrawal Accounts. The same Account Number under different Payment Bank routes forms different identities; an Admin update of a Withdrawal Account releases its previous identity and claims its replacement. _Avoid_: Account Number alone, Bank Code plus Account Number
+**Bank Account Identity**: The pairing of a Payment Bank and a country-neutral Account Number, globally unique among Withdrawal Accounts. The same Account Number under different Payment Banks forms different identities. _Avoid_: Account Number alone, Bank Code plus Account Number
 
 **Withdrawal Recipient Change Log**: The append-only evidence created when Admin replaces a Withdrawal Transfer Recipient, retaining the reason, Admin identity, time, and complete before-and-after values. Changing a saved Withdrawal Account does not create this log. _Avoid_: Withdrawal Account Change Log, Withdrawal Bank Information Change, Bank Edit History
 
-**Payment Bank**: An enabled-or-disabled bank configuration identified independently from Payment Channel by Payment Bank ID and Bank Code; Channel Tags may recommend but never restrict Payment Channels. Disablement blocks new account bindings and Withdrawals but does not alter already-snapshotted Withdrawal bank facts. _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
+**Payment Bank**: An enabled-or-disabled bank configuration with a Bank Code, independent from Payment Channel; Channel Tags may recommend but never restrict Payment Channels. Disablement blocks new account bindings and Withdrawals but does not alter existing Withdrawal bank snapshots. _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
 
 **Channel Tag**: A positive-integer recommendation marker on a Payment Bank that may prioritize a matching enabled Payment Channel. It creates no association or selection restriction. _Avoid_: Payment Channel Association, Channel ID Reference, Supported Channel
 
@@ -238,13 +240,13 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Earning Balance**: The cumulative earning amount belonging to an order that has not been transferred into Customer Balance. It excludes the order principal. _Avoid_: Wallet Balance, Withdrawal Balance
 
-**Product Earnings Transfer**: The Customer operation that verifies Customer Payment Password and atomically moves a positive amount from one order's Earning Balance into Customer Balance with matching Customer Earning Product Ledger Entry and Customer Balance Ledger Entry evidence. It never returns or reduces the order principal. _Avoid_: Withdrawal, Principal Redemption
+**Product Earnings Transfer**: The Customer operation that verifies Customer Payment Password and atomically moves a positive amount from one order's Earning Balance into Customer Balance with matching Customer Earning Product Ledger Entry and Customer Balance Ledger Entry evidence. It never returns or reduces the order principal. _Distinct from_: Withdrawal. _Avoid_: Principal Redemption
 
 **Purchase**: The Customer operation that verifies Customer Payment Password, deducts the Earning Product amount from Customer Balance, and creates a Customer Earning Product Order. _Avoid_: Join, Activate, Subscribe
 
 **Complete Work**: The Customer operation that claims the current Work Date's earning for one in-progress order. It can succeed once per order and Work Date when the global Work Schedule permits it. _Avoid_: Start Device, Activate Plan, Daily Check-in
 
-**Work Schedule Time Zone**: The Admin-configured IANA Time Zone ID used to evaluate Work Schedule availability and Work Date, calculate new order expiry, and date Complete Work earnings, defaulting to `Africa/Lagos`; persisted timeline points remain UTC Instants. It is independent of the Withdrawal Submission Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
+**Work Schedule Time Zone**: The Admin-configured IANA Time Zone ID used to evaluate Work Schedule availability and Work Date, calculate new order expiry, and date Complete Work earnings, defaulting to `Africa/Lagos`. It is independent of the Withdrawal Submission Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
 
 **Work Date**: The calendar date in the Work Schedule Time Zone on which one Customer Earning Product Order can Complete Work at most once, with no rolling 24-hour interval between adjacent dates. A new earning requires its Work Date to be strictly later than the order's last earning date, so a Time Zone rollback cannot recreate an earlier earning. _Avoid_: UTC Date, Rolling 24-hour Window, Customer Local Work Date
 
@@ -252,13 +254,13 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Used Product**: An Earning Product for which at least one Customer Earning Product Order has been successfully created. Use is permanent, prevents Product deletion, and makes its period, amount, and Daily Earning Rate immutable while name, image, and status remain editable.
 
-**Order Status**: The derived lifecycle state of a Customer Earning Product Order: `IN_PROGRESS` before `endTime`, and `EXPIRED` at or after `endTime`. `endTime` is authoritative; status is not independently persisted.
+**Product Order Status**: The lifecycle state of a Customer Earning Product Order: `IN_PROGRESS` while its earning period remains open and `EXPIRED` after that period ends. _Avoid_: Order Status
 
 ## Referrals
 
 **Referral Tier**: A Customer's reward-rate tier, advanced by the number of Qualified Direct Referrals and used to calculate rewards on a direct referral's Deposits. The tiers are regular, gold, platinum, and diamond; regular has a zero Referral Tier Reward rate. _Avoid_: Referral Reward Tier, Membership Tier, Benefit Tier, Invitation Benefit Tier
 
-**Referral Tier Progression**: The ascending regular-to-gold-to-platinum-to-diamond path driven by Qualified Direct Referral count, with automatic progression disabled until Admin enables it. Once enabled, each new qualification can advance the Customer by at most one tier. _Avoid_: Automatic Tier by Default
+**Referral Tier Progression**: The regular-to-gold-to-platinum-to-diamond advancement driven by Qualified Direct Referral count; an Admin manual tier change disables automatic progression. Automatic progression remains disabled until Admin enables it, immediately catches up to the highest eligible Referral Tier without downgrading an existing higher tier, and thereafter advances by at most one tier for each newly Qualified Direct Referral. _Avoid_: Automatic Tier by Default
 
 **Managed Referral Tier**: One of the three Admin-maintained Referral Tiers: gold, platinum, or diamond. Regular is the Customer's implicit default and is not a managed tier record.
 
@@ -272,9 +274,9 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Referral Relationship**: One derived ancestry record from an ancestor Customer to a referred Customer at exactly L1, L2, or L3. The ancestor/referred pair is unique and supports team and reward queries without recursive traversal.
 
-**Team Customer**: A referred Customer viewed from one ancestor Customer's team. It is one `Referral Relationship` projection identified by the ancestor, referred Customer, and level, and is used for team-customer pagination. _Avoid_: Customer Team
+**Team Customer**: A referred Customer viewed from one ancestor Customer's team. It is one Referral Relationship projection identified by the ancestor, referred Customer, and level. _Distinct from_: Customer Team
 
-**Customer Team**: The aggregate of Team Customers owned by one Customer across L1, L2, and L3. It is the Customer-facing team resource, rather than one individual Team Customer relationship. _Avoid_: Team Customer
+**Customer Team**: The aggregate of Team Customers owned by one Customer across L1, L2, and L3. _Distinct from_: Team Customer
 
 **Referral Level Reward**: A Deposit-funded reward independently calculated for the depositor's L1, L2, and L3 referrers using the configured rate for each relationship level. _Avoid_: Level Rebate, Level Commission
 
@@ -283,6 +285,14 @@ The Customer Platform defines the Customer-facing business model delivered throu
 **Deposit Completion**: The one-time atomic transition, initiated by a validated provider callback or Admin Deposit Completion, that marks the Payment Transaction completed and the Deposit paid, credits Customer Balance, records Customer Balance Ledger Entries, applies both Referral Reward programs, and evaluates first-Deposit qualification. Repeated completion attempts cannot perform these effects again.
 
 **Final Deposit**: A completed Deposit whose funds, qualification effects, and Referral Rewards are final. The current scope has no Deposit refund or reversal workflow.
+
+**Platform-Funded Referral Reward**: A Referral Level Reward or Referral Tier Reward credited by the platform in addition to the depositor's Deposit Credit. It never reduces the depositor's principal, gift, or balance credit, and no separate platform-funds balance gates its settlement.
+
+**Reward Settlement Order**: During Deposit Completion, the system credits the Deposit, records first-Deposit qualification, upgrades the direct referrer's Referral Tier when a threshold is reached, and then calculates the Referral Level Reward and Referral Tier Reward using the resulting current tier and the latest committed reward-rate configuration read by that completion transaction.
+
+**Referral Level Reward Rate**: One of the backend-owned Setting values that determines the L1, L2, or L3 rate for Referral Level Reward calculation.
+
+## Customer Balance Ledger
 
 **Customer Balance Ledger**: The append-only evidence of Customer Balance movements. Customer Balance remains authoritative rather than being reconstructed by replay; see [ADR-0032](../../docs/adr/0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md).
 
@@ -293,9 +303,3 @@ The Customer Platform defines the Customer-facing business model delivered throu
 **Deposit Ledger Entry**: An income entry linked to a Payment Transaction. Deposit Principal uses type `DEPOSIT`; a nonzero Deposit Gift uses a separate type `DEPOSIT_GIFT`.
 
 **Referral Reward Ledger Entry**: An independent income entry for one Referral Level Reward or Referral Tier Reward, linked to the Payment Transaction that caused it. The two programs are never merged into one ledger entry.
-
-**Platform-Funded Referral Reward**: A Referral Level Reward or Referral Tier Reward credited by the platform in addition to the depositor's Deposit Credit. It never reduces the depositor's principal, gift, or balance credit, and no separate platform-funds balance gates its settlement.
-
-**Reward Settlement Order**: During Deposit Completion, the system credits the Deposit, records first-Deposit qualification, upgrades the direct referrer's Referral Tier when a threshold is reached, and then calculates the Referral Level Reward and Referral Tier Reward using the resulting current tier and the latest committed reward-rate configuration read by that completion transaction.
-
-**Referral Level Reward Rate**: One of the backend-owned Setting values that determines the L1, L2, or L3 rate for Referral Level Reward calculation. Mobile consumes displayed configuration through APIs and does not own the setting key.

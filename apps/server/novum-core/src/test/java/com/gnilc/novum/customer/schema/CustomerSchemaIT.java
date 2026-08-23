@@ -134,6 +134,27 @@ class CustomerSchemaIT {
     }
 
     @Test
+    void customerSchemaDoesNotReplaceExistingTopLevelInvitationCode() {
+        runScript("sql/schema/08_customer.sql");
+        jdbc.update("""
+                UPDATE nv_customer
+                   SET invitation_code = '123456'
+                 WHERE dial_code = '234'
+                   AND phone = '80666888'
+                """);
+
+        runScript("sql/schema/08_customer.sql");
+        runScript("sql/schema/08_customer.sql");
+
+        assertThat(jdbc.queryForObject("""
+                SELECT invitation_code
+                  FROM nv_customer
+                 WHERE dial_code = '234'
+                   AND phone = '80666888'
+                """, String.class)).isEqualTo("123456");
+    }
+
+    @Test
     void customerSchemaRestoresOneActiveRoleBindingForEveryNonDeletedCustomer() {
         runScript("sql/schema/08_customer.sql");
         jdbc.update("""

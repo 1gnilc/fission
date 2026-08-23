@@ -45,3 +45,5 @@ When a task crosses contexts, read each context instead of treating one glossary
 ## Vocabulary And Conflicts
 
 Use the canonical term from the relevant context in code, tests, issues, and design notes. If a requested change conflicts with an ADR or uses a term differently from its glossary definition, surface the conflict before silently changing the model.
+
+`_Avoid_` lists genuinely discouraged alternative names for the current concept. When another valid canonical term names a different concept that readers may confuse with the current one, use `_Distinct from_` instead; neither marker globally bans a term outside the current definition.

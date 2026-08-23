@@ -149,7 +149,6 @@ WHERE NOT EXISTS (
 UPDATE nv_customer
 SET del = 0,
     status = 1,
-    invitation_code = '666888',
     referrer_id = NULL,
     update_time = UTC_TIMESTAMP(6)
 WHERE dial_code = '234'

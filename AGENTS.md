@@ -4,7 +4,7 @@
 
 - This file contains rules shared by the whole repository.
 - Before changing a subtree, check for a nearer `AGENTS.md`; local instructions add to or override this file for that subtree.
-- This repository uses only `AGENTS.md` for agent instructions and `CONTEXT.md` for domain context. Do not duplicate these rules in tool-specific instruction files.
+- `AGENTS.md` is this repository's only agent-instruction discovery filename, and `CONTEXT.md` is its only domain-context filename. Standards and guides linked from an applicable `AGENTS.md` remain authoritative within their stated scope; do not duplicate them in tool-specific discovery files.
 - Keep one `AGENTS.md` and one `CONTEXT.md` per independently managed large module. Do not add finer-grained files unless that subtree has genuinely independent ownership and rules.
 - The plain `AGENTS.md` and `CONTEXT.md` files are the only authoritative versions. Do not add localized mirrors such as `AGENTS_zh-CN.md` or `CONTEXT_zh-CN.md`; translate explanations in the working conversation when needed.
 - Agent hosts that do not discover `AGENTS.md` automatically must be configured or prompted to read the applicable files.
@@ -94,6 +94,7 @@
 - Inspect adjacent code and search for an existing capability before adding a new implementation.
 - After replacing or renaming code, verify that the complete old reference chain has been removed.
 - Run the owning module's formatter, static analysis, type checks, and tests in proportion to the change.
+- Use `pnpm test` for the standard repository test entry covering workspace Vitest, Mobile, and fast Server tests. Use `pnpm verify:server` separately when the complete Testcontainers-backed Server suite is required.
 - Do not make checks pass by disabling rules, ignoring errors, or widening type escapes.
 - Ensure the final diff contains no unrelated refactor, temporary artifact, generated noise, or accidental configuration rollback.
 
@@ -104,10 +105,11 @@
 
 ## Agent Development Ports
 
+- Use `pnpm dev` for a full-stack development launch. The repository launcher reads each owning starting port, selects the first available port at or above it, passes process-scoped overrides to the three services, propagates the selected Server port to both frontend proxies, and reports the actual URLs.
 - Treat the owning configuration as the starting port: `VITE_PORT` in Admin `.env.development`, `VITE_APP_PORT` in Mobile `.env.development`, and `server.port` in Server `application.yml`.
 - Immediately before starting a service, inspect the starting port and then each successive integer port until the first available port is found. Never terminate an existing process merely to free a port.
 - Start the service on the selected port through a transient launch override, such as Vite's `--port` option or Spring Boot's process-scoped `SERVER_PORT`; do not edit application configuration to record the temporary choice. Report the actual port used.
-- When a backend port changes, propagate the selected runtime port to dependent frontend proxies through an existing transient override; Mobile uses the process-scoped `VITE_APP_PROXY_TARGET_PORT`. If another consumer has no such override, report the unresolved proxy mismatch instead of terminating the original listener or editing application configuration.
+- When using `pnpm dev:admin`, `pnpm dev:mobile`, or `pnpm dev:server` individually, apply these rules manually and propagate the selected backend port with process-scoped overrides: Admin uses `E2E_API_TARGET=http://localhost:<port>`, while Mobile uses `VITE_APP_PROXY_TARGET_PORT=<port>`. If another consumer has no such override, report the unresolved proxy mismatch instead of terminating the original listener or editing application configuration.
 
 ## Git And Delivery
 

@@ -20,7 +20,7 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0012: Cache Admin query results in Redis](0012-cache-admin-query-results-in-redis.md) | Accepted |
 | [0013: Keep Mobile independent from Admin application infrastructure](0013-keep-mobile-independent-from-admin-application-infrastructure.md) | Accepted |
 | [0014: Separate Customer and Admin identities](0014-separate-customer-and-admin-identities.md) | Accepted |
-| [0015: Define Customer session access records](0015-define-customer-session-access-records.md) | Accepted; Customer identity/response contract superseded by 0021; protected-access failure semantics refined by 0033 |
+| [0015: Define Customer session access records](0015-define-customer-session-access-records.md) | Accepted; Customer identity/response contract and exactly-three public-permission count superseded by 0021; protected-access failure semantics refined by 0033 |
 | [0016: Restore the default Customer baseline](0016-restore-the-default-customer-baseline.md) | Superseded by 0020 |
 | [0017: Share session mechanics without sharing identity](0017-share-session-mechanics-without-sharing-identity.md) | Accepted |
 | [0018: Inject request error messages at the application boundary](0018-inject-request-error-messages-at-the-application-boundary.md) | Accepted |

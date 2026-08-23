@@ -76,7 +76,7 @@ mvn clean package
 
 S3 配置放在 `application-dev.yml` 和 `application-prod.yml` 的 `app.s3` 下，基础 `application.yml` 不包含 S3 配置。使用 `pnpm dev:server` 正常启动，或者在 IntelliJ IDEA 中直接运行或调试 `NovumBootApplication`。
 
-`application-dev.yml` 即使在某台工作站被标记为 `skip-worktree`，仍然是 Git 跟踪文件；该标记不是交付或安全边界。交付前必须检查 staged diff，不得提交真实凭据。生产启动必须提供独立且完整的 endpoint、bucket、凭据和 public base URL，禁止复制开发凭据。
+Git 跟踪的 `application-dev.yml` 使用环境变量和非敏感开发占位值。数据库可通过 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD` 覆盖；S3 使用对应的 `APP_S3_*` 变量，回调来源使用 `APP_PAYMENT_CALLBACK_BASE_URL`。不得把真实凭据写入跟踪文件，也不得把 `skip-worktree` 当成交付或安全边界。生产启动必须提供独立且完整的 endpoint、bucket、凭据和 public base URL，禁止复制开发值。
 
 生产环境的 Customer 位置解析要求 `IP2LOCATION_DB_PATH` 指向可读的 IP2Location LITE DB3 IPv6 BIN。BIN 属于部署数据，不得提交到仓库；开发和测试环境可以不配置，此时仍记录 Client IP，但位置字段为空。
 
