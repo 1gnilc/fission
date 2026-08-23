@@ -9,6 +9,7 @@ import com.gnilc.test.annotation.ApiTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import lombok.Value;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -17,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ContextConfiguration;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -41,8 +43,21 @@ import static org.hamcrest.Matchers.hasItems;
         classes = SystemTestApplication.class,
         initializers = SystemContainerContextInitializer.class)
 class MarketApiIT extends AdminApiTestSupport {
+    private static final String ALL_WORK_WEEKDAYS =
+            "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY,SATURDAY,SUNDAY";
+    private static final LocalDate PREVIOUS_WORK_DATE = LocalDate.of(2000, 1, 1);
+
     @Autowired
     private JdbcTemplate jdbc;
+
+    @BeforeEach
+    void allowCompleteWorkOnEveryWeekday() {
+        assertThat(jdbc.update("""
+                UPDATE nv_setting
+                   SET value = ?
+                 WHERE name = 'WORK_SCHEDULE_WEEKDAYS'
+                """, ALL_WORK_WEEKDAYS)).isEqualTo(1);
+    }
 
     @Test
     void adminLifecycleUsesPhysicalDeletionAndBackendOwnedMutationRules() {
@@ -552,24 +567,27 @@ class MarketApiIT extends AdminApiTestSupport {
                     earned_amount = 1.00,
                     earning_balance = 1.00,
                     last_earning = 1.00,
-                    last_earning_date = UTC_DATE() - INTERVAL 2 DAY
+                    last_earning_date = ?
                 WHERE id = ?
-                """, Long.valueOf(orderId));
+                """, PREVIOUS_WORK_DATE, Long.valueOf(orderId));
         jdbc.update("""
                 INSERT INTO nv_customer_product_ledger (
                     del, create_time, order_id, order_no, customer_id,
                     product_id, level, type, amount, work_date
                 )
                 SELECT 0, UTC_TIMESTAMP(6), id, order_no, customer_id,
-                       product_id, 1, 1, 1.00, UTC_DATE() - INTERVAL 2 DAY
+                       product_id, 1, 1, 1.00, ?
                 FROM nv_customer_product_order WHERE id = ?
-                """, Long.valueOf(orderId));
+                """, PREVIOUS_WORK_DATE, Long.valueOf(orderId));
+        ZoneId workTimeZone = workScheduleTimeZone();
+        LocalDate workDateBeforeRequests = LocalDate.now(workTimeZone);
 
         List<Response> responses = concurrently(2, () -> given()
                 .header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of("orderId", orderId))
                 .post("/api/market/order/complete-work"));
+        LocalDate workDateAfterRequests = LocalDate.now(workTimeZone);
 
         assertThat(responses.stream().filter(this::succeeded)).hasSize(1);
         assertThat(responses.stream().map(response -> response.path("error")).toList())
@@ -584,13 +602,17 @@ class MarketApiIT extends AdminApiTestSupport {
                 "SELECT COUNT(*) FROM nv_customer_product_ledger WHERE order_id = ? AND type = 1",
                 Integer.class, Long.valueOf(orderId))).isEqualTo(2);
         assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*) FROM nv_customer_product_ledger
-                WHERE order_id = ? AND type = 1 AND work_date = UTC_DATE() - INTERVAL 1 DAY
-                """, Integer.class, Long.valueOf(orderId))).isZero();
+                SELECT COUNT(DISTINCT work_date) FROM nv_customer_product_ledger
+                WHERE order_id = ? AND type = 1
+                """, Integer.class, Long.valueOf(orderId))).isEqualTo(2);
+        LocalDate storedWorkDate = jdbc.queryForObject("""
+                SELECT last_earning_date FROM nv_customer_product_order WHERE id = ?
+                """, LocalDate.class, Long.valueOf(orderId));
+        assertThat(storedWorkDate).isIn(workDateBeforeRequests, workDateAfterRequests);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM nv_customer_product_ledger
-                WHERE order_id = ? AND type = 1 AND work_date = UTC_DATE()
-                """, Integer.class, Long.valueOf(orderId))).isEqualTo(1);
+                WHERE order_id = ? AND type = 1 AND work_date = ?
+                """, Integer.class, Long.valueOf(orderId), storedWorkDate)).isEqualTo(1);
     }
 
     @Test
@@ -850,6 +872,15 @@ class MarketApiIT extends AdminApiTestSupport {
     private Long customerId() {
         return jdbc.queryForObject(
                 "SELECT id FROM nv_customer WHERE phone = '8031234567'", Long.class);
+    }
+
+    private ZoneId workScheduleTimeZone() {
+        String timeZone = jdbc.queryForObject("""
+                SELECT value
+                  FROM nv_setting
+                 WHERE name = 'WORK_SCHEDULE_TIME_ZONE'
+                """, String.class);
+        return ZoneId.of(timeZone);
     }
 
     private String loginCustomer() {

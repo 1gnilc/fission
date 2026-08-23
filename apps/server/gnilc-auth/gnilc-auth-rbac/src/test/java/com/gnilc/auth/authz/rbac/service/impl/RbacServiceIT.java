@@ -472,7 +472,7 @@ class RbacServiceIT {
     }
 
     @Test
-    void menuUpdateClearsNullableRoutingOptions() {
+    void menuUpdatePreservesExactStringsAndClearsNullableRoutingOptions() {
         MenuDto create = menu("Reports", "Reports", "/reports", MenuType.MENU, 0L, 10);
         create.setComponent("/reports/index");
         create.setRedirect("/reports/overview");
@@ -491,9 +491,9 @@ class RbacServiceIT {
         menus.updateMenu(update);
 
         MenuBo updated = menus.getById(stored.getId());
-        assertThat(updated.getName()).isEqualTo("Reports");
-        assertThat(updated.getPath()).isEqualTo("/reports");
-        assertThat(updated.getComponent()).isEqualTo("/reports/index");
+        assertThat(updated.getName()).isEqualTo(" Reports ");
+        assertThat(updated.getPath()).isEqualTo(" /reports ");
+        assertThat(updated.getComponent()).isEqualTo(" /reports/index ");
         assertThat(updated.getRedirect()).isNull();
         assertThat(updated.getAffixTabOrder()).isNull();
         assertThat(updated.getMaxNumOfOpenTab()).isNull();
