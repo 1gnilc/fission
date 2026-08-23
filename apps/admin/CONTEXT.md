@@ -80,9 +80,9 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Transfer Reconciliation**: A single-Withdrawal Admin operation used when an active Transfer Attempt lacks a conclusive callback. After external verification, Admin may confirm acknowledgement, success, or failure with a required reason; final outcomes retain the Admin audit, while Provider Order Query is optional evidence rather than a prerequisite. _Avoid_: Mark Paid, Batch Paid, Manual Callback
 
-**Provider Order Query**: An Admin-triggered, read-only query of one Collection or Transfer Payment Transaction against its snapshotted Payment Provider. Its verified result is displayed only in the active dialog, is not persisted, does not change financial state, and is not a prerequisite for Admin Deposit Completion, Transfer Reconciliation, or retry. _Avoid_: Reconciliation, Manual Callback, Automatic Status Sync
+**Provider Order Query**: An Admin-triggered, read-only verification of one Collection or Transfer Payment Transaction against its snapshotted Payment Provider. It supplies optional evidence and is not Transfer Reconciliation or automatic status synchronization. _Avoid_: Reconciliation, Manual Callback, Automatic Status Sync
 
-**Mch Balance Query**: An Admin-triggered query of one Payment Channel's Provider merchant balance. It is never executed automatically while loading a list and does not inspect a Customer Balance. _Avoid_: Merchant Balance Query, Customer Balance Query, Automatic Channel Health Check
+**Mch Balance Query**: An Admin-triggered query of one Payment Channel's Provider merchant balance; `Mch` is the canonical code abbreviation for Merchant. It is never executed automatically while loading a list and does not inspect a Customer Balance. _Avoid_: Customer Balance Query, Automatic Channel Health Check
 
 **Payment Channel Available Balance**: The nullable, potentially stale operational snapshot saved from the latest successful Mch Balance Query. It assists Admin channel selection but does not filter channels, reject Transfers, or establish Provider availability. _Avoid_: Customer Available Balance, Transfer Limit, Channel Health
 
@@ -90,9 +90,15 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Provider Callback Log**: The append-only diagnostic record of one Provider HTTP callback delivery for a Payment Transaction. Its Payment Operation distinguishes a Collection Callback from a Transfer Callback; each delivery is independent, while Admin Deposit Completion never creates one. _Avoid_: Payment Callback Log
 
-**Provider Callback Log Result**: The stable diagnostic classification of one logged delivery: `APPLIED`, `DUPLICATE`, `INVALID`, `OUTCOME_CONFLICT`, or `PROCESSING_FAILED`. A bounded, sanitized message carries the specific reason without expanding the enum. _Avoid_: Callback Processing Result, Provider Outcome
+**Provider Callback Log Result**: The diagnostic classification of one logged delivery: `APPLIED`, `DUPLICATE`, `INVALID`, `OUTCOME_CONFLICT`, or `PROCESSING_FAILED`. _Avoid_: Callback Processing Result, Provider Outcome
 
-**Callback Payload**: The Query, Form, JSON, or text Provider input that a Payment Channel Strategy actually reads to parse and verify one callback delivery. A Provider Callback Log records its bounded text representation rather than assuming it is an HTTP body; binary and file-stream callbacks are outside the current scope. _Avoid_: Raw Body, Binary Payload, File Payload
+**Callback Payload**: The Provider input used to parse and verify one callback delivery and retained as diagnostic evidence by its Provider Callback Log. It is not necessarily an HTTP request body. _Avoid_: Raw Body
+
+**Payment Bank Import**: The atomic Admin batch operation that creates new Payment Banks and merges one batch-level Channel Tag set into existing banks identified by Bank Code. Any invalid row rejects the whole batch. _Avoid_: Partial Payment Bank Import, Batch Enable
+
+**Transfer Attempt History**: The Admin view of the sequential Transfer Attempts belonging to one Withdrawal, including each attempt's Payment Channel Snapshot, transaction references, status, error, and completion audit. _Avoid_: Withdrawal History, Provider Log, Transfer Retry Log
+
+**Payment Transaction Data**: The Admin diagnostic view of the latest Provider initiation request and synchronous response recorded for one Payment Transaction. It is distinct from asynchronous Callback Payload. _Avoid_: Command DTO, API Response
 
 ### Customer Operations
 
@@ -102,6 +108,6 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Customer Access Administration**: The Admin capability to enable or disable a Customer without deleting the identity. Disablement revokes Customer Sessions and blocks active Customer operations while leaving existing financial records, Provider callbacks, Admin processing, and passive referral effects intact. _Avoid_: Customer Deletion, Financial Freeze
 
-**Customer Administration**: Read-mostly management of existing Customers through a paginated list and detail view, with dedicated operations for credentials, access status, Referral Tier, automatic Referral Tier state, Customer Daily Earning Rate Override, the saved Withdrawal Account, and Customer Balance Administration. It cannot create or delete Customers or generically edit identity, Profile, referral, or financial data. _Avoid_: Customer CRUD
+**Customer Administration**: Read-mostly management of existing Customers through a paginated list and detail view, with dedicated operations for credentials, access status, Referral Tier, enabling automatic Referral Tier Progression, Customer Daily Earning Rate Override, the saved Withdrawal Account, and Customer Balance Administration. It cannot create or delete Customers or generically edit identity, Customer Profile, referral, or financial data. _Avoid_: Customer CRUD
 
-**Customer Balance Administration**: The Admin capability to add a positive amount to a selected Customer as a Company Reward or deduct a positive amount as a Penalty. Each operation atomically changes available balance and appends the matching immutable Customer Ledger entry without changing Deposit or Withdrawal totals. _Avoid_: Balance Edit, Manual Deposit, Manual Withdrawal
+**Customer Balance Administration**: The Admin capability to add a positive amount to a selected Customer as a Company Reward or deduct a positive amount as a Penalty. Each operation atomically changes Customer Balance and appends the matching immutable Customer Balance Ledger Entry without changing Deposit or Withdrawal totals. _Avoid_: Balance Edit, Manual Deposit, Manual Withdrawal

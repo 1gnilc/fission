@@ -99,7 +99,7 @@
 
 ### `15_customer_withdrawal.sql`
 
-创建每个 Customer 最多一个的提现账户、提现金额选项、Customer Withdrawal、Withdrawal Recipient Change Log 数据结构，以及 Withdrawal Submission Window 和 Work Schedule Setting。
+创建每个 Customer 最多一个的提现账户、提现金额选项、Withdrawal、Withdrawal Recipient Change Log 数据结构，以及 Withdrawal Submission Window 和 Work Schedule Setting。
 
 ### `16_payment_banks.sql`
 

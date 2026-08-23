@@ -19,10 +19,12 @@
 
 ## UI Changes
 
-- Keep Message Key persistence separate from the enclosing business-resource save, as defined by the relevant ADRs.
+- Keep Dynamic I18n Message persistence separate from the enclosing business-resource save, as defined by the relevant ADRs. The business resource still persists its Message Key reference through its own save operation.
 
 ## Verification
 
+- Run repository formatting with `pnpm format` when Admin files require formatting, then inspect the resulting diff for unrelated changes.
+- Run repository lint with `pnpm lint`; Admin does not expose package-local formatter or lint scripts.
 - Run Admin type checking with `pnpm --filter=@app/admin run typecheck`.
 - Run Admin tests with `pnpm test:admin`; Admin does not currently expose a package-local `test` script.
 - Run the production build with `pnpm build:admin` when the change can affect bundling or route resolution.
