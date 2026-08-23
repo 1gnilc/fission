@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.stream.Stream;
@@ -19,6 +20,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -65,6 +67,32 @@ class RoleServiceImplTest extends RbacMessageTestSupport {
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Role code is required.");
         verifyNoRoleWrite(fixture);
+    }
+
+    @ParameterizedTest(name = "preserves exact role strings with {0} remark")
+    @MethodSource("exactRoleRemarks")
+    void createRolePreservesExactStrings(
+            String caseName,
+            String remark) {
+        RoleFixture fixture = roleFixture();
+        RoleDto dto = new RoleDto();
+        dto.setCode("  operator  ");
+        dto.setName("  Operator  ");
+        dto.setRemark(remark);
+        doReturn(null).when(fixture.getService()).getRoleByCode(anyString());
+
+        fixture.getService().createRole(dto);
+
+        ArgumentCaptor<RoleBo> savedRole = ArgumentCaptor.forClass(RoleBo.class);
+        verify(fixture.getService()).save(savedRole.capture());
+        assertThat(savedRole.getValue()).satisfies(saved -> {
+            assertThat(saved.getCode()).isEqualTo("  operator  ");
+            assertThat(saved.getName()).isEqualTo("  Operator  ");
+            assertThat(saved.getRemark()).isEqualTo(remark);
+        });
+        assertThat(dto.getCode()).isEqualTo("  operator  ");
+        assertThat(dto.getName()).isEqualTo("  Operator  ");
+        assertThat(dto.getRemark()).isEqualTo(remark);
     }
 
     @ParameterizedTest(name = "accepts exact {0} business limit")
@@ -174,6 +202,13 @@ class RoleServiceImplTest extends RbacMessageTestSupport {
                 Arguments.of("code", 255, "r", "Role code must not exceed 255 characters."),
                 Arguments.of("name", 255, "\uD83D\uDE00", "Role name must not exceed 255 characters."),
                 Arguments.of("remark", 500, "m", "Role description must not exceed 500 characters."));
+    }
+
+    private static Stream<Arguments> exactRoleRemarks() {
+        return Stream.of(
+                Arguments.of("null", (Object) null),
+                Arguments.of("empty", ""),
+                Arguments.of("whitespace-only", "   "));
     }
 
     @Data

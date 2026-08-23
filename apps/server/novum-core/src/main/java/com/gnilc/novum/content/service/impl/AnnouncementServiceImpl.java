@@ -202,6 +202,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         recipientService.lambdaUpdate()
                 .eq(AnnouncementRecipientBo::getAnnouncementId, id)
                 .remove();
+        announcementVariantDao.delete(Wrappers.<AnnouncementVariantBo>lambdaQuery()
+                .eq(AnnouncementVariantBo::getAnnouncementId, id));
         removeById(id);
     }
 

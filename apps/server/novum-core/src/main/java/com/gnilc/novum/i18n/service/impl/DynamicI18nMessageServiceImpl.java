@@ -180,24 +180,24 @@ public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I
     }
 
     private String requireCategory(String category) {
-        String targetCategory = StringUtils.trimToNull(category);
-        Preconditions.checkArgument(targetCategory != null, i18nMessageService.get("system.i18n.category.required"));
-        Preconditions.checkArgument(I18nMessageConstants.SUPPORTED_CATEGORIES.contains(targetCategory),
-                i18nMessageService.get("system.i18n.category.unsupported", targetCategory));
-        return targetCategory;
+        Preconditions.checkArgument(category != null && !category.isEmpty(),
+                i18nMessageService.get("system.i18n.category.required"));
+        Preconditions.checkArgument(I18nMessageConstants.SUPPORTED_CATEGORIES.contains(category),
+                i18nMessageService.get("system.i18n.category.unsupported", category));
+        return category;
     }
 
     private String requireKey(String messageKey) {
-        String targetKey = StringUtils.trimToNull(messageKey);
-        Preconditions.checkArgument(targetKey != null, i18nMessageService.get("system.i18n.key.required"));
-        Preconditions.checkArgument(targetKey.length() <= MAX_KEY_LENGTH,
+        Preconditions.checkArgument(messageKey != null && !messageKey.isEmpty(),
+                i18nMessageService.get("system.i18n.key.required"));
+        Preconditions.checkArgument(messageKey.length() <= MAX_KEY_LENGTH,
                 i18nMessageService.get("system.i18n.key.tooLong", MAX_KEY_LENGTH));
-        Preconditions.checkArgument(KEY_PATTERN.matcher(targetKey).matches(),
+        Preconditions.checkArgument(KEY_PATTERN.matcher(messageKey).matches(),
                 i18nMessageService.get("system.i18n.key.invalid"));
-        Preconditions.checkArgument(Stream.of(targetKey.split("\\."))
+        Preconditions.checkArgument(Stream.of(messageKey.split("\\."))
                         .noneMatch(FORBIDDEN_SEGMENTS::contains),
                 i18nMessageService.get("system.i18n.key.invalid"));
-        return targetKey;
+        return messageKey;
     }
 
     private String requireLocale(String locale) {
@@ -212,7 +212,6 @@ public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I
         for (I18nMessageValueDto value : values) {
             Preconditions.checkArgument(value != null, i18nMessageService.get("system.i18n.value.required"));
             String locale = requireLocale(value.getLocale());
-            value.setValue(StringUtils.trimToNull(value.getValue()));
             Preconditions.checkArgument(locales.add(locale),
                     i18nMessageService.get("system.i18n.locale.duplicate", locale));
             Preconditions.checkArgument(value.getValue() == null
@@ -250,7 +249,7 @@ public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I
 
     private void applyValues(Map<String, String> values, List<I18nMessageValueDto> submittedValues) {
         for (I18nMessageValueDto submitted : submittedValues) {
-            if (StringUtils.isBlank(submitted.getValue())) {
+            if (submitted.getValue() == null) {
                 values.remove(submitted.getLocale());
             } else {
                 values.put(submitted.getLocale(), submitted.getValue());

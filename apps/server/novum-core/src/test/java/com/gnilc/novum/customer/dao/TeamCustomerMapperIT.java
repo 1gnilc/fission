@@ -21,7 +21,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,10 +35,10 @@ import static org.assertj.core.api.Assertions.assertThat;
         initializers = SystemContainerContextInitializer.class)
 @Transactional
 class TeamCustomerMapperIT {
-    private static final LocalDateTime TODAY_START =
-            LocalDateTime.parse("2026-01-01T00:00:00");
-    private static final LocalDateTime TOMORROW_START =
-            LocalDateTime.parse("2027-01-01T00:00:00");
+    private static final Instant TODAY_START =
+            Instant.parse("2026-01-01T00:00:00Z");
+    private static final Instant TOMORROW_START =
+            Instant.parse("2027-01-01T00:00:00Z");
     /** Customer 持久化依赖。 */
     @Autowired
     private CustomerDao customerDao;
@@ -163,8 +163,8 @@ class TeamCustomerMapperIT {
 
         TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
                 root.getId(),
-                LocalDateTime.parse("2026-08-14T00:00:00"),
-                LocalDateTime.parse("2026-08-15T00:00:00"));
+                Instant.parse("2026-08-14T00:00:00Z"),
+                Instant.parse("2026-08-15T00:00:00Z"));
 
         assertThat(counts.getTodayTeamSize()).isEqualTo(1L);
         assertThat(counts.getTodayValidSize()).isEqualTo(1L);

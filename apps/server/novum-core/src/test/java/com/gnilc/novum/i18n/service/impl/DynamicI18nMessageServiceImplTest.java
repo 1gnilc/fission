@@ -93,6 +93,41 @@ class DynamicI18nMessageServiceImplTest {
         verify(dao, times(2)).insert(any(I18nMessageBo.class));
     }
 
+    @ParameterizedTest(name = "preserves optional locale value: {0}")
+    @MethodSource("optionalLocaleValues")
+    void createPreservesDistinctOptionalLocaleValues(
+            String caseName,
+            String submittedValue,
+            List<String> expectedValues) {
+        stubLambdaQuery();
+        when(dao.selectList(any())).thenReturn(List.of());
+        when(dao.insert(any(I18nMessageBo.class))).thenReturn(1);
+
+        var message = service.createMessage(save("menu.exact.title",
+                value("zh-CN", submittedValue),
+                value("en-US", "  Exact fallback  ")));
+
+        assertThat(message.getValues())
+                .extracting(value -> value.getLocale() + ":" + value.getValue())
+                .containsExactlyElementsOf(expectedValues);
+    }
+
+    @ParameterizedTest(name = "rejects exact identity boundary: {0}")
+    @MethodSource("identityValuesWithBoundaryWhitespace")
+    void createRejectsIdentityBoundaryWhitespaceWithoutDatabaseAccess(
+            String caseName,
+            String category,
+            String messageKey) {
+        I18nMessageDto dto = save(messageKey, value("en-US", "Exact"));
+        dto.setCategory(category);
+
+        assertThatThrownBy(() -> service.createMessage(dto))
+                .isInstanceOf(InvalidArgumentException.class);
+        assertThat(dto.getCategory()).isEqualTo(category);
+        assertThat(dto.getMessageKey()).isEqualTo(messageKey);
+        verifyNoInteractions(dao);
+    }
+
     @Test
     void createRejectsAnExistingMessageWithoutWriting() {
         stubLambdaQuery();
@@ -199,5 +234,27 @@ class DynamicI18nMessageServiceImplTest {
                 Arguments.of("constructor segment", "constructor.title"),
                 Arguments.of("proto segment", "menu.__proto__"),
                 Arguments.of("length 192", "a".repeat(192)));
+    }
+
+    private static Stream<Arguments> optionalLocaleValues() {
+        return Stream.of(
+                Arguments.of(
+                        "null",
+                        null,
+                        List.of("en-US:  Exact fallback  ")),
+                Arguments.of(
+                        "empty",
+                        "",
+                        List.of("zh-CN:", "en-US:  Exact fallback  ")),
+                Arguments.of(
+                        "whitespace only",
+                        "   ",
+                        List.of("zh-CN:   ", "en-US:  Exact fallback  ")));
+    }
+
+    private static Stream<Arguments> identityValuesWithBoundaryWhitespace() {
+        return Stream.of(
+                Arguments.of("category", " admin ", "menu.exact.title"),
+                Arguments.of("message key", "admin", " menu.exact.title "));
     }
 }

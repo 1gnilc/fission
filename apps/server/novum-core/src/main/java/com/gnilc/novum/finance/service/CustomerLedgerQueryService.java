@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Set;
 
-/** Customer 与 Admin 的只读 Ledger 查询。 */
+/** Customer 与 Admin 的只读 Customer Balance Ledger 查询。 */
 @Service
 public class CustomerLedgerQueryService {
     private static final Set<LedgerType> EXPENSE_TYPES = Set.of(

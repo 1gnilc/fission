@@ -23,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
@@ -191,6 +192,53 @@ class MenuServiceImplTest {
 
         assertThatThrownBy(() -> menus.createMenu(link))
                 .isInstanceOf(InvalidArgumentException.class);
+    }
+
+    @ParameterizedTest(name = "preserves exact menu strings with {0} badge")
+    @MethodSource("exactMenuBadges")
+    void createMenuPreservesExactStrings(
+            String caseName,
+            String badge) {
+        MenuDto dto = validMenu(MenuType.CATALOG);
+        dto.setName("  ExactCatalog  ");
+        dto.setTitle("  menu.exact.title  ");
+        dto.setPath("  /exact  ");
+        dto.setBadge(badge);
+
+        menus.createMenu(dto);
+
+        ArgumentCaptor<MenuBo> savedMenu = ArgumentCaptor.forClass(MenuBo.class);
+        verify(menus).save(savedMenu.capture());
+        assertThat(savedMenu.getValue()).satisfies(saved -> {
+            assertThat(saved.getName()).isEqualTo("  ExactCatalog  ");
+            assertThat(saved.getTitle()).isEqualTo("  menu.exact.title  ");
+            assertThat(saved.getPath()).isEqualTo("  /exact  ");
+            assertThat(saved.getBadge()).isEqualTo(badge);
+        });
+    }
+
+    @Test
+    void updateMenuPreservesExactStrings() {
+        MenuBo existing = menu(1L, 0L, MenuType.CATALOG, "Existing", "/existing", 1);
+        doReturn(existing).when(menus).getById(1L);
+        doReturn(true).when(menus).updateById(any(MenuBo.class));
+        MenuDto update = validMenu(MenuType.CATALOG);
+        update.setId(1L);
+        update.setName("  UpdatedCatalog  ");
+        update.setTitle("  menu.updated.title  ");
+        update.setPath("  /updated  ");
+        update.setBadge("   ");
+
+        menus.updateMenu(update);
+
+        ArgumentCaptor<MenuBo> updatedMenu = ArgumentCaptor.forClass(MenuBo.class);
+        verify(menus).updateById(updatedMenu.capture());
+        assertThat(updatedMenu.getValue()).satisfies(updated -> {
+            assertThat(updated.getName()).isEqualTo("  UpdatedCatalog  ");
+            assertThat(updated.getTitle()).isEqualTo("  menu.updated.title  ");
+            assertThat(updated.getPath()).isEqualTo("  /updated  ");
+            assertThat(updated.getBadge()).isEqualTo("   ");
+        });
     }
 
     @ParameterizedTest(name = "accepts exact {0} business limit")
@@ -442,5 +490,12 @@ class MenuServiceImplTest {
                 Arguments.of(MenuType.EMBEDDED, "iframeSrc", "Embedded page URL is required."),
                 Arguments.of(MenuType.LINK, "path", "Route path is required."),
                 Arguments.of(MenuType.LINK, "link", "External URL is required."));
+    }
+
+    private static Stream<Arguments> exactMenuBadges() {
+        return Stream.of(
+                Arguments.of("null", (Object) null),
+                Arguments.of("empty", ""),
+                Arguments.of("whitespace-only", "   "));
     }
 }

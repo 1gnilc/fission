@@ -7,12 +7,17 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.time.Instant;
 
 /** 不可变 Setting Log 持久化记录。 */
 @Data
 @TableName("nv_setting_log")
-public class SettingLogBo {
+public class SettingLogBo implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
+
     /** Setting Log 主键。 */
     @TableId(type = IdType.AUTO)
     private Long id;

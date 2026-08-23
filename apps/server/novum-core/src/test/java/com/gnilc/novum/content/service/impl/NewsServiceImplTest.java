@@ -1,0 +1,63 @@
+package com.gnilc.novum.content.service.impl;
+
+import com.gnilc.common.exception.IllegalConditionException;
+import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.novum.content.dao.NewsVariantDao;
+import com.gnilc.novum.content.entity.bo.NewsBo;
+import com.gnilc.novum.content.support.ContentBodyHtmlProcessor;
+import com.gnilc.novum.content.support.ContentLocaleResolver;
+import com.gnilc.novum.content.support.ContentVariantValidator;
+import com.gnilc.novum.image.service.ImageService;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+
+class NewsServiceImplTest {
+
+    @Test
+    void removingNewsPhysicallyRemovesItsOwnedVariants() {
+        NewsVariantDao variants = mock(NewsVariantDao.class);
+        NewsServiceImpl service = spy(new NewsServiceImpl(
+                variants,
+                mock(ImageService.class),
+                mock(ContentVariantValidator.class),
+                mock(ContentLocaleResolver.class),
+                mock(ContentBodyHtmlProcessor.class),
+                mock(I18nMessageService.class)));
+        NewsBo news = new NewsBo();
+        news.setId(7L);
+        doReturn(news).when(service).getById(7L);
+        doReturn(true).when(service).removeById(7L);
+
+        service.removeNews(7L);
+
+        verify(variants).delete(any());
+        verify(service).removeById(7L);
+    }
+
+    @Test
+    void removingMissingNewsDoesNotRemoveVariantsOrParent() {
+        NewsVariantDao variants = mock(NewsVariantDao.class);
+        I18nMessageService messages = mock(I18nMessageService.class);
+        NewsServiceImpl service = spy(new NewsServiceImpl(
+                variants,
+                mock(ImageService.class),
+                mock(ContentVariantValidator.class),
+                mock(ContentLocaleResolver.class),
+                mock(ContentBodyHtmlProcessor.class),
+                messages));
+        doReturn(null).when(service).getById(7L);
+
+        assertThatThrownBy(() -> service.removeNews(7L))
+                .isInstanceOf(IllegalConditionException.class);
+
+        verify(variants, never()).delete(any());
+        verify(service, never()).removeById(7L);
+    }
+}

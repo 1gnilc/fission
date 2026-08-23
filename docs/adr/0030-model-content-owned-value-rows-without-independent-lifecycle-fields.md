@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Model content-owned value rows without independent lifecycle fields
 
 Treat About Us, News, and Announcement Variant rows and Announcement Recipient membership rows as Content-owned values rather than independently managed persistent resources. Their generated IDs are storage details that never cross the owning boundary; the Content transaction physically replaces or removes them, and no API enables, deletes, restores, or audits an individual row.

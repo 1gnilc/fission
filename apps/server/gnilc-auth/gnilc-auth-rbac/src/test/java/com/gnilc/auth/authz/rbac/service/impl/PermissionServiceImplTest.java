@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.stream.Stream;
@@ -19,6 +20,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -74,6 +76,39 @@ class PermissionServiceImplTest extends RbacMessageTestSupport {
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage(message);
         verifyNoPermissionWrite(fixture);
+    }
+
+    @ParameterizedTest(name = "preserves exact permission strings with {0} remark")
+    @MethodSource("exactPermissionRemarks")
+    void createPermissionPreservesExactStrings(
+            String caseName,
+            String remark) {
+        PermissionFixture fixture = permissionFixture();
+        PermissionDto dto = new PermissionDto();
+        dto.setCode("  reports:read  ");
+        dto.setName("  Read reports  ");
+        dto.setTargetIdentifier("  /reports/**  ");
+        dto.setTargetQualifier("  GET  ");
+        dto.setRemark(remark);
+        dto.setPublicAccess(false);
+        doReturn(null).when(fixture.getService()).getPermissionByCode(anyString());
+
+        fixture.getService().createPermission(dto);
+
+        ArgumentCaptor<PermissionBo> savedPermission = ArgumentCaptor.forClass(PermissionBo.class);
+        verify(fixture.getService()).save(savedPermission.capture());
+        assertThat(savedPermission.getValue()).satisfies(saved -> {
+            assertThat(saved.getCode()).isEqualTo("  reports:read  ");
+            assertThat(saved.getName()).isEqualTo("  Read reports  ");
+            assertThat(saved.getTargetIdentifier()).isEqualTo("  /reports/**  ");
+            assertThat(saved.getTargetQualifier()).isEqualTo("  GET  ");
+            assertThat(saved.getRemark()).isEqualTo(remark);
+        });
+        assertThat(dto.getCode()).isEqualTo("  reports:read  ");
+        assertThat(dto.getName()).isEqualTo("  Read reports  ");
+        assertThat(dto.getTargetIdentifier()).isEqualTo("  /reports/**  ");
+        assertThat(dto.getTargetQualifier()).isEqualTo("  GET  ");
+        assertThat(dto.getRemark()).isEqualTo(remark);
     }
 
     @ParameterizedTest(name = "accepts exact {0} business limit")
@@ -192,6 +227,13 @@ class PermissionServiceImplTest extends RbacMessageTestSupport {
                         "Access target identifier must not exceed 500 characters."),
                 Arguments.of("targetQualifier", 100, "q", "Target qualifier must not exceed 100 characters."),
                 Arguments.of("remark", 500, "m", "Permission description must not exceed 500 characters."));
+    }
+
+    private static Stream<Arguments> exactPermissionRemarks() {
+        return Stream.of(
+                Arguments.of("null", (Object) null),
+                Arguments.of("empty", ""),
+                Arguments.of("whitespace-only", "   "));
     }
 
     @Data

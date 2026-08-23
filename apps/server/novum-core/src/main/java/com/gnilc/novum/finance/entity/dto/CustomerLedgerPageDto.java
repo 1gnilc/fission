@@ -6,7 +6,7 @@ import com.gnilc.novum.finance.entity.enums.LedgerType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** Customer Ledger 分页筛选。 */
+/** Customer Balance Ledger 分页筛选。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class CustomerLedgerPageDto extends PageParams {

@@ -24,7 +24,6 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 
@@ -64,9 +63,9 @@ class TeamCustomerServiceTest {
                 CLOCK));
     }
 
-    /** Team Overview 使用当前 Customer 和持久化聚合计数。 */
+    /** Team Overview 使用当前 Customer，并以 UTC Instant 日界线查询持久化聚合计数。 */
     @Test
-    void getTeamOverviewUsesCurrentCustomerAndRepositoryCounts() {
+    void getTeamOverviewUsesCurrentCustomerAndUtcInstantDayBoundaries() {
         CustomerBo customer = customer();
         TeamOverviewCounts counts = new TeamOverviewCounts();
         counts.setDirectRegistrationCount(2L);
@@ -84,8 +83,8 @@ class TeamCustomerServiceTest {
         when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
         when(teamCustomerDao.getOverviewCounts(
                 41L,
-                LocalDateTime.parse("2026-08-13T16:00:00"),
-                LocalDateTime.parse("2026-08-14T16:00:00"))).thenReturn(counts);
+                Instant.parse("2026-08-13T16:00:00Z"),
+                Instant.parse("2026-08-14T16:00:00Z"))).thenReturn(counts);
         when(referralTierDao.selectManaged()).thenReturn(List.of(
                 tier("GOLD", 3L, "13.00", 1),
                 tier("PLATINUM", 10L, "16.00", 2),
@@ -119,8 +118,8 @@ class TeamCustomerServiceTest {
         assertThat(overview.getLevel3TotalEarned()).isEqualTo("180.00");
         verify(teamCustomerDao).getOverviewCounts(
                 41L,
-                LocalDateTime.parse("2026-08-13T16:00:00"),
-                LocalDateTime.parse("2026-08-14T16:00:00"));
+                Instant.parse("2026-08-13T16:00:00Z"),
+                Instant.parse("2026-08-14T16:00:00Z"));
     }
 
     /** Team Overview 拒绝缺失或超出真实时区范围的偏移。 */

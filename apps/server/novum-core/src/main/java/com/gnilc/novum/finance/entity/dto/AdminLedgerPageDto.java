@@ -9,7 +9,7 @@ import lombok.EqualsAndHashCode;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Admin Customer Ledger 分页筛选。 */
+/** Admin Customer Balance Ledger 分页筛选。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class AdminLedgerPageDto extends PageParams {

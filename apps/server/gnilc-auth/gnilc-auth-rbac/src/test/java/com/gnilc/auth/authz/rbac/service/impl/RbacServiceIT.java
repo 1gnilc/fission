@@ -155,11 +155,24 @@ class RbacServiceIT {
         assertThat(cacheLoader.loadUserPermissions(userId))
                 .containsExactly(new Permission("report:read"));
         assertThat(cacheLoader.loadTargetPermissions())
-                .contains(new TargetPermission("/reports/**", "report:read"));
+                .contains(new TargetPermission(
+                        "/reports/**", null, "report:read"));
 
         userRole.setRoleIds(List.of());
         userRoles.updateUserRole(userRole);
         assertThat(users.getRoles(userId)).isEmpty();
+    }
+
+    @Test
+    void targetPermissionLoaderPreservesQualifier() {
+        PermissionDto permission = permission(
+                "report:create", "Create reports", "/reports", false);
+        permission.setTargetQualifier("POST");
+        permissions.createPermission(permission);
+
+        assertThat(cacheLoader.loadTargetPermissions())
+                .contains(new TargetPermission(
+                        "/reports", "POST", "report:create"));
     }
 
     @Test

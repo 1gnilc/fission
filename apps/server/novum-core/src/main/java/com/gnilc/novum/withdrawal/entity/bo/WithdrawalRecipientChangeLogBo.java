@@ -1,6 +1,8 @@
 package com.gnilc.novum.withdrawal.entity.bo;
 
+import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -18,6 +20,7 @@ public class WithdrawalRecipientChangeLogBo implements Serializable {
 
     @TableId(type = IdType.AUTO)
     private Long id;
+    @TableField(fill = FieldFill.INSERT)
     private Instant createTime;
     private Long withdrawalId;
     private Long customerId;

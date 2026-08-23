@@ -8,7 +8,7 @@ import com.gnilc.novum.finance.entity.vo.AdminLedgerVo;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** Customer Ledger 追加与查询持久化。 */
+/** Customer Balance Ledger 追加与查询持久化。 */
 @Mapper
 public interface CustomerLedgerDao extends BaseMapper<CustomerLedgerBo> {
     IPage<AdminLedgerVo> selectAdminPage(

@@ -6,7 +6,7 @@ import lombok.Data;
 
 import java.time.Instant;
 
-/** Customer 隐私最小化 Ledger 行。 */
+/** Customer 隐私最小化 Customer Balance Ledger 行。 */
 @Data
 public class CustomerLedgerVo {
     private LedgerType type;

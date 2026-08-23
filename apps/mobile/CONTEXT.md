@@ -14,7 +14,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Allowed Weekdays**: The Admin-selected set of weekdays, in the owning schedule's configured Time Zone, on which a weekly business schedule permits its operation. It is an arbitrary set rather than a start-to-end weekday range; Withdrawal submission and Complete Work use separate Allowed Weekdays configurations. _Avoid_: Weekday Range, Start Weekday, End Weekday
 
-**Customer Access Baseline Role**: The mandatory built-in `customer` role retained by every active Customer. _Avoid_: Customer Admin Role, Mobile User Role
+**Customer Access Baseline Role**: The mandatory built-in `customer` role retained by every non-deleted Customer, including a Customer whose account status is disabled. _Avoid_: Customer Admin Role, Mobile User Role
 
 **Country Calling Code**: The international telephone prefix that qualifies a Customer's national phone number. Customer registration and login submit only the string codes `"1"` and `"234"`; interface language is independent of this value. _Avoid_: Area Code, Registration Market, Language Code
 

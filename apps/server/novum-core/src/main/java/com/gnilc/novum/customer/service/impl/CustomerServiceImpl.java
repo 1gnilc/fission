@@ -612,7 +612,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 i18nMessageService.get("system.customer.invitationCode.invalid"));
     }
 
-    /** 记录注册赠送余额和对应 Ledger Entry。 */
+    /** 记录注册赠送余额和对应 Customer Balance Ledger Entry。 */
     private void creditRegistrationGift(Long customerId, BigDecimal amount) {
         BigDecimal formattedAmount = formatAmount(amount);
         Preconditions.checkError(increaseBalance(customerId, formattedAmount),
@@ -629,7 +629,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 i18nMessageService.get("system.customer.balance.update.failed"));
     }
 
-    /** 锁定 Customer 后原子更新余额并追加不可变 Ledger Entry。 */
+    /** 锁定 Customer 后原子更新余额并追加不可变 Customer Balance Ledger Entry。 */
     private void adjustBalance(CustomerBalanceAdjustmentDto dto, LedgerType type) {
         Long customerId = dto == null ? null : dto.getCustomerId();
         validateCustomerId(customerId);

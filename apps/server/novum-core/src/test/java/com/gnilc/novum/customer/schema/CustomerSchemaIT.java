@@ -105,6 +105,20 @@ class CustomerSchemaIT {
     @Test
     void customerSchemaIsIdempotentAndRestoresTopLevelCustomerAndRole() {
         runScript("sql/schema/08_customer.sql");
+        Long customerUserId = jdbc.queryForObject("""
+                SELECT user_id
+                  FROM nv_customer
+                 WHERE dial_code = '234'
+                   AND phone = '80666888'
+                """, Long.class);
+        jdbc.update("""
+                INSERT INTO az_user_role (
+                    del, create_time, update_time, user_id, role_id
+                )
+                SELECT 1, UTC_TIMESTAMP(6), NULL, ?, id
+                  FROM az_role
+                 WHERE code = 'customer'
+                """, customerUserId);
         jdbc.update("UPDATE az_role SET del = 1, built_in = 0 WHERE code = 'customer'");
 
         runScript("sql/schema/08_customer.sql");
@@ -115,6 +129,46 @@ class CustomerSchemaIT {
         assertThat(count("nv_customer", "1 = 1")).isEqualTo(1);
         assertThat(count("nv_customer", "invitation_code = '666888' AND referrer_id IS NULL")).isEqualTo(1);
         assertThat(customerRoleBindingCount()).isEqualTo(1);
+        assertThat(activeCustomerRoleBindingCount(customerUserId)).isEqualTo(1);
+        assertThat(deletedCustomerRoleBindingCount(customerUserId)).isEqualTo(1);
+    }
+
+    @Test
+    void customerSchemaRestoresOneActiveRoleBindingForEveryNonDeletedCustomer() {
+        runScript("sql/schema/08_customer.sql");
+        jdbc.update("""
+                INSERT INTO az_user (id, del, create_time, update_time)
+                VALUES (9001, 0, UTC_TIMESTAMP(6), NULL)
+                """);
+        jdbc.update("""
+                INSERT INTO nv_customer (
+                    id, del, create_time, update_time, user_id, dial_code, phone,
+                    password, nickname, status, invitation_code, referrer_id, reg_ip,
+                    reg_country_code, reg_region, reg_city
+                ) VALUES (
+                    9001, 0, UTC_TIMESTAMP(6), NULL, 9001, '234', '80669999',
+                    'test-password-hash', 'disabled-customer', 0, '699999', NULL,
+                    '127.0.0.1', 'unknown', 'unknown', 'unknown'
+                )
+                """);
+        jdbc.update("""
+                INSERT INTO az_user_role (
+                    del, create_time, update_time, user_id, role_id
+                )
+                SELECT 1, UTC_TIMESTAMP(6), NULL, 9001, id
+                  FROM az_role
+                 WHERE code = 'customer'
+                """);
+
+        runScript("sql/schema/08_customer.sql");
+
+        assertThat(activeCustomerRoleBindingCount(9001L)).isEqualTo(1);
+        assertThat(deletedCustomerRoleBindingCount(9001L)).isEqualTo(1);
+
+        runScript("sql/schema/08_customer.sql");
+
+        assertThat(activeCustomerRoleBindingCount(9001L)).isEqualTo(1);
+        assertThat(deletedCustomerRoleBindingCount(9001L)).isEqualTo(1);
     }
 
     @Test
@@ -187,6 +241,25 @@ class CustomerSchemaIT {
                  WHERE role.code = 'customer'
                    AND binding.del = 0
                 """, Integer.class);
+    }
+
+    private int activeCustomerRoleBindingCount(Long userId) {
+        return customerRoleBindingCount(userId, 0);
+    }
+
+    private int deletedCustomerRoleBindingCount(Long userId) {
+        return customerRoleBindingCount(userId, 1);
+    }
+
+    private int customerRoleBindingCount(Long userId, int deleted) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_user_role binding
+                  JOIN az_role role ON role.id = binding.role_id
+                 WHERE binding.user_id = ?
+                   AND binding.del = ?
+                   AND role.code = 'customer'
+                """, Integer.class, userId, deleted);
     }
 
     private void runScript(String path) {

@@ -20,7 +20,7 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0012: Cache Admin query results in Redis](0012-cache-admin-query-results-in-redis.md) | Accepted |
 | [0013: Keep Mobile independent from Admin application infrastructure](0013-keep-mobile-independent-from-admin-application-infrastructure.md) | Accepted |
 | [0014: Separate Customer and Admin identities](0014-separate-customer-and-admin-identities.md) | Accepted |
-| [0015: Define Customer session access records](0015-define-customer-session-access-records.md) | Accepted; username identity/API portion superseded by 0021 |
+| [0015: Define Customer session access records](0015-define-customer-session-access-records.md) | Accepted; Customer identity/response contract superseded by 0021; protected-access failure semantics refined by 0033 |
 | [0016: Restore the default Customer baseline](0016-restore-the-default-customer-baseline.md) | Superseded by 0020 |
 | [0017: Share session mechanics without sharing identity](0017-share-session-mechanics-without-sharing-identity.md) | Accepted |
 | [0018: Inject request error messages at the application boundary](0018-inject-request-error-messages-at-the-application-boundary.md) | Accepted |
@@ -30,7 +30,7 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0022: Validate client business strings without normalization](0022-validate-client-business-strings-without-normalization.md) | Accepted |
 | [0023: Initialize the top-level Customer inviter](0023-initialize-top-level-customer-inviter.md) | Accepted |
 | [0024: Route Provider callbacks through Payment Transaction snapshots](0024-route-provider-callbacks-through-payment-transaction-snapshots.md) | Accepted; Transfer channel-resolution portion superseded by 0027 |
-| [0025: Use a polymorphic Payment Transaction reference](0025-use-a-polymorphic-payment-transaction-reference.md) | Accepted; Withdrawal-cardinality portion superseded by 0027 |
+| [0025: Use a polymorphic Payment Transaction reference](0025-use-a-polymorphic-payment-transaction-reference.md) | Accepted; database `(type, ref_id)` uniqueness and Withdrawal cardinality superseded by 0027 |
 | [0026: Claim Transfer Initiation before Provider I/O](0026-claim-transfer-initiation-before-provider-io.md) | Superseded by 0027 |
 | [0027: Allow sequential Transfer Attempts per Withdrawal](0027-allow-sequential-transfer-attempts-per-withdrawal.md) | Accepted |
 | [0028: Model append-only audit rows without update or delete fields](0028-model-append-only-audit-rows-without-update-or-delete-fields.md) | Accepted |

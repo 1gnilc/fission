@@ -9,14 +9,14 @@ import com.gnilc.novum.finance.service.CustomerLedgerService;
 import com.gnilc.novum.utils.DecimalRules;
 import org.springframework.stereotype.Service;
 
-/** Customer Ledger 持久化服务实现。 */
+/** Customer Balance Ledger 持久化服务实现。 */
 @Service
 public class CustomerLedgerServiceImpl extends ServiceImpl<CustomerLedgerDao, CustomerLedgerBo>
         implements CustomerLedgerService {
     @Override
     public boolean append(CustomerLedgerBo entry) {
         if (!isValid(entry)) {
-            throw new IllegalArgumentException("Invalid Customer Ledger Entry");
+            throw new IllegalArgumentException("Invalid Customer Balance Ledger Entry");
         }
         return save(entry);
     }

@@ -17,7 +17,6 @@ import com.gnilc.auth.authz.rbac.service.RoleMenuService;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
-import com.gnilc.common.utils.BeanPropertyUtils;
 import com.gnilc.common.utils.HttpUrlUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -95,7 +94,6 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
         Preconditions.checkArgument(dto != null, messages.get("rbac.menu.information.required"));
         MenuBo bo = new MenuBo();
         BeanUtils.copyProperties(dto, bo);
-        BeanPropertyUtils.trimToNull(bo);
         bo.setBuiltIn(Boolean.FALSE);
         validateMenu(bo);
         save(bo);
@@ -103,7 +101,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
     }
 
     /**
-     * 使用同一个菜单对象完成完整请求的规范化、校验和持久化，确保校验值与落库值一致。
+     * 使用同一个菜单对象完成完整请求的校验和持久化，确保校验值与落库值一致。
      */
     @Override
     @Transactional
@@ -119,7 +117,6 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
         Preconditions.checkCondition(Objects.equals(dto.getType(), menu.getType()),
                 messages.get("rbac.menu.type.immutable"));
         BeanUtils.copyProperties(dto, menu);
-        BeanPropertyUtils.trimToNull(menu);
         validateMenu(menu);
         updateById(menu);
         eventPublisher.publishEvent(new MenuEvent(MenuEvent.Action.UPDATE, menuId));

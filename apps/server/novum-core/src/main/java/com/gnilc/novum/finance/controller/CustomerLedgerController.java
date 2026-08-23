@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Customer Session-scoped Ledger API。 */
+/** Customer Session-scoped Customer Balance Ledger API。 */
 @RestController
 @RequestMapping("/customer-ledger")
 public class CustomerLedgerController {

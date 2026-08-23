@@ -3,7 +3,6 @@ package com.gnilc.auth.authz.rbac.service.impl;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
-import com.gnilc.common.utils.BeanPropertyUtils;
 import com.gnilc.auth.authz.rbac.dao.PermissionDao;
 import com.gnilc.auth.authz.rbac.entity.bo.PermissionBo;
 import com.gnilc.auth.authz.rbac.entity.dto.PermissionDto;
@@ -166,7 +165,6 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
 
     private PermissionBo validatePermission(PermissionDto dto, boolean update) {
         Preconditions.checkArgument(dto != null, messages.get("rbac.permission.information.required"));
-        BeanPropertyUtils.trimToNull(dto);
         PermissionBo permission = null;
         if (update) {
             Preconditions.checkArgument(dto.getId() != null,
