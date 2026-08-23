@@ -10,6 +10,8 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Online Presence**: The Customer-level indication that a Customer Session accessed current Customer information within the previous 15 minutes, shared by all Customer Sessions. Qualifying activity renews it, while ending one Session does not clear presence created by another Session.
 
+**Client IP**: The network address attributed to a Customer request for presence, registration, and audit. It may be a valid forwarded address, the direct peer address, or unknown when neither is available. _Avoid_: Proxy IP
+
 **Allowed Weekdays**: The Admin-selected set of weekdays, in the owning schedule's configured Time Zone, on which a weekly business schedule permits its operation. It is an arbitrary set rather than a start-to-end weekday range; Withdrawal submission and Complete Work use separate Allowed Weekdays configurations. _Avoid_: Weekday Range, Start Weekday, End Weekday
 
 **Customer Access Baseline Role**: The mandatory built-in `customer` role retained by every active Customer. _Avoid_: Customer Admin Role, Mobile User Role

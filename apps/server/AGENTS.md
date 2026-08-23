@@ -14,10 +14,11 @@
 
 ## Authorization Boundaries
 
-- Keep permission checking limited to allow/deny evaluation. Permission-source resolution and denied-response handling belong outside the decision component.
+- Follow [ADR-0033](../../docs/adr/0033-separate-authentication-authorization-and-denied-handling.md) for the Authentication, Authorization, and Access Denied Handling pipeline.
 - Keep `AccessContext` limited to authorization facts. Servlet requests, responses, database connections, caches, and other execution objects belong in adapters or denied contexts.
-- Treat `AccessContextAdapter` as the execution-environment boundary. Environment, identity, and target resolvers are optional helpers used to construct the context.
-- Granted- and required-permission providers must opt into the current access environment so unrelated environments do not contribute permissions to one decision.
+- Treat `AccessContextAdapter` as the Access Context Adaptation boundary. Environment, identity, and target resolvers are optional helpers used to construct the context.
+- Granted- and required-permission providers own Permission Resolution and must opt into the current Access Environment so unrelated environments do not contribute permissions to one decision.
+- `AccessDecision` orchestrates permission providers and applies the Permission Checking strategy. Access Denied Handling remains outside the decision and runs only after a denied result.
 - Keep Novum-specific authentication, authorization, RBAC, and administration adapters under `com.gnilc.novum.*`; do not move them into the reusable, application-neutral `gnilc-auth` modules.
 
 ## Session Boundaries

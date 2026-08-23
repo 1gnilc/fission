@@ -72,6 +72,8 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Setting Administration**: Admin management of the fixed runtime business rules through Registration, Withdrawal, Payment, Referral Level Reward, Work Schedule, and Customer Support groups. It does not expose arbitrary key/value creation or deletion. _Avoid_: Generic Setting CRUD
 
+**Setting Log**: The historical record of one Admin change to a Setting, retaining its previous value, new value, Admin identity, and creation time.
+
 ### Payments And Providers
 
 **Withdrawal Remark**: An internal Admin note attached to a Withdrawal. It is never sent to the Payment Provider as a Transfer Description. _Avoid_: Admin Remark, Transfer Remark

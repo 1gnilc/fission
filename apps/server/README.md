@@ -20,15 +20,15 @@ Packages remain purpose-specific: `com.gnilc.auth.authn.*` is reusable authentic
 
 ## Authorization core
 
-`authz` is composed of two functional modules: authorization and permission checking. Permission checking starts at `AccessDecision`; it only decides whether granted permissions satisfy required permissions. Authorization prepares the access facts and permission sets around that decision.
+Authentication establishes a principal but grants no access. Authorization is the separate process that determines whether an Access Identity may access an Access Target; it comprises Access Context Adaptation, Permission Resolution, and Permission Checking, while denied-outcome handling occurs afterward.
 
-The first layer contains the core authz modules: `AccessDecision`, `GrantedPermissionsProvider`, `RequiredPermissionsProvider`, `AccessContext` (`AccessEnvironment`, `AccessIdentity`, `AccessTarget`), `Permission`, `AccessDenied`, and `AccessDeniedHandler`. `AccessDenied` is the global post-decision denied entry, and `AccessDeniedHandler` is an ordered strategy used by the default implementation; neither participates in permission checking.
+The authorization core defines `AccessContext` (`AccessEnvironment`, `AccessIdentity`, and `AccessTarget`), `Permission`, the granted- and required-permission provider contracts, and `AccessDecision`. These types contain authorization facts and contracts rather than Servlet, database, cache, or response objects.
 
-The second layer contains adapter/helper seams: `AccessContextAdapter`, `AccessEnvironmentResolver`, `AccessIdentityResolver`, and `AccessTargetResolver`. `AccessContextAdapter` is the main seam from an execution environment into authz. The environment, identity, and target resolvers are optional helper seams composed inside an adapter; they are not strong dependencies.
+`AccessContextAdapter` owns Access Context Adaptation from an execution environment. `AccessEnvironmentResolver`, `AccessIdentityResolver`, and `AccessTargetResolver` are optional helper seams that an adapter may compose.
 
-The third layer contains two independent functional modules: environment-entry implementations that prepare access facts and invoke `AccessDecision`, and concrete `GrantedPermissionsProvider` / `RequiredPermissionsProvider` implementations that map an `AccessContext` to permissions. They depend on the core interfaces, not on each other's implementations.
+Concrete `GrantedPermissionsProvider` and `RequiredPermissionsProvider` implementations own Permission Resolution for the Access Environments they support. `AccessDecision` orchestrates those providers and applies the Permission Checking strategy to produce an allow or deny result.
 
-`AccessDenied` executes the denied path after `AccessDecision` returns false through `denied(AccessContext, AccessDeniedContext)`. `AccessDeniedContext` carries execution-environment denial data separately from authorization facts. The default implementation collects ordered `AccessDeniedHandler` strategies and invokes every handler whose `supports(context, deniedContext)` returns true. If no handler supports the denied context, the default implementation is a no-op.
+`AccessDenied` runs only after `AccessDecision` returns false. `AccessDeniedContext` carries execution-environment denial data separately from authorization facts, while ordered `AccessDeniedHandler` strategies own the environment-specific response; none participates in Authentication, Permission Resolution, or Permission Checking.
 
 ## Optional Servlet authentication
 
