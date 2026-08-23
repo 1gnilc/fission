@@ -15,7 +15,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Customer Withdrawal 及不可变 Bank Account snapshot。 */
+/** Withdrawal 及不可变 Bank Account snapshot。 */
 @Data
 @TableName("nv_withdrawal")
 public class WithdrawalBo implements Serializable {

@@ -149,7 +149,6 @@ WHERE NOT EXISTS (
 UPDATE nv_customer
 SET del = 0,
     status = 1,
-    invitation_code = '666888',
     referrer_id = NULL,
     update_time = UTC_TIMESTAMP(6)
 WHERE dial_code = '234'
@@ -163,15 +162,6 @@ SET @default_customer_role_id := (
     LIMIT 1
 );
 
-UPDATE az_user_role
-SET del = 0,
-    update_time = UTC_TIMESTAMP(6)
-WHERE user_id = @default_customer_user_id
-  AND role_id = @default_customer_role_id
-  AND del <> 0
-ORDER BY id
-LIMIT 1;
-
 INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
 SELECT 0, UTC_TIMESTAMP(6), NULL,
        @default_customer_user_id, @default_customer_role_id
@@ -183,4 +173,24 @@ WHERE @default_customer_user_id IS NOT NULL
       WHERE user_id = @default_customer_user_id
         AND role_id = @default_customer_role_id
         AND del = 0
+  );
+
+-- Restore the mandatory baseline role for every non-deleted Customer whose RBAC
+-- identity is still active. Historical deleted bindings remain deleted.
+INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
+SELECT 0, UTC_TIMESTAMP(6), NULL, customer.user_id, role.id
+FROM nv_customer customer
+JOIN az_user rbac_user
+  ON rbac_user.id = customer.user_id
+ AND rbac_user.del = 0
+JOIN az_role role
+  ON role.code = 'customer'
+ AND role.del = 0
+WHERE customer.del = 0
+  AND NOT EXISTS (
+      SELECT 1
+      FROM az_user_role binding
+      WHERE binding.user_id = customer.user_id
+        AND binding.role_id = role.id
+        AND binding.del = 0
   );

@@ -123,9 +123,22 @@ class I18nMessageApiIT extends AdminApiTestSupport {
                 .post("/api/sys/i18n-message/save")
                 .then()
                 .statusCode(200)
+                .body("code", equalTo(0))
                 .body("data.category", equalTo("admin"))
                 .body("data.messageKey", equalTo("api.message.title"))
-                .body("data.values", hasSize(1));
+                .body("data.values", hasSize(2))
+                .body("data.values[0].locale", equalTo("zh-CN"))
+                .body("data.values[0].value", equalTo(""))
+                .body("data.values[1].locale", equalTo("en-US"))
+                .body("data.values[1].value", equalTo("API heading"));
+
+        assertThat(jdbc.query("""
+                SELECT locale, i18n_value FROM sys_i18n
+                 WHERE message_key = 'api.message.title'
+                 ORDER BY FIELD(locale, 'zh-CN', 'en-US')
+                """, (resultSet, rowNumber) ->
+                resultSet.getString("locale") + ":" + resultSet.getString("i18n_value")))
+                .containsExactly("zh-CN:", "en-US:API heading");
 
         given()
                 .header("Authorization", auth)
@@ -135,7 +148,11 @@ class I18nMessageApiIT extends AdminApiTestSupport {
                 .body("code", equalTo(0))
                 .body("data.category", equalTo("admin"))
                 .body("data.messageKey", equalTo("api.message.title"))
-                .body("data.values[0].locale", equalTo("en-US"));
+                .body("data.values", hasSize(2))
+                .body("data.values[0].locale", equalTo("zh-CN"))
+                .body("data.values[0].value", equalTo(""))
+                .body("data.values[1].locale", equalTo("en-US"))
+                .body("data.values[1].value", equalTo("API heading"));
 
         given()
                 .header("Authorization", auth)

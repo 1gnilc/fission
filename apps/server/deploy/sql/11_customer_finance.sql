@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS nv_setting_log (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Setting Log';
 
 CREATE TABLE IF NOT EXISTS nv_customer_ledger (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Customer Ledger Entry ID',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Customer Balance Ledger Entry ID',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     customer_id bigint NOT NULL COMMENT 'Customer ID',
     amount decimal(19,2) NOT NULL COMMENT '正数变动金额',
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS nv_customer_ledger (
     CONSTRAINT ck_ledger_amount CHECK (amount > 0),
     CONSTRAINT ck_ledger_direction CHECK (direction IN ('INCOME', 'EXPENSE')),
     CONSTRAINT ck_ledger_balances CHECK (balance_before >= 0 AND balance_after >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Customer Ledger';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Customer Balance Ledger';
 
 UPDATE nv_setting old_setting
 LEFT JOIN nv_setting reg_setting ON reg_setting.name = 'REG_GIFT_AMOUNT'

@@ -2,32 +2,33 @@
 
 [中文文档](README.zh-CN.md)
 
-Novum is a Java/Spring authentication and authorization framework with RBAC-based access control support. It is organized as a multi-module Maven project and provides core authorization abstractions, optional Servlet authentication support, and an RBAC-oriented implementation.
+Novum Server is the Spring Boot product backend for the Admin System and Customer Platform. Its Maven reactor combines reusable authentication, authorization, RBAC, configuration, and test-support modules with the Novum application workflows for content, Customers, finance, market, payments, referrals, Settings, and Withdrawals.
 
-Packages remain purpose-specific: `com.gnilc.auth.authn.*` is authentication, `com.gnilc.auth.authz.*` is authorization, and `com.gnilc.novum.*` is the system administration module that coordinates authentication, authorization, and RBAC resources. `com.gnilc.novum.auth.*` contains the system-administration auth adapters for admin-session authentication and system access-denied responses.
+Packages remain purpose-specific: `com.gnilc.auth.authn.*` is reusable authentication, `com.gnilc.auth.authz.*` is reusable authorization, and `com.gnilc.novum.*` contains product-specific adapters and business workflows.
 
 ## Modules
 
 - `gnilc-common`: parent/aggregator for common modules.
 - `gnilc-common/gnilc-common-core` (`gnilc-common-core`): shared response, paging, bean-copy, validation, and exception utilities.
+- `gnilc-common/gnilc-common-config` (`gnilc-common-config`): inert shared Spring infrastructure imported explicitly by runtime modules.
 - `gnilc-common/gnilc-test-support` (`gnilc-test-support`): behavior-neutral shared test containers, cleanup, and test utilities.
 - `gnilc-auth`: parent/aggregator for authentication and authorization modules.
-- `gnilc-auth/gnilc-auth-core` (`gnilc-auth-core`): core access-control annotations, decisions, permission providers, and optional Servlet authentication/authorization adapters.
+- `gnilc-auth/gnilc-auth-core` (`gnilc-auth-core`): core access decisions, permission providers, and optional Servlet authentication/authorization adapters.
 - `gnilc-auth/gnilc-auth-rbac` (`gnilc-auth-rbac`): RBAC entities, mappers, services, controllers, permission providers, and cache behavior.
-- `novum-core`: administrator profiles, sessions, and system-level auth composition.
+- `novum-core`: product-specific Admin, Customer, content, finance, image, market, payment, referral, Setting, session, and Withdrawal workflows.
 - `novum-bootstrap`: executable application and whole-application integration boundary.
 
 ## Authorization core
 
-`authz` is composed of two functional modules: authorization and permission checking. Permission checking starts at `AccessDecision`; it only decides whether granted permissions satisfy required permissions. Authorization prepares the access facts and permission sets around that decision.
+Authentication establishes a principal but grants no access. Authorization is the separate process that determines whether an Access Identity may access an Access Target; it comprises Access Context Adaptation, Permission Resolution, and Permission Checking, while denied-outcome handling occurs afterward.
 
-The first layer contains the core authz modules: `AccessDecision`, `GrantedPermissionsProvider`, `RequiredPermissionsProvider`, `AccessContext` (`AccessEnvironment`, `AccessIdentity`, `AccessTarget`), `Permission`, `AccessDenied`, and `AccessDeniedHandler`. `AccessDenied` is the global post-decision denied entry, and `AccessDeniedHandler` is an ordered strategy used by the default implementation; neither participates in permission checking.
+The authorization core defines `AccessContext` (`AccessEnvironment`, `AccessIdentity`, and `AccessTarget`), `Permission`, the granted- and required-permission provider contracts, and `AccessDecision`. These types contain authorization facts and contracts rather than Servlet, database, cache, or response objects.
 
-The second layer contains adapter/helper seams: `AccessContextAdapter`, `AccessEnvironmentResolver`, `AccessIdentityResolver`, and `AccessTargetResolver`. `AccessContextAdapter` is the main seam from an execution environment into authz. The environment, identity, and target resolvers are optional helper seams composed inside an adapter; they are not strong dependencies.
+`AccessContextAdapter` owns Access Context Adaptation from an execution environment. `AccessEnvironmentResolver`, `AccessIdentityResolver`, and `AccessTargetResolver` are optional helper seams that an adapter may compose.
 
-The third layer contains two independent functional modules: environment-entry implementations that prepare access facts and invoke `AccessDecision`, and concrete `GrantedPermissionsProvider` / `RequiredPermissionsProvider` implementations that map an `AccessContext` to permissions. They depend on the core interfaces, not on each other's implementations.
+Concrete `GrantedPermissionsProvider` and `RequiredPermissionsProvider` implementations own Permission Resolution for the Access Environments they support. `AccessDecision` orchestrates those providers and applies the Permission Checking strategy to produce an allow or deny result.
 
-`AccessDenied` executes the denied path after `AccessDecision` returns false through `denied(AccessContext, AccessDeniedContext)`. `AccessDeniedContext` carries execution-environment denial data separately from authorization facts. The default implementation collects ordered `AccessDeniedHandler` strategies and invokes every handler whose `supports(context, deniedContext)` returns true. If no handler supports the denied context, the default implementation is a no-op.
+`AccessDenied` runs only after `AccessDecision` returns false. `AccessDeniedContext` carries execution-environment denial data separately from authorization facts, while ordered `AccessDeniedHandler` strategies own the environment-specific response; none participates in Authentication, Permission Resolution, or Permission Checking.
 
 ## Optional Servlet authentication
 
@@ -73,9 +74,9 @@ mvn clean package
 
 ## Profile-specific S3 configuration
 
-S3 values are configured directly under `app.s3` in `application-dev.yml` and `application-prod.yml`; the base `application.yml` does not contain S3 settings. No environment loader or IDEA environment-file configuration is required. Start the backend normally with `pnpm dev:server`, or run/debug `NovumBootApplication` directly in IntelliJ IDEA.
+S3 values are configured under `app.s3` in `application-dev.yml` and `application-prod.yml`; the base `application.yml` does not contain S3 settings. Start the backend normally with `pnpm dev:server`, or run/debug `NovumBootApplication` directly in IntelliJ IDEA.
 
-Local development credentials in `application-dev.yml` are workstation-specific and excluded from delivery with Git's `skip-worktree` flag. Production S3 stays disabled until its own endpoint, bucket, credentials, and public base URL are configured; never copy development credentials into the production profile.
+The tracked `application-dev.yml` uses environment-backed, non-sensitive development placeholders. Override the database through `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`; override S3 through the corresponding `APP_S3_*` variables and the callback origin through `APP_PAYMENT_CALLBACK_BASE_URL`. Never place live credentials in the tracked file or rely on `skip-worktree` as a delivery or security boundary. Production startup requires its own complete endpoint, bucket, credentials, and public base URL; never copy development values into the production profile.
 
 Production Customer location lookup requires `IP2LOCATION_DB_PATH` to reference a readable IP2Location LITE DB3 IPv6 BIN. The BIN is deployment data and must not be committed; development and tests may omit it and will still record Client IP without location fields.
 

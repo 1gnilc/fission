@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal (
         OR (status <> 'TRANSFER_FAILED' AND termination_reason IS NULL)
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='Customer Withdrawal';
+  COMMENT='Withdrawal';
 
 CREATE TABLE IF NOT EXISTS nv_withdrawal_recipient_change_log (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Withdrawal Recipient Change Log ID',

@@ -36,7 +36,6 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
 
-/** Customer Withdrawal hold 与 Admin review 主流程 API 集成测试。 */
 @ApiTest
 @Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class})
 @ContextConfiguration(

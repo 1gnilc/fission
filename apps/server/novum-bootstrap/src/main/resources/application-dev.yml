@@ -5,11 +5,28 @@ spring:
       max-request-size: 50MB
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/novum?useAffectedRows=true&useUnicode=true&connectionTimeZone=%2B00:00&forceConnectionTimeZoneToSession=true&preserveInstants=true&characterEncoding=utf-8
-    username: root
-    password: 12345678
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/novum?useAffectedRows=true&useUnicode=true&connectionTimeZone=%2B00:00&forceConnectionTimeZoneToSession=true&preserveInstants=true&characterEncoding=utf-8}
+    username: ${SPRING_DATASOURCE_USERNAME:novum_dev}
+    password: ${SPRING_DATASOURCE_PASSWORD:dev-placeholder-password}
   data:
     redis:
       host: localhost
       port: 6379
       database: 2
+app:
+  payment:
+    callback-base-url: ${APP_PAYMENT_CALLBACK_BASE_URL:http://127.0.0.1:3888/api}
+    connect-timeout: 15s
+    response-timeout: 60s
+  s3:
+    endpoint: ${APP_S3_ENDPOINT:http://127.0.0.1:9000}
+    region: ${APP_S3_REGION:us-east-1}
+    bucket: ${APP_S3_BUCKET:novum-dev-placeholder}
+    access-key: ${APP_S3_ACCESS_KEY:dev-placeholder-access-key}
+    secret-key: ${APP_S3_SECRET_KEY:dev-placeholder-secret-key}
+    public-base-url: ${APP_S3_PUBLIC_BASE_URL:http://127.0.0.1:9000/novum-dev-placeholder}
+    presign-expiry: ${APP_S3_PRESIGN_EXPIRY:10m}
+    pending-retention: ${APP_S3_PENDING_RETENTION:24h}
+    cleanup-cron: '${APP_S3_CLEANUP_CRON:0 0 3 * * *}'
+    cleanup-zone: ${APP_S3_CLEANUP_ZONE:UTC}
+    max-file-size: ${APP_S3_MAX_FILE_SIZE:3145728}

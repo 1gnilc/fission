@@ -7,8 +7,6 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave } from 'vue-router';
 
-import { showConfirmDialog } from 'vant';
-
 import { updateCustomerProfile } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 import { uploadImage } from '#/composables/use-image-upload';

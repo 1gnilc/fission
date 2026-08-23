@@ -6,7 +6,7 @@ import lombok.Data;
 
 import java.time.Instant;
 
-/** Admin 完整只读 Ledger 行。 */
+/** Admin 完整只读 Customer Balance Ledger 行。 */
 @Data
 public class AdminLedgerVo {
     private Long id;

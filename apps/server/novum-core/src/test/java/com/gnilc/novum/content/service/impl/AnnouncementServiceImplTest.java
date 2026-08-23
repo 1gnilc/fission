@@ -2,6 +2,7 @@ package com.gnilc.novum.content.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
+import com.baomidou.mybatisplus.extension.conditions.update.LambdaUpdateChainWrapper;
 import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
@@ -171,5 +172,25 @@ class AnnouncementServiceImplTest {
         verify(service).updateById(updated.capture());
         assertThat(updated.getValue().getEnabled()).isTrue();
         assertThat(updated.getValue().getPublishedAt()).isBetween(before, Instant.now());
+    }
+
+    @Test
+    void removingAnnouncementPhysicallyRemovesItsOwnedVariants() {
+        AnnouncementBo announcement = new AnnouncementBo();
+        announcement.setId(7L);
+        doReturn(announcement).when(service).requireAnnouncementForUpdate(7L);
+        @SuppressWarnings("unchecked")
+        LambdaUpdateChainWrapper<AnnouncementRecipientBo> recipientUpdate =
+                mock(LambdaUpdateChainWrapper.class);
+        when(recipientService.lambdaUpdate()).thenReturn(recipientUpdate);
+        doReturn(recipientUpdate).when(recipientUpdate)
+                .eq(any(SFunction.class), any());
+        doReturn(true).when(recipientUpdate).remove();
+        doReturn(true).when(service).removeById(7L);
+
+        service.removeAnnouncement(7L);
+
+        verify(announcementVariantDao).delete(any());
+        verify(service).removeById(7L);
     }
 }

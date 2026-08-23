@@ -19,8 +19,8 @@ const dialogMocks = vi.hoisted(() => ({
   showConfirmDialog: vi.fn(),
 }));
 
-vi.mock('vant', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('vant')>()),
+vi.mock('vant/es', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vant/es')>()),
   showConfirmDialog: dialogMocks.showConfirmDialog,
 }));
 

@@ -160,6 +160,27 @@ class AdminSchemaIT {
     }
 
     @Test
+    void adminSchemaDoesNotReactivateHistoricalBindingWhenActiveBindingExists() {
+        runScript("sql/schema/02_admin.sql");
+        Long userId = jdbc.queryForObject(
+                "SELECT user_id FROM sys_admin WHERE username = 'admin'", Long.class);
+        jdbc.update("""
+                INSERT INTO az_user_role (
+                    del, create_time, update_time, user_id, role_id
+                )
+                SELECT 1, UTC_TIMESTAMP(6), NULL, ?, id
+                  FROM az_role
+                 WHERE code = 'admin'
+                """, userId);
+
+        runScript("sql/schema/02_admin.sql");
+        runScript("sql/schema/02_admin.sql");
+
+        assertThat(defaultAdminRoleBindingCount(0)).isEqualTo(1);
+        assertThat(defaultAdminRoleBindingCount(1)).isEqualTo(1);
+    }
+
+    @Test
     void adminSchemaRestoresBaselineRoleForEveryActiveAdmin() {
         runScript("sql/schema/02_admin.sql");
         Long adminRoleId = jdbc.queryForObject(
@@ -527,6 +548,10 @@ class AdminSchemaIT {
     }
 
     private int defaultAdminRoleBindingCount() {
+        return defaultAdminRoleBindingCount(0);
+    }
+
+    private int defaultAdminRoleBindingCount(int deleted) {
         return jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_user_role ur
@@ -536,8 +561,8 @@ class AdminSchemaIT {
                    AND a.del = 0
                    AND r.code = 'admin'
                    AND r.del = 0
-                   AND ur.del = 0
-                """, Integer.class);
+                   AND ur.del = ?
+                """, Integer.class, deleted);
     }
 
     private void runScript(String path) {

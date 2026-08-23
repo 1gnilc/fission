@@ -9,18 +9,23 @@ import com.gnilc.novum.finance.entity.enums.LedgerDirection;
 import com.gnilc.novum.finance.entity.enums.LedgerType;
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** 不可变 Customer Ledger Entry。 */
+/** 不可变 Customer Balance Ledger Entry。 */
 @Data
 @TableName("nv_customer_ledger")
-public class CustomerLedgerBo {
-    /** Ledger Entry 主键。 */
+public class CustomerLedgerBo implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    /** Customer Balance Ledger Entry 主键。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** Ledger Entry 创建时间。 */
+    /** Customer Balance Ledger Entry 创建时间。 */
     @TableField(fill = FieldFill.INSERT)
     private Instant createTime;
 
@@ -33,7 +38,7 @@ public class CustomerLedgerBo {
     /** 余额变化方向。 */
     private LedgerDirection direction;
 
-    /** Ledger Entry 业务类型。 */
+    /** Customer Balance Ledger Entry 业务类型。 */
     private LedgerType type;
 
     /** 关联业务记录引用。 */
@@ -45,6 +50,6 @@ public class CustomerLedgerBo {
     /** 余额变化后金额。 */
     private BigDecimal balanceAfter;
 
-    /** Ledger Entry 可选备注。 */
+    /** Customer Balance Ledger Entry 可选备注。 */
     private String remark;
 }

@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Admin 完整只读 Ledger API。 */
+/** Admin 完整只读 Customer Balance Ledger API。 */
 @RestController
 @RequestMapping("/customer-ledger-admin")
 public class AdminLedgerController {

@@ -5,6 +5,7 @@ import { defineConfig, viteCssLayerPlugin } from '@vben/vite-config';
 import ElementPlus from 'unplugin-element-plus/vite';
 
 export default defineConfig(async () => {
+  const runtimePort = Number(process.env.VITE_PORT);
   return {
     application: {},
     vite: {
@@ -14,13 +15,17 @@ export default defineConfig(async () => {
         ElementPlus({ format: 'esm' }),
       ],
       server: {
+        ...(Number.isInteger(runtimePort) && runtimePort > 0
+          ? { port: runtimePort }
+          : {}),
         proxy: {
           '/api': {
             changeOrigin: true,
-            target: process.env.E2E_API_TARGET ?? 'http://localhost:3888',
+            target: process.env.E2E_API_TARGET,
             ws: true,
           },
         },
+        strictPort: true,
       },
     },
   };

@@ -145,15 +145,6 @@ WHERE m.name IN ('Dashboard', 'Profile')
         AND rm.del = 0
   );
 
-UPDATE az_user_role
-SET del = 0,
-    update_time = UTC_TIMESTAMP(6)
-WHERE user_id = @default_admin_user_id
-  AND role_id = @default_admin_role_id
-  AND del <> 0
-ORDER BY id
-LIMIT 1;
-
 INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
 SELECT 0, UTC_TIMESTAMP(6), NULL, @default_admin_user_id, @default_admin_role_id
 WHERE @default_admin_user_id IS NOT NULL

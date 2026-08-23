@@ -1,13 +1,16 @@
 # Novum Monorepo
 
+[中文文档](README.zh-CN.md)
+
 This repository contains the Novum product as a pnpm and Turborepo monorepo based on [Vue Vben Admin](https://github.com/vbenjs/vue-vben-admin).
 
 ## Applications
 
 - `apps/admin`: Vue 3 + Element Plus administration UI, derived from Vben's `web-ele` application.
-- `apps/server`: Spring Boot 3 and Maven multi-module authentication and authorization server.
+- `apps/mobile`: independent Vue 3 + Vant Customer application.
+- `apps/server`: Spring Boot 3 and Maven multi-module product backend, including reusable authentication and RBAC modules.
 
-The Vben workspace packages required by the admin application remain under `packages/`, `internal/`, and `scripts/`.
+Reusable Vben-derived workspace packages and tooling remain under `packages/`, `internal/`, and `scripts/`.
 
 ## Requirements
 
@@ -22,11 +25,10 @@ The Vben workspace packages required by the admin application remain under `pack
 ```bash
 nvm use
 pnpm install
-pnpm dev:admin
-pnpm dev:server
+pnpm dev
 ```
 
-The admin UI runs on port `5777` and proxies `/api` requests to the server on port `3888`.
+The unified launcher reads starting ports from [`apps/admin/.env.development`](apps/admin/.env.development), [`apps/mobile/.env.development`](apps/mobile/.env.development), and [`apps/server/novum-bootstrap/src/main/resources/application.yml`](apps/server/novum-bootstrap/src/main/resources/application.yml). It reserves the first available port at or above each configured value without terminating existing listeners, passes transient overrides to each service, points both frontend proxies at the selected Server port, and reports the actual URLs. The `pnpm dev:admin`, `pnpm dev:mobile`, and `pnpm dev:server` commands remain available for manually coordinated single-service work.
 
 ## Build and test
 
@@ -34,11 +36,17 @@ The admin UI runs on port `5777` and proxies `/api` requests to the server on po
 pnpm build
 pnpm check
 pnpm test
+pnpm test:workspace
+pnpm test:admin
+pnpm test:mobile
+pnpm test:server
 pnpm verify:server
 ```
+
+`pnpm test` runs the workspace frontend suite, Mobile tests, and Docker-free Server tests. Use the scoped commands for faster iteration; `pnpm verify:server` adds the Docker-backed Server integration suite.
 
 See [apps/server/README.md](apps/server/README.md) for the server architecture and [docs/test/testing-guide.md](docs/test/testing-guide.md) for mandatory server test conventions.
 
 ## Repository guidance
 
-Shared agent instructions live in `AGENTS.md`. Start domain discovery from the root `CONTEXT.md`, which links module-owned contexts and the centralized ADR collection. See [docs/agents/instruction-files.md](docs/agents/instruction-files.md).
+Shared agent instructions live in `AGENTS.md`. Start domain discovery from the root [context index](CONTEXT.md), then use the centralized [ADR index](docs/adr/README.md) for durable decisions. See [docs/agents/instruction-files.md](docs/agents/instruction-files.md).

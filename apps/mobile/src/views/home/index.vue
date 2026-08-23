@@ -95,9 +95,9 @@ async function loadAnnouncements() {
 }
 
 function onAnnouncementAcknowledged() {
-  const currentAnnouncement = announcement.value;
-  if (!currentAnnouncement) return;
-  homeStore.markAnnouncementShown(currentAnnouncement.id);
+  const activeQueueItem = announcement.value;
+  if (!activeQueueItem) return;
+  homeStore.markAnnouncementShown(activeQueueItem.id);
   announcementQueue.value = announcementQueue.value.slice(1);
   announcementOpen.value = announcementQueue.value.length > 0;
 }

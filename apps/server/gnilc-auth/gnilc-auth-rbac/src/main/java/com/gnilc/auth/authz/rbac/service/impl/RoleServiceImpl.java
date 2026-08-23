@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
-import com.gnilc.common.utils.BeanPropertyUtils;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.auth.authz.rbac.dao.RoleDao;
 import com.gnilc.auth.authz.rbac.entity.bo.RoleBo;
@@ -166,7 +165,6 @@ public class RoleServiceImpl extends ServiceImpl<RoleDao, RoleBo> implements Rol
 
     private RoleBo validateRole(RoleDto dto, boolean update) {
         Preconditions.checkArgument(dto != null, messages.get("rbac.role.information.required"));
-        BeanPropertyUtils.trimToNull(dto);
         RoleBo role = null;
         if (update) {
             Preconditions.checkArgument(dto.getId() != null, messages.get("rbac.role.selection.required"));

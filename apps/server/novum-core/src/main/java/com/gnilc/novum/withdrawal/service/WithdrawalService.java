@@ -35,7 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 
-/** Customer Withdrawal submission。 */
 @Service
 public class WithdrawalService {
     private final CustomerContextService customerContextService;

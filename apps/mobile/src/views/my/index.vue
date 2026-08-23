@@ -4,8 +4,6 @@ import type { ReferralTier } from '#/views/team/referral-tier/model';
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { showConfirmDialog } from 'vant';
-
 import actionBalanceImage from '#/assets/images/my/action-balance.png';
 import actionBankImage from '#/assets/images/my/action-bank.png';
 import actionDepositImage from '#/assets/images/my/action-deposit.png';

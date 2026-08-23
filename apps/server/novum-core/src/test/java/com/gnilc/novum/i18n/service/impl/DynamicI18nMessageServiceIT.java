@@ -34,21 +34,33 @@ class DynamicI18nMessageServiceIT {
     private JdbcTemplate jdbc;
 
     @Test
-    void saveUpdatesAnImmutableIdentityAndPhysicallyRemovesOptionalLocales() {
+    void savePreservesExactValuesAndUsesOnlyNullToRemoveOptionalLocales() {
         messages.saveMessage(save("default", "test.workflow.title",
                 value("zh-CN", "  流程  "), value("en-US", "  Workflow  ")));
 
         assertThat(messages.getMessageValues("test.workflow.title").getValues())
                 .extracting(value -> value.getLocale() + ":" + value.getValue())
-                .containsExactly("zh-CN:流程", "en-US:Workflow");
+                .containsExactly("zh-CN:  流程  ", "en-US:  Workflow  ");
+
+        messages.saveMessage(save("admin", "test.workflow.title",
+                value("zh-CN", ""), value("en-US", "  Workflow updated  ")));
+        assertThat(messages.getMessageValues("test.workflow.title").getValues())
+                .extracting(value -> value.getLocale() + ":" + value.getValue())
+                .containsExactly("zh-CN:", "en-US:  Workflow updated  ");
 
         messages.saveMessage(save("admin", "test.workflow.title",
                 value("zh-CN", " "), value("en-US", "  Workflow updated  ")));
+        assertThat(messages.getMessageValues("test.workflow.title").getValues())
+                .extracting(value -> value.getLocale() + ":" + value.getValue())
+                .containsExactly("zh-CN: ", "en-US:  Workflow updated  ");
+
+        messages.saveMessage(save("admin", "test.workflow.title",
+                value("zh-CN", null), value("en-US", "  Workflow updated  ")));
         assertThat(messages.getMessageValues("test.workflow.title")).satisfies(message -> {
             assertThat(message.getCategory()).isEqualTo("admin");
             assertThat(message.getValues())
                 .extracting(value -> value.getLocale() + ":" + value.getValue())
-                .containsExactly("en-US:Workflow updated");
+                .containsExactly("en-US:  Workflow updated  ");
         });
         assertThat(jdbc.queryForList("""
                 SELECT DISTINCT category FROM sys_i18n

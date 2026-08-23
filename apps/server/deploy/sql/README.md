@@ -69,9 +69,9 @@
 
 ### `08_customer.sql`
 
-创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持可空的全产品 Daily Earning Rate Override。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点。
+创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持可空的全产品 Daily Earning Rate Override。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点，并为每个未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效 `customer` 角色绑定；Customer 是否启用不影响该基线绑定。
 
-默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、密码 `aA80666888..`、邀请码 `666888`。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
+默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、密码 `aA80666888..`、邀请码 `666888`。邀请码只在首次创建该顶层 Customer 时赋值，后续重跑保留其既有不可变值。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
 
 ### `09_customer_permissions.sql`
 
@@ -83,7 +83,7 @@
 
 ### `11_customer_finance.sql`
 
-创建 typed Setting、Setting Log 和 Customer Ledger，并初始化 `REG_GIFT_AMOUNT=0.00`。
+创建 typed Setting、Setting Log 和 Customer Balance Ledger，并初始化 `REG_GIFT_AMOUNT=0.00`。
 
 ### `12_customer_operations.sql`
 
@@ -99,7 +99,7 @@
 
 ### `15_customer_withdrawal.sql`
 
-创建每个 Customer 最多一个的提现账户、提现金额选项、Customer Withdrawal、Withdrawal Recipient Change Log 数据结构，以及 Withdrawal Submission Window 和 Work Schedule Setting。
+创建每个 Customer 最多一个的提现账户、提现金额选项、Withdrawal、Withdrawal Recipient Change Log 数据结构，以及 Withdrawal Submission Window 和 Work Schedule Setting。
 
 ### `16_payment_banks.sql`
 
@@ -223,10 +223,10 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 - `05_admin_permissions.sql` 会规范化 6 项当前用户权限的公开状态并补齐有效 `admin` 角色绑定，其他已有权限字段保持不变；
 - `06_i18n.sql` 会恢复国际化内置角色、菜单和默认关系，但不会覆盖已有翻译值；
 - `07_rbac_admin.sql` 会补齐 `built_in` 字段、恢复 RBAC 管理内置资源与关系、收紧管理接口公开状态，但不会覆盖已有动态翻译值；
-- `08_customer.sql` 会创建 Customer、客户团队成员关系及其约束，初始化或恢复顶层 Customer `234/80666888`，并恢复内置 `customer` 角色及其绑定；
+- `08_customer.sql` 会创建 Customer、客户团队成员关系及其约束，初始化或恢复顶层 Customer `234/80666888`，恢复内置 `customer` 角色，并为所有未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效角色绑定；
 - `09_customer_permissions.sql` 会恢复四条 Customer 权限和当前信息角色绑定，不创建菜单；
 - `10_image.sql` 会恢复图片表、内置图片管理资源及默认管理员绑定，并清理头像字段中的开发阶段绝对 URL；
-- `11_customer_finance.sql` 会恢复 Reg Gift Setting，但不会覆盖已有 Setting 值或 Ledger；
+- `11_customer_finance.sql` 会恢复 Reg Gift Setting，但不会覆盖已有 Setting 值或 Customer Balance Ledger；
 - `12_customer_operations.sql` 会恢复 Setting、Customer 和 Team 的内置角色、权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
 - `13_customer_deposit.sql` 至 `16_payment_banks.sql` 会恢复缺失的当前结构、Setting 和基础选项，不会写入 Payment Channel 密钥，也不会重复插入已有业务记录或 Payment Bank 路由；
 - `17_customer_finance_permissions.sql` 会恢复 Finance、充值、提现、账本和推荐设置的内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；

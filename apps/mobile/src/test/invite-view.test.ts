@@ -26,10 +26,24 @@ const qrcode = vi.hoisted(() => ({
 
 vi.mock('qrcode', () => ({ default: qrcode }));
 
-enableAutoUnmount(afterEach);
+enableAutoUnmount((unmount) => {
+  afterEach(async () => {
+    unmount();
+    try {
+      await vi.runAllTimersAsync();
+      const timerCount = vi.getTimerCount();
+      if (timerCount !== 0) {
+        throw new Error(`Invite view left ${timerCount} pending timer(s)`);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe('invite view', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     vi.clearAllMocks();
     vi.mocked(getTeamOverview).mockResolvedValue({
       directRegistrationCount: '0',

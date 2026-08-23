@@ -6,9 +6,15 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.gnilc.novum.content.entity.enums.ContentLocale;
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 @Data
 @TableName("nv_announcement_variant")
-public class AnnouncementVariantBo {
+public class AnnouncementVariantBo implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
+
     @TableId(type = IdType.AUTO)
     private Long id;
     private Long announcementId;

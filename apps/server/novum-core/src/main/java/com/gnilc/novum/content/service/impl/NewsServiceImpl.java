@@ -131,6 +131,8 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
     @Transactional
     public void removeNews(Long id) {
         requireNews(id);
+        newsVariantDao.delete(Wrappers.<NewsVariantBo>lambdaQuery()
+                .eq(NewsVariantBo::getNewsId, id));
         removeById(id);
     }
 

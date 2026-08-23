@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
- * Customer Ledger 余额变动方向。
+ * Customer Balance Ledger 余额变动方向。
  */
 public enum LedgerDirection {
     INCOME("INCOME"),
@@ -29,6 +29,6 @@ public enum LedgerDirection {
                 return direction;
             }
         }
-        throw new IllegalArgumentException("Unsupported Ledger direction");
+        throw new IllegalArgumentException("Unsupported Customer Balance Ledger direction");
     }
 }

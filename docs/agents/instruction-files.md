@@ -1,10 +1,18 @@
 # Agent Instruction Files
 
-This repository uses two agent-facing file types: `AGENTS.md` for working and implementation instructions, and `CONTEXT.md` for domain language and boundaries. Tool-specific instruction files are intentionally omitted so rules have one canonical owner.
+This repository uses two agent-facing file types: `AGENTS.md` for working and implementation instructions, and `CONTEXT.md` for domain language and boundaries. Tool-specific instruction files and localized mirrors are intentionally omitted so rules and terms have one canonical owner; translate explanations in the working conversation rather than maintaining `*_zh-CN.md` copies.
 
 Keep one pair at the repository root and one pair for each independently managed large module. Current large modules are `apps/admin`, `apps/mobile`, and `apps/server`; their internal feature and Maven subdirectories do not receive additional instruction files.
 
 System, developer, organization, and user-prompt instructions remain outside this repository chain and take precedence when the agent host defines them as higher priority.
+
+## Repository Authority And Conflicts
+
+- The root `AGENTS.md` defines repository-wide working rules. The nearest applicable module `AGENTS.md` adds to them and overrides a conflicting root rule for that subtree.
+- Coding standards and task guides linked by an applicable `AGENTS.md` are authoritative for their declared scope. They are supporting standards, not additional instruction-discovery files.
+- An accepted ADR may define a deliberate, narrowly scoped exception to a portable coding standard when the applicable `AGENTS.md` recognizes that precedence. Outside that decided scope, the portable standard continues to apply.
+- `CONTEXT.md` owns canonical domain language rather than execution rules. If requested behavior conflicts with a Context definition or an accepted ADR, surface the conflict instead of silently choosing one source.
+- Reading order is not a second precedence system: use it to collect the applicable sources, then resolve conflicts by the authority rules above.
 
 ## Codex
 
@@ -31,7 +39,7 @@ Official reference: [How Claude remembers your project](https://code.claude.com/
 
 Neither Codex nor Claude Code gives `CONTEXT.md` or ADRs built-in precedence. They are read because the applicable `AGENTS.md` or an explicit task instruction tells the agent to do so.
 
-The repository-defined order is:
+The repository-defined reading order is:
 
 1. Applicable root and nested `AGENTS.md` instructions.
 2. Root [`CONTEXT.md`](../../CONTEXT.md) index.
@@ -39,7 +47,7 @@ The repository-defined order is:
 4. Relevant ADRs from the root [`docs/adr/`](../adr/).
 5. Task-specific guides such as the testing guide.
 
-Context files describe different bounded vocabularies; a nearer context does not override an unrelated parent context. Read all contexts involved in a cross-context change.
+The root context is an index and relationship map; module context files describe business-context vocabularies or explicitly shared vocabulary. A nearer context does not override an unrelated parent context, and vocabulary ownership follows the affected behavior rather than the physical location of its implementation. Read every glossary involved in a cross-context change.
 
 ## Nested Example
 

@@ -24,12 +24,12 @@ import com.gnilc.novum.setting.service.SettingService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -111,10 +111,8 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
                 i18nMessageService.get("system.customer.team.timezone.invalid"));
         ZoneOffset offset = ZoneOffset.ofTotalSeconds(dto.getTimezoneOffsetMinutes() * 60);
         LocalDate localToday = clock.instant().atOffset(offset).toLocalDate();
-        LocalDateTime todayStart = LocalDateTime.ofInstant(
-                localToday.atStartOfDay().toInstant(offset), ZoneOffset.UTC);
-        LocalDateTime tomorrowStart = LocalDateTime.ofInstant(
-                localToday.plusDays(1).atStartOfDay().toInstant(offset), ZoneOffset.UTC);
+        Instant todayStart = localToday.atStartOfDay().toInstant(offset);
+        Instant tomorrowStart = localToday.plusDays(1).atStartOfDay().toInstant(offset);
         CustomerBo customer = customerContextService.requireCurrentCustomer();
         TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
                 customer.getId(), todayStart, tomorrowStart);

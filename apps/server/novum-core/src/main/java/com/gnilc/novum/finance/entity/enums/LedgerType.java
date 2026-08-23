@@ -37,6 +37,6 @@ public enum LedgerType {
                 return type;
             }
         }
-        throw new IllegalArgumentException("Unsupported Ledger type");
+        throw new IllegalArgumentException("Unsupported Customer Balance Ledger type");
     }
 }
