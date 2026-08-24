@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
 
@@ -135,6 +136,14 @@ public class RestExceptionHandlingConfiguration {
             log.error("Application error", exception);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(R.error(ResponseCode.ERROR, exception.getMessage()));
+        }
+
+        @ExceptionHandler(NoResourceFoundException.class)
+        public ResponseEntity<R<?>> handleNoResourceFoundException(NoResourceFoundException exception) {
+            log.warn("No resource found: {}", exception.getResourcePath());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(R.error(ResponseCode.NO_RESOURCE_FOUND,
+                            exception.getMessage()));
         }
 
         @ExceptionHandler(Exception.class)
