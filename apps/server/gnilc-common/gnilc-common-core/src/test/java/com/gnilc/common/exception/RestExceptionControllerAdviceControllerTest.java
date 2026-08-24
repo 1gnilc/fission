@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.Map;
 
@@ -122,6 +124,13 @@ class RestExceptionControllerAdviceControllerTest {
     }
 
     @Test
+    void missingResourcesUseNotFoundTransportAndBusinessCodes() throws Exception {
+        mvc.perform(get("/test/missing-resource"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(10004));
+    }
+
+    @Test
     void unsupportedRequestLocaleFallsBackToChinese() throws Exception {
         mvc.perform(post("/test/body")
                         .header(ACCEPT_LANGUAGE, "fr-FR")
@@ -157,6 +166,11 @@ class RestExceptionControllerAdviceControllerTest {
         @GetMapping("/test/runtime")
         void runtime() {
             throw new RuntimeException("database password leaked");
+        }
+
+        @GetMapping("/test/missing-resource")
+        void missingResource() throws NoResourceFoundException {
+            throw new NoResourceFoundException(HttpMethod.GET, "missing");
         }
 
         @PostMapping(value = "/test/body", consumes = MediaType.APPLICATION_JSON_VALUE)

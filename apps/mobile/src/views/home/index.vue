@@ -12,7 +12,7 @@ import {
   getEnabledNewsPage,
 } from '#/api/core';
 import Service from '#/assets/icon/service.png';
-import Logo from '#/assets/images/logo/logo.png';
+import Logo from '#/assets/images/logo/logo-less.png';
 import appDownloadImage from '#/assets/images/nav/app-download.png';
 import channelImage from '#/assets/images/nav/channel.png';
 import inviteImage from '#/assets/images/nav/invite.png';
@@ -403,8 +403,7 @@ onMounted(refreshHome);
 
   &__logo {
     display: block;
-    width: 110px;
-    height: 28px;
+    width: 148px;
     object-fit: contain;
   }
 

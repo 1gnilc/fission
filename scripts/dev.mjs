@@ -5,16 +5,10 @@ import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { parsePort } from './port.mjs';
+
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const signalExitCodes = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
-
-function parsePort(value, source) {
-  const port = Number(value);
-  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-    throw new Error(`Invalid development port in ${source}: ${value}`);
-  }
-  return port;
-}
 
 function parseEnvPort(content, name, source) {
   for (const line of content.split(/\r?\n/u)) {

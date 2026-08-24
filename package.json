@@ -54,6 +54,7 @@
     "test:e2e": "playwright test",
     "test:server": "pnpm --filter=@app/server run test",
     "test:workspace": "vitest run --dom",
+    "tunnel": "pnpm --filter=@app/server run tunnel",
     "verify:server": "pnpm --filter=@app/server run verify",
     "update:deps": "npx taze -r -w",
     "catalog": "pnpm dlx codemod pnpm/catalog"

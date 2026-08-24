@@ -13,6 +13,7 @@ public enum ResponseCode {
     ERROR(10000, "error"),
     ARGUMENT_INVALID(10001, "argument invalid"),
     ILLEGAL_CONDITION(10002, "illegal condition"),
+    NO_RESOURCE_FOUND(10004, "no resource found"),
     AUTHENTICATION_FAILED(20001, "authentication failed"),
     UNAUTHORIZED(20002, "unauthorized"),
     ACCESS_DENIED(20003, "access denied");
