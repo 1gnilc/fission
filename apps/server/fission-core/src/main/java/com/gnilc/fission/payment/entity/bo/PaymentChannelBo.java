@@ -1,6 +1,7 @@
 package com.gnilc.fission.payment.entity.bo;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -45,6 +46,28 @@ public class PaymentChannelBo implements Serializable {
     @ToString.Exclude
     private String transferSecret;
 
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String collectionOrderQueryEndpoint;
+
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    @ToString.Exclude
+    private String collectionOrderQuerySecret;
+
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String transferOrderQueryEndpoint;
+
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    @ToString.Exclude
+    private String transferOrderQuerySecret;
+
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String mchBalanceQueryEndpoint;
+
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    @ToString.Exclude
+    private String mchBalanceQuerySecret;
+
+    private Integer priority;
     private Boolean enabled;
     private BigDecimal availableBalance;
 }

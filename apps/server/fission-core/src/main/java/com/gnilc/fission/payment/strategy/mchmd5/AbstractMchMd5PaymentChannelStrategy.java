@@ -46,6 +46,7 @@ import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainEx
 import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimitedException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
+import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
 import com.gnilc.fission.utils.DecimalRules;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -62,7 +63,6 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -169,6 +169,9 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     public final TransferOrderQueryResult queryTransferOrder(
             TransferOrderQueryRequest request)
             throws PaymentQueryException {
+        if (request != null && request.getConfig() == null) {
+            throw new UnsupportedPaymentQueryException();
+        }
         QueryContext context = newTransferOrderQueryContext(request);
         try {
             return executeTransferOrderQuery(context);
@@ -183,6 +186,9 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     public final MchBalanceQueryResult queryMchBalance(
             MchBalanceQueryRequest request)
             throws PaymentQueryException {
+        if (request != null && request.getConfig() == null) {
+            throw new UnsupportedPaymentQueryException();
+        }
         QueryContext context = newMchBalanceQueryContext(request);
         try {
             return executeMchBalanceQuery(context);
@@ -196,6 +202,9 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     protected final CollectionOrderQueryResult executeCollectionOrderQuery(
             CollectionOrderQueryRequest request)
             throws PaymentQueryException {
+        if (request != null && request.getConfig() == null) {
+            throw new UnsupportedPaymentQueryException();
+        }
         QueryContext context = newCollectionOrderQueryContext(request);
         try {
             return executeCollectionOrderQuery(context);
@@ -452,8 +461,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             throws MchMd5RequestValidationException {
         CollectionOrderQueryRequest request = collectionQueryRequest(context);
         requireCollectionQueryRequest(request);
-        context.setEndpoint(queryEndpoint(
-                request.getConfig().getEndpoint(), "/query/order"));
+        context.setEndpoint(request.getConfig().getEndpoint());
         context.setSecret(request.getConfig().getSecret());
         LinkedHashMap<String, String> fields = new LinkedHashMap<>();
         fields.put("mch_id", request.getConfig().getMchId());
@@ -465,8 +473,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             throws MchMd5RequestValidationException {
         TransferOrderQueryRequest request = transferQueryRequest(context);
         requireTransferQueryRequest(request);
-        context.setEndpoint(queryEndpoint(
-                request.getConfig().getEndpoint(), "/query/transfer"));
+        context.setEndpoint(request.getConfig().getEndpoint());
         context.setSecret(request.getConfig().getSecret());
         LinkedHashMap<String, String> fields = new LinkedHashMap<>();
         fields.put("mch_id", request.getConfig().getMchId());
@@ -481,8 +488,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             throw new MchMd5RequestValidationException(
                     "MCH_BALANCE_QUERY_REQUEST_INVALID");
         }
-        context.setEndpoint(queryEndpoint(
-                request.getConfig().getEndpoint(), "/query/balance"));
+        context.setEndpoint(request.getConfig().getEndpoint());
         context.setSecret(request.getConfig().getSecret());
         LinkedHashMap<String, String> fields = new LinkedHashMap<>();
         fields.put("mch_id", request.getConfig().getMchId());
@@ -1502,26 +1508,6 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
                 request.getTransactionNo())) {
             throw new MchMd5RequestValidationException(
                     "TRANSFER_QUERY_REQUEST_INVALID");
-        }
-    }
-
-    private URI queryEndpoint(URI source, String path)
-            throws MchMd5RequestValidationException {
-        requireSafeEndpoint(source);
-        try {
-            URI result = new URI(
-                    source.getScheme(),
-                    null,
-                    source.getHost(),
-                    source.getPort(),
-                    path,
-                    null,
-                    null);
-            requireSafeEndpoint(result);
-            return result;
-        } catch (URISyntaxException exception) {
-            throw new MchMd5RequestValidationException(
-                    "QUERY_ENDPOINT_INVALID", exception);
         }
     }
 

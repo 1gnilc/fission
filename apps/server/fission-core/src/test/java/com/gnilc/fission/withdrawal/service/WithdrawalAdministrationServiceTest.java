@@ -249,6 +249,37 @@ class WithdrawalAdministrationServiceTest {
     }
 
     @Test
+    void transferChannelsOrderByRecommendationThenPriorityThenId() {
+        WithdrawalBo withdrawal = withdrawal(WithdrawalStatus.APPROVED);
+        withdrawal.setBankCode("NGR044");
+        PaymentBankBo bank = new PaymentBankBo();
+        bank.setChannelTags("1,4,9");
+        PaymentChannelBo recommendedLow = channel(1L, "Recommended Low", 1);
+        PaymentChannelBo recommendedHighFirst = channel(
+                4L, "Recommended High First", 8);
+        PaymentChannelBo recommendedHighSecond = channel(
+                9L, "Recommended High Second", 8);
+        PaymentChannelBo otherTop = channel(2L, "Other Top", 99);
+        when(withdrawalDao.selectById(9L)).thenReturn(withdrawal);
+        when(paymentTransactionService.getTransferHistory(9L))
+                .thenReturn(List.of());
+        when(paymentTransactionService.getActiveTransfer(9L, false))
+                .thenReturn(null);
+        when(paymentBankService.getByBankCode("NGR044")).thenReturn(bank);
+        when(paymentChannelService.listEnabled()).thenReturn(List.of(
+                otherTop,
+                recommendedHighSecond,
+                recommendedLow,
+                recommendedHighFirst));
+
+        List<TransferChannelOptionVo> channels =
+                operations.getTransferChannels(9L);
+
+        assertThat(channels).extracting(TransferChannelOptionVo::getId)
+                .containsExactly(4L, 9L, 1L, 2L);
+    }
+
+    @Test
     void recipientUpdateWritesTheChangeLogBeforeReplacingTheSnapshot() {
         WithdrawalBo withdrawal = withdrawal(WithdrawalStatus.APPROVED);
         withdrawal.setCustomerId(6L);
@@ -396,11 +427,16 @@ class WithdrawalAdministrationServiceTest {
     }
 
     private PaymentChannelBo channel(Long id, String title) {
+        return channel(id, title, 0);
+    }
+
+    private PaymentChannelBo channel(Long id, String title, Integer priority) {
         PaymentChannelBo channel = new PaymentChannelBo();
         channel.setId(id);
         channel.setTitle(title);
         channel.setProvider(PaymentProvider.NEKPAY);
         channel.setProviderChannelCode("520");
+        channel.setPriority(priority);
         channel.setEnabled(Boolean.TRUE);
         return channel;
     }

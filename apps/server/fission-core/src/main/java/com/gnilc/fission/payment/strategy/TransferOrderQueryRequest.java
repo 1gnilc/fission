@@ -5,10 +5,10 @@ import lombok.Value;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** 使用原 Payment Transaction Snapshot 查询代付订单的请求。 */
+/** 使用交易快照订单事实和当前通道配置查询代付订单的请求。 */
 @Value
 public class TransferOrderQueryRequest {
-    TransferChannelConfig config;
+    PaymentQueryConfig config;
     String transactionNo;
     BigDecimal amount;
     Instant initiatedAt;

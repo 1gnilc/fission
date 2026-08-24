@@ -98,9 +98,11 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ### Payment Channels And Transactions
 
-**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Payment Provider and Provider Channel Code and disabled rather than deleted. Mutable credentials, endpoints, and title affect only new Payment Transactions; initiated operations continue from their Payment Channel Snapshots. _Avoid_: Deposit Channel
+**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Payment Provider and Provider Channel Code and disabled rather than deleted. Mutable Collection and Transfer execution credentials, endpoints, and title affect only new Payment Transactions; initiated operations continue from their Payment Channel Snapshots, while Query Capability configuration is read when a query runs. _Avoid_: Deposit Channel
 
 **Payment Channel Title**: The single human-readable name of a Payment Channel used by both Customer and Admin views. A Payment Channel has no separate internal name. _Avoid_: Display Name, Internal Name, Channel Name
+
+**Payment Channel Priority**: The non-negative integer that orders current Payment Channel lists, with larger values first and equal values resolved by Payment Channel ID ascending. It defaults to zero, may be shared by multiple Payment Channels, is not part of a Payment Channel Snapshot, determines Mobile's initial Collection choice through the existing first-option behavior, and orders Transfer Channel Options only within their Channel Tag recommendation group. _Avoid_: Payment Channel Order, Sort Order, List Priority
 
 **Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider Channel Codes. The supported values are `nekpay` and `watchpay`, displayed as NekPay and WatchPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
 
@@ -120,7 +122,21 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Transfer Secret**: The Payment Channel credential used only to sign and verify Transfer protocol messages. _Avoid_: Transfer Key, Payout Secret
 
-**Payment Channel Snapshot**: The immutable Payment Channel display and operation-specific execution configuration copied into a Payment Transaction at creation. Collection, Transfer, their callbacks, and history use this snapshot rather than later channel state. _Avoid_: Deposit Channel Snapshot, Operation Endpoint, Operation Secret
+**Payment Channel Query Capability**: One optional Provider query operation supported by a Payment Channel: Collection Order Query, Transfer Order Query, or Mch Balance Query. Each capability exists only when both its Endpoint and Secret are configured; absent capabilities are unsupported, and current capability configuration is read when a query runs rather than derived, reused from another operation, or copied into a Payment Transaction Snapshot. _Avoid_: Derived Query URL, Shared Query Key
+
+**Collection Order Query Endpoint**: The optional Provider API address to which a Payment Channel submits Collection Order Queries. It is configured together with the Collection Order Query Secret. _Avoid_: Collection Query URL, Collection Endpoint
+
+**Collection Order Query Secret**: The optional Payment Channel credential used only to sign and verify Collection Order Query protocol messages. It is configured together with the Collection Order Query Endpoint. _Avoid_: Collection Secret, Collection Query Key
+
+**Transfer Order Query Endpoint**: The optional Provider API address to which a Payment Channel submits Transfer Order Queries. It is configured together with the Transfer Order Query Secret. _Avoid_: Transfer Query URL, Transfer Endpoint
+
+**Transfer Order Query Secret**: The optional Payment Channel credential used only to sign and verify Transfer Order Query protocol messages. It is configured together with the Transfer Order Query Endpoint. _Avoid_: Transfer Secret, Transfer Query Key
+
+**Mch Balance Query Endpoint**: The optional Provider API address to which a Payment Channel submits Mch Balance Queries. It is configured together with the Mch Balance Query Secret. _Avoid_: Balance Query URL, Transfer Endpoint
+
+**Mch Balance Query Secret**: The optional Payment Channel credential used only to sign and verify Mch Balance Query protocol messages. It is configured together with the Mch Balance Query Endpoint. _Avoid_: Collection Secret, Transfer Secret, Balance Query Key
+
+**Payment Channel Snapshot**: The immutable Payment Channel display and operation-specific execution configuration copied into a Payment Transaction at creation. Collection, Transfer, their callbacks, and history use this snapshot rather than later channel state; Payment Channel Query Capability configuration is not part of the snapshot. _Avoid_: Deposit Channel Snapshot, Operation Endpoint, Operation Secret
 
 **Deposit Amount Option**: A predefined amount a Customer must select when initiating a Deposit, with its associated gift amount. The selected amount and gift are snapshotted into the Deposit and do not change with later option administration.
 
@@ -204,7 +220,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Payment Bank**: An enabled-or-disabled bank configuration with a Bank Code, independent from Payment Channel; Channel Tags may recommend but never restrict Payment Channels. Disablement blocks new account bindings and Withdrawals but does not alter existing Withdrawal bank snapshots. _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
 
-**Channel Tag**: A positive-integer recommendation marker on a Payment Bank that may prioritize a matching enabled Payment Channel. It creates no association or selection restriction. _Avoid_: Payment Channel Association, Channel ID Reference, Supported Channel
+**Channel Tag**: A positive-integer recommendation marker on a Payment Bank that places a matching enabled Payment Channel in the recommended Transfer Channel Option group ahead of other options. Payment Channel Priority orders channels within each recommendation group; the tag creates no association or selection restriction. _Avoid_: Payment Channel Association, Channel ID Reference, Supported Channel
 
 **Withdrawal Amount Option**: A predefined amount a Customer may select when submitting a Withdrawal. Customers cannot enter an arbitrary amount, and each option must remain within the configured Withdrawal range.
 

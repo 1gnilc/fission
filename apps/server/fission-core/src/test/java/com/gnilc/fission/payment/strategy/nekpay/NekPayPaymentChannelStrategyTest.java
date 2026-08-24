@@ -21,6 +21,7 @@ import com.gnilc.fission.payment.strategy.CollectionOrderQueryResult;
 import com.gnilc.fission.payment.strategy.CollectionOrderStatus;
 import com.gnilc.fission.payment.strategy.PaymentInitiationRecorder;
 import com.gnilc.fission.payment.strategy.PaymentOrderQueryRateLimiter;
+import com.gnilc.fission.payment.strategy.PaymentQueryConfig;
 import com.gnilc.fission.payment.strategy.QueryRateLimitDecision;
 import com.gnilc.fission.payment.strategy.TransferCallbackConfig;
 import com.gnilc.fission.payment.strategy.TransferCallbackContext;
@@ -30,6 +31,7 @@ import com.gnilc.fission.payment.strategy.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.TransferRecipient;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
 import com.gnilc.fission.payment.strategy.mchmd5.CallbackResponseWriter;
 import com.gnilc.fission.payment.strategy.mchmd5.MchMd5Signer;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,6 +60,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class NekPayPaymentChannelStrategyTest {
@@ -219,7 +222,12 @@ class NekPayPaymentChannelStrategyTest {
 
         CollectionOrderQueryResult result = strategy.queryCollectionOrder(
                 new CollectionOrderQueryRequest(
-                        collectionConfig(),
+                        new PaymentQueryConfig(
+                                "merchant-1",
+                                "520",
+                                URI.create(
+                                        "https://query.example.test/custom-collection-status"),
+                                SECRET),
                         TRANSACTION_NO,
                         new BigDecimal("10.00"),
                         INITIATED_AT,
@@ -227,7 +235,25 @@ class NekPayPaymentChannelStrategyTest {
 
         assertThat(result.getStatus()).isEqualTo(CollectionOrderStatus.UNPAID);
         assertThat(result.getPaidAmount()).isEqualByComparingTo("0.00");
+        verify(httpClient).postForm(
+                eq(URI.create(
+                        "https://query.example.test/custom-collection-status")),
+                any());
         verify(orderQueryRateLimiter).acquire(TRANSACTION_NO);
+    }
+
+    @Test
+    void collectionOrderQueryWithoutCapabilityIsUnsupportedBeforeRateLimitAndIo() {
+        assertThatThrownBy(() -> strategy.queryCollectionOrder(
+                new CollectionOrderQueryRequest(
+                        null,
+                        TRANSACTION_NO,
+                        BigDecimal.TEN,
+                        INITIATED_AT,
+                        null)))
+                .isInstanceOf(UnsupportedPaymentQueryException.class);
+
+        verifyNoInteractions(orderQueryRateLimiter, httpClient);
     }
 
     @Test

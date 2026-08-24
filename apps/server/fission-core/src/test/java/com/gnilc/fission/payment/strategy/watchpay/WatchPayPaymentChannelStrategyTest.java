@@ -7,12 +7,12 @@ import com.gnilc.fission.payment.http.PaymentProviderHttpClient;
 import com.gnilc.fission.payment.http.PaymentProviderTransportException;
 import com.gnilc.fission.payment.http.ProviderHttpResponse;
 import com.gnilc.fission.payment.service.ProviderCallbackLogService;
-import com.gnilc.fission.payment.strategy.CollectionChannelConfig;
 import com.gnilc.fission.payment.strategy.CollectionOrderQueryRequest;
 import com.gnilc.fission.payment.strategy.MchBalanceQueryRequest;
 import com.gnilc.fission.payment.strategy.MchBalanceQueryResult;
 import com.gnilc.fission.payment.strategy.PaymentInitiationRecorder;
 import com.gnilc.fission.payment.strategy.PaymentOrderQueryRateLimiter;
+import com.gnilc.fission.payment.strategy.PaymentQueryConfig;
 import com.gnilc.fission.payment.strategy.QueryRateLimitDecision;
 import com.gnilc.fission.payment.strategy.TransferChannelConfig;
 import com.gnilc.fission.payment.strategy.TransferInitiationRequest;
@@ -113,7 +113,7 @@ class WatchPayPaymentChannelStrategyTest {
     void collectionOrderQueryIsUnsupportedBeforeProviderIo() {
         assertThatThrownBy(() -> strategy.queryCollectionOrder(
                 new CollectionOrderQueryRequest(
-                        new CollectionChannelConfig(
+                        new PaymentQueryConfig(
                                 "merchant-1",
                                 "520",
                                 URI.create("https://provider.test/pay/web"),
@@ -144,7 +144,12 @@ class WatchPayPaymentChannelStrategyTest {
 
         TransferOrderQueryResult result = strategy.queryTransferOrder(
                 new TransferOrderQueryRequest(
-                        transferConfig(),
+                        new PaymentQueryConfig(
+                                "merchant-1",
+                                "520",
+                                URI.create(
+                                        "https://query.example.test/custom-transfer-status"),
+                                "secret"),
                         TRANSACTION_NO,
                         new BigDecimal("10.00"),
                         INITIATED_AT,
@@ -152,7 +157,23 @@ class WatchPayPaymentChannelStrategyTest {
 
         assertThat(result.getStatus()).isEqualTo(TransferOrderStatus.PROCESSING);
         verify(httpClient).postForm(
-                eq(URI.create("https://provider.test/query/transfer")), any());
+                eq(URI.create(
+                        "https://query.example.test/custom-transfer-status")),
+                any());
+    }
+
+    @Test
+    void transferOrderQueryWithoutCapabilityIsUnsupportedBeforeRateLimitAndIo() {
+        assertThatThrownBy(() -> strategy.queryTransferOrder(
+                new TransferOrderQueryRequest(
+                        null,
+                        TRANSACTION_NO,
+                        BigDecimal.TEN,
+                        INITIATED_AT,
+                        null)))
+                .isInstanceOf(UnsupportedPaymentQueryException.class);
+
+        verifyNoInteractions(orderQueryRateLimiter, httpClient);
     }
 
     @Test
@@ -169,12 +190,27 @@ class WatchPayPaymentChannelStrategyTest {
         when(httpClient.postForm(any(), any())).thenReturn(response(fields));
 
         MchBalanceQueryResult result = strategy.queryMchBalance(
-                new MchBalanceQueryRequest(transferConfig()));
+                new MchBalanceQueryRequest(new PaymentQueryConfig(
+                        "merchant-1",
+                        "520",
+                        URI.create(
+                                "https://query.example.test/custom-balance"),
+                        "secret")));
 
         assertThat(result.getAvailableAmount()).isEqualByComparingTo("150");
         verify(httpClient).postForm(
-                eq(URI.create("https://provider.test/query/balance")), any());
+                eq(URI.create("https://query.example.test/custom-balance")),
+                any());
         verifyNoInteractions(orderQueryRateLimiter);
+    }
+
+    @Test
+    void mchBalanceQueryWithoutCapabilityIsUnsupportedBeforeIo() {
+        assertThatThrownBy(() -> strategy.queryMchBalance(
+                new MchBalanceQueryRequest(null)))
+                .isInstanceOf(UnsupportedPaymentQueryException.class);
+
+        verifyNoInteractions(httpClient, orderQueryRateLimiter);
     }
 
     private TransferInitiationRequest transferRequest(BigDecimal amount) {

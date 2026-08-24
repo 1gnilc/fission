@@ -24,7 +24,7 @@ public interface PaymentChannelService extends IService<PaymentChannelBo> {
 
     PaymentChannelBo getEnabled(PaymentProvider provider, String providerChannelCode);
 
-    PaymentChannelBo getForMchBalanceQuery(Long id);
+    PaymentChannelBo getForQuery(Long id);
 
     void updateAvailableBalance(Long id, BigDecimal availableBalance);
 }

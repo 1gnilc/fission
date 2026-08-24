@@ -125,14 +125,20 @@ public class WithdrawalAdministrationService {
                 : new HashSet<>(PaymentBankChannelTags.parse(
                 bank.getChannelTags()));
         return paymentChannelService.listEnabled().stream()
-                .map(channel -> toChannelOption(
-                        channel, recommendedIds.contains(channel.getId())))
                 .sorted((left, right) -> {
                     int recommended = Boolean.compare(
-                            right.getRecommended(), left.getRecommended());
-                    return recommended != 0
-                            ? recommended : left.getId().compareTo(right.getId());
+                            recommendedIds.contains(right.getId()),
+                            recommendedIds.contains(left.getId()));
+                    if (recommended != 0) {
+                        return recommended;
+                    }
+                    int priority = right.getPriority().compareTo(
+                            left.getPriority());
+                    return priority != 0
+                            ? priority : left.getId().compareTo(right.getId());
                 })
+                .map(channel -> toChannelOption(
+                        channel, recommendedIds.contains(channel.getId())))
                 .toList();
     }
 

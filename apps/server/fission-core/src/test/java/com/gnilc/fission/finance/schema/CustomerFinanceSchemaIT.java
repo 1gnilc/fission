@@ -217,6 +217,86 @@ class CustomerFinanceSchemaIT {
     }
 
     @Test
+    void paymentChannelSchemaKeepsQueryCapabilitiesPairedAndPriorityNonNegative() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    del, create_time, title, provider, provider_channel_code,
+                    mch_id, collection_endpoint, collection_secret,
+                    transfer_endpoint, transfer_secret, enabled
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), 'Query Contract', 'nekpay', '520',
+                    'merchant-1', 'https://provider.test/collection',
+                    'collection-secret', 'https://provider.test/transfer',
+                    'transfer-secret', 1
+                )
+                """);
+        Long channelId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_channel WHERE title = 'Query Contract'",
+                Long.class);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT priority FROM nv_payment_channel WHERE id = ?",
+                Integer.class,
+                channelId)).isZero();
+        assertThat(jdbc.queryForObject(
+                "SELECT collection_order_query_endpoint FROM nv_payment_channel WHERE id = ?",
+                String.class,
+                channelId)).isNull();
+        assertThat(jdbc.queryForList("""
+                SELECT data_type
+                  FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'nv_payment_channel'
+                   AND column_name IN (
+                       'collection_endpoint',
+                       'collection_secret',
+                       'transfer_endpoint',
+                       'transfer_secret',
+                       'collection_order_query_endpoint',
+                       'collection_order_query_secret',
+                       'transfer_order_query_endpoint',
+                       'transfer_order_query_secret',
+                       'mch_balance_query_endpoint',
+                       'mch_balance_query_secret'
+                   )
+                """, String.class))
+                .hasSize(10)
+                .containsOnly("varchar");
+        assertThat(jdbc.queryForList("""
+                SELECT character_maximum_length
+                  FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'nv_payment_channel'
+                   AND column_name IN (
+                       'collection_endpoint',
+                       'collection_secret',
+                       'transfer_endpoint',
+                       'transfer_secret',
+                       'collection_order_query_endpoint',
+                       'collection_order_query_secret',
+                       'transfer_order_query_endpoint',
+                       'transfer_order_query_secret',
+                       'mch_balance_query_endpoint',
+                       'mch_balance_query_secret'
+                   )
+                """, Long.class))
+                .hasSize(10)
+                .containsOnly(512L);
+        assertThatThrownBy(() -> jdbc.update("""
+                UPDATE nv_payment_channel
+                   SET collection_order_query_endpoint = 'https://provider.test/query'
+                 WHERE id = ?
+                """, channelId)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> jdbc.update("""
+                UPDATE nv_payment_channel
+                   SET priority = -1
+                 WHERE id = ?
+                """, channelId)).isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
     void depositSchemaSeedsMissingAmountOptionsWithoutProvisioningMerchantSecrets() {
         runScript("sql/schema/11_customer_finance.sql");
         runScript("sql/schema/13_customer_deposit.sql");

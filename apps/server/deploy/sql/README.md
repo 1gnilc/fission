@@ -91,7 +91,7 @@
 
 ### `13_customer_deposit.sql`
 
-创建 Payment Channel、充值金额选项、Customer Deposit、同时承载收款与转账的 Payment Transaction，以及 Provider Callback Log 数据结构；逐项补齐 10 个默认充值金额。Payment Channel 不写入任何默认商户或密钥，必须由授权管理员单独配置。
+创建 Payment Channel、充值金额选项、Customer Deposit、同时承载收款与转账的 Payment Transaction，以及 Provider Callback Log 数据结构；逐项补齐 10 个默认充值金额。Payment Channel 的三组 Query Capability 默认为空，Priority 默认为 `0`，且不写入任何默认商户或密钥；所有运行配置必须由授权管理员单独维护。
 
 ### `14_customer_referral.sql`
 
@@ -211,7 +211,7 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 4. 只执行一次 `incremental.sql`；失败时从备份恢复，不得在部分成功的数据库上重跑。
 5. 执行发布验收查询后再恢复应用写入。
 
-本次功能迁移会将既有 Announcement 迁为 `ALL_CUSTOMERS`；已启用记录保持启用，并以 `COALESCE(update_time, create_time)` 回填最近发布时间，已禁用记录的发布时间保持为空。迁移不生成 Recipient，About Us 初始为空；旧 `/announcement/enabled/current` 权限会替换为 `/announcement/applicable/list`，Announcement 启用数量锁会被移除，Banner 锁保持不变。发布前必须在上述固定基线的备份或预发布数据库按同一流程验证。
+本次功能迁移会为既有 Payment Channel 增加三组可空 Query Capability 和默认值为 `0` 的 Priority；现有记录不推导或回填 Query Endpoint/Secret。迁移还会将既有 Announcement 迁为 `ALL_CUSTOMERS`；已启用记录保持启用，并以 `COALESCE(update_time, create_time)` 回填最近发布时间，已禁用记录的发布时间保持为空。迁移不生成 Recipient，About Us 初始为空；旧 `/announcement/enabled/current` 权限会替换为 `/announcement/applicable/list`，Announcement 启用数量锁会被移除，Banner 锁保持不变。发布前必须在上述固定基线的备份或预发布数据库按同一流程验证。
 
 ## 幂等性边界
 

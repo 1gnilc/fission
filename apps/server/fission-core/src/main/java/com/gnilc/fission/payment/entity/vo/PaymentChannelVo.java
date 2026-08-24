@@ -14,6 +14,10 @@ public class PaymentChannelVo {
     private String mchId;
     private String collectionEndpoint;
     private String transferEndpoint;
+    private String collectionOrderQueryEndpoint;
+    private String transferOrderQueryEndpoint;
+    private String mchBalanceQueryEndpoint;
+    private Integer priority;
     private Boolean enabled;
     private BigDecimal availableBalance;
 }

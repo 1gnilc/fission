@@ -23,6 +23,8 @@ import java.util.List;
 public class PaymentChannelServiceImpl
         extends ServiceImpl<PaymentChannelDao, PaymentChannelBo>
         implements PaymentChannelService {
+    private static final int CONFIGURATION_MAX_LENGTH = 512;
+
     private final I18nMessageService i18nMessageService;
 
     public PaymentChannelServiceImpl(I18nMessageService i18nMessageService) {
@@ -53,6 +55,19 @@ public class PaymentChannelServiceImpl
         current.setMchId(candidate.getMchId());
         current.setCollectionEndpoint(candidate.getCollectionEndpoint());
         current.setTransferEndpoint(candidate.getTransferEndpoint());
+        current.setCollectionOrderQueryEndpoint(
+                candidate.getCollectionOrderQueryEndpoint());
+        current.setCollectionOrderQuerySecret(
+                candidate.getCollectionOrderQuerySecret());
+        current.setTransferOrderQueryEndpoint(
+                candidate.getTransferOrderQueryEndpoint());
+        current.setTransferOrderQuerySecret(
+                candidate.getTransferOrderQuerySecret());
+        current.setMchBalanceQueryEndpoint(
+                candidate.getMchBalanceQueryEndpoint());
+        current.setMchBalanceQuerySecret(
+                candidate.getMchBalanceQuerySecret());
+        current.setPriority(candidate.getPriority());
         current.setEnabled(candidate.getEnabled());
         if (candidate.getCollectionSecret() != null) {
             current.setCollectionSecret(candidate.getCollectionSecret());
@@ -65,7 +80,10 @@ public class PaymentChannelServiceImpl
 
     @Override
     public List<PaymentChannelVo> getList() {
-        return lambdaQuery().orderByAsc(PaymentChannelBo::getId).list()
+        return lambdaQuery()
+                .orderByDesc(PaymentChannelBo::getPriority)
+                .orderByAsc(PaymentChannelBo::getId)
+                .list()
                 .stream().map(this::toVo).toList();
     }
 
@@ -78,6 +96,7 @@ public class PaymentChannelServiceImpl
     public List<PaymentChannelBo> listEnabled() {
         return lambdaQuery()
                 .eq(PaymentChannelBo::getEnabled, true)
+                .orderByDesc(PaymentChannelBo::getPriority)
                 .orderByAsc(PaymentChannelBo::getId)
                 .list();
     }
@@ -104,7 +123,7 @@ public class PaymentChannelServiceImpl
     }
 
     @Override
-    public PaymentChannelBo getForMchBalanceQuery(Long id) {
+    public PaymentChannelBo getForQuery(Long id) {
         return require(id);
     }
 
@@ -135,6 +154,34 @@ public class PaymentChannelServiceImpl
         channel.setTransferEndpoint(endpoint(dto.getTransferEndpoint()));
         channel.setCollectionSecret(secret(dto.getCollectionSecret(), current));
         channel.setTransferSecret(secret(dto.getTransferSecret(), current));
+        String collectionOrderQueryEndpoint = optionalQueryEndpoint(
+                dto.getCollectionOrderQueryEndpoint());
+        channel.setCollectionOrderQueryEndpoint(collectionOrderQueryEndpoint);
+        channel.setCollectionOrderQuerySecret(querySecret(
+                collectionOrderQueryEndpoint,
+                dto.getCollectionOrderQuerySecret(),
+                current == null ? null : current.getCollectionOrderQueryEndpoint(),
+                current == null ? null : current.getCollectionOrderQuerySecret()));
+        String transferOrderQueryEndpoint = optionalQueryEndpoint(
+                dto.getTransferOrderQueryEndpoint());
+        channel.setTransferOrderQueryEndpoint(transferOrderQueryEndpoint);
+        channel.setTransferOrderQuerySecret(querySecret(
+                transferOrderQueryEndpoint,
+                dto.getTransferOrderQuerySecret(),
+                current == null ? null : current.getTransferOrderQueryEndpoint(),
+                current == null ? null : current.getTransferOrderQuerySecret()));
+        String mchBalanceQueryEndpoint = optionalQueryEndpoint(
+                dto.getMchBalanceQueryEndpoint());
+        channel.setMchBalanceQueryEndpoint(mchBalanceQueryEndpoint);
+        channel.setMchBalanceQuerySecret(querySecret(
+                mchBalanceQueryEndpoint,
+                dto.getMchBalanceQuerySecret(),
+                current == null ? null : current.getMchBalanceQueryEndpoint(),
+                current == null ? null : current.getMchBalanceQuerySecret()));
+        Integer priority = dto.getPriority() == null ? 0 : dto.getPriority();
+        Preconditions.checkArgument(priority.compareTo(0) >= 0,
+                message("value.invalid"));
+        channel.setPriority(priority);
         Preconditions.checkArgument(dto.getEnabled() != null, message("enabled.required"));
         channel.setEnabled(dto.getEnabled());
         return channel;
@@ -144,7 +191,7 @@ public class PaymentChannelServiceImpl
         if (current != null && StringUtils.isBlank(value)) {
             return null;
         }
-        return required(value, 4000);
+        return required(value, CONFIGURATION_MAX_LENGTH);
     }
 
     private URI parse(String value) {
@@ -156,13 +203,41 @@ public class PaymentChannelServiceImpl
     }
 
     private String endpoint(String value) {
-        URI uri = parse(required(value, 2048));
+        return endpoint(value, CONFIGURATION_MAX_LENGTH);
+    }
+
+    private String endpoint(String value, int maxLength) {
+        URI uri = parse(required(value, maxLength));
         Preconditions.checkArgument(uri.isAbsolute()
                         && "https".equalsIgnoreCase(uri.getScheme())
                         && uri.getHost() != null
                         && uri.getUserInfo() == null,
                 message("endpoint.invalid"));
         return uri.toString();
+    }
+
+    private String optionalQueryEndpoint(String value) {
+        return value == null ? null : endpoint(
+                value, CONFIGURATION_MAX_LENGTH);
+    }
+
+    private String querySecret(
+            String endpoint,
+            String suppliedSecret,
+            String currentEndpoint,
+            String currentSecret) {
+        if (endpoint == null) {
+            Preconditions.checkArgument(StringUtils.isBlank(suppliedSecret),
+                    message("value.invalid"));
+            return null;
+        }
+        if (StringUtils.isBlank(suppliedSecret)) {
+            Preconditions.checkArgument(
+                    currentEndpoint != null && currentSecret != null,
+                    message("value.invalid"));
+            return currentSecret;
+        }
+        return required(suppliedSecret, CONFIGURATION_MAX_LENGTH);
     }
 
     private String required(String value, int maxLength) {
@@ -204,6 +279,13 @@ public class PaymentChannelServiceImpl
         result.setMchId(channel.getMchId());
         result.setCollectionEndpoint(channel.getCollectionEndpoint());
         result.setTransferEndpoint(channel.getTransferEndpoint());
+        result.setCollectionOrderQueryEndpoint(
+                channel.getCollectionOrderQueryEndpoint());
+        result.setTransferOrderQueryEndpoint(
+                channel.getTransferOrderQueryEndpoint());
+        result.setMchBalanceQueryEndpoint(
+                channel.getMchBalanceQueryEndpoint());
+        result.setPriority(channel.getPriority());
         result.setEnabled(channel.getEnabled());
         result.setAvailableBalance(channel.getAvailableBalance());
         return result;

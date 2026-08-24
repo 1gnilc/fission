@@ -18,12 +18,25 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
         COLLATE utf8mb4_bin NOT NULL COMMENT 'Provider Channel Code',
     mch_id varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
         COMMENT 'Merchant ID',
-    collection_endpoint varchar(2048) CHARACTER SET utf8mb4
+    collection_endpoint varchar(512) CHARACTER SET utf8mb4
         COLLATE utf8mb4_bin NOT NULL COMMENT 'Collection Endpoint',
-    collection_secret varchar(4000) NOT NULL COMMENT 'Collection Secret',
-    transfer_endpoint varchar(2048) CHARACTER SET utf8mb4
+    collection_secret varchar(512) NOT NULL COMMENT 'Collection Secret',
+    transfer_endpoint varchar(512) CHARACTER SET utf8mb4
         COLLATE utf8mb4_bin NOT NULL COMMENT 'Transfer Endpoint',
-    transfer_secret varchar(4000) NOT NULL COMMENT 'Transfer Secret',
+    transfer_secret varchar(512) NOT NULL COMMENT 'Transfer Secret',
+    collection_order_query_endpoint varchar(512) CHARACTER SET utf8mb4
+        COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Collection Order Query Endpoint',
+    collection_order_query_secret varchar(512) DEFAULT NULL
+        COMMENT 'Collection Order Query Secret',
+    transfer_order_query_endpoint varchar(512) CHARACTER SET utf8mb4
+        COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Transfer Order Query Endpoint',
+    transfer_order_query_secret varchar(512) DEFAULT NULL
+        COMMENT 'Transfer Order Query Secret',
+    mch_balance_query_endpoint varchar(512) CHARACTER SET utf8mb4
+        COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Mch Balance Query Endpoint',
+    mch_balance_query_secret varchar(512) DEFAULT NULL
+        COMMENT 'Mch Balance Query Secret',
+    priority int NOT NULL DEFAULT '0' COMMENT 'Payment Channel Priority',
     enabled tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
     available_balance decimal(19,2) DEFAULT NULL
         COMMENT '最近一次成功查询的 Mch Available Balance',
@@ -32,6 +45,27 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
     KEY idx_payment_channel_enabled (enabled),
     CONSTRAINT ck_payment_channel_provider CHECK (
         provider IN ('nekpay', 'watchpay')
+    ),
+    CONSTRAINT ck_payment_channel_collection_order_query CHECK (
+        (collection_order_query_endpoint IS NULL
+            AND collection_order_query_secret IS NULL)
+        OR (collection_order_query_endpoint IS NOT NULL
+            AND collection_order_query_secret IS NOT NULL)
+    ),
+    CONSTRAINT ck_payment_channel_transfer_order_query CHECK (
+        (transfer_order_query_endpoint IS NULL
+            AND transfer_order_query_secret IS NULL)
+        OR (transfer_order_query_endpoint IS NOT NULL
+            AND transfer_order_query_secret IS NOT NULL)
+    ),
+    CONSTRAINT ck_payment_channel_mch_balance_query CHECK (
+        (mch_balance_query_endpoint IS NULL
+            AND mch_balance_query_secret IS NULL)
+        OR (mch_balance_query_endpoint IS NOT NULL
+            AND mch_balance_query_secret IS NOT NULL)
+    ),
+    CONSTRAINT ck_payment_channel_priority CHECK (
+        priority >= 0
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Payment Channel';
