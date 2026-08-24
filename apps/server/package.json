@@ -7,6 +7,7 @@
     "clean": "node ./scripts/maven.mjs clean",
     "dev": "node ./scripts/maven.mjs dev",
     "test": "node ./scripts/maven.mjs test",
+    "tunnel": "node ./scripts/tunnel.mjs",
     "typecheck": "node ./scripts/maven.mjs typecheck",
     "verify": "node ./scripts/maven.mjs verify"
   }
