@@ -216,16 +216,27 @@
       "fields": {
         "availableBalance": "Available balance",
         "collectionEndpoint": "Adireshin Collection",
+        "collectionOrderQueryEndpoint": "Adireshin Collection Order Query",
+        "collectionOrderQuerySecret": "Sirrin Collection Order Query",
         "collectionSecret": "Sirrin Collection",
         "mchId": "Merchant ID",
+        "mchBalanceQueryEndpoint": "Adireshin Mch Balance Query",
+        "mchBalanceQuerySecret": "Sirrin Mch Balance Query",
+        "priority": "Priority",
         "provider": "Nau'in tashar biyan kuɗi",
         "providerChannelCode": "Lambar tashar biyan kuɗi",
         "title": "Taken Payment Channel",
         "transferEndpoint": "Adireshin Transfer",
+        "transferOrderQueryEndpoint": "Adireshin Transfer Order Query",
+        "transferOrderQuerySecret": "Sirrin Transfer Order Query",
         "transferSecret": "Sirrin Transfer"
       },
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
+      "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
+      "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
       "queryBalance": "Query Mch balance",
+      "queryPairRequired": "Configure both the Query Endpoint and Secret, or leave both empty.",
+      "secretRequired": "Enter a Payment Channel Secret.",
       "title": "Payment Channels"
     },
     "paymentProviders": {

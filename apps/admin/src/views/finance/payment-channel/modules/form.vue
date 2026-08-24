@@ -9,7 +9,7 @@ import { isEqual } from '@vben/utils';
 
 import { ElMessage } from 'element-plus';
 
-import { useVbenForm } from '#/adapter/form';
+import { useVbenForm, z } from '#/adapter/form';
 import { createPaymentChannel, updatePaymentChannel } from '#/api';
 import { $t } from '#/locales';
 
@@ -21,11 +21,58 @@ import {
 
 const emit = defineEmits<{ success: [] }>();
 
-type PaymentChannelForm = FinanceApi.PaymentChannelInput & {
+type PaymentChannelForm = Omit<
+  FinanceApi.PaymentChannelInput,
+  | 'collectionOrderQueryEndpoint'
+  | 'mchBalanceQueryEndpoint'
+  | 'transferOrderQueryEndpoint'
+> & {
+  collectionOrderQueryEndpoint: string;
+  collectionOrderQuerySecret: string;
   collectionSecret: string;
   id?: string;
+  mchBalanceQueryEndpoint: string;
+  mchBalanceQuerySecret: string;
+  transferOrderQueryEndpoint: string;
+  transferOrderQuerySecret: string;
   transferSecret: string;
 };
+
+const DEFAULT_PAYMENT_CHANNEL_PRIORITY = 0;
+const CONFIGURATION_MAX_LENGTH = 512;
+
+const optionalEndpointRule = z
+  .string()
+  .refine((value) => [...value.trim()].length <= CONFIGURATION_MAX_LENGTH, {
+    message: $t('page.finance.paymentChannel.configurationTooLong'),
+  })
+  .refine((value) => !value.trim() || isValidQueryEndpoint(value.trim()), {
+    message: $t('page.finance.paymentChannel.endpointInvalid'),
+  });
+
+const requiredEndpointRule = optionalEndpointRule.refine(
+  (value) => value.trim().length > 0,
+  { message: $t('page.finance.paymentChannel.endpointInvalid') },
+);
+
+const optionalSecretRule = z
+  .string()
+  .refine(
+    (value) =>
+      !hasQuerySecret(value) || [...value].length <= CONFIGURATION_MAX_LENGTH,
+    {
+      message: $t('page.finance.paymentChannel.configurationTooLong'),
+    },
+  );
+
+const requiredSecretRule = z
+  .string()
+  .refine(hasQuerySecret, {
+    message: $t('page.finance.paymentChannel.secretRequired'),
+  })
+  .refine((value) => [...value].length <= CONFIGURATION_MAX_LENGTH, {
+    message: $t('page.finance.paymentChannel.configurationTooLong'),
+  });
 
 const initialValues = ref<PaymentChannelForm>();
 const saved = ref(false);
@@ -38,6 +85,14 @@ const schema: VbenFormSchema<PaymentChannelForm>[] = [
     fieldName: 'title',
     label: $t('page.finance.paymentChannel.fields.title'),
     rules: 'required',
+  },
+  {
+    component: 'InputNumber',
+    componentProps: { min: 0, precision: 0 },
+    defaultValue: DEFAULT_PAYMENT_CHANNEL_PRIORITY,
+    fieldName: 'priority',
+    label: $t('page.finance.paymentChannel.fields.priority'),
+    rules: 'selectRequired',
   },
   {
     component: 'Select',
@@ -79,16 +134,17 @@ const schema: VbenFormSchema<PaymentChannelForm>[] = [
   },
   {
     component: 'Input',
-    componentProps: { maxlength: 2048 },
     fieldName: 'collectionEndpoint',
     label: $t('page.finance.paymentChannel.fields.collectionEndpoint'),
-    rules: 'required',
+    rules: requiredEndpointRule,
   },
   {
     component: 'Input',
-    componentProps: { maxlength: 4000, showPassword: true, type: 'password' },
+    componentProps: { showPassword: true, type: 'password' },
     dependencies: {
-      resolve: ({ values }) => ({ rules: values.id ? null : 'required' }),
+      resolve: ({ values }) => ({
+        rules: values.id ? optionalSecretRule : requiredSecretRule,
+      }),
       triggerFields: ['id'],
     },
     fieldName: 'collectionSecret',
@@ -96,20 +152,71 @@ const schema: VbenFormSchema<PaymentChannelForm>[] = [
   },
   {
     component: 'Input',
-    componentProps: { maxlength: 2048 },
-    fieldName: 'transferEndpoint',
-    label: $t('page.finance.paymentChannel.fields.transferEndpoint'),
-    rules: 'required',
+    fieldName: 'collectionOrderQueryEndpoint',
+    label: $t(
+      'page.finance.paymentChannel.fields.collectionOrderQueryEndpoint',
+    ),
+    rules: optionalEndpointRule,
   },
   {
     component: 'Input',
-    componentProps: { maxlength: 4000, showPassword: true, type: 'password' },
+    componentProps: {
+      showPassword: true,
+      type: 'password',
+    },
+    fieldName: 'collectionOrderQuerySecret',
+    label: $t('page.finance.paymentChannel.fields.collectionOrderQuerySecret'),
+    rules: optionalSecretRule,
+  },
+  {
+    component: 'Input',
+    fieldName: 'transferEndpoint',
+    label: $t('page.finance.paymentChannel.fields.transferEndpoint'),
+    rules: requiredEndpointRule,
+  },
+  {
+    component: 'Input',
+    componentProps: { showPassword: true, type: 'password' },
     dependencies: {
-      resolve: ({ values }) => ({ rules: values.id ? null : 'required' }),
+      resolve: ({ values }) => ({
+        rules: values.id ? optionalSecretRule : requiredSecretRule,
+      }),
       triggerFields: ['id'],
     },
     fieldName: 'transferSecret',
     label: $t('page.finance.paymentChannel.fields.transferSecret'),
+  },
+  {
+    component: 'Input',
+    fieldName: 'transferOrderQueryEndpoint',
+    label: $t('page.finance.paymentChannel.fields.transferOrderQueryEndpoint'),
+    rules: optionalEndpointRule,
+  },
+  {
+    component: 'Input',
+    componentProps: {
+      showPassword: true,
+      type: 'password',
+    },
+    fieldName: 'transferOrderQuerySecret',
+    label: $t('page.finance.paymentChannel.fields.transferOrderQuerySecret'),
+    rules: optionalSecretRule,
+  },
+  {
+    component: 'Input',
+    fieldName: 'mchBalanceQueryEndpoint',
+    label: $t('page.finance.paymentChannel.fields.mchBalanceQueryEndpoint'),
+    rules: optionalEndpointRule,
+  },
+  {
+    component: 'Input',
+    componentProps: {
+      showPassword: true,
+      type: 'password',
+    },
+    fieldName: 'mchBalanceQuerySecret',
+    label: $t('page.finance.paymentChannel.fields.mchBalanceQuerySecret'),
+    rules: optionalSecretRule,
   },
   {
     component: 'Switch',
@@ -120,7 +227,10 @@ const schema: VbenFormSchema<PaymentChannelForm>[] = [
 ];
 
 const [Form, formApi] = useVbenForm<PaymentChannelForm>({
-  commonConfig: { componentProps: { class: 'w-full' } },
+  commonConfig: {
+    componentProps: { class: 'w-full' },
+    labelWidth: 130,
+  },
   schema,
   showDefaultActions: false,
   wrapperClass: 'grid-cols-1',
@@ -137,21 +247,63 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
+    const collectionOrderQueryEndpoint = normalizeOptionalEndpoint(
+      values.collectionOrderQueryEndpoint,
+    );
+    const transferOrderQueryEndpoint = normalizeOptionalEndpoint(
+      values.transferOrderQueryEndpoint,
+    );
+    const mchBalanceQueryEndpoint = normalizeOptionalEndpoint(
+      values.mchBalanceQueryEndpoint,
+    );
+    if (
+      !isValidQueryCapability(
+        collectionOrderQueryEndpoint,
+        values.collectionOrderQuerySecret,
+        initialValues.value?.collectionOrderQueryEndpoint,
+      ) ||
+      !isValidQueryCapability(
+        transferOrderQueryEndpoint,
+        values.transferOrderQuerySecret,
+        initialValues.value?.transferOrderQueryEndpoint,
+      ) ||
+      !isValidQueryCapability(
+        mchBalanceQueryEndpoint,
+        values.mchBalanceQuerySecret,
+        initialValues.value?.mchBalanceQueryEndpoint,
+      )
+    ) {
+      ElMessage.error($t('page.finance.paymentChannel.queryPairRequired'));
+      return;
+    }
     drawerApi.lock();
     try {
       const data: FinanceApi.PaymentChannelInput = {
         collectionEndpoint: values.collectionEndpoint.trim(),
+        collectionOrderQueryEndpoint,
         enabled: values.enabled,
+        mchBalanceQueryEndpoint,
         mchId: values.mchId.trim(),
+        priority: values.priority,
         provider: values.provider,
         providerChannelCode: values.providerChannelCode.trim(),
         title: normalizeDisplay(values.title),
         transferEndpoint: values.transferEndpoint.trim(),
+        transferOrderQueryEndpoint,
       };
       if (values.collectionSecret) {
         data.collectionSecret = values.collectionSecret;
       }
+      if (hasQuerySecret(values.collectionOrderQuerySecret)) {
+        data.collectionOrderQuerySecret = values.collectionOrderQuerySecret;
+      }
+      if (hasQuerySecret(values.mchBalanceQuerySecret)) {
+        data.mchBalanceQuerySecret = values.mchBalanceQuerySecret;
+      }
       if (values.transferSecret) data.transferSecret = values.transferSecret;
+      if (hasQuerySecret(values.transferOrderQuerySecret)) {
+        data.transferOrderQuerySecret = values.transferOrderQuerySecret;
+      }
       await (values.id
         ? updatePaymentChannel(values.id, data)
         : createPaymentChannel(data));
@@ -169,14 +321,21 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const row = drawerApi.getData<Partial<FinanceApi.PaymentChannel>>();
     const values: PaymentChannelForm = {
       collectionEndpoint: row.collectionEndpoint ?? '',
+      collectionOrderQueryEndpoint: row.collectionOrderQueryEndpoint ?? '',
+      collectionOrderQuerySecret: '',
       collectionSecret: '',
       enabled: row.enabled ?? true,
       id: row.id,
       mchId: row.mchId ?? '',
+      mchBalanceQueryEndpoint: row.mchBalanceQueryEndpoint ?? '',
+      mchBalanceQuerySecret: '',
+      priority: row.priority ?? DEFAULT_PAYMENT_CHANNEL_PRIORITY,
       provider: row.provider ?? defaultPaymentProvider,
       providerChannelCode: row.providerChannelCode ?? '',
       title: row.title ?? '',
       transferEndpoint: row.transferEndpoint ?? '',
+      transferOrderQueryEndpoint: row.transferOrderQueryEndpoint ?? '',
+      transferOrderQuerySecret: '',
       transferSecret: '',
     };
     drawerApi.setState({
@@ -193,6 +352,39 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
 function normalizeDisplay(value: string) {
   return value.trim().replaceAll(/\s+/gu, ' ');
+}
+
+function normalizeOptionalEndpoint(value: string) {
+  return value.trim() || null;
+}
+
+function isValidQueryEndpoint(value: null | string) {
+  if (!value) return true;
+  try {
+    const endpoint = new URL(value);
+    return (
+      endpoint.protocol === 'https:' &&
+      Boolean(endpoint.hostname) &&
+      !endpoint.username &&
+      !endpoint.password
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isValidQueryCapability(
+  endpoint: null | string,
+  secret: string,
+  initialEndpoint?: string,
+) {
+  const hasSecret = hasQuerySecret(secret);
+  if (!endpoint) return !hasSecret;
+  return hasSecret || Boolean(initialEndpoint);
+}
+
+function hasQuerySecret(value: string) {
+  return value.trim().length > 0;
 }
 </script>
 

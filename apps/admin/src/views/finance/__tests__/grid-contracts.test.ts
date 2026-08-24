@@ -35,13 +35,17 @@ describe('finance grid contracts', () => {
       {
         availableBalance: null,
         collectionEndpoint: 'https://provider.example.test/collect',
+        collectionOrderQueryEndpoint: null,
         enabled: true,
         id: '7',
+        mchBalanceQueryEndpoint: null,
         mchId: 'merchant',
+        priority: 0,
         provider: 'nekpay' as const,
         providerChannelCode: '520',
         title: 'Provider',
         transferEndpoint: 'https://provider.example.test/transfer',
+        transferOrderQueryEndpoint: null,
       },
     ]);
     const schema = useDepositFormSchema(channels);
@@ -227,11 +231,15 @@ describe('finance grid contracts', () => {
     expect(fields(usePaymentChannelColumns())).toEqual([
       'id',
       'title',
+      'priority',
       'provider',
       'providerChannelCode',
       'mchId',
       'collectionEndpoint',
+      'collectionOrderQueryEndpoint',
       'transferEndpoint',
+      'transferOrderQueryEndpoint',
+      'mchBalanceQueryEndpoint',
       'availableBalance',
       'enabled',
       'operation',

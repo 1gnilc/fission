@@ -216,16 +216,27 @@
       "fields": {
         "availableBalance": "Available balance",
         "collectionEndpoint": "Àdírẹ́sì Collection",
+        "collectionOrderQueryEndpoint": "Àdírẹ́sì Collection Order Query",
+        "collectionOrderQuerySecret": "Àṣírí Collection Order Query",
         "collectionSecret": "Àṣírí Collection",
         "mchId": "Merchant ID",
+        "mchBalanceQueryEndpoint": "Àdírẹ́sì Mch Balance Query",
+        "mchBalanceQuerySecret": "Àṣírí Mch Balance Query",
+        "priority": "Priority",
         "provider": "Irú ikanni ìsanwó",
         "providerChannelCode": "Kóòdù ikanni ìsanwó",
         "title": "Àkọlé Payment Channel",
         "transferEndpoint": "Àdírẹ́sì Transfer",
+        "transferOrderQueryEndpoint": "Àdírẹ́sì Transfer Order Query",
+        "transferOrderQuerySecret": "Àṣírí Transfer Order Query",
         "transferSecret": "Àṣírí Transfer"
       },
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
+      "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
+      "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
       "queryBalance": "Query Mch balance",
+      "queryPairRequired": "Configure both the Query Endpoint and Secret, or leave both empty.",
+      "secretRequired": "Enter a Payment Channel Secret.",
       "title": "Payment Channels"
     },
     "paymentProviders": {

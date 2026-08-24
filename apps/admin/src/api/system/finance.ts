@@ -56,20 +56,27 @@ export namespace FinanceApi {
   export interface PaymentChannel {
     availableBalance: null | string;
     collectionEndpoint: string;
+    collectionOrderQueryEndpoint: null | string;
     enabled: boolean;
     id: string;
     mchId: string;
+    priority: number;
     provider: PaymentProvider;
     providerChannelCode: string;
     title: string;
     transferEndpoint: string;
+    transferOrderQueryEndpoint: null | string;
+    mchBalanceQueryEndpoint: null | string;
   }
 
   export type PaymentChannelInput = Omit<
     PaymentChannel,
     'availableBalance' | 'id'
   > & {
+    collectionOrderQuerySecret?: string;
     collectionSecret?: string;
+    mchBalanceQuerySecret?: string;
+    transferOrderQuerySecret?: string;
     transferSecret?: string;
   };
 

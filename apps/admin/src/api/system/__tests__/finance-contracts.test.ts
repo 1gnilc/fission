@@ -5,6 +5,7 @@ import {
   completeAdminDeposit,
   confirmWithdrawalTransferFailed,
   confirmWithdrawalTransferSucceeded,
+  createPaymentChannel,
   getAdminDepositDetail,
   getAdminDepositPage,
   getAdminLedgerPage,
@@ -18,6 +19,7 @@ import {
   queryAdminWithdrawalTransferOrder,
   queryPaymentChannelMchBalance,
   rejectWithdrawal,
+  updatePaymentChannel,
   updateWithdrawalRemark,
 } from '..';
 
@@ -73,6 +75,48 @@ describe('finance operation API contracts', () => {
     expect(request.post.mock.calls).toEqual([
       ['/payment-channel/info/9%2Funsafe'],
       ['/payment-channel/query-mch-balance/9%2Funsafe'],
+    ]);
+  });
+
+  it('writes Payment Channel Priority and explicit Query Capability pairs', async () => {
+    const configured = {
+      collectionEndpoint: 'https://provider.test/collection',
+      collectionOrderQueryEndpoint: 'https://provider.test/query/collection',
+      collectionOrderQuerySecret: 'collection-query-secret',
+      collectionSecret: 'collection-secret',
+      enabled: true,
+      mchBalanceQueryEndpoint: 'https://provider.test/query/balance',
+      mchBalanceQuerySecret: 'balance-query-secret',
+      mchId: 'merchant',
+      priority: 9,
+      provider: 'nekpay' as const,
+      providerChannelCode: '520',
+      title: 'Provider Pay',
+      transferEndpoint: 'https://provider.test/transfer',
+      transferOrderQueryEndpoint: 'https://provider.test/query/transfer',
+      transferOrderQuerySecret: 'transfer-query-secret',
+      transferSecret: 'transfer-secret',
+    };
+    const disabledQueries = {
+      collectionEndpoint: configured.collectionEndpoint,
+      collectionOrderQueryEndpoint: null,
+      enabled: true,
+      mchBalanceQueryEndpoint: null,
+      mchId: configured.mchId,
+      priority: 0,
+      provider: configured.provider,
+      providerChannelCode: configured.providerChannelCode,
+      title: configured.title,
+      transferEndpoint: configured.transferEndpoint,
+      transferOrderQueryEndpoint: null,
+    };
+
+    await createPaymentChannel(configured);
+    await updatePaymentChannel('9/unsafe', disabledQueries);
+
+    expect(request.post.mock.calls).toEqual([
+      ['/payment-channel/create', configured],
+      ['/payment-channel/update/9%2Funsafe', disabledQueries],
     ]);
   });
 
