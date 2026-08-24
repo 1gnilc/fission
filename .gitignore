@@ -27,6 +27,8 @@ vite.config.mts.*
 vite.config.mjs.*
 vite.config.js.*
 vite.config.ts.*
+**/.temp
+**/.tmp
 
 # Local development credentials
 /docs/local
