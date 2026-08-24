@@ -1,12 +1,12 @@
 {
-  "name": "novum-monorepo",
+  "name": "fission-monorepo",
   "version": "1.0.0",
   "private": true,
   "keywords": [
     "monorepo",
     "turbo",
     "vben",
-    "novum",
+    "fission",
     "spring boot",
     "vue",
     "vue admin",

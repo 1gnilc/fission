@@ -131,7 +131,7 @@ gnilc-auth-rbac:   i18n/rbac/messages.properties
                    i18n/rbac/messages_zh_CN.properties
                    i18n/rbac/messages_en_US.properties
 
-novum-core:      i18n/system/messages.properties
+fission-core:      i18n/system/messages.properties
                    i18n/system/messages_zh_CN.properties
                    i18n/system/messages_en_US.properties
 ```
@@ -412,14 +412,14 @@ POST /sys/i18n-message/bundle/admin
 ```json
 {
   "zh-CN": {
-    "pageTitle": "Novum 管理端",
+    "pageTitle": "Fission 管理端",
     "loginSubtitle": "请输入后台管理员账号信息",
     "dashboard": {
       "title": "首页"
     }
   },
   "en-US": {
-    "pageTitle": "Novum Admin",
+    "pageTitle": "Fission Admin",
     "loginSubtitle": "Enter your administrator account details",
     "dashboard": {
       "title": "Dashboard"

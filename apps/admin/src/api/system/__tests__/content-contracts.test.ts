@@ -117,8 +117,8 @@ describe('content administration API contracts', () => {
   it('reads and updates the singleton About Us Content through update-only endpoints', async () => {
     const data = {
       variants: [
-        { body: '<p>About Novum</p>', locale: 'en-US' as const },
-        { body: '<p>Game da Novum</p>', locale: 'ha-NG' as const },
+        { body: '<p>About Fission</p>', locale: 'en-US' as const },
+        { body: '<p>Game da Fission</p>', locale: 'ha-NG' as const },
       ],
     };
 

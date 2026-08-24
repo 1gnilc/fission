@@ -53,7 +53,7 @@ async function loadStartingPorts(root = repositoryRoot) {
   const mobilePath = join(root, 'apps/mobile/.env.development');
   const serverPath = join(
     root,
-    'apps/server/novum-bootstrap/src/main/resources/application.yml',
+    'apps/server/fission-bootstrap/src/main/resources/application.yml',
   );
   const [adminConfig, mobileConfig, serverConfig] = await Promise.all([
     readFile(adminPath, 'utf8'),

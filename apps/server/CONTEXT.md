@@ -34,7 +34,7 @@ This glossary owns backend concepts shared across the Admin System and Customer 
 
 ## Image Storage
 
-**Managed Image**: An image uploaded through Novum and confirmed as available for application use. Business resources reference it by its Image Object Key rather than by a public URL.
+**Managed Image**: An image uploaded through Fission and confirmed as available for application use. Business resources reference it by its Image Object Key rather than by a public URL.
 
 **Image Object Key**: The stable storage identity of a Managed Image. A public presentation URL may change without changing this identity. _Avoid_: Image URL, Image ID
 

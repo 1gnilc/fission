@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.finance.dao.CustomerLedgerDao">
+    <select id="selectAdminPage"
+            resultType="com.gnilc.fission.finance.entity.vo.AdminLedgerVo">
+        SELECT l.id,
+               l.customer_id,
+               c.dial_code,
+               c.phone,
+               c.nickname,
+               l.type,
+               l.direction,
+               CAST(l.amount AS CHAR) AS amount,
+               l.ref,
+               CAST(l.balance_before AS CHAR) AS balance_before,
+               CAST(l.balance_after AS CHAR) AS balance_after,
+               l.remark,
+               l.create_time
+          FROM nv_customer_ledger l
+          JOIN nv_customer c ON c.id = l.customer_id AND c.del = 0
+         <where>
+            <if test="query.dialCode != null and query.phone != null">
+                AND c.dial_code = #{query.dialCode}
+                AND c.phone = #{query.phone}
+            </if>
+            <if test="query.direction != null">AND l.direction = #{query.direction}</if>
+            <if test="query.type != null">AND l.type = #{query.type}</if>
+            <if test="query.ref != null and query.ref != ''">AND l.ref = #{query.ref}</if>
+            <if test="query.amountMin != null">AND l.amount &gt;= #{query.amountMin}</if>
+            <if test="query.amountMax != null">AND l.amount &lt;= #{query.amountMax}</if>
+            <if test="query.createdFrom != null">
+                AND l.create_time &gt;= #{query.createdFrom}
+            </if>
+            <if test="query.createdTo != null">
+                AND l.create_time &lt; #{query.createdTo}
+            </if>
+         </where>
+         ORDER BY l.create_time DESC, l.id DESC
+    </select>
+</mapper>

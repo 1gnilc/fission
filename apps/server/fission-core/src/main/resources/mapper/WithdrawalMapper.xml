@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.withdrawal.dao.WithdrawalDao">
+    <sql id="adminWithdrawalColumns">
+        w.id,
+        w.customer_id,
+        c.dial_code,
+        c.phone,
+        c.nickname,
+        w.account_holder,
+        w.account_number,
+        w.bank_code,
+        w.bank_name,
+        TRIM(TRAILING '.00' FROM CAST(w.amount AS CHAR)) AS amount,
+        TRIM(TRAILING '.00' FROM CAST(w.fee AS CHAR)) AS fee,
+        TRIM(TRAILING '.00' FROM CAST(w.net_amount AS CHAR)) AS net_amount,
+        w.status,
+        w.create_time,
+        w.review_time,
+        w.paid_time,
+        w.rejection_reason,
+        w.remark,
+        w.termination_reason
+    </sql>
+
+    <select id="selectAdminPage"
+            resultType="com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalVo">
+        SELECT <include refid="adminWithdrawalColumns"/>
+          FROM nv_withdrawal w
+          JOIN nv_customer c ON c.id = w.customer_id AND c.del = 0
+         <where>
+            <if test="query.dialCode != null and query.phone != null">
+                AND c.dial_code = #{query.dialCode}
+                AND c.phone = #{query.phone}
+            </if>
+            <if test="query.status != null">AND w.status = #{query.status}</if>
+            <if test="query.amountMin != null">AND w.amount &gt;= #{query.amountMin}</if>
+            <if test="query.amountMax != null">AND w.amount &lt;= #{query.amountMax}</if>
+            <if test="query.appliedFrom != null">
+                AND w.create_time &gt;= #{query.appliedFrom}
+            </if>
+            <if test="query.appliedTo != null">
+                AND w.create_time &lt; #{query.appliedTo}
+            </if>
+            <if test="query.reviewedFrom != null">
+                AND w.review_time IS NOT NULL AND w.review_time &gt;= #{query.reviewedFrom}
+            </if>
+            <if test="query.reviewedTo != null">
+                AND w.review_time IS NOT NULL AND w.review_time &lt; #{query.reviewedTo}
+            </if>
+            <if test="query.paidFrom != null">
+                AND w.paid_time IS NOT NULL AND w.paid_time &gt;= #{query.paidFrom}
+            </if>
+            <if test="query.paidTo != null">
+                AND w.paid_time IS NOT NULL AND w.paid_time &lt; #{query.paidTo}
+            </if>
+         </where>
+         ORDER BY w.create_time DESC, w.id DESC
+    </select>
+
+    <select id="selectAdminDetail"
+            resultType="com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalDetailVo">
+        SELECT <include refid="adminWithdrawalColumns"/>
+          FROM nv_withdrawal w
+          JOIN nv_customer c ON c.id = w.customer_id AND c.del = 0
+         WHERE w.id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate"
+            resultType="com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo">
+        SELECT * FROM nv_withdrawal WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <update id="transitionStatus">
+        UPDATE nv_withdrawal
+           SET status = #{targetStatus},
+               review_time = CASE
+                   WHEN #{reviewTime} IS NULL THEN review_time ELSE #{reviewTime}
+               END,
+               paid_time = CASE
+                   WHEN #{paidTime} IS NULL THEN paid_time ELSE #{paidTime}
+               END,
+               rejection_reason = #{rejectionReason},
+               update_time = UTC_TIMESTAMP(6)
+         WHERE id = #{id}
+           AND status = #{expectedStatus}
+    </update>
+
+    <update id="updateRemark">
+        UPDATE nv_withdrawal
+           SET remark = #{remark},
+               update_time = UTC_TIMESTAMP(6)
+         WHERE id = #{id}
+    </update>
+
+    <update id="terminate">
+        UPDATE nv_withdrawal
+           SET status = 'TRANSFER_FAILED',
+               termination_reason = #{terminationReason},
+               update_time = UTC_TIMESTAMP(6)
+         WHERE id = #{id}
+           AND status = 'TRANSFER_RETRY_PENDING'
+    </update>
+
+    <update id="updateRecipient">
+        UPDATE nv_withdrawal
+           SET bank_code = #{bankCode},
+               bank_name = #{bankName},
+               account_holder = #{accountHolder},
+               account_number = #{accountNumber},
+               update_time = UTC_TIMESTAMP(6)
+         WHERE id = #{id}
+    </update>
+</mapper>

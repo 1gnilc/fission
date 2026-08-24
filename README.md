@@ -1,8 +1,8 @@
-# Novum Monorepo
+# Fission Monorepo
 
 [中文文档](README.zh-CN.md)
 
-This repository contains the Novum product as a pnpm and Turborepo monorepo based on [Vue Vben Admin](https://github.com/vbenjs/vue-vben-admin).
+This repository contains the Fission product as a pnpm and Turborepo monorepo based on [Vue Vben Admin](https://github.com/vbenjs/vue-vben-admin).
 
 ## Applications
 
@@ -28,7 +28,7 @@ pnpm install
 pnpm dev
 ```
 
-The unified launcher reads starting ports from [`apps/admin/.env.development`](apps/admin/.env.development), [`apps/mobile/.env.development`](apps/mobile/.env.development), and [`apps/server/novum-bootstrap/src/main/resources/application.yml`](apps/server/novum-bootstrap/src/main/resources/application.yml). It reserves the first available port at or above each configured value without terminating existing listeners, passes transient overrides to each service, points both frontend proxies at the selected Server port, and reports the actual URLs. The `pnpm dev:admin`, `pnpm dev:mobile`, and `pnpm dev:server` commands remain available for manually coordinated single-service work.
+The unified launcher reads starting ports from [`apps/admin/.env.development`](apps/admin/.env.development), [`apps/mobile/.env.development`](apps/mobile/.env.development), and [`apps/server/fission-bootstrap/src/main/resources/application.yml`](apps/server/fission-bootstrap/src/main/resources/application.yml). It reserves the first available port at or above each configured value without terminating existing listeners, passes transient overrides to each service, points both frontend proxies at the selected Server port, and reports the actual URLs. The `pnpm dev:admin`, `pnpm dev:mobile`, and `pnpm dev:server` commands remain available for manually coordinated single-service work.
 
 ## Build and test
 

@@ -1,10 +1,10 @@
-# Novum
+# Fission
 
 [English](README.md)
 
-Novum Server 是 Admin System 和 Customer Platform 的 Spring Boot 产品后端。Maven reactor 将可复用的认证、授权、RBAC、配置和测试支持模块，与内容、Customer、财务、市场、支付、推荐、Setting 和提现等产品流程组合在一起。
+Fission Server 是 Admin System 和 Customer Platform 的 Spring Boot 产品后端。Maven reactor 将可复用的认证、授权、RBAC、配置和测试支持模块，与内容、Customer、财务、市场、支付、推荐、Setting 和提现等产品流程组合在一起。
 
-Java 包按职责区分：`com.gnilc.auth.authn.*` 是可复用认证，`com.gnilc.auth.authz.*` 是可复用授权，`com.gnilc.novum.*` 放置 Novum 产品特定的 adapter 和业务流程。
+Java 包按职责区分：`com.gnilc.auth.authn.*` 是可复用认证，`com.gnilc.auth.authz.*` 是可复用授权，`com.gnilc.fission.*` 放置 Fission 产品特定的 adapter 和业务流程。
 
 ## 模块
 
@@ -15,8 +15,8 @@ Java 包按职责区分：`com.gnilc.auth.authn.*` 是可复用认证，`com.gni
 - `gnilc-auth`：认证与授权模块的 parent/aggregator。
 - `gnilc-auth/gnilc-auth-core`（`gnilc-auth-core`）：访问决策、权限提供者以及可选 Servlet 认证/授权 adapter。
 - `gnilc-auth/gnilc-auth-rbac`（`gnilc-auth-rbac`）：RBAC 实体、Mapper、服务、Controller、权限提供者和缓存行为。
-- `novum-core`：Admin、Customer、内容、财务、图片、市场、支付、推荐、Setting、会话和提现等产品特定流程。
-- `novum-bootstrap`：可执行应用和全应用集成边界。
+- `fission-core`：Admin、Customer、内容、财务、图片、市场、支付、推荐、Setting、会话和提现等产品特定流程。
+- `fission-bootstrap`：可执行应用和全应用集成边界。
 
 ## 授权核心
 
@@ -74,7 +74,7 @@ mvn clean package
 
 ## 分环境 S3 配置
 
-S3 配置放在 `application-dev.yml` 和 `application-prod.yml` 的 `app.s3` 下，基础 `application.yml` 不包含 S3 配置。使用 `pnpm dev:server` 正常启动，或者在 IntelliJ IDEA 中直接运行或调试 `NovumBootApplication`。
+S3 配置放在 `application-dev.yml` 和 `application-prod.yml` 的 `app.s3` 下，基础 `application.yml` 不包含 S3 配置。使用 `pnpm dev:server` 正常启动，或者在 IntelliJ IDEA 中直接运行或调试 `FissionBootApplication`。
 
 Git 跟踪的 `application-dev.yml` 使用环境变量和非敏感开发占位值。数据库可通过 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD` 覆盖；S3 使用对应的 `APP_S3_*` 变量，回调来源使用 `APP_PAYMENT_CALLBACK_BASE_URL`。不得把真实凭据写入跟踪文件，也不得把 `skip-worktree` 当成交付或安全边界。生产启动必须提供独立且完整的 endpoint、bucket、凭据和 public base URL，禁止复制开发值。
 

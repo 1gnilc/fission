@@ -1,10 +1,10 @@
-# Novum
+# Fission
 
 [中文文档](README.zh-CN.md)
 
-Novum Server is the Spring Boot product backend for the Admin System and Customer Platform. Its Maven reactor combines reusable authentication, authorization, RBAC, configuration, and test-support modules with the Novum application workflows for content, Customers, finance, market, payments, referrals, Settings, and Withdrawals.
+Fission Server is the Spring Boot product backend for the Admin System and Customer Platform. Its Maven reactor combines reusable authentication, authorization, RBAC, configuration, and test-support modules with the Fission application workflows for content, Customers, finance, market, payments, referrals, Settings, and Withdrawals.
 
-Packages remain purpose-specific: `com.gnilc.auth.authn.*` is reusable authentication, `com.gnilc.auth.authz.*` is reusable authorization, and `com.gnilc.novum.*` contains product-specific adapters and business workflows.
+Packages remain purpose-specific: `com.gnilc.auth.authn.*` is reusable authentication, `com.gnilc.auth.authz.*` is reusable authorization, and `com.gnilc.fission.*` contains product-specific adapters and business workflows.
 
 ## Modules
 
@@ -15,8 +15,8 @@ Packages remain purpose-specific: `com.gnilc.auth.authn.*` is reusable authentic
 - `gnilc-auth`: parent/aggregator for authentication and authorization modules.
 - `gnilc-auth/gnilc-auth-core` (`gnilc-auth-core`): core access decisions, permission providers, and optional Servlet authentication/authorization adapters.
 - `gnilc-auth/gnilc-auth-rbac` (`gnilc-auth-rbac`): RBAC entities, mappers, services, controllers, permission providers, and cache behavior.
-- `novum-core`: product-specific Admin, Customer, content, finance, image, market, payment, referral, Setting, session, and Withdrawal workflows.
-- `novum-bootstrap`: executable application and whole-application integration boundary.
+- `fission-core`: product-specific Admin, Customer, content, finance, image, market, payment, referral, Setting, session, and Withdrawal workflows.
+- `fission-bootstrap`: executable application and whole-application integration boundary.
 
 ## Authorization core
 
@@ -74,7 +74,7 @@ mvn clean package
 
 ## Profile-specific S3 configuration
 
-S3 values are configured under `app.s3` in `application-dev.yml` and `application-prod.yml`; the base `application.yml` does not contain S3 settings. Start the backend normally with `pnpm dev:server`, or run/debug `NovumBootApplication` directly in IntelliJ IDEA.
+S3 values are configured under `app.s3` in `application-dev.yml` and `application-prod.yml`; the base `application.yml` does not contain S3 settings. Start the backend normally with `pnpm dev:server`, or run/debug `FissionBootApplication` directly in IntelliJ IDEA.
 
 The tracked `application-dev.yml` uses environment-backed, non-sensitive development placeholders. Override the database through `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`; override S3 through the corresponding `APP_S3_*` variables and the callback origin through `APP_PAYMENT_CALLBACK_BASE_URL`. Never place live credentials in the tracked file or rely on `skip-worktree` as a delivery or security boundary. Production startup requires its own complete endpoint, bucket, credentials, and public base URL; never copy development values into the production profile.
 

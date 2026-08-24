@@ -4,8 +4,8 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>com.gnilc.novum</groupId>
-        <artifactId>gnilc-novum</artifactId>
+        <groupId>com.gnilc.fission</groupId>
+        <artifactId>gnilc-fission</artifactId>
         <version>1.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
