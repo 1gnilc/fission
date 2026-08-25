@@ -32,6 +32,7 @@ const runtime = vi.hoisted(() => ({
     confirmWithdrawalTransferSucceeded: vi.fn(),
     getAdminDepositDetail: vi.fn(),
     getAdminWithdrawalDetail: vi.fn(),
+    getPaymentBanks: vi.fn(),
     getPaymentTransactionData: vi.fn(),
     getProviderCallbackLogPage: vi.fn(),
     getProviderCallbackPayload: vi.fn(),
@@ -59,6 +60,7 @@ const runtime = vi.hoisted(() => ({
     getValues: vi.fn(),
     reset: vi.fn(),
     setValues: vi.fn(),
+    updateSchema: vi.fn(),
     validate: vi.fn(),
   },
   formValues: {} as Record<string, string>,
@@ -158,9 +160,12 @@ vi.mock('#/adapter/vxe-table', async () => {
 vi.mock('element-plus', async () => {
   const { defineComponent, h } = await import('vue');
   const SlotContainer = defineComponent({
-    props: { title: { default: undefined, type: String } },
+    props: {
+      label: { default: undefined, type: String },
+      title: { default: undefined, type: String },
+    },
     setup(props, { slots }) {
-      return () => h('div', [props.title, slots.default?.()]);
+      return () => h('div', [props.title, props.label, slots.default?.()]);
     },
   });
   const Descriptions = defineComponent({
@@ -221,6 +226,16 @@ vi.mock('element-plus', async () => {
         ]);
     },
   });
+  const OptionGroup = defineComponent({
+    props: { label: { default: undefined, type: String } },
+    setup(props, { slots }) {
+      return () =>
+        h('div', { 'data-test': 'option-group' }, [
+          props.label,
+          slots.default?.(),
+        ]);
+    },
+  });
   return {
     ElAlert: SlotContainer,
     ElButton: Button,
@@ -229,7 +244,7 @@ vi.mock('element-plus', async () => {
     ElInput: Input,
     ElMessage: runtime.messages,
     ElOption: SlotContainer,
-    ElOptionGroup: SlotContainer,
+    ElOptionGroup: OptionGroup,
     ElSelect: Select,
   };
 });
@@ -259,9 +274,9 @@ function withdrawal(overrides: Record<string, unknown> = {}) {
   return {
     accountHolder: 'Ada Customer',
     accountNumber: '0123456789',
-    bankCode: 'NGR044',
     bankName: 'Access Bank',
     id: 'WITH-1',
+    paymentBankId: 'BANK-1',
     remark: null,
     status: 'APPROVED',
     transactionNo: 'TRANSFER-1',
@@ -282,12 +297,22 @@ describe('customer record Drawer workflows', () => {
       ...runtime.formValues,
     }));
     runtime.formApi.reset.mockResolvedValue(undefined);
+    runtime.formApi.updateSchema.mockResolvedValue(undefined);
     runtime.formApi.setValues.mockImplementation(async (values) => {
       runtime.formValues = { ...values };
     });
     runtime.formApi.validate.mockResolvedValue({ valid: true });
     for (const api of Object.values(runtime.api))
       api.mockResolvedValue(undefined);
+    runtime.api.getPaymentBanks.mockResolvedValue([
+      {
+        enabled: true,
+        id: 'BANK-1',
+        name: 'Access Bank',
+        providerBankCodes: [{ bankCode: 'NGR044', provider: 'nekpay' }],
+        symbol: 'ACCESSBANK',
+      },
+    ]);
   });
 
   it('queries and completes a Deposit inside one Drawer', async () => {
@@ -513,13 +538,13 @@ describe('customer record Drawer workflows', () => {
         id: 'CHANNEL-1',
         provider: 'nekpay',
         providerChannelCode: '520',
-        recommended: true,
         title: 'NekPay',
       },
     ]);
     const wrapper = mountDrawer(TransferInitiation);
     await drawerOptions().onOpenChange(true);
     await flushPromises();
+    expect(wrapper.findAll('[data-test="option-group"]')).toHaveLength(0);
     await wrapper.find('[data-test="select-channel"]').trigger('click');
     await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
     await flushPromises();
@@ -549,12 +574,19 @@ describe('customer record Drawer workflows', () => {
     await drawerOptions().onOpenChange(true);
     runtime.formValues.reason = 'Bank details verified';
 
+    expect(runtime.formValues.paymentBankId).toBe('BANK-1');
+
     await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
     await flushPromises();
 
     expect(runtime.api.updateWithdrawalRecipient).toHaveBeenCalledWith(
       'WITH-1',
-      expect.objectContaining({ reason: 'Bank details verified' }),
+      {
+        accountHolder: 'Ada Customer',
+        accountNumber: '0123456789',
+        paymentBankId: 'BANK-1',
+        reason: 'Bank details verified',
+      },
     );
     expect(wrapper.emitted('success')).toHaveLength(1);
   });

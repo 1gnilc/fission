@@ -127,7 +127,6 @@ describe('withdraw view', () => {
       accountHolder: 'Amina Bello',
       accountNumber: '5514790707925347',
       available: true,
-      bankCode: '057',
       bankName: 'Sterling Bank',
       id: '91',
       paymentBankId: '58',
@@ -164,12 +163,12 @@ describe('withdraw view', () => {
       accountHolder: 'Amina Bello',
       accountNumber: '5514790707925347',
       amount: '1000',
-      bankCode: '057',
       bankName: 'Sterling Bank',
       createTime: '2026-08-14T08:00:00Z',
       fee: '250',
       id: '501',
       netAmount: '750',
+      paymentBankId: '58',
       status: 'PENDING',
     });
     const router = createRouter({

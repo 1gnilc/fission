@@ -27,14 +27,14 @@ class PaymentBankApiIT extends AdminApiTestSupport {
     private JdbcTemplate jdbc;
 
     @Test
-    void importIsAtomicAndMergesTagsWithoutOverwritingExistingBankFields() {
+    void importMergesBySymbolAndPreservesExistingBankPresentation() {
         TokenPair admin = loginAsDefaultAdmin();
         String invalidBatch = """
                 {
-                  "channelTags":["3","1"],
+                  "provider":"suppay",
                   "banks":[
-                    {"name":"Access Bank","bankCode":"NGR044"},
-                    {"name":"","bankCode":"NGR045"}
+                    {"name":"Access Bank","bankCode":"044"},
+                    {"name":"","bankCode":"011"}
                   ]
                 }
                 """;
@@ -46,24 +46,23 @@ class PaymentBankApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("code", equalTo(10001))
                 .body("message", equalTo(
-                        "Payment Bank Import row 2 (Bank Code: NGR045) is invalid."));
+                        "Payment Bank Import row 2 (Bank Code: 011) is invalid."));
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_payment_bank", Integer.class))
                 .isZero();
 
-        String firstBatch = """
-                {
-                  "channelTags":["3","1","3"],
-                  "banks":[
-                    {"name":"Access Bank","bankCode":"NGR044"},
-                    {"name":"Ignored duplicate name","bankCode":"NGR044"},
-                    {"name":"First Bank","bankCode":"NGR045"}
-                  ]
-                }
-                """;
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
-                .body(firstBatch)
+                .body("""
+                        {
+                          "provider":"suppay",
+                          "banks":[
+                            {"name":"Patrick   Gold","bankCode":"044"},
+                            {"name":"PATRICK GOLD","bankCode":"044"},
+                            {"name":"First Bank","bankCode":"011"}
+                          ]
+                        }
+                        """)
                 .post("/api/payment-bank/import")
                 .then().statusCode(200)
                 .body("code", equalTo(0))
@@ -73,33 +72,81 @@ class PaymentBankApiIT extends AdminApiTestSupport {
         jdbc.update("""
                 UPDATE nv_payment_bank
                    SET enabled = 0
-                 WHERE bank_code = 'NGR044'
+                 WHERE symbol = 'PATRICKGOLD'
                 """);
 
+        String nekPayBatch = """
+                {
+                  "provider":"nekpay",
+                  "banks":[
+                    {"name":"patrick gold","bankCode":"NGR044"},
+                    {"name":"First Bank","bankCode":"NGR011"}
+                  ]
+                }
+                """;
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
-                .body("""
-                        {
-                          "channelTags":["5","1"],
-                          "banks":[
-                            {"name":"Renamed by provider","bankCode":"NGR044"},
-                            {"name":"First Bank","bankCode":"NGR045"}
-                          ]
-                        }
-                        """)
+                .body(nekPayBatch)
                 .post("/api/payment-bank/import")
                 .then().statusCode(200)
                 .body("data.createdCount", equalTo(0))
                 .body("data.mergedCount", equalTo(2))
                 .body("data.unchangedCount", equalTo(0));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(nekPayBatch)
+                .post("/api/payment-bank/import")
+                .then().statusCode(200)
+                .body("data.createdCount", equalTo(0))
+                .body("data.mergedCount", equalTo(0))
+                .body("data.unchangedCount", equalTo(2));
 
-        assertThat(jdbc.queryForMap("""
-                SELECT name, channel_tags, enabled
-                  FROM nv_payment_bank
-                 WHERE bank_code = 'NGR044'
-                """))
-                .containsEntry("name", "Access Bank")
-                .containsEntry("channel_tags", "1,3,5")
-                .containsEntry("enabled", false);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("""
+                        {"currentPage":1,"pageSize":1,"name":"Patrick"}
+                        """)
+                .post("/api/payment-bank/page")
+                .then().statusCode(200)
+                .body("data.totalCount", equalTo(1))
+                .body("data.list[0].name", equalTo("Patrick   Gold"))
+                .body("data.list[0].enabled", equalTo(false))
+                .body("data.list[0].providerBankCodes"
+                                + ".find { it.provider == 'suppay' }"
+                                + ".bankCode",
+                        equalTo("044"))
+                .body("data.list[0].providerBankCodes"
+                                + ".find { it.provider == 'nekpay' }"
+                                + ".bankCode",
+                        equalTo("NGR044"));
+    }
+
+    @Test
+    void importRejectsConflictingCodesAtomically() {
+        TokenPair admin = loginAsDefaultAdmin();
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "provider":"suppay",
+                          "banks":[
+                            {"name":"Patrick Gold","bankCode":"044"},
+                            {"name":"PATRICK   GOLD","bankCode":"999"}
+                          ]
+                        }
+                        """)
+                .post("/api/payment-bank/import")
+                .then().statusCode(200)
+                .body("code", equalTo(10001))
+                .body("message", equalTo(
+                        "Payment Bank Import contains conflicting Bank Codes for PATRICKGOLD."));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_payment_bank", Integer.class))
+                .isZero();
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_payment_provider_bank_code",
+                Integer.class)).isZero();
     }
 }

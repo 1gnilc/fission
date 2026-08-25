@@ -9,9 +9,9 @@ import java.time.Instant;
 @Data
 public class WithdrawalVo {
     private Long id;
+    private Long paymentBankId;
     private String accountHolder;
     private String accountNumber;
-    private String bankCode;
     private String bankName;
     private String amount;
     private String fee;

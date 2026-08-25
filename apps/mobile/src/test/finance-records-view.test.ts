@@ -38,12 +38,12 @@ const withdrawal = {
   accountHolder: 'Amina Bello',
   accountNumber: '5514790707925347',
   amount: '1000',
-  bankCode: '057',
   bankName: 'Sterling Bank',
   createTime: '2026-08-14T08:00:00Z',
   fee: '250',
   id: '501',
   netAmount: '750',
+  paymentBankId: '58',
   status: 'APPROVED' as const,
 };
 
@@ -129,6 +129,9 @@ describe('finance record views', () => {
     });
     expect(wrapper.text()).toContain('提现详情');
     expect(wrapper.text()).toContain(withdrawal.accountNumber);
+    expect(wrapper.get('.ledger-records__detail-list').text()).toContain(
+      withdrawal.bankName,
+    );
     expect(wrapper.get('.ledger-records__detail-list').text()).toContain(
       '处理中',
     );

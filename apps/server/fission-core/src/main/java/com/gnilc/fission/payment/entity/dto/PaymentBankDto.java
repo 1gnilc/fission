@@ -7,7 +7,6 @@ import java.util.List;
 @Data
 public class PaymentBankDto {
     private String name;
-    private String bankCode;
-    private List<Long> channelTags;
+    private List<PaymentProviderBankCodeDto> providerBankCodes;
     private Boolean enabled;
 }

@@ -102,13 +102,15 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Payment Channel Title**: The single human-readable name of a Payment Channel used by both Customer and Admin views. A Payment Channel has no separate internal name. _Avoid_: Display Name, Internal Name, Channel Name
 
-**Payment Channel Priority**: The non-negative integer that orders current Payment Channel lists, with larger values first and equal values resolved by Payment Channel ID ascending. It defaults to zero, may be shared by multiple Payment Channels, is not part of a Payment Channel Snapshot, determines Mobile's initial Collection choice through the existing first-option behavior, and orders Transfer Channel Options only within their Channel Tag recommendation group. _Avoid_: Payment Channel Order, Sort Order, List Priority
+**Payment Channel Priority**: The non-negative integer that orders current Payment Channel lists, with larger values first and equal values resolved by Payment Channel ID ascending. It defaults to zero, may be shared by multiple Payment Channels, is not part of a Payment Channel Snapshot, determines Mobile's initial Collection choice through the existing first-option behavior, and orders Provider-compatible Transfer Channel Options. _Avoid_: Payment Channel Order, Sort Order, List Priority
 
 **Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider Channel Codes. The supported values are `nekpay` and `watchpay`, displayed as NekPay and WatchPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
 
 **Provider Channel Code**: The code assigned by a Payment Provider to a Payment Channel. Together with Payment Provider it identifies a Payment Channel and does not belong to a Payment Bank. _Avoid_: Provider Code, Payment Channel Code, Channel Code
 
-**Bank Code**: The bank-routing code selected from a Payment Bank, copied into a Withdrawal Transfer Recipient, and submitted from that immutable recipient snapshot for a Transfer. It is distinct from Provider Channel Code; the current model does not map one bank to a different code per Payment Provider.
+**Payment Bank Symbol**: The server-derived, globally unique merge key of a Payment Bank. It removes every ASCII space from the Bank Name and applies `Locale.ROOT` uppercase while preserving all other characters. It is never accepted from a client and is distinct from both Bank Name and Provider Bank Code. _Avoid_: Normalized Bank Name, Bank Code
+
+**Provider Bank Code**: The Payment Provider-scoped routing code mapped to one Payment Bank. Its identity is qualified by Payment Provider, it determines whether that Provider supports the Payment Bank, and it is frozen into a Transfer Attempt's Payment Transaction when a Payment Channel is selected. It is distinct from Provider Channel Code and is never inferred from another Provider's code. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Bank Code, Payment Bank Code
 
 **Bank Name**: The human-readable name of a Payment Bank, retained in Payment Transaction and Withdrawal snapshots to identify the bank used by that operation.
 
@@ -210,7 +212,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Transfer Outcome**: The Provider-reported business result `SUCCEEDED` or `FAILED`, with both Provider failure and rejection mapped to `FAILED`. It is distinct from Fission's Callback Processing Result and Payment Transaction Status.
 
-**Withdrawal Transfer Recipient**: The Bank Code, Bank Name, Account Holder, and Account Number owned by one Withdrawal for its active or next Transfer Attempt. Admin may replace it only with no active Transfer Attempt while Withdrawal Status is `PENDING`, `APPROVED`, or `TRANSFER_RETRY_PENDING`; the change never updates the saved Withdrawal Account. _Distinct from_: Withdrawal Account. _Avoid_: Transfer Beneficiary, Receiver
+**Withdrawal Transfer Recipient**: The Payment Bank identity, Bank Name, Account Holder, and Account Number owned by one Withdrawal for its active or next Transfer Attempt. Admin may replace it only with no active Transfer Attempt while Withdrawal Status is `PENDING`, `APPROVED`, or `TRANSFER_RETRY_PENDING`; the change never updates the saved Withdrawal Account. Provider Bank Code is resolved and frozen only when a Payment Channel creates a Transfer Attempt. _Distinct from_: Withdrawal Account. _Avoid_: Transfer Beneficiary, Receiver
 
 **Withdrawal Account**: A Customer's optional saved Account Holder, Payment Bank, and Account Number combination. A Customer may bind the single record once with Customer Payment Password, while Admin may create it when absent or replace it without that password; it cannot be deleted or unbound. _Avoid_: Customer Withdrawal Account List, Multiple Withdrawal Accounts, Customer Withdrawal Account Update
 
@@ -218,9 +220,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Withdrawal Recipient Change Log**: The append-only evidence created when Admin replaces a Withdrawal Transfer Recipient, retaining the reason, Admin identity, time, and complete before-and-after values. Changing a saved Withdrawal Account does not create this log. _Avoid_: Withdrawal Account Change Log, Withdrawal Bank Information Change, Bank Edit History
 
-**Payment Bank**: An enabled-or-disabled bank configuration with a Bank Code, independent from Payment Channel; Channel Tags may recommend but never restrict Payment Channels. Disablement blocks new account bindings and Withdrawals but does not alter existing Withdrawal bank snapshots. _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
-
-**Channel Tag**: A positive-integer recommendation marker on a Payment Bank that places a matching enabled Payment Channel in the recommended Transfer Channel Option group ahead of other options. Payment Channel Priority orders channels within each recommendation group; the tag creates no association or selection restriction. _Avoid_: Payment Channel Association, Channel ID Reference, Supported Channel
+**Payment Bank**: An enabled-or-disabled bank identity with one Bank Name and server-derived Payment Bank Symbol. Provider Bank Code mappings determine which Payment Providers support it; enabled compatible Payment Channels are ordered by Payment Channel Priority. Disablement blocks new account bindings and Withdrawals but does not alter existing Withdrawal bank snapshots or Transfer Attempt snapshots. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
 
 **Withdrawal Amount Option**: A predefined amount a Customer may select when submitting a Withdrawal. Customers cannot enter an arbitrary amount, and each option must remain within the configured Withdrawal range.
 

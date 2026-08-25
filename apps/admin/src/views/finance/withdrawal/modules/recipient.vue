@@ -10,7 +10,7 @@ import { isEqual } from '@vben/utils';
 import { ElAlert, ElMessage } from 'element-plus';
 
 import { useVbenForm, z } from '#/adapter/form';
-import { updateWithdrawalRecipient } from '#/api';
+import { getPaymentBanks, updateWithdrawalRecipient } from '#/api';
 import { $t } from '#/locales';
 import { confirmDrawerClose } from '#/views/system/components/dirty';
 
@@ -22,8 +22,7 @@ import {
 interface RecipientForm {
   accountHolder: string;
   accountNumber: string;
-  bankCode: string;
-  bankName: string;
+  paymentBankId?: string;
   reason: string;
 }
 
@@ -35,24 +34,11 @@ const saved = ref(false);
 
 const schema: VbenFormSchema<RecipientForm>[] = [
   {
-    component: 'Input',
-    fieldName: 'bankCode',
-    label: $t('page.finance.paymentBank.fields.bankCode'),
-    rules: z
-      .string()
-      .refine((value) => isValidRecipientProtocolValue(value, 191), {
-        message: $t('page.finance.withdrawal.recipientInvalid'),
-      }),
-  },
-  {
-    component: 'Input',
-    fieldName: 'bankName',
-    label: $t('page.finance.fields.name'),
-    rules: z
-      .string()
-      .refine((value) => isValidRecipientDisplayName(value, 100), {
-        message: $t('page.finance.withdrawal.recipientInvalid'),
-      }),
+    component: 'Select',
+    componentProps: { clearable: true, filterable: true, options: [] },
+    fieldName: 'paymentBankId',
+    label: $t('page.customer.form.withdrawalBank'),
+    rules: 'selectRequired',
   },
   {
     component: 'Input',
@@ -107,9 +93,15 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const { valid } = await formApi.validate();
     if (!valid || !withdrawalId.value) return;
     const values = await formApi.getValues();
+    if (!values.paymentBankId) return;
     drawerApi.lock();
     try {
-      await updateWithdrawalRecipient(withdrawalId.value, values);
+      await updateWithdrawalRecipient(withdrawalId.value, {
+        accountHolder: values.accountHolder,
+        accountNumber: values.accountNumber,
+        paymentBankId: values.paymentBankId,
+        reason: values.reason,
+      });
       saved.value = true;
       ElMessage.success($t('page.finance.messages.saved'));
       emit('success');
@@ -124,17 +116,40 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const values: RecipientForm = {
       accountHolder: withdrawal.accountHolder,
       accountNumber: withdrawal.accountNumber,
-      bankCode: withdrawal.bankCode,
-      bankName: withdrawal.bankName,
+      paymentBankId: withdrawal.paymentBankId,
       reason: '',
     };
     withdrawalId.value = withdrawal.id;
     saved.value = false;
     drawerApi.setState({ title: $t('page.finance.withdrawal.editRecipient') });
-    await formApi.reset();
-    await nextTick();
-    await formApi.setValues(values, false);
-    initialForm.value = await formApi.getValues();
+    drawerApi.setState({ loading: true });
+    try {
+      await formApi.updateSchema([
+        {
+          componentProps: { clearable: true, filterable: true, options: [] },
+          fieldName: 'paymentBankId',
+        },
+      ]);
+      await formApi.reset();
+      await nextTick();
+      const banks = await getPaymentBanks();
+      await formApi.updateSchema([
+        {
+          componentProps: {
+            clearable: true,
+            filterable: true,
+            options: banks
+              .filter((bank) => bank.enabled)
+              .map((bank) => ({ label: bank.name, value: bank.id })),
+          },
+          fieldName: 'paymentBankId',
+        },
+      ]);
+      await formApi.setValues(values, false);
+      initialForm.value = await formApi.getValues();
+    } finally {
+      drawerApi.setState({ loading: false });
+    }
   },
 });
 </script>

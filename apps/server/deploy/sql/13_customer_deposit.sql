@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
     UNIQUE KEY uk_payment_channel_provider_code (provider, provider_channel_code),
     KEY idx_payment_channel_enabled (enabled),
     CONSTRAINT ck_payment_channel_provider CHECK (
-        provider IN ('nekpay', 'watchpay')
+        provider IN ('nekpay', 'watchpay', 'suppay')
     ),
     CONSTRAINT ck_payment_channel_collection_order_query CHECK (
         (collection_order_query_endpoint IS NULL
@@ -146,6 +146,8 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
         COMMENT 'Payment Provider snapshot',
     provider_channel_code varchar(191) DEFAULT NULL
         COMMENT 'Provider Channel Code snapshot',
+    provider_bank_code varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
+        DEFAULT NULL COMMENT 'Provider Bank Code snapshot for Transfer',
     mch_id varchar(191) DEFAULT NULL COMMENT 'Merchant ID snapshot',
     endpoint varchar(2048) DEFAULT NULL COMMENT 'Operation-selected Endpoint snapshot',
     secret varchar(4000) DEFAULT NULL COMMENT 'Operation-selected Secret snapshot',
@@ -172,6 +174,9 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
     CONSTRAINT ck_payment_status CHECK (
         status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED', 'CLOSED')
     ),
+    CONSTRAINT ck_payment_transaction_provider CHECK (
+        provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay')
+    ),
     CONSTRAINT ck_payment_amount CHECK (amount > 0),
     CONSTRAINT ck_payment_snapshot CHECK (
         (
@@ -186,6 +191,10 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
     ),
     CONSTRAINT ck_payment_active_snapshot CHECK (
         status <> 'IN_PROGRESS' OR payment_channel_id IS NOT NULL
+    ),
+    CONSTRAINT ck_payment_provider_bank_code CHECK (
+        (operation = 'COLLECTION' AND provider_bank_code IS NULL)
+        OR (operation = 'TRANSFER' AND provider_bank_code IS NOT NULL)
     ),
     CONSTRAINT ck_payment_source CHECK (
         completion_source IS NULL OR completion_source IN ('PROVIDER', 'ADMIN')

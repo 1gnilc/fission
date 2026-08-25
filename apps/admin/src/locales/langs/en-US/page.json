@@ -651,6 +651,7 @@
     },
     "paymentProviders": {
       "nekpay": "NekPay",
+      "suppay": "Suppay",
       "watchpay": "WatchPay"
     },
     "depositSources": {
@@ -789,16 +790,15 @@
     },
     "paymentBank": {
       "fields": {
-        "bankCode": "Bank code",
-        "channelTags": "Channel tags",
-        "channelTagsPlaceholder": "Select enabled Payment Channels"
+        "providerBankCode": "{paymentChannel} bank code",
+        "providerBankCodes": "Payment channel bank codes",
+        "symbol": "Symbol"
       },
       "filteredBlankRows": "Filtered blank rows",
       "formatHint": "The first worksheet is read: column 1 is Bank Code and column 2 is Name. A Bank Code / Name header is supported; CSV files must use UTF-8.",
       "import": "Import",
       "importTitle": "Import payment banks",
       "messages": {
-        "channelTagsInvalid": "Use comma-separated positive integer Payment Channel IDs without spaces",
         "fileTooLarge": "The spreadsheet file must not exceed 10 MB",
         "fileTypeInvalid": "Only .xlsx, .xls, .csv, and .ods files are supported",
         "incompleteRows": "Bank code or name is missing in rows: {rows}",
@@ -806,6 +806,7 @@
         "noRows": "The file contains no Payment Bank rows to import",
         "parseFailed": "The spreadsheet could not be parsed. Check its contents and format",
         "parsedCount": "Parsed {count} rows for this import",
+        "providerBankCodeRequired": "An enabled Payment Bank requires at least one payment channel bank code",
         "selectFileRequired": "Select and successfully parse a spreadsheet first",
         "tooManyRows": "A single import supports at most 1000 Payment Bank rows"
       },
@@ -874,8 +875,6 @@
       "initiateTransfer": "Initiate transfer",
       "queryTransferOrder": "Query payment channel order",
       "initiateTransferImpact": "This sends a transfer request to the payment channel. If acknowledgement remains uncertain, the same transfer processing record can be retried with its fixed channel and transaction number.",
-      "otherChannels": "Other available channels",
-      "recommendedChannels": "Recommended",
       "recipientChangeReason": "Change reason",
       "recipientChangeImpact": "This changes the recipient for withdrawal {id}. The next transfer request uses the new bank details; historical transfer processing records remain unchanged.",
       "recipientInvalid": "Enter valid transfer recipient bank information without leading or trailing whitespace",

@@ -8,7 +8,7 @@ interface BankAccountDraft {
   paymentBankId: string;
 }
 
-type BankOption = Omit<FinanceApi.PaymentBank, 'enabled'>;
+type BankOption = FinanceApi.PaymentBank;
 
 type SavedBankAccount = FinanceApi.WithdrawalAccount;
 
@@ -33,11 +33,16 @@ function replaceBankOptions(values: BankOption[]) {
   bankOptions.splice(0, bankOptions.length, ...values);
 }
 
+function appendBankOptions(values: BankOption[]) {
+  bankOptions.push(...values);
+}
+
 function replaceSavedBankAccount(value: null | SavedBankAccount) {
   savedBankAccount.value = value ?? undefined;
 }
 
 export {
+  appendBankOptions,
   bankAccountDraft,
   bankOptions,
   replaceBankOptions,

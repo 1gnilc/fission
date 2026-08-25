@@ -7,6 +7,7 @@ import com.gnilc.fission.payment.entity.dto.PaymentChannelDto;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.vo.PaymentChannelVo;
 import com.gnilc.fission.payment.service.impl.PaymentChannelServiceImpl;
+import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -16,12 +17,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class PaymentChannelServiceTest {
     private PaymentChannelServiceImpl channels;
+    private final PaymentChannelStrategyRegistry strategies =
+            mock(PaymentChannelStrategyRegistry.class);
 
     @BeforeEach
     void setUp() {
@@ -29,8 +34,22 @@ class PaymentChannelServiceTest {
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
         channels = spy(new PaymentChannelServiceImpl(
-                new I18nMessageService(source, "en-US")));
+                new I18nMessageService(source, "en-US"), strategies));
+        when(strategies.supports(any())).thenReturn(true);
         doReturn(0L).when(channels).count(any());
+    }
+
+    @Test
+    void createRejectsAProviderWithoutAStrategy() {
+        PaymentChannelDto dto = channel(true);
+        dto.setProvider(PaymentProvider.SUPPAY);
+        when(strategies.supports(PaymentProvider.SUPPAY)).thenReturn(false);
+
+        assertThatThrownBy(() -> channels.create(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Select a valid payment channel type.");
+
+        verify(channels, never()).save(any());
     }
 
     @Test

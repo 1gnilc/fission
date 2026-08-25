@@ -11,6 +11,7 @@ import {
   getAdminLedgerPage,
   getAdminWithdrawalDetail,
   getAdminWithdrawalPage,
+  getPaymentBankPage,
   getPaymentChannel,
   getProviderCallbackLogPage,
   getProviderCallbackPayload,
@@ -76,6 +77,18 @@ describe('finance operation API contracts', () => {
       ['/payment-channel/info/9%2Funsafe'],
       ['/payment-channel/query-mch-balance/9%2Funsafe'],
     ]);
+  });
+
+  it('queries Payment Banks through the paginated Admin endpoint', async () => {
+    const query = {
+      currentPage: 3,
+      name: 'Access Bank',
+      pageSize: 50,
+    };
+
+    await getPaymentBankPage(query);
+
+    expect(request.post).toHaveBeenCalledWith('/payment-bank/page', query);
   });
 
   it('writes Payment Channel Priority and explicit Query Capability pairs', async () => {

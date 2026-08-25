@@ -38,7 +38,7 @@ public class TransferInitiationRequest {
                 config.getSecret(),
                 transactionNo,
                 description,
-                recipient.getBankCode(),
+                recipient.getProviderBankCode(),
                 recipient.getAccountHolder(),
                 recipient.getAccountNumber())) {
             throw new IllegalArgumentException("Transfer request is invalid");

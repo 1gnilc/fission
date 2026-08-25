@@ -167,6 +167,10 @@ class CustomerFinanceSchemaIT {
         assertThat(columnDefinition("nv_payment_transaction", "transaction_no"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "NO");
+        assertThat(columnDefinition("nv_payment_transaction", "provider_bank_code"))
+                .containsEntry("data_type", "varchar")
+                .containsEntry("is_nullable", "YES")
+                .containsEntry("collation_name", "utf8mb4_bin");
         assertThat(columnDefinition("nv_payment_transaction", "request_data"))
                 .containsEntry("data_type", "mediumtext")
                 .containsEntry("is_nullable", "YES");
@@ -217,7 +221,28 @@ class CustomerFinanceSchemaIT {
     }
 
     @Test
-    void paymentChannelSchemaKeepsQueryCapabilitiesPairedAndPriorityNonNegative() {
+    void paymentTransactionSchemaFreezesProviderBankCodeOnlyForTransfers() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+
+        assertThatThrownBy(() -> insertPaymentTransaction(
+                "DEPOSIT", "COLLECTION", "PT-COLLECTION-CODE", "NGR044"))
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> insertPaymentTransaction(
+                "WITHDRAWAL", "TRANSFER", "PT-TRANSFER-MISSING", null))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(insertPaymentTransaction(
+                "WITHDRAWAL", "TRANSFER", "PT-TRANSFER-CODE", "NGR044"))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT provider_bank_code
+                  FROM nv_payment_transaction
+                 WHERE transaction_no = 'PT-TRANSFER-CODE'
+                """, String.class)).isEqualTo("NGR044");
+    }
+
+    @Test
+    void paymentChannelSchemaAcceptsSuppayAndKeepsConfigurationConstraints() {
         runScript("sql/schema/11_customer_finance.sql");
         runScript("sql/schema/13_customer_deposit.sql");
         jdbc.update("""
@@ -294,6 +319,36 @@ class CustomerFinanceSchemaIT {
                    SET priority = -1
                  WHERE id = ?
                 """, channelId)).isInstanceOf(RuntimeException.class);
+        assertThat(jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    del, create_time, title, provider, provider_channel_code,
+                    mch_id, collection_endpoint, collection_secret,
+                    transfer_endpoint, transfer_secret, enabled
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), 'Suppay Contract', 'suppay', 'SUP-1',
+                    'merchant-2', 'https://provider.test/collection',
+                    'collection-secret', 'https://provider.test/transfer',
+                    'transfer-secret', 1
+                )
+                """)).isEqualTo(1);
+        Long suppayChannelId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_channel WHERE title = 'Suppay Contract'",
+                Long.class);
+        assertThat(jdbc.update("""
+                INSERT INTO nv_payment_transaction (
+                    create_time, type, ref_id, operation, transaction_no,
+                    status, amount, initiated_at, callback_url,
+                    payment_channel_id, channel_title, provider,
+                    provider_channel_code, provider_bank_code, mch_id,
+                    endpoint, secret
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 'WITHDRAWAL', 1, 'TRANSFER',
+                    'PT-SUPPAY-TRANSFER', 'FAILED', 1.00, UTC_TIMESTAMP(6),
+                    'https://callback.test', ?, 'Suppay Contract', 'suppay',
+                    'SUP-1', '044', 'merchant-2',
+                    'https://provider.test/transfer', 'transfer-secret'
+                )
+                """, suppayChannelId)).isEqualTo(1);
     }
 
     @Test
@@ -350,15 +405,20 @@ class CustomerFinanceSchemaIT {
                 "SELECT COUNT(*) FROM nv_referral_tier", Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_payment_bank", Integer.class)).isZero();
-        assertThat(columnDefinition("nv_payment_bank", "channel_tags"))
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_payment_provider_bank_code",
+                Integer.class)).isZero();
+        assertThat(columnDefinition("nv_payment_bank", "symbol"))
                 .containsEntry("data_type", "varchar")
-                .containsEntry("is_nullable", "NO");
+                .containsEntry("is_nullable", "NO")
+                .containsEntry("character_maximum_length", 400L)
+                .containsEntry("collation_name", "utf8mb4_bin");
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM information_schema.statistics
                  WHERE table_schema = database()
                    AND table_name = 'nv_payment_bank'
-                   AND index_name = 'uk_payment_bank_code'
+                   AND index_name = 'uk_payment_bank_symbol'
                    AND non_unique = 0
                 """, Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("""
@@ -366,8 +426,19 @@ class CustomerFinanceSchemaIT {
                   FROM information_schema.columns
                  WHERE table_schema = database()
                    AND table_name = 'nv_payment_bank'
-                   AND column_name IN ('provider', 'provider_channel_code')
+                   AND column_name IN ('bank_code', 'channel_tags')
                 """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM information_schema.statistics
+                 WHERE table_schema = database()
+                   AND table_name = 'nv_payment_provider_bank_code'
+                   AND index_name IN (
+                       'uk_payment_provider_bank',
+                       'uk_payment_provider_bank_code'
+                   )
+                   AND non_unique = 0
+                """, Integer.class)).isEqualTo(4);
         assertThat(columnDefinition("nv_withdrawal", "termination_reason"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "YES");
@@ -379,40 +450,72 @@ class CustomerFinanceSchemaIT {
                 """, Integer.class)).isEqualTo(1);
         jdbc.update("""
                 INSERT INTO nv_payment_bank (
-                    del, create_time, name, bank_code, channel_tags, enabled
+                    del, create_time, name, symbol, enabled
                 ) VALUES
-                    (0, UTC_TIMESTAMP(6), 'Lower', 'abc', '', 1),
-                    (0, UTC_TIMESTAMP(6), 'Upper', 'ABC', '', 1)
+                    (0, UTC_TIMESTAMP(6), 'Lower', 'abc', 1),
+                    (0, UTC_TIMESTAMP(6), 'Upper', 'ABC', 1)
                 """);
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO nv_payment_bank (
-                    del, create_time, name, bank_code, channel_tags, enabled
-                ) VALUES (0, UTC_TIMESTAMP(6), 'Duplicate', 'abc', '', 1)
+                    del, create_time, name, symbol, enabled
+                ) VALUES (0, UTC_TIMESTAMP(6), 'Duplicate', 'abc', 1)
                 """))
                 .isInstanceOf(RuntimeException.class);
+        Long lowerBankId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_bank WHERE symbol = 'abc'",
+                Long.class);
+        Long upperBankId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_bank WHERE symbol = 'ABC'",
+                Long.class);
+        jdbc.update("""
+                INSERT INTO nv_payment_provider_bank_code (
+                    create_time, payment_bank_id, provider, bank_code
+                ) VALUES
+                    (UTC_TIMESTAMP(6), ?, 'nekpay', 'NGR044'),
+                    (UTC_TIMESTAMP(6), ?, 'suppay', '044')
+                """, lowerBankId, lowerBankId);
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO nv_payment_provider_bank_code (
+                    create_time, payment_bank_id, provider, bank_code
+                ) VALUES (UTC_TIMESTAMP(6), ?, 'nekpay', 'NGR999')
+                """, lowerBankId))
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO nv_payment_provider_bank_code (
+                    create_time, payment_bank_id, provider, bank_code
+                ) VALUES (UTC_TIMESTAMP(6), ?, 'nekpay', 'NGR044')
+                """, upperBankId))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(jdbc.update("""
+                INSERT INTO nv_payment_provider_bank_code (
+                    create_time, payment_bank_id, provider, bank_code
+                ) VALUES (UTC_TIMESTAMP(6), ?, 'watchpay', 'NGR044')
+                """, upperBankId)).isEqualTo(1);
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO nv_withdrawal (
-                    create_time, customer_id, account_holder, account_number,
-                    bank_code, bank_name, amount, fee, net_amount,
+                    create_time, customer_id, payment_bank_id,
+                    account_holder, account_number, bank_name,
+                    amount, fee, net_amount,
                     status, termination_reason
                 ) VALUES (
-                    UTC_TIMESTAMP(6), 1, 'Holder', '1', 'abc', 'Bank',
+                    UTC_TIMESTAMP(6), 1, ?, 'Holder', '1', 'Bank',
                     100.00, 0.00, 100.00, 'TRANSFER_FAILED', ''
                 )
-                """))
+                """, lowerBankId))
                 .isInstanceOf(RuntimeException.class);
         jdbc.update("""
                 INSERT INTO nv_withdrawal_recipient_change_log (
                     create_time, withdrawal_id, customer_id, admin_id, reason,
-                    before_bank_code, before_bank_name, before_account_holder,
-                    before_account_number, after_bank_code, after_bank_name,
+                    before_payment_bank_id, before_bank_name,
+                    before_account_holder, before_account_number,
+                    after_payment_bank_id, after_bank_name,
                     after_account_holder, after_account_number
                 ) VALUES (
                     UTC_TIMESTAMP(6), 1, 1, 1, 'Correction',
-                    'abc', 'Old Bank', 'Old Holder', '1',
-                    'ABC', 'New Bank', 'New Holder', '2'
+                    ?, 'Old Bank', 'Old Holder', '1',
+                    ?, 'New Bank', 'New Holder', '2'
                 )
-                """);
+                """, lowerBankId, upperBankId);
         assertThat(triggerCount("nv_withdrawal_recipient_change_log")).isZero();
         assertThat(jdbc.update("""
                 UPDATE nv_withdrawal_recipient_change_log
@@ -509,6 +612,14 @@ class CustomerFinanceSchemaIT {
                 .isEqualTo(1);
         assertThat(rolePermissionCount(
                 "customer",
+                "POST:/payment-bank/enabled/page"))
+                .isEqualTo(1);
+        assertThat(rolePermissionCount(
+                "customer",
+                "POST:/payment-bank/enabled"))
+                .isZero();
+        assertThat(rolePermissionCount(
+                "customer",
                 "POST:/withdrawal-account/save"))
                 .isZero();
         assertThat(rolePermissionCount(
@@ -517,6 +628,7 @@ class CustomerFinanceSchemaIT {
                 .isEqualTo(1);
         assertThat(List.of(
                 "POST:/payment-bank/import",
+                "POST:/payment-bank/page",
                 "POST:/payment-transaction/data/{id}",
                 "POST:/withdrawal-admin/transfer-channels/{id}",
                 "POST:/withdrawal-admin/retry-transfer/{id}",
@@ -873,7 +985,8 @@ class CustomerFinanceSchemaIT {
 
     private java.util.Map<String, Object> columnDefinition(String table, String column) {
         return jdbc.queryForMap("""
-                SELECT data_type, is_nullable
+                SELECT data_type, is_nullable,
+                       character_maximum_length, collation_name
                   FROM information_schema.columns
                  WHERE table_schema = database()
                    AND table_name = ?
@@ -921,6 +1034,23 @@ class CustomerFinanceSchemaIT {
                 """, type, ref);
     }
 
+    private int insertPaymentTransaction(
+            String type,
+            String operation,
+            String transactionNo,
+            String providerBankCode) {
+        return jdbc.update("""
+                INSERT INTO nv_payment_transaction (
+                    create_time, type, ref_id, operation, transaction_no,
+                    status, amount, initiated_at, callback_url, channel_title,
+                    provider_bank_code
+                ) VALUES (
+                    UTC_TIMESTAMP(6), ?, 1, ?, ?, 'FAILED', 1.00,
+                    UTC_TIMESTAMP(6), 'https://callback.test', 'Historical', ?
+                )
+                """, type, operation, transactionNo, providerBankCode);
+    }
+
     private int triggerCount(String tableName) {
         return jdbc.queryForObject("""
                 SELECT COUNT(*)
@@ -937,8 +1067,10 @@ class CustomerFinanceSchemaIT {
     private void dropSchema() {
         jdbc.execute("""
                 DROP TABLE IF EXISTS
-                    nv_withdrawal, nv_withdrawal_amount_option,
-                    nv_withdrawal_account, nv_payment_bank, nv_referral_tier,
+                    nv_withdrawal_recipient_change_log, nv_withdrawal,
+                    nv_withdrawal_amount_option, nv_withdrawal_account,
+                    nv_payment_provider_bank_code, nv_payment_bank,
+                    nv_referral_tier,
                     nv_provider_callback_log, nv_payment_transaction, nv_deposit,
                     nv_deposit_amount_option, nv_payment_channel,
                     nv_customer_ledger, nv_setting_log, nv_setting,

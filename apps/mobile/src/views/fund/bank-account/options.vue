@@ -1,72 +1,123 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import { getPaymentBanks } from '#/api/core';
+import { getPaymentBankPage } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
-import { bankAccountDraft, bankOptions, replaceBankOptions } from './model';
+import {
+  appendBankOptions,
+  bankAccountDraft,
+  bankOptions,
+  replaceBankOptions,
+} from './model';
+
+type LoadMode = 'append' | 'refresh' | 'replace';
 
 const { t } = useI18n();
 const router = useRouter();
 const query = ref('');
 const error = ref(false);
 const loading = ref(false);
+const loadMoreError = ref(false);
 const loadingMore = ref(false);
 const refreshing = ref(false);
 const PAGE_SIZE = 30;
-const displayedCount = ref(PAGE_SIZE);
-const filteredBanks = computed(() => {
-  const normalizedQuery = query.value.trim().toLocaleLowerCase();
-
-  if (!normalizedQuery) return bankOptions;
-
-  return bankOptions.filter(
-    ({ bankCode, name }) =>
-      bankCode.toLocaleLowerCase().includes(normalizedQuery) ||
-      name.toLocaleLowerCase().includes(normalizedQuery),
-  );
-});
-const visibleBanks = computed(() =>
-  filteredBanks.value.slice(0, displayedCount.value),
-);
-const finished = computed(
-  () => displayedCount.value >= filteredBanks.value.length,
-);
+const SEARCH_DEBOUNCE_MS = 300;
+const currentPage = ref(1);
+const finished = ref(false);
+let requestSequence = 0;
+let requestController: AbortController | undefined;
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
 function selectBank(paymentBankId: string) {
   bankAccountDraft.paymentBankId = paymentBankId;
   router.back();
 }
 
-async function loadBanks(refresh = false) {
-  if (loading.value) return;
+function clearSearchTimer() {
+  if (searchTimer !== undefined) {
+    clearTimeout(searchTimer);
+    searchTimer = undefined;
+  }
+}
+
+function abortActiveRequest() {
+  if (requestController) {
+    requestSequence++;
+    requestController.abort();
+    requestController = undefined;
+  }
+}
+
+async function loadBanks(mode: LoadMode) {
+  const replace = mode !== 'append';
+  if (!replace && loading.value) return;
+  if (replace) clearSearchTimer();
+  abortActiveRequest();
+  const controller = new AbortController();
+  requestController = controller;
+  const requestId = ++requestSequence;
+  if (replace) loadMoreError.value = false;
   loading.value = true;
-  refreshing.value = refresh;
+  loadingMore.value = !replace;
+  refreshing.value = mode === 'refresh';
   error.value = false;
   try {
-    const banks = await getPaymentBanks();
-    replaceBankOptions(banks);
-    displayedCount.value = PAGE_SIZE;
+    const page = await getPaymentBankPage(
+      replace ? 1 : currentPage.value,
+      PAGE_SIZE,
+      query.value.trim() || undefined,
+      controller.signal,
+    );
+    if (requestId !== requestSequence) return;
+    if (replace) replaceBankOptions(page.list);
+    else appendBankOptions(page.list);
+    currentPage.value = page.currentPage + 1;
+    finished.value = page.currentPage >= page.totalPage;
   } catch {
-    error.value = true;
+    if (requestId !== requestSequence) return;
+    if (replace) error.value = true;
+    else loadMoreError.value = true;
   } finally {
-    loading.value = false;
-    refreshing.value = false;
+    if (requestId === requestSequence) {
+      requestController = undefined;
+      loading.value = false;
+      loadingMore.value = false;
+      refreshing.value = false;
+    }
   }
 }
 
 function loadMore() {
-  displayedCount.value += PAGE_SIZE;
-  loadingMore.value = false;
+  if (!finished.value) void loadBanks('append');
 }
 
 watch(query, () => {
-  displayedCount.value = PAGE_SIZE;
+  clearSearchTimer();
+  abortActiveRequest();
+  currentPage.value = 1;
+  finished.value = false;
+  loadMoreError.value = false;
+  loading.value = true;
+  loadingMore.value = false;
+  refreshing.value = false;
+  error.value = false;
+  replaceBankOptions([]);
+  searchTimer = setTimeout(() => {
+    searchTimer = undefined;
+    void loadBanks('replace');
+  }, SEARCH_DEBOUNCE_MS);
 });
 
-onMounted(() => void loadBanks());
+onMounted(() => void loadBanks('replace'));
+onUnmounted(() => {
+  clearSearchTimer();
+  requestSequence++;
+  requestController?.abort();
+  requestController = undefined;
+});
 </script>
 
 <template>
@@ -83,7 +134,7 @@ onMounted(() => void loadBanks());
       />
     </div>
 
-    <van-pull-refresh v-model="refreshing" @refresh="loadBanks(true)">
+    <van-pull-refresh v-model="refreshing" @refresh="loadBanks('refresh')">
       <div class="mobile-page__content bank-account-options__content">
         <section
           class="bank-account-options__section"
@@ -102,7 +153,7 @@ onMounted(() => void loadBanks());
             v-else-if="error && !bankOptions.length"
             icon="replay"
             size="small"
-            @click="loadBanks"
+            @click="loadBanks('replace')"
           >
             {{ t('bankAccount.retry') }}
           </van-button>
@@ -113,8 +164,10 @@ onMounted(() => void loadBanks());
             wrapable
           />
           <van-list
-            v-if="visibleBanks.length"
+            v-if="bankOptions.length"
+            v-model:error="loadMoreError"
             v-model:loading="loadingMore"
+            :error-text="t('bankAccount.loadFailed')"
             :finished="finished"
             :finished-text="t('bankAccount.noMore')"
             :immediate-check="false"
@@ -122,7 +175,7 @@ onMounted(() => void loadBanks());
           >
             <div class="bank-account-options__list">
               <button
-                v-for="bank in visibleBanks"
+                v-for="bank in bankOptions"
                 :key="bank.id"
                 class="bank-account-options__bank bank-account-options__bank--list"
                 :class="{
@@ -142,9 +195,6 @@ onMounted(() => void loadBanks());
                   <strong class="bank-account-options__bank-name">
                     {{ bank.name }}
                   </strong>
-                  <span class="bank-account-options__bank-code">
-                    {{ t('bankAccount.bankCode', { code: bank.bankCode }) }}
-                  </span>
                 </span>
                 <van-icon
                   v-if="bank.id === bankAccountDraft.paymentBankId"
@@ -276,25 +326,14 @@ onMounted(() => void loadBanks());
     min-width: 0;
   }
 
-  &__bank-name,
-  &__bank-code {
+  &__bank-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__bank-name {
     font-size: 13px;
     font-weight: 600;
     line-height: 18px;
-  }
-
-  &__bank-code {
-    margin-top: 2px;
-    font-size: 11px;
-    line-height: 16px;
-    color: var(--color-text-2);
+    white-space: nowrap;
   }
 
   &__check {

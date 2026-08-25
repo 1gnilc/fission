@@ -91,7 +91,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
       title: $t('page.finance.fields.customer'),
     },
     {
-      field: 'bankCode',
+      field: 'bankName',
       minWidth: 220,
       showOverflow: false,
       slots: { default: 'bankAccount' },

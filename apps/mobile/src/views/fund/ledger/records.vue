@@ -567,9 +567,7 @@ onMounted(() => {
           </div>
           <div>
             <dt>{{ t('ledger.bank') }}</dt>
-            <dd>
-              {{ withdrawalDetail.bankName }} · {{ withdrawalDetail.bankCode }}
-            </dd>
+            <dd>{{ withdrawalDetail.bankName }}</dd>
           </div>
           <div>
             <dt>{{ t('ledger.account') }}</dt>

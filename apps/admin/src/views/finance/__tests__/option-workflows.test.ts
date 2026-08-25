@@ -55,9 +55,12 @@ interface FormOptions {
 interface GridConfig {
   gridOptions: {
     columns: Array<{ field?: string }>;
+    pagerConfig?: { enabled?: boolean };
     proxyConfig: {
       ajax: {
-        query: () => Promise<{
+        query: (context: {
+          page: { currentPage: number; pageSize: number };
+        }) => Promise<{
           list: Array<Record<string, unknown>>;
           total: number;
         }>;
@@ -71,12 +74,15 @@ const runtime = vi.hoisted(() => ({
   actions: [] as FinanceAction[],
   alert: vi.fn(),
   api: {
-    FinanceApi: { PaymentProviders: ['nekpay', 'watchpay'] as const },
+    FinanceApi: {
+      PaymentProviders: ['nekpay', 'watchpay', 'suppay'] as const,
+    },
     createDepositAmountOption: vi.fn(),
     createPaymentBank: vi.fn(),
     createPaymentChannel: vi.fn(),
     createWithdrawalAmountOption: vi.fn(),
     getDepositAmountOptions: vi.fn(),
+    getPaymentBankPage: vi.fn(),
     getPaymentBanks: vi.fn(),
     getPaymentChannels: vi.fn(),
     importPaymentBanks: vi.fn(),
@@ -188,7 +194,9 @@ vi.mock('#/adapter/vxe-table', async () => {
       const rows = ref<Array<Record<string, unknown>>>([]);
       const query = vi.fn(async () => {
         runtime.query();
-        const result = await config.gridOptions.proxyConfig.ajax.query();
+        const result = await config.gridOptions.proxyConfig.ajax.query({
+          page: { currentPage: 1, pageSize: 20 },
+        });
         rows.value = result.list;
       });
       const Grid = defineComponent({
@@ -326,10 +334,21 @@ describe('finance option resource workflows', () => {
     wrappers.forEach((wrapper) => wrapper.unmount());
   });
 
-  it('uses a wider Payment Channel label', () => {
+  it('uses the configured Payment Channel label width', () => {
     mountForm(PaymentChannelForm);
 
-    expect(runtime.formOptions?.commonConfig?.labelWidth).toBe(280);
+    expect(runtime.formOptions?.commonConfig?.labelWidth).toBe(130);
+  });
+
+  it('offers only providers with an implemented Payment Channel Strategy', () => {
+    mountForm(PaymentChannelForm);
+
+    const provider = runtime.formOptions?.schema.find(
+      ({ fieldName }) => fieldName === 'provider',
+    );
+    expect(provider?.componentProps).toMatchObject({
+      options: [{ value: 'nekpay' }, { value: 'watchpay' }],
+    });
   });
 
   beforeEach(() => {
@@ -367,13 +386,28 @@ describe('finance option resource workflows', () => {
     ]);
     runtime.api.getPaymentBanks.mockResolvedValue([
       {
-        bankCode: 'BANK-CODE',
-        channelTags: [],
         enabled: true,
         id: '9',
         name: 'Original Bank',
+        providerBankCodes: [{ bankCode: 'BANK-CODE', provider: 'nekpay' }],
+        symbol: 'ORIGINALBANK',
       },
     ]);
+    runtime.api.getPaymentBankPage.mockResolvedValue({
+      currentPage: 1,
+      list: [
+        {
+          enabled: true,
+          id: '9',
+          name: 'Original Bank',
+          providerBankCodes: [{ bankCode: 'BANK-CODE', provider: 'nekpay' }],
+          symbol: 'ORIGINALBANK',
+        },
+      ],
+      pageSize: 20,
+      totalCount: 1,
+      totalPage: 1,
+    });
     runtime.api.getPaymentChannels.mockResolvedValue([
       {
         availableBalance: null,
@@ -423,6 +457,42 @@ describe('finance option resource workflows', () => {
       ),
     ).toBe(false);
     bankWrapper.unmount();
+  });
+
+  it('maps Payment Bank pagination through the grid proxy', async () => {
+    const wrapper = mountPage(PaymentBankPage);
+    await flushPromises();
+    const config = runtime.gridConfigs.at(-1);
+    if (!config) throw new Error('Payment Bank grid was not captured');
+    const list = [
+      {
+        enabled: true,
+        id: '9',
+        name: 'Access Bank',
+        providerBankCodes: [{ bankCode: 'NGR044', provider: 'nekpay' }],
+        symbol: 'ACCESSBANK',
+      },
+    ];
+    runtime.api.getPaymentBankPage.mockClear();
+    runtime.api.getPaymentBankPage.mockResolvedValueOnce({
+      currentPage: 3,
+      list,
+      pageSize: 50,
+      totalCount: 81,
+      totalPage: 2,
+    });
+
+    const result = await config.gridOptions.proxyConfig.ajax.query({
+      page: { currentPage: 3, pageSize: 50 },
+    });
+
+    expect(config.gridOptions.pagerConfig).toEqual({});
+    expect(runtime.api.getPaymentBankPage).toHaveBeenCalledWith({
+      currentPage: 3,
+      pageSize: 50,
+    });
+    expect(result).toEqual({ list, total: 81 });
+    wrapper.unmount();
   });
 
   it('queries and refreshes one Payment Channel Mch balance on demand', async () => {
@@ -476,30 +546,26 @@ describe('finance option resource workflows', () => {
     expect(wrapper.emitted('success')).toHaveLength(1);
   });
 
-  it('keeps the Payment Bank route immutable and normalizes its name', async () => {
+  it('updates a Payment Bank with its provider routes and preserves its name', async () => {
     mountForm(PaymentBankForm, {
-      bankCode: 'BANK-CODE',
-      channelTags: [],
       enabled: true,
       id: '9',
       name: 'Original Bank',
+      providerBankCodes: [{ bankCode: 'BANK-CODE', provider: 'nekpay' }],
+      symbol: 'ORIGINALBANK',
     });
     const options = drawerOptions();
     await options.onOpenChange(true);
-    const codeField = runtime.formOptions?.schema.find(
-      ({ fieldName }) => fieldName === 'bankCode',
-    );
-    expect(
-      codeField?.dependencies?.resolve({ values: { id: '9' } }).componentProps,
-    ).toMatchObject({ disabled: true });
+    expect(runtime.formValues.nekpayBankCode).toBe('BANK-CODE');
+    expect(runtime.formValues.watchpayBankCode).toBe('');
+    expect(runtime.formValues.suppayBankCode).toBe('');
 
-    runtime.formValues.name = '  Updated   Bank  ';
+    runtime.formValues.name = 'Updated   Bank';
     await options.onConfirm();
     expect(runtime.api.updatePaymentBank).toHaveBeenCalledWith('9', {
-      bankCode: 'BANK-CODE',
-      channelTags: [],
       enabled: true,
-      name: 'Updated Bank',
+      name: 'Updated   Bank',
+      providerBankCodes: [{ bankCode: 'BANK-CODE', provider: 'nekpay' }],
     });
   });
 
@@ -508,10 +574,11 @@ describe('finance option resource workflows', () => {
     const options = drawerOptions();
     await options.onOpenChange(true);
     runtime.formValues = {
-      bankCode: 'NGR044',
-      channelTags: [],
       enabled: true,
       name: 'Access Bank',
+      nekpayBankCode: 'NGR044',
+      suppayBankCode: '',
+      watchpayBankCode: '',
     };
     runtime.api.createPaymentBank.mockRejectedValueOnce(
       new Error('save failed'),
@@ -524,13 +591,33 @@ describe('finance option resource workflows', () => {
 
     await options.onConfirm();
     expect(runtime.api.createPaymentBank).toHaveBeenLastCalledWith({
-      bankCode: 'NGR044',
-      channelTags: [],
       enabled: true,
       name: 'Access Bank',
+      providerBankCodes: [{ bankCode: 'NGR044', provider: 'nekpay' }],
     });
     expect(runtime.drawerApi.close).toHaveBeenCalledOnce();
     expect(wrapper.emitted('success')).toHaveLength(1);
+  });
+
+  it('stops an enabled Payment Bank without a provider bank code', async () => {
+    mountForm(PaymentBankForm);
+    const options = drawerOptions();
+    await options.onOpenChange(true);
+    runtime.formValues = {
+      enabled: true,
+      name: 'Access Bank',
+      nekpayBankCode: '',
+      suppayBankCode: '',
+      watchpayBankCode: '',
+    };
+
+    await options.onConfirm();
+
+    expect(runtime.messageError).toHaveBeenCalledWith(
+      'page.finance.paymentBank.messages.providerBankCodeRequired',
+    );
+    expect(runtime.api.createPaymentBank).not.toHaveBeenCalled();
+    expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
   });
 
   it('does not expose or resubmit Payment Channel secrets on edit', async () => {

@@ -120,9 +120,9 @@ public class WithdrawalService {
         WithdrawalBo withdrawal = new WithdrawalBo();
         withdrawal.setCreateTime(clock.instant());
         withdrawal.setCustomerId(customer.getId());
+        withdrawal.setPaymentBankId(bank.getId());
         withdrawal.setAccountHolder(account.getAccountHolder());
         withdrawal.setAccountNumber(account.getAccountNumber());
-        withdrawal.setBankCode(bank.getBankCode());
         withdrawal.setBankName(bank.getName());
         withdrawal.setAmount(amount);
         withdrawal.setFee(fee);
@@ -211,9 +211,9 @@ public class WithdrawalService {
     private WithdrawalVo toVo(WithdrawalBo withdrawal) {
         WithdrawalVo result = new WithdrawalVo();
         result.setId(withdrawal.getId());
+        result.setPaymentBankId(withdrawal.getPaymentBankId());
         result.setAccountHolder(withdrawal.getAccountHolder());
         result.setAccountNumber(withdrawal.getAccountNumber());
-        result.setBankCode(withdrawal.getBankCode());
         result.setBankName(withdrawal.getBankName());
         result.setAmount(WithdrawalAmountRules.formatWholeUnits(
                 withdrawal.getAmount()));

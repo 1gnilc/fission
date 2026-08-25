@@ -10,6 +10,7 @@ import com.gnilc.fission.payment.entity.dto.PaymentChannelDto;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.vo.PaymentChannelVo;
 import com.gnilc.fission.payment.service.PaymentChannelService;
+import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -26,9 +27,13 @@ public class PaymentChannelServiceImpl
     private static final int CONFIGURATION_MAX_LENGTH = 512;
 
     private final I18nMessageService i18nMessageService;
+    private final PaymentChannelStrategyRegistry strategyRegistry;
 
-    public PaymentChannelServiceImpl(I18nMessageService i18nMessageService) {
+    public PaymentChannelServiceImpl(
+            I18nMessageService i18nMessageService,
+            PaymentChannelStrategyRegistry strategyRegistry) {
         this.i18nMessageService = i18nMessageService;
+        this.strategyRegistry = strategyRegistry;
     }
 
     @Override
@@ -147,6 +152,8 @@ public class PaymentChannelServiceImpl
                 message("title.invalid"));
         channel.setTitle(dto.getTitle());
         Preconditions.checkArgument(dto.getProvider() != null, message("provider.invalid"));
+        Preconditions.checkArgument(strategyRegistry.supports(dto.getProvider()),
+                message("provider.invalid"));
         channel.setProvider(dto.getProvider());
         channel.setProviderChannelCode(required(dto.getProviderChannelCode(), 191));
         channel.setMchId(required(dto.getMchId(), 191));

@@ -406,7 +406,6 @@ describe('finance record workflows', () => {
         id: 'CHANNEL-1',
         provider: 'nekpay',
         providerChannelCode: '520',
-        recommended: true,
         title: 'NekPay',
       },
     ]);
@@ -540,7 +539,7 @@ describe('finance record workflows', () => {
   it('maps Withdrawal filters, pagination, and UTC instants through the grid proxy', async () => {
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
-    const config = gridConfigWithField('bankCode');
+    const config = gridConfigWithField('bankName');
     runtime.api.getAdminWithdrawalPage.mockClear();
 
     await config.gridOptions.proxyConfig.ajax.query(

@@ -131,7 +131,6 @@ class WithdrawalAccountServiceImplTest {
         PaymentBankBo bank = new PaymentBankBo();
         bank.setId(id);
         bank.setName("Example Bank");
-        bank.setBankCode("EXAMPLE");
         bank.setEnabled(true);
         return bank;
     }

@@ -6,12 +6,12 @@ import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.context.UserContextService;
-import com.gnilc.fission.payment.PaymentBankChannelTags;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.service.PaymentBankService;
+import com.gnilc.fission.payment.service.PaymentBankRouting;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
@@ -43,10 +43,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Service
 public class WithdrawalAdministrationService {
@@ -118,27 +116,17 @@ public class WithdrawalAdministrationService {
         Preconditions.checkCondition(paymentTransactionService.getActiveTransfer(
                         id, false) == null,
                 message("transfer.attempt.inconsistent"));
-        PaymentBankBo bank = paymentBankService.getByBankCode(
-                withdrawal.getBankCode());
-        Set<Long> recommendedIds = bank == null
-                ? Set.of()
-                : new HashSet<>(PaymentBankChannelTags.parse(
-                bank.getChannelTags()));
+        PaymentBankRouting routing = paymentBankService.requireRouting(
+                withdrawal.getPaymentBankId());
         return paymentChannelService.listEnabled().stream()
+                .filter(channel -> routing.supports(channel.getProvider()))
                 .sorted((left, right) -> {
-                    int recommended = Boolean.compare(
-                            recommendedIds.contains(right.getId()),
-                            recommendedIds.contains(left.getId()));
-                    if (recommended != 0) {
-                        return recommended;
-                    }
                     int priority = right.getPriority().compareTo(
                             left.getPriority());
                     return priority != 0
                             ? priority : left.getId().compareTo(right.getId());
                 })
-                .map(channel -> toChannelOption(
-                        channel, recommendedIds.contains(channel.getId())))
+                .map(this::toChannelOption)
                 .toList();
     }
 
@@ -238,6 +226,9 @@ public class WithdrawalAdministrationService {
         Long adminId = userContextService.getUserId();
         Preconditions.checkCondition(adminId != null && adminId > 0,
                 message("state.changed"));
+        PaymentBankBo bank = paymentBankService.getEnabled(dto.getPaymentBankId());
+        Preconditions.checkCondition(bank != null,
+                i18nMessageService.get("system.payment.bank.unavailable"));
 
         WithdrawalRecipientChangeLogBo change =
                 new WithdrawalRecipientChangeLogBo();
@@ -246,20 +237,20 @@ public class WithdrawalAdministrationService {
         change.setCustomerId(withdrawal.getCustomerId());
         change.setAdminId(adminId);
         change.setReason(dto.getReason());
-        change.setBeforeBankCode(withdrawal.getBankCode());
+        change.setBeforePaymentBankId(withdrawal.getPaymentBankId());
         change.setBeforeBankName(withdrawal.getBankName());
         change.setBeforeAccountHolder(withdrawal.getAccountHolder());
         change.setBeforeAccountNumber(withdrawal.getAccountNumber());
-        change.setAfterBankCode(dto.getBankCode());
-        change.setAfterBankName(dto.getBankName());
+        change.setAfterPaymentBankId(bank.getId());
+        change.setAfterBankName(bank.getName());
         change.setAfterAccountHolder(dto.getAccountHolder());
         change.setAfterAccountNumber(dto.getAccountNumber());
         Preconditions.checkError(withdrawalRecipientChangeLogService.save(change),
                 message("recipient.update.failed"));
         Preconditions.checkCondition(withdrawalDao.updateRecipient(
                         id,
-                        dto.getBankCode(),
-                        dto.getBankName(),
+                        bank.getId(),
+                        bank.getName(),
                         dto.getAccountHolder(),
                         dto.getAccountNumber()) == 1,
                 message("recipient.update.failed"));
@@ -346,14 +337,12 @@ public class WithdrawalAdministrationService {
         return result;
     }
 
-    private TransferChannelOptionVo toChannelOption(
-            PaymentChannelBo channel, boolean recommended) {
+    private TransferChannelOptionVo toChannelOption(PaymentChannelBo channel) {
         TransferChannelOptionVo result = new TransferChannelOptionVo();
         result.setId(channel.getId());
         result.setTitle(channel.getTitle());
         result.setProvider(channel.getProvider());
         result.setProviderChannelCode(channel.getProviderChannelCode());
-        result.setRecommended(recommended);
         return result;
     }
 
@@ -406,9 +395,8 @@ public class WithdrawalAdministrationService {
 
     private void validateRecipient(WithdrawalRecipientDto dto) {
         Preconditions.checkArgument(dto != null
-                        && validProtocolValue(dto.getBankCode(), 191)
-                        && ClientBusinessStringRules.isCanonicalDisplayName(
-                        dto.getBankName(), 100)
+                        && dto.getPaymentBankId() != null
+                        && dto.getPaymentBankId() > 0
                         && ClientBusinessStringRules.isCanonicalDisplayName(
                         dto.getAccountHolder(), 100)
                         && validProtocolValue(dto.getAccountNumber(), 191),

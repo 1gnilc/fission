@@ -86,13 +86,13 @@ export function validatePaymentBankRows(
 
   rows.forEach((row, index) => {
     if (hasHeader && index === headerIndex) return;
-    const bankCode = normalizeCell(row[0]);
-    const name = normalizeDisplay(normalizeCell(row[1]));
+    const bankCode = readCell(row[0]);
+    const name = readCell(row[1]);
     if (!bankCode && !name) {
       blankRowCount++;
       return;
     }
-    if (!bankCode || !name) {
+    if (!isValidCellValue(bankCode) || !isValidCellValue(name)) {
       invalidRows.push(index + 1);
       return;
     }
@@ -108,24 +108,24 @@ export function validatePaymentBankRows(
 }
 
 function isBlankRow(row: unknown[]) {
-  return !normalizeCell(row[0]) && !normalizeCell(row[1]);
+  return !readCell(row[0]) && !readCell(row[1]);
 }
 
 function isSupportedHeaderRow(row: unknown[]) {
   return (
-    BANK_CODE_HEADERS.has(normalizeCell(row[0]).toLocaleLowerCase()) &&
-    BANK_NAME_HEADERS.has(normalizeCell(row[1]).toLocaleLowerCase())
+    BANK_CODE_HEADERS.has(readCell(row[0]).trim().toLocaleLowerCase()) &&
+    BANK_NAME_HEADERS.has(readCell(row[1]).trim().toLocaleLowerCase())
   );
 }
 
-function normalizeCell(value: unknown) {
-  if (typeof value === 'string') return value.trim();
+function readCell(value: unknown) {
+  if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') {
-    return String(value).trim();
+    return String(value);
   }
   return '';
 }
 
-function normalizeDisplay(value: string) {
-  return value.replaceAll(/\s+/gu, ' ');
+function isValidCellValue(value: string) {
+  return Boolean(value) && value === value.trim();
 }

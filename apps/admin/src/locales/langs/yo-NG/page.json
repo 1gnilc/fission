@@ -241,6 +241,7 @@
     },
     "paymentProviders": {
       "nekpay": "NekPay",
+      "suppay": "Suppay",
       "watchpay": "WatchPay"
     },
     "depositSources": {
@@ -379,16 +380,15 @@
     },
     "paymentBank": {
       "fields": {
-        "bankCode": "Kóòdù banki",
-        "channelTags": "Àwọn àmì channel",
-        "channelTagsPlaceholder": "Yan àwọn Payment Channels tó ń ṣiṣẹ́"
+        "providerBankCode": "Kóòdù banki {paymentChannel}",
+        "providerBankCodes": "Àwọn kóòdù banki ikanni ìsanwó",
+        "symbol": "Àmì banki"
       },
       "filteredBlankRows": "Àwọn ìlà òfo tí a yọ kúrò",
       "formatHint": "A máa ka sheet àkọ́kọ́: column kìn-ín-ní ni Kóòdù banki, column kejì sì ni Orúkọ. Header Kóòdù banki / Orúkọ lè wà; fáìlì CSV gbọ́dọ̀ jẹ́ UTF-8.",
       "import": "Gbé wọlé",
       "importTitle": "Gbé àwọn banki ìsanwó wọlé",
       "messages": {
-        "channelTagsInvalid": "Lo Payment Channel IDs tó jẹ́ nọ́mbà rere, kí o fi kọ́mà yà wọ́n láìsí ààyè",
         "fileTooLarge": "Fáìlì tábìlì náà kò gbọ́dọ̀ ju 10 MB lọ",
         "fileTypeInvalid": "Àwọn fáìlì .xlsx, .xls, .csv, àti .ods nìkan ni a gbà",
         "incompleteRows": "Kóòdù banki tàbí orúkọ kò sí ní àwọn ìlà: {rows}",
@@ -396,6 +396,7 @@
         "noRows": "Fáìlì náà kò ní ìlà banki kankan láti gbé wọlé",
         "parseFailed": "A kò lè ka tábìlì náà. Ṣàyẹ̀wò àkóónú àti irú fáìlì",
         "parsedCount": "A ti ka ìlà {count} fún ìgbéwọlé yìí",
+        "providerBankCodeRequired": "Payment Bank tó ń ṣiṣẹ́ gbọ́dọ̀ ní ó kéré tán kóòdù banki ikanni ìsanwó kan",
         "selectFileRequired": "Yan fáìlì tábìlì kí a sì kà á dáadáa kọ́kọ́",
         "tooManyRows": "Ìgbéwọlé kan gba ìlà banki 1000 péré"
       },
@@ -464,8 +465,6 @@
       "initiateTransfer": "Bẹ̀rẹ̀ Transfer",
       "queryTransferOrder": "Ṣàyẹ̀wò àṣẹ ikanni ìsanwó",
       "initiateTransferImpact": "Èyí yóò fi ìbéèrè ìfiránṣẹ́ owó ránṣẹ́ sí ikanni ìsanwó. Tí ìdáhùn ìgbà bá ṣì ṣiyèméjì, tún àkọsílẹ̀ ìṣàkóso ìfiránṣẹ́ owó náà ṣe pẹ̀lú ikanni àti nọ́mbà ìdúnàádúrà rẹ̀.",
-      "otherChannels": "Other available channels",
-      "recommendedChannels": "Recommended",
       "recipientChangeReason": "Ìdí ìyípadà",
       "recipientChangeImpact": "Èyí yóò yí olùgbà yíyọ owó {id} padà. Ìbéèrè ìfiránṣẹ́ owó tó tẹ̀le yóò lo àlàyé banki tuntun; àkọsílẹ̀ ìṣàkóso ìfiránṣẹ́ owó àtijọ́ kò ní yí padà.",
       "recipientInvalid": "Tẹ àlàyé banki olùgbà ìfiránṣẹ́ owó tó pé láìsí ààyè ní ìbẹ̀rẹ̀ tàbí ìparí",

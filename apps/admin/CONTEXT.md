@@ -94,7 +94,9 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Callback Payload**: The Provider input used to parse and verify one callback delivery and retained as diagnostic evidence by its Provider Callback Log. It is not necessarily an HTTP request body. _Avoid_: Raw Body
 
-**Payment Bank Import**: The atomic Admin batch operation that creates new Payment Banks and merges one batch-level Channel Tag set into existing banks identified by Bank Code. Any invalid row rejects the whole batch. _Avoid_: Partial Payment Bank Import, Batch Enable
+**Payment Bank Import**: The atomic Admin batch operation for one Payment Provider. Each row derives a Payment Bank Symbol from its submitted Bank Name; a new Symbol creates an enabled Payment Bank and its Provider Bank Code, while an existing Symbol retains the current Bank Name and enabled state and adds the missing Provider Bank Code. Identical mappings remain unchanged, conflicting mappings reject the whole batch, and no row is matched by a Provider Bank Code from another Provider. _Avoid_: Partial Payment Bank Import, Bank Name Normalization, Batch Enable
+
+**Provider Bank Code Administration**: Admin management of the Payment Provider-scoped routing codes owned by one Payment Bank. An enabled Payment Bank requires at least one mapping; each Provider has at most one code for that bank, and each code identifies at most one bank within that Provider. _Avoid_: Global Bank Code, Channel Tag
 
 **Transfer Attempt History**: The Admin view of the sequential Transfer Attempts belonging to one Withdrawal, including each attempt's Payment Channel Snapshot, transaction references, status, error, and completion audit. _Avoid_: Withdrawal History, Provider Log, Transfer Retry Log
 

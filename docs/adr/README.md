@@ -39,3 +39,4 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0031: Present Applicable Announcements as a runtime queue](0031-present-applicable-announcements-as-a-runtime-queue.md) | Accepted |
 | [0032: Keep Customer balance as a snapshot with ledger evidence](0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md) | Accepted |
 | [0033: Separate Authentication, Authorization, and Access Denied Handling](0033-separate-authentication-authorization-and-denied-handling.md) | Accepted |
+| [0034: Separate Payment Bank identity from Provider routing codes](0034-separate-payment-bank-identity-from-provider-routing-codes.md) | Accepted |

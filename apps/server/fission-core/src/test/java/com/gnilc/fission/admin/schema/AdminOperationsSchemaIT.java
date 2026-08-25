@@ -340,6 +340,7 @@ class AdminOperationsSchemaIT {
                 "POST:/deposit-amount-option/update/{optionId}",
                 "POST:/deposit-amount-option/remove/{optionId}",
                 "POST:/payment-bank/list",
+                "POST:/payment-bank/page",
                 "POST:/payment-bank/create",
                 "POST:/payment-bank/update/{id}",
                 "POST:/payment-bank/import",

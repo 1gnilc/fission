@@ -156,7 +156,7 @@ describe('finance grid contracts', () => {
     expect(fields(columns)).toEqual([
       'id',
       'customerId',
-      'bankCode',
+      'bankName',
       'amount',
       'fee',
       'netAmount',
@@ -164,7 +164,7 @@ describe('finance grid contracts', () => {
       'createTime',
       'operation',
     ]);
-    expect(columns?.find(({ field }) => field === 'bankCode')).toMatchObject({
+    expect(columns?.find(({ field }) => field === 'bankName')).toMatchObject({
       showOverflow: false,
       slots: { default: 'bankAccount' },
     });
@@ -254,8 +254,8 @@ describe('finance grid contracts', () => {
     expect(fields(usePaymentBankColumns())).toEqual([
       'id',
       'name',
-      'bankCode',
-      'channelTags',
+      'symbol',
+      'providerBankCodes',
       'enabled',
       'operation',
     ]);

@@ -26,12 +26,12 @@ public class WithdrawalRecipientChangeLogBo implements Serializable {
     private Long customerId;
     private Long adminId;
     private String reason;
-    private String beforeBankCode;
+    private Long beforePaymentBankId;
     private String beforeBankName;
     private String beforeAccountHolder;
     @ToString.Exclude
     private String beforeAccountNumber;
-    private String afterBankCode;
+    private Long afterPaymentBankId;
     private String afterBankName;
     private String afterAccountHolder;
     @ToString.Exclude

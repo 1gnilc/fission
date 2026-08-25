@@ -15,15 +15,16 @@ describe('payment bank spreadsheet import', () => {
       ['', ''],
       ['NGR058', ''],
       ['', 'First Bank'],
-      [' NGR011 ', ' First   Bank '],
+      ['NGR011', 'First   Bank'],
+      [' NGR012 ', ' Boundary Bank '],
     ]);
 
     expect(result.banks).toEqual([
       { bankCode: 'NGR044', name: 'Access Bank' },
-      { bankCode: 'NGR011', name: 'First Bank' },
+      { bankCode: 'NGR011', name: 'First   Bank' },
     ]);
     expect(result.blankRowCount).toBe(1);
-    expect(result.invalidRows).toEqual([3, 4]);
+    expect(result.invalidRows).toEqual([3, 4, 6]);
     expect(result.tooMany).toBe(false);
   });
 

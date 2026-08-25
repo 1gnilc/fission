@@ -19,9 +19,9 @@ public class AdminWithdrawalVo {
     private PaymentProvider provider;
     private String providerChannelCode;
     private String transactionNo;
+    private Long paymentBankId;
     private String accountHolder;
     private String accountNumber;
-    private String bankCode;
     private String bankName;
     private String amount;
     private String fee;

@@ -144,7 +144,6 @@ class WithdrawalServiceTest {
         com.gnilc.fission.payment.entity.bo.PaymentBankBo bank =
                 new com.gnilc.fission.payment.entity.bo.PaymentBankBo();
         bank.setId(44L);
-        bank.setBankCode("EXAMPLE");
         bank.setName("Example Bank");
         when(banks.getEnabled(44L)).thenReturn(bank);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
@@ -193,7 +192,6 @@ class WithdrawalServiceTest {
         com.gnilc.fission.payment.entity.bo.PaymentBankBo bank =
                 new com.gnilc.fission.payment.entity.bo.PaymentBankBo();
         bank.setId(44L);
-        bank.setBankCode("EXAMPLE");
         bank.setName("Example Bank");
         when(banks.getEnabled(44L)).thenReturn(bank);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
@@ -224,12 +222,18 @@ class WithdrawalServiceTest {
         var result = withdrawalService.submit(dto);
 
         assertThat(result.getAmount()).isEqualTo("30001");
+        assertThat(result.getPaymentBankId()).isEqualTo(44L);
+        assertThat(result.getBankName()).isEqualTo("Example Bank");
         assertThat(result.getFee()).isEqualTo("300");
         assertThat(result.getNetAmount()).isEqualTo("29701");
         verify(withdrawalRecordService).save(
                 org.mockito.ArgumentMatchers.argThat(withdrawal ->
                         new BigDecimal("300").equals(withdrawal.getFee())
                                 && new BigDecimal("29701")
-                                        .equals(withdrawal.getNetAmount())));
+                                        .equals(withdrawal.getNetAmount())
+                                && Long.valueOf(44L).equals(
+                                withdrawal.getPaymentBankId())
+                                && "Example Bank".equals(
+                                withdrawal.getBankName())));
     }
 }

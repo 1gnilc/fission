@@ -315,7 +315,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         fields.put("mch_transferId", request.getTransactionNo());
         fields.put("transfer_amount", formatTransferAmount(request.getAmount()));
         fields.put("apply_date", date(request.getInitiatedAt()));
-        fields.put("bank_code", request.getRecipient().getBankCode());
+        fields.put("bank_code", request.getRecipient().getProviderBankCode());
         fields.put("receive_name", request.getRecipient().getAccountHolder());
         fields.put("receive_account", request.getRecipient().getAccountNumber());
         fields.put("remark", request.getDescription());

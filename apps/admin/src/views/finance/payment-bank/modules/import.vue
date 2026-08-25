@@ -15,10 +15,14 @@ import {
   ElSelect,
 } from 'element-plus';
 
-import { getPaymentChannels, importPaymentBanks } from '#/api';
+import { importPaymentBanks } from '#/api';
 import { $t } from '#/locales';
 import { confirmDrawerClose } from '#/views/system/components/dirty';
 
+import {
+  defaultPaymentProvider,
+  paymentProviderOptions,
+} from '../../payment-provider-options';
 import {
   MAX_PAYMENT_BANK_IMPORT_FILE_BYTES,
   parsePaymentBankWorkbook,
@@ -29,17 +33,15 @@ const emit = defineEmits<{ success: [] }>();
 const ACCEPTED_EXTENSIONS = new Set(['csv', 'ods', 'xls', 'xlsx']);
 
 const fileInput = ref<HTMLInputElement>();
-const channels = ref<FinanceApi.PaymentChannel[]>([]);
-const selectedChannelTags = ref<string[]>([]);
+const selectedProvider = ref<FinanceApi.PaymentProvider>(
+  defaultPaymentProvider,
+);
 const banks = ref<FinanceApi.PaymentBankImport['banks']>([]);
 const selectedFileName = ref('');
 const blankRowCount = ref(0);
 const parseError = ref('');
 const parsing = ref(false);
-const channelLoading = ref(false);
-const channelLoadFailed = ref(false);
 const saved = ref(false);
-let loadSequence = 0;
 let parseSequence = 0;
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -48,7 +50,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
     return confirmDrawerClose(
-      Boolean(selectedFileName.value || selectedChannelTags.value.length > 0),
+      Boolean(
+        selectedFileName.value ||
+        selectedProvider.value !== defaultPaymentProvider,
+      ),
     );
   },
   async onConfirm() {
@@ -63,7 +68,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     try {
       const result = await importPaymentBanks({
         banks: banks.value,
-        channelTags: selectedChannelTags.value,
+        provider: selectedProvider.value,
       });
       saved.value = true;
       ElMessage.success(
@@ -81,39 +86,21 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   async onOpenChange(open) {
     if (!open) {
-      loadSequence++;
       parseSequence++;
       return;
     }
     resetImport();
     drawerApi.setState({ title: $t('page.finance.paymentBank.importTitle') });
-    await loadChannels();
   },
 });
 
 function resetImport() {
-  selectedChannelTags.value = [];
+  selectedProvider.value = defaultPaymentProvider;
   banks.value = [];
   selectedFileName.value = '';
   blankRowCount.value = 0;
   parseError.value = '';
   saved.value = false;
-}
-
-async function loadChannels() {
-  const sequence = ++loadSequence;
-  channelLoading.value = true;
-  channelLoadFailed.value = false;
-  try {
-    const result = await getPaymentChannels();
-    if (sequence === loadSequence) {
-      channels.value = result.filter((channel) => channel.enabled);
-    }
-  } catch {
-    if (sequence === loadSequence) channelLoadFailed.value = true;
-  } finally {
-    if (sequence === loadSequence) channelLoading.value = false;
-  }
 }
 
 function chooseFile() {
@@ -182,37 +169,19 @@ function fileExtension(name: string) {
       type="info"
     />
 
-    <ElAlert
-      v-if="channelLoadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
-      class="payment-bank-import__alert"
-      type="error"
-    >
-      <ElButton @click="loadChannels">
-        {{ $t('page.finance.common.retry') }}
-      </ElButton>
-    </ElAlert>
-
     <label class="payment-bank-import__label">
-      {{ $t('page.finance.paymentBank.fields.channelTags') }}
+      {{ $t('page.finance.fields.provider') }}
     </label>
     <ElSelect
-      v-model="selectedChannelTags"
+      v-model="selectedProvider"
       class="w-full"
-      collapse-tags
-      collapse-tags-tooltip
-      filterable
-      :loading="channelLoading"
-      multiple
-      :placeholder="
-        $t('page.finance.paymentBank.fields.channelTagsPlaceholder')
-      "
+      :placeholder="$t('page.finance.fields.provider')"
     >
       <ElOption
-        v-for="channel in channels"
-        :key="channel.id"
-        :label="`${channel.title} (${channel.provider} / ${channel.providerChannelCode})`"
-        :value="channel.id"
+        v-for="option in paymentProviderOptions"
+        :key="option.value"
+        :label="option.label"
+        :value="option.value"
       />
     </ElSelect>
 
