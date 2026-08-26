@@ -204,6 +204,8 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Withdrawal**: A Customer request to remove whole NGN funds through a Withdrawal Account, represented by one held and reviewed business record and fulfilled by a successful Transfer. The Chinese product label remains “提现”. _Distinct from_: Transfer. _Avoid_: Customer Withdrawal, Cash Out
 
+**Withdrawal Eligibility**: The permanent Customer qualification acquired by completing at least one Purchase. Product Order expiry does not remove it, and a Customer without the qualification is guided to become a VIP. _Avoid_: Active Product Requirement, Product Expiry Requirement
+
 **Withdrawal Status**: The lifecycle state of a Withdrawal: `PENDING`, `APPROVED`, `TRANSFER_INITIATING`, `TRANSFERRING`, `TRANSFER_RETRY_PENDING`, `REJECTED`, `PAID`, or `TRANSFER_FAILED`. `TRANSFER_INITIATING` permits retry only within its fixed Transfer Attempt before Provider acknowledgement, `TRANSFERRING` means acknowledged but not paid, and conclusive failure enters `TRANSFER_RETRY_PENDING` while retaining the Withdrawal Hold and permitting another Payment Channel and attempt; Admin may reject only `PENDING` or `APPROVED` and may terminate retry pending only without an active attempt, while `REJECTED`, `PAID`, and `TRANSFER_FAILED` are final and Customers cannot cancel a Withdrawal. _Avoid_: Transfer Status
 
 **Withdrawal Termination Reason**: The required immutable Admin reason recorded when a `TRANSFER_RETRY_PENDING` Withdrawal is finally terminated as `TRANSFER_FAILED`. It is distinct from an attempt-completion reason, review-rejection reason, and editable Withdrawal Remark. _Avoid_: Transfer Error, Rejection Reason, Remark
@@ -270,7 +272,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Product Earnings Transfer**: The Customer operation that verifies Customer Payment Password and atomically moves a positive amount from one order's Earning Balance into Customer Balance with matching Customer Earning Product Ledger Entry and Customer Balance Ledger Entry evidence. It never returns or reduces the order principal. _Distinct from_: Withdrawal. _Avoid_: Principal Redemption
 
-**Purchase**: The Customer operation that verifies Customer Payment Password, deducts the Earning Product amount from Customer Balance, and creates a Customer Earning Product Order. _Avoid_: Join, Activate, Subscribe
+**Purchase**: The Customer operation that verifies Customer Payment Password, deducts the Earning Product amount from Customer Balance, creates a Customer Earning Product Order, and permanently grants Withdrawal Eligibility. _Avoid_: Join, Activate, Subscribe
 
 **Complete Work**: The Customer operation that claims the current Work Date's earning for one in-progress order. It can succeed once per order and Work Date when the global Work Schedule permits it. _Avoid_: Start Device, Activate Plan, Daily Check-in
 

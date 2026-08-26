@@ -3,6 +3,7 @@ package com.gnilc.fission.market.service.impl;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
+import com.gnilc.fission.customer.entity.enums.PasswordVerifyResult;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.fission.customer.service.CustomerService;
@@ -12,7 +13,9 @@ import com.gnilc.fission.market.entity.bo.ProductBo;
 import com.gnilc.fission.market.entity.bo.ProductLedgerBo;
 import com.gnilc.fission.market.entity.bo.ProductOrderBo;
 import com.gnilc.fission.market.entity.dto.ProductCompleteWorkDto;
+import com.gnilc.fission.market.entity.dto.ProductPurchaseDto;
 import com.gnilc.fission.market.entity.enums.ProductLedgerType;
+import com.gnilc.fission.market.entity.enums.ProductStatus;
 import com.gnilc.fission.market.entity.vo.ProductVo;
 import com.gnilc.fission.market.service.ProductLedgerService;
 import com.gnilc.fission.market.service.ProductService;
@@ -50,7 +53,9 @@ class ProductOrderServiceImplTest {
     private ProductService productService;
     private ProductLedgerService productLedgerService;
     private CustomerContextService customerContextService;
+    private CustomerPaymentPasswordService paymentPasswordService;
     private CustomerService customerService;
+    private CustomerLedgerService customerLedgerService;
     private SettingService settingService;
     private TransactionTemplate transactionTemplate;
     private ProductOrderServiceImpl service;
@@ -61,16 +66,18 @@ class ProductOrderServiceImplTest {
         productService = mock(ProductService.class);
         productLedgerService = mock(ProductLedgerService.class);
         customerContextService = mock(CustomerContextService.class);
+        paymentPasswordService = mock(CustomerPaymentPasswordService.class);
         customerService = mock(CustomerService.class);
+        customerLedgerService = mock(CustomerLedgerService.class);
         settingService = mock(SettingService.class);
         transactionTemplate = mock(TransactionTemplate.class);
         service = spy(new ProductOrderServiceImpl(
                 productService,
                 productLedgerService,
                 customerContextService,
-                mock(CustomerPaymentPasswordService.class),
+                paymentPasswordService,
                 customerService,
-                mock(CustomerLedgerService.class),
+                customerLedgerService,
                 settingService,
                 transactionTemplate,
                 messages(),
@@ -82,6 +89,46 @@ class ProductOrderServiceImplTest {
             TransactionCallback<?> callback = invocation.getArgument(0);
             return callback.doInTransaction(mock(TransactionStatus.class));
         }).when(transactionTemplate).execute(any());
+    }
+
+    @Test
+    void purchaseMarksTheCustomerAsHavingPurchasedAProduct() {
+        CustomerBo customer = new CustomerBo();
+        customer.setId(7L);
+        when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
+        when(paymentPasswordService.verifyPaymentPassword(7L, "123456"))
+                .thenReturn(PasswordVerifyResult.CORRECT);
+
+        ProductBo product = new ProductBo();
+        product.setId(13L);
+        product.setLevel(1);
+        product.setStatus(ProductStatus.ENABLED);
+        product.setPeriodDays(30);
+        product.setAmount(new BigDecimal("100.00"));
+        when(productService.requireForUpdate(13L)).thenReturn(product);
+        when(customerService.decreaseBalance(7L, new BigDecimal("100.00")))
+                .thenReturn(true);
+        doAnswer(invocation -> {
+            invocation.<ProductOrderBo>getArgument(0).setId(11L);
+            return true;
+        }).when(service).save(any(ProductOrderBo.class));
+        doAnswer(invocation -> {
+            invocation.<ProductLedgerBo>getArgument(0).setId(17L);
+            return true;
+        }).when(productLedgerService).save(any(ProductLedgerBo.class));
+        CustomerBo updatedCustomer = new CustomerBo();
+        updatedCustomer.setId(7L);
+        updatedCustomer.setBalance(new BigDecimal("900.00"));
+        when(customerContextService.requireCustomer(7L)).thenReturn(updatedCustomer);
+        when(customerLedgerService.append(any())).thenReturn(true);
+        when(productService.toVo(product)).thenReturn(new ProductVo());
+        ProductPurchaseDto dto = new ProductPurchaseDto();
+        dto.setProductId(13L);
+        dto.setPaymentPassword("123456");
+
+        service.purchase(dto);
+
+        verify(customerService).markEverPurchasedProduct(7L);
     }
 
     @Test

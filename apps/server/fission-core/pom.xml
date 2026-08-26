@@ -157,6 +157,7 @@
                     <include>01_payment_channel_query_configuration.sql</include>
                     <include>02_payment_provider_bank_code.sql</include>
                     <include>03_payment_sub_transaction_and_financial_amount.sql</include>
+                    <include>04_customer_product_purchase_qualification.sql</include>
                 </includes>
             </testResource>
         </testResources>

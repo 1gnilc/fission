@@ -91,6 +91,9 @@ public class CustomerBo implements Serializable {
     /** 是否已经有过首次成功 Deposit。 */
     private Boolean everDeposited;
 
+    /** 是否曾经成功购买过 Earning Product。 */
+    private Boolean everPurchasedProduct;
+
     /** Customer 当前 Referral Tier。 */
     private String referralTier = TeamCustomerConstant.REFERRAL_TIER_REGULAR;
 

@@ -263,6 +263,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
                 customer.getId(), product.getAmount(), LedgerDirection.EXPENSE,
                 LedgerType.PRODUCT_PURCHASE, productLedger.getId().toString(),
                 updatedCustomer.getBalance().add(product.getAmount()), updatedCustomer.getBalance());
+        customerService.markEverPurchasedProduct(customer.getId());
         return toVo(order, productService.toVo(product), now);
     }
 

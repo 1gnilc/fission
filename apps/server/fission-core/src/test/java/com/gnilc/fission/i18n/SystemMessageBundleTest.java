@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SystemMessageBundleTest {
 
     @Test
-    void loadsHausaAndYorubaSystemMessages() {
+    void loadsLocalizedSystemMessagesForSupportedLocales() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
@@ -32,5 +32,8 @@ class SystemMessageBundleTest {
         assertThat(messages.get(
                 "system.withdrawal.transfer.attempt.inconsistent", Locale.SIMPLIFIED_CHINESE))
                 .isEqualTo("提现转账处理数据不一致。");
+        assertThat(messages.get(
+                "system.withdrawal.eligibility.required", Locale.SIMPLIFIED_CHINESE))
+                .isEqualTo("请先成为vip后再提现");
     }
 }

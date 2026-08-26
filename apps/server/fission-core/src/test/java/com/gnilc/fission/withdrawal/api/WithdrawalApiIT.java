@@ -117,7 +117,12 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 "SELECT id FROM nv_customer WHERE phone = ?",
                 Long.class,
                 CUSTOMER_PHONE);
-        jdbc.update("UPDATE nv_customer SET balance = 2000.00 WHERE id = ?", customerId);
+        jdbc.update("""
+                UPDATE nv_customer
+                   SET balance = 2000.00,
+                       ever_purchased_product = 1
+                 WHERE id = ?
+                """, customerId);
         jdbc.update("""
                 UPDATE nv_setting
                    SET value = CASE name
@@ -204,6 +209,49 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 "SELECT COUNT(*) FROM nv_withdrawal WHERE customer_id = ?",
                 Integer.class,
                 customerId)).isZero();
+    }
+
+    @Test
+    void anExpiredProductPurchaseStillQualifiesTheCustomerToWithdraw() {
+        jdbc.update("""
+                UPDATE nv_customer
+                   SET ever_purchased_product = 0
+                 WHERE id = ?
+                """, customerId);
+
+        given().header("Authorization", bearer(customerToken))
+                .header("Accept-Language", "zh-CN")
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "amount", "1000.00",
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit")
+                .then().statusCode(200)
+                .body("code", equalTo(10002))
+                .body("error", equalTo("请先成为vip后再提现"));
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_withdrawal WHERE customer_id = ?",
+                Integer.class,
+                customerId)).isZero();
+
+        Long productId = insertProductForWithdrawalEligibility();
+        Object orderId = given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "productId", productId,
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/market/order/purchase")
+                .then().statusCode(200)
+                .body("code", equalTo(0))
+                .extract().path("data.id");
+        jdbc.update("""
+                UPDATE nv_customer_product_order
+                   SET start_time = UTC_TIMESTAMP(6) - INTERVAL 2 DAY,
+                       end_time = UTC_TIMESTAMP(6) - INTERVAL 1 DAY
+                 WHERE id = ?
+                """, Long.valueOf(orderId.toString()));
+
+        submitWithdrawal();
     }
 
     @Test
@@ -606,6 +654,37 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 ) VALUES (UTC_TIMESTAMP(6), ?, 'nekpay', ?)
                 """, bankId, providerBankCode);
         return bankId;
+    }
+
+    private Long insertProductForWithdrawalEligibility() {
+        jdbc.update("""
+                INSERT INTO nv_product_category (
+                    del, create_time, name, code
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), 'VIP Qualification',
+                    'VIP_WITHDRAWAL'
+                )
+                """);
+        Long categoryId = jdbc.queryForObject("""
+                SELECT id
+                  FROM nv_product_category
+                 WHERE code = 'VIP_WITHDRAWAL'
+                """, Long.class);
+        jdbc.update("""
+                INSERT INTO nv_product (
+                    del, create_time, category_id, name, image,
+                    period_days, amount, daily_earning_rate, level, status
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), ?, 'VIP Qualification Product',
+                    'images/vip-qualification.png', 1, 100.00,
+                    1.00, 1, 'ENABLED'
+                )
+                """, categoryId);
+        return jdbc.queryForObject("""
+                SELECT id
+                  FROM nv_product
+                 WHERE name = 'VIP Qualification Product'
+                """, Long.class);
     }
 
     private Long submitWithdrawal() {

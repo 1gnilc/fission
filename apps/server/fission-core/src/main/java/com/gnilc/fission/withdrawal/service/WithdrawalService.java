@@ -82,6 +82,8 @@ public class WithdrawalService {
         CustomerBo customer = customerService.getCustomer(sessionCustomer.getId(), true);
         Preconditions.checkCondition(customer != null,
                 i18nMessageService.get("system.customer.notFound"));
+        Preconditions.checkCondition(Boolean.TRUE.equals(customer.getEverPurchasedProduct()),
+                i18nMessageService.get("system.withdrawal.eligibility.required"));
         WithdrawalAccountBo account = withdrawalAccountService.getByCustomerId(customer.getId());
         Preconditions.checkCondition(account != null,
                 i18nMessageService.get("system.withdrawal.account.unavailable"));

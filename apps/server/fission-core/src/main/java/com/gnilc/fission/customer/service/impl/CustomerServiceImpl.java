@@ -514,6 +514,17 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         return customerDao.markEverDeposited(customerId) == 1;
     }
 
+    @Transactional
+    @Override
+    public void markEverPurchasedProduct(Long customerId) {
+        validateCustomerId(customerId);
+        lambdaUpdate()
+                .set(CustomerBo::getEverPurchasedProduct, true)
+                .eq(CustomerBo::getId, customerId)
+                .eq(CustomerBo::getEverPurchasedProduct, false)
+                .update();
+    }
+
     @Override
     public boolean incrementQualifiedCount(Long customerId) {
         validateCustomerId(customerId);

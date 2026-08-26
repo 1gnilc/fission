@@ -112,6 +112,9 @@ public interface CustomerService extends IService<CustomerBo> {
 
     boolean markEverDeposited(Long customerId);
 
+    /** 永久标记 Customer 已成功购买过 Earning Product。 */
+    void markEverPurchasedProduct(Long customerId);
+
     boolean incrementQualifiedCount(Long customerId);
 
     boolean updateAutomaticTier(Long customerId, String currentTier, String nextTier);

@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     deposit_total decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '累计已付 Deposit Principal',
     withdraw_total decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '累计已付 Withdrawal 金额',
     qualified_count bigint NOT NULL DEFAULT '0' COMMENT 'Qualified Direct Referral 数量',
+    ever_purchased_product tinyint(1) NOT NULL DEFAULT '0'
+        COMMENT '是否曾经成功购买过 Earning Product',
     referral_tier varchar(16) NOT NULL DEFAULT 'REGULAR' COMMENT '当前 Referral Tier',
     auto_tier tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否自动进行 Referral Tier Progression',
     invitation_code char(6) NOT NULL COMMENT '不可变邀请码',
