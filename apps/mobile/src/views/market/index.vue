@@ -858,6 +858,7 @@ function formatWeekdays() {
     align-items: center;
     min-height: 42px;
     padding: 8px 10px;
+    color: var(--color-field-text);
     cursor: pointer;
     background: var(--color-field);
     border: 1px solid var(--color-border);
