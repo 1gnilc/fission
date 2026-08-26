@@ -12,10 +12,10 @@
                c.nickname,
                l.type,
                l.direction,
-               CAST(l.amount AS CHAR) AS amount,
+               l.amount,
                l.ref,
-               CAST(l.balance_before AS CHAR) AS balance_before,
-               CAST(l.balance_after AS CHAR) AS balance_after,
+               l.balance_before,
+               l.balance_after,
                l.remark,
                l.create_time
           FROM nv_customer_ledger l

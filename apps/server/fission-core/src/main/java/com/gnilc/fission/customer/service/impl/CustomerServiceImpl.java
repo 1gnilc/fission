@@ -44,6 +44,7 @@ import com.gnilc.fission.session.SessionTokenPair;
 import com.gnilc.fission.setting.SettingKeys;
 import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.utils.DecimalRules;
+import com.gnilc.fission.utils.FinancialAmountRules;
 import jakarta.validation.Validator;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
@@ -77,7 +78,8 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     private static final int NICKNAME_MAX_LENGTH = 255;
     private static final int PROFILE_VALUE_MAX_LENGTH = 500;
     private static final int EMAIL_MAX_LENGTH = 255;
-    private static final BigDecimal MAX_BALANCE = new BigDecimal("99999999999999999.99");
+    private static final BigDecimal MAX_BALANCE =
+            new BigDecimal("99999999999999999.999999");
     private static final BigDecimal MIN_DAILY_EARNING_RATE = new BigDecimal("0.01");
     private static final BigDecimal MAX_DAILY_EARNING_RATE = new BigDecimal("100.00");
     private static final Pattern DAILY_EARNING_RATE_PATTERN = Pattern.compile(
@@ -495,15 +497,15 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         return customerDao.decreaseBalance(customerId, formatAmount(amount)) == 1;
     }
 
-    /** 原子增加 Deposit Credit 与累计 Deposit Principal。 */
+    /** 原子增加 Deposit Credit 与累计 Paid Amount。 */
     @Override
-    public boolean completeDepositBalance(
+    public boolean applyDepositPayment(
             Long customerId,
             BigDecimal credit,
-            BigDecimal principal) {
+            BigDecimal paidAmount) {
         validateCustomerId(customerId);
-        return customerDao.completeDepositBalance(
-                customerId, formatAmount(credit), formatAmount(principal)) == 1;
+        return customerDao.applyDepositPayment(
+                customerId, formatAmount(credit), formatAmount(paidAmount)) == 1;
     }
 
     @Override
@@ -623,7 +625,8 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         ledger.setDirection(LedgerDirection.INCOME);
         ledger.setType(LedgerType.REGISTRATION_GIFT);
         ledger.setRef(customerId.toString());
-        ledger.setBalanceBefore(BigDecimal.ZERO.setScale(2));
+        ledger.setBalanceBefore(FinancialAmountRules.normalizeStorage(
+                BigDecimal.ZERO));
         ledger.setBalanceAfter(formattedAmount);
         Preconditions.checkError(customerLedgerService.append(ledger),
                 i18nMessageService.get("system.customer.balance.update.failed"));
@@ -640,9 +643,10 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         BigDecimal balanceBefore = customer.getBalance();
         Preconditions.checkError(balanceBefore != null
                         && balanceBefore.signum() >= 0
-                        && DecimalRules.hasAtMostTwoDecimalPlaces(balanceBefore),
+                        && FinancialAmountRules.hasAtMostStorageScale(
+                                balanceBefore),
                 i18nMessageService.get("system.customer.balance.invalid"));
-        balanceBefore = balanceBefore.setScale(2, RoundingMode.UNNECESSARY);
+        balanceBefore = FinancialAmountRules.normalizeStorage(balanceBefore);
 
         LedgerDirection direction;
         BigDecimal balanceAfter;
@@ -681,13 +685,13 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 i18nMessageService.get("system.customer.selection.required"));
     }
 
-    /** 校验有效精度并格式化非负金额。 */
+    /** 校验统一存储精度并格式化非负金额。 */
     private BigDecimal formatAmount(BigDecimal amount) {
         Preconditions.checkArgument(amount != null
                         && amount.signum() >= 0
-                        && DecimalRules.hasAtMostTwoDecimalPlaces(amount),
+                        && FinancialAmountRules.hasAtMostStorageScale(amount),
                 i18nMessageService.get("system.customer.balance.amount.invalid"));
-        return amount.setScale(2, RoundingMode.UNNECESSARY);
+        return FinancialAmountRules.normalizeStorage(amount);
     }
 
     /** 校验并格式化 Admin 余额调整的正数金额。 */
@@ -697,7 +701,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                         && DecimalRules.hasAtMostTwoDecimalPlaces(amount)
                         && amount.precision() - amount.scale() <= 17,
                 i18nMessageService.get("system.customer.balance.adjustment.amount.invalid"));
-        return amount.setScale(2, RoundingMode.UNNECESSARY);
+        return FinancialAmountRules.normalizeStorage(amount);
     }
 
     /** 解析可为空的 Customer Daily Earning Rate Override。 */

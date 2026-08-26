@@ -8,9 +8,10 @@ import lombok.Getter;
 @Getter
 public enum ProviderCallbackLogResult {
     APPLIED("APPLIED"),
+    RECORDED("RECORDED"),
     DUPLICATE("DUPLICATE"),
     INVALID("INVALID"),
-    OUTCOME_CONFLICT("OUTCOME_CONFLICT"),
+    CONFLICT("CONFLICT"),
     PROCESSING_FAILED("PROCESSING_FAILED");
 
     @EnumValue

@@ -111,11 +111,14 @@ class TeamCustomerMapperIT {
         insertRelationships(List.of(
                 relationship(root, levelOne, 1),
                 relationship(root, levelTwo, 2)));
-        insertPaidDeposit(levelOne, "TEAM-LEVEL-1");
-        insertPaidDeposit(levelTwo, "TEAM-LEVEL-2");
-        insertReward(root, "TEAM-LEVEL-1", "REFERRAL_LEVEL_REWARD", "100.25");
-        insertReward(root, "TEAM-LEVEL-2", "REFERRAL_LEVEL_REWARD", "20.50");
-        insertReward(root, "TEAM-LEVEL-1", "REFERRAL_TIER_REWARD", "13.00");
+        Long levelOneDepositId = insertPaidDeposit(levelOne, "TEAM-LEVEL-1");
+        Long levelTwoDepositId = insertPaidDeposit(levelTwo, "TEAM-LEVEL-2");
+        insertReward(root, levelOneDepositId.toString(),
+                "REFERRAL_LEVEL_REWARD", "100.25");
+        insertReward(root, levelTwoDepositId.toString(),
+                "REFERRAL_LEVEL_REWARD", "20.50");
+        insertReward(root, levelOneDepositId.toString(),
+                "REFERRAL_TIER_REWARD", "13.00");
 
         TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
                 root.getId(), TODAY_START, TOMORROW_START);
@@ -236,10 +239,10 @@ class TeamCustomerMapperIT {
         }
     }
 
-    private void insertPaidDeposit(CustomerBo customer, String transactionNo) {
+    private Long insertPaidDeposit(CustomerBo customer, String transactionNo) {
         jdbcTemplate.update("""
                 INSERT INTO nv_deposit (
-                    create_time, customer_id, principal, gift, credit,
+                    create_time, customer_id, principal, gift, paid_amount,
                     status, paid_time
                 ) VALUES (UTC_TIMESTAMP(6), ?, 100.00, 0.00, 100.00,
                           'PAID', UTC_TIMESTAMP(6))
@@ -258,6 +261,7 @@ class TeamCustomerMapperIT {
                     'Test Channel', 'PROVIDER', UTC_TIMESTAMP(6)
                 )
                 """, depositId, transactionNo);
+        return depositId;
     }
 
     private void insertReward(

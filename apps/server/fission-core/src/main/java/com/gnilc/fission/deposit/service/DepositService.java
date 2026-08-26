@@ -25,15 +25,16 @@ import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
-import com.gnilc.fission.payment.strategy.CollectionChannelConfig;
-import com.gnilc.fission.payment.strategy.CollectionInitiationRequest;
-import com.gnilc.fission.payment.strategy.CollectionInitiationResult;
+import com.gnilc.fission.payment.strategy.collection.CollectionChannelConfig;
+import com.gnilc.fission.payment.strategy.collection.CollectionInitiationRequest;
+import com.gnilc.fission.payment.strategy.collection.CollectionInitiationResult;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationException;
 import com.gnilc.fission.setting.SettingKeys;
 import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
+import com.gnilc.fission.utils.FinancialAmountRules;
 import com.gnilc.fission.utils.IdUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -186,10 +187,8 @@ public class DepositService {
 
     public DepositContinueVo continuePayment(String transactionNo) {
         DepositRecords records = requireCustomerRecords(transactionNo);
-        Preconditions.checkCondition(records.getDeposit().getStatus() == DepositStatus.PENDING
-                        && records.getTransaction().getStatus()
-                        == PaymentTransactionStatus.IN_PROGRESS
-                        && records.getTransaction().getCheckoutUrl() != null,
+        Preconditions.checkCondition(canContinue(
+                        records.getDeposit(), records.getTransaction()),
                 i18nMessageService.get("system.deposit.continue.unavailable"));
         DepositContinueVo result = new DepositContinueVo();
         result.setCheckoutUrl(records.getTransaction().getCheckoutUrl());
@@ -240,16 +239,18 @@ public class DepositService {
             result.setTransactionNo(transaction.getTransactionNo());
             result.setChannelTitle(transaction.getChannelTitle());
         }
-        result.setPrincipal(deposit.getPrincipal().setScale(2).toPlainString());
-        result.setGift(deposit.getGift().setScale(2).toPlainString());
-        result.setCredit(deposit.getCredit().setScale(2).toPlainString());
+        BigDecimal paidAmount = FinancialAmountRules.normalizeStorage(
+                deposit.getPaidAmount());
+        BigDecimal credit = paidAmount.compareTo(deposit.getPrincipal()) >= 0
+                ? paidAmount.add(deposit.getGift()) : paidAmount;
+        result.setPrincipal(deposit.getPrincipal());
+        result.setGift(deposit.getGift());
+        result.setPaidAmount(paidAmount);
+        result.setCredit(credit);
         result.setStatus(deposit.getStatus());
         result.setCreateTime(deposit.getCreateTime());
         result.setPaidTime(deposit.getPaidTime());
-        result.setCanContinue(transaction != null
-                && deposit.getStatus() == DepositStatus.PENDING
-                && transaction.getStatus() == PaymentTransactionStatus.IN_PROGRESS
-                && transaction.getCheckoutUrl() != null);
+        result.setCanContinue(canContinue(deposit, transaction));
         return result;
     }
 
@@ -260,7 +261,8 @@ public class DepositService {
         deposit.setCustomerId(customer.getId());
         deposit.setPrincipal(option.getAmount());
         deposit.setGift(option.getGift());
-        deposit.setCredit(option.getAmount().add(option.getGift()));
+        deposit.setPaidAmount(FinancialAmountRules.normalizeStorage(
+                BigDecimal.ZERO));
         deposit.setStatus(DepositStatus.PENDING);
         return deposit;
     }
@@ -284,6 +286,7 @@ public class DepositService {
         transaction.setChannelTitle(channel.getTitle());
         transaction.setProvider(channel.getProvider());
         transaction.setProviderChannelCode(channel.getProviderChannelCode());
+        transaction.setAppId(channel.getAppId());
         transaction.setMchId(channel.getMchId());
         transaction.setEndpoint(channel.getCollectionEndpoint());
         transaction.setSecret(channel.getCollectionSecret());
@@ -294,6 +297,7 @@ public class DepositService {
             PaymentTransactionBo transaction) {
         CollectionChannelConfig config = new CollectionChannelConfig(
                 transaction.getMchId(),
+                transaction.getAppId(),
                 transaction.getProviderChannelCode(),
                 URI.create(transaction.getEndpoint()),
                 transaction.getSecret());
@@ -385,6 +389,19 @@ public class DepositService {
         return records.getDeposit().getStatus() == DepositStatus.PAID
                 && records.getTransaction().getStatus()
                 == PaymentTransactionStatus.COMPLETED;
+    }
+
+    private boolean canContinue(
+            DepositBo deposit,
+            PaymentTransactionBo transaction) {
+        return deposit != null
+                && transaction != null
+                && deposit.getPaidAmount() != null
+                && deposit.getPrincipal() != null
+                && deposit.getPaidAmount().compareTo(deposit.getPrincipal()) < 0
+                && transaction.getStatus() != PaymentTransactionStatus.CLOSED
+                && transaction.getStatus() != PaymentTransactionStatus.FAILED
+                && transaction.getCheckoutUrl() != null;
     }
 
     private DepositInitiateVo result(

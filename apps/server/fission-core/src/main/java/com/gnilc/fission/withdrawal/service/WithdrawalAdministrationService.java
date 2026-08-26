@@ -10,13 +10,19 @@ import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
+import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
+import com.gnilc.fission.payment.entity.enums.PaymentOperation;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
 import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.payment.service.PaymentBankRouting;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
+import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.utils.DecimalRules;
-import com.gnilc.fission.withdrawal.WithdrawalAmountRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.WithdrawalTransferStateRules;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalRecipientChangeLogBo;
@@ -52,6 +58,7 @@ public class WithdrawalAdministrationService {
     private final WithdrawalReleaseService withdrawalReleaseService;
     private final WithdrawalTransferService withdrawalTransferService;
     private final WithdrawalCompletionService withdrawalCompletionService;
+    private final PaymentSubTransactionApplication subTransactions;
     private final WithdrawalRecipientChangeLogService withdrawalRecipientChangeLogService;
     private final PaymentTransactionService paymentTransactionService;
     private final PaymentBankService paymentBankService;
@@ -65,6 +72,7 @@ public class WithdrawalAdministrationService {
             WithdrawalReleaseService withdrawalReleaseService,
             WithdrawalTransferService withdrawalTransferService,
             WithdrawalCompletionService withdrawalCompletionService,
+            PaymentSubTransactionApplication subTransactions,
             WithdrawalRecipientChangeLogService withdrawalRecipientChangeLogService,
             PaymentTransactionService paymentTransactionService,
             PaymentBankService paymentBankService,
@@ -76,6 +84,7 @@ public class WithdrawalAdministrationService {
         this.withdrawalReleaseService = withdrawalReleaseService;
         this.withdrawalTransferService = withdrawalTransferService;
         this.withdrawalCompletionService = withdrawalCompletionService;
+        this.subTransactions = subTransactions;
         this.withdrawalRecipientChangeLogService = withdrawalRecipientChangeLogService;
         this.paymentTransactionService = paymentTransactionService;
         this.paymentBankService = paymentBankService;
@@ -179,14 +188,40 @@ public class WithdrawalAdministrationService {
 
     public void confirmTransferSucceeded(
             Long id, TransferReconciliationDto dto) {
-        withdrawalCompletionService.confirmSucceeded(
-                id, userContextService.getUserId(), reconciliationReason(dto));
+        applyAdminTransfer(
+                id, dto, PaymentSubTransactionOutcome.SUCCEEDED);
     }
 
     public void confirmTransferFailed(
             Long id, TransferReconciliationDto dto) {
-        withdrawalCompletionService.confirmFailed(
-                id, userContextService.getUserId(), reconciliationReason(dto));
+        applyAdminTransfer(
+                id, dto, PaymentSubTransactionOutcome.FAILED);
+    }
+
+    private void applyAdminTransfer(
+            Long withdrawalId,
+            TransferReconciliationDto dto,
+            PaymentSubTransactionOutcome outcome) {
+        String reason = reconciliationReason(dto);
+        PaymentTransactionBo transaction = paymentTransactionService
+                .getActiveTransfer(withdrawalId, false);
+        Preconditions.checkCondition(transaction != null,
+                message("transfer.attempt.inconsistent"));
+        PaymentSubTransactionResult result = subTransactions.apply(
+                new VerifiedPaymentSubTransaction(
+                PaymentOperation.TRANSFER,
+                transaction.getTransactionNo(),
+                null,
+                outcome,
+                transaction.getProviderTransactionNo(),
+                null,
+                transaction.getAmount(),
+                PaymentCompletionSource.ADMIN,
+                userContextService.getUserId(),
+                reason));
+        Preconditions.checkCondition(
+                result.getStatus() == PaymentSubTransactionStatus.APPLIED,
+                message("state.changed"));
     }
 
     @Transactional
@@ -323,8 +358,7 @@ public class WithdrawalAdministrationService {
         result.setProvider(attempt.getProvider());
         result.setProviderChannelCode(attempt.getProviderChannelCode());
         result.setProviderTransactionNo(attempt.getProviderTransactionNo());
-        result.setAmount(WithdrawalAmountRules.formatWholeUnits(
-                attempt.getAmount()));
+        result.setAmount(attempt.getAmount());
         result.setInitiatedAt(attempt.getInitiatedAt());
         result.setCallbackUrl(attempt.getCallbackUrl());
         result.setErrorMsg(attempt.getErrorMsg());

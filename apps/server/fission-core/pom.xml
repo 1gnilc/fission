@@ -151,10 +151,12 @@
                 </includes>
             </testResource>
             <testResource>
-                <directory>${maven.multiModuleProjectDirectory}/deploy/migration</directory>
-                <targetPath>sql/migration</targetPath>
+                <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260826-22f66143</directory>
+                <targetPath>sql/changeset/260826-22f66143</targetPath>
                 <includes>
-                    <include>20260825_payment_provider_bank_code.sql</include>
+                    <include>01_payment_channel_query_configuration.sql</include>
+                    <include>02_payment_provider_bank_code.sql</include>
+                    <include>03_payment_sub_transaction_and_financial_amount.sql</include>
                 </includes>
             </testResource>
         </testResources>

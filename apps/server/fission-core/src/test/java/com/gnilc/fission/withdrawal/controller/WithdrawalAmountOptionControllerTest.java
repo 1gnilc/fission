@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.mockito.Mockito.mock;
@@ -36,7 +37,7 @@ class WithdrawalAmountOptionControllerTest {
     void managementRoutesExposeTheAscendingResourceAndTypedInput() throws Exception {
         WithdrawalAmountOptionVo option = new WithdrawalAmountOptionVo();
         option.setId(7L);
-        option.setAmount("3000.00");
+        option.setAmount(new BigDecimal("3000.000000"));
         when(options.getList()).thenReturn(List.of(option));
 
         mvc.perform(post("/withdrawal-amount-option/list"))

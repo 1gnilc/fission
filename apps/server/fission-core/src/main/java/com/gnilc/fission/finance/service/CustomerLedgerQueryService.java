@@ -90,9 +90,9 @@ public class CustomerLedgerQueryService {
         CustomerLedgerVo result = new CustomerLedgerVo();
         result.setType(entry.getType());
         result.setDirection(entry.getDirection());
-        result.setAmount(entry.getAmount().setScale(2).toPlainString());
-        result.setBalanceBefore(entry.getBalanceBefore().setScale(2).toPlainString());
-        result.setBalanceAfter(entry.getBalanceAfter().setScale(2).toPlainString());
+        result.setAmount(entry.getAmount());
+        result.setBalanceBefore(entry.getBalanceBefore());
+        result.setBalanceAfter(entry.getBalanceAfter());
         result.setCreateTime(entry.getCreateTime());
         return result;
     }

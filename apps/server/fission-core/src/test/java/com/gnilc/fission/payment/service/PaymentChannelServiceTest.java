@@ -76,6 +76,49 @@ class PaymentChannelServiceTest {
     }
 
     @Test
+    void shpayUsesMerchantAndAppWithoutAProviderChannelCode() {
+        doAnswer(invocation -> {
+            PaymentChannelBo channel = invocation.getArgument(0);
+            channel.setId(10L);
+            return true;
+        }).when(channels).save(any(PaymentChannelBo.class));
+        PaymentChannelDto dto = channel(true);
+        dto.setProvider(PaymentProvider.SHPAY);
+        dto.setProviderChannelCode(null);
+        dto.setMchId("6292584686667904");
+        dto.setAppId("6293704266165152");
+
+        assertThat(channels.create(dto)).isEqualTo(10L);
+
+        verify(channels).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.getProvider() == PaymentProvider.SHPAY
+                        && saved.getProviderChannelCode() == null
+                        && "6292584686667904".equals(saved.getMchId())
+                        && "6293704266165152".equals(saved.getAppId())));
+    }
+
+    @Test
+    void shpayRejectsNonCanonicalLongIdentifiers() {
+        PaymentChannelDto invalidMerchant = channel(true);
+        invalidMerchant.setProvider(PaymentProvider.SHPAY);
+        invalidMerchant.setProviderChannelCode(null);
+        invalidMerchant.setMchId("merchant-1");
+        invalidMerchant.setAppId("6293704266165152");
+        PaymentChannelDto invalidApp = channel(true);
+        invalidApp.setProvider(PaymentProvider.SHPAY);
+        invalidApp.setProviderChannelCode(null);
+        invalidApp.setMchId("6292584686667904");
+        invalidApp.setAppId("06293704266165152");
+
+        assertThatThrownBy(() -> channels.create(invalidMerchant))
+                .isInstanceOf(InvalidArgumentException.class);
+        assertThatThrownBy(() -> channels.create(invalidApp))
+                .isInstanceOf(InvalidArgumentException.class);
+
+        verify(channels, never()).save(any());
+    }
+
+    @Test
     void createPersistsQueryCapabilitiesAndDefaultsPriority() {
         doAnswer(invocation -> {
             PaymentChannelBo channel = invocation.getArgument(0);
@@ -333,7 +376,7 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.update(9L, dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Payment channel type and channel code cannot be changed.");
+                .hasMessage("Payment provider and provider identity cannot be changed.");
     }
 
     @Test
@@ -359,7 +402,7 @@ class PaymentChannelServiceTest {
         String inputString = input.toString();
 
         assertThat(result)
-                .hasNoNullFieldsOrPropertiesExcept("availableBalance");
+                .hasNoNullFieldsOrPropertiesExcept("appId", "availableBalance");
         assertThat(result.getCollectionOrderQueryEndpoint())
                 .isEqualTo("https://provider.test/query/collection");
         assertThat(result.getTransferOrderQueryEndpoint())

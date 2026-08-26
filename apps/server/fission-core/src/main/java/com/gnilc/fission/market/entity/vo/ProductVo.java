@@ -2,6 +2,7 @@ package com.gnilc.fission.market.entity.vo;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.gnilc.common.jackson.FormatBigDecimal;
 import com.gnilc.fission.image.annotation.ObjectKeyToUrl;
 import com.gnilc.fission.market.entity.enums.ProductStatus;
 import lombok.Data;
@@ -20,7 +21,7 @@ public class ProductVo {
     @ObjectKeyToUrl("image")
     private String imageUrl;
     private Integer periodDays;
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal amount;
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal dailyEarningRate;

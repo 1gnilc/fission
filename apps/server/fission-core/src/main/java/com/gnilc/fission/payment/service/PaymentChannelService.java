@@ -3,7 +3,6 @@ package com.gnilc.fission.payment.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.dto.PaymentChannelDto;
-import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.vo.PaymentChannelVo;
 
 import java.math.BigDecimal;
@@ -21,8 +20,6 @@ public interface PaymentChannelService extends IService<PaymentChannelBo> {
     List<PaymentChannelBo> listEnabled();
 
     PaymentChannelBo getEnabled(Long id);
-
-    PaymentChannelBo getEnabled(PaymentProvider provider, String providerChannelCode);
 
     PaymentChannelBo getForQuery(Long id);
 

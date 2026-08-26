@@ -1,7 +1,6 @@
 package com.gnilc.fission.market.entity.vo;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.gnilc.common.jackson.FormatBigDecimal;
 import com.gnilc.fission.market.entity.enums.ProductLedgerType;
 import lombok.Data;
 
@@ -16,7 +15,7 @@ public class ProductLedgerVo {
     private String orderNo;
     private Integer level;
     private ProductLedgerType type;
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal amount;
     private LocalDate workDate;
     private Instant createTime;

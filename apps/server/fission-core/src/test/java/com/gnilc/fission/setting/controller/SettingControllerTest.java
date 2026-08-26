@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.util.EnumSet;
 
@@ -39,8 +40,8 @@ class SettingControllerTest {
     void financeSettingRoutesExposeTypedGroupsAndDelegateWholeUpdates() throws Exception {
         WithdrawalSettingVo withdrawal = new WithdrawalSettingVo();
         withdrawal.setFeeRate("1.50");
-        withdrawal.setMinAmount("1000.00");
-        withdrawal.setMaxAmount("5000.00");
+        withdrawal.setMinAmount(new BigDecimal("1000.000000"));
+        withdrawal.setMaxAmount(new BigDecimal("5000.000000"));
         withdrawal.setSubmissionWindowEnabled(true);
         withdrawal.setSubmissionWeekdays(EnumSet.range(
                 DayOfWeek.MONDAY, DayOfWeek.FRIDAY));

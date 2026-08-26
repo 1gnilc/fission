@@ -56,6 +56,7 @@ public class PaymentTransactionBo implements Serializable {
     private String channelTitle;
     private PaymentProvider provider;
     private String providerChannelCode;
+    private String appId;
     private String providerBankCode;
     private String mchId;
     private String endpoint;

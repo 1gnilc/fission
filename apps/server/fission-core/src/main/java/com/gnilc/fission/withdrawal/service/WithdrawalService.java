@@ -148,10 +148,8 @@ public class WithdrawalService {
         WithdrawalSettings configuration = settingService.getWithdrawalSettings();
         WithdrawalConfigVo result = new WithdrawalConfigVo();
         result.setFeeRate(configuration.getFeeRate().setScale(2).toPlainString());
-        result.setMinAmount(WithdrawalAmountRules.formatWholeUnits(
-                configuration.getMinAmount()));
-        result.setMaxAmount(WithdrawalAmountRules.formatWholeUnits(
-                configuration.getMaxAmount()));
+        result.setMinAmount(configuration.getMinAmount());
+        result.setMaxAmount(configuration.getMaxAmount());
         WithdrawalSubmissionWindow window = configuration.getSubmissionWindow();
         result.setSubmissionWindowEnabled(window.isEnabled());
         result.setSubmissionWeekdays(window.getAllowedWeekdays());
@@ -165,10 +163,11 @@ public class WithdrawalService {
         return result;
     }
 
-    private boolean isWithinRange(String amount, WithdrawalSettings configuration) {
-        BigDecimal value = new BigDecimal(amount);
-        return value.compareTo(configuration.getMinAmount()) >= 0
-                && value.compareTo(configuration.getMaxAmount()) <= 0;
+    private boolean isWithinRange(
+            BigDecimal amount,
+            WithdrawalSettings configuration) {
+        return amount.compareTo(configuration.getMinAmount()) >= 0
+                && amount.compareTo(configuration.getMaxAmount()) <= 0;
     }
 
     public PageResult<WithdrawalVo> getPage(WithdrawalPageDto dto) {
@@ -215,12 +214,9 @@ public class WithdrawalService {
         result.setAccountHolder(withdrawal.getAccountHolder());
         result.setAccountNumber(withdrawal.getAccountNumber());
         result.setBankName(withdrawal.getBankName());
-        result.setAmount(WithdrawalAmountRules.formatWholeUnits(
-                withdrawal.getAmount()));
-        result.setFee(WithdrawalAmountRules.formatWholeUnits(
-                withdrawal.getFee()));
-        result.setNetAmount(WithdrawalAmountRules.formatWholeUnits(
-                withdrawal.getNetAmount()));
+        result.setAmount(withdrawal.getAmount());
+        result.setFee(withdrawal.getFee());
+        result.setNetAmount(withdrawal.getNetAmount());
         result.setStatus(withdrawal.getStatus());
         result.setCreateTime(withdrawal.getCreateTime());
         result.setReviewTime(withdrawal.getReviewTime());

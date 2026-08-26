@@ -1,9 +1,11 @@
 package com.gnilc.fission.withdrawal.entity.vo;
 
+import com.gnilc.common.jackson.FormatBigDecimal;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /** Admin Withdrawal 聚合行。 */
@@ -23,9 +25,12 @@ public class AdminWithdrawalVo {
     private String accountHolder;
     private String accountNumber;
     private String bankName;
-    private String amount;
-    private String fee;
-    private String netAmount;
+    @FormatBigDecimal
+    private BigDecimal amount;
+    @FormatBigDecimal
+    private BigDecimal fee;
+    @FormatBigDecimal
+    private BigDecimal netAmount;
     private WithdrawalStatus status;
     private Instant createTime;
     private Instant reviewTime;

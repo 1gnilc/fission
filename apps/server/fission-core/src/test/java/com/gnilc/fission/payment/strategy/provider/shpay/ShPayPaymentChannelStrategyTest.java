@@ -1,0 +1,482 @@
+package com.gnilc.fission.payment.strategy.provider.shpay;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
+import com.gnilc.fission.payment.http.PaymentProviderHttpClient;
+import com.gnilc.fission.payment.http.ProviderHttpResponse;
+import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
+import com.gnilc.fission.payment.service.ProviderCallbackLogService;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
+import com.gnilc.fission.payment.strategy.callback.CallbackResponseWriter;
+import com.gnilc.fission.payment.strategy.collection.CollectionCallbackConfig;
+import com.gnilc.fission.payment.strategy.collection.CollectionCallbackContext;
+import com.gnilc.fission.payment.strategy.collection.CollectionChannelConfig;
+import com.gnilc.fission.payment.strategy.collection.CollectionInitiationRequest;
+import com.gnilc.fission.payment.strategy.collection.CollectionInitiationResult;
+import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryRequest;
+import com.gnilc.fission.payment.strategy.collection.CollectionOrderStatus;
+import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
+import com.gnilc.fission.payment.strategy.initiation.PaymentInitiationRecorder;
+import com.gnilc.fission.payment.strategy.query.PaymentOrderQueryRateLimiter;
+import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
+import com.gnilc.fission.payment.strategy.callback.ProviderCallbackExecutor;
+import com.gnilc.fission.payment.strategy.initiation.ProviderInitiationExchange;
+import com.gnilc.fission.payment.strategy.query.QueryRateLimitDecision;
+import com.gnilc.fission.payment.strategy.transfer.TransferCallbackConfig;
+import com.gnilc.fission.payment.strategy.transfer.TransferCallbackContext;
+import com.gnilc.fission.payment.strategy.transfer.TransferChannelConfig;
+import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
+import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
+import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+import java.math.BigDecimal;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class ShPayPaymentChannelStrategyTest {
+    private static final String TRANSACTION_NO =
+            "PT20260826010203000000000";
+    private static final String SECRET = "shpay-secret";
+    private static final Instant NOW = Instant.parse("2026-08-26T01:02:03Z");
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final PaymentProviderHttpClient httpClient =
+            mock(PaymentProviderHttpClient.class);
+    private final PaymentOrderQueryRateLimiter rateLimiter =
+            mock(PaymentOrderQueryRateLimiter.class);
+    private final PaymentSubTransactionApplication subTransactions =
+            mock(PaymentSubTransactionApplication.class);
+    private final ProviderCallbackLogService callbackLogs =
+            mock(ProviderCallbackLogService.class);
+    private final ShPaySigner signer = new ShPaySigner();
+    private ShPayPaymentChannelStrategy strategy;
+
+    @BeforeEach
+    void setUp() {
+        when(rateLimiter.acquire(any())).thenReturn(
+                QueryRateLimitDecision.allowed());
+        when(callbackLogs.appendIndependent(any())).thenReturn(true);
+        strategy = new ShPayPaymentChannelStrategy(
+                new ProviderInitiationExchange(
+                        httpClient, mock(PaymentInitiationRecorder.class)),
+                httpClient,
+                rateLimiter,
+                signer,
+                objectMapper,
+                subTransactions,
+                new ProviderCallbackExecutor(
+                        objectMapper,
+                        callbackLogs,
+                        new CallbackResponseWriter(),
+                        Clock.fixed(NOW, ZoneOffset.UTC)),
+                Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    void collectionInitiationUsesConfiguredMerchantAndAppWithConstants()
+            throws Exception {
+        when(httpClient.postJson(any(), any())).thenReturn(response("""
+                {
+                  "success": true,
+                  "result": {
+                    "transNo": "SHPAY-ORDER-1",
+                    "outTradeNo": "%s",
+                    "link": "https://cashier.example.test/session"
+                  }
+                }
+                """.formatted(TRANSACTION_NO)));
+
+        CollectionInitiationResult result = strategy.initiateCollection(
+                collectionRequest());
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(httpClient).postJson(any(), body.capture());
+        Map<String, Object> fields = objectMapper.readValue(
+                body.getValue(), new TypeReference<>() {
+                });
+        assertThat(fields)
+                .containsEntry("mchtId", 6292584686667904L)
+                .containsEntry("appId", 6293704266165152L)
+                .containsEntry("countryCode", "NG")
+                .containsEntry("email", "quality888@gmail.com")
+                .containsEntry("outTradeNo", TRANSACTION_NO)
+                .containsEntry("transAmt", "100.12");
+        Map<String, String> signedFields = new LinkedHashMap<>();
+        fields.forEach((name, value) -> signedFields.put(name, value.toString()));
+        assertThat(signer.verify(
+                signedFields,
+                SECRET,
+                signedFields.get("sign"))).isTrue();
+        assertThat(result.getProviderTransactionNo()).isEqualTo("SHPAY-ORDER-1");
+    }
+
+    @Test
+    void collectionInitiationMapsAnExplicitProviderRejection() throws Exception {
+        when(httpClient.postJson(any(), any())).thenReturn(response("""
+                {
+                  "success": false,
+                  "code": "INVALID_AMOUNT",
+                  "message": "Amount rejected"
+                }
+                """));
+
+        assertThatThrownBy(() -> strategy.initiateCollection(
+                collectionRequest()))
+                .hasMessage("PROVIDER_REJECTED")
+                .isInstanceOfSatisfying(
+                        PaymentInitiationRejectedException.class,
+                        exception -> assertThat(
+                                exception.getSanitizedProviderReason())
+                                .isEqualTo("Amount rejected"));
+    }
+
+    @Test
+    void collectionInitiationKeepsAMalformedResponseUncertain() throws Exception {
+        when(httpClient.postJson(any(), any())).thenReturn(response("{}"));
+
+        assertThatThrownBy(() -> strategy.initiateCollection(
+                collectionRequest()))
+                .isInstanceOf(PaymentInitiationUncertainException.class)
+                .hasMessage("SHPAY_COLLECTION_RESPONSE_INVALID");
+    }
+
+    @Test
+    void transferInitiationUsesTheAppIdentityAndWholeUnitAmount()
+            throws Exception {
+        when(httpClient.postJson(any(), any())).thenReturn(response("""
+                {
+                  "success": true,
+                  "result": {
+                    "transNo": "SHPAY-TRANSFER-1",
+                    "outTradeNo": "%s"
+                  }
+                }
+                """.formatted(TRANSACTION_NO)));
+
+        TransferInitiationResult result = strategy.initiateTransfer(
+                new TransferInitiationRequest(
+                        new TransferChannelConfig(
+                                "6292584686667904",
+                                "6293704266165152",
+                                null,
+                                URI.create(
+                                        "https://provider.example.test/pay-out"),
+                                SECRET),
+                        TRANSACTION_NO,
+                        new BigDecimal("100.000000"),
+                        NOW,
+                        URI.create("https://api.example.test/callback"),
+                        "Withdrawal " + TRANSACTION_NO,
+                        new TransferRecipient(
+                                "090158", "Test Customer", "7030221")));
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(httpClient).postJson(any(), body.capture());
+        Map<String, Object> fields = objectMapper.readValue(
+                body.getValue(), new TypeReference<>() {
+                });
+        assertThat(fields)
+                .containsEntry("mchtId", 6292584686667904L)
+                .containsEntry("appId", 6293704266165152L)
+                .containsEntry("countryCode", "NG")
+                .containsEntry("transAmt", "100")
+                .containsEntry("accountName", "Test Customer")
+                .containsEntry("accountNo", "7030221")
+                .containsEntry("bankCode", "090158")
+                .doesNotContainKey("email");
+        Map<String, String> signedFields = new LinkedHashMap<>();
+        fields.forEach((name, value) -> signedFields.put(name, value.toString()));
+        assertThat(signer.verify(
+                signedFields,
+                SECRET,
+                signedFields.get("sign"))).isTrue();
+        assertThat(result.getProviderTransactionNo())
+                .isEqualTo("SHPAY-TRANSFER-1");
+    }
+
+    @Test
+    void collectionQueryReturnsTheProviderActualAmount() throws Exception {
+        when(httpClient.get(any())).thenReturn(response("""
+                {
+                  "success": true,
+                  "result": {
+                    "transNo": "SHPAY-ORDER-1",
+                    "outTradeNo": "%s",
+                    "transStatus": "SUCCESS",
+                    "transAmt": "40.1234"
+                  }
+                }
+                """.formatted(TRANSACTION_NO)));
+
+        var result = strategy.queryCollectionOrder(
+                new CollectionOrderQueryRequest(
+                        queryConfig("pay-query"),
+                        TRANSACTION_NO,
+                        new BigDecimal("100.120000"),
+                        NOW,
+                        "SHPAY-ORDER-1"));
+
+        assertThat(result.getStatus())
+                .isEqualTo(CollectionOrderStatus.SUCCEEDED);
+        assertThat(result.getProviderTransactionNo())
+                .isEqualTo("SHPAY-ORDER-1");
+        assertThat(result.getPaidAmount())
+                .isEqualByComparingTo("40.123400");
+        ArgumentCaptor<URI> endpoint = ArgumentCaptor.forClass(URI.class);
+        verify(httpClient).get(endpoint.capture());
+        assertThat(endpoint.getValue().getRawQuery())
+                .contains("mchtId=6292584686667904")
+                .contains("appId=6293704266165152")
+                .contains("outTradeNo=" + TRANSACTION_NO)
+                .contains("sign=");
+    }
+
+    @Test
+    void collectionQueryDoesNotConcealRateLimiterInfrastructureFailure() {
+        when(rateLimiter.acquire(TRANSACTION_NO)).thenThrow(
+                new IllegalStateException("Redis unavailable"));
+
+        assertThatThrownBy(() -> strategy.queryCollectionOrder(
+                new CollectionOrderQueryRequest(
+                        queryConfig("pay-query"),
+                        TRANSACTION_NO,
+                        new BigDecimal("100.120000"),
+                        NOW,
+                        "SHPAY-ORDER-1")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Redis unavailable");
+    }
+
+    @Test
+    void balanceQueryReturnsSixDigitAvailableAmount() throws Exception {
+        when(httpClient.get(any())).thenReturn(response("""
+                {
+                  "success": true,
+                  "result": {
+                    "appId": 6293704266165152,
+                    "availableAmt": "1500.123456",
+                    "currency": "NGN"
+                  }
+                }
+                """));
+
+        var result = strategy.queryMchBalance(
+                new MchBalanceQueryRequest(queryConfig("balance")));
+
+        assertThat(result.getAvailableAmount())
+                .isEqualByComparingTo("1500.123456");
+    }
+
+    @Test
+    void initialCollectionAcceptsTheDocumentedCallbackSignatureAndUsesReference()
+            throws Exception {
+        when(subTransactions.apply(any())).thenReturn(applied());
+        Map<String, String> fields = callbackFields();
+        fields.put("transAmt", "40.1234");
+        signCallback(fields);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(
+                callbackContext(), jsonRequest(fields), response);
+
+        ArgumentCaptor<VerifiedPaymentSubTransaction> command =
+                ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
+        verify(subTransactions).apply(command.capture());
+        assertThat(command.getValue().getPaymentType())
+                .isEqualTo(PaymentSubTransactionType.INITIAL);
+        assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
+        assertThat(command.getValue().getProviderTransactionNo())
+                .isEqualTo("SHPAY-ORDER-1");
+        assertThat(command.getValue().getAmount())
+                .isEqualByComparingTo("40.123400");
+        assertThat(response.getContentAsString()).isEqualTo("SUCCESS");
+    }
+
+    @Test
+    void callbackRejectsAChangedDocumentedSignedField() throws Exception {
+        Map<String, String> fields = callbackFields();
+        fields.put("transAmt", "40.1234");
+        signCallback(fields);
+        fields.put("transAmt", "40.1235");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(
+                callbackContext(), jsonRequest(fields), response);
+
+        verify(subTransactions, never()).apply(any());
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString()).isEqualTo("FAIL");
+    }
+
+    @Test
+    void repeatCollectionUsesPaymentAmountAndTheSameReferenceRule()
+            throws Exception {
+        when(subTransactions.apply(any())).thenReturn(applied());
+        Map<String, String> fields = callbackFields();
+        fields.put("paymentAmount", "60.0001");
+        signCallback(fields);
+
+        strategy.handleCollectionCallback(
+                callbackContext(),
+                jsonRequest(fields),
+                new MockHttpServletResponse());
+
+        ArgumentCaptor<VerifiedPaymentSubTransaction> command =
+                ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
+        verify(subTransactions).apply(command.capture());
+        assertThat(command.getValue().getPaymentType())
+                .isEqualTo(PaymentSubTransactionType.REPEAT);
+        assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
+        assertThat(command.getValue().getAmount())
+                .isEqualByComparingTo("60.000100");
+    }
+
+    @Test
+    void actionableCallbackWithoutReferenceIsInvalid() throws Exception {
+        Map<String, String> fields = callbackFields();
+        fields.remove("reference");
+        fields.put("transAmt", "40.00");
+        signCallback(fields);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(
+                callbackContext(), jsonRequest(fields), response);
+
+        verify(subTransactions, never()).apply(any());
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString()).isEqualTo("FAIL");
+    }
+
+    @Test
+    void transferUsesReferenceAsItsPaymentNumber() throws Exception {
+        when(subTransactions.apply(any())).thenReturn(applied());
+        Map<String, String> fields = callbackFields();
+        fields.put("event", "PAYOUT");
+        fields.put("transAmt", "100");
+        signCallback(fields);
+
+        strategy.handleTransferCallback(
+                new TransferCallbackContext(
+                        78L,
+                        new TransferCallbackConfig(
+                                "6292584686667904",
+                                SECRET),
+                        TRANSACTION_NO,
+                        new BigDecimal("100.000000"),
+                        "SHPAY-ORDER-1"),
+                jsonRequest(fields),
+                new MockHttpServletResponse());
+
+        ArgumentCaptor<VerifiedPaymentSubTransaction> command =
+                ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
+        verify(subTransactions).apply(command.capture());
+        assertThat(command.getValue().getPaymentType()).isNull();
+        assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
+        assertThat(command.getValue().getOutcome())
+                .isEqualTo(PaymentSubTransactionOutcome.SUCCEEDED);
+    }
+
+    private CollectionInitiationRequest collectionRequest() {
+        return new CollectionInitiationRequest(
+                new CollectionChannelConfig(
+                        "6292584686667904",
+                        "6293704266165152",
+                        null,
+                        URI.create("https://provider.example.test/pay-in"),
+                        SECRET),
+                TRANSACTION_NO,
+                new BigDecimal("100.120000"),
+                NOW,
+                URI.create("https://api.example.test/callback"),
+                URI.create("https://mobile.example.test/return"),
+                "Deposit " + TRANSACTION_NO);
+    }
+
+    private PaymentQueryConfig queryConfig(String operation) {
+        return new PaymentQueryConfig(
+                "6292584686667904",
+                "6293704266165152",
+                null,
+                URI.create("https://provider.example.test/" + operation),
+                SECRET);
+    }
+
+    private CollectionCallbackContext callbackContext() {
+        return new CollectionCallbackContext(
+                77L,
+                new CollectionCallbackConfig(
+                        "6292584686667904",
+                        SECRET),
+                TRANSACTION_NO,
+                new BigDecimal("100.120000"),
+                "SHPAY-ORDER-1");
+    }
+
+    private Map<String, String> callbackFields() {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("completionTime", "2026-08-26 01:00:00");
+        fields.put("event", "PAYIN");
+        fields.put("outTradeNo", TRANSACTION_NO);
+        fields.put("paymentTransNo", "PAYMENT-ORDER-1");
+        fields.put("reference", "PAYMENT-REF-1");
+        fields.put("transNo", "SHPAY-ORDER-1");
+        fields.put("transStatus", "SUCCESS");
+        return fields;
+    }
+
+    private void signCallback(Map<String, String> fields) {
+        Map<String, String> signedFields = new LinkedHashMap<>();
+        signedFields.put("event", fields.get("event"));
+        signedFields.put("outTradeNo", fields.get("outTradeNo"));
+        signedFields.put("transNo", fields.get("transNo"));
+        signedFields.put("transStatus", fields.get("transStatus"));
+        signedFields.put("transAmt", fields.get("transAmt"));
+        signedFields.put("completionTime", fields.get("completionTime"));
+        fields.put("sign", signer.sign(signedFields, SECRET));
+    }
+
+    private MockHttpServletRequest jsonRequest(Map<String, String> fields)
+            throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod("POST");
+        request.setContentType("application/json");
+        request.setContent(objectMapper.writeValueAsBytes(fields));
+        return request;
+    }
+
+    private ProviderHttpResponse response(String body) throws Exception {
+        return ProviderHttpResponse.fromBytes(
+                200,
+                body.getBytes(StandardCharsets.UTF_8),
+                "application/json");
+    }
+
+    private PaymentSubTransactionResult applied() {
+        return new PaymentSubTransactionResult(
+                PaymentSubTransactionStatus.APPLIED, 88L);
+    }
+}

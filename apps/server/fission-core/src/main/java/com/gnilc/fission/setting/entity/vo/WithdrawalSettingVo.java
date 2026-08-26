@@ -1,7 +1,9 @@
 package com.gnilc.fission.setting.entity.vo;
 
+import com.gnilc.common.jackson.FormatBigDecimal;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.util.Set;
 
@@ -9,8 +11,10 @@ import java.util.Set;
 @Data
 public class WithdrawalSettingVo {
     private String feeRate;
-    private String minAmount;
-    private String maxAmount;
+    @FormatBigDecimal
+    private BigDecimal minAmount;
+    @FormatBigDecimal
+    private BigDecimal maxAmount;
     private boolean submissionWindowEnabled;
     private Set<DayOfWeek> submissionWeekdays;
     private String submissionStart;

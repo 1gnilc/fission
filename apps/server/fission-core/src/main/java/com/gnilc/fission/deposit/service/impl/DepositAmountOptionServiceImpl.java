@@ -120,8 +120,8 @@ public class DepositAmountOptionServiceImpl
         result.setId(option.getId());
         result.setCreateTime(option.getCreateTime());
         result.setUpdateTime(option.getUpdateTime());
-        result.setAmount(option.getAmount().toPlainString());
-        result.setGift(option.getGift().toPlainString());
+        result.setAmount(option.getAmount());
+        result.setGift(option.getGift());
         return result;
     }
 }

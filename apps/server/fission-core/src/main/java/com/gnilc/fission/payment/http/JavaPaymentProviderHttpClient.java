@@ -41,6 +41,34 @@ public class JavaPaymentProviderHttpClient implements PaymentProviderHttpClient 
                 .POST(HttpRequest.BodyPublishers.ofString(
                         body, StandardCharsets.UTF_8))
                 .build();
+        return execute(request);
+    }
+
+    @Override
+    public ProviderHttpResponse postJson(
+            URI endpoint,
+            String body) throws PaymentProviderTransportException {
+        HttpRequest request = HttpRequest.newBuilder(endpoint)
+                .timeout(properties.getResponseTimeout())
+                .header("Content-Type", "application/json; charset=UTF-8")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        body, StandardCharsets.UTF_8))
+                .build();
+        return execute(request);
+    }
+
+    @Override
+    public ProviderHttpResponse get(URI endpoint)
+            throws PaymentProviderTransportException {
+        HttpRequest request = HttpRequest.newBuilder(endpoint)
+                .timeout(properties.getResponseTimeout())
+                .GET()
+                .build();
+        return execute(request);
+    }
+
+    private ProviderHttpResponse execute(HttpRequest request)
+            throws PaymentProviderTransportException {
         try {
             HttpResponse<InputStream> response = client.send(
                     request,

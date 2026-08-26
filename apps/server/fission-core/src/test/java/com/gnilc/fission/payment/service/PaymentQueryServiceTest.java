@@ -8,16 +8,16 @@ import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
-import com.gnilc.fission.payment.strategy.CollectionOrderQueryRequest;
-import com.gnilc.fission.payment.strategy.CollectionOrderQueryResult;
-import com.gnilc.fission.payment.strategy.CollectionOrderStatus;
-import com.gnilc.fission.payment.strategy.MchBalanceQueryRequest;
-import com.gnilc.fission.payment.strategy.MchBalanceQueryResult;
+import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryRequest;
+import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryResult;
+import com.gnilc.fission.payment.strategy.collection.CollectionOrderStatus;
+import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
+import com.gnilc.fission.payment.strategy.query.MchBalanceQueryResult;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
-import com.gnilc.fission.payment.strategy.TransferOrderQueryRequest;
-import com.gnilc.fission.payment.strategy.TransferOrderQueryResult;
-import com.gnilc.fission.payment.strategy.TransferOrderStatus;
+import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryRequest;
+import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryResult;
+import com.gnilc.fission.payment.strategy.transfer.TransferOrderStatus;
 import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimitedException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
@@ -193,6 +193,24 @@ class PaymentQueryServiceTest {
                 "https://provider.test/current/query/balance");
         assertThat(request.getValue().getConfig().getSecret())
                 .isEqualTo("current-balance-secret");
+    }
+
+    @Test
+    void balanceQueryPreservesUnknownTotalAndFrozenAmounts()
+            throws Exception {
+        when(strategy.queryMchBalance(any(MchBalanceQueryRequest.class)))
+                .thenReturn(new MchBalanceQueryResult(
+                        null,
+                        null,
+                        new BigDecimal("150.00")));
+
+        var result = queries.queryMchBalance(9L);
+
+        assertThat(result.getTotalAmount()).isNull();
+        assertThat(result.getFrozenAmount()).isNull();
+        assertThat(result.getAvailableAmount()).isEqualByComparingTo("150.00");
+        verify(channels).updateAvailableBalance(
+                9L, new BigDecimal("150.00"));
     }
 
     @Test

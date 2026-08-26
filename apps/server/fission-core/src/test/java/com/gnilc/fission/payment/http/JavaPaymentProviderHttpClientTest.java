@@ -16,6 +16,45 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JavaPaymentProviderHttpClientTest {
     @Test
+    void supportsJsonPostAndGetWithoutChangingTheirWireContracts()
+            throws Exception {
+        AtomicReference<String> methods = new AtomicReference<>("");
+        AtomicReference<String> contentType = new AtomicReference<>();
+        HttpServer server = HttpServer.create(
+                new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/json", exchange -> {
+            methods.set(methods.get() + exchange.getRequestMethod());
+            contentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+            byte[] body = "{}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.createContext("/query", exchange -> {
+            methods.set(methods.get() + "," + exchange.getRequestMethod());
+            byte[] body = "{}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            JavaPaymentProviderHttpClient client =
+                    new JavaPaymentProviderHttpClient(new PaymentProperties());
+            String base = "http://127.0.0.1:" + server.getAddress().getPort();
+
+            client.postJson(URI.create(base + "/json"), "{\"value\":1}");
+            client.get(URI.create(base + "/query?value=1"));
+
+            assertThat(methods.get()).isEqualTo("POST,GET");
+            assertThat(contentType.get())
+                    .isEqualTo("application/json; charset=UTF-8");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void postsUtf8FormAndCapturesResponseMetadata() throws Exception {
         AtomicReference<String> requestBody = new AtomicReference<>();
         HttpServer server = HttpServer.create(

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
 import com.gnilc.fission.admin.support.AdminApiTestConfiguration;
 import com.gnilc.fission.admin.support.AdminApiTestSupport;
-import com.gnilc.fission.payment.strategy.mchmd5.MchMd5Signer;
+import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
@@ -213,7 +213,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("data.feeRate", equalTo("1.00"))
                 .body("data.submissionAllowed", equalTo(true))
-                .body("data.amounts[0]", equalTo("1000"));
+                .body("data.amounts[0]", equalTo("1000.00"));
 
         Long withdrawalId = submitWithdrawal();
         assertThat(customerBalance()).isEqualByComparingTo("1000.00");
@@ -299,9 +299,9 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("data.totalCount", equalTo(1))
                 .body("data.list[0].id", equalTo(withdrawalId.toString()))
-                .body("data.list[0].amount", equalTo("1000"))
-                .body("data.list[0].fee", equalTo("10"))
-                .body("data.list[0].netAmount", equalTo("990"))
+                .body("data.list[0].amount", equalTo("1000.00"))
+                .body("data.list[0].fee", equalTo("10.00"))
+                .body("data.list[0].netAmount", equalTo("990.00"))
                 .body("data.list[0].status", equalTo("PAID"))
                 .body("data.list[0].remark", nullValue());
 
@@ -482,7 +482,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 SELECT result FROM nv_provider_callback_log
                  WHERE transaction_no = ? ORDER BY id
                 """, String.class, transactionNo))
-                .containsExactly("APPLIED", "DUPLICATE", "OUTCOME_CONFLICT");
+                .containsExactly("APPLIED", "DUPLICATE", "CONFLICT");
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM nv_payment_transaction
                  WHERE type = 'WITHDRAWAL' AND ref_id = ?
@@ -620,9 +620,9 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .body("data.status", equalTo("PENDING"))
                 .body("data.paymentBankId", equalTo(paymentBankId.toString()))
                 .body("data.bankName", equalTo("Access Bank"))
-                .body("data.amount", equalTo("1000"))
-                .body("data.fee", equalTo("10"))
-                .body("data.netAmount", equalTo("990"))
+                .body("data.amount", equalTo("1000.00"))
+                .body("data.fee", equalTo("10.00"))
+                .body("data.netAmount", equalTo("990.00"))
                 .extract().response();
         Object withdrawalId = response.path("data.id");
         return Long.valueOf(withdrawalId.toString());

@@ -41,7 +41,7 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 @SuppressWarnings("resource")
 class PaymentBankIncrementalMigrationIT {
     private static final String MIGRATION_RESOURCE =
-            "sql/migration/20260825_payment_provider_bank_code.sql";
+            "sql/changeset/260826-22f66143/02_payment_provider_bank_code.sql";
     private static final String PREFLIGHT_BEGIN =
             "-- BEGIN PAYMENT BANK MIGRATION PREFLIGHT";
     private static final String PREFLIGHT_END =
@@ -105,6 +105,8 @@ class PaymentBankIncrementalMigrationIT {
 
                 CREATE TABLE nv_withdrawal_recipient_change_log (
                     id bigint NOT NULL AUTO_INCREMENT,
+                    create_time datetime(6) NOT NULL,
+                    withdrawal_id bigint NOT NULL,
                     reason varchar(500) NOT NULL,
                     before_bank_code varchar(191) NOT NULL,
                     before_bank_name varchar(100) NOT NULL,
@@ -119,6 +121,7 @@ class PaymentBankIncrementalMigrationIT {
 
                 CREATE TABLE nv_payment_transaction (
                     id bigint NOT NULL AUTO_INCREMENT,
+                    create_time datetime(6) NOT NULL,
                     type varchar(16) NOT NULL,
                     ref_id bigint NOT NULL,
                     operation varchar(16) NOT NULL,
@@ -213,27 +216,33 @@ class PaymentBankIncrementalMigrationIT {
     @Test
     void migratesLegacyBankIdentityAndTransferSnapshots() throws Exception {
         seedBank(1L, "Access Bank", "NGR044");
+        seedBank(2L, "Ecobank Nigeria", "NGR050");
         jdbc.update("""
                 INSERT INTO nv_withdrawal (id, customer_id, bank_code, bank_name)
-                VALUES (10, 7, 'NGR044', 'Access Bank')
+                VALUES (10, 7, 'NGR050', 'Ecobank Nigeria')
                 """);
         jdbc.update("""
                 INSERT INTO nv_withdrawal_recipient_change_log (
-                    id, reason, before_bank_code, before_bank_name,
+                    id, create_time, withdrawal_id, reason,
+                    before_bank_code, before_bank_name,
                     before_account_holder, before_account_number,
                     after_bank_code, after_bank_name,
                     after_account_holder, after_account_number
                 ) VALUES (
-                    20, 'repair', 'NGR044', 'Access Bank', 'Before', '1',
-                    'NGR044', 'Access Bank', 'After', '2'
+                    20, '2026-08-25 02:00:00', 10, 'repair',
+                    'NGR044', 'Access Bank', 'Before', '1',
+                    'NGR050', 'Ecobank Nigeria', 'After', '2'
                 )
                 """);
         jdbc.update("""
                 INSERT INTO nv_payment_transaction (
-                    id, type, ref_id, operation, transaction_no,
+                    id, create_time, type, ref_id, operation, transaction_no,
                     provider, provider_channel_code
-                ) VALUES (30, 'WITHDRAWAL', 10, 'TRANSFER', 'PT-MIGRATION-1',
-                          'nekpay', '520')
+                ) VALUES
+                    (30, '2026-08-25 01:00:00', 'WITHDRAWAL', 10,
+                     'TRANSFER', 'PT-MIGRATION-1', 'nekpay', '520'),
+                    (31, '2026-08-25 03:00:00', 'WITHDRAWAL', 10,
+                     'TRANSFER', 'PT-MIGRATION-2', 'nekpay', '520')
                 """);
         jdbc.update("INSERT INTO nv_payment_channel (id, provider) VALUES (40, 'nekpay')");
 
@@ -247,13 +256,24 @@ class PaymentBankIncrementalMigrationIT {
                 .isEqualTo("ACCESSBANK");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_payment_provider_bank_code",
-                Integer.class)).isEqualTo(2);
+                Integer.class)).isEqualTo(4);
         assertThat(jdbc.queryForObject(
                 "SELECT payment_bank_id FROM nv_withdrawal WHERE id = 10",
+                Long.class)).isEqualTo(2L);
+        assertThat(jdbc.queryForObject(
+                "SELECT before_payment_bank_id "
+                        + "FROM nv_withdrawal_recipient_change_log WHERE id = 20",
                 Long.class)).isEqualTo(1L);
+        assertThat(jdbc.queryForObject(
+                "SELECT after_payment_bank_id "
+                        + "FROM nv_withdrawal_recipient_change_log WHERE id = 20",
+                Long.class)).isEqualTo(2L);
         assertThat(jdbc.queryForObject(
                 "SELECT provider_bank_code FROM nv_payment_transaction WHERE id = 30",
                 String.class)).isEqualTo("NGR044");
+        assertThat(jdbc.queryForObject(
+                "SELECT provider_bank_code FROM nv_payment_transaction WHERE id = 31",
+                String.class)).isEqualTo("NGR050");
         assertThat(columnExists("nv_payment_bank", "bank_code")).isFalse();
         assertThat(columnExists("nv_payment_bank", "channel_tags")).isFalse();
         assertThat(columnExists("nv_withdrawal", "bank_code")).isFalse();
@@ -287,10 +307,12 @@ class PaymentBankIncrementalMigrationIT {
                 """);
         jdbc.update("""
                 INSERT INTO nv_payment_transaction (
-                    id, type, ref_id, operation, transaction_no,
+                    id, create_time, type, ref_id, operation, transaction_no,
                     provider, provider_channel_code
-                ) VALUES (30, 'WITHDRAWAL', 999, 'TRANSFER', 'PT-MIGRATION-2',
-                          'nekpay', '520')
+                ) VALUES (
+                    30, '2026-08-25 01:00:00', 'WITHDRAWAL', 999,
+                    'TRANSFER', 'PT-MIGRATION-2', 'nekpay', '520'
+                )
                 """);
 
         try (Connection connection = dataSource.getConnection()) {
@@ -301,6 +323,52 @@ class PaymentBankIncrementalMigrationIT {
                 assertThat(issueTypes(connection))
                         .contains("WITHDRAWAL_BANK_NOT_FOUND",
                                 "TRANSFER_WITHDRAWAL_NOT_FOUND");
+            } finally {
+                cleanupPreflightTables(connection);
+            }
+        }
+
+        assertThat(columnExists("nv_payment_bank", "symbol")).isFalse();
+    }
+
+    @Test
+    void preflightRejectsAmbiguousAttemptAndRecipientChangeTime()
+            throws Exception {
+        seedBank(1L, "Access Bank", "NGR044");
+        jdbc.update("""
+                INSERT INTO nv_withdrawal (id, customer_id, bank_code, bank_name)
+                VALUES (10, 7, 'NGR044', 'Access Bank')
+                """);
+        jdbc.update("""
+                INSERT INTO nv_withdrawal_recipient_change_log (
+                    id, create_time, withdrawal_id, reason,
+                    before_bank_code, before_bank_name,
+                    before_account_holder, before_account_number,
+                    after_bank_code, after_bank_name,
+                    after_account_holder, after_account_number
+                ) VALUES (
+                    20, '2026-08-25 01:00:00', 10, 'repair',
+                    'NGR044', 'Access Bank', 'Before', '1',
+                    'NGR044', 'Access Bank', 'After', '2'
+                )
+                """);
+        jdbc.update("""
+                INSERT INTO nv_payment_transaction (
+                    id, create_time, type, ref_id, operation, transaction_no,
+                    provider, provider_channel_code
+                ) VALUES (
+                    30, '2026-08-25 01:00:00', 'WITHDRAWAL', 10,
+                    'TRANSFER', 'PT-MIGRATION-AMBIGUOUS', 'nekpay', '520'
+                )
+                """);
+
+        try (Connection connection = dataSource.getConnection()) {
+            try {
+                assertThatThrownBy(() -> executeSection(
+                        connection, PREFLIGHT_BEGIN, PREFLIGHT_END))
+                        .isInstanceOf(RuntimeException.class);
+                assertThat(issueTypes(connection)).contains(
+                        "AMBIGUOUS_TRANSFER_RECIPIENT_CHANGE_TIME");
             } finally {
                 cleanupPreflightTables(connection);
             }

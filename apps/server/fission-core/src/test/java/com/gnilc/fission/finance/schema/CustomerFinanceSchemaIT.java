@@ -94,22 +94,22 @@ class CustomerFinanceSchemaIT {
     }
 
     @Test
-    void customerAndLedgerAmountsUseFixedTwoDecimalStorage() {
+    void customerAndLedgerAmountsUseSixDecimalStorage() {
         runScript("sql/schema/11_customer_finance.sql");
 
         assertThat(decimalDefinition("nv_customer", "balance"))
-                .containsEntry("numeric_precision", 19L)
-                .containsEntry("numeric_scale", 2L);
+                .containsEntry("numeric_precision", 23L)
+                .containsEntry("numeric_scale", 6L);
         assertThat(decimalDefinition("nv_customer_ledger", "amount"))
-                .containsEntry("numeric_precision", 19L)
-                .containsEntry("numeric_scale", 2L);
+                .containsEntry("numeric_precision", 23L)
+                .containsEntry("numeric_scale", 6L);
         assertThat(decimalDefinition("nv_customer_ledger", "balance_after"))
-                .containsEntry("numeric_precision", 19L)
-                .containsEntry("numeric_scale", 2L);
+                .containsEntry("numeric_precision", 23L)
+                .containsEntry("numeric_scale", 6L);
     }
 
     @Test
-    void ledgerUsesStringReferencesAndAllowsDifferentTypesForOneReference() {
+    void ledgerUsesBusinessReferencesWithoutOwningWorkflowIdempotency() {
         runScript("sql/schema/11_customer_finance.sql");
         seedCustomer();
 
@@ -117,13 +117,12 @@ class CustomerFinanceSchemaIT {
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "NO");
         insertLedger("REGISTRATION_GIFT", "41");
-        assertThatThrownBy(() -> insertLedger("REGISTRATION_GIFT", "41"))
-                .isInstanceOf(RuntimeException.class);
-        insertLedger("DEPOSIT", "PT20260814010203004123456");
+        insertLedger("REGISTRATION_GIFT", "41");
+        insertLedger("DEPOSIT", "41");
 
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_ledger", Integer.class))
-                .isEqualTo(2);
+                .isEqualTo(3);
     }
 
     @Test
@@ -153,14 +152,30 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/13_customer_deposit.sql");
 
         assertThat(decimalDefinition("nv_deposit_amount_option", "amount"))
-                .containsEntry("numeric_precision", 19L)
-                .containsEntry("numeric_scale", 2L);
+                .containsEntry("numeric_precision", 23L)
+                .containsEntry("numeric_scale", 6L);
         assertThat(decimalDefinition("nv_deposit", "principal"))
-                .containsEntry("numeric_precision", 19L)
-                .containsEntry("numeric_scale", 2L);
+                .containsEntry("numeric_precision", 23L)
+                .containsEntry("numeric_scale", 6L);
         assertThat(columnDefinition("nv_payment_channel", "provider"))
                 .containsEntry("data_type", "varchar")
-                .containsEntry("is_nullable", "NO");
+                .containsEntry("is_nullable", "YES");
+        assertThat(columnDefinition("nv_payment_channel", "app_id"))
+                .containsEntry("data_type", "varchar")
+                .containsEntry("is_nullable", "YES");
+        assertThat(columnDefinition("nv_deposit", "paid_amount"))
+                .containsEntry("numeric_precision", 23L)
+                .containsEntry("numeric_scale", 6L);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM information_schema.columns
+                WHERE table_schema = database()
+                  AND table_name = 'nv_deposit'
+                  AND column_name = 'credit'
+                """, Integer.class)).isZero();
+        assertThat(columnDefinition("nv_payment_sub_transaction", "payment_no"))
+                .containsEntry("data_type", "varchar")
+                .containsEntry("is_nullable", "YES");
         assertThat(columnDefinition("nv_payment_channel", "provider_channel_code"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "NO");
@@ -1071,7 +1086,8 @@ class CustomerFinanceSchemaIT {
                     nv_withdrawal_amount_option, nv_withdrawal_account,
                     nv_payment_provider_bank_code, nv_payment_bank,
                     nv_referral_tier,
-                    nv_provider_callback_log, nv_payment_transaction, nv_deposit,
+                    nv_provider_callback_log, nv_payment_sub_transaction,
+                    nv_payment_transaction, nv_deposit,
                     nv_deposit_amount_option, nv_payment_channel,
                     nv_customer_ledger, nv_setting_log, nv_setting,
                     sys_image, nv_team_customer, nv_customer, sys_i18n, sys_admin,

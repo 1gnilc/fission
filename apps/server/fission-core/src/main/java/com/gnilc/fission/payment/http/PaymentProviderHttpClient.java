@@ -7,4 +7,10 @@ public interface PaymentProviderHttpClient {
     /** 以 UTF-8 表单发送 POST，并返回有界读取后的完整响应。 */
     ProviderHttpResponse postForm(URI endpoint, String body)
             throws PaymentProviderTransportException;
+
+    ProviderHttpResponse postJson(URI endpoint, String body)
+            throws PaymentProviderTransportException;
+
+    ProviderHttpResponse get(URI endpoint)
+            throws PaymentProviderTransportException;
 }

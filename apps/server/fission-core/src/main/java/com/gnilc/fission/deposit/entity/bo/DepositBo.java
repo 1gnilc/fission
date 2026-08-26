@@ -32,7 +32,7 @@ public class DepositBo implements Serializable {
     private Long customerId;
     private BigDecimal principal;
     private BigDecimal gift;
-    private BigDecimal credit;
+    private BigDecimal paidAmount;
     private DepositStatus status;
     private Instant paidTime;
 }

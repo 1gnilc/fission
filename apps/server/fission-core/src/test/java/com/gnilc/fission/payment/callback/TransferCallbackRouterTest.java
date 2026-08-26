@@ -6,7 +6,7 @@ import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
-import com.gnilc.fission.payment.strategy.TransferCallbackContext;
+import com.gnilc.fission.payment.strategy.transfer.TransferCallbackContext;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;

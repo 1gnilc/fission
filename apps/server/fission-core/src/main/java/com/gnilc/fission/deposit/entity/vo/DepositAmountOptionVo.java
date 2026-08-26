@@ -1,7 +1,9 @@
 package com.gnilc.fission.deposit.entity.vo;
 
+import com.gnilc.common.jackson.FormatBigDecimal;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /** Admin 可见的 Deposit Amount Option。 */
@@ -10,6 +12,8 @@ public class DepositAmountOptionVo {
     private Long id;
     private Instant createTime;
     private Instant updateTime;
-    private String amount;
-    private String gift;
+    @FormatBigDecimal
+    private BigDecimal amount;
+    @FormatBigDecimal
+    private BigDecimal gift;
 }

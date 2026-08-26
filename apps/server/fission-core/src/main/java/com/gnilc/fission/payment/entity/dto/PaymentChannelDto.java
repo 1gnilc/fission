@@ -10,6 +10,7 @@ public class PaymentChannelDto {
     private PaymentProvider provider;
     private String providerChannelCode;
     private String mchId;
+    private String appId;
     private String collectionEndpoint;
 
     @ToString.Exclude

@@ -39,8 +39,8 @@ public class DepositCatalogService {
                 continue;
             }
             DepositCatalogVo.Amount amount = new DepositCatalogVo.Amount();
-            amount.setAmount(option.getAmount().toPlainString());
-            amount.setGift(option.getGift().toPlainString());
+            amount.setAmount(option.getAmount());
+            amount.setGift(option.getGift());
             amount.setChannels(channels);
             amounts.add(amount);
         }

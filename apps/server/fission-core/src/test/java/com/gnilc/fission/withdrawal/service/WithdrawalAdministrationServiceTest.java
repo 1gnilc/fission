@@ -15,6 +15,10 @@ import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.payment.service.PaymentBankRouting;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
+import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.dto.AdminWithdrawalPageDto;
@@ -52,6 +56,8 @@ class WithdrawalAdministrationServiceTest {
             mock(WithdrawalTransferService.class);
     private final WithdrawalCompletionService completion =
             mock(WithdrawalCompletionService.class);
+    private final PaymentSubTransactionApplication subTransactions =
+            mock(PaymentSubTransactionApplication.class);
     private final WithdrawalRecipientChangeLogService withdrawalRecipientChangeLogService =
             mock(WithdrawalRecipientChangeLogService.class);
     private final PaymentTransactionService paymentTransactionService =
@@ -73,6 +79,7 @@ class WithdrawalAdministrationServiceTest {
                 release,
                 transfers,
                 completion,
+                subTransactions,
                 withdrawalRecipientChangeLogService,
                 paymentTransactionService,
                 paymentBankService,
@@ -138,16 +145,38 @@ class WithdrawalAdministrationServiceTest {
     @Test
     void reconciliationDelegatesOneFinalOutcomeWithTheCurrentAdmin() {
         when(userContext.getUserId()).thenReturn(77L);
+        PaymentTransactionBo succeeded = activeAttempt("PT-SUCCESS");
+        PaymentTransactionBo failed = activeAttempt("PT-FAILED");
+        when(paymentTransactionService.getActiveTransfer(9L, false))
+                .thenReturn(succeeded);
+        when(paymentTransactionService.getActiveTransfer(10L, false))
+                .thenReturn(failed);
+        when(subTransactions.apply(any())).thenReturn(
+                new PaymentSubTransactionResult(
+                        PaymentSubTransactionStatus.APPLIED, 88L));
         TransferReconciliationDto dto = new TransferReconciliationDto();
         dto.setReason("Provider portal confirmed");
 
         operations.confirmTransferSucceeded(9L, dto);
         operations.confirmTransferFailed(10L, dto);
 
-        verify(completion).confirmSucceeded(
-                9L, 77L, "Provider portal confirmed");
-        verify(completion).confirmFailed(
-                10L, 77L, "Provider portal confirmed");
+        org.mockito.ArgumentCaptor<VerifiedPaymentSubTransaction> commands =
+                org.mockito.ArgumentCaptor.forClass(
+                        VerifiedPaymentSubTransaction.class);
+        verify(subTransactions, org.mockito.Mockito.times(2))
+                .apply(commands.capture());
+        assertThat(commands.getAllValues())
+                .extracting(VerifiedPaymentSubTransaction::getTransactionNo)
+                .containsExactly("PT-SUCCESS", "PT-FAILED");
+    }
+
+    private PaymentTransactionBo activeAttempt(String transactionNo) {
+        PaymentTransactionBo transaction = new PaymentTransactionBo();
+        transaction.setTransactionNo(transactionNo);
+        transaction.setAmount(new BigDecimal("100"));
+        transaction.setStatus(PaymentTransactionStatus.IN_PROGRESS);
+        transaction.setProviderTransactionNo("PROVIDER-" + transactionNo);
+        return transaction;
     }
 
     @Test

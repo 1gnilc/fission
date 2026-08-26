@@ -19,3 +19,5 @@ Callback Contexts use operation-specific Callback Configs containing only Mercha
 Do not select a Strategy from Callback Payload fields or from Provider Channel Code alone. Callback Payload cannot be verified until its Strategy is known, while Provider Channel Code is unique only together with Payment Provider. Collection Initiation resolves an explicit Payment Channel ID, and Payment Provider remains the sole Strategy Registry key.
 
 ADR-0027 supersedes this ADR's former Transfer Initiation channel-resolution rule: each Transfer Attempt now freezes the Payment Channel explicitly selected by Admin instead of resolving one through Payment Provider and Provider Channel Code snapshotted in the Withdrawal. The Callback Snapshot routing decisions in this ADR remain accepted.
+
+ADR-0035 supersedes this ADR's operation-specific Callback Processor seam with Payment Sub-Transaction application. Routing, snapshot validation, raw Servlet exchange ownership, and Strategy-owned acknowledgements remain accepted.

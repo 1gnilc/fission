@@ -122,8 +122,7 @@ public class WithdrawalAmountOptionServiceImpl
         result.setId(option.getId());
         result.setCreateTime(option.getCreateTime());
         result.setUpdateTime(option.getUpdateTime());
-        result.setAmount(WithdrawalAmountRules.formatWholeUnits(
-                option.getAmount()));
+        result.setAmount(option.getAmount());
         return result;
     }
 }

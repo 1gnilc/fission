@@ -6,12 +6,13 @@ import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
-import com.gnilc.fission.payment.strategy.TransferInitiationResult;
+import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 import java.util.List;
 
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,6 +47,11 @@ class WithdrawalTransferResultServiceTest {
         assertThat(fixture.transaction.getProviderTransactionNo())
                 .isEqualTo("PROVIDER-1");
         assertThat(fixture.transaction.getErrorMsg()).isNull();
+        InOrder lockOrder = inOrder(
+                fixture.paymentTransactionService, fixture.withdrawalDao);
+        lockOrder.verify(fixture.paymentTransactionService)
+                .getByTransactionNo("PT-1", true);
+        lockOrder.verify(fixture.withdrawalDao).selectByIdForUpdate(7L);
         verify(fixture.paymentTransactionService)
                 .updateById(fixture.transaction);
         verify(fixture.withdrawalDao).transitionStatus(

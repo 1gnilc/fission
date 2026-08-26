@@ -52,7 +52,7 @@ class WithdrawalMapperIT {
             assertThat(row.getId()).isEqualTo(withdrawalId);
             assertThat(row.getPaymentBankId()).isPositive();
             assertThat(row.getAccountNumber()).isEqualTo("1000000002");
-            assertThat(row.getNetAmount()).isEqualTo("990");
+            assertThat(row.getNetAmount()).isEqualByComparingTo("990");
         });
         assertThat(withdrawals.selectByIdForUpdate(withdrawalId).getStatus())
                 .isEqualTo(WithdrawalStatus.PENDING);

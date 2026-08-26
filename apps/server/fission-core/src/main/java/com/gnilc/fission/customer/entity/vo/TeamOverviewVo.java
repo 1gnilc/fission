@@ -1,6 +1,9 @@
 package com.gnilc.fission.customer.entity.vo;
 
+import com.gnilc.common.jackson.FormatBigDecimal;
 import lombok.Data;
+
+import java.math.BigDecimal;
 
 /** 当前 Customer 的 Team Overview。 */
 @Data
@@ -42,13 +45,16 @@ public class TeamOverviewVo {
     private String level3CommissionRate;
 
     /** L1 Referral Level Reward 累计收益。 */
-    private String level1TotalEarned;
+    @FormatBigDecimal
+    private BigDecimal level1TotalEarned;
 
     /** L2 Referral Level Reward 累计收益。 */
-    private String level2TotalEarned;
+    @FormatBigDecimal
+    private BigDecimal level2TotalEarned;
 
     /** L3 Referral Level Reward 累计收益。 */
-    private String level3TotalEarned;
+    @FormatBigDecimal
+    private BigDecimal level3TotalEarned;
 
     /** 当前 Customer 的不可变邀请码。 */
     private String invitationCode;

@@ -25,6 +25,7 @@ public class ProviderCallbackLogBo implements Serializable {
     private Instant createTime;
 
     private Long paymentTransactionId;
+    private Long paymentSubTransactionId;
     private String transactionNo;
     private String payload;
     private String contentType;

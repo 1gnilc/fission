@@ -3,8 +3,7 @@ package com.gnilc.fission.customer.entity.vo;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.gnilc.common.jackson.FormatBigDecimal;
 import com.gnilc.fission.image.annotation.ObjectKeyToUrl;
 import lombok.Data;
 
@@ -45,15 +44,15 @@ public class CustomerInfoVo {
     private Boolean paymentPasswordSet;
 
     /** 当前 Customer 的可用 NGN 余额。 */
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal balance;
 
     /** 当前 Customer 累计已付的 NGN Deposit Principal。 */
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal depositTotal;
 
     /** 当前 Customer 累计已付的 NGN Withdrawal 金额。 */
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal withdrawTotal;
 
     /** 金额字段使用的货币代码，当前固定为 {@code NGN}。 */

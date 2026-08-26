@@ -11,4 +11,11 @@ class PaymentProviderTest {
                 .isSameAs(PaymentProvider.SUPPAY);
         assertThat(PaymentProvider.SUPPAY.getValue()).isEqualTo("suppay");
     }
+
+    @Test
+    void shpayUsesTheStableProtocolValue() {
+        assertThat(PaymentProvider.fromValue("shpay"))
+                .isSameAs(PaymentProvider.SHPAY);
+        assertThat(PaymentProvider.SHPAY.getValue()).isEqualTo("shpay");
+    }
 }

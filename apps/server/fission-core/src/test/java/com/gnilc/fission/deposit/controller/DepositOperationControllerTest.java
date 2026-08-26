@@ -59,7 +59,8 @@ class DepositOperationControllerTest {
                 .andExpect(jsonPath("$.data.secret").doesNotExist());
         mvc.perform(post("/deposit-admin/complete/{transactionNo}", TRANSACTION_NO)
                         .contentType("application/json")
-                        .content("{\"reason\":\"Bank confirmation\"}"))
+                        .content("{\"amount\":\"100.123456\","
+                                + "\"reason\":\"Bank confirmation\"}"))
                 .andExpect(status().isOk());
         verify(deposits).complete(
                 org.mockito.ArgumentMatchers.eq(TRANSACTION_NO), any());
