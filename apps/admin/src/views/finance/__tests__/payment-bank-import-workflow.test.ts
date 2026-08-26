@@ -9,7 +9,7 @@ import PaymentBankImport from '../payment-bank/modules/import.vue';
 const runtime = vi.hoisted(() => ({
   api: {
     FinanceApi: {
-      PaymentProviders: ['nekpay', 'watchpay', 'suppay'] as const,
+      PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'] as const,
     },
     importPaymentBanks: vi.fn(),
   },

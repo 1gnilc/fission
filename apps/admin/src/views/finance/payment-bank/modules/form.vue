@@ -112,6 +112,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       id: row.id,
       name: row.name ?? '',
       nekpayBankCode: '',
+      shpayBankCode: '',
       suppayBankCode: '',
       watchpayBankCode: '',
     };

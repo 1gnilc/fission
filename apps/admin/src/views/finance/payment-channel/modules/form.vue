@@ -27,12 +27,14 @@ type PaymentChannelForm = Omit<
   | 'mchBalanceQueryEndpoint'
   | 'transferOrderQueryEndpoint'
 > & {
+  appId: string;
   collectionOrderQueryEndpoint: string;
   collectionOrderQuerySecret: string;
   collectionSecret: string;
   id?: string;
   mchBalanceQueryEndpoint: string;
   mchBalanceQuerySecret: string;
+  providerChannelCode: string;
   transferOrderQueryEndpoint: string;
   transferOrderQuerySecret: string;
   transferSecret: string;
@@ -118,8 +120,23 @@ const schema: VbenFormSchema<PaymentChannelForm>[] = [
     dependencies: {
       resolve: ({ values }) => ({
         componentProps: { disabled: Boolean(values.id) },
+        if: values.provider === 'shpay',
       }),
-      triggerFields: ['id'],
+      triggerFields: ['id', 'provider'],
+    },
+    fieldName: 'appId',
+    label: $t('page.finance.paymentChannel.fields.appId'),
+    rules: 'required',
+  },
+  {
+    component: 'Input',
+    componentProps: { maxlength: 191 },
+    dependencies: {
+      resolve: ({ values }) => ({
+        componentProps: { disabled: Boolean(values.id) },
+        if: values.provider !== 'shpay',
+      }),
+      triggerFields: ['id', 'provider'],
     },
     fieldName: 'providerChannelCode',
     label: $t('page.finance.paymentChannel.fields.providerChannelCode'),
@@ -286,11 +303,15 @@ const [Drawer, drawerApi] = useVbenDrawer({
         mchId: values.mchId.trim(),
         priority: values.priority,
         provider: values.provider,
-        providerChannelCode: values.providerChannelCode.trim(),
         title: normalizeDisplay(values.title),
         transferEndpoint: values.transferEndpoint.trim(),
         transferOrderQueryEndpoint,
       };
+      if (values.provider === 'shpay') {
+        data.appId = values.appId.trim();
+      } else {
+        data.providerChannelCode = values.providerChannelCode.trim();
+      }
       if (values.collectionSecret) {
         data.collectionSecret = values.collectionSecret;
       }
@@ -321,6 +342,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const row = drawerApi.getData<Partial<FinanceApi.PaymentChannel>>();
     const values: PaymentChannelForm = {
       collectionEndpoint: row.collectionEndpoint ?? '',
+      appId: row.appId ?? '',
       collectionOrderQueryEndpoint: row.collectionOrderQueryEndpoint ?? '',
       collectionOrderQuerySecret: '',
       collectionSecret: '',
@@ -389,7 +411,7 @@ function hasQuerySecret(value: string) {
 </script>
 
 <template>
-  <Drawer class="w-full sm:max-w-2xl">
+  <Drawer class="w-full sm:max-w-4xl">
     <Form />
   </Drawer>
 </template>

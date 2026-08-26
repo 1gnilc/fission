@@ -115,7 +115,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <ElOption
         v-for="channel in channels"
         :key="channel.id"
-        :label="`${channel.title} (${channel.provider} / ${channel.providerChannelCode})`"
+        :label="`${channel.title} (${channel.provider}${channel.providerChannelCode ? ` / ${channel.providerChannelCode}` : ''})`"
         :value="channel.id"
       />
     </ElSelect>

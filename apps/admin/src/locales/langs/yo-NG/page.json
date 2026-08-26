@@ -215,6 +215,7 @@
     "paymentChannel": {
       "fields": {
         "availableBalance": "Available balance",
+        "appId": "App ID",
         "collectionEndpoint": "Àdírẹ́sì Collection",
         "collectionOrderQueryEndpoint": "Àdírẹ́sì Collection Order Query",
         "collectionOrderQuerySecret": "Àṣírí Collection Order Query",
@@ -231,6 +232,7 @@
         "transferOrderQuerySecret": "Àṣírí Transfer Order Query",
         "transferSecret": "Àṣírí Transfer"
       },
+      "balanceUnknown": "Àìmọ̀",
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
       "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
       "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
@@ -241,6 +243,7 @@
     },
     "paymentProviders": {
       "nekpay": "NekPay",
+      "shpay": "SHPay",
       "suppay": "Suppay",
       "watchpay": "WatchPay"
     },
@@ -258,9 +261,19 @@
       "SUCCEEDED": "Succeeded",
       "UNPAID": "Unpaid"
     },
+    "paymentSubTransactionTypes": {
+      "INITIAL": "Ìsanwó àkọ́kọ́",
+      "REPEAT": "Ìsanwó àtúnṣe"
+    },
+    "paymentSubTransactionOutcomes": {
+      "FAILED": "Kùnà",
+      "SUCCEEDED": "Ṣe àṣeyọrí"
+    },
     "deposit": {
       "callbackLogs": "Àkọsílẹ̀ callback ikanni ìsanwó",
       "complete": "Parí",
+      "completeAmount": "Actual paid amount",
+      "completeAmountInvalid": "Enter a positive amount with at most 6 decimal places.",
       "completeReason": "Tẹ ìdí tí Admin fi parí rẹ̀",
       "completeReasonInvalid": "Ìdí ìparí Admin gbọ́dọ̀ ní ohun kikọ 1 sí 500",
       "detailTitle": "Àlàyé ìfowósílẹ̀",
@@ -305,6 +318,10 @@
       "originalAmount": "Original amount",
       "paidAmount": "Paid amount",
       "paymentChannel": "Payment Channel",
+      "paymentSubTransactionId": "Payment sub-transaction ID",
+      "paymentNo": "Payment number",
+      "paymentType": "Payment type",
+      "outcome": "Outcome",
       "principal": "Owó ìpilẹ̀",
       "provider": "Irú ikanni ìsanwó",
       "providerChannelCode": "Kóòdù ikanni ìsanwó",
@@ -384,6 +401,7 @@
         "providerBankCodes": "Àwọn kóòdù banki ikanni ìsanwó",
         "symbol": "Àmì banki"
       },
+      "providerCodeCount": "Àpapọ̀ kóòdù banki ikanni ìsanwó: {count}",
       "filteredBlankRows": "Àwọn ìlà òfo tí a yọ kúrò",
       "formatHint": "A máa ka sheet àkọ́kọ́: column kìn-ín-ní ni Kóòdù banki, column kejì sì ni Orúkọ. Header Kóòdù banki / Orúkọ lè wà; fáìlì CSV gbọ́dọ̀ jẹ́ UTF-8.",
       "import": "Gbé wọlé",

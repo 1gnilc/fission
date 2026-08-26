@@ -34,6 +34,7 @@ describe('finance grid contracts', () => {
     const channels = ref([
       {
         availableBalance: null,
+        appId: null,
         collectionEndpoint: 'https://provider.example.test/collect',
         collectionOrderQueryEndpoint: null,
         enabled: true,
@@ -101,6 +102,7 @@ describe('finance grid contracts', () => {
       'channelTitle',
       'principal',
       'gift',
+      'paidAmount',
       'credit',
       'status',
       'source',
@@ -110,6 +112,11 @@ describe('finance grid contracts', () => {
     expect(fields(useCallbackColumns())).toEqual([
       'createTime',
       'result',
+      'paymentSubTransactionId',
+      'paymentType',
+      'outcome',
+      'paymentNo',
+      'amount',
       'httpStatus',
       'message',
       'operation',
@@ -235,6 +242,7 @@ describe('finance grid contracts', () => {
       'provider',
       'providerChannelCode',
       'mchId',
+      'appId',
       'collectionEndpoint',
       'collectionOrderQueryEndpoint',
       'transferEndpoint',
@@ -259,6 +267,14 @@ describe('finance grid contracts', () => {
       'enabled',
       'operation',
     ]);
+    const providerBankCodesColumn = (usePaymentBankColumns() ?? []).find(
+      ({ field }) => field === 'providerBankCodes',
+    );
+    expect(providerBankCodesColumn).toBeDefined();
+    expect(providerBankCodesColumn).toMatchObject({
+      minWidth: 260,
+      showOverflow: false,
+    });
     expect(fields(useWithdrawalAmountColumns())).toEqual([
       'id',
       'amount',

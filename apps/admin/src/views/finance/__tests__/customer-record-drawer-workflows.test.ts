@@ -316,7 +316,7 @@ describe('customer record Drawer workflows', () => {
   });
 
   it('queries and completes a Deposit inside one Drawer', async () => {
-    runtime.drawerData = { transactionNo: 'DEP-1' };
+    runtime.drawerData = { principal: '100.00', transactionNo: 'DEP-1' };
     runtime.api.queryAdminDepositOrder.mockResolvedValueOnce({
       originalAmount: '100.00',
       paidAmount: '100.00',
@@ -335,20 +335,21 @@ describe('customer record Drawer workflows', () => {
       'page.finance.collectionOrderStatuses.SUCCEEDED',
     );
     expect(wrapper.text()).toContain('PROVIDER-1');
-    await wrapper.find('textarea').setValue('Admin reason');
+    await wrapper.findAll('textarea')[1]?.setValue('Admin reason');
     await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
     await flushPromises();
 
     expect(runtime.api.queryAdminDepositOrder).toHaveBeenCalledWith('DEP-1');
     expect(runtime.api.completeAdminDeposit).toHaveBeenCalledWith(
       'DEP-1',
+      '100.00',
       'Admin reason',
     );
     expect(wrapper.emitted('success')).toHaveLength(1);
   });
 
   it('validates Deposit completion and keeps a failed submission available for retry', async () => {
-    runtime.drawerData = { transactionNo: 'DEP-1' };
+    runtime.drawerData = { principal: '100.00', transactionNo: 'DEP-1' };
     const wrapper = mountDrawer(DepositCompletion);
     const options = drawerOptions();
     await options.onOpenChange(true);
@@ -359,7 +360,7 @@ describe('customer record Drawer workflows', () => {
       'page.finance.deposit.completeReasonInvalid',
     );
 
-    await wrapper.find('textarea').setValue('Admin reason');
+    await wrapper.findAll('textarea')[1]?.setValue('Admin reason');
     runtime.api.completeAdminDeposit.mockRejectedValueOnce(
       new Error('network'),
     );

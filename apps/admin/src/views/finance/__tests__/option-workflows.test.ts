@@ -75,7 +75,7 @@ const runtime = vi.hoisted(() => ({
   alert: vi.fn(),
   api: {
     FinanceApi: {
-      PaymentProviders: ['nekpay', 'watchpay', 'suppay'] as const,
+      PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'] as const,
     },
     createDepositAmountOption: vi.fn(),
     createPaymentBank: vi.fn(),
@@ -122,12 +122,13 @@ const runtime = vi.hoisted(() => ({
   messageError: vi.fn(),
   query: vi.fn(),
   regexMessages: [] as Array<string | undefined>,
+  translate: vi.fn((key: string) => key),
 }));
 
 runtime.connectedDrawerApi.setData.mockReturnValue(runtime.connectedDrawerApi);
 
 vi.mock('#/api', () => runtime.api);
-vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+vi.mock('#/locales', () => ({ $t: runtime.translate }));
 vi.mock('#/views/system/components/dirty', () => ({
   confirmDrawerClose: runtime.confirmClose,
 }));
@@ -205,7 +206,10 @@ vi.mock('#/adapter/vxe-table', async () => {
           return () =>
             h('div', [
               slots['toolbar-tools']?.(),
-              ...rows.value.map((row) => slots.action?.({ row })),
+              ...rows.value.flatMap((row) => [
+                slots.providerBankCodes?.({ row }),
+                slots.action?.({ row }),
+              ]),
             ]);
         },
       });
@@ -270,6 +274,16 @@ vi.mock('element-plus', async () => {
       return () => h('div', slots.default?.());
     },
   });
+  const Popover = defineComponent({
+    props: { trigger: { default: undefined, type: String } },
+    setup(props, { slots }) {
+      return () =>
+        h('div', { 'data-popover-trigger': props.trigger }, [
+          h('div', { 'data-popover-reference': '' }, slots.reference?.()),
+          h('div', { 'data-popover-content': '' }, slots.default?.()),
+        ]);
+    },
+  });
   return {
     ElAlert: Container,
     ElButton: Container,
@@ -277,6 +291,7 @@ vi.mock('element-plus', async () => {
     ElInput: Container,
     ElMessage: { error: runtime.messageError, success: vi.fn() },
     ElMessageBox: { alert: runtime.alert },
+    ElPopover: Popover,
     ElTag: Container,
   };
 });
@@ -340,15 +355,34 @@ describe('finance option resource workflows', () => {
     expect(runtime.formOptions?.commonConfig?.labelWidth).toBe(130);
   });
 
-  it('offers only providers with an implemented Payment Channel Strategy', () => {
+  it('offers every supported Provider when creating a Payment Channel', () => {
     mountForm(PaymentChannelForm);
 
     const provider = runtime.formOptions?.schema.find(
       ({ fieldName }) => fieldName === 'provider',
     );
     expect(provider?.componentProps).toMatchObject({
-      options: [{ value: 'nekpay' }, { value: 'watchpay' }],
+      options: [
+        { value: 'nekpay' },
+        { value: 'watchpay' },
+        { value: 'suppay' },
+        { value: 'shpay' },
+      ],
     });
+    const appId = runtime.formOptions?.schema.find(
+      ({ fieldName }) => fieldName === 'appId',
+    );
+    const providerChannelCode = runtime.formOptions?.schema.find(
+      ({ fieldName }) => fieldName === 'providerChannelCode',
+    );
+    expect(
+      appId?.dependencies?.resolve({ values: { provider: 'shpay' } }),
+    ).toMatchObject({ if: true });
+    expect(
+      providerChannelCode?.dependencies?.resolve({
+        values: { provider: 'shpay' },
+      }),
+    ).toMatchObject({ if: false });
   });
 
   beforeEach(() => {
@@ -495,12 +529,83 @@ describe('finance option resource workflows', () => {
     wrapper.unmount();
   });
 
-  it('queries and refreshes one Payment Channel Mch balance on demand', async () => {
+  it('collapses excess Provider Bank Codes behind an overflow trigger', async () => {
+    runtime.api.getPaymentBankPage.mockResolvedValueOnce({
+      currentPage: 1,
+      list: [
+        {
+          enabled: true,
+          id: '9',
+          name: 'Access Bank',
+          providerBankCodes: [
+            { bankCode: 'NGR044', provider: 'nekpay' },
+            { bankCode: 'WATCH-ACCESS-BANK', provider: 'watchpay' },
+            { bankCode: '044', provider: 'suppay' },
+          ],
+          symbol: 'ACCESSBANK',
+        },
+        {
+          enabled: false,
+          id: '10',
+          name: 'Unrouted Bank',
+          providerBankCodes: [],
+          symbol: 'UNROUTEDBANK',
+        },
+      ],
+      pageSize: 20,
+      totalCount: 2,
+      totalPage: 1,
+    });
+
+    const wrapper = mountPage(PaymentBankPage);
+    await flushPromises();
+
+    const popover = wrapper.get('[data-popover-trigger="click"]');
+    expect(popover.get('[data-popover-reference]').text()).toBe('+1');
+    const summary = popover.element.parentElement;
+    if (!summary) throw new Error('Provider Bank Code summary is missing');
+    const inlineText = [...summary.children]
+      .filter((child) => child !== popover.element)
+      .map((child) => child.textContent)
+      .join('\n');
+    expect(inlineText).toContain(
+      'page.finance.paymentProviders.nekpay: NGR044',
+    );
+    expect(inlineText).toContain(
+      'page.finance.paymentProviders.watchpay: WATCH-ACCESS-BANK',
+    );
+    expect(inlineText).not.toContain(
+      'page.finance.paymentProviders.suppay: 044',
+    );
+    expect(popover.get('[data-popover-content]').text()).toContain(
+      'page.finance.paymentProviders.nekpay: NGR044',
+    );
+    expect(popover.get('[data-popover-content]').text()).toContain(
+      'page.finance.paymentProviders.watchpay: WATCH-ACCESS-BANK',
+    );
+    expect(popover.get('[data-popover-content]').text()).toContain(
+      'page.finance.paymentProviders.suppay: 044',
+    );
+    expect(
+      wrapper.text().split('page.finance.paymentProviders.suppay: 044').length -
+        1,
+    ).toBe(1);
+    expect(runtime.translate).toHaveBeenCalledWith(
+      'page.finance.paymentBank.providerCodeCount',
+      { count: 3 },
+    );
+    expect(wrapper.findAll('span').some((node) => node.text() === '-')).toBe(
+      true,
+    );
+    wrapper.unmount();
+  });
+
+  it('renders unknown total and frozen Mch balances after an on-demand query', async () => {
     runtime.api.queryPaymentChannelMchBalance.mockResolvedValueOnce({
       availableAmount: '150.00',
-      frozenAmount: '50.00',
+      frozenAmount: null,
       queriedAt: '2026-08-20T01:02:03Z',
-      totalAmount: '200.00',
+      totalAmount: null,
     });
     const wrapper = mountPage(PaymentChannelPage);
     await flushPromises();
@@ -514,6 +619,17 @@ describe('finance option resource workflows', () => {
 
     expect(runtime.api.queryPaymentChannelMchBalance).toHaveBeenCalledWith('7');
     expect(runtime.api.getPaymentChannels).toHaveBeenCalledTimes(2);
+    expect(runtime.translate).toHaveBeenCalledWith(
+      'page.finance.paymentChannel.balanceUnknown',
+    );
+    expect(runtime.translate).toHaveBeenCalledWith(
+      'page.finance.paymentChannel.balanceResult',
+      {
+        available: '150.00',
+        frozen: 'page.finance.paymentChannel.balanceUnknown',
+        total: 'page.finance.paymentChannel.balanceUnknown',
+      },
+    );
     expect(runtime.alert).toHaveBeenCalledWith(
       'page.finance.paymentChannel.balanceResult',
       'page.finance.paymentChannel.queryBalance',

@@ -23,6 +23,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentBank> {
     {
       field: 'providerBankCodes',
       minWidth: 260,
+      showOverflow: false,
       slots: { default: 'providerBankCodes' },
       title: $t('page.finance.paymentBank.fields.providerBankCodes'),
     },

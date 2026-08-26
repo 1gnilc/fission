@@ -86,11 +86,11 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Payment Channel Available Balance**: The nullable, potentially stale operational snapshot saved from the latest successful Mch Balance Query. It assists Admin channel selection but does not filter channels, reject Transfers, or establish Provider availability. _Avoid_: Customer Available Balance, Transfer Limit, Channel Health
 
-**Admin Deposit Completion**: An Admin financial operation that manually confirms an eligible Deposit as paid through the same Deposit Completion workflow used after a validated provider callback. It is not a provider callback. _Avoid_: Manual Callback, Callback Repair
+**Admin Deposit Completion**: An Admin financial operation that records one INITIAL successful Payment Sub-Transaction with an explicit actual amount through the same Deposit Payment Application used after a validated Provider callback. It is not a Provider Callback Delivery. _Avoid_: Manual Callback, Callback Repair
 
 **Provider Callback Log**: The append-only diagnostic record of one Provider HTTP callback delivery for a Payment Transaction. Its Payment Operation distinguishes a Collection Callback from a Transfer Callback; each delivery is independent, while Admin Deposit Completion never creates one. _Avoid_: Payment Callback Log
 
-**Provider Callback Log Result**: The diagnostic classification of one logged delivery: `APPLIED`, `DUPLICATE`, `INVALID`, `OUTCOME_CONFLICT`, or `PROCESSING_FAILED`. _Distinct from_: Callback Processing Result. _Avoid_: Provider Outcome
+**Provider Callback Log Result**: The diagnostic classification of one logged delivery: `APPLIED`, `RECORDED`, `DUPLICATE`, `INVALID`, `CONFLICT`, or `PROCESSING_FAILED`. _Distinct from_: Payment Sub-Transaction Outcome. _Avoid_: Provider Outcome
 
 **Callback Payload**: The Provider input used to parse and verify one callback delivery and retained as diagnostic evidence by its Provider Callback Log. It is not necessarily an HTTP request body. _Avoid_: Raw Body
 

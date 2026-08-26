@@ -625,6 +625,7 @@
     "paymentChannel": {
       "fields": {
         "availableBalance": "Available balance",
+        "appId": "App ID",
         "collectionEndpoint": "Collection endpoint",
         "collectionOrderQueryEndpoint": "Collection order query endpoint",
         "collectionOrderQuerySecret": "Collection order query secret",
@@ -641,6 +642,7 @@
         "transferOrderQuerySecret": "Transfer order query secret",
         "transferSecret": "Transfer secret"
       },
+      "balanceUnknown": "Unknown",
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
       "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
       "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
@@ -651,6 +653,7 @@
     },
     "paymentProviders": {
       "nekpay": "NekPay",
+      "shpay": "SHPay",
       "suppay": "Suppay",
       "watchpay": "WatchPay"
     },
@@ -668,9 +671,19 @@
       "SUCCEEDED": "Succeeded",
       "UNPAID": "Unpaid"
     },
+    "paymentSubTransactionTypes": {
+      "INITIAL": "Initial payment",
+      "REPEAT": "Repeat payment"
+    },
+    "paymentSubTransactionOutcomes": {
+      "FAILED": "Failed",
+      "SUCCEEDED": "Succeeded"
+    },
     "deposit": {
       "callbackLogs": "Payment channel callback logs",
       "complete": "Complete",
+      "completeAmount": "Actual paid amount",
+      "completeAmountInvalid": "Enter a positive amount with at most 6 decimal places.",
       "completeReason": "Enter the reason for Admin completion",
       "completeReasonInvalid": "The Admin completion reason must contain 1 to 500 characters",
       "detailTitle": "Deposit details",
@@ -715,6 +728,10 @@
       "originalAmount": "Original amount",
       "paidAmount": "Paid amount",
       "paymentChannel": "Payment channel",
+      "paymentSubTransactionId": "Payment sub-transaction ID",
+      "paymentNo": "Payment number",
+      "paymentType": "Payment type",
+      "outcome": "Outcome",
       "principal": "Principal",
       "provider": "Payment channel type",
       "providerChannelCode": "Payment channel code",
@@ -794,6 +811,7 @@
         "providerBankCodes": "Payment channel bank codes",
         "symbol": "Symbol"
       },
+      "providerCodeCount": "{count} payment channel bank codes",
       "filteredBlankRows": "Filtered blank rows",
       "formatHint": "The first worksheet is read: column 1 is Bank Code and column 2 is Name. A Bank Code / Name header is supported; CSV files must use UTF-8.",
       "import": "Import",

@@ -48,7 +48,7 @@ describe('finance operation API contracts', () => {
 
     await getAdminDepositPage(query);
     await getAdminDepositDetail('TXN/1');
-    await completeAdminDeposit('TXN/1', 'Confirmed by provider');
+    await completeAdminDeposit('TXN/1', '100.123456', 'Confirmed by provider');
     await getProviderCallbackLogPage({
       currentPage: 1,
       pageSize: 20,
@@ -59,7 +59,10 @@ describe('finance operation API contracts', () => {
     expect(request.post.mock.calls).toEqual([
       ['/deposit-admin/page', query],
       ['/deposit-admin/info/TXN%2F1'],
-      ['/deposit-admin/complete/TXN%2F1', { reason: 'Confirmed by provider' }],
+      [
+        '/deposit-admin/complete/TXN%2F1',
+        { amount: '100.123456', reason: 'Confirmed by provider' },
+      ],
       [
         '/provider-callback-log/page',
         { currentPage: 1, pageSize: 20, transactionNo: 'TXN-1' },

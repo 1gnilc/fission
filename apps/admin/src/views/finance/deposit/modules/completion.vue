@@ -21,6 +21,7 @@ import { confirmDrawerClose } from '#/views/system/components/dirty';
 const emit = defineEmits<{ success: [] }>();
 
 const deposit = ref<FinanceApi.Deposit>();
+const amount = ref('');
 const reason = ref('');
 const queryResult = ref<FinanceApi.CollectionOrderQueryResult>();
 const querying = ref(false);
@@ -32,20 +33,31 @@ const [Drawer, drawerApi] = useVbenDrawer({
   confirmText: $t('page.finance.deposit.complete'),
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(Boolean(reason.value.trim()));
+    return confirmDrawerClose(
+      Boolean(reason.value.trim()) || amount.value !== deposit.value?.principal,
+    );
   },
   async onConfirm() {
     const current = deposit.value;
+    const completionAmount = amount.value;
     const completionReason = reason.value.trim();
     if (!current) return;
     if (!completionReason || [...completionReason].length > 500) {
       validationError.value = $t('page.finance.deposit.completeReasonInvalid');
       return;
     }
+    if (!isPositiveAmount(completionAmount)) {
+      validationError.value = $t('page.finance.deposit.completeAmountInvalid');
+      return;
+    }
 
     drawerApi.lock();
     try {
-      await completeAdminDeposit(current.transactionNo, completionReason);
+      await completeAdminDeposit(
+        current.transactionNo,
+        completionAmount,
+        completionReason,
+      );
       saved.value = true;
       ElMessage.success($t('page.finance.messages.saved'));
       emit('success');
@@ -60,6 +72,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     deposit.value = drawerApi.getData<FinanceApi.Deposit>();
+    amount.value = deposit.value.principal;
     reason.value = '';
     validationError.value = '';
     queryResult.value = undefined;
@@ -74,9 +87,18 @@ async function queryProviderOrder() {
   querying.value = true;
   try {
     queryResult.value = await queryAdminDepositOrder(current.transactionNo);
+    if (queryResult.value.paidAmount)
+      amount.value = queryResult.value.paidAmount;
   } finally {
     querying.value = false;
   }
+}
+
+function isPositiveAmount(value: string) {
+  if (!/^(?:0|[1-9][0-9]{0,16})(?:\.[0-9]{1,6})?$/u.test(value)) {
+    return false;
+  }
+  return !/^0(?:\.0+)?$/u.test(value);
 }
 </script>
 
@@ -135,6 +157,12 @@ async function queryProviderOrder() {
     </ElDescriptions>
 
     <ElInput
+      v-model="amount"
+      class="deposit-completion__amount"
+      :placeholder="$t('page.finance.deposit.completeAmount')"
+      @input="validationError = ''"
+    />
+    <ElInput
       v-model="reason"
       class="deposit-completion__reason"
       :placeholder="$t('page.finance.deposit.completeReason')"
@@ -152,6 +180,7 @@ async function queryProviderOrder() {
 </template>
 
 <style scoped>
+.deposit-completion__amount,
 .deposit-completion__reason {
   margin-top: 1rem;
 }

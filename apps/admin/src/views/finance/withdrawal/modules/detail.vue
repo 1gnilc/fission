@@ -195,7 +195,7 @@ async function loadTransactionData() {
           </strong>
           <span>
             {{ attempt.channelTitle }} · {{ attempt.provider }} /
-            {{ attempt.providerChannelCode }}
+            {{ attempt.providerChannelCode || '-' }}
           </span>
           <span>{{ attempt.errorMsg || attempt.completionReason || '-' }}</span>
         </article>

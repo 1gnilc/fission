@@ -215,6 +215,7 @@
     "paymentChannel": {
       "fields": {
         "availableBalance": "Available balance",
+        "appId": "App ID",
         "collectionEndpoint": "Adireshin Collection",
         "collectionOrderQueryEndpoint": "Adireshin Collection Order Query",
         "collectionOrderQuerySecret": "Sirrin Collection Order Query",
@@ -231,6 +232,7 @@
         "transferOrderQuerySecret": "Sirrin Transfer Order Query",
         "transferSecret": "Sirrin Transfer"
       },
+      "balanceUnknown": "Ba a sani ba",
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
       "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
       "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
@@ -241,6 +243,7 @@
     },
     "paymentProviders": {
       "nekpay": "NekPay",
+      "shpay": "SHPay",
       "suppay": "Suppay",
       "watchpay": "WatchPay"
     },
@@ -258,9 +261,19 @@
       "SUCCEEDED": "Succeeded",
       "UNPAID": "Unpaid"
     },
+    "paymentSubTransactionTypes": {
+      "INITIAL": "Biyan farko",
+      "REPEAT": "Maimaita biya"
+    },
+    "paymentSubTransactionOutcomes": {
+      "FAILED": "Ya gaza",
+      "SUCCEEDED": "Ya yi nasara"
+    },
     "deposit": {
       "callbackLogs": "Rajistan callback na tashar biyan kuɗi",
       "complete": "Kammala",
+      "completeAmount": "Actual paid amount",
+      "completeAmountInvalid": "Enter a positive amount with at most 6 decimal places.",
       "completeReason": "Shigar da dalilin kammalawar Admin",
       "completeReasonInvalid": "Dalilin kammalawar Admin dole ya ƙunshi haruffa 1 zuwa 500",
       "detailTitle": "Cikakkun bayanan ajiya",
@@ -305,6 +318,10 @@
       "originalAmount": "Original amount",
       "paidAmount": "Paid amount",
       "paymentChannel": "Payment Channel",
+      "paymentSubTransactionId": "Payment sub-transaction ID",
+      "paymentNo": "Payment number",
+      "paymentType": "Payment type",
+      "outcome": "Outcome",
       "principal": "Asalin kuɗi",
       "provider": "Nau'in tashar biyan kuɗi",
       "providerChannelCode": "Lambar tashar biyan kuɗi",
@@ -384,6 +401,7 @@
         "providerBankCodes": "Lambobin bankin tashar biyan kuɗi",
         "symbol": "Alamar banki"
       },
+      "providerCodeCount": "Jimillar lambobin bankin tashar biyan kuɗi: {count}",
       "filteredBlankRows": "Layukan banza da aka cire",
       "formatHint": "Ana karanta sheet na farko: column na farko Lambar banki ce, na biyu kuma Suna. Ana iya saka header na Lambar banki / Suna; fayil ɗin CSV ya kasance UTF-8.",
       "import": "Shigo",

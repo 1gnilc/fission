@@ -133,6 +133,11 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Deposit> {
       width: 120,
     },
     {
+      field: 'paidAmount',
+      title: $t('page.finance.fields.paidAmount'),
+      width: 140,
+    },
+    {
       field: 'credit',
       title: $t('page.finance.fields.credit'),
       width: 130,
@@ -179,6 +184,33 @@ export function useCallbackColumns(): VxeTableGridColumns<FinanceApi.ProviderCal
     {
       field: 'result',
       title: $t('page.finance.fields.result'),
+      width: 140,
+    },
+    {
+      field: 'paymentSubTransactionId',
+      title: $t('page.finance.fields.paymentSubTransactionId'),
+      width: 190,
+    },
+    {
+      field: 'paymentType',
+      slots: { default: 'paymentType' },
+      title: $t('page.finance.fields.paymentType'),
+      width: 120,
+    },
+    {
+      field: 'outcome',
+      slots: { default: 'outcome' },
+      title: $t('page.finance.fields.outcome'),
+      width: 120,
+    },
+    {
+      field: 'paymentNo',
+      minWidth: 190,
+      title: $t('page.finance.fields.paymentNo'),
+    },
+    {
+      field: 'amount',
+      title: $t('page.finance.fields.amount'),
       width: 140,
     },
     {
