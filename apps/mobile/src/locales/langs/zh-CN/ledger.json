@@ -11,6 +11,7 @@
   "createdAt": "创建时间",
   "credit": "预计入账",
   "deposit": "充值",
+  "depositAmount": "充值金额",
   "detailError": "详情加载失败。",
   "details": {
     "deposit": "充值详情",
@@ -27,6 +28,7 @@
   "netAmount": "实际到账",
   "newDeposit": "新建充值",
   "paidAt": "付款时间",
+  "paidAmount": "已支付金额",
   "principal": "充值本金",
   "processingNotice": "您的提现正在处理中。",
   "refreshSuccess": "刷新成功",

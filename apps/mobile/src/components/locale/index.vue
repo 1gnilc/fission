@@ -19,7 +19,7 @@ const preferences = usePreferences();
 const show = ref(false);
 const current = computed(() => getLocaleItem(preferences.locale));
 const actions = computed<LocaleAction[]>(() =>
-  LOCALE_ITEMS.filter((item) => item.locale !== 'zh-CN').map((item) => ({
+  LOCALE_ITEMS.map((item) => ({
     color:
       item.locale === preferences.locale ? 'var(--color-primary)' : undefined,
     name: item.name,

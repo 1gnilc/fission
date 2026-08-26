@@ -74,6 +74,7 @@ interface DisplayRecord {
   detailKey: string;
   direction: 'expense' | 'income';
   key: string;
+  paidAmount?: string;
   resourceId?: string;
   typeKey: string;
   wholeAmount?: boolean;
@@ -210,13 +211,14 @@ function toDepositRecord(
   index: number,
 ): DisplayRecord {
   return {
-    amount: entry.credit,
+    amount: entry.principal,
     createdAt: entry.createTime,
     createdAtLabel: formatDateTime(entry.createTime),
     detail: t(`ledger.statuses.${entry.status}`),
     detailKey: 'ledger.status',
     direction: 'income',
     key: `deposit-${entry.transactionNo}-${index}`,
+    paidAmount: entry.paidAmount,
     resourceId: entry.transactionNo,
     typeKey: 'ledger.deposit',
   };
@@ -443,7 +445,33 @@ onMounted(() => {
                   <h2 class="ledger-records__record-title">
                     {{ t(record.typeKey) }}
                   </h2>
+                  <div
+                    v-if="record.paidAmount !== undefined"
+                    class="ledger-records__deposit-amounts"
+                  >
+                    <div
+                      class="ledger-records__deposit-amount ledger-records__deposit-amount--requested"
+                    >
+                      <span class="ledger-records__deposit-amount-label">
+                        {{ t('ledger.depositAmount') }}
+                      </span>
+                      <strong class="ledger-records__deposit-amount-value">
+                        {{ formatMoney(record.amount) }}
+                      </strong>
+                    </div>
+                    <div
+                      class="ledger-records__deposit-amount ledger-records__deposit-amount--paid"
+                    >
+                      <span class="ledger-records__deposit-amount-label">
+                        {{ t('ledger.paidAmount') }}
+                      </span>
+                      <strong class="ledger-records__deposit-amount-value">
+                        {{ formatMoney(record.paidAmount) }}
+                      </strong>
+                    </div>
+                  </div>
                   <strong
+                    v-else
                     class="ledger-records__record-amount"
                     :class="`ledger-records__record-amount--${record.direction}`"
                   >
@@ -519,6 +547,10 @@ onMounted(() => {
           <div>
             <dt>{{ t('ledger.principal') }}</dt>
             <dd>{{ formatMoney(depositDetail.principal) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('ledger.paidAmount') }}</dt>
+            <dd>{{ formatMoney(depositDetail.paidAmount) }}</dd>
           </div>
           <div>
             <dt>{{ t('ledger.gift') }}</dt>
@@ -778,6 +810,40 @@ onMounted(() => {
     &--expense {
       color: var(--color-danger);
     }
+  }
+
+  &__deposit-amounts {
+    display: grid;
+    gap: 4px;
+    justify-items: end;
+  }
+
+  &__deposit-amount {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    font-variant-numeric: tabular-nums;
+
+    &--requested .ledger-records__deposit-amount-value {
+      color: var(--color-primary);
+    }
+
+    &--paid .ledger-records__deposit-amount-value {
+      color: var(--color-success);
+    }
+  }
+
+  &__deposit-amount-label {
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--color-text-2);
+    white-space: nowrap;
+  }
+
+  &__deposit-amount-value {
+    font-size: 16px;
+    line-height: 20px;
+    white-space: nowrap;
   }
 
   &__record-time {

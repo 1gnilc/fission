@@ -11,6 +11,7 @@
   "createdAt": "Created at",
   "credit": "Expected credit",
   "deposit": "Deposit",
+  "depositAmount": "Deposit amount",
   "detailError": "Details could not be loaded.",
   "details": {
     "deposit": "Deposit details",
@@ -27,6 +28,7 @@
   "netAmount": "Net amount",
   "newDeposit": "Create a new deposit",
   "paidAt": "Paid at",
+  "paidAmount": "Paid amount",
   "principal": "Principal",
   "processingNotice": "Your withdrawal is being processed.",
   "refreshSuccess": "Refreshed",

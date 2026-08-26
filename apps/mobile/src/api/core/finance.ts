@@ -58,6 +58,7 @@ export namespace FinanceApi {
     credit: string;
     gift: string;
     paidTime?: string;
+    paidAmount: string;
     principal: string;
     status: DepositStatus;
     transactionNo: string;

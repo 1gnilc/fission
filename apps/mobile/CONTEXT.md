@@ -72,7 +72,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Platform Currency**: The single currency used for Customer Balance and financial records. The current Platform Currency is Nigerian naira (`NGN`) for every Customer, independent of Country Calling Code.
 
-**Financial Amount Rule**: Platform Currency amounts use fixed-point values, never binary floating-point values. Most finance boundaries use two fractional digits and `HALF_UP` for calculations; Withdrawals deliberately use whole NGN amounts and whole-unit fee rounding.
+**Financial Amount Rule**: Platform Currency amounts use exact fixed-point values with a six-fractional-digit canonical storage scale, never binary floating-point values. Frontend JSON uses exact decimal strings with insignificant trailing zeroes removed and at least two fractional digits retained; storage scale is never exposed as presentation padding. Each owning workflow independently restricts its business precision: Deposit requests use at most two fractional digits, Provider Collection payments may use up to six, and Withdrawal and Transfer amounts use whole NGN.
 
 **Customer Balance**: The authoritative current amount available to a Customer for supported Customer operations. It is a snapshot rather than a value reconstructed from the Customer Balance Ledger; see [ADR-0032](../../docs/adr/0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md).
 
@@ -88,9 +88,9 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Collection Amount**: The amount requested from the Customer by Collection Initiation. It equals Deposit Principal and excludes Deposit Gift and Deposit Credit.
 
-**Collected Amount**: The amount that a Collection Callback reports the Provider actually received. It is distinct from the Collection Amount originally requested. _Avoid_: Actual Amount, Paid Amount
+**Collected Amount**: The exact amount that one successful Collection Callback reports the Provider received. It may differ from the Collection Amount and is applied as one Payment Sub-Transaction; current NekPay, WatchPay, and Suppay require equality, while SHPay may report a different amount. _Avoid_: Requested Amount
 
-**Collection Outcome**: The Provider-reported business result of a Collection; current NekPay and WatchPay callbacks support only `SUCCEEDED`, so no unobserved failure value is predeclared. It is distinct from Fission's Callback Processing Result and Payment Transaction Status.
+**Collection Outcome**: The Provider-reported result of a Collection. Current actionable payment processing applies `SUCCEEDED`; non-actionable processing, failure, and refund notifications remain distinct durable Callback Deliveries and do not create a Payment Sub-Transaction.
 
 **Checkout URL**: The Provider URL returned by Collection Initiation and opened by the Customer to complete payment. It is distinct from the Collection Redirect URL. _Avoid_: Pay URL, Payment URL, Redirect URL
 
@@ -98,15 +98,19 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ### Payment Channels And Transactions
 
-**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Payment Provider and Provider Channel Code and disabled rather than deleted. Mutable Collection and Transfer execution credentials, endpoints, and title affect only new Payment Transactions; initiated operations continue from their Payment Channel Snapshots, while Query Capability configuration is read when a query runs. _Avoid_: Deposit Channel
+**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Provider-specific execution identity and disabled rather than deleted. NekPay, WatchPay, and Suppay use Provider Channel Code; SHPay uses Provider App ID. Mutable credentials, endpoints, and title affect only new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
 
 **Payment Channel Title**: The single human-readable name of a Payment Channel used by both Customer and Admin views. A Payment Channel has no separate internal name. _Avoid_: Display Name, Internal Name, Channel Name
 
 **Payment Channel Priority**: The non-negative integer that orders current Payment Channel lists, with larger values first and equal values resolved by Payment Channel ID ascending. It defaults to zero, may be shared by multiple Payment Channels, is not part of a Payment Channel Snapshot, determines Mobile's initial Collection choice through the existing first-option behavior, and orders Provider-compatible Transfer Channel Options. _Avoid_: Payment Channel Order, Sort Order, List Priority
 
-**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider Channel Codes. The supported values are `nekpay` and `watchpay`, displayed as NekPay and WatchPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
+**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, and `shpay`, displayed as NekPay, WatchPay, Suppay, and SHPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
 
 **Provider Channel Code**: The code assigned by a Payment Provider to a Payment Channel. Together with Payment Provider it identifies a Payment Channel and does not belong to a Payment Bank. _Avoid_: Provider Code, Payment Channel Code, Channel Code
+
+**Provider App ID**: The SHPay-assigned application identity configured beside Merchant ID and frozen into each SHPay Payment Transaction Snapshot. It is distinct from Provider Channel Code.
+
+**SHPay Provider Configuration**: An SHPay Payment Channel exposes Merchant ID, Provider App ID, operation endpoints, and operation secrets. The Adapter maps Merchant ID to protocol `mchtId`, maps Provider App ID to `appId`, and owns the fixed protocol values `countryCode=NG` and Collection `email=quality888@gmail.com`; those constants are not Admin configuration.
 
 **Payment Bank Symbol**: The server-derived, globally unique merge key of a Payment Bank. It removes every ASCII space from the Bank Name and applies `Locale.ROOT` uppercase while preserving all other characters. It is never accepted from a client and is distinct from both Bank Name and Provider Bank Code. _Avoid_: Normalized Bank Name, Bank Code
 
@@ -142,13 +146,15 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Deposit Amount Option**: A predefined amount a Customer must select when initiating a Deposit, with its associated gift amount. The selected amount and gift are snapshotted into the Deposit and do not change with later option administration.
 
-**Deposit Principal**: The amount the Customer successfully pays through the Payment Channel. It is the base for Referral Level Rewards and Referral Tier Rewards and excludes any Deposit Gift.
+**Deposit Principal**: The Customer-selected target amount of a Deposit. It determines the Deposit Gift threshold but does not cap Collected Amount or cumulative Paid Amount.
 
-**Deposit Gift**: The platform-funded amount added beside Deposit Principal when a paid Deposit uses an amount option with a gift. It contributes to Deposit Credit but not Customer Deposit Total.
+**Paid Amount**: The exact cumulative amount of all successful Collection Payment Sub-Transactions belonging to one Deposit. It may be below, equal to, or above Deposit Principal and never includes Deposit Gift.
 
-**Deposit Credit**: The total amount added to Customer Balance for a paid Deposit, consisting of the Deposit Principal plus any applicable Deposit Gift.
+**Deposit Gift**: The platform-funded amount applied exactly once when Paid Amount first reaches or exceeds Deposit Principal. It contributes to Deposit Credit but not Customer Deposit Total.
 
-**Customer Deposit Total**: The cumulative Deposit Principal of a Customer's paid Deposits. It excludes Deposit Gift, Registration Gift, Referral Rewards, and every other balance movement.
+**Deposit Credit**: The cumulative amount added to Customer Balance for a Deposit, consisting of Paid Amount plus the Deposit Gift after its threshold has been reached.
+
+**Customer Deposit Total**: The cumulative successful Collection Payment Sub-Transaction amount of a Customer. It excludes Deposit Gift, Registration Gift, Referral Rewards, and every other balance movement.
 
 **Customer Withdrawal Total**: The cumulative requested amount of a Customer's paid Withdrawals. It excludes rejected or transfer-failed Withdrawals and never decreases while paid Withdrawals remain final.
 
@@ -160,6 +166,12 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Payment Transaction Number**: The globally unique, immutable merchant reference generated by Fission for a Payment Transaction. Retrying the same transaction reuses it, while a later Transfer Attempt receives a new number. _Avoid_: Transaction ID, Txn ID
 
+**Payment Sub-Transaction**: One immutable, verified business result beneath a Payment Transaction. A Collection Sub-Transaction is one `INITIAL` or `REPEAT` successful payment; a Transfer Sub-Transaction is the single final `SUCCEEDED` or `FAILED` result. Callback retries reuse the same Sub-Transaction.
+
+**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, and Suppay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
+
+**Collection Payment Type**: The classification of a successful Collection Payment Sub-Transaction as `INITIAL` or `REPEAT`. INITIAL success completes the parent Payment Transaction and marks the Deposit paid; REPEAT success adds funds without changing those states.
+
 **Payment Transaction Type**: The business-resource classification of a Payment Transaction: `DEPOSIT` or `WITHDRAWAL`. Together with the owning business record's identity, it forms the Payment Transaction Reference. _Distinct from_: Payment Operation. _Avoid_: Provider Type
 
 **Payment Transaction Reference**: The polymorphic pairing of Payment Transaction Type and the owning Deposit or Withdrawal identity; see [ADR-0025](../../docs/adr/0025-use-a-polymorphic-payment-transaction-reference.md). It is unique for a Deposit's Collection but repeatable across a Withdrawal's sequential Transfer Attempts.
@@ -170,7 +182,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Payment Operation**: The Provider operation carried by a Payment Transaction: `COLLECTION` receives funds for a Deposit, while `TRANSFER` sends funds for a Withdrawal. It is distinct from Payment Provider and Payment Transaction Type. _Avoid_: Business Type, Provider Type
 
-**Payment Transaction Status**: The Provider-transaction lifecycle state: `IN_PROGRESS` has no final outcome, `COMPLETED` has applied success, `FAILED` has conclusive failure or rejection, and Collection-only `CLOSED` prevents local continuation while accepting a late success. A failed Transfer transaction ends its Transfer Attempt but not its Withdrawal, whose own status determines whether an `IN_PROGRESS` Transfer may still be dispatched. _Avoid_: Pending, Processing, Succeeded
+**Payment Transaction Status**: The Provider-transaction lifecycle state: `IN_PROGRESS` has no applied initial or final outcome, `COMPLETED` has applied INITIAL Collection success or Transfer success, `FAILED` has conclusive Transfer failure, and Collection-only `CLOSED` prevents local continuation while accepting a late INITIAL success. COMPLETED Collection transactions continue to accept distinct REPEAT Sub-Transactions.
 
 ### Provider Callbacks
 
@@ -184,7 +196,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Transfer Callback URL**: The backend-generated endpoint through which the Provider sends a Transfer Callback. _Avoid_: Payment Callback URL, Return URL
 
-**Callback Processing Result**: The result after a verified Collection Callback or Transfer Callback reaches its business processor: `APPLIED`, `DUPLICATE`, or `OUTCOME_CONFLICT`. It is distinct from verification or processing failures and from the Provider transaction outcome. _Avoid_: Payment Callback Result, Callback Outcome, Verification Result
+**Callback Processing Result**: The diagnostic result of one Provider Callback Delivery: `APPLIED`, `RECORDED`, `DUPLICATE`, `INVALID`, `CONFLICT`, or `PROCESSING_FAILED`. It is distinct from Payment Sub-Transaction Outcome and Payment Transaction Status.
 
 **Callback Acknowledgement**: The Provider-protocol response written after Fission processes a Collection Callback or Transfer Callback. _Distinct from_: Callback Processing Result. _Avoid_: Callback Response, Ack Result
 
@@ -280,7 +292,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Managed Referral Tier**: One of the three Admin-maintained Referral Tiers: gold, platinum, or diamond. Regular is the Customer's implicit default and is not a managed tier record.
 
-**Qualified Direct Referral**: A directly referred Customer whose first successful Deposit has completed, contributing at most once to the direct inviter's qualification count. The qualifying completed Deposit is final in the current scope.
+**Qualified Direct Referral**: A directly referred Customer whose first successful Collection Payment Sub-Transaction has been applied, contributing at most once to the direct inviter's qualification count.
 
 **Invitation Code**: A globally unique six-digit numeric code assigned to a Customer for registration binding. Leading zeroes are significant; `000000` is invalid. _Avoid_: Referral Code, Invite Token
 
@@ -298,13 +310,13 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Referral Tier Reward**: A Deposit-funded reward calculated only for the depositor's direct referrer using that referrer's current Referral Tier rate. _Avoid_: Tier Rebate, Benefit Reward
 
-**Deposit Completion**: The one-time atomic transition, initiated by a validated provider callback or Admin Deposit Completion, that marks the Payment Transaction completed and the Deposit paid, credits Customer Balance, records Customer Balance Ledger Entries, applies both Referral Reward programs, and evaluates first-Deposit qualification. Repeated completion attempts cannot perform these effects again.
+**Deposit Payment Application**: The atomic application of one new successful Collection Payment Sub-Transaction: it increases Paid Amount, Customer Balance, Customer Deposit Total, and Ledger evidence; settles Referral Rewards; conditionally applies Deposit Gift; and changes parent states only for INITIAL payment. The Sub-Transaction identity prevents repeated effects.
 
-**Final Deposit**: A completed Deposit whose funds, qualification effects, and Referral Rewards are final. The current scope has no Deposit refund or reversal workflow.
+**Final Deposit**: A Deposit whose applied payments, qualification effects, Gift, and Referral Rewards are final in the current scope. Provider refund notifications are retained diagnostically but no Deposit refund or reversal workflow is currently applied.
 
 **Platform-Funded Referral Reward**: A Referral Level Reward or Referral Tier Reward credited by the platform in addition to the depositor's Deposit Credit. It never reduces the depositor's principal, gift, or balance credit, and no separate platform-funds balance gates its settlement.
 
-**Reward Settlement Order**: During Deposit Completion, the system credits the Deposit, records first-Deposit qualification, upgrades the direct referrer's Referral Tier when a threshold is reached, and then calculates the Referral Level Reward and Referral Tier Reward using the resulting current tier and the latest committed reward-rate configuration read by that completion transaction.
+**Reward Settlement Order**: During each Deposit Payment Application, the system credits the payment, records first-payment qualification, upgrades the direct referrer's Referral Tier when a threshold is reached, and then calculates Referral Level Reward and Referral Tier Reward from that Sub-Transaction amount using the resulting current tier and latest committed rates.
 
 **Referral Level Reward Rate**: One of the backend-owned Setting values that determines the L1, L2, or L3 rate for Referral Level Reward calculation.
 
@@ -314,8 +326,8 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Balance Ledger Entry**: One immutable piece of evidence for a Customer Balance movement, retaining its amount, direction, business type, Ledger Reference, and before-and-after balances.
 
-**Ledger Reference**: The identity of the business record that caused a Customer Balance Ledger Entry. The entry type determines what resource the reference identifies, and the same type and reference can affect one Customer only once. _Avoid_: Generic Source
+**Ledger Reference**: The identity of the owning business record that caused a Customer Balance Ledger Entry. The entry type determines the referenced resource; idempotency belongs to that owning workflow rather than to a generic Ledger uniqueness rule. _Avoid_: Payment Transaction Number, Generic Source
 
-**Deposit Ledger Entry**: An income entry linked to a Payment Transaction. Deposit Principal uses type `DEPOSIT`; a nonzero Deposit Gift uses a separate type `DEPOSIT_GIFT`.
+**Deposit Ledger Entry**: An income entry linked by Ledger Reference to the owning Deposit. Every applied Collection Payment Sub-Transaction uses type `DEPOSIT`; the one-time Deposit Gift uses a separate type `DEPOSIT_GIFT` with the same Deposit reference.
 
-**Referral Reward Ledger Entry**: An independent income entry for one Referral Level Reward or Referral Tier Reward, linked to the Payment Transaction that caused it. The two programs are never merged into one ledger entry.
+**Referral Reward Ledger Entry**: An independent income entry for one Referral Level Reward or Referral Tier Reward, linked to the Deposit that caused it. The two programs are never merged into one ledger entry.
