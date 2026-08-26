@@ -18,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ContextConfiguration;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
@@ -184,24 +185,31 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 "SELECT balance FROM nv_customer WHERE id = ?",
                 java.math.BigDecimal.class,
                 customerId)).isEqualByComparingTo("20.25");
-        assertThat(jdbc.queryForList("""
+        List<Map<String, Object>> ledgerEntries = jdbc.queryForList("""
                 SELECT type, direction, amount, balance_before, balance_after
                   FROM nv_customer_ledger
                  WHERE customer_id = ?
                  ORDER BY id
-                """, customerId)).containsExactly(
-                Map.of(
-                        "type", "COMPANY_REWARD",
-                        "direction", "INCOME",
-                        "amount", new java.math.BigDecimal("25.50"),
-                        "balance_before", new java.math.BigDecimal("0.00"),
-                        "balance_after", new java.math.BigDecimal("25.50")),
-                Map.of(
-                        "type", "PENALTY",
-                        "direction", "EXPENSE",
-                        "amount", new java.math.BigDecimal("5.25"),
-                        "balance_before", new java.math.BigDecimal("25.50"),
-                        "balance_after", new java.math.BigDecimal("20.25")));
+                """, customerId);
+        assertThat(ledgerEntries).hasSize(2);
+        assertThat(ledgerEntries.get(0))
+                .containsEntry("type", "COMPANY_REWARD")
+                .containsEntry("direction", "INCOME");
+        assertThat((java.math.BigDecimal) ledgerEntries.get(0).get("amount"))
+                .isEqualByComparingTo("25.50");
+        assertThat((java.math.BigDecimal) ledgerEntries.get(0).get("balance_before"))
+                .isEqualByComparingTo("0.00");
+        assertThat((java.math.BigDecimal) ledgerEntries.get(0).get("balance_after"))
+                .isEqualByComparingTo("25.50");
+        assertThat(ledgerEntries.get(1))
+                .containsEntry("type", "PENALTY")
+                .containsEntry("direction", "EXPENSE");
+        assertThat((java.math.BigDecimal) ledgerEntries.get(1).get("amount"))
+                .isEqualByComparingTo("5.25");
+        assertThat((java.math.BigDecimal) ledgerEntries.get(1).get("balance_before"))
+                .isEqualByComparingTo("25.50");
+        assertThat((java.math.BigDecimal) ledgerEntries.get(1).get("balance_after"))
+                .isEqualByComparingTo("20.25");
 
         adjustBalance(admin, customerId, "deduct", "30.00")
                 .body("code", equalTo(10002))

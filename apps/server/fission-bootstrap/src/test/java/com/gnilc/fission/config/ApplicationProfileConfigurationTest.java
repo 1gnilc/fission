@@ -26,7 +26,7 @@ class ApplicationProfileConfigurationTest {
             "app.s3.cleanup-cron",
             "app.s3.cleanup-zone",
             "app.s3.max-file-size");
-    private static final Map<String, String> DEVELOPMENT_DATABASE_ENVIRONMENT = Map.of(
+    private static final Map<String, String> TEST_DATABASE_ENVIRONMENT = Map.of(
             "spring.datasource.url", "SPRING_DATASOURCE_URL",
             "spring.datasource.username", "SPRING_DATASOURCE_USERNAME",
             "spring.datasource.password", "SPRING_DATASOURCE_PASSWORD");
@@ -54,20 +54,20 @@ class ApplicationProfileConfigurationTest {
     }
 
     @Test
-    void developmentDatabaseAndS3ConfigurationUsesSafeEnvironmentBackedDefaults()
+    void testDatabaseAndS3ConfigurationUsesSafeEnvironmentBackedDefaults()
             throws IOException {
-        PropertySource<?> development = load("application-dev.yml");
+        PropertySource<?> test = load("application-test.yml");
 
-        DEVELOPMENT_DATABASE_ENVIRONMENT.forEach((property, environment) ->
-                assertEnvironmentBacked(development, property, environment));
+        TEST_DATABASE_ENVIRONMENT.forEach((property, environment) ->
+                assertEnvironmentBacked(test, property, environment));
         SECRET_BACKED_PROPERTIES.forEach(property ->
-                assertDevelopmentS3EnvironmentBacked(development, property));
+                assertTestS3EnvironmentBacked(test, property));
         DIRECT_PROPERTIES.forEach(property ->
-                assertDevelopmentS3EnvironmentBacked(development, property));
+                assertTestS3EnvironmentBacked(test, property));
 
-        assertThat(String.valueOf(development.getProperty("spring.datasource.password")))
+        assertThat(String.valueOf(test.getProperty("spring.datasource.password")))
                 .contains("dev-placeholder");
-        assertThat(String.valueOf(development.getProperty("spring.datasource.url")))
+        assertThat(String.valueOf(test.getProperty("spring.datasource.url")))
                 .contains("/fission?")
                 .contains("useAffectedRows=true")
                 .contains("useUnicode=true")
@@ -75,13 +75,13 @@ class ApplicationProfileConfigurationTest {
                 .contains("forceConnectionTimeZoneToSession=true")
                 .contains("preserveInstants=true")
                 .contains("characterEncoding=utf-8");
-        assertThat(String.valueOf(development.getProperty("app.s3.access-key")))
+        assertThat(String.valueOf(test.getProperty("app.s3.access-key")))
                 .contains("dev-placeholder");
-        assertThat(String.valueOf(development.getProperty("app.s3.secret-key")))
+        assertThat(String.valueOf(test.getProperty("app.s3.secret-key")))
                 .contains("dev-placeholder");
     }
 
-    private void assertDevelopmentS3EnvironmentBacked(
+    private void assertTestS3EnvironmentBacked(
             PropertySource<?> source,
             String property) {
         String environment = "APP_S3_" + property.substring("app.s3.".length())

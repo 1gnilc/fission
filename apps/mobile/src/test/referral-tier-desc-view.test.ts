@@ -1,11 +1,11 @@
 import type { TeamOverview } from '#/api/core';
 
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getReferralTierRules, getTeamOverview } from '#/api/core';
 import { setupI18n } from '#/locales';
@@ -19,6 +19,8 @@ vi.mock('#/api/core', () => ({
     Tiers: ['REGULAR', 'GOLD', 'PLATINUM', 'DIAMOND'],
   },
 }));
+
+enableAutoUnmount(afterEach);
 
 const TEAM_OVERVIEW = {
   autoTier: true,
@@ -175,6 +177,7 @@ describe('referral tier description view', () => {
     const wrapper = mount(ReferralTierDescView, {
       global: {
         plugins: [pinia, router, i18n],
+        stubs: { NavBar: true },
       },
     });
     await flushPromises();

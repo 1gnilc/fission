@@ -10,7 +10,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.EncodedResource;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.test.context.ActiveProfiles;
@@ -211,9 +211,9 @@ class PaymentChannelQueryConfigurationIncrementalMigrationIT {
         assertPairConstraint(
                 "mch_balance_query_endpoint",
                 "mch_balance_query_secret");
-        assertThatThrownBy(() -> jdbc.update(
-                "UPDATE nv_payment_channel SET priority = -1 WHERE id = 1"))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        assertCheckConstraint(
+                "UPDATE nv_payment_channel SET priority = -1 WHERE id = 1",
+                "ck_payment_channel_priority");
         assertThat(jdbc.update(
                 "UPDATE nv_payment_channel SET priority = 1 WHERE id = 1"))
                 .isEqualTo(1);
@@ -274,14 +274,14 @@ class PaymentChannelQueryConfigurationIncrementalMigrationIT {
     }
 
     private void assertPairConstraint(String endpointColumn, String secretColumn) {
-        assertThatThrownBy(() -> jdbc.update(
+        assertCheckConstraint(
                 "UPDATE nv_payment_channel SET " + endpointColumn
-                        + " = 'endpoint' WHERE id = 1"))
-                .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update(
+                        + " = 'endpoint' WHERE id = 1",
+                constraintName(endpointColumn));
+        assertCheckConstraint(
                 "UPDATE nv_payment_channel SET " + secretColumn
-                        + " = 'secret' WHERE id = 1"))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                        + " = 'secret' WHERE id = 1",
+                constraintName(endpointColumn));
         assertThat(jdbc.update(
                 "UPDATE nv_payment_channel SET " + endpointColumn
                         + " = 'endpoint', " + secretColumn
@@ -292,6 +292,22 @@ class PaymentChannelQueryConfigurationIncrementalMigrationIT {
                         + " = NULL, " + secretColumn
                         + " = NULL WHERE id = 1"))
                 .isEqualTo(1);
+    }
+
+    private void assertCheckConstraint(String sql, String constraintName) {
+        assertThatThrownBy(() -> jdbc.update(sql))
+                .isInstanceOf(DataAccessException.class)
+                .rootCause()
+                .isInstanceOfSatisfying(SQLException.class, exception -> {
+                    assertThat(exception.getErrorCode()).isEqualTo(3819);
+                    assertThat(exception.getMessage()).contains(constraintName);
+                });
+    }
+
+    private String constraintName(String endpointColumn) {
+        return "ck_payment_channel_"
+                + endpointColumn.substring(
+                0, endpointColumn.length() - "_endpoint".length());
     }
 
     private List<String> existingExecutionValues() {
@@ -388,13 +404,14 @@ class PaymentChannelQueryConfigurationIncrementalMigrationIT {
             String endMarker) throws IOException {
         String script = new ClassPathResource(MIGRATION_RESOURCE)
                 .getContentAsString(StandardCharsets.UTF_8);
-        int begin = script.indexOf(beginMarker);
-        int end = script.indexOf(endMarker);
+        List<String> lines = script.lines().toList();
+        int begin = lines.indexOf(beginMarker);
+        int end = lines.indexOf(endMarker);
         if (begin < 0 || end <= begin) {
             throw new IllegalStateException(
                     "Payment Channel query migration markers are missing");
         }
-        String section = script.substring(begin + beginMarker.length(), end);
+        String section = String.join("\n", lines.subList(begin + 1, end));
         ScriptUtils.executeSqlScript(connection, new EncodedResource(
                 new ByteArrayResource(section.getBytes(StandardCharsets.UTF_8)),
                 StandardCharsets.UTF_8));

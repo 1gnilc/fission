@@ -376,18 +376,22 @@ class CustomerAuthApiIT extends ApiTestSupport {
                 "SELECT balance FROM nv_customer WHERE id = ?",
                 BigDecimal.class,
                 creditedCustomerId)).isEqualByComparingTo("18.75");
-        assertThat(jdbc.queryForMap("""
+        Map<String, Object> giftLedger = jdbc.queryForMap("""
                 SELECT amount, direction, type, ref,
                        balance_before, balance_after
                   FROM nv_customer_ledger
                  WHERE customer_id = ?
-                """, creditedCustomerId))
-                .containsEntry("amount", new BigDecimal("18.75"))
+                """, creditedCustomerId);
+        assertThat(giftLedger)
                 .containsEntry("direction", "INCOME")
                 .containsEntry("type", "REGISTRATION_GIFT")
-                .containsEntry("ref", creditedCustomerId.toString())
-                .containsEntry("balance_before", new BigDecimal("0.00"))
-                .containsEntry("balance_after", new BigDecimal("18.75"));
+                .containsEntry("ref", creditedCustomerId.toString());
+        assertThat((BigDecimal) giftLedger.get("amount"))
+                .isEqualByComparingTo("18.75");
+        assertThat((BigDecimal) giftLedger.get("balance_before"))
+                .isEqualByComparingTo("0.00");
+        assertThat((BigDecimal) giftLedger.get("balance_after"))
+                .isEqualByComparingTo("18.75");
 
         jdbc.update("""
                 UPDATE nv_setting

@@ -543,7 +543,14 @@ class DepositApiIT extends ApiTestSupport {
         fields.put(amountField, amount);
         fields.put("transNo", SHPAY_PROVIDER_TRANSACTION_NO);
         fields.put("transStatus", "SUCCESS");
-        fields.put("sign", shPaySigner.sign(fields, SHPAY_SECRET));
+        Map<String, String> signedFields = new LinkedHashMap<>();
+        signedFields.put("event", fields.get("event"));
+        signedFields.put("outTradeNo", fields.get("outTradeNo"));
+        signedFields.put("transNo", fields.get("transNo"));
+        signedFields.put("transStatus", fields.get("transStatus"));
+        signedFields.put("transAmt", fields.get("transAmt"));
+        signedFields.put("completionTime", fields.get("completionTime"));
+        fields.put("sign", shPaySigner.sign(signedFields, SHPAY_SECRET));
         return fields;
     }
 

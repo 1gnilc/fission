@@ -104,11 +104,15 @@ public final class SharedTestContainers {
         }
     }
 
-    /** 为 JDBC URL 增加 UTC Session 参数。 */
+    /** 为 JDBC URL 增加生产一致的字符集、排序规则和 UTC Session 参数。 */
     private static String utcJdbcUrl(String jdbcUrl) {
         String separator = jdbcUrl.contains("?") ? "&" : "?";
         return jdbcUrl + separator
-                + "connectionTimeZone=%2B00:00&forceConnectionTimeZoneToSession=true&preserveInstants=true";
+                + "useUnicode=true&characterEncoding=utf8"
+                + "&connectionCollation=utf8mb4_unicode_ci"
+                + "&connectionTimeZone=%2B00:00"
+                + "&forceConnectionTimeZoneToSession=true"
+                + "&preserveInstants=true";
     }
 
     /**

@@ -14,6 +14,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -37,6 +39,7 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = NONE)
 @ContextConfiguration(classes = SystemTestApplication.class)
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Testcontainers(disabledWithoutDocker = true)
 @SuppressWarnings("resource")
 class PaymentBankIncrementalMigrationIT {
@@ -151,7 +154,7 @@ class PaymentBankIncrementalMigrationIT {
                     built_in tinyint(1) NOT NULL DEFAULT 0,
                     PRIMARY KEY (id),
                     UNIQUE KEY uk_code (code)
-                );
+                ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
                 CREATE TABLE az_permission (
                     id bigint NOT NULL AUTO_INCREMENT,
@@ -167,7 +170,7 @@ class PaymentBankIncrementalMigrationIT {
                     built_in tinyint(1) NOT NULL DEFAULT 0,
                     PRIMARY KEY (id),
                     UNIQUE KEY uk_code (code)
-                );
+                ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
                 CREATE TABLE az_role_permission (
                     id bigint NOT NULL AUTO_INCREMENT,
@@ -462,12 +465,13 @@ class PaymentBankIncrementalMigrationIT {
             String endMarker) throws IOException {
         String script = new ClassPathResource(MIGRATION_RESOURCE)
                 .getContentAsString(StandardCharsets.UTF_8);
-        int begin = script.indexOf(beginMarker);
-        int end = script.indexOf(endMarker);
+        List<String> lines = script.lines().toList();
+        int begin = lines.indexOf(beginMarker);
+        int end = lines.indexOf(endMarker);
         if (begin < 0 || end <= begin) {
             throw new IllegalStateException("Payment Bank migration markers are missing");
         }
-        String section = script.substring(begin + beginMarker.length(), end);
+        String section = String.join("\n", lines.subList(begin + 1, end));
         ScriptUtils.executeSqlScript(connection, new EncodedResource(
                 new ByteArrayResource(section.getBytes(StandardCharsets.UTF_8)),
                 StandardCharsets.UTF_8));

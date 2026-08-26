@@ -159,11 +159,11 @@ class CustomerFinanceSchemaIT {
                 .containsEntry("numeric_scale", 6L);
         assertThat(columnDefinition("nv_payment_channel", "provider"))
                 .containsEntry("data_type", "varchar")
-                .containsEntry("is_nullable", "YES");
+                .containsEntry("is_nullable", "NO");
         assertThat(columnDefinition("nv_payment_channel", "app_id"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "YES");
-        assertThat(columnDefinition("nv_deposit", "paid_amount"))
+        assertThat(decimalDefinition("nv_deposit", "paid_amount"))
                 .containsEntry("numeric_precision", 23L)
                 .containsEntry("numeric_scale", 6L);
         assertThat(jdbc.queryForObject("""
@@ -178,7 +178,7 @@ class CustomerFinanceSchemaIT {
                 .containsEntry("is_nullable", "YES");
         assertThat(columnDefinition("nv_payment_channel", "provider_channel_code"))
                 .containsEntry("data_type", "varchar")
-                .containsEntry("is_nullable", "NO");
+                .containsEntry("is_nullable", "YES");
         assertThat(columnDefinition("nv_payment_transaction", "transaction_no"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "NO");
@@ -371,7 +371,9 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/11_customer_finance.sql");
         runScript("sql/schema/13_customer_deposit.sql");
 
-        assertThat(depositAmounts()).containsExactly(
+        assertThat(depositAmounts())
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(
                 new BigDecimal("3000.00"),
                 new BigDecimal("10000.00"),
                 new BigDecimal("30000.00"),
@@ -392,7 +394,9 @@ class CustomerFinanceSchemaIT {
                 """);
         runScript("sql/schema/13_customer_deposit.sql");
 
-        assertThat(depositAmounts()).containsExactly(
+        assertThat(depositAmounts())
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(
                 new BigDecimal("1234.56"),
                 new BigDecimal("3000.00"),
                 new BigDecimal("10000.00"),

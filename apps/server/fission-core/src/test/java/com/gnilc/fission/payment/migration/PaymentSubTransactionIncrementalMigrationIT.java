@@ -10,7 +10,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.EncodedResource;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.test.context.ActiveProfiles;
@@ -23,6 +23,7 @@ import org.testcontainers.utility.DockerImageName;
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.SQLException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -285,7 +286,14 @@ class PaymentSubTransactionIncrementalMigrationIT {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO nv_withdrawal_amount_option (amount)
                 VALUES (100.100000)
-                """)).isInstanceOf(DataIntegrityViolationException.class);
+                """))
+                .isInstanceOf(DataAccessException.class)
+                .rootCause()
+                .isInstanceOfSatisfying(SQLException.class, exception -> {
+                    assertThat(exception.getErrorCode()).isEqualTo(3819);
+                    assertThat(exception.getMessage())
+                            .contains("ck_withdrawal_amount_option");
+                });
     }
 
     private int decimalScale(String table, String column) {
