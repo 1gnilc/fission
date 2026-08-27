@@ -57,6 +57,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /** Suppay 协议适配器。 */
@@ -68,6 +69,8 @@ public final class SuppayPaymentChannelStrategy
             };
     private static final Pattern PAYEE_NAME = Pattern.compile(
             "[A-Za-z]+(?: [A-Za-z]+)*");
+    private static final Pattern CALLBACK_AMOUNT = Pattern.compile(
+            "(?:0|[1-9]\\d*|[1-9]\\d{0,2}(?:,\\d{3})+)(?:\\.\\d{1,2})?");
     private static final DateTimeFormatter DATE_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
                     .withZone(ZoneOffset.UTC);
@@ -125,11 +128,13 @@ public final class SuppayPaymentChannelStrategy
                         "PROVIDER_RESP_CODE_FAIL", null);
             }
             requireEqual(fields, "code", "SUCCESS");
-            verifySignedFields(fields, prepared.getSecret());
+            verifySignedFields(
+                    fields, prepared.getSecret(), Set.of("tradeResult"));
             validateCollectionResponseBinding(fields, request);
-            if (!"1".equals(required(fields, "tradeResult"))) {
+            String message = required(fields, "msg");
+            if (!"success".equals(message)) {
                 throw new PaymentInitiationRejectedException(
-                        "PROVIDER_REJECTED", fields.get("msg"), null);
+                        "PROVIDER_REJECTED", message, null);
             }
             return new CollectionInitiationResult(
                     checkoutUrl(required(fields, "payInfo")),
@@ -269,7 +274,7 @@ public final class SuppayPaymentChannelStrategy
                     fields, "mch_id", context.getConfig().getMchId());
             requireEqual(fields, "OrderNo", context.getTransactionNo());
             required(fields, "orderDate");
-            BigDecimal amount = decimal(fields, "orderAmount");
+            BigDecimal amount = collectionCallbackAmount(fields);
             if (context.getAmount() == null
                     || amount.compareTo(context.getAmount()) != 0) {
                 throw new SuppayProtocolException(
@@ -520,12 +525,20 @@ public final class SuppayPaymentChannelStrategy
     private void verifySignedFields(
             Map<String, String> fields,
             String secret) throws SuppayProtocolException {
+        verifySignedFields(fields, secret, Set.of());
+    }
+
+    private void verifySignedFields(
+            Map<String, String> fields,
+            String secret,
+            Set<String> includedEmptyFields) throws SuppayProtocolException {
         if (fields.containsKey("sign_type")
                 || fields.containsKey("signType")) {
             throw new SuppayProtocolException("SIGNATURE_TYPE_UNEXPECTED");
         }
         String signature = required(fields, "sign");
-        if (!signer.verify(fields, secret, signature)) {
+        if (!signer.verify(
+                fields, secret, signature, includedEmptyFields)) {
             throw new SuppayProtocolException("SIGNATURE_INVALID");
         }
     }
@@ -665,6 +678,16 @@ public final class SuppayPaymentChannelStrategy
             throw new SuppayProtocolException(
                     "PROVIDER_AMOUNT_INVALID_" + name, exception);
         }
+    }
+
+    private BigDecimal collectionCallbackAmount(
+            Map<String, String> fields) throws SuppayProtocolException {
+        String value = required(fields, "orderAmount");
+        if (!CALLBACK_AMOUNT.matcher(value).matches()) {
+            throw new SuppayProtocolException(
+                    "PROVIDER_AMOUNT_INVALID_orderAmount");
+        }
+        return new BigDecimal(value.replace(",", ""));
     }
 
     private void requireEqual(

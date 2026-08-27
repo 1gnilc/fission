@@ -28,6 +28,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -117,12 +118,14 @@ class DepositApiIT extends ApiTestSupport {
             response.put("amount", request.get("amount"));
             response.put("orderDate", "2026-08-25 00:00:00");
             response.put("ptOrderNo", SUPPAY_PROVIDER_TRANSACTION_NO);
-            response.put("tradeResult", "1");
+            response.put("tradeResult", null);
             response.put(
                     "payInfo",
                     "https://pay.example.test/suppay-session#/NGN_TRANSFER");
             response.put("sign", signer.sign(
-                    response, SUPPAY_COLLECTION_SECRET));
+                    response,
+                    SUPPAY_COLLECTION_SECRET,
+                    Set.of("tradeResult")));
             byte[] body = objectMapper.writeValueAsBytes(response);
             exchange.getResponseHeaders().set(
                     "Content-Type", "application/json; charset=UTF-8");
@@ -316,7 +319,7 @@ class DepositApiIT extends ApiTestSupport {
         Response initiation = given().header("Authorization", bearer(accessToken))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "amount", "100.00",
+                        "amount", "3000.00",
                         "paymentChannelId", channelId,
                         "redirectUrl",
                         "http://localhost:6088/#/fund/deposit?paymentReturn=1"))
@@ -334,7 +337,7 @@ class DepositApiIT extends ApiTestSupport {
                 .containsEntry("mch_id", MCH_ID)
                 .containsEntry("orderNo", transactionNo)
                 .containsEntry("payCode", SUPPAY_PROVIDER_CHANNEL_CODE)
-                .containsEntry("amount", "100")
+                .containsEntry("amount", "3000")
                 .doesNotContainKeys("sign_type", "signType");
         assertThat(signer.verify(
                 initiated,
@@ -344,7 +347,7 @@ class DepositApiIT extends ApiTestSupport {
         Map<String, String> callback = new LinkedHashMap<>();
         callback.put("OrderNo", transactionNo);
         callback.put("mch_id", MCH_ID);
-        callback.put("orderAmount", "100.00");
+        callback.put("orderAmount", "3,000.00");
         callback.put("orderDate", "2026-08-25 00:00:00");
         callback.put("ptOrderNo", SUPPAY_PROVIDER_TRANSACTION_NO);
         callback.put("tradeResult", "1");
@@ -362,11 +365,11 @@ class DepositApiIT extends ApiTestSupport {
                 .body("data.totalCount", equalTo(1))
                 .body("data.list[0].transactionNo", equalTo(transactionNo))
                 .body("data.list[0].status", equalTo("PAID"))
-                .body("data.list[0].credit", equalTo("105.00"));
+                .body("data.list[0].credit", equalTo("3000.00"));
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?",
                 java.math.BigDecimal.class,
-                customerId("8031234567"))).isEqualByComparingTo("105.00");
+                customerId("8031234567"))).isEqualByComparingTo("3000.00");
         assertThat(jdbc.queryForObject(
                 "SELECT result FROM nv_provider_callback_log "
                         + "WHERE transaction_no = ?",

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,5 +39,19 @@ class MchMd5SignerTest {
 
         assertThat(signer.verify(fields, "secret", signature)).isTrue();
         assertThat(signer.verify(fields, "other", signature)).isFalse();
+    }
+
+    @Test
+    void callerCanIncludeASelectedNullFieldAsAnEmptyValue() {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("a", "1");
+        fields.put("empty", null);
+
+        String signature = signer.sign(
+                fields, "secret", Set.of("empty"));
+
+        assertThat(signature).isEqualTo("4f7c8297bd87fb8a36da0c6d8002d33b");
+        assertThat(signer.verify(
+                fields, "secret", signature, Set.of("empty"))).isTrue();
     }
 }

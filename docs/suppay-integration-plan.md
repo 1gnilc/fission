@@ -7,9 +7,12 @@ Incomplete and unavailable as of 2026-08-26. Implementation work exists on branc
 ## Confirmed Protocol Boundaries
 
 - One Payment Channel `providerChannelCode` is the Suppay `payCode` used by both Collection and Transfer.
+- Collection initiation succeeds when the signed and bound synchronous response has `code=SUCCESS` and `msg=success`; synchronous `tradeResult` is unused and may be null.
 - A successful Collection Callback (`tradeResult=1`) guarantees that the full `orderAmount` was received. The same value is bound to both Collection Amount and Collected Amount after it matches the local Payment Transaction amount.
 - Callback signatures are mandatory under ADR-0024.
+- Collection Callback `orderAmount` keeps its decoded raw representation (including valid thousands separators) for signature verification and is normalized only afterward for numeric binding.
 - Signing uses URL-decoded UTF-8 field values before Form encoding, ASCII field-name ordering, lower-case MD5 output, and case-insensitive hexadecimal verification.
+- Collection initiation response signing preserves a present null/empty `tradeResult` as `tradeResult=`; other null/empty fields keep the normal exclusion rule.
 - `sign` never participates in signing. Transfer Callback `message` is the only additional exclusion.
 - Collection and Transfer order queries are unsupported and must fail before rate limiting or Provider I/O.
 - Balance `querydate` uses UTC `yyyy-MM-dd HH:mm:ss`.
@@ -53,7 +56,7 @@ The existing Abstract must not gain Suppay-specific flags, synthetic field alias
 - Implement Collection request, signed response validation, merchant/order/amount/payCode binding, Checkout URL result mapping, and full-amount success Callback.
 - Implement Transfer request with snapshotted Provider Bank Code, payee-name validation, signed response binding, accepted status `tradeResult=0`, and success/failure Callback mapping.
 - Require POST Form Callback transport, reject JSON/text, and accept missing Content-Type only for complete single-valued Form fields.
-- Treat pre-I/O validation as NotSent. Treat transport, non-2xx, invalid JSON, signature/binding failures, `code=FAIL`, and unknown Transfer initiation states as Uncertain. A signed and bound Collection response with non-success `tradeResult` is Rejected.
+- Treat pre-I/O validation as NotSent. Treat transport, non-2xx, invalid JSON, signature/binding failures, `code=FAIL`, and unknown Transfer initiation states as Uncertain. A signed and bound Collection response whose `msg` is not `success` is Rejected; synchronous Collection `tradeResult` is ignored.
 
 ### 3. Query and balance contracts
 

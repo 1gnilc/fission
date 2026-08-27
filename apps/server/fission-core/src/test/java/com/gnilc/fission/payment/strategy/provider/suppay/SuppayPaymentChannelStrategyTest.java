@@ -112,13 +112,13 @@ class SuppayPaymentChannelStrategyTest {
     }
 
     @Test
-    void collectionInitiationUsesTheDocumentedSignedFormAndResponseVector()
+    void collectionInitiationAcceptsUnusedNullTradeResultWhenCodeAndMsgSucceed()
             throws Exception {
         String responseBody = """
                 {
-                  "sign": "5e20adc393de153e6eeab7ee8004b63d",
+                  "sign": "4077aab6954d4711dd2fca0d628d4d14",
                   "code": "SUCCESS",
-                  "tradeResult": "1",
+                  "tradeResult": null,
                   "msg": "success",
                   "mch_id": "test_mch_001",
                   "orderNo": "test123456789",
@@ -304,6 +304,59 @@ class SuppayPaymentChannelStrategyTest {
     }
 
     @Test
+    void collectionCallbackBindsThousandsFormattedAmountAfterRawValueVerification()
+            throws Exception {
+        Map<String, String> fields = collectionCallbackFields();
+        fields.put("orderAmount", "3,000.00");
+        sign(fields, COLLECTION_SECRET);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(subTransactions.apply(any())).thenReturn(applied());
+
+        strategy.handleCollectionCallback(
+                new CollectionCallbackContext(
+                        77L,
+                        new CollectionCallbackConfig(
+                                "test_mch_001", COLLECTION_SECRET),
+                        TRANSACTION_NO,
+                        new BigDecimal("3000.00"),
+                        "pt123456789"),
+                formRequest(fields),
+                response);
+
+        ArgumentCaptor<VerifiedPaymentSubTransaction> callback =
+                ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
+        verify(subTransactions).apply(callback.capture());
+        assertThat(callback.getValue().getAmount())
+                .isEqualByComparingTo("3000.00");
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getContentAsString()).isEqualTo("success");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "30,00.00",
+            "3,,000.00",
+            "3,000.000",
+            "-3,000.00"
+    })
+    void collectionCallbackRejectsMalformedThousandsGrouping(
+            String orderAmount) throws Exception {
+        Map<String, String> fields = collectionCallbackFields();
+        fields.put("orderAmount", orderAmount);
+        sign(fields, COLLECTION_SECRET);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(
+                collectionCallbackContext(),
+                formRequest(fields),
+                response);
+
+        verifyNoInteractions(subTransactions);
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString()).isEqualTo("failure");
+    }
+
+    @Test
     void transferCallbackAcceptsTheDocumentedVectorAndExcludesMessage()
             throws Exception {
         Map<String, String> fields = new LinkedHashMap<>();
@@ -409,9 +462,9 @@ class SuppayPaymentChannelStrategyTest {
     }
 
     @Test
-    void signedAndBoundCollectionFailureIsRejected() throws Exception {
+    void signedAndBoundCollectionFailureMessageIsRejected() throws Exception {
         Map<String, String> fields = collectionResponseFields();
-        fields.put("tradeResult", "2");
+        fields.put("msg", "order failed");
         sign(fields, COLLECTION_SECRET);
         when(httpClient.postForm(any(), any())).thenReturn(response(fields));
 

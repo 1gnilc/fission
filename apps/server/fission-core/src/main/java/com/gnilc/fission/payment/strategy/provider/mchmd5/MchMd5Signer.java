@@ -8,6 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /** 按 Provider 约定生成和校验 MCH-MD5 签名。 */
@@ -15,10 +16,20 @@ import java.util.stream.Collectors;
 public final class MchMd5Signer {
     /** 对参与签名的非空字段按字段名排序后追加 Secret。 */
     public String sign(Map<String, String> fields, String secret) {
+        return sign(fields, secret, Set.of());
+    }
+
+    /** 调用方可指定即使值为空也必须以 {@code name=} 参与签名的字段。 */
+    public String sign(
+            Map<String, String> fields,
+            String secret,
+            Set<String> includedEmptyFields) {
         String canonical = fields.entrySet().stream()
-                .filter(entry -> participates(entry.getKey(), entry.getValue()))
+                .filter(entry -> participates(
+                        entry.getKey(), entry.getValue(), includedEmptyFields))
                 .sorted(Map.Entry.comparingByKey(Comparator.naturalOrder()))
-                .map(entry -> entry.getKey() + "=" + entry.getValue())
+                .map(entry -> entry.getKey() + "="
+                        + (entry.getValue() == null ? "" : entry.getValue()))
                 .collect(Collectors.joining("&"));
         String source = canonical.isEmpty()
                 ? "key=" + secret
@@ -30,10 +41,18 @@ public final class MchMd5Signer {
             Map<String, String> fields,
             String secret,
             String signature) {
+        return verify(fields, secret, signature, Set.of());
+    }
+
+    public boolean verify(
+            Map<String, String> fields,
+            String secret,
+            String signature,
+            Set<String> includedEmptyFields) {
         if (signature == null) {
             return false;
         }
-        byte[] expected = sign(fields, secret)
+        byte[] expected = sign(fields, secret, includedEmptyFields)
                 .getBytes(StandardCharsets.US_ASCII);
         byte[] actual = signature.toLowerCase()
                 .getBytes(StandardCharsets.US_ASCII);
@@ -41,12 +60,17 @@ public final class MchMd5Signer {
         return MessageDigest.isEqual(expected, actual);
     }
 
-    private boolean participates(String name, String value) {
-        return value != null
-                && !value.isEmpty()
-                && !"sign".equals(name)
-                && !"sign_type".equals(name)
-                && !"signType".equals(name);
+    private boolean participates(
+            String name,
+            String value,
+            Set<String> includedEmptyFields) {
+        if ("sign".equals(name)
+                || "sign_type".equals(name)
+                || "signType".equals(name)) {
+            return false;
+        }
+        return (value != null && !value.isEmpty())
+                || includedEmptyFields.contains(name);
     }
 
     private String md5(String value) {
