@@ -1,10 +1,13 @@
 package com.gnilc.fission.payment.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.entity.dto.PaymentBankDto;
 import com.gnilc.fission.payment.entity.dto.PaymentBankImportDto;
+import com.gnilc.fission.payment.entity.dto.PaymentBankPageDto;
 import com.gnilc.fission.payment.entity.vo.PaymentBankImportVo;
+import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
 
 import java.util.List;
@@ -16,9 +19,14 @@ public interface PaymentBankService extends IService<PaymentBankBo> {
 
     PaymentBankImportVo importBanks(PaymentBankImportDto dto);
 
-    List<PaymentBankVo> getList(boolean enabledOnly);
+    PageResult<PaymentBankVo> getPage(PaymentBankPageDto dto);
+
+    List<PaymentBankVo> getList();
+
+    PageResult<PaymentBankOptionVo> getEnabledOptionsPage(
+            PaymentBankPageDto dto);
 
     PaymentBankBo getEnabled(Long id);
 
-    PaymentBankBo getByBankCode(String bankCode);
+    PaymentBankRouting requireRouting(Long paymentBankId);
 }

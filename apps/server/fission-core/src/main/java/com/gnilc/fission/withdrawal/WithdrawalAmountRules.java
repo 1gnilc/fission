@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 import static com.gnilc.fission.utils.DecimalRules.isPositiveInteger;
 import static com.gnilc.fission.utils.DecimalRules.normalizePositiveInteger;
 
-/** Withdrawal 整数金额、手续费取整与规范输出合同。 */
+/** Withdrawal 整数金额与手续费取整合同。 */
 public final class WithdrawalAmountRules {
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999999999999");
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
@@ -42,13 +42,4 @@ public final class WithdrawalAmountRules {
                 .divide(ONE_HUNDRED, 0, RoundingMode.HALF_UP);
     }
 
-    /** 输出非负整数金额；用于 Withdrawal API，不改变其他资金业务精度。 */
-    public static String formatWholeUnits(BigDecimal value) {
-        if (value == null
-                || value.signum() < 0
-                || value.stripTrailingZeros().scale() > 0) {
-            throw new IllegalArgumentException("Invalid Withdrawal amount");
-        }
-        return value.setScale(0, RoundingMode.UNNECESSARY).toPlainString();
-    }
 }

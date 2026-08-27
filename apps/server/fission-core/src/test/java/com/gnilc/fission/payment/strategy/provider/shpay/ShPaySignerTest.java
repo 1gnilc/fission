@@ -1,0 +1,34 @@
+package com.gnilc.fission.payment.strategy.provider.shpay;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ShPaySignerTest {
+    private final ShPaySigner signer = new ShPaySigner();
+
+    @Test
+    void signsSortedFieldsByAppendingTheSecretDirectly() {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("b", "two");
+        fields.put("sign", "ignored");
+        fields.put("empty", "");
+        fields.put("a", "1");
+
+        assertThat(signer.sign(fields, "SECRET"))
+                .isEqualTo("724B784BD7FC6F973E40A311C293ABE5");
+    }
+
+    @Test
+    void verifiesHexadecimalSignaturesWithoutCaseSensitivity() {
+        Map<String, String> fields = Map.of("a", "1", "b", "two");
+
+        assertThat(signer.verify(
+                fields,
+                "SECRET",
+                "724b784bd7fc6f973e40a311c293abe5")).isTrue();
+    }
+}

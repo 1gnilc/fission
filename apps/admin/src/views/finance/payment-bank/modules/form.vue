@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { FinanceApi } from '#/api';
 
 import { nextTick, ref } from 'vue';
 
@@ -10,17 +9,20 @@ import { isEqual } from '@vben/utils';
 import { ElMessage } from 'element-plus';
 
 import { useVbenForm } from '#/adapter/form';
-import { createPaymentBank, updatePaymentBank } from '#/api';
+import { createPaymentBank, FinanceApi, updatePaymentBank } from '#/api';
 import { $t } from '#/locales';
 
 import { confirmDrawerClose } from '../../../system/components/dirty';
+import { paymentProviderOptions } from '../../payment-provider-options';
 
 const emit = defineEmits<{ success: [] }>();
 
-type PaymentBankForm = Omit<FinanceApi.PaymentBankInput, 'channelTags'> & {
-  channelTagsText: string;
-  id?: string;
-};
+type ProviderBankCodeFieldName = `${FinanceApi.PaymentProvider}BankCode`;
+
+type PaymentBankForm = Pick<FinanceApi.PaymentBankInput, 'enabled' | 'name'> &
+  Record<ProviderBankCodeFieldName, string> & {
+    id?: string;
+  };
 
 const initialValues = ref<PaymentBankForm>();
 const saved = ref(false);
@@ -35,36 +37,26 @@ const schema: VbenFormSchema<PaymentBankForm>[] = [
     rules: 'required',
   },
   {
-    component: 'Input',
-    componentProps: { maxlength: 191 },
-    dependencies: {
-      resolve: ({ values }) => ({
-        componentProps: { disabled: Boolean(values.id), maxlength: 191 },
-      }),
-      triggerFields: ['id'],
-    },
-    fieldName: 'bankCode',
-    label: $t('page.finance.paymentBank.fields.bankCode'),
-    rules: 'required',
-  },
-  {
-    component: 'Input',
-    componentProps: {
-      placeholder: $t('page.finance.paymentBank.fields.channelTagsPlaceholder'),
-    },
-    fieldName: 'channelTagsText',
-    label: $t('page.finance.paymentBank.fields.channelTags'),
-  },
-  {
     component: 'Switch',
     defaultValue: true,
     fieldName: 'enabled',
     label: $t('page.finance.fields.status'),
   },
+  ...paymentProviderOptions.map(({ label, value }) => ({
+    component: 'Input' as const,
+    componentProps: { maxlength: 191 },
+    fieldName: providerBankCodeFieldName(value),
+    label: $t('page.finance.paymentBank.fields.providerBankCode', {
+      paymentChannel: label,
+    }),
+  })),
 ];
 
 const [Form, formApi] = useVbenForm<PaymentBankForm>({
-  commonConfig: { componentProps: { class: 'w-full' } },
+  commonConfig: {
+    componentProps: { class: 'w-full' },
+    labelWidth: 130,
+  },
   schema,
   showDefaultActions: false,
   wrapperClass: 'grid-cols-1',
@@ -81,13 +73,22 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
-    const channelTags = parseChannelTags(values.channelTagsText);
-    if (!channelTags) return;
+    const providerBankCodes = FinanceApi.PaymentProviders.flatMap(
+      (provider) => {
+        const bankCode = values[providerBankCodeFieldName(provider)];
+        return bankCode ? [{ bankCode, provider }] : [];
+      },
+    );
+    if (values.enabled && providerBankCodes.length === 0) {
+      ElMessage.error(
+        $t('page.finance.paymentBank.messages.providerBankCodeRequired'),
+      );
+      return;
+    }
     const data: FinanceApi.PaymentBankInput = {
-      bankCode: values.bankCode,
-      channelTags,
       enabled: values.enabled,
-      name: normalizeDisplay(values.name),
+      name: values.name,
+      providerBankCodes,
     };
     drawerApi.lock();
     try {
@@ -107,12 +108,17 @@ const [Drawer, drawerApi] = useVbenDrawer({
     saved.value = false;
     const row = drawerApi.getData<Partial<FinanceApi.PaymentBank>>();
     const values: PaymentBankForm = {
-      bankCode: row.bankCode ?? '',
-      channelTagsText: row.channelTags?.join(',') ?? '',
       enabled: row.enabled ?? true,
       id: row.id,
       name: row.name ?? '',
+      nekpayBankCode: '',
+      shpayBankCode: '',
+      suppayBankCode: '',
+      watchpayBankCode: '',
     };
+    row.providerBankCodes?.forEach(({ bankCode, provider }) => {
+      values[providerBankCodeFieldName(provider)] = bankCode;
+    });
     drawerApi.setState({
       title: row.id
         ? $t('page.finance.common.edit')
@@ -125,23 +131,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 });
 
-function parseChannelTags(value: string) {
-  if (!value) return [];
-  const values = value.split(',');
-  if (values.some((item) => !/^[1-9]\d*$/u.test(item))) {
-    ElMessage.error($t('page.finance.paymentBank.messages.channelTagsInvalid'));
-    return undefined;
-  }
-  return [...new Set(values)].toSorted((left, right) => {
-    const leftValue = BigInt(left);
-    const rightValue = BigInt(right);
-    if (leftValue === rightValue) return 0;
-    return leftValue < rightValue ? -1 : 1;
-  });
-}
-
-function normalizeDisplay(value: string) {
-  return value.trim().replaceAll(/\s+/gu, ' ');
+function providerBankCodeFieldName(
+  provider: FinanceApi.PaymentProvider,
+): ProviderBankCodeFieldName {
+  return `${provider}BankCode`;
 }
 </script>
 

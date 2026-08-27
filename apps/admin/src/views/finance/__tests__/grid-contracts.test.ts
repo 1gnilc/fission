@@ -34,14 +34,19 @@ describe('finance grid contracts', () => {
     const channels = ref([
       {
         availableBalance: null,
+        appId: null,
         collectionEndpoint: 'https://provider.example.test/collect',
+        collectionOrderQueryEndpoint: null,
         enabled: true,
         id: '7',
+        mchBalanceQueryEndpoint: null,
         mchId: 'merchant',
+        priority: 0,
         provider: 'nekpay' as const,
         providerChannelCode: '520',
         title: 'Provider',
         transferEndpoint: 'https://provider.example.test/transfer',
+        transferOrderQueryEndpoint: null,
       },
     ]);
     const schema = useDepositFormSchema(channels);
@@ -97,6 +102,7 @@ describe('finance grid contracts', () => {
       'channelTitle',
       'principal',
       'gift',
+      'paidAmount',
       'credit',
       'status',
       'source',
@@ -106,6 +112,11 @@ describe('finance grid contracts', () => {
     expect(fields(useCallbackColumns())).toEqual([
       'createTime',
       'result',
+      'paymentSubTransactionId',
+      'paymentType',
+      'outcome',
+      'paymentNo',
+      'amount',
       'httpStatus',
       'message',
       'operation',
@@ -152,7 +163,7 @@ describe('finance grid contracts', () => {
     expect(fields(columns)).toEqual([
       'id',
       'customerId',
-      'bankCode',
+      'bankName',
       'amount',
       'fee',
       'netAmount',
@@ -160,7 +171,7 @@ describe('finance grid contracts', () => {
       'createTime',
       'operation',
     ]);
-    expect(columns?.find(({ field }) => field === 'bankCode')).toMatchObject({
+    expect(columns?.find(({ field }) => field === 'bankName')).toMatchObject({
       showOverflow: false,
       slots: { default: 'bankAccount' },
     });
@@ -227,11 +238,16 @@ describe('finance grid contracts', () => {
     expect(fields(usePaymentChannelColumns())).toEqual([
       'id',
       'title',
+      'priority',
       'provider',
       'providerChannelCode',
       'mchId',
+      'appId',
       'collectionEndpoint',
+      'collectionOrderQueryEndpoint',
       'transferEndpoint',
+      'transferOrderQueryEndpoint',
+      'mchBalanceQueryEndpoint',
       'availableBalance',
       'enabled',
       'operation',
@@ -246,11 +262,19 @@ describe('finance grid contracts', () => {
     expect(fields(usePaymentBankColumns())).toEqual([
       'id',
       'name',
-      'bankCode',
-      'channelTags',
+      'symbol',
+      'providerBankCodes',
       'enabled',
       'operation',
     ]);
+    const providerBankCodesColumn = (usePaymentBankColumns() ?? []).find(
+      ({ field }) => field === 'providerBankCodes',
+    );
+    expect(providerBankCodesColumn).toBeDefined();
+    expect(providerBankCodesColumn).toMatchObject({
+      minWidth: 260,
+      showOverflow: false,
+    });
     expect(fields(useWithdrawalAmountColumns())).toEqual([
       'id',
       'amount',

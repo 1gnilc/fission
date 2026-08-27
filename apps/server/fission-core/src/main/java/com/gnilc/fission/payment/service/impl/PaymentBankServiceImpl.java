@@ -1,25 +1,36 @@
 package com.gnilc.fission.payment.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
-import com.gnilc.fission.payment.PaymentBankChannelTags;
+import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.payment.dao.PaymentBankDao;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
+import com.gnilc.fission.payment.entity.bo.PaymentProviderBankCodeBo;
 import com.gnilc.fission.payment.entity.dto.PaymentBankDto;
 import com.gnilc.fission.payment.entity.dto.PaymentBankImportDto;
 import com.gnilc.fission.payment.entity.dto.PaymentBankImportRowDto;
+import com.gnilc.fission.payment.entity.dto.PaymentBankPageDto;
+import com.gnilc.fission.payment.entity.dto.PaymentProviderBankCodeDto;
+import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.vo.PaymentBankImportVo;
+import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
+import com.gnilc.fission.payment.entity.vo.PaymentProviderBankCodeVo;
+import com.gnilc.fission.payment.service.PaymentBankRouting;
 import com.gnilc.fission.payment.service.PaymentBankService;
-import com.gnilc.fission.utils.ClientBusinessStringRules;
+import com.gnilc.fission.payment.service.PaymentProviderBankCodeService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -28,18 +39,27 @@ public class PaymentBankServiceImpl
         implements PaymentBankService {
     private static final int MAX_IMPORT_ROWS = 1000;
 
+    private final PaymentProviderBankCodeService providerBankCodeService;
     private final I18nMessageService i18nMessageService;
 
-    public PaymentBankServiceImpl(I18nMessageService i18nMessageService) {
+    public PaymentBankServiceImpl(
+            PaymentProviderBankCodeService providerBankCodeService,
+            I18nMessageService i18nMessageService) {
+        this.providerBankCodeService = providerBankCodeService;
         this.i18nMessageService = i18nMessageService;
     }
 
     @Override
     @Transactional
     public Long create(PaymentBankDto dto) {
-        PaymentBankBo bank = validate(dto);
-        ensureUnique(bank.getBankCode(), null);
+        PaymentBankBo bank = validateBank(dto);
+        Map<PaymentProvider, String> providerBankCodes =
+                validateProviderBankCodes(
+                        dto.getProviderBankCodes(), bank.getEnabled());
+        ensureUniqueSymbol(bank.getSymbol(), null);
+        ensureProviderBankCodesAvailable(providerBankCodes, null);
         Preconditions.checkError(save(bank), message("save.failed"));
+        saveProviderBankCodes(bank.getId(), providerBankCodes);
         return bank.getId();
     }
 
@@ -47,58 +67,73 @@ public class PaymentBankServiceImpl
     @Transactional
     public void update(Long id, PaymentBankDto dto) {
         PaymentBankBo current = requireForUpdate(id);
-        PaymentBankBo candidate = validate(dto);
-        Preconditions.checkArgument(
-                current.getBankCode().equals(candidate.getBankCode()),
-                message("identity.immutable"));
+        PaymentBankBo candidate = validateBank(dto);
+        Map<PaymentProvider, String> providerBankCodes =
+                validateProviderBankCodes(
+                        dto.getProviderBankCodes(), candidate.getEnabled());
+        ensureUniqueSymbol(candidate.getSymbol(), current.getId());
+        ensureProviderBankCodesAvailable(providerBankCodes, current.getId());
+
         current.setName(candidate.getName());
-        current.setChannelTags(candidate.getChannelTags());
+        current.setSymbol(candidate.getSymbol());
         current.setEnabled(candidate.getEnabled());
         Preconditions.checkError(updateById(current), message("save.failed"));
+        providerBankCodeService.remove(
+                Wrappers.<PaymentProviderBankCodeBo>lambdaQuery()
+                        .eq(PaymentProviderBankCodeBo::getPaymentBankId,
+                                current.getId()));
+        saveProviderBankCodes(current.getId(), providerBankCodes);
     }
 
     @Override
     @Transactional
     public PaymentBankImportVo importBanks(PaymentBankImportDto dto) {
         Preconditions.checkArgument(dto != null, message("import.required"));
-        String batchTags = canonicalTags(dto.getChannelTags());
+        Preconditions.checkArgument(dto.getProvider() != null,
+                message("import.provider.required"));
         List<PaymentBankImportRowDto> rows = dto.getBanks();
         Preconditions.checkArgument(rows != null
                         && !rows.isEmpty()
                         && rows.size() <= MAX_IMPORT_ROWS,
                 message("import.rows.invalid"));
 
-        Map<String, PaymentBankImportRowDto> uniqueRows = new LinkedHashMap<>();
-        for (int index = 0; index < rows.size(); index++) {
-            PaymentBankImportRowDto row = rows.get(index);
-            validateImportRow(row, index + 1);
-            uniqueRows.putIfAbsent(row.getBankCode(), row);
-        }
-
+        Map<String, PaymentBankImportRowDto> uniqueRows =
+                validateImportRows(rows);
         int createdCount = 0;
         int mergedCount = 0;
         int unchangedCount = 0;
-        List<Long> batchTagValues = PaymentBankChannelTags.parse(batchTags);
-        for (PaymentBankImportRowDto row : uniqueRows.values()) {
-            PaymentBankBo current = getByBankCode(row.getBankCode(), true);
+        for (Map.Entry<String, PaymentBankImportRowDto> entry
+                : uniqueRows.entrySet()) {
+            String symbol = entry.getKey();
+            PaymentBankImportRowDto row = entry.getValue();
+            PaymentBankBo current = getBySymbol(symbol, true);
             if (current == null) {
+                ensureProviderBankCodeAvailable(
+                        dto.getProvider(), row.getBankCode(), null);
                 PaymentBankBo bank = new PaymentBankBo();
                 bank.setName(row.getName());
-                bank.setBankCode(row.getBankCode());
-                bank.setChannelTags(batchTags);
+                bank.setSymbol(symbol);
                 bank.setEnabled(Boolean.TRUE);
                 Preconditions.checkError(save(bank), message("save.failed"));
+                saveProviderBankCode(
+                        bank.getId(), dto.getProvider(), row.getBankCode());
                 createdCount++;
                 continue;
             }
-            String merged = PaymentBankChannelTags.union(
-                    current.getChannelTags(), batchTagValues);
-            if (merged.equals(current.getChannelTags())) {
+
+            PaymentProviderBankCodeBo existing = findProviderBankCode(
+                    current.getId(), dto.getProvider());
+            if (existing != null) {
+                Preconditions.checkArgument(
+                        existing.getBankCode().equals(row.getBankCode()),
+                        message("import.symbol.conflict", symbol));
                 unchangedCount++;
                 continue;
             }
-            current.setChannelTags(merged);
-            Preconditions.checkError(updateById(current), message("save.failed"));
+            ensureProviderBankCodeAvailable(
+                    dto.getProvider(), row.getBankCode(), current.getId());
+            saveProviderBankCode(
+                    current.getId(), dto.getProvider(), row.getBankCode());
             mergedCount++;
         }
         return new PaymentBankImportVo(
@@ -106,12 +141,43 @@ public class PaymentBankServiceImpl
     }
 
     @Override
-    public List<PaymentBankVo> getList(boolean enabledOnly) {
-        return lambdaQuery()
-                .eq(enabledOnly, PaymentBankBo::getEnabled, true)
+    public PageResult<PaymentBankVo> getPage(PaymentBankPageDto dto) {
+        PaymentBankPageDto query = dto == null
+                ? new PaymentBankPageDto() : dto;
+        IPage<PaymentBankBo> page = lambdaQuery()
+                .like(StringUtils.isNotBlank(query.getName()),
+                        PaymentBankBo::getName, query.getName())
                 .orderByAsc(PaymentBankBo::getName)
                 .orderByAsc(PaymentBankBo::getId)
-                .list().stream().map(this::toVo).toList();
+                .page(query.getPage());
+        return PageResult.of(page, toPaymentBankVos(page.getRecords()));
+    }
+
+    @Override
+    public List<PaymentBankVo> getList() {
+        List<PaymentBankBo> banks = lambdaQuery()
+                .orderByAsc(PaymentBankBo::getName)
+                .orderByAsc(PaymentBankBo::getId)
+                .list();
+        return toPaymentBankVos(banks);
+    }
+
+    @Override
+    public PageResult<PaymentBankOptionVo> getEnabledOptionsPage(
+            PaymentBankPageDto dto) {
+        PaymentBankPageDto query = dto == null
+                ? new PaymentBankPageDto() : dto;
+        IPage<PaymentBankBo> page = lambdaQuery()
+                .eq(PaymentBankBo::getEnabled, true)
+                .like(StringUtils.isNotBlank(query.getName()),
+                        PaymentBankBo::getName, query.getName())
+                .orderByAsc(PaymentBankBo::getName)
+                .orderByAsc(PaymentBankBo::getId)
+                .page(query.getPage());
+        List<PaymentBankOptionVo> items = page.getRecords().stream()
+                .map(this::toOptionVo)
+                .toList();
+        return PageResult.of(page, items);
     }
 
     @Override
@@ -126,62 +192,208 @@ public class PaymentBankServiceImpl
     }
 
     @Override
-    public PaymentBankBo getByBankCode(String bankCode) {
-        return getByBankCode(bankCode, false);
+    public PaymentBankRouting requireRouting(Long paymentBankId) {
+        Preconditions.checkArgument(
+                paymentBankId != null && paymentBankId > 0,
+                message("notFound"));
+        PaymentBankBo bank = getById(paymentBankId);
+        Preconditions.checkCondition(bank != null, message("notFound"));
+        Map<PaymentProvider, String> providerBankCodes = new LinkedHashMap<>();
+        for (PaymentProviderBankCodeBo providerBankCode
+                : listProviderBankCodes(paymentBankId)) {
+            providerBankCodes.put(
+                    providerBankCode.getProvider(),
+                    providerBankCode.getBankCode());
+        }
+        return new PaymentBankRouting(
+                bank.getId(), bank.getName(), providerBankCodes);
     }
 
-    private PaymentBankBo validate(PaymentBankDto dto) {
+    private PaymentBankBo validateBank(PaymentBankDto dto) {
         Preconditions.checkArgument(dto != null, message("required"));
-        Preconditions.checkArgument(
-                ClientBusinessStringRules.isCanonicalDisplayName(dto.getName(), 100),
+        Preconditions.checkArgument(isValidBankName(dto.getName()),
                 message("name.invalid"));
         Preconditions.checkArgument(dto.getEnabled() != null,
                 message("enabled.required"));
 
         PaymentBankBo bank = new PaymentBankBo();
         bank.setName(dto.getName());
-        bank.setBankCode(requiredCode(dto.getBankCode()));
-        bank.setChannelTags(canonicalTags(dto.getChannelTags()));
+        String symbol = toSymbol(dto.getName());
+        Preconditions.checkArgument(
+                symbol.codePointCount(0, symbol.length()) <= 400,
+                message("symbol.invalid"));
+        bank.setSymbol(symbol);
         bank.setEnabled(dto.getEnabled());
         return bank;
     }
 
+    private Map<PaymentProvider, String> validateProviderBankCodes(
+            List<PaymentProviderBankCodeDto> values, Boolean enabled) {
+        Map<PaymentProvider, String> result = new LinkedHashMap<>();
+        if (values != null) {
+            for (PaymentProviderBankCodeDto value : values) {
+                Preconditions.checkArgument(value != null
+                                && value.getProvider() != null
+                                && isValidBankCode(value.getBankCode())
+                                && !result.containsKey(value.getProvider()),
+                        message("providerCodes.invalid"));
+                result.put(value.getProvider(), value.getBankCode());
+            }
+        }
+        Preconditions.checkArgument(
+                !Boolean.TRUE.equals(enabled) || !result.isEmpty(),
+                message("providerCodes.required"));
+        return result;
+    }
+
+    private Map<String, PaymentBankImportRowDto> validateImportRows(
+            List<PaymentBankImportRowDto> rows) {
+        Map<String, PaymentBankImportRowDto> uniqueRows = new LinkedHashMap<>();
+        Map<String, String> symbolsByBankCode = new HashMap<>();
+        for (int index = 0; index < rows.size(); index++) {
+            PaymentBankImportRowDto row = rows.get(index);
+            validateImportRow(row, index + 1);
+            String symbol = toSymbol(row.getName());
+            PaymentBankImportRowDto existing = uniqueRows.putIfAbsent(
+                    symbol, row);
+            Preconditions.checkArgument(existing == null
+                            || existing.getBankCode().equals(row.getBankCode()),
+                    message("import.symbol.conflict", symbol));
+            String existingSymbol = symbolsByBankCode.putIfAbsent(
+                    row.getBankCode(), symbol);
+            Preconditions.checkArgument(existingSymbol == null
+                            || existingSymbol.equals(symbol),
+                    message("import.code.conflict", row.getBankCode()));
+        }
+        return uniqueRows;
+    }
+
     private void validateImportRow(PaymentBankImportRowDto row, int rowNumber) {
-        String bankCode = row == null || StringUtils.isEmpty(row.getBankCode())
+        String bankCode = row == null || row.getBankCode() == null
+                || row.getBankCode().isEmpty()
                 ? "<missing>" : row.getBankCode();
         Preconditions.checkArgument(row != null
-                        && ClientBusinessStringRules.isCanonicalDisplayName(
-                        row.getName(), 100)
-                        && isValidCode(row.getBankCode()),
+                        && isValidBankName(row.getName())
+                        && isValidBankCode(row.getBankCode()),
                 message("import.row.invalid", rowNumber, bankCode));
     }
 
-    private String requiredCode(String value) {
-        Preconditions.checkArgument(isValidCode(value),
-                message("code.invalid"));
-        return value;
+    private boolean isValidBankName(String value) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        int[] codePoints = value.codePoints().toArray();
+        if (codePoints.length > 100) {
+            return false;
+        }
+        for (int index = 0; index < codePoints.length; index++) {
+            int codePoint = codePoints[index];
+            int type = Character.getType(codePoint);
+            if (type == Character.CONTROL || type == Character.FORMAT) {
+                return false;
+            }
+            if ((Character.isWhitespace(codePoint)
+                    || Character.isSpaceChar(codePoint))
+                    && (codePoint != ' '
+                    || index == 0
+                    || index == codePoints.length - 1)) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    private boolean isValidCode(String value) {
-        return StringUtils.isNotEmpty(value)
+    private boolean isValidBankCode(String value) {
+        return value != null
+                && !value.isEmpty()
                 && value.codePointCount(0, value.length()) <= 191
-                && !ClientBusinessStringRules.hasBoundaryWhitespace(value);
+                && !hasBoundaryWhitespace(value);
     }
 
-    private String canonicalTags(List<Long> values) {
-        try {
-            return PaymentBankChannelTags.serialize(values);
-        } catch (IllegalArgumentException exception) {
-            throw new com.gnilc.common.exception.InvalidArgumentException(
-                    message("channelTags.invalid"), exception);
+    private boolean hasBoundaryWhitespace(String value) {
+        int first = value.codePointAt(0);
+        int last = value.codePointBefore(value.length());
+        return Character.isWhitespace(first)
+                || Character.isSpaceChar(first)
+                || Character.isWhitespace(last)
+                || Character.isSpaceChar(last);
+    }
+
+    private String toSymbol(String name) {
+        return name.replace(" ", "").toUpperCase(Locale.ROOT);
+    }
+
+    private void ensureUniqueSymbol(String symbol, Long excludedId) {
+        long count = count(Wrappers.<PaymentBankBo>lambdaQuery()
+                .eq(PaymentBankBo::getSymbol, symbol)
+                .ne(excludedId != null, PaymentBankBo::getId, excludedId));
+        Preconditions.checkCondition(count == 0, message("symbol.exists"));
+    }
+
+    private void ensureProviderBankCodesAvailable(
+            Map<PaymentProvider, String> providerBankCodes,
+            Long excludedPaymentBankId) {
+        for (Map.Entry<PaymentProvider, String> entry
+                : providerBankCodes.entrySet()) {
+            ensureProviderBankCodeAvailable(
+                    entry.getKey(), entry.getValue(), excludedPaymentBankId);
         }
     }
 
-    private void ensureUnique(String bankCode, Long excludedId) {
-        long count = count(Wrappers.<PaymentBankBo>lambdaQuery()
-                .eq(PaymentBankBo::getBankCode, bankCode)
-                .ne(excludedId != null, PaymentBankBo::getId, excludedId));
-        Preconditions.checkCondition(count == 0, message("identity.exists"));
+    private void ensureProviderBankCodeAvailable(
+            PaymentProvider provider,
+            String bankCode,
+            Long excludedPaymentBankId) {
+        long count = providerBankCodeService.count(
+                Wrappers.<PaymentProviderBankCodeBo>lambdaQuery()
+                        .eq(PaymentProviderBankCodeBo::getProvider, provider)
+                        .eq(PaymentProviderBankCodeBo::getBankCode, bankCode)
+                        .ne(excludedPaymentBankId != null,
+                                PaymentProviderBankCodeBo::getPaymentBankId,
+                                excludedPaymentBankId));
+        Preconditions.checkCondition(count == 0,
+                message("providerCode.exists", provider.getValue(), bankCode));
+    }
+
+    private void saveProviderBankCodes(
+            Long paymentBankId,
+            Map<PaymentProvider, String> providerBankCodes) {
+        for (Map.Entry<PaymentProvider, String> entry
+                : providerBankCodes.entrySet()) {
+            saveProviderBankCode(
+                    paymentBankId, entry.getKey(), entry.getValue());
+        }
+    }
+
+    private void saveProviderBankCode(
+            Long paymentBankId,
+            PaymentProvider provider,
+            String bankCode) {
+        PaymentProviderBankCodeBo result = new PaymentProviderBankCodeBo();
+        result.setPaymentBankId(paymentBankId);
+        result.setProvider(provider);
+        result.setBankCode(bankCode);
+        Preconditions.checkError(providerBankCodeService.save(result),
+                message("save.failed"));
+    }
+
+    private PaymentProviderBankCodeBo findProviderBankCode(
+            Long paymentBankId, PaymentProvider provider) {
+        return providerBankCodeService.getOne(
+                Wrappers.<PaymentProviderBankCodeBo>lambdaQuery()
+                        .eq(PaymentProviderBankCodeBo::getPaymentBankId,
+                                paymentBankId)
+                        .eq(PaymentProviderBankCodeBo::getProvider, provider));
+    }
+
+    private List<PaymentProviderBankCodeBo> listProviderBankCodes(
+            Long paymentBankId) {
+        return providerBankCodeService.list(
+                Wrappers.<PaymentProviderBankCodeBo>lambdaQuery()
+                        .eq(PaymentProviderBankCodeBo::getPaymentBankId,
+                                paymentBankId)
+                        .orderByAsc(
+                                PaymentProviderBankCodeBo::getProvider));
     }
 
     private PaymentBankBo requireForUpdate(Long id) {
@@ -194,23 +406,67 @@ public class PaymentBankServiceImpl
         return bank;
     }
 
-    private PaymentBankBo getByBankCode(String bankCode, boolean lock) {
-        if (bankCode == null) {
-            return null;
-        }
+    private PaymentBankBo getBySymbol(String symbol, boolean lock) {
         return lambdaQuery()
-                .eq(PaymentBankBo::getBankCode, bankCode)
+                .eq(PaymentBankBo::getSymbol, symbol)
                 .last(lock, "FOR UPDATE")
                 .one();
     }
 
-    private PaymentBankVo toVo(PaymentBankBo bank) {
+    private Map<Long, List<PaymentProviderBankCodeVo>> groupProviderBankCodes(
+            List<PaymentProviderBankCodeBo> providerBankCodes) {
+        Map<Long, List<PaymentProviderBankCodeVo>> result = new HashMap<>();
+        for (PaymentProviderBankCodeBo providerBankCode : providerBankCodes) {
+            result.computeIfAbsent(
+                            providerBankCode.getPaymentBankId(),
+                            ignored -> new ArrayList<>())
+                    .add(toVo(providerBankCode));
+        }
+        return result;
+    }
+
+    private List<PaymentBankVo> toPaymentBankVos(List<PaymentBankBo> banks) {
+        if (banks.isEmpty()) {
+            return List.of();
+        }
+        List<Long> bankIds = banks.stream().map(PaymentBankBo::getId).toList();
+        Map<Long, List<PaymentProviderBankCodeVo>> providerBankCodes =
+                groupProviderBankCodes(providerBankCodeService.list(
+                        Wrappers.<PaymentProviderBankCodeBo>lambdaQuery()
+                                .in(PaymentProviderBankCodeBo::getPaymentBankId,
+                                        bankIds)
+                                .orderByAsc(
+                                        PaymentProviderBankCodeBo::getProvider)));
+        return banks.stream()
+                .map(bank -> toVo(bank, providerBankCodes.getOrDefault(
+                        bank.getId(), List.of())))
+                .toList();
+    }
+
+    private PaymentBankVo toVo(
+            PaymentBankBo bank,
+            List<PaymentProviderBankCodeVo> providerBankCodes) {
         PaymentBankVo result = new PaymentBankVo();
         result.setId(bank.getId());
         result.setName(bank.getName());
-        result.setBankCode(bank.getBankCode());
-        result.setChannelTags(PaymentBankChannelTags.parse(bank.getChannelTags()));
+        result.setSymbol(bank.getSymbol());
+        result.setProviderBankCodes(providerBankCodes);
         result.setEnabled(bank.getEnabled());
+        return result;
+    }
+
+    private PaymentBankOptionVo toOptionVo(PaymentBankBo bank) {
+        PaymentBankOptionVo result = new PaymentBankOptionVo();
+        result.setId(bank.getId());
+        result.setName(bank.getName());
+        return result;
+    }
+
+    private PaymentProviderBankCodeVo toVo(
+            PaymentProviderBankCodeBo providerBankCode) {
+        PaymentProviderBankCodeVo result = new PaymentProviderBankCodeVo();
+        result.setProvider(providerBankCode.getProvider());
+        result.setBankCode(providerBankCode.getBankCode());
         return result;
     }
 

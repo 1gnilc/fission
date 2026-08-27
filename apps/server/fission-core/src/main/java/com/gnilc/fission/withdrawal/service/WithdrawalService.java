@@ -82,6 +82,8 @@ public class WithdrawalService {
         CustomerBo customer = customerService.getCustomer(sessionCustomer.getId(), true);
         Preconditions.checkCondition(customer != null,
                 i18nMessageService.get("system.customer.notFound"));
+        Preconditions.checkCondition(Boolean.TRUE.equals(customer.getEverPurchasedProduct()),
+                i18nMessageService.get("system.withdrawal.eligibility.required"));
         WithdrawalAccountBo account = withdrawalAccountService.getByCustomerId(customer.getId());
         Preconditions.checkCondition(account != null,
                 i18nMessageService.get("system.withdrawal.account.unavailable"));
@@ -120,9 +122,9 @@ public class WithdrawalService {
         WithdrawalBo withdrawal = new WithdrawalBo();
         withdrawal.setCreateTime(clock.instant());
         withdrawal.setCustomerId(customer.getId());
+        withdrawal.setPaymentBankId(bank.getId());
         withdrawal.setAccountHolder(account.getAccountHolder());
         withdrawal.setAccountNumber(account.getAccountNumber());
-        withdrawal.setBankCode(bank.getBankCode());
         withdrawal.setBankName(bank.getName());
         withdrawal.setAmount(amount);
         withdrawal.setFee(fee);
@@ -148,10 +150,8 @@ public class WithdrawalService {
         WithdrawalSettings configuration = settingService.getWithdrawalSettings();
         WithdrawalConfigVo result = new WithdrawalConfigVo();
         result.setFeeRate(configuration.getFeeRate().setScale(2).toPlainString());
-        result.setMinAmount(WithdrawalAmountRules.formatWholeUnits(
-                configuration.getMinAmount()));
-        result.setMaxAmount(WithdrawalAmountRules.formatWholeUnits(
-                configuration.getMaxAmount()));
+        result.setMinAmount(configuration.getMinAmount());
+        result.setMaxAmount(configuration.getMaxAmount());
         WithdrawalSubmissionWindow window = configuration.getSubmissionWindow();
         result.setSubmissionWindowEnabled(window.isEnabled());
         result.setSubmissionWeekdays(window.getAllowedWeekdays());
@@ -165,10 +165,11 @@ public class WithdrawalService {
         return result;
     }
 
-    private boolean isWithinRange(String amount, WithdrawalSettings configuration) {
-        BigDecimal value = new BigDecimal(amount);
-        return value.compareTo(configuration.getMinAmount()) >= 0
-                && value.compareTo(configuration.getMaxAmount()) <= 0;
+    private boolean isWithinRange(
+            BigDecimal amount,
+            WithdrawalSettings configuration) {
+        return amount.compareTo(configuration.getMinAmount()) >= 0
+                && amount.compareTo(configuration.getMaxAmount()) <= 0;
     }
 
     public PageResult<WithdrawalVo> getPage(WithdrawalPageDto dto) {
@@ -211,16 +212,13 @@ public class WithdrawalService {
     private WithdrawalVo toVo(WithdrawalBo withdrawal) {
         WithdrawalVo result = new WithdrawalVo();
         result.setId(withdrawal.getId());
+        result.setPaymentBankId(withdrawal.getPaymentBankId());
         result.setAccountHolder(withdrawal.getAccountHolder());
         result.setAccountNumber(withdrawal.getAccountNumber());
-        result.setBankCode(withdrawal.getBankCode());
         result.setBankName(withdrawal.getBankName());
-        result.setAmount(WithdrawalAmountRules.formatWholeUnits(
-                withdrawal.getAmount()));
-        result.setFee(WithdrawalAmountRules.formatWholeUnits(
-                withdrawal.getFee()));
-        result.setNetAmount(WithdrawalAmountRules.formatWholeUnits(
-                withdrawal.getNetAmount()));
+        result.setAmount(withdrawal.getAmount());
+        result.setFee(withdrawal.getFee());
+        result.setNetAmount(withdrawal.getNetAmount());
         result.setStatus(withdrawal.getStatus());
         result.setCreateTime(withdrawal.getCreateTime());
         result.setReviewTime(withdrawal.getReviewTime());

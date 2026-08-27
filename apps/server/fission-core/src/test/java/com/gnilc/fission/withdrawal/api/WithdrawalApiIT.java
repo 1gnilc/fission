@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
 import com.gnilc.fission.admin.support.AdminApiTestConfiguration;
 import com.gnilc.fission.admin.support.AdminApiTestSupport;
-import com.gnilc.fission.payment.strategy.mchmd5.MchMd5Signer;
+import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
@@ -48,6 +48,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     private static final String PAYMENT_PASSWORD = "123456";
     private static final String MCH_ID = "test-merchant";
     private static final String PROVIDER_CHANNEL_CODE = "520";
+    private static final String PROVIDER_BANK_CODE = "NGR044";
     private static final String COLLECTION_SECRET = "collection-test-secret";
     private static final String TRANSFER_SECRET = "transfer-test-secret";
     private static final String PROVIDER_TRANSACTION_NO = "NEK-TRANSFER-1";
@@ -109,17 +110,19 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 "SELECT id FROM nv_payment_channel WHERE title = ?",
                 Long.class,
                 "Other NekPay Channel");
-        jdbc.update("""
-                INSERT INTO nv_payment_bank (
-                    del, create_time, name, bank_code, channel_tags, enabled
-                ) VALUES (0, UTC_TIMESTAMP(6), 'Access Bank', '044', ?, 1)
-                """, paymentChannelId.toString());
+        paymentBankId = insertPaymentBank(
+                "Access Bank", "ACCESSBANK", PROVIDER_BANK_CODE);
         customerToken = loginCustomer(CUSTOMER_PHONE, "Strong#123");
         customerId = jdbc.queryForObject(
                 "SELECT id FROM nv_customer WHERE phone = ?",
                 Long.class,
                 CUSTOMER_PHONE);
-        jdbc.update("UPDATE nv_customer SET balance = 2000.00 WHERE id = ?", customerId);
+        jdbc.update("""
+                UPDATE nv_customer
+                   SET balance = 2000.00,
+                       ever_purchased_product = 1
+                 WHERE id = ?
+                """, customerId);
         jdbc.update("""
                 UPDATE nv_setting
                    SET value = CASE name
@@ -139,15 +142,17 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .then().statusCode(200).body("code", equalTo(0));
 
         Object paymentBankIdValue = given().header("Authorization", bearer(customerToken))
-                .post("/api/payment-bank/enabled")
+                .contentType(ContentType.JSON)
+                .body(Map.of("currentPage", 1, "pageSize", 20))
+                .post("/api/payment-bank/enabled/page")
                 .then().statusCode(200)
-                .body("data.size()", org.hamcrest.Matchers.greaterThan(0))
-                .body("data[0].provider", nullValue())
-                .body("data[0].providerChannelCode", nullValue())
-                .body("data[0].channelTags[0]", equalTo(
-                        paymentChannelId.toString()))
-                .extract().path("data[0].id");
-        paymentBankId = Long.valueOf(paymentBankIdValue.toString());
+                .body("data.list.size()", org.hamcrest.Matchers.greaterThan(0))
+                .body("data.list[0].name", equalTo("Access Bank"))
+                .body("data.list[0].symbol", nullValue())
+                .body("data.list[0].providerBankCodes", nullValue())
+                .extract().path("data.list[0].id");
+        assertThat(Long.valueOf(paymentBankIdValue.toString()))
+                .isEqualTo(paymentBankId);
         given().header("Authorization", bearer(customerToken))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
@@ -183,7 +188,9 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         given().header("Authorization", bearer(customerToken))
                 .post("/api/withdrawal-account/query")
                 .then().statusCode(200)
-                .body("data.accountNumber", equalTo("1000000099"));
+                .body("data.accountNumber", equalTo("1000000099"))
+                .body("data.paymentBankId", equalTo(paymentBankId.toString()))
+                .body("data.bankName", equalTo("Access Bank"));
     }
 
     @Test
@@ -205,13 +212,56 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void anExpiredProductPurchaseStillQualifiesTheCustomerToWithdraw() {
+        jdbc.update("""
+                UPDATE nv_customer
+                   SET ever_purchased_product = 0
+                 WHERE id = ?
+                """, customerId);
+
+        given().header("Authorization", bearer(customerToken))
+                .header("Accept-Language", "zh-CN")
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "amount", "1000.00",
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit")
+                .then().statusCode(200)
+                .body("code", equalTo(10002))
+                .body("error", equalTo("请先成为vip后再提现"));
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_withdrawal WHERE customer_id = ?",
+                Integer.class,
+                customerId)).isZero();
+
+        Long productId = insertProductForWithdrawalEligibility();
+        Object orderId = given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "productId", productId,
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/market/order/purchase")
+                .then().statusCode(200)
+                .body("code", equalTo(0))
+                .extract().path("data.id");
+        jdbc.update("""
+                UPDATE nv_customer_product_order
+                   SET start_time = UTC_TIMESTAMP(6) - INTERVAL 2 DAY,
+                       end_time = UTC_TIMESTAMP(6) - INTERVAL 1 DAY
+                 WHERE id = ?
+                """, Long.valueOf(orderId.toString()));
+
+        submitWithdrawal();
+    }
+
+    @Test
     void withdrawalMovesFromHoldThroughNekPayTransferCallbackToPaid() {
         given().header("Authorization", bearer(customerToken))
                 .post("/api/withdrawal/config")
                 .then().statusCode(200)
                 .body("data.feeRate", equalTo("1.00"))
                 .body("data.submissionAllowed", equalTo(true))
-                .body("data.amounts[0]", equalTo("1000"));
+                .body("data.amounts[0]", equalTo("1000.00"));
 
         Long withdrawalId = submitWithdrawal();
         assertThat(customerBalance()).isEqualByComparingTo("1000.00");
@@ -236,8 +286,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("data.size()", equalTo(2))
                 .body("data[0].id", equalTo(paymentChannelId.toString()))
-                .body("data[0].recommended", equalTo(true))
-                .body("data[1].recommended", equalTo(false));
+                .body("data[1].id", equalTo(otherPaymentChannelId.toString()));
         Response initiation = given()
                 .header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
@@ -255,6 +304,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .containsEntry("mch_id", MCH_ID)
                 .containsEntry("mch_transferId", transactionNo)
                 .containsEntry("transfer_amount", "990")
+                .containsEntry("bank_code", PROVIDER_BANK_CODE)
                 .containsEntry("receive_name", "API Customer")
                 .containsEntry("receive_account", "1000000099")
                 .containsEntry("back_url",
@@ -266,6 +316,11 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 SELECT id FROM nv_payment_transaction
                  WHERE type = 'WITHDRAWAL' AND ref_id = ?
                 """, Long.class, withdrawalId);
+        assertThat(jdbc.queryForObject("""
+                SELECT provider_bank_code FROM nv_payment_transaction
+                 WHERE id = ?
+                """, String.class, paymentTransactionId))
+                .isEqualTo(PROVIDER_BANK_CODE);
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .post("/api/payment-transaction/data/{id}", paymentTransactionId)
                 .then().statusCode(200)
@@ -292,25 +347,25 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("data.totalCount", equalTo(1))
                 .body("data.list[0].id", equalTo(withdrawalId.toString()))
-                .body("data.list[0].amount", equalTo("1000"))
-                .body("data.list[0].fee", equalTo("10"))
-                .body("data.list[0].netAmount", equalTo("990"))
+                .body("data.list[0].amount", equalTo("1000.00"))
+                .body("data.list[0].fee", equalTo("10.00"))
+                .body("data.list[0].netAmount", equalTo("990.00"))
                 .body("data.list[0].status", equalTo("PAID"))
                 .body("data.list[0].remark", nullValue());
 
         jdbc.update("""
                 INSERT INTO nv_withdrawal (
-                    create_time, customer_id, account_holder, account_number,
-                    bank_code, bank_name,
+                    create_time, customer_id, payment_bank_id,
+                    account_holder, account_number, bank_name,
                     amount, fee, net_amount, status
                 ) VALUES
-                    (UTC_TIMESTAMP(6) - INTERVAL 3 SECOND, ?,
-                     'API Customer', '1000000099', '044', 'Access Bank',
+                    (UTC_TIMESTAMP(6) - INTERVAL 3 SECOND, ?, ?,
+                     'API Customer', '1000000099', 'Access Bank',
                      1000.00, 10.00, 990.00, 'PENDING'),
-                    (UTC_TIMESTAMP(6) - INTERVAL 2 SECOND, ?,
-                     'API Customer', '1000000099', '044', 'Access Bank',
+                    (UTC_TIMESTAMP(6) - INTERVAL 2 SECOND, ?, ?,
+                     'API Customer', '1000000099', 'Access Bank',
                      1000.00, 10.00, 990.00, 'APPROVED')
-                """, customerId, customerId);
+                """, customerId, paymentBankId, customerId, paymentBankId);
 
         given().header("Authorization", bearer(customerToken))
                 .contentType(ContentType.JSON)
@@ -393,11 +448,12 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 withdrawalId.toString()))
                 .containsExactly("WITHDRAWAL_HOLD");
 
+        Long fallbackPaymentBankId = insertPaymentBank(
+                "Fallback Bank", "FALLBACKBANK", "999");
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "bankCode", "999",
-                        "bankName", "Fallback Bank",
+                        "paymentBankId", fallbackPaymentBankId,
                         "accountHolder", "Fallback Recipient",
                         "accountNumber", "2000000099",
                         "reason", "Use the externally verified fallback account"))
@@ -407,9 +463,12 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 SELECT COUNT(*)
                   FROM nv_withdrawal_recipient_change_log
                  WHERE withdrawal_id = ?
+                   AND before_payment_bank_id = ?
+                   AND after_payment_bank_id = ?
                    AND before_account_number = '1000000099'
                    AND after_account_number = '2000000099'
-                """, Integer.class, withdrawalId)).isEqualTo(1);
+                """, Integer.class, withdrawalId, paymentBankId,
+                fallbackPaymentBankId)).isEqualTo(1);
 
         Response nextInitiation = given()
                 .header("Authorization", bearer(admin.getAccessToken()))
@@ -471,7 +530,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 SELECT result FROM nv_provider_callback_log
                  WHERE transaction_no = ? ORDER BY id
                 """, String.class, transactionNo))
-                .containsExactly("APPLIED", "DUPLICATE", "OUTCOME_CONFLICT");
+                .containsExactly("APPLIED", "DUPLICATE", "CONFLICT");
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM nv_payment_transaction
                  WHERE type = 'WITHDRAWAL' AND ref_id = ?
@@ -576,6 +635,58 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         return "http://127.0.0.1:" + provider.getAddress().getPort() + path;
     }
 
+    private Long insertPaymentBank(
+            String name,
+            String symbol,
+            String providerBankCode) {
+        jdbc.update("""
+                INSERT INTO nv_payment_bank (
+                    del, create_time, name, symbol, enabled
+                ) VALUES (0, UTC_TIMESTAMP(6), ?, ?, 1)
+                """, name, symbol);
+        Long bankId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_bank WHERE symbol = ?",
+                Long.class,
+                symbol);
+        jdbc.update("""
+                INSERT INTO nv_payment_provider_bank_code (
+                    create_time, payment_bank_id, provider, bank_code
+                ) VALUES (UTC_TIMESTAMP(6), ?, 'nekpay', ?)
+                """, bankId, providerBankCode);
+        return bankId;
+    }
+
+    private Long insertProductForWithdrawalEligibility() {
+        jdbc.update("""
+                INSERT INTO nv_product_category (
+                    del, create_time, name, code
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), 'VIP Qualification',
+                    'VIP_WITHDRAWAL'
+                )
+                """);
+        Long categoryId = jdbc.queryForObject("""
+                SELECT id
+                  FROM nv_product_category
+                 WHERE code = 'VIP_WITHDRAWAL'
+                """, Long.class);
+        jdbc.update("""
+                INSERT INTO nv_product (
+                    del, create_time, category_id, name, image,
+                    period_days, amount, daily_earning_rate, level, status
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), ?, 'VIP Qualification Product',
+                    'images/vip-qualification.png', 1, 100.00,
+                    1.00, 1, 'ENABLED'
+                )
+                """, categoryId);
+        return jdbc.queryForObject("""
+                SELECT id
+                  FROM nv_product
+                 WHERE name = 'VIP Qualification Product'
+                """, Long.class);
+    }
+
     private Long submitWithdrawal() {
         Response response = given().header("Authorization", bearer(customerToken))
                 .contentType(ContentType.JSON)
@@ -586,9 +697,11 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("code", equalTo(0))
                 .body("data.status", equalTo("PENDING"))
-                .body("data.amount", equalTo("1000"))
-                .body("data.fee", equalTo("10"))
-                .body("data.netAmount", equalTo("990"))
+                .body("data.paymentBankId", equalTo(paymentBankId.toString()))
+                .body("data.bankName", equalTo("Access Bank"))
+                .body("data.amount", equalTo("1000.00"))
+                .body("data.fee", equalTo("10.00"))
+                .body("data.netAmount", equalTo("990.00"))
                 .extract().response();
         Object withdrawalId = response.path("data.id");
         return Long.valueOf(withdrawalId.toString());

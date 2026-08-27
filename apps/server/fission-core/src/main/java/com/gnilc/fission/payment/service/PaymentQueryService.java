@@ -11,17 +11,16 @@ import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.entity.vo.CollectionOrderQueryVo;
 import com.gnilc.fission.payment.entity.vo.MchBalanceQueryVo;
 import com.gnilc.fission.payment.entity.vo.TransferOrderQueryVo;
-import com.gnilc.fission.payment.strategy.CollectionChannelConfig;
-import com.gnilc.fission.payment.strategy.CollectionOrderQueryRequest;
-import com.gnilc.fission.payment.strategy.CollectionOrderQueryResult;
-import com.gnilc.fission.payment.strategy.MchBalanceQueryRequest;
-import com.gnilc.fission.payment.strategy.MchBalanceQueryResult;
+import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryRequest;
+import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryResult;
+import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
+import com.gnilc.fission.payment.strategy.query.MchBalanceQueryResult;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
-import com.gnilc.fission.payment.strategy.PaymentChannelStrategyContractException;
+import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
-import com.gnilc.fission.payment.strategy.TransferChannelConfig;
-import com.gnilc.fission.payment.strategy.TransferOrderQueryRequest;
-import com.gnilc.fission.payment.strategy.TransferOrderQueryResult;
+import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
+import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryRequest;
+import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryResult;
 import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimitedException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
@@ -59,17 +58,19 @@ public class PaymentQueryService {
         this.clock = clock;
     }
 
-    /** 使用 Payment Transaction Snapshot 查询对应的代收订单。 */
+    /** 使用交易快照事实和当前通道查询配置查询对应的代收订单。 */
     public CollectionOrderQueryVo queryCollectionOrder(String transactionNo) {
         PaymentTransactionBo transaction = requireTransaction(
                 transactionNo,
                 PaymentTransactionType.DEPOSIT,
                 PaymentOperation.COLLECTION);
+        PaymentChannelBo channel = paymentChannelService.getForQuery(
+                transaction.getPaymentChannelId());
         PaymentChannelStrategy strategy = strategyRegistry.require(
                 transaction.getProvider());
         CollectionOrderQueryResult result = execute(() ->
                 strategy.queryCollectionOrder(new CollectionOrderQueryRequest(
-                        collectionConfig(transaction),
+                        collectionConfig(transaction, channel),
                         transaction.getTransactionNo(),
                         transaction.getAmount(),
                         transaction.getInitiatedAt(),
@@ -82,17 +83,19 @@ public class PaymentQueryService {
                 clock.instant());
     }
 
-    /** 使用 Payment Transaction Snapshot 查询对应的代付订单。 */
+    /** 使用交易快照事实和当前通道查询配置查询对应的代付订单。 */
     public TransferOrderQueryVo queryTransferOrder(String transactionNo) {
         PaymentTransactionBo transaction = requireTransaction(
                 transactionNo,
                 PaymentTransactionType.WITHDRAWAL,
                 PaymentOperation.TRANSFER);
+        PaymentChannelBo channel = paymentChannelService.getForQuery(
+                transaction.getPaymentChannelId());
         PaymentChannelStrategy strategy = strategyRegistry.require(
                 transaction.getProvider());
         TransferOrderQueryResult result = execute(() ->
                 strategy.queryTransferOrder(new TransferOrderQueryRequest(
-                        transferConfig(transaction),
+                        transferConfig(transaction, channel),
                         transaction.getTransactionNo(),
                         transaction.getAmount(),
                         transaction.getInitiatedAt(),
@@ -107,16 +110,12 @@ public class PaymentQueryService {
     /** 查询当前支付通道的 Mch 余额，并只在成功后刷新可用余额字段。 */
     public MchBalanceQueryVo queryMchBalance(Long paymentChannelId) {
         PaymentChannelBo channel = paymentChannelService
-                .getForMchBalanceQuery(paymentChannelId);
+                .getForQuery(paymentChannelId);
         PaymentChannelStrategy strategy = strategyRegistry.require(
                 channel.getProvider());
         MchBalanceQueryResult result = execute(() ->
                 strategy.queryMchBalance(new MchBalanceQueryRequest(
-                        new TransferChannelConfig(
-                                channel.getMchId(),
-                                channel.getProviderChannelCode(),
-                                URI.create(channel.getTransferEndpoint()),
-                                channel.getTransferSecret()))));
+                        mchBalanceConfig(channel))));
         // Provider 查询和验签全部成功后才覆盖旧余额；失败时保留原值。
         paymentChannelService.updateAvailableBalance(
                 channel.getId(), result.getAvailableAmount());
@@ -138,31 +137,57 @@ public class PaymentQueryService {
         if (transaction.getType() != type
                 || transaction.getOperation() != operation
                 || transaction.getProvider() == null
+                || transaction.getPaymentChannelId() == null
                 || transaction.getAmount() == null
                 || transaction.getInitiatedAt() == null) {
             throw new IllegalStateException(
                     "Payment Query Transaction Snapshot is invalid");
         }
-        // 查询固定使用交易创建时的 Snapshot，不能回读后来修改的通道配置。
+        // 订单事实来自不可变交易快照；Endpoint 和 Secret 在查询执行时读取当前通道。
         return transaction;
     }
 
-    private CollectionChannelConfig collectionConfig(
-            PaymentTransactionBo transaction) {
-        return new CollectionChannelConfig(
+    private PaymentQueryConfig collectionConfig(
+            PaymentTransactionBo transaction,
+            PaymentChannelBo channel) {
+        if (channel.getCollectionOrderQueryEndpoint() == null
+                && channel.getCollectionOrderQuerySecret() == null) {
+            return null;
+        }
+        return new PaymentQueryConfig(
                 transaction.getMchId(),
+                transaction.getAppId(),
                 transaction.getProviderChannelCode(),
-                URI.create(transaction.getEndpoint()),
-                transaction.getSecret());
+                URI.create(channel.getCollectionOrderQueryEndpoint()),
+                channel.getCollectionOrderQuerySecret());
     }
 
-    private TransferChannelConfig transferConfig(
-            PaymentTransactionBo transaction) {
-        return new TransferChannelConfig(
+    private PaymentQueryConfig transferConfig(
+            PaymentTransactionBo transaction,
+            PaymentChannelBo channel) {
+        if (channel.getTransferOrderQueryEndpoint() == null
+                && channel.getTransferOrderQuerySecret() == null) {
+            return null;
+        }
+        return new PaymentQueryConfig(
                 transaction.getMchId(),
+                transaction.getAppId(),
                 transaction.getProviderChannelCode(),
-                URI.create(transaction.getEndpoint()),
-                transaction.getSecret());
+                URI.create(channel.getTransferOrderQueryEndpoint()),
+                channel.getTransferOrderQuerySecret());
+    }
+
+    private PaymentQueryConfig mchBalanceConfig(PaymentChannelBo channel) {
+        if (channel.getMchBalanceQueryEndpoint() == null
+                && channel.getMchBalanceQuerySecret() == null) {
+            return null;
+        }
+        return new PaymentQueryConfig(
+                channel.getMchId(),
+                channel.getAppId(),
+                channel.getProviderChannelCode(),
+                URI.create(channel.getMchBalanceQueryEndpoint()),
+                channel.getMchBalanceQuerySecret());
     }
 
     private <T> T execute(QueryInvocation<T> invocation) {

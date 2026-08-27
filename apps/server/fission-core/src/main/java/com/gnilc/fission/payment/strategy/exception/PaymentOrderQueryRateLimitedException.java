@@ -1,6 +1,5 @@
 package com.gnilc.fission.payment.strategy.exception;
 
-import com.gnilc.fission.payment.strategy.PaymentChannelStrategyContractException;
 import lombok.Getter;
 
 import java.time.Duration;

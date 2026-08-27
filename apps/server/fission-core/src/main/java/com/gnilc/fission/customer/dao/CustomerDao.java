@@ -22,10 +22,10 @@ public interface CustomerDao extends BaseMapper<CustomerBo> {
                         @Param("amount") BigDecimal amount);
 
     /** 原子增加 Deposit Credit 与累计 Deposit Principal。 */
-    int completeDepositBalance(
+    int applyDepositPayment(
             @Param("customerId") Long customerId,
             @Param("credit") BigDecimal credit,
-            @Param("principal") BigDecimal principal);
+            @Param("paidAmount") BigDecimal paidAmount);
 
     int markEverDeposited(@Param("customerId") Long customerId);
 

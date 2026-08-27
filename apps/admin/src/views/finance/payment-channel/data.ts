@@ -16,6 +16,11 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentChannel> {
       title: $t('page.finance.paymentChannel.fields.title'),
     },
     {
+      field: 'priority',
+      title: $t('page.finance.paymentChannel.fields.priority'),
+      width: 110,
+    },
+    {
       field: 'provider',
       minWidth: 120,
       title: $t('page.finance.paymentChannel.fields.provider'),
@@ -31,14 +36,38 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentChannel> {
       width: 150,
     },
     {
+      field: 'appId',
+      title: $t('page.finance.paymentChannel.fields.appId'),
+      width: 170,
+    },
+    {
       field: 'collectionEndpoint',
       minWidth: 220,
       title: $t('page.finance.paymentChannel.fields.collectionEndpoint'),
     },
     {
+      field: 'collectionOrderQueryEndpoint',
+      minWidth: 240,
+      title: $t(
+        'page.finance.paymentChannel.fields.collectionOrderQueryEndpoint',
+      ),
+    },
+    {
       field: 'transferEndpoint',
       minWidth: 220,
       title: $t('page.finance.paymentChannel.fields.transferEndpoint'),
+    },
+    {
+      field: 'transferOrderQueryEndpoint',
+      minWidth: 240,
+      title: $t(
+        'page.finance.paymentChannel.fields.transferOrderQueryEndpoint',
+      ),
+    },
+    {
+      field: 'mchBalanceQueryEndpoint',
+      minWidth: 240,
+      title: $t('page.finance.paymentChannel.fields.mchBalanceQueryEndpoint'),
     },
     {
       field: 'availableBalance',

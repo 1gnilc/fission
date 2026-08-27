@@ -50,8 +50,9 @@ class WithdrawalMapperIT {
         IPage<AdminWithdrawalVo> page = withdrawals.selectAdminPage(Page.of(1, 20), query);
         assertThat(page.getRecords()).singleElement().satisfies(row -> {
             assertThat(row.getId()).isEqualTo(withdrawalId);
+            assertThat(row.getPaymentBankId()).isPositive();
             assertThat(row.getAccountNumber()).isEqualTo("1000000002");
-            assertThat(row.getNetAmount()).isEqualTo("990");
+            assertThat(row.getNetAmount()).isEqualByComparingTo("990");
         });
         assertThat(withdrawals.selectByIdForUpdate(withdrawalId).getStatus())
                 .isEqualTo(WithdrawalStatus.PENDING);
@@ -98,11 +99,11 @@ class WithdrawalMapperIT {
     private long insertAccount(CustomerBo customer) {
         jdbc.update("""
                 INSERT INTO nv_payment_bank (
-                    create_time, name, bank_code, channel_tags, enabled
-                ) VALUES (UTC_TIMESTAMP(6), 'Mapper Bank', 'MAPPER-BANK', '', 1)
+                    create_time, name, symbol, enabled
+                ) VALUES (UTC_TIMESTAMP(6), 'Mapper Bank', 'MAPPERBANK', 1)
                 """);
         Long paymentBankId = jdbc.queryForObject(
-                "SELECT id FROM nv_payment_bank WHERE bank_code = 'MAPPER-BANK'",
+                "SELECT id FROM nv_payment_bank WHERE symbol = 'MAPPERBANK'",
                 Long.class);
         jdbc.update("""
                 INSERT INTO nv_withdrawal_account (
@@ -116,15 +117,18 @@ class WithdrawalMapperIT {
     }
 
     private long insertWithdrawal(CustomerBo customer) {
+        Long paymentBankId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_bank WHERE symbol = 'MAPPERBANK'",
+                Long.class);
         jdbc.update("""
                 INSERT INTO nv_withdrawal (
-                    create_time, customer_id, account_holder, account_number,
-                    bank_code, bank_name,
+                    create_time, customer_id, payment_bank_id,
+                    account_holder, account_number, bank_name,
                     amount, fee, net_amount, status
-                ) VALUES ('2026-08-14 11:00:00', ?, 'Mapper Customer',
-                          '1000000002', 'MAPPER-BANK', 'Mapper Bank',
+                ) VALUES ('2026-08-14 11:00:00', ?, ?, 'Mapper Customer',
+                          '1000000002', 'Mapper Bank',
                           1000.00, 10.00, 990.00, 'PENDING')
-                """, customer.getId());
+                """, customer.getId(), paymentBankId);
         return jdbc.queryForObject(
                 "SELECT id FROM nv_withdrawal WHERE customer_id = ?",
                 Long.class, customer.getId());

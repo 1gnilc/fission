@@ -33,4 +33,9 @@ public final class PaymentChannelStrategyRegistry {
         }
         return strategy;
     }
+
+    /** 判断 Provider 是否已有可执行 Strategy。 */
+    public boolean supports(PaymentProvider provider) {
+        return strategies.containsKey(provider);
+    }
 }

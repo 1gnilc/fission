@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Deposit Principal 触发的 L1-L3 与直接 Referrer Tier 奖励。 */
+/** Collected Amount 触发的 L1-L3 与直接 Referrer Tier 奖励。 */
 @Service
 public class ReferralRewardService {
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100.00");
@@ -41,8 +41,8 @@ public class ReferralRewardService {
     @Transactional
     public void reward(
             Long depositorId,
-            BigDecimal principal,
-            String transactionNo,
+            BigDecimal paidAmount,
+            String depositReference,
             ReferralLevelRates levelRates,
             List<ReferralTierBo> managedTiers) {
         List<CustomerBo> ancestors = customerService.getReferralAncestors(depositorId);
@@ -53,20 +53,20 @@ public class ReferralRewardService {
             CustomerBo recipient = customerService.getCustomer(ancestors.get(level).getId(), true);
             Preconditions.checkError(recipient != null && recipient.getBalance() != null,
                     i18nMessageService.get("system.referral.reward.recipient.unavailable"));
-            credit(recipient, rewardAmount(principal, rates.get(level)),
-                    LedgerType.REFERRAL_LEVEL_REWARD, transactionNo);
+            credit(recipient, rewardAmount(paidAmount, rates.get(level)),
+                    LedgerType.REFERRAL_LEVEL_REWARD, depositReference);
             if (level == 0) {
                 ReferralTierBo tier = tierByName.get(recipient.getReferralTier());
                 if (tier != null) {
-                    credit(recipient, rewardAmount(principal, tier.getRate()),
-                            LedgerType.REFERRAL_TIER_REWARD, transactionNo);
+                    credit(recipient, rewardAmount(paidAmount, tier.getRate()),
+                            LedgerType.REFERRAL_TIER_REWARD, depositReference);
                 }
             }
         }
     }
 
-    private BigDecimal rewardAmount(BigDecimal principal, BigDecimal rate) {
-        return principal.multiply(rate)
+    private BigDecimal rewardAmount(BigDecimal paidAmount, BigDecimal rate) {
+        return paidAmount.multiply(rate)
                 .divide(ONE_HUNDRED, 2, RoundingMode.HALF_UP);
     }
 
@@ -74,7 +74,7 @@ public class ReferralRewardService {
             CustomerBo customer,
             BigDecimal amount,
             LedgerType type,
-            String transactionNo) {
+            String depositReference) {
         if (amount.signum() == 0) {
             return;
         }
@@ -87,7 +87,7 @@ public class ReferralRewardService {
         entry.setAmount(amount);
         entry.setDirection(LedgerDirection.INCOME);
         entry.setType(type);
-        entry.setRef(transactionNo);
+        entry.setRef(depositReference);
         entry.setBalanceBefore(before);
         entry.setBalanceAfter(after);
         Preconditions.checkError(customerLedgerService.append(entry),

@@ -4,7 +4,7 @@ import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
-import com.gnilc.fission.payment.strategy.CollectionCallbackContext;
+import com.gnilc.fission.payment.strategy.collection.CollectionCallbackContext;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import jakarta.servlet.http.HttpServletRequest;

@@ -10,6 +10,7 @@ public class PaymentChannelDto {
     private PaymentProvider provider;
     private String providerChannelCode;
     private String mchId;
+    private String appId;
     private String collectionEndpoint;
 
     @ToString.Exclude
@@ -19,5 +20,22 @@ public class PaymentChannelDto {
 
     @ToString.Exclude
     private String transferSecret;
+
+    private String collectionOrderQueryEndpoint;
+
+    @ToString.Exclude
+    private String collectionOrderQuerySecret;
+
+    private String transferOrderQueryEndpoint;
+
+    @ToString.Exclude
+    private String transferOrderQuerySecret;
+
+    private String mchBalanceQueryEndpoint;
+
+    @ToString.Exclude
+    private String mchBalanceQuerySecret;
+
+    private Integer priority;
     private Boolean enabled;
 }

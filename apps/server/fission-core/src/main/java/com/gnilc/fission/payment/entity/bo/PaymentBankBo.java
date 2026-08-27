@@ -29,7 +29,6 @@ public class PaymentBankBo implements Serializable {
     private Instant updateTime;
 
     private String name;
-    private String bankCode;
-    private String channelTags;
+    private String symbol;
     private Boolean enabled;
 }

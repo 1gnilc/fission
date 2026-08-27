@@ -9,7 +9,6 @@ public class WithdrawalAccountVo {
     private Long paymentBankId;
     private String accountHolder;
     private String accountNumber;
-    private String bankCode;
     private String bankName;
     private Boolean available;
 }

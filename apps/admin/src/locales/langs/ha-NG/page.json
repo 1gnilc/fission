@@ -215,21 +215,36 @@
     "paymentChannel": {
       "fields": {
         "availableBalance": "Available balance",
+        "appId": "App ID",
         "collectionEndpoint": "Adireshin Collection",
+        "collectionOrderQueryEndpoint": "Adireshin Collection Order Query",
+        "collectionOrderQuerySecret": "Sirrin Collection Order Query",
         "collectionSecret": "Sirrin Collection",
         "mchId": "Merchant ID",
+        "mchBalanceQueryEndpoint": "Adireshin Mch Balance Query",
+        "mchBalanceQuerySecret": "Sirrin Mch Balance Query",
+        "priority": "Priority",
         "provider": "Nau'in tashar biyan kuɗi",
         "providerChannelCode": "Lambar tashar biyan kuɗi",
         "title": "Taken Payment Channel",
         "transferEndpoint": "Adireshin Transfer",
+        "transferOrderQueryEndpoint": "Adireshin Transfer Order Query",
+        "transferOrderQuerySecret": "Sirrin Transfer Order Query",
         "transferSecret": "Sirrin Transfer"
       },
+      "balanceUnknown": "Ba a sani ba",
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
+      "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
+      "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
       "queryBalance": "Query Mch balance",
+      "queryPairRequired": "Configure both the Query Endpoint and Secret, or leave both empty.",
+      "secretRequired": "Enter a Payment Channel Secret.",
       "title": "Payment Channels"
     },
     "paymentProviders": {
       "nekpay": "NekPay",
+      "shpay": "SHPay",
+      "suppay": "Suppay",
       "watchpay": "WatchPay"
     },
     "depositSources": {
@@ -246,9 +261,19 @@
       "SUCCEEDED": "Succeeded",
       "UNPAID": "Unpaid"
     },
+    "paymentSubTransactionTypes": {
+      "INITIAL": "Biyan farko",
+      "REPEAT": "Maimaita biya"
+    },
+    "paymentSubTransactionOutcomes": {
+      "FAILED": "Ya gaza",
+      "SUCCEEDED": "Ya yi nasara"
+    },
     "deposit": {
       "callbackLogs": "Rajistan callback na tashar biyan kuɗi",
       "complete": "Kammala",
+      "completeAmount": "Actual paid amount",
+      "completeAmountInvalid": "Enter a positive amount with at most 6 decimal places.",
       "completeReason": "Shigar da dalilin kammalawar Admin",
       "completeReasonInvalid": "Dalilin kammalawar Admin dole ya ƙunshi haruffa 1 zuwa 500",
       "detailTitle": "Cikakkun bayanan ajiya",
@@ -293,6 +318,10 @@
       "originalAmount": "Original amount",
       "paidAmount": "Paid amount",
       "paymentChannel": "Payment Channel",
+      "paymentSubTransactionId": "Payment sub-transaction ID",
+      "paymentNo": "Payment number",
+      "paymentType": "Payment type",
+      "outcome": "Outcome",
       "principal": "Asalin kuɗi",
       "provider": "Nau'in tashar biyan kuɗi",
       "providerChannelCode": "Lambar tashar biyan kuɗi",
@@ -368,16 +397,16 @@
     },
     "paymentBank": {
       "fields": {
-        "bankCode": "Lambar banki",
-        "channelTags": "Alamomin channel",
-        "channelTagsPlaceholder": "Zaɓi Payment Channels masu aiki"
+        "providerBankCode": "Lambar bankin {paymentChannel}",
+        "providerBankCodes": "Lambobin bankin tashar biyan kuɗi",
+        "symbol": "Alamar banki"
       },
+      "providerCodeCount": "Jimillar lambobin bankin tashar biyan kuɗi: {count}",
       "filteredBlankRows": "Layukan banza da aka cire",
       "formatHint": "Ana karanta sheet na farko: column na farko Lambar banki ce, na biyu kuma Suna. Ana iya saka header na Lambar banki / Suna; fayil ɗin CSV ya kasance UTF-8.",
       "import": "Shigo",
       "importTitle": "Shigo da bankunan biya",
       "messages": {
-        "channelTagsInvalid": "Yi amfani da Payment Channel IDs masu lamba tabbatacciya, a raba su da waƙafi ba tare da sarari ba",
         "fileTooLarge": "Girman fayil ɗin jadawali kada ya wuce 10 MB",
         "fileTypeInvalid": "Ana karɓar fayilolin .xlsx, .xls, .csv, da .ods kawai",
         "incompleteRows": "Lambar banki ko suna ya ɓace a layuka: {rows}",
@@ -385,6 +414,7 @@
         "noRows": "Fayil ɗin ba ya ɗauke da bayanan banki da za a shigo da su",
         "parseFailed": "Ba a iya karanta jadawalin ba. A duba abun ciki da tsarin fayil",
         "parsedCount": "An karanta layuka {count} don wannan shigo da bayanai",
+        "providerBankCodeRequired": "Payment Bank mai aiki yana buƙatar aƙalla lambar bankin tashar biyan kuɗi guda ɗaya",
         "selectFileRequired": "Da farko a zaɓi kuma a samu nasarar karanta fayil ɗin jadawali",
         "tooManyRows": "Ana iya shigo da iyakar layukan banki 1000 a lokaci guda"
       },
@@ -453,8 +483,6 @@
       "initiateTransfer": "Fara Transfer",
       "queryTransferOrder": "Bincika odar tashar biyan kuɗi",
       "initiateTransferImpact": "Wannan zai aika buƙatar canja kuɗi zuwa tashar biyan kuɗi. Idan amsar karɓa ba ta tabbata ba, a sake rikodin sarrafa canja kuɗin da tashar da lambar cinikinsa na asali.",
-      "otherChannels": "Other available channels",
-      "recommendedChannels": "Recommended",
       "recipientChangeReason": "Dalilin gyara",
       "recipientChangeImpact": "Wannan zai sauya mai karɓar cire kuɗi {id}. Buƙatar canja kuɗi ta gaba za ta yi amfani da sabon bayanin banki; tarihin sarrafa canja kuɗi ba zai canza ba.",
       "recipientInvalid": "Shigar da ingantaccen bayanin bankin mai karɓar canja kuɗi ba tare da sarari a gefe ba",

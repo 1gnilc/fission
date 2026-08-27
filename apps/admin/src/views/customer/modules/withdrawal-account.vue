@@ -140,7 +140,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
             options: banks
               .filter((bank) => bank.enabled)
               .map((bank) => ({
-                label: `${bank.name} (${bank.bankCode})`,
+                label: bank.name,
                 value: bank.id,
               })),
           },

@@ -71,11 +71,12 @@ async function onQueryMchBalance(row: FinanceApi.PaymentChannel) {
   try {
     const result = await queryPaymentChannelMchBalance(row.id);
     await gridApi.query();
+    const unknownBalance = $t('page.finance.paymentChannel.balanceUnknown');
     await ElMessageBox.alert(
       $t('page.finance.paymentChannel.balanceResult', {
         available: result.availableAmount,
-        frozen: result.frozenAmount,
-        total: result.totalAmount,
+        frozen: result.frozenAmount ?? unknownBalance,
+        total: result.totalAmount ?? unknownBalance,
       }),
       $t('page.finance.paymentChannel.queryBalance'),
     );

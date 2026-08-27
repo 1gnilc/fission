@@ -1,7 +1,9 @@
 package com.gnilc.fission.deposit.entity.vo;
 
+import com.gnilc.common.jackson.FormatBigDecimal;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /** Mobile Deposit Amount 与 Channel catalog。 */
@@ -11,8 +13,10 @@ public class DepositCatalogVo {
 
     @Data
     public static class Amount {
-        private String amount;
-        private String gift;
+        @FormatBigDecimal
+        private BigDecimal amount;
+        @FormatBigDecimal
+        private BigDecimal gift;
         private List<Channel> channels;
     }
 

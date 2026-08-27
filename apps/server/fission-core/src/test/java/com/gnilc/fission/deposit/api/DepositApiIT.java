@@ -3,7 +3,8 @@ package com.gnilc.fission.deposit.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
 import com.gnilc.fission.customer.support.CustomerApiTestConfiguration;
-import com.gnilc.fission.payment.strategy.mchmd5.MchMd5Signer;
+import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
+import com.gnilc.fission.payment.strategy.provider.shpay.ShPaySigner;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
@@ -23,9 +24,16 @@ import org.springframework.test.context.TestPropertySource;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static io.restassured.RestAssured.given;
@@ -47,12 +55,24 @@ class DepositApiIT extends ApiTestSupport {
     private static final String COLLECTION_SECRET = "collection-test-secret";
     private static final String TRANSFER_SECRET = "transfer-test-secret";
     private static final String PROVIDER_TRANSACTION_NO = "NEK-COLLECTION-1";
+    private static final String SUPPAY_PROVIDER_CHANNEL_CODE = "2001";
+    private static final String SUPPAY_COLLECTION_SECRET =
+            "suppay-collection-test-secret";
+    private static final String SUPPAY_PROVIDER_TRANSACTION_NO =
+            "SUP-COLLECTION-1";
+    private static final String SHPAY_MCH_ID = "6292584686667904";
+    private static final String SHPAY_APP_ID = "6293704266165152";
+    private static final String SHPAY_SECRET = "shpay-collection-test-secret";
+    private static final String SHPAY_PROVIDER_TRANSACTION_NO = "SHPAY-COLLECTION-1";
 
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MchMd5Signer signer;
+    @Autowired private ShPaySigner shPaySigner;
     @Autowired private ObjectMapper objectMapper;
 
     private final AtomicReference<Map<String, String>> collectionRequest =
+            new AtomicReference<>();
+    private final AtomicReference<Map<String, String>> suppayCollectionRequest =
             new AtomicReference<>();
     private HttpServer provider;
 
@@ -78,6 +98,54 @@ class DepositApiIT extends ApiTestSupport {
                     "https://pay.example.test/session#/NGN_TRANSFER");
             response.put("signType", "MD5");
             response.put("sign", signer.sign(response, COLLECTION_SECRET));
+            byte[] body = objectMapper.writeValueAsBytes(response);
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "application/json; charset=UTF-8");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        provider.createContext("/suppay-collection", exchange -> {
+            Map<String, String> request = parseForm(
+                    exchange.getRequestBody().readAllBytes());
+            suppayCollectionRequest.set(request);
+            Map<String, String> response = new LinkedHashMap<>();
+            response.put("code", "SUCCESS");
+            response.put("msg", "success");
+            response.put("mch_id", request.get("mch_id"));
+            response.put("payCode", request.get("payCode"));
+            response.put("orderNo", request.get("orderNo"));
+            response.put("amount", request.get("amount"));
+            response.put("orderDate", "2026-08-25 00:00:00");
+            response.put("ptOrderNo", SUPPAY_PROVIDER_TRANSACTION_NO);
+            response.put("tradeResult", null);
+            response.put(
+                    "payInfo",
+                    "https://pay.example.test/suppay-session#/NGN_TRANSFER");
+            response.put("sign", signer.sign(
+                    response,
+                    SUPPAY_COLLECTION_SECRET,
+                    Set.of("tradeResult")));
+            byte[] body = objectMapper.writeValueAsBytes(response);
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "application/json; charset=UTF-8");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        provider.createContext("/shpay-collection", exchange -> {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> request = objectMapper.readValue(
+                    exchange.getRequestBody(), Map.class);
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("transNo", SHPAY_PROVIDER_TRANSACTION_NO);
+            result.put("outTradeNo", request.get("outTradeNo"));
+            result.put(
+                    "link",
+                    "https://pay.example.test/shpay-session#/NGN_TRANSFER");
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("success", true);
+            response.put("result", result);
             byte[] body = objectMapper.writeValueAsBytes(response);
             exchange.getResponseHeaders().set(
                     "Content-Type", "application/json; charset=UTF-8");
@@ -111,6 +179,38 @@ class DepositApiIT extends ApiTestSupport {
                 COLLECTION_SECRET,
                 providerUrl("/transfer"),
                 TRANSFER_SECRET);
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    del, create_time, title, provider, provider_channel_code, mch_id,
+                    collection_endpoint, collection_secret,
+                    transfer_endpoint, transfer_secret, enabled
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), 'Suppay API Channel', 'suppay', ?, ?,
+                    ?, ?, ?, ?, 1
+                )
+                """,
+                SUPPAY_PROVIDER_CHANNEL_CODE,
+                MCH_ID,
+                providerUrl("/suppay-collection"),
+                SUPPAY_COLLECTION_SECRET,
+                providerUrl("/suppay-transfer"),
+                "suppay-transfer-test-secret");
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    del, create_time, title, provider, provider_channel_code,
+                    mch_id, app_id, collection_endpoint, collection_secret,
+                    transfer_endpoint, transfer_secret, enabled
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), 'SHPay API Channel', 'shpay', NULL,
+                    ?, ?, ?, ?, ?, ?, 1
+                )
+                """,
+                SHPAY_MCH_ID,
+                SHPAY_APP_ID,
+                providerUrl("/shpay-collection"),
+                SHPAY_SECRET,
+                providerUrl("/shpay-transfer"),
+                "shpay-transfer-test-secret");
     }
 
     @AfterEach
@@ -201,10 +301,165 @@ class DepositApiIT extends ApiTestSupport {
                         + "WHERE transaction_no = ? ORDER BY id",
                 String.class,
                 transactionNo)).containsExactly("APPLIED", "DUPLICATE");
+        Long depositId = jdbc.queryForObject(
+                "SELECT ref_id FROM nv_payment_transaction WHERE transaction_no = ?",
+                Long.class,
+                transactionNo);
         assertThat(jdbc.queryForList(
                 "SELECT type FROM nv_customer_ledger WHERE ref = ? ORDER BY id",
                 String.class,
-                transactionNo)).containsExactly("DEPOSIT", "DEPOSIT_GIFT");
+                depositId.toString())).containsExactly("DEPOSIT", "DEPOSIT_GIFT");
+    }
+
+    @Test
+    void customerCompletesSuppayDepositThroughRegisteredStrategyAndPostFormCallback() {
+        String accessToken = login("8031234567", "Strong#123");
+        Long channelId = suppayChannelId();
+
+        Response initiation = given().header("Authorization", bearer(accessToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "amount", "3000.00",
+                        "paymentChannelId", channelId,
+                        "redirectUrl",
+                        "http://localhost:6088/#/fund/deposit?paymentReturn=1"))
+                .post("/api/deposit/initiate")
+                .then().statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.status", equalTo("PENDING"))
+                .body("data.checkoutUrl", equalTo(
+                        "https://pay.example.test/suppay-session#/NGN_TRANSFER"))
+                .extract().response();
+        String transactionNo = initiation.path("data.transactionNo");
+        Map<String, String> initiated = suppayCollectionRequest.get();
+
+        assertThat(initiated)
+                .containsEntry("mch_id", MCH_ID)
+                .containsEntry("orderNo", transactionNo)
+                .containsEntry("payCode", SUPPAY_PROVIDER_CHANNEL_CODE)
+                .containsEntry("amount", "3000")
+                .doesNotContainKeys("sign_type", "signType");
+        assertThat(signer.verify(
+                initiated,
+                SUPPAY_COLLECTION_SECRET,
+                initiated.get("sign"))).isTrue();
+
+        Map<String, String> callback = new LinkedHashMap<>();
+        callback.put("OrderNo", transactionNo);
+        callback.put("mch_id", MCH_ID);
+        callback.put("orderAmount", "3,000.00");
+        callback.put("orderDate", "2026-08-25 00:00:00");
+        callback.put("ptOrderNo", SUPPAY_PROVIDER_TRANSACTION_NO);
+        callback.put("tradeResult", "1");
+        callback.put("sign", signer.sign(
+                callback, SUPPAY_COLLECTION_SECRET));
+
+        sendCallback(transactionNo, callback)
+                .statusCode(200).body(equalTo("success"));
+
+        given().header("Authorization", bearer(accessToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("currentPage", 1, "pageSize", 20))
+                .post("/api/deposit/page")
+                .then().statusCode(200)
+                .body("data.totalCount", equalTo(1))
+                .body("data.list[0].transactionNo", equalTo(transactionNo))
+                .body("data.list[0].status", equalTo("PAID"))
+                .body("data.list[0].credit", equalTo("3000.00"));
+        assertThat(jdbc.queryForObject(
+                "SELECT balance FROM nv_customer WHERE id = ?",
+                java.math.BigDecimal.class,
+                customerId("8031234567"))).isEqualByComparingTo("3000.00");
+        assertThat(jdbc.queryForObject(
+                "SELECT result FROM nv_provider_callback_log "
+                        + "WHERE transaction_no = ?",
+                String.class,
+                transactionNo)).isEqualTo("APPLIED");
+    }
+
+    @Test
+    void concurrentShpayPaymentsAccumulateAndAwardGiftOnce() throws Exception {
+        String accessToken = login("8031234567", "Strong#123");
+        Response initiation = given().header("Authorization", bearer(accessToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "amount", "100.00",
+                        "paymentChannelId", shpayChannelId(),
+                        "redirectUrl",
+                        "http://localhost:6088/#/fund/deposit?paymentReturn=1"))
+                .post("/api/deposit/initiate")
+                .then().statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.status", equalTo("PENDING"))
+                .extract().response();
+        String transactionNo = initiation.path("data.transactionNo");
+
+        Map<String, String> initial = shpayCallback(
+                transactionNo, "PAYMENT-REFERENCE-1", "transAmt", "40.1234");
+        sendShpayCallback(transactionNo, initial)
+                .statusCode(200).body(equalTo("SUCCESS"));
+        Map<String, String> firstRepeat = shpayCallback(
+                transactionNo, "PAYMENT-REFERENCE-2", "paymentAmount", "29.9383");
+        Map<String, String> secondRepeat = shpayCallback(
+                transactionNo, "PAYMENT-REFERENCE-3", "paymentAmount", "29.9383");
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService callbacks = Executors.newFixedThreadPool(2);
+        try {
+            Future<Integer> firstStatus = callbacks.submit(() -> {
+                start.await();
+                return sendShpayCallback(transactionNo, firstRepeat)
+                        .extract().statusCode();
+            });
+            Future<Integer> secondStatus = callbacks.submit(() -> {
+                start.await();
+                return sendShpayCallback(transactionNo, secondRepeat)
+                        .extract().statusCode();
+            });
+            start.countDown();
+            assertThat(firstStatus.get(10, TimeUnit.SECONDS)).isEqualTo(200);
+            assertThat(secondStatus.get(10, TimeUnit.SECONDS)).isEqualTo(200);
+        } finally {
+            callbacks.shutdownNow();
+        }
+        sendShpayCallback(transactionNo, firstRepeat)
+                .statusCode(200).body(equalTo("SUCCESS"));
+
+        given().header("Authorization", bearer(accessToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("currentPage", 1, "pageSize", 20))
+                .post("/api/deposit/page")
+                .then().statusCode(200)
+                .body("data.list[0].status", equalTo("PAID"))
+                .body("data.list[0].paidAmount", equalTo("100.00"))
+                .body("data.list[0].credit", equalTo("105.00"));
+        assertThat(jdbc.queryForObject(
+                "SELECT balance FROM nv_customer WHERE id = ?",
+                BigDecimal.class,
+                customerId("8031234567"))).isEqualByComparingTo("105.000000");
+        assertThat(jdbc.queryForList("""
+                SELECT payment_type
+                FROM nv_payment_sub_transaction
+                WHERE transaction_no = ?
+                ORDER BY id
+                """, String.class, transactionNo))
+                .containsExactly("INITIAL", "REPEAT", "REPEAT");
+        assertThat(jdbc.queryForList("""
+                SELECT result
+                FROM nv_provider_callback_log
+                WHERE transaction_no = ?
+                ORDER BY id
+                """, String.class, transactionNo))
+                .containsExactly(
+                        "APPLIED", "APPLIED", "APPLIED", "DUPLICATE");
+        Long depositId = jdbc.queryForObject(
+                "SELECT ref_id FROM nv_payment_transaction WHERE transaction_no = ?",
+                Long.class,
+                transactionNo);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM nv_customer_ledger
+                WHERE ref = ? AND type = 'DEPOSIT_GIFT'
+                """, Integer.class, depositId.toString())).isEqualTo(1);
     }
 
     @Test
@@ -268,6 +523,40 @@ class DepositApiIT extends ApiTestSupport {
                 .then();
     }
 
+    private io.restassured.response.ValidatableResponse sendShpayCallback(
+            String transactionNo,
+            Map<String, String> fields) {
+        return given().contentType(ContentType.JSON)
+                .body(fields)
+                .post("/api/provider-callback/collection/{transactionNo}", transactionNo)
+                .then();
+    }
+
+    private Map<String, String> shpayCallback(
+            String transactionNo,
+            String reference,
+            String amountField,
+            String amount) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("completionTime", "2026-08-26 01:02:03");
+        fields.put("event", "PAYIN");
+        fields.put("outTradeNo", transactionNo);
+        fields.put("paymentTransNo", "PAYMENT-" + reference);
+        fields.put("reference", reference);
+        fields.put(amountField, amount);
+        fields.put("transNo", SHPAY_PROVIDER_TRANSACTION_NO);
+        fields.put("transStatus", "SUCCESS");
+        Map<String, String> signedFields = new LinkedHashMap<>();
+        signedFields.put("event", fields.get("event"));
+        signedFields.put("outTradeNo", fields.get("outTradeNo"));
+        signedFields.put("transNo", fields.get("transNo"));
+        signedFields.put("transStatus", fields.get("transStatus"));
+        signedFields.put("transAmt", fields.get("transAmt"));
+        signedFields.put("completionTime", fields.get("completionTime"));
+        fields.put("sign", shPaySigner.sign(signedFields, SHPAY_SECRET));
+        return fields;
+    }
+
     private Map<String, String> parseForm(byte[] body) {
         Map<String, String> fields = new LinkedHashMap<>();
         String value = new String(body, StandardCharsets.UTF_8);
@@ -289,6 +578,18 @@ class DepositApiIT extends ApiTestSupport {
     private Long channelId() {
         return jdbc.queryForObject(
                 "SELECT id FROM nv_payment_channel WHERE title = 'NekPay API Channel'",
+                Long.class);
+    }
+
+    private Long suppayChannelId() {
+        return jdbc.queryForObject(
+                "SELECT id FROM nv_payment_channel WHERE title = 'Suppay API Channel'",
+                Long.class);
+    }
+
+    private Long shpayChannelId() {
+        return jdbc.queryForObject(
+                "SELECT id FROM nv_payment_channel WHERE title = 'SHPay API Channel'",
                 Long.class);
     }
 

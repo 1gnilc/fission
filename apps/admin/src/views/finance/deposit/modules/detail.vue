@@ -175,7 +175,7 @@ async function loadPayload(row: FinanceApi.ProviderCallbackLog) {
       <ElDescriptionsItem
         :label="$t('page.finance.fields.providerChannelCode')"
       >
-        {{ detail?.providerChannelCode }}
+        {{ detail?.providerChannelCode || '-' }}
       </ElDescriptionsItem>
       <ElDescriptionsItem :label="$t('page.finance.fields.checkoutUrl')">
         {{ detail?.checkoutUrl || '-' }}
@@ -251,6 +251,24 @@ async function loadPayload(row: FinanceApi.ProviderCallbackLog) {
           </ElButton>
         </ElAlert>
         <CallbackGrid>
+          <template #paymentType="{ row }">
+            {{
+              row.paymentType
+                ? $t(
+                    `page.finance.paymentSubTransactionTypes.${row.paymentType}`,
+                  )
+                : '-'
+            }}
+          </template>
+          <template #outcome="{ row }">
+            {{
+              row.outcome
+                ? $t(
+                    `page.finance.paymentSubTransactionOutcomes.${row.outcome}`,
+                  )
+                : '-'
+            }}
+          </template>
           <template #action="{ row }">
             <VbenTableAction
               :actions="[

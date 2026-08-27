@@ -88,7 +88,9 @@ class WithdrawalAmountOptionServiceTest {
 
         assertThat(amountOptions.getList())
                 .extracting(value -> value.getAmount())
-                .containsExactly("1000", "3000");
+                .containsExactly(
+                        new BigDecimal("1000.00"),
+                        new BigDecimal("3000.00"));
         amountOptions.remove(1L);
 
         verify(amountOptions).removeById(1L);

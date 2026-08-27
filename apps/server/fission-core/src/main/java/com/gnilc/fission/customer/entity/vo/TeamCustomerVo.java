@@ -3,8 +3,7 @@ package com.gnilc.fission.customer.entity.vo;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.gnilc.common.jackson.FormatBigDecimal;
 import com.gnilc.fission.image.annotation.ObjectKeyToUrl;
 import lombok.Data;
 
@@ -37,11 +36,11 @@ public class TeamCustomerVo {
     private Instant registrationTime;
 
     /** Team Customer 累计已付 Deposit Principal。 */
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal depositTotal;
 
     /** Team Customer 累计已付 Withdrawal 金额。 */
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal withdrawTotal;
 
     /** L1 Team Customer 是否为 Qualified Direct Referral。 */

@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Deposit Completion 内资格化与两类 Referral Reward 的单一路径。 */
+/** Deposit Payment Application 内资格化与两类 Referral Reward 的单一路径。 */
 @Service
 public class ReferralSettlementService {
     private final SettingService settingService;
@@ -32,12 +32,12 @@ public class ReferralSettlementService {
     @Transactional
     public void settle(
             CustomerBo depositor,
-            BigDecimal principal,
-            String transactionNo) {
+            BigDecimal paidAmount,
+            String depositReference) {
         ReferralLevelRates levelRates = settingService.getReferralLevelRates();
         List<ReferralTierBo> managedTiers = referralTierService.getManagedTiers();
         referralQualificationService.qualify(depositor, managedTiers);
         referralRewardService.reward(
-                depositor.getId(), principal, transactionNo, levelRates, managedTiers);
+                depositor.getId(), paidAmount, depositReference, levelRates, managedTiers);
     }
 }

@@ -8,7 +8,9 @@ import PaymentBankImport from '../payment-bank/modules/import.vue';
 
 const runtime = vi.hoisted(() => ({
   api: {
-    getPaymentChannels: vi.fn(),
+    FinanceApi: {
+      PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'] as const,
+    },
     importPaymentBanks: vi.fn(),
   },
   confirmClose: vi.fn(),
@@ -77,10 +79,10 @@ vi.mock('element-plus', async () => {
           h(
             'button',
             {
-              'data-test': 'select-channel',
-              onClick: () => emit('update:modelValue', ['CHANNEL-1']),
+              'data-test': 'select-provider',
+              onClick: () => emit('update:modelValue', 'suppay'),
             },
-            'select channel',
+            'select provider',
           ),
           slots.default?.(),
         ]);
@@ -127,10 +129,6 @@ describe('payment bank import Drawer', () => {
     runtime.drawerOptions = undefined;
     runtime.drawerApi.close.mockResolvedValue(undefined);
     runtime.confirmClose.mockResolvedValue(true);
-    runtime.api.getPaymentChannels.mockResolvedValue([
-      { enabled: true, id: 'CHANNEL-1', title: 'Enabled Channel' },
-      { enabled: false, id: 'CHANNEL-2', title: 'Disabled Channel' },
-    ]);
     runtime.api.importPaymentBanks.mockResolvedValue({
       createdCount: 2,
       mergedCount: 0,
@@ -138,20 +136,19 @@ describe('payment bank import Drawer', () => {
     });
   });
 
-  it('parses rows, displays the count, and submits selected enabled channels', async () => {
+  it('parses rows, displays the count, and submits the selected provider', async () => {
     const wrapper = mount(PaymentBankImport);
     await drawerOptions().onOpenChange(true);
     await selectFile(
       wrapper,
       'Bank Code,Name\nNGR044,Access Bank\nNGR058,GTBank\n,',
     );
-    await wrapper.find('[data-test="select-channel"]').trigger('click');
+    await wrapper.find('[data-test="select-provider"]').trigger('click');
 
     expect(wrapper.text()).toContain(
       'page.finance.paymentBank.messages.parsedCount:{"count":2}',
     );
-    expect(wrapper.text()).toContain('Enabled Channel');
-    expect(wrapper.text()).not.toContain('Disabled Channel');
+    expect(wrapper.text()).toContain('page.finance.paymentProviders.suppay');
 
     await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
     await flushPromises();
@@ -161,7 +158,7 @@ describe('payment bank import Drawer', () => {
         { bankCode: 'NGR044', name: 'Access Bank' },
         { bankCode: 'NGR058', name: 'GTBank' },
       ],
-      channelTags: ['CHANNEL-1'],
+      provider: 'suppay',
     });
     expect(wrapper.emitted('success')).toHaveLength(1);
   });
@@ -255,7 +252,7 @@ describe('payment bank import Drawer', () => {
     expect(runtime.confirmClose).toHaveBeenLastCalledWith(false);
 
     runtime.confirmClose.mockResolvedValueOnce(false);
-    await wrapper.find('[data-test="select-channel"]').trigger('click');
+    await wrapper.find('[data-test="select-provider"]').trigger('click');
 
     expect(await drawerOptions().onBeforeClose()).toBe(false);
     expect(runtime.confirmClose).toHaveBeenLastCalledWith(true);

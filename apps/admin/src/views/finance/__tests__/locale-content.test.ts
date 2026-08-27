@@ -21,6 +21,7 @@ function pageMessages(locale: (typeof LOCALES)[number]) {
     };
     finance: {
       fields: { createdRange: string };
+      paymentChannel: { balanceUnknown: string };
       withdrawal: { recipientChangeReason: string };
     };
   };
@@ -53,6 +54,17 @@ describe('finance locale content', () => {
     );
     expect(messages.finance.fields.createdRange).toBe('创建时间');
     expect(messages.finance.withdrawal.recipientChangeReason).toBe('修改原因');
+  });
+
+  it.each([
+    ['en-US', 'Unknown'],
+    ['ha-NG', 'Ba a sani ba'],
+    ['yo-NG', 'Àìmọ̀'],
+    ['zh-CN', '未知'],
+  ] as const)('localizes an unknown Provider balance in %s', (locale, text) => {
+    expect(pageMessages(locale).finance.paymentChannel.balanceUnknown).toBe(
+      text,
+    );
   });
 
   it.each(LOCALES)(

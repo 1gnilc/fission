@@ -625,21 +625,36 @@
     "paymentChannel": {
       "fields": {
         "availableBalance": "可用余额",
+        "appId": "应用号",
         "collectionEndpoint": "收款地址",
+        "collectionOrderQueryEndpoint": "收款订单查询地址",
+        "collectionOrderQuerySecret": "收款订单查询密钥",
         "collectionSecret": "收款密钥",
         "mchId": "商户号",
+        "mchBalanceQueryEndpoint": "商户余额查询地址",
+        "mchBalanceQuerySecret": "商户余额查询密钥",
+        "priority": "优先级",
         "provider": "支付通道类型",
         "providerChannelCode": "支付通道编码",
         "title": "支付通道标题",
         "transferEndpoint": "转账地址",
+        "transferOrderQueryEndpoint": "转账订单查询地址",
+        "transferOrderQuerySecret": "转账订单查询密钥",
         "transferSecret": "转账密钥"
       },
+      "balanceUnknown": "未知",
       "balanceResult": "总余额：{total}；冻结余额：{frozen}；可用余额：{available}",
+      "configurationTooLong": "支付通道地址和密钥不能超过 512 个字符。",
+      "endpointInvalid": "请输入有效的 HTTPS 支付通道地址。",
       "queryBalance": "查询 Mch 余额",
+      "queryPairRequired": "查询地址和查询密钥必须同时配置，或同时留空。",
+      "secretRequired": "请输入支付通道密钥。",
       "title": "支付通道"
     },
     "paymentProviders": {
       "nekpay": "NekPay",
+      "shpay": "SHPay",
+      "suppay": "Suppay",
       "watchpay": "WatchPay"
     },
     "depositSources": {
@@ -656,9 +671,19 @@
       "SUCCEEDED": "支付成功",
       "UNPAID": "未支付"
     },
+    "paymentSubTransactionTypes": {
+      "INITIAL": "首次支付",
+      "REPEAT": "重复支付"
+    },
+    "paymentSubTransactionOutcomes": {
+      "FAILED": "失败",
+      "SUCCEEDED": "成功"
+    },
     "deposit": {
       "callbackLogs": "支付通道回调日志",
       "complete": "手工完成",
+      "completeAmount": "实际支付金额",
+      "completeAmountInvalid": "请输入最多 6 位小数的正数金额。",
       "completeReason": "请输入管理员手工完成原因",
       "completeReasonInvalid": "管理员手工完成原因必须为 1 至 500 个字符",
       "detailTitle": "充值详情",
@@ -703,6 +728,10 @@
       "originalAmount": "原始金额",
       "paidAmount": "实收金额",
       "paymentChannel": "支付通道",
+      "paymentSubTransactionId": "支付子交易 ID",
+      "paymentNo": "支付单号",
+      "paymentType": "支付类型",
+      "outcome": "支付结果",
       "principal": "充值本金",
       "provider": "支付通道类型",
       "providerChannelCode": "支付通道编码",
@@ -778,16 +807,16 @@
     },
     "paymentBank": {
       "fields": {
-        "bankCode": "银行编码",
-        "channelTags": "通道标记",
-        "channelTagsPlaceholder": "选择已启用的支付通道"
+        "providerBankCode": "{paymentChannel} 银行编码",
+        "providerBankCodes": "支付商银行编码",
+        "symbol": "银行标识"
       },
+      "providerCodeCount": "共 {count} 个支付商银行编码",
       "filteredBlankRows": "已过滤空白行",
       "formatHint": "读取第一个工作表：第一列为银行编码，第二列为名称；可包含“银行编码 / 名称”表头，CSV 请使用 UTF-8 编码。",
       "import": "导入",
       "importTitle": "批量导入支付银行",
       "messages": {
-        "channelTagsInvalid": "请使用无空格、逗号分隔的正整数支付通道 ID",
         "fileTooLarge": "表格文件不能超过 10 MB",
         "fileTypeInvalid": "仅支持 .xlsx、.xls、.csv、.ods 文件",
         "incompleteRows": "以下行的银行编码或名称存在空值：{rows}",
@@ -795,6 +824,7 @@
         "noRows": "文件中没有可导入的银行数据",
         "parseFailed": "表格解析失败，请检查文件内容和格式",
         "parsedCount": "本轮已解析 {count} 条",
+        "providerBankCodeRequired": "已启用的支付银行至少需要一个支付商银行编码",
         "selectFileRequired": "请先选择并成功解析表格文件",
         "tooManyRows": "单次最多导入 1000 条银行数据"
       },
@@ -863,8 +893,6 @@
       "initiateTransfer": "发起打款",
       "queryTransferOrder": "查询支付通道订单",
       "initiateTransferImpact": "此操作会向支付通道发送转账请求。若受理结果仍不确定，可使用固定支付通道和原交易号重试当前转账处理记录。",
-      "otherChannels": "其他可用通道",
-      "recommendedChannels": "推荐通道",
       "recipientChangeReason": "修改原因",
       "recipientChangeImpact": "此操作会修改提现 {id} 的收款人，下一次转账请求将使用新的银行信息，历史转账处理记录保持不变。",
       "recipientInvalid": "请输入有效且首尾无空白的转账收款人银行信息",

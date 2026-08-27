@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -35,7 +36,7 @@ class CustomerLedgerControllerTest {
     @Test
     void customerPageAcceptsOnlyTheCustomerFilterContract() throws Exception {
         CustomerLedgerVo row = new CustomerLedgerVo();
-        row.setAmount("10.00");
+        row.setAmount(new BigDecimal("10.000000"));
         when(queries.getCustomerPage(any()))
                 .thenReturn(new PageResult<>(List.of(row), 1, 10, 1));
 

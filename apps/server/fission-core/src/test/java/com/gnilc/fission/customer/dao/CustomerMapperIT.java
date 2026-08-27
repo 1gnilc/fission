@@ -70,10 +70,10 @@ class CustomerMapperIT {
         customer.setAutoTier(true);
         customers.insert(customer);
 
-        assertThat(customers.completeDepositBalance(
+        assertThat(customers.applyDepositPayment(
                 customer.getId(), new BigDecimal("12.50"), new BigDecimal("10.00")))
                 .isEqualTo(1);
-        assertThat(customers.completeDepositBalance(
+        assertThat(customers.applyDepositPayment(
                 customer.getId(), BigDecimal.ZERO, new BigDecimal("10.00")))
                 .isZero();
         assertThat(customers.markEverDeposited(customer.getId())).isEqualTo(1);

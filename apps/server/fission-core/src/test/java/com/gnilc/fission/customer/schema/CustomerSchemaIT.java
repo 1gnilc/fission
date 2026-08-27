@@ -59,8 +59,9 @@ class CustomerSchemaIT {
                 "id", "del", "create_time", "update_time", "user_id", "dial_code",
                 "phone", "password", "payment_password", "nickname", "avatar", "email",
                 "status", "balance", "daily_earning_rate_override",
-                "deposit_total", "withdraw_total", "qualified_count", "referral_tier",
-                "auto_tier", "invitation_code", "referrer_id", "reg_ip",
+                "deposit_total", "withdraw_total", "qualified_count",
+                "ever_purchased_product", "referral_tier", "auto_tier",
+                "invitation_code", "referrer_id", "reg_ip",
                 "reg_country_code", "reg_region", "reg_city", "active_ip",
                 "active_country_code", "active_region", "active_city");
         assertThat(indexNames("nv_customer")).containsExactlyInAnyOrder(

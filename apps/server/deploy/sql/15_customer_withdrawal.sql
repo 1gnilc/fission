@@ -9,16 +9,32 @@ CREATE TABLE IF NOT EXISTS nv_payment_bank (
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
     name varchar(100) NOT NULL COMMENT 'Bank Name',
-    bank_code varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
-        COMMENT 'Bank Code',
-    channel_tags varchar(4000) CHARACTER SET ascii COLLATE ascii_bin NOT NULL
-        DEFAULT '' COMMENT '非约束 Payment Channel ID 推荐标记',
+    symbol varchar(400) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
+        COMMENT 'Bank Name 删除 ASCII 空格并按 Locale.ROOT 大写后的唯一标识',
     enabled tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否可用于新 Withdrawal',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_payment_bank_code (bank_code),
+    UNIQUE KEY uk_payment_bank_symbol (symbol),
     KEY idx_payment_bank_enabled (enabled)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Payment Bank';
+
+CREATE TABLE IF NOT EXISTS nv_payment_provider_bank_code (
+    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Payment Provider Bank Code ID',
+    create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
+    update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
+    payment_bank_id bigint NOT NULL COMMENT 'Payment Bank ID',
+    provider varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL
+        COMMENT 'Payment Provider',
+    bank_code varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
+        COMMENT 'Provider-specific Bank Code',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_payment_provider_bank (payment_bank_id, provider),
+    UNIQUE KEY uk_payment_provider_bank_code (provider, bank_code),
+    CONSTRAINT ck_payment_provider_bank_code_provider CHECK (
+        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay')
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Payment Provider Bank Code';
 
 CREATE TABLE IF NOT EXISTS nv_withdrawal_account (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Withdrawal Account ID',
@@ -40,10 +56,12 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal_amount_option (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Withdrawal Amount Option ID',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    amount decimal(19,2) NOT NULL COMMENT '预定义 Withdrawal amount',
+    amount decimal(23,6) NOT NULL COMMENT '预定义 Withdrawal amount',
     PRIMARY KEY (id),
     UNIQUE KEY uk_withdrawal_amount_option (amount),
-    CONSTRAINT ck_withdrawal_amount_option CHECK (amount > 0)
+    CONSTRAINT ck_withdrawal_amount_option CHECK (
+        amount > 0 AND amount = TRUNCATE(amount, 0)
+    )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Withdrawal Amount Option';
 
@@ -52,13 +70,13 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal (
     create_time datetime(6) NOT NULL COMMENT '申请时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
     customer_id bigint NOT NULL COMMENT 'Customer ID',
+    payment_bank_id bigint NOT NULL COMMENT 'Payment Bank ID snapshot',
     account_holder varchar(100) NOT NULL COMMENT 'Account Holder snapshot',
     account_number varchar(191) NOT NULL COMMENT '完整 account number snapshot',
-    bank_code varchar(191) NOT NULL COMMENT 'Bank Code snapshot',
     bank_name varchar(100) NOT NULL COMMENT 'Bank Name snapshot',
-    amount decimal(19,2) NOT NULL COMMENT 'Requested amount',
-    fee decimal(19,2) NOT NULL COMMENT 'Fee snapshot',
-    net_amount decimal(19,2) NOT NULL COMMENT 'Withdrawal Net Amount snapshot',
+    amount decimal(23,6) NOT NULL COMMENT 'Requested amount',
+    fee decimal(23,6) NOT NULL COMMENT 'Fee snapshot',
+    net_amount decimal(23,6) NOT NULL COMMENT 'Withdrawal Net Amount snapshot',
     status varchar(32) NOT NULL COMMENT
         'PENDING、APPROVED、TRANSFER_INITIATING、TRANSFERRING、TRANSFER_RETRY_PENDING、REJECTED、PAID 或 TRANSFER_FAILED',
     review_time datetime(6) DEFAULT NULL COMMENT '审核时间（UTC）',
@@ -70,9 +88,17 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal (
     PRIMARY KEY (id),
     KEY idx_withdrawal_customer_created (customer_id, create_time, id),
     KEY idx_withdrawal_status_created (status, create_time, id),
-    CONSTRAINT ck_withdrawal_amount CHECK (amount > 0),
-    CONSTRAINT ck_withdrawal_fee CHECK (fee >= 0),
-    CONSTRAINT ck_withdrawal_net CHECK (net_amount > 0 AND net_amount = amount - fee),
+    KEY idx_withdrawal_payment_bank (payment_bank_id),
+    CONSTRAINT ck_withdrawal_amount CHECK (
+        amount > 0 AND amount = TRUNCATE(amount, 0)
+    ),
+    CONSTRAINT ck_withdrawal_fee CHECK (
+        fee >= 0 AND fee = TRUNCATE(fee, 0)
+    ),
+    CONSTRAINT ck_withdrawal_net CHECK (
+        net_amount > 0 AND net_amount = amount - fee
+            AND net_amount = TRUNCATE(net_amount, 0)
+    ),
     CONSTRAINT ck_withdrawal_status CHECK (
         status IN (
             'PENDING', 'APPROVED', 'TRANSFER_INITIATING',
@@ -96,11 +122,11 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal_recipient_change_log (
     customer_id bigint NOT NULL COMMENT 'Customer ID',
     admin_id bigint NOT NULL COMMENT 'Admin User ID',
     reason varchar(500) NOT NULL COMMENT '修改原因',
-    before_bank_code varchar(191) NOT NULL,
+    before_payment_bank_id bigint NOT NULL,
     before_bank_name varchar(100) NOT NULL,
     before_account_holder varchar(100) NOT NULL,
     before_account_number varchar(191) NOT NULL,
-    after_bank_code varchar(191) NOT NULL,
+    after_payment_bank_id bigint NOT NULL,
     after_bank_name varchar(100) NOT NULL,
     after_account_holder varchar(100) NOT NULL,
     after_account_number varchar(191) NOT NULL,

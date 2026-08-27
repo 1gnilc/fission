@@ -54,10 +54,8 @@
                COALESCE((
                    SELECT SUM(ledger.amount)
                      FROM nv_customer_ledger ledger
-                     JOIN nv_payment_transaction payment
-                       ON payment.type = 'DEPOSIT'
-                      AND payment.transaction_no = ledger.ref
-                     JOIN nv_deposit deposit ON deposit.id = payment.ref_id
+                     JOIN nv_deposit deposit
+                       ON deposit.id = CAST(ledger.ref AS UNSIGNED)
                      JOIN nv_team_customer reward_relationship
                        ON reward_relationship.customer_id = ledger.customer_id
                       AND reward_relationship.team_customer_id = deposit.customer_id
@@ -68,10 +66,8 @@
                COALESCE((
                    SELECT SUM(ledger.amount)
                      FROM nv_customer_ledger ledger
-                     JOIN nv_payment_transaction payment
-                       ON payment.type = 'DEPOSIT'
-                      AND payment.transaction_no = ledger.ref
-                     JOIN nv_deposit deposit ON deposit.id = payment.ref_id
+                     JOIN nv_deposit deposit
+                       ON deposit.id = CAST(ledger.ref AS UNSIGNED)
                      JOIN nv_team_customer reward_relationship
                        ON reward_relationship.customer_id = ledger.customer_id
                       AND reward_relationship.team_customer_id = deposit.customer_id
@@ -82,10 +78,8 @@
                COALESCE((
                    SELECT SUM(ledger.amount)
                      FROM nv_customer_ledger ledger
-                     JOIN nv_payment_transaction payment
-                       ON payment.type = 'DEPOSIT'
-                      AND payment.transaction_no = ledger.ref
-                     JOIN nv_deposit deposit ON deposit.id = payment.ref_id
+                     JOIN nv_deposit deposit
+                       ON deposit.id = CAST(ledger.ref AS UNSIGNED)
                      JOIN nv_team_customer reward_relationship
                        ON reward_relationship.customer_id = ledger.customer_id
                       AND reward_relationship.team_customer_id = deposit.customer_id

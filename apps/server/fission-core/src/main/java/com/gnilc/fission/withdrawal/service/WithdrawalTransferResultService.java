@@ -7,7 +7,7 @@ import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
-import com.gnilc.fission.payment.strategy.TransferInitiationResult;
+import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.WithdrawalTransferStateRules;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
@@ -97,16 +97,12 @@ public class WithdrawalTransferResultService {
 
     /** 同时锁定 Withdrawal 与目标 Attempt，建立状态迁移的一致读取视图。 */
     private LockedAttempt lockAttempt(String transactionNo) {
-        PaymentTransactionBo lookup = paymentTransactionService
-                .getByTransactionNo(transactionNo, false);
-        WithdrawalBo withdrawal = lookup == null
-                || lookup.getType() != PaymentTransactionType.WITHDRAWAL
+        PaymentTransactionBo transaction = paymentTransactionService
+                .getByTransactionNo(transactionNo, true);
+        WithdrawalBo withdrawal = transaction == null
+                || transaction.getType() != PaymentTransactionType.WITHDRAWAL
                 ? null
-                : withdrawalDao.selectByIdForUpdate(lookup.getRefId());
-        PaymentTransactionBo transaction = withdrawal == null
-                ? null
-                : paymentTransactionService.getByTransactionNo(
-                transactionNo, true);
+                : withdrawalDao.selectByIdForUpdate(transaction.getRefId());
         Preconditions.checkCondition(withdrawal != null,
                 i18nMessageService.get("system.withdrawal.notFound"));
         Preconditions.checkCondition(transaction != null

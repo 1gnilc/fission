@@ -39,7 +39,7 @@ VALUES
     ('POST:/deposit/continue/{transactionNo}', '/deposit/continue/{transactionNo}', 'POST', 0),
     ('POST:/withdrawal-account/query', '/withdrawal-account/query', 'POST', 0),
     ('POST:/withdrawal-account/bind', '/withdrawal-account/bind', 'POST', 0),
-    ('POST:/payment-bank/enabled', '/payment-bank/enabled', 'POST', 0),
+    ('POST:/payment-bank/enabled/page', '/payment-bank/enabled/page', 'POST', 0),
     ('POST:/withdrawal/config', '/withdrawal/config', 'POST', 0),
     ('POST:/withdrawal/submit', '/withdrawal/submit', 'POST', 0),
     ('POST:/withdrawal/page', '/withdrawal/page', 'POST', 0),
@@ -64,6 +64,7 @@ VALUES
     ('POST:/provider-callback-log/page', '/provider-callback-log/page', 'POST', 0),
     ('POST:/provider-callback-log/payload/{id}', '/provider-callback-log/payload/{id}', 'POST', 0),
     ('POST:/payment-bank/list', '/payment-bank/list', 'POST', 0),
+    ('POST:/payment-bank/page', '/payment-bank/page', 'POST', 0),
     ('POST:/payment-bank/create', '/payment-bank/create', 'POST', 0),
     ('POST:/payment-bank/update/{id}', '/payment-bank/update/{id}', 'POST', 0),
     ('POST:/payment-bank/import', '/payment-bank/import', 'POST', 0),
@@ -132,7 +133,8 @@ WHERE code IN (
     'POST:/withdrawal-account/update/{id}',
     'POST:/withdrawal-account/remove/{id}',
     'POST:/withdrawal-account/save',
-    'GET:/customer/withdrawal-account/{customerId}'
+    'GET:/customer/withdrawal-account/{customerId}',
+    'POST:/payment-bank/enabled'
 );
 
 DROP TEMPORARY TABLE IF EXISTS finance_permission_binding_seed;
@@ -148,7 +150,7 @@ WHERE code IN (
     'POST:/deposit/catalog', 'POST:/deposit/initiate', 'POST:/deposit/page',
     'POST:/deposit/info/{transactionNo}', 'POST:/deposit/continue/{transactionNo}',
     'POST:/withdrawal-account/query', 'POST:/withdrawal-account/bind',
-    'POST:/payment-bank/enabled', 'POST:/withdrawal/config',
+    'POST:/payment-bank/enabled/page', 'POST:/withdrawal/config',
     'POST:/withdrawal/submit', 'POST:/withdrawal/page', 'POST:/withdrawal/info/{id}',
     'POST:/customer-ledger/page', 'POST:/referral-tier/rules',
     'POST:/referral-level/rates', 'POST:/market/work/config'
@@ -167,7 +169,8 @@ WHERE code IN (
     'POST:/deposit-admin/complete/{transactionNo}',
     'POST:/deposit-admin/query-order/{transactionNo}',
     'POST:/provider-callback-log/page', 'POST:/provider-callback-log/payload/{id}',
-    'POST:/payment-bank/list', 'POST:/payment-bank/create',
+    'POST:/payment-bank/list', 'POST:/payment-bank/page',
+    'POST:/payment-bank/create',
     'POST:/payment-bank/update/{id}', 'POST:/payment-bank/import',
     'POST:/payment-transaction/data/{id}',
     'POST:/withdrawal-amount-option/list', 'POST:/withdrawal-amount-option/create',

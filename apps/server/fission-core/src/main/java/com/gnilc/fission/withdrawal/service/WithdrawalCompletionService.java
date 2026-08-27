@@ -3,15 +3,14 @@ package com.gnilc.fission.withdrawal.service;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.service.CustomerService;
-import com.gnilc.fission.payment.callback.CallbackProcessingResult;
-import com.gnilc.fission.payment.callback.TransferCallback;
-import com.gnilc.fission.payment.callback.TransferCallbackProcessor;
-import com.gnilc.fission.payment.callback.TransferOutcome;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.WithdrawalTransferStateRules;
@@ -26,7 +25,7 @@ import java.time.Clock;
 import java.time.Instant;
 
 @Service
-public class WithdrawalCompletionService implements TransferCallbackProcessor {
+public class WithdrawalCompletionService {
     private final WithdrawalDao withdrawalDao;
     private final PaymentTransactionService paymentTransactionService;
     private final CustomerService customerService;
@@ -46,21 +45,24 @@ public class WithdrawalCompletionService implements TransferCallbackProcessor {
         this.i18nMessageService = i18nMessageService;
     }
 
-    @Override
     @Transactional
-    public CallbackProcessingResult process(TransferCallback callback) {
-        Preconditions.checkArgument(callback != null
-                        && callback.getOutcome() != null
-                        && callback.getAmount() != null,
+    public PaymentSubTransactionStatus apply(
+            VerifiedPaymentSubTransaction command) {
+        Preconditions.checkArgument(command != null
+                        && command.getOutcome() != null
+                        && command.getAmount() != null,
                 message("callback.invalid"));
-        TransferRecords records = getByTransactionNo(callback.getTransactionNo());
-        Preconditions.checkArgument(callback.getAmount().compareTo(
+        TransferRecords records = getByTransactionNo(command.getTransactionNo());
+        Preconditions.checkArgument(command.getAmount().compareTo(
                         records.getTransaction().getAmount()) == 0,
                 message("callback.invalid"));
-        applyProviderTransactionNo(
-                records.getTransaction(), callback.getProviderTransactionNo());
-        return apply(records, callback.getOutcome(),
-                PaymentCompletionSource.PROVIDER, null, null);
+        if (command.getSource() == PaymentCompletionSource.PROVIDER
+                || command.getProviderTransactionNo() != null) {
+            applyProviderTransactionNo(
+                    records.getTransaction(), command.getProviderTransactionNo());
+        }
+        return apply(records, command.getOutcome(),
+                command.getSource(), command.getAdminId(), command.getReason());
     }
 
     @Transactional
@@ -85,55 +87,28 @@ public class WithdrawalCompletionService implements TransferCallbackProcessor {
         }
     }
 
-    @Transactional
-    public void confirmSucceeded(Long withdrawalId, Long adminId, String reason) {
-        confirm(withdrawalId, adminId, reason, TransferOutcome.SUCCEEDED);
-    }
-
-    @Transactional
-    public void confirmFailed(Long withdrawalId, Long adminId, String reason) {
-        confirm(withdrawalId, adminId, reason, TransferOutcome.FAILED);
-    }
-
-    private void confirm(
-            Long withdrawalId,
-            Long adminId,
-            String reason,
-            TransferOutcome outcome) {
-        validateReconciliation(withdrawalId, adminId, reason);
-        TransferRecords records = getActiveRecords(withdrawalId);
-        CallbackProcessingResult result = apply(
-                records, outcome, PaymentCompletionSource.ADMIN, adminId, reason);
-        Preconditions.checkCondition(result == CallbackProcessingResult.APPLIED,
-                i18nMessageService.get("system.withdrawal.state.changed"));
-    }
-
-    private CallbackProcessingResult apply(
+    private PaymentSubTransactionStatus apply(
             TransferRecords records,
-            TransferOutcome outcome,
+            PaymentSubTransactionOutcome outcome,
             PaymentCompletionSource source,
             Long adminId,
             String reason) {
         WithdrawalBo withdrawal = records.getWithdrawal();
         PaymentTransactionBo transaction = records.getTransaction();
-        CallbackProcessingResult existing = finalResult(transaction, outcome);
-        if (existing != null) {
-            return existing;
-        }
         if (!isActiveStatus(withdrawal.getStatus())
                 || transaction.getStatus()
                 != PaymentTransactionStatus.IN_PROGRESS) {
-            return CallbackProcessingResult.OUTCOME_CONFLICT;
+            return PaymentSubTransactionStatus.CONFLICT;
         }
         PaymentTransactionBo active = paymentTransactionService.getActiveTransfer(
                 withdrawal.getId(), true);
         if (active == null || !active.getId().equals(transaction.getId())) {
-            return CallbackProcessingResult.OUTCOME_CONFLICT;
+            return PaymentSubTransactionStatus.CONFLICT;
         }
 
         Instant completedAt = clock.instant();
         WithdrawalStatus expected = withdrawal.getStatus();
-        if (outcome == TransferOutcome.SUCCEEDED) {
+        if (outcome == PaymentSubTransactionOutcome.SUCCEEDED) {
             Preconditions.checkCondition(withdrawalDao.transitionStatus(
                             withdrawal.getId(),
                             expected,
@@ -164,20 +139,16 @@ public class WithdrawalCompletionService implements TransferCallbackProcessor {
         transaction.setCompletionReason(reason);
         Preconditions.checkError(paymentTransactionService.updateById(transaction),
                 message("complete.failed"));
-        return CallbackProcessingResult.APPLIED;
+        return PaymentSubTransactionStatus.APPLIED;
     }
 
     private TransferRecords getByTransactionNo(String transactionNo) {
-        PaymentTransactionBo lookup = paymentTransactionService.getByTransactionNo(
-                transactionNo, false);
-        WithdrawalBo withdrawal = lookup == null
-                || lookup.getType() != PaymentTransactionType.WITHDRAWAL
+        PaymentTransactionBo transaction = paymentTransactionService
+                .getByTransactionNo(transactionNo, true);
+        WithdrawalBo withdrawal = transaction == null
+                || transaction.getType() != PaymentTransactionType.WITHDRAWAL
                 ? null
-                : withdrawalDao.selectByIdForUpdate(lookup.getRefId());
-        PaymentTransactionBo transaction = withdrawal == null
-                ? null
-                : paymentTransactionService.getByTransactionNo(
-                transactionNo, true);
+                : withdrawalDao.selectByIdForUpdate(transaction.getRefId());
         Preconditions.checkCondition(withdrawal != null && transaction != null,
                 i18nMessageService.get("system.withdrawal.notFound"));
         WithdrawalTransferStateRules.requireValid(
@@ -192,10 +163,15 @@ public class WithdrawalCompletionService implements TransferCallbackProcessor {
     }
 
     private TransferRecords getActiveRecords(Long withdrawalId) {
-        WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(withdrawalId);
-        PaymentTransactionBo transaction = withdrawal == null
+        PaymentTransactionBo lookup = paymentTransactionService.getActiveTransfer(
+                withdrawalId, false);
+        PaymentTransactionBo transaction = lookup == null
                 ? null
-                : paymentTransactionService.getActiveTransfer(withdrawalId, true);
+                : paymentTransactionService.getByTransactionNo(
+                lookup.getTransactionNo(), true);
+        WithdrawalBo withdrawal = transaction == null
+                ? null
+                : withdrawalDao.selectByIdForUpdate(withdrawalId);
         if (withdrawal != null) {
             WithdrawalTransferStateRules.requireValid(
                     withdrawal.getId(),
@@ -205,25 +181,12 @@ public class WithdrawalCompletionService implements TransferCallbackProcessor {
         }
         Preconditions.checkCondition(withdrawal != null
                         && transaction != null
+                        && withdrawal.getId().equals(transaction.getRefId())
+                        && transaction.getStatus()
+                        == PaymentTransactionStatus.IN_PROGRESS
                         && isActiveStatus(withdrawal.getStatus()),
                 i18nMessageService.get("system.withdrawal.state.changed"));
         return new TransferRecords(withdrawal, transaction);
-    }
-
-    private CallbackProcessingResult finalResult(
-            PaymentTransactionBo transaction,
-            TransferOutcome outcome) {
-        if (transaction.getStatus() == PaymentTransactionStatus.COMPLETED) {
-            return outcome == TransferOutcome.SUCCEEDED
-                    ? CallbackProcessingResult.DUPLICATE
-                    : CallbackProcessingResult.OUTCOME_CONFLICT;
-        }
-        if (transaction.getStatus() == PaymentTransactionStatus.FAILED) {
-            return outcome == TransferOutcome.FAILED
-                    ? CallbackProcessingResult.DUPLICATE
-                    : CallbackProcessingResult.OUTCOME_CONFLICT;
-        }
-        return null;
     }
 
     private boolean isActiveStatus(WithdrawalStatus status) {

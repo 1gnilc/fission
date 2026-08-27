@@ -39,7 +39,7 @@ public interface WithdrawalDao extends BaseMapper<WithdrawalBo> {
 
     int updateRecipient(
             @Param("id") Long id,
-            @Param("bankCode") String bankCode,
+            @Param("paymentBankId") Long paymentBankId,
             @Param("bankName") String bankName,
             @Param("accountHolder") String accountHolder,
             @Param("accountNumber") String accountNumber);

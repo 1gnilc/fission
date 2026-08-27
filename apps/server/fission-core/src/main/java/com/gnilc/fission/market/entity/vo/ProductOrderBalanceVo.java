@@ -1,7 +1,6 @@
 package com.gnilc.fission.market.entity.vo;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.gnilc.common.jackson.FormatBigDecimal;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -10,6 +9,6 @@ import java.math.BigDecimal;
 public class ProductOrderBalanceVo {
     private Long orderId;
     private String orderNo;
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal earningBalance;
 }

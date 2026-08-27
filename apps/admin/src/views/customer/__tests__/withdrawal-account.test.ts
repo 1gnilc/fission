@@ -15,7 +15,6 @@ const SAVED_ACCOUNT = {
   accountHolder: 'Amina Bello',
   accountNumber: 'AB1234',
   available: true,
-  bankCode: 'EXAMPLE',
   bankName: 'Example Bank',
   id: '9',
   paymentBankId: '44',
@@ -101,10 +100,11 @@ describe('customer withdrawal account drawer', () => {
     runtime.api.getCustomerWithdrawalAccount.mockResolvedValue(SAVED_ACCOUNT);
     runtime.api.getPaymentBanks.mockResolvedValue([
       {
-        bankCode: 'EXAMPLE',
         enabled: true,
         id: '44',
         name: 'Example Bank',
+        providerBankCodes: [{ bankCode: 'EXAMPLE', provider: 'nekpay' }],
+        symbol: 'EXAMPLEBANK',
       },
     ]);
     runtime.api.saveCustomerWithdrawalAccount.mockResolvedValue(SAVED_ACCOUNT);
@@ -125,7 +125,7 @@ describe('customer withdrawal account drawer', () => {
         componentProps: {
           clearable: true,
           filterable: true,
-          options: [{ label: 'Example Bank (EXAMPLE)', value: '44' }],
+          options: [{ label: 'Example Bank', value: '44' }],
         },
         fieldName: 'paymentBankId',
       },

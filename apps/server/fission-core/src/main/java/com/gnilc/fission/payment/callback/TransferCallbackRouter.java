@@ -2,8 +2,8 @@ package com.gnilc.fission.payment.callback;
 
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
-import com.gnilc.fission.payment.strategy.TransferCallbackConfig;
-import com.gnilc.fission.payment.strategy.TransferCallbackContext;
+import com.gnilc.fission.payment.strategy.transfer.TransferCallbackConfig;
+import com.gnilc.fission.payment.strategy.transfer.TransferCallbackContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;

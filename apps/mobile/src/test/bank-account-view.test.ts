@@ -9,7 +9,7 @@ import {
 } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { Dialog, List, NumberKeyboard, PasswordInput } from 'vant';
+import { Dialog, List, NumberKeyboard, PasswordInput, PullRefresh } from 'vant';
 import { describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
@@ -18,6 +18,7 @@ import BankAccountBind from '#/views/fund/bank-account/bind.vue';
 import BankAccountView from '#/views/fund/bank-account/index.vue';
 import {
   bankAccountDraft,
+  bankOptions,
   replaceBankOptions,
   replaceSavedBankAccount,
   resetBankAccountDraft,
@@ -27,7 +28,7 @@ import BankAccountOptions from '#/views/fund/bank-account/options.vue';
 const financeApi = vi.hoisted(() => ({
   bindWithdrawalAccount: vi.fn(),
   getWithdrawalAccount: vi.fn(),
-  getPaymentBanks: vi.fn(),
+  getPaymentBankPage: vi.fn(),
 }));
 const vantApi = vi.hoisted(() => ({ showToast: vi.fn() }));
 
@@ -45,18 +46,23 @@ const account = {
   accountHolder: 'Amina Bello',
   accountNumber: '5514790707925347',
   available: true,
-  bankCode: '057',
   bankName: 'Sterling Bank',
   id: '91',
   paymentBankId: '58',
 };
 const banks = Array.from({ length: 58 }, (_, index) => ({
-  bankCode: index === 57 ? '057' : `${index + 30}`,
-  channelTags: [],
-  enabled: true,
   id: `${index + 1}`,
   name: index === 57 ? 'Zenith Bank' : `Bank ${index + 1}`,
 }));
+
+function paymentBankPage(
+  list: typeof banks,
+  currentPage: number,
+  totalPage: number,
+  totalCount = list.length,
+) {
+  return { currentPage, list, pageSize: 30, totalCount, totalPage };
+}
 
 describe('bank account views', () => {
   it('keeps the change action but directs the Customer to their manager', async () => {
@@ -68,6 +74,7 @@ describe('bank account views', () => {
     expect(wrapper.findAll('.bank-account-view__account')).toHaveLength(1);
     expect(wrapper.text()).toContain('Sterling Bank');
     expect(wrapper.text()).toContain('5514790707925347');
+    expect(wrapper.find('.bank-account-view__bank-code').exists()).toBe(false);
     expect(wrapper.find('.bank-account-view__add').exists()).toBe(false);
 
     await wrapper.get('.bank-account-view__account').trigger('click');
@@ -234,34 +241,307 @@ describe('bank account views', () => {
     expect(router.currentRoute.value.name).toBe('my-security-payment-password');
   });
 
-  it('loads the bank catalog in batches and filters the complete data set', async () => {
+  it('loads and appends server Payment Bank pages', async () => {
     const { wrapper } = await mountView(
       BankAccountOptions,
       '/my/bank-account/options',
       ['/my/bank-account/bind'],
     );
 
+    expect(financeApi.getPaymentBankPage).toHaveBeenCalledWith(
+      1,
+      30,
+      undefined,
+      expect.any(AbortSignal),
+    );
     expect(wrapper.findAll('.bank-account-options__bank--list')).toHaveLength(
       30,
     );
+    expect(wrapper.find('.bank-account-options__bank-code').exists()).toBe(
+      false,
+    );
 
     wrapper.findComponent(List).vm.$emit('load');
-    await nextTick();
+    await flushPromises();
 
+    expect(financeApi.getPaymentBankPage).toHaveBeenLastCalledWith(
+      2,
+      30,
+      undefined,
+      expect.any(AbortSignal),
+    );
     expect(wrapper.findAll('.bank-account-options__bank--list')).toHaveLength(
       58,
     );
+    expect(wrapper.findComponent(List).props('finished')).toBe(true);
 
-    await wrapper.get('input[type="search"]').setValue('Zenith');
+    const lastBank = wrapper
+      .findAll('.bank-account-options__bank--list')
+      .at(57);
+    if (!lastBank) throw new Error('Expected the last Payment Bank option');
+    await lastBank.trigger('click');
+
+    expect(bankAccountDraft.paymentBankId).toBe('58');
+  });
+
+  it('stops automatic loading when a later Payment Bank page fails', async () => {
+    const { wrapper } = await mountView(
+      BankAccountOptions,
+      '/my/bank-account/options',
+    );
+    financeApi.getPaymentBankPage.mockRejectedValueOnce(
+      new Error('page two failed'),
+    );
+
+    wrapper.findComponent(List).vm.$emit('load');
+    await flushPromises();
+
+    expect(wrapper.findComponent(List).props('error')).toBe(true);
+    expect(wrapper.findComponent(List).props('loading')).toBe(false);
+    expect(wrapper.findAll('.bank-account-options__bank--list')).toHaveLength(
+      30,
+    );
+  });
+
+  it('clears a load-more error when a new Payment Bank search starts', async () => {
+    const { wrapper } = await mountView(
+      BankAccountOptions,
+      '/my/bank-account/options',
+    );
+    financeApi.getPaymentBankPage
+      .mockRejectedValueOnce(new Error('page two failed'))
+      .mockResolvedValueOnce(
+        paymentBankPage([{ id: '1', name: 'Access Bank' }], 1, 1),
+      );
+    wrapper.findComponent(List).vm.$emit('load');
+    await flushPromises();
+    expect(wrapper.findComponent(List).props('error')).toBe(true);
+    vi.useFakeTimers();
+
+    try {
+      await wrapper.get('input[type="search"]').setValue('Access');
+      await vi.advanceTimersByTimeAsync(300);
+      await flushPromises();
+
+      expect(wrapper.findComponent(List).props('error')).toBe(false);
+      expect(wrapper.text()).toContain('Access Bank');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('debounces Bank Name searches and aborts the replaced request', async () => {
+    const { wrapper } = await mountView(
+      BankAccountOptions,
+      '/my/bank-account/options',
+    );
+    financeApi.getPaymentBankPage
+      .mockReturnValueOnce(
+        new Promise<ReturnType<typeof paymentBankPage>>(() => {}),
+      )
+      .mockResolvedValueOnce(
+        paymentBankPage([{ id: '58', name: 'Zenith Bank' }], 1, 1),
+      );
+    wrapper.findComponent(List).vm.$emit('load');
     await nextTick();
+    const replacedSignal = financeApi.getPaymentBankPage.mock.calls.at(
+      -1,
+    )?.[3] as AbortSignal | undefined;
+    vi.useFakeTimers();
 
+    try {
+      await wrapper.get('input[type="search"]').setValue('Access');
+      await vi.advanceTimersByTimeAsync(200);
+      await wrapper.get('input[type="search"]').setValue('Zenith');
+      await vi.advanceTimersByTimeAsync(299);
+
+      expect(replacedSignal?.aborted).toBe(true);
+      expect(
+        financeApi.getPaymentBankPage.mock.calls.filter(
+          (call) => call[2] !== undefined,
+        ),
+      ).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(1);
+      await flushPromises();
+
+      expect(
+        financeApi.getPaymentBankPage.mock.calls.filter(
+          (call) => call[2] !== undefined,
+        ),
+      ).toHaveLength(1);
+      expect(financeApi.getPaymentBankPage).toHaveBeenLastCalledWith(
+        1,
+        30,
+        'Zenith',
+        expect.any(AbortSignal),
+      );
+      expect(wrapper.text()).toContain('Zenith Bank');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('aborts the active request and ignores its response after unmount', async () => {
+    let resolvePageTwo:
+      | ((value: ReturnType<typeof paymentBankPage>) => void)
+      | undefined;
+    const pageTwo = new Promise<ReturnType<typeof paymentBankPage>>(
+      (resolve) => {
+        resolvePageTwo = resolve;
+      },
+    );
+    const { wrapper } = await mountView(
+      BankAccountOptions,
+      '/my/bank-account/options',
+    );
+    financeApi.getPaymentBankPage.mockReturnValueOnce(pageTwo);
+    wrapper.findComponent(List).vm.$emit('load');
+    await nextTick();
+    const signal = financeApi.getPaymentBankPage.mock.calls[1]?.[3] as
+      | AbortSignal
+      | undefined;
+
+    wrapper.unmount();
+
+    expect(signal?.aborted).toBe(true);
+    resolvePageTwo?.(
+      paymentBankPage([{ id: '31', name: 'Unmounted Bank' }], 2, 2, 31),
+    );
+    await flushPromises();
+    expect(bankOptions).toHaveLength(30);
+    expect(bankOptions.map(({ name }) => name)).not.toContain('Unmounted Bank');
+  });
+
+  it('cancels a pending Bank Name search when unmounted', async () => {
+    const { wrapper } = await mountView(
+      BankAccountOptions,
+      '/my/bank-account/options',
+    );
+    vi.useFakeTimers();
+
+    try {
+      await wrapper.get('input[type="search"]').setValue('Access');
+      wrapper.unmount();
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(
+        financeApi.getPaymentBankPage.mock.calls.filter(
+          (call) => call[2] === 'Access',
+        ),
+      ).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refreshes from page one and ignores an older page response', async () => {
+    let resolvePageTwo:
+      | ((value: ReturnType<typeof paymentBankPage>) => void)
+      | undefined;
+    const pageTwo = new Promise<ReturnType<typeof paymentBankPage>>(
+      (resolve) => {
+        resolvePageTwo = resolve;
+      },
+    );
+    const { wrapper } = await mountView(
+      BankAccountOptions,
+      '/my/bank-account/options',
+    );
+    bankAccountDraft.paymentBankId = '8';
+    financeApi.getPaymentBankPage
+      .mockReturnValueOnce(pageTwo)
+      .mockResolvedValueOnce(
+        paymentBankPage([{ id: '90', name: 'Refreshed Bank' }], 1, 1),
+      );
+
+    wrapper.findComponent(List).vm.$emit('load');
+    await nextTick();
+    const replacedSignal = financeApi.getPaymentBankPage.mock.calls.at(
+      -1,
+    )?.[3] as AbortSignal | undefined;
+    wrapper.findComponent(PullRefresh).vm.$emit('refresh');
+    await flushPromises();
+
+    expect(replacedSignal?.aborted).toBe(true);
+    expect(financeApi.getPaymentBankPage).toHaveBeenLastCalledWith(
+      1,
+      30,
+      undefined,
+      expect.any(AbortSignal),
+    );
     expect(wrapper.findAll('.bank-account-options__bank--list')).toHaveLength(
       1,
     );
+    expect(wrapper.text()).toContain('Refreshed Bank');
+    expect(wrapper.findComponent(List).props('finished')).toBe(true);
+    expect(bankAccountDraft.paymentBankId).toBe('8');
 
-    await wrapper.get('.bank-account-options__bank--list').trigger('click');
+    resolvePageTwo?.(
+      paymentBankPage([{ id: '31', name: 'Stale Bank' }], 2, 2, 31),
+    );
+    await flushPromises();
 
-    expect(bankAccountDraft.paymentBankId).toBe('58');
+    expect(wrapper.text()).not.toContain('Stale Bank');
+    expect(wrapper.text()).toContain('Refreshed Bank');
+  });
+
+  it('searches Bank Names from page one and ignores stale search results', async () => {
+    let resolveAccessSearch:
+      | ((value: ReturnType<typeof paymentBankPage>) => void)
+      | undefined;
+    const accessSearch = new Promise<ReturnType<typeof paymentBankPage>>(
+      (resolve) => {
+        resolveAccessSearch = resolve;
+      },
+    );
+    const { wrapper } = await mountView(
+      BankAccountOptions,
+      '/my/bank-account/options',
+    );
+    bankAccountDraft.paymentBankId = '8';
+    financeApi.getPaymentBankPage
+      .mockReturnValueOnce(accessSearch)
+      .mockResolvedValueOnce(
+        paymentBankPage([{ id: '58', name: 'Zenith Bank' }], 1, 1),
+      );
+    vi.useFakeTimers();
+
+    try {
+      await wrapper.get('input[type="search"]').setValue('Access');
+      await vi.advanceTimersByTimeAsync(300);
+      await wrapper.get('input[type="search"]').setValue('Zenith');
+      await vi.advanceTimersByTimeAsync(300);
+      await flushPromises();
+
+      expect(financeApi.getPaymentBankPage).toHaveBeenCalledWith(
+        1,
+        30,
+        'Access',
+        expect.any(AbortSignal),
+      );
+      expect(financeApi.getPaymentBankPage).toHaveBeenLastCalledWith(
+        1,
+        30,
+        'Zenith',
+        expect.any(AbortSignal),
+      );
+      expect(wrapper.findAll('.bank-account-options__bank--list')).toHaveLength(
+        1,
+      );
+      expect(wrapper.text()).toContain('Zenith Bank');
+      expect(bankAccountDraft.paymentBankId).toBe('8');
+
+      resolveAccessSearch?.(
+        paymentBankPage([{ id: '1', name: 'Access Bank' }], 1, 1),
+      );
+      await flushPromises();
+
+      expect(wrapper.text()).not.toContain('Access Bank');
+      expect(wrapper.text()).toContain('Zenith Bank');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   async function mountView(
@@ -275,7 +555,18 @@ describe('bank account views', () => {
     replaceSavedBankAccount(null);
     financeApi.bindWithdrawalAccount.mockReset().mockResolvedValue(null);
     financeApi.getWithdrawalAccount.mockReset().mockResolvedValue(account);
-    financeApi.getPaymentBanks.mockReset().mockResolvedValue(banks);
+    financeApi.getPaymentBankPage
+      .mockReset()
+      .mockImplementation((currentPage: number) =>
+        Promise.resolve(
+          paymentBankPage(
+            currentPage === 1 ? banks.slice(0, 30) : banks.slice(30, 60),
+            currentPage,
+            2,
+            banks.length,
+          ),
+        ),
+      );
     vantApi.showToast.mockReset();
     const pinia = createPinia();
     setActivePinia(pinia);

@@ -29,11 +29,11 @@ public class WithdrawalBo implements Serializable {
     @TableField(fill = FieldFill.UPDATE)
     private Instant updateTime;
     private Long customerId;
+    private Long paymentBankId;
     private String accountHolder;
 
     @ToString.Exclude
     private String accountNumber;
-    private String bankCode;
     private String bankName;
     private BigDecimal amount;
     private BigDecimal fee;

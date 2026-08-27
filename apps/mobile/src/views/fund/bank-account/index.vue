@@ -7,7 +7,6 @@ import { getWithdrawalAccount } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
 import {
-  bankOptions,
   replaceSavedBankAccount,
   resetBankAccountDraft,
   savedBankAccount,
@@ -20,12 +19,7 @@ const loading = ref(false);
 const refreshing = ref(false);
 
 function getBankName() {
-  return (
-    savedBankAccount.value?.bankName ??
-    bankOptions.find(({ id }) => id === savedBankAccount.value?.paymentBankId)
-      ?.name ??
-    savedBankAccount.value?.paymentBankId
-  );
+  return savedBankAccount.value?.bankName ?? '';
 }
 
 async function loadAccount(refresh = false) {
@@ -105,13 +99,6 @@ onMounted(() => void loadAccount());
                   <strong class="bank-account-view__bank-name">
                     {{ getBankName() }}
                   </strong>
-                  <span class="bank-account-view__bank-code">
-                    {{
-                      t('bankAccount.bankCode', {
-                        code: savedBankAccount.bankCode,
-                      })
-                    }}
-                  </span>
                 </span>
                 <span class="bank-account-view__change">
                   {{ t('bankAccount.change') }}
@@ -224,23 +211,12 @@ onMounted(() => void loadAccount());
     min-width: 0;
   }
 
-  &__bank-name,
-  &__bank-code {
+  &__bank-name {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__bank-name {
     font-size: 15px;
     line-height: 21px;
-  }
-
-  &__bank-code {
-    margin-top: 2px;
-    font-size: 12px;
-    line-height: 18px;
-    color: var(--color-text-2);
+    white-space: nowrap;
   }
 
   &__change {

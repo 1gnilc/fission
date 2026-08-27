@@ -17,12 +17,14 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     avatar varchar(500) DEFAULT NULL COMMENT '头像对象键',
     email varchar(255) DEFAULT NULL COMMENT '可选邮箱',
     status tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
-    balance decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT '可用 NGN 余额',
+    balance decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '可用 NGN 余额',
     daily_earning_rate_override decimal(5,2) DEFAULT NULL
         COMMENT '覆盖所有 Product 的 Customer Daily Earning Rate',
-    deposit_total decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT '累计已付 Deposit Principal',
-    withdraw_total decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT '累计已付 Withdrawal 金额',
+    deposit_total decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '累计已付 Deposit Principal',
+    withdraw_total decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '累计已付 Withdrawal 金额',
     qualified_count bigint NOT NULL DEFAULT '0' COMMENT 'Qualified Direct Referral 数量',
+    ever_purchased_product tinyint(1) NOT NULL DEFAULT '0'
+        COMMENT '是否曾经成功购买过 Earning Product',
     referral_tier varchar(16) NOT NULL DEFAULT 'REGULAR' COMMENT '当前 Referral Tier',
     auto_tier tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否自动进行 Referral Tier Progression',
     invitation_code char(6) NOT NULL COMMENT '不可变邀请码',

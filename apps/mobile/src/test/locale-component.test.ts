@@ -9,7 +9,7 @@ import { $t, setupI18n } from '#/locales';
 import { initStores, usePreferences } from '#/stores';
 
 describe('locale selector', () => {
-  it('hides Chinese from the picker while preserving and switching the active locale', async () => {
+  it('shows Chinese in the picker while preserving and switching the active locale', async () => {
     const app = createApp({});
     await initStores(app, { namespace: 'mobile-locale-component-test' });
     const preferences = usePreferences();
@@ -22,6 +22,11 @@ describe('locale selector', () => {
     const sheet = wrapper.findComponent(ActionSheet);
     expect(sheet.props('actions')).toEqual([
       expect.objectContaining({ name: 'English', value: 'en-US' }),
+      expect.objectContaining({
+        color: 'var(--color-primary)',
+        name: '简体中文',
+        value: 'zh-CN',
+      }),
       expect.objectContaining({ name: 'Hausa', value: 'ha-NG' }),
       expect.objectContaining({ name: 'Yorùbá', value: 'yo-NG' }),
     ]);

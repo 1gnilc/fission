@@ -1,10 +1,12 @@
 package com.gnilc.fission.withdrawal.entity.vo;
 
+import com.gnilc.common.jackson.FormatBigDecimal;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Data
@@ -17,7 +19,8 @@ public class TransferAttemptVo {
     private PaymentProvider provider;
     private String providerChannelCode;
     private String providerTransactionNo;
-    private String amount;
+    @FormatBigDecimal
+    private BigDecimal amount;
     private Instant initiatedAt;
     private String callbackUrl;
     private String errorMsg;

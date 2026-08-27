@@ -69,7 +69,7 @@
 
 ### `08_customer.sql`
 
-创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持可空的全产品 Daily Earning Rate Override。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点，并为每个未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效 `customer` 角色绑定；Customer 是否启用不影响该基线绑定。
+创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持可空的全产品 Daily Earning Rate Override，并持久记录是否曾成功购买过 Earning Product。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点，并为每个未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效 `customer` 角色绑定；Customer 是否启用不影响该基线绑定。
 
 默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、密码 `aA80666888..`、邀请码 `666888`。邀请码只在首次创建该顶层 Customer 时赋值，后续重跑保留其既有不可变值。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
 
@@ -91,7 +91,7 @@
 
 ### `13_customer_deposit.sql`
 
-创建 Payment Channel、充值金额选项、Customer Deposit、同时承载收款与转账的 Payment Transaction，以及 Provider Callback Log 数据结构；逐项补齐 10 个默认充值金额。Payment Channel 不写入任何默认商户或密钥，必须由授权管理员单独配置。
+创建 Payment Channel、充值金额选项、Customer Deposit、同时承载收款与转账的 Payment Transaction，以及 Provider Callback Log 数据结构；逐项补齐 10 个默认充值金额。Payment Transaction 的 Transfer Attempt 快照包含 Provider Bank Code。Payment Channel 的三组 Query Capability 默认为空，Priority 默认为 `0`，且不写入任何默认商户或密钥；所有运行配置必须由授权管理员单独维护。
 
 ### `14_customer_referral.sql`
 
@@ -99,11 +99,11 @@
 
 ### `15_customer_withdrawal.sql`
 
-创建每个 Customer 最多一个的提现账户、提现金额选项、Withdrawal、Withdrawal Recipient Change Log 数据结构，以及 Withdrawal Submission Window 和 Work Schedule Setting。
+创建 Payment Bank、Payment Provider Bank Code、每个 Customer 最多一个的 Withdrawal Account、提现金额选项、Withdrawal、Withdrawal Recipient Change Log 数据结构，以及 Withdrawal Submission Window 和 Work Schedule Setting。Payment Bank 以服务端派生的 Symbol 合并银行身份，Provider Bank Code 决定兼容 Payment Channel；本模型不保留全局 Bank Code 或 Channel Tag。
 
 ### `16_payment_banks.sql`
 
-从 NekPay 尼日利亚银行编码文档初始化 445 条 Payment Bank 数据，固定使用 `provider=nekpay`、`provider_channel_code=520`；重复执行按 Provider、Provider Channel Code 与 Bank Code 补齐缺失项。
+Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provider 的原子导入按 Bank Name 派生 Symbol，创建银行身份或为现有银行补充 Provider Bank Code；脚本不写入默认路由数据。
 
 ### `17_customer_finance_permissions.sql`
 
@@ -211,7 +211,13 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 4. 只执行一次 `incremental.sql`；失败时从备份恢复，不得在部分成功的数据库上重跑。
 5. 执行发布验收查询后再恢复应用写入。
 
-本次功能迁移会将既有 Announcement 迁为 `ALL_CUSTOMERS`；已启用记录保持启用，并以 `COALESCE(update_time, create_time)` 回填最近发布时间，已禁用记录的发布时间保持为空。迁移不生成 Recipient，About Us 初始为空；旧 `/announcement/enabled/current` 权限会替换为 `/announcement/applicable/list`，Announcement 启用数量锁会被移除，Banner 锁保持不变。发布前必须在上述固定基线的备份或预发布数据库按同一流程验证。
+以提交 `22f661437d0bfe82dd09e53f1af31bc388dc9730` 为起点的增量 SQL 统一位于 `deploy/changeset/260826-22f66143/`，按文件名前缀 `00`、`01`、`02`、`03`、`04` 顺序执行且不承诺重复执行幂等。`00_remove_unmapped_withdrawal.sql` 是针对 `qint_0826` 中无法关联 Payment Bank 的历史 Withdrawal 的一次性清理；`PaymentChannelQueryConfigurationIncrementalMigrationIT` 和 `PaymentBankIncrementalMigrationIT` 分别直接执行该目录中的 Query Configuration 与 Payment Bank 来源文件；发布打包时必须保持同一顺序。
+
+`03_payment_sub_transaction_and_financial_amount.sql` 将 Platform Currency 金额列统一为 `DECIMAL(23,6)`，新增 SHPay 的 Provider App ID 配置与 Payment Transaction 快照，使用 Deposit Paid Amount 替换持久化 Deposit Credit，创建不可变 Payment Sub-Transaction 并关联 Provider Callback Log，移除 Customer Ledger 的通用 `(customer_id, type, ref)` 唯一索引，并把既有 Deposit、Gift 和 Referral Reward Ledger 引用迁为 Deposit ID。该文件还为历史已完成 Collection 与最终 Transfer 回填 Sub-Transaction，并为 Withdrawal 与 Transfer 金额增加整数约束。
+
+`04_customer_product_purchase_qualification.sql` 为 Customer 新增永久的产品购买标记，并根据全部历史 Customer Earning Product Order 回填；Product Order 是否已过期不影响该标记。新 Purchase 在同一事务中置位，Withdrawal 提交由后端据此校验，Mobile 继续展示后端返回的 VIP 提示而不维护独立资格状态。
+
+本次功能迁移会为既有 Payment Channel 增加三组可空 Query Capability 和默认值为 `0` 的 Priority；现有记录不推导或回填 Query Endpoint/Secret。它还会从现有 Payment Bank 名称派生唯一 Symbol，把旧 Bank Code 同时迁为 NekPay 与 WatchPay 的 Provider Bank Code，为 Withdrawal 回填 Payment Bank ID，并把 Transfer 使用的旧编码冻结为 Payment Transaction 的 Provider Bank Code。迁移在任何持久 DDL 前输出完整预检清单；重复 Symbol、无法关联的 Withdrawal/Recipient Change Log、无法回填的 Transfer 或未知 Provider 都会显式中止，必须先完成受控数据修复。ASCII 名称由 SQL `UPPER` 安全派生；非 ASCII 名称会输出 `BANK_SYMBOL_OVERRIDE_REQUIRED`，运维须用运行时相同的 Java `Locale.ROOT` 规则计算精确 Symbol，并在同一 MySQL 会话先设置 `@payment_bank_symbol_overrides = JSON_OBJECT('<paymentBankId>', '<symbol>', ...)` 后重新执行原始迁移文件。预检失败发生在首个持久 DDL 前，因此完成修复或设置 override 后可以从头重试。旧全局 Bank Code 和 Channel Tag 在成功回填后删除。迁移还会将既有 Announcement 迁为 `ALL_CUSTOMERS`；已启用记录保持启用，并以 `COALESCE(update_time, create_time)` 回填最近发布时间，已禁用记录的发布时间保持为空。迁移不生成 Recipient，About Us 初始为空；旧 `/announcement/enabled/current` 权限会替换为 `/announcement/applicable/list`，Announcement 启用数量锁会被移除，Banner 锁保持不变。发布前必须在上述固定基线的备份或预发布数据库按同一流程验证。
 
 ## 幂等性边界
 

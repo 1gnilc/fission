@@ -2,20 +2,21 @@ package com.gnilc.fission.withdrawal.service;
 
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.service.CustomerService;
-import com.gnilc.fission.payment.callback.CallbackProcessingResult;
-import com.gnilc.fission.payment.callback.TransferCallback;
-import com.gnilc.fission.payment.callback.TransferOutcome;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
 import java.math.BigDecimal;
@@ -26,6 +27,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -67,12 +69,11 @@ class WithdrawalCompletionServiceTest {
                 null)).thenReturn(1);
         when(paymentTransactionService.updateById(transaction)).thenReturn(true);
 
-        CallbackProcessingResult result = completionService.process(
-                new TransferCallback(
-                        "PT-1", "NP-1", new BigDecimal("100.00"),
-                        TransferOutcome.FAILED));
+        PaymentSubTransactionStatus result = completionService.apply(
+                providerTransfer(
+                        "PT-1", "NP-1", PaymentSubTransactionOutcome.FAILED));
 
-        assertThat(result).isEqualTo(CallbackProcessingResult.APPLIED);
+        assertThat(result).isEqualTo(PaymentSubTransactionStatus.APPLIED);
         assertThat(transaction.getStatus())
                 .isEqualTo(PaymentTransactionStatus.FAILED);
         assertThat(transaction.getCompletionSource())
@@ -100,33 +101,33 @@ class WithdrawalCompletionServiceTest {
                 .thenReturn(true);
         when(paymentTransactionService.updateById(transaction)).thenReturn(true);
 
-        assertThat(completionService.process(new TransferCallback(
-                "PT-1", "NP-1", new BigDecimal("100.00"),
-                TransferOutcome.SUCCEEDED)))
-                .isEqualTo(CallbackProcessingResult.APPLIED);
+        assertThat(completionService.apply(providerTransfer(
+                "PT-1", "NP-1", PaymentSubTransactionOutcome.SUCCEEDED)))
+                .isEqualTo(PaymentSubTransactionStatus.APPLIED);
         assertThat(transaction.getStatus())
                 .isEqualTo(PaymentTransactionStatus.COMPLETED);
+        InOrder lockOrder = inOrder(paymentTransactionService, withdrawalDao);
+        lockOrder.verify(paymentTransactionService)
+                .getByTransactionNo("PT-1", true);
+        lockOrder.verify(withdrawalDao).selectByIdForUpdate(7L);
     }
 
     @Test
-    void duplicateFailureForAnOldAttemptDoesNotAffectTheNewActiveAttempt() {
+    void finalAttemptWithoutASubTransactionConflicts() {
         PaymentTransactionBo old = activeAttempt(8L, "PT-OLD");
         old.setStatus(PaymentTransactionStatus.FAILED);
         old.setProviderTransactionNo("NP-OLD");
         PaymentTransactionBo current = activeAttempt(9L, "PT-NEW");
         WithdrawalBo withdrawal = activeWithdrawal();
-        when(paymentTransactionService.getByTransactionNo("PT-OLD", false))
-                .thenReturn(old);
         when(withdrawalDao.selectByIdForUpdate(7L)).thenReturn(withdrawal);
         when(paymentTransactionService.getByTransactionNo("PT-OLD", true))
                 .thenReturn(old);
         when(paymentTransactionService.getTransferHistory(7L))
                 .thenReturn(List.of(current, old));
 
-        assertThat(completionService.process(new TransferCallback(
-                "PT-OLD", "NP-OLD", new BigDecimal("100.00"),
-                TransferOutcome.FAILED)))
-                .isEqualTo(CallbackProcessingResult.DUPLICATE);
+        assertThat(completionService.apply(providerTransfer(
+                "PT-OLD", "NP-OLD", PaymentSubTransactionOutcome.FAILED)))
+                .isEqualTo(PaymentSubTransactionStatus.CONFLICT);
 
         verify(paymentTransactionService, never()).updateById(old);
         verify(withdrawalDao, never()).transitionStatus(
@@ -143,7 +144,9 @@ class WithdrawalCompletionServiceTest {
         PaymentTransactionBo transaction = activeAttempt(8L, "PT-1");
         WithdrawalBo withdrawal = activeWithdrawal();
         when(withdrawalDao.selectByIdForUpdate(7L)).thenReturn(withdrawal);
-        when(paymentTransactionService.getActiveTransfer(7L, true))
+        when(paymentTransactionService.getActiveTransfer(7L, false))
+                .thenReturn(transaction);
+        when(paymentTransactionService.getByTransactionNo("PT-1", true))
                 .thenReturn(transaction);
         when(paymentTransactionService.getTransferHistory(7L))
                 .thenReturn(List.of(transaction));
@@ -169,8 +172,6 @@ class WithdrawalCompletionServiceTest {
 
     private void arrangeCallback(
             PaymentTransactionBo transaction, WithdrawalBo withdrawal) {
-        when(paymentTransactionService.getByTransactionNo(
-                transaction.getTransactionNo(), false)).thenReturn(transaction);
         when(withdrawalDao.selectByIdForUpdate(7L)).thenReturn(withdrawal);
         when(paymentTransactionService.getByTransactionNo(
                 transaction.getTransactionNo(), true)).thenReturn(transaction);
@@ -178,6 +179,23 @@ class WithdrawalCompletionServiceTest {
                 .thenReturn(List.of(transaction));
         when(paymentTransactionService.getActiveTransfer(7L, true))
                 .thenReturn(transaction);
+    }
+
+    private VerifiedPaymentSubTransaction providerTransfer(
+            String transactionNo,
+            String paymentNo,
+            PaymentSubTransactionOutcome outcome) {
+        return new VerifiedPaymentSubTransaction(
+                PaymentOperation.TRANSFER,
+                transactionNo,
+                null,
+                outcome,
+                paymentNo,
+                paymentNo,
+                new BigDecimal("100.00"),
+                PaymentCompletionSource.PROVIDER,
+                null,
+                null);
     }
 
     private PaymentTransactionBo activeAttempt(Long id, String transactionNo) {

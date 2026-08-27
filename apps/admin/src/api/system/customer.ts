@@ -56,7 +56,6 @@ export namespace CustomerApi {
     accountHolder: string;
     accountNumber: string;
     available: boolean;
-    bankCode?: string;
     bankName?: string;
     id: string;
     paymentBankId: string;

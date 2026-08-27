@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.math.BigDecimal;
 import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -42,8 +43,8 @@ class DepositControllerTest {
         channel.setId(11L);
         channel.setTitle("Mobile Pay");
         DepositCatalogVo.Amount amount = new DepositCatalogVo.Amount();
-        amount.setAmount("3000.00");
-        amount.setGift("200.00");
+        amount.setAmount(new BigDecimal("3000.000000"));
+        amount.setGift(new BigDecimal("200.000000"));
         amount.setChannels(List.of(channel));
         DepositCatalogVo response = new DepositCatalogVo();
         response.setAmounts(List.of(amount));
@@ -91,7 +92,7 @@ class DepositControllerTest {
     void historyDetailAndContinueUseTransactionIdWithoutProviderDiagnostics() throws Exception {
         CustomerDepositVo item = new CustomerDepositVo();
         item.setTransactionNo("PT20260814010203004000000");
-        item.setPrincipal("3000.00");
+        item.setPrincipal(new BigDecimal("3000.000000"));
         item.setStatus(DepositStatus.PENDING);
         item.setCanContinue(true);
         when(deposits.getPage(any())).thenReturn(new PageResult<>(List.of(item), 1, 10, 1));

@@ -9,6 +9,10 @@ import { defineStore } from 'pinia';
 import { defaultPreferences, SUPPORTED_LOCALES } from '#/preferences';
 import { getLocale } from '#/utils/locale';
 
+const AUTO_DETECTED_LOCALES = SUPPORTED_LOCALES.filter(
+  (locale) => locale !== 'zh-CN',
+);
+
 function resolvePreferences(cachedPreferences: Partial<Preferences> = {}) {
   const resolved = mergeWithArrayOverride(
     {},
@@ -18,7 +22,7 @@ function resolvePreferences(cachedPreferences: Partial<Preferences> = {}) {
 
   if (!isAppLocale(cachedPreferences.locale)) {
     resolved.locale = getLocale(
-      SUPPORTED_LOCALES,
+      AUTO_DETECTED_LOCALES,
       defaultPreferences.locale,
     ) as AppLocale;
   }

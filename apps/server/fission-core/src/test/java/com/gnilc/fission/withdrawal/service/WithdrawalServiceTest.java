@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
@@ -127,11 +128,38 @@ class WithdrawalServiceTest {
     }
 
     @Test
+    void submitRequiresAPreviousProductPurchaseBeforeResolvingWithdrawalDetails() {
+        CustomerBo customer = new CustomerBo();
+        customer.setId(7L);
+        customer.setEverPurchasedProduct(false);
+        when(customerService.getCustomer(7L, true)).thenReturn(customer);
+        when(i18nMessageService.get("system.withdrawal.eligibility.required"))
+                .thenReturn("Please become a VIP before withdrawing.");
+        WithdrawalSubmitDto dto = new WithdrawalSubmitDto();
+        dto.setAmount("1000.00");
+        dto.setPaymentPassword("123456");
+
+        assertThatThrownBy(() -> withdrawalService.submit(dto))
+                .isInstanceOf(IllegalConditionException.class)
+                .hasMessage("Please become a VIP before withdrawing.");
+
+        verifyNoInteractions(
+                accounts,
+                paymentPasswords,
+                banks,
+                amountOptions,
+                settings,
+                withdrawalRecordService,
+                ledgers);
+    }
+
+    @Test
     void submitRejectsAClosedWindowBeforeHoldingBalanceOrCreatingAWithdrawal() {
         CustomerBo customer = new CustomerBo();
         customer.setId(7L);
         customer.setBalance(new BigDecimal("5000.00"));
         customer.setPaymentPassword("encoded");
+        customer.setEverPurchasedProduct(true);
         when(customerService.getCustomer(7L, true)).thenReturn(customer);
         WithdrawalAccountBo account = new WithdrawalAccountBo();
         account.setCustomerId(7L);
@@ -144,7 +172,6 @@ class WithdrawalServiceTest {
         com.gnilc.fission.payment.entity.bo.PaymentBankBo bank =
                 new com.gnilc.fission.payment.entity.bo.PaymentBankBo();
         bank.setId(44L);
-        bank.setBankCode("EXAMPLE");
         bank.setName("Example Bank");
         when(banks.getEnabled(44L)).thenReturn(bank);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
@@ -181,6 +208,7 @@ class WithdrawalServiceTest {
         customer.setId(7L);
         customer.setBalance(new BigDecimal("50000.00"));
         customer.setPaymentPassword("encoded");
+        customer.setEverPurchasedProduct(true);
         when(customerService.getCustomer(7L, true)).thenReturn(customer);
         WithdrawalAccountBo account = new WithdrawalAccountBo();
         account.setCustomerId(7L);
@@ -193,7 +221,6 @@ class WithdrawalServiceTest {
         com.gnilc.fission.payment.entity.bo.PaymentBankBo bank =
                 new com.gnilc.fission.payment.entity.bo.PaymentBankBo();
         bank.setId(44L);
-        bank.setBankCode("EXAMPLE");
         bank.setName("Example Bank");
         when(banks.getEnabled(44L)).thenReturn(bank);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
@@ -223,13 +250,19 @@ class WithdrawalServiceTest {
 
         var result = withdrawalService.submit(dto);
 
-        assertThat(result.getAmount()).isEqualTo("30001");
-        assertThat(result.getFee()).isEqualTo("300");
-        assertThat(result.getNetAmount()).isEqualTo("29701");
+        assertThat(result.getAmount()).isEqualByComparingTo("30001");
+        assertThat(result.getPaymentBankId()).isEqualTo(44L);
+        assertThat(result.getBankName()).isEqualTo("Example Bank");
+        assertThat(result.getFee()).isEqualByComparingTo("300");
+        assertThat(result.getNetAmount()).isEqualByComparingTo("29701");
         verify(withdrawalRecordService).save(
                 org.mockito.ArgumentMatchers.argThat(withdrawal ->
                         new BigDecimal("300").equals(withdrawal.getFee())
                                 && new BigDecimal("29701")
-                                        .equals(withdrawal.getNetAmount())));
+                                        .equals(withdrawal.getNetAmount())
+                                && Long.valueOf(44L).equals(
+                                withdrawal.getPaymentBankId())
+                                && "Example Bank".equals(
+                                withdrawal.getBankName())));
     }
 }

@@ -6,7 +6,7 @@ import com.gnilc.fission.finance.entity.bo.CustomerLedgerBo;
 import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
 import com.gnilc.fission.finance.service.CustomerLedgerService;
-import com.gnilc.fission.utils.DecimalRules;
+import com.gnilc.fission.utils.FinancialAmountRules;
 import org.springframework.stereotype.Service;
 
 /** Customer Balance Ledger 持久化服务实现。 */
@@ -25,9 +25,13 @@ public class CustomerLedgerServiceImpl extends ServiceImpl<CustomerLedgerDao, Cu
         if (entry == null || entry.getCustomerId() == null
                 || entry.getType() == null || entry.getDirection() == null
                 || entry.getAmount() == null || entry.getAmount().signum() <= 0
-                || !DecimalRules.hasAtMostTwoDecimalPlaces(entry.getAmount())
+                || !FinancialAmountRules.hasAtMostStorageScale(entry.getAmount())
                 || entry.getBalanceBefore() == null || entry.getBalanceBefore().signum() < 0
+                || !FinancialAmountRules.hasAtMostStorageScale(
+                entry.getBalanceBefore())
                 || entry.getBalanceAfter() == null || entry.getBalanceAfter().signum() < 0
+                || !FinancialAmountRules.hasAtMostStorageScale(
+                entry.getBalanceAfter())
                 || entry.getRef() == null || entry.getRef().isEmpty()) {
             return false;
         }

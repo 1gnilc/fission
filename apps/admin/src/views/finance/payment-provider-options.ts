@@ -3,6 +3,8 @@ import { $t } from '#/locales';
 
 const paymentProviderMessageKeys = {
   nekpay: 'page.finance.paymentProviders.nekpay',
+  shpay: 'page.finance.paymentProviders.shpay',
+  suppay: 'page.finance.paymentProviders.suppay',
   watchpay: 'page.finance.paymentProviders.watchpay',
 } satisfies Record<FinanceApi.PaymentProvider, string>;
 

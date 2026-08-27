@@ -58,6 +58,7 @@ export namespace FinanceApi {
     credit: string;
     gift: string;
     paidTime?: string;
+    paidAmount: string;
     principal: string;
     status: DepositStatus;
     transactionNo: string;
@@ -70,9 +71,6 @@ export namespace FinanceApi {
   }
 
   export interface PaymentBank {
-    bankCode: string;
-    channelTags: string[];
-    enabled: boolean;
     id: string;
     name: string;
   }
@@ -81,7 +79,6 @@ export namespace FinanceApi {
     accountHolder: string;
     accountNumber: string;
     available: boolean;
-    bankCode: string;
     bankName: string;
     id: string;
     paymentBankId: string;
@@ -103,13 +100,13 @@ export namespace FinanceApi {
     accountHolder: string;
     accountNumber: string;
     amount: string;
-    bankCode: string;
     bankName: string;
     createTime: string;
     fee: string;
     id: string;
     netAmount: string;
     paidTime?: string;
+    paymentBankId: string;
     rejectionReason?: string;
     reviewTime?: string;
     status: WithdrawalStatus;
@@ -171,8 +168,17 @@ export function continueDeposit(transactionNo: string) {
   );
 }
 
-export function getPaymentBanks() {
-  return requestClient.post<FinanceApi.PaymentBank[]>('/payment-bank/enabled');
+export function getPaymentBankPage(
+  currentPage: number,
+  pageSize: number,
+  name?: string,
+  signal?: AbortSignal,
+) {
+  return requestClient.post<PageResult<FinanceApi.PaymentBank>>(
+    '/payment-bank/enabled/page',
+    { currentPage, name, pageSize },
+    { signal },
+  );
 }
 
 export function getWithdrawalAccount() {

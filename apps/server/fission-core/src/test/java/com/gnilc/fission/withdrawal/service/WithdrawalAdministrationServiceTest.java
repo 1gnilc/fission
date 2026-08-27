@@ -4,16 +4,21 @@ import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.context.UserContextService;
-import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
+import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentBankService;
+import com.gnilc.fission.payment.service.PaymentBankRouting;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
+import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.dto.AdminWithdrawalPageDto;
@@ -32,6 +37,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -50,6 +56,8 @@ class WithdrawalAdministrationServiceTest {
             mock(WithdrawalTransferService.class);
     private final WithdrawalCompletionService completion =
             mock(WithdrawalCompletionService.class);
+    private final PaymentSubTransactionApplication subTransactions =
+            mock(PaymentSubTransactionApplication.class);
     private final WithdrawalRecipientChangeLogService withdrawalRecipientChangeLogService =
             mock(WithdrawalRecipientChangeLogService.class);
     private final PaymentTransactionService paymentTransactionService =
@@ -71,6 +79,7 @@ class WithdrawalAdministrationServiceTest {
                 release,
                 transfers,
                 completion,
+                subTransactions,
                 withdrawalRecipientChangeLogService,
                 paymentTransactionService,
                 paymentBankService,
@@ -136,16 +145,38 @@ class WithdrawalAdministrationServiceTest {
     @Test
     void reconciliationDelegatesOneFinalOutcomeWithTheCurrentAdmin() {
         when(userContext.getUserId()).thenReturn(77L);
+        PaymentTransactionBo succeeded = activeAttempt("PT-SUCCESS");
+        PaymentTransactionBo failed = activeAttempt("PT-FAILED");
+        when(paymentTransactionService.getActiveTransfer(9L, false))
+                .thenReturn(succeeded);
+        when(paymentTransactionService.getActiveTransfer(10L, false))
+                .thenReturn(failed);
+        when(subTransactions.apply(any())).thenReturn(
+                new PaymentSubTransactionResult(
+                        PaymentSubTransactionStatus.APPLIED, 88L));
         TransferReconciliationDto dto = new TransferReconciliationDto();
         dto.setReason("Provider portal confirmed");
 
         operations.confirmTransferSucceeded(9L, dto);
         operations.confirmTransferFailed(10L, dto);
 
-        verify(completion).confirmSucceeded(
-                9L, 77L, "Provider portal confirmed");
-        verify(completion).confirmFailed(
-                10L, 77L, "Provider portal confirmed");
+        org.mockito.ArgumentCaptor<VerifiedPaymentSubTransaction> commands =
+                org.mockito.ArgumentCaptor.forClass(
+                        VerifiedPaymentSubTransaction.class);
+        verify(subTransactions, org.mockito.Mockito.times(2))
+                .apply(commands.capture());
+        assertThat(commands.getAllValues())
+                .extracting(VerifiedPaymentSubTransaction::getTransactionNo)
+                .containsExactly("PT-SUCCESS", "PT-FAILED");
+    }
+
+    private PaymentTransactionBo activeAttempt(String transactionNo) {
+        PaymentTransactionBo transaction = new PaymentTransactionBo();
+        transaction.setTransactionNo(transactionNo);
+        transaction.setAmount(new BigDecimal("100"));
+        transaction.setStatus(PaymentTransactionStatus.IN_PROGRESS);
+        transaction.setProviderTransactionNo("PROVIDER-" + transactionNo);
+        return transaction;
     }
 
     @Test
@@ -221,54 +252,65 @@ class WithdrawalAdministrationServiceTest {
     }
 
     @Test
-    void transferChannelsRecommendTagsButReturnEveryEnabledChannel() {
+    void transferChannelsOnlyReturnMappedProvidersOrderedByPriorityThenId() {
         WithdrawalBo withdrawal = withdrawal(WithdrawalStatus.APPROVED);
-        withdrawal.setBankCode("NGR044");
-        PaymentBankBo bank = new PaymentBankBo();
-        bank.setChannelTags("9");
-        PaymentChannelBo recommended = channel(9L, "Recommended");
-        PaymentChannelBo other = channel(2L, "Other");
+        withdrawal.setPaymentBankId(44L);
+        PaymentChannelBo supportedLow = channel(
+                1L, "Supported Low", PaymentProvider.NEKPAY, 1);
+        PaymentChannelBo supportedHighSecond = channel(
+                9L, "Supported High Second", PaymentProvider.NEKPAY, 8);
+        PaymentChannelBo supportedHighFirst = channel(
+                4L, "Supported High First", PaymentProvider.NEKPAY, 8);
+        PaymentChannelBo unsupportedTop = channel(
+                2L, "Unsupported Top", PaymentProvider.WATCHPAY, 99);
         when(withdrawalDao.selectById(9L)).thenReturn(withdrawal);
         when(paymentTransactionService.getTransferHistory(9L))
                 .thenReturn(List.of());
         when(paymentTransactionService.getActiveTransfer(9L, false))
                 .thenReturn(null);
-        when(paymentBankService.getByBankCode("NGR044")).thenReturn(bank);
-        when(paymentChannelService.listEnabled())
-                .thenReturn(List.of(other, recommended));
+        when(paymentBankService.requireRouting(44L)).thenReturn(
+                new PaymentBankRouting(
+                        44L,
+                        "Access Bank",
+                        Map.of(PaymentProvider.NEKPAY, "NGR044")));
+        when(paymentChannelService.listEnabled()).thenReturn(List.of(
+                unsupportedTop,
+                supportedHighSecond,
+                supportedLow,
+                supportedHighFirst));
 
         List<TransferChannelOptionVo> channels =
                 operations.getTransferChannels(9L);
 
-        assertThat(channels).extracting(
-                        TransferChannelOptionVo::getId,
-                        TransferChannelOptionVo::getRecommended)
-                .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(9L, true),
-                        org.assertj.core.groups.Tuple.tuple(2L, false));
+        assertThat(channels).extracting(TransferChannelOptionVo::getId)
+                .containsExactly(4L, 9L, 1L);
     }
 
     @Test
     void recipientUpdateWritesTheChangeLogBeforeReplacingTheSnapshot() {
         WithdrawalBo withdrawal = withdrawal(WithdrawalStatus.APPROVED);
         withdrawal.setCustomerId(6L);
-        withdrawal.setBankCode("OLD");
+        withdrawal.setPaymentBankId(11L);
         withdrawal.setBankName("Old Bank");
         withdrawal.setAccountHolder("Ada Before");
         withdrawal.setAccountNumber("0001112223");
+        PaymentBankBo newBank = new PaymentBankBo();
+        newBank.setId(22L);
+        newBank.setName("New Bank");
+        newBank.setEnabled(Boolean.TRUE);
         when(withdrawalDao.selectByIdForUpdate(9L)).thenReturn(withdrawal);
         when(paymentTransactionService.getTransferHistory(9L))
                 .thenReturn(List.of());
         when(paymentTransactionService.getActiveTransfer(9L, true))
                 .thenReturn(null);
         when(userContext.getUserId()).thenReturn(77L);
+        when(paymentBankService.getEnabled(22L)).thenReturn(newBank);
         when(withdrawalRecipientChangeLogService.save(any())).thenReturn(true);
         when(withdrawalDao.updateRecipient(
-                9L, "NEW", "New Bank", "Ada After", "9998887776"))
+                9L, 22L, "New Bank", "Ada After", "9998887776"))
                 .thenReturn(1);
         WithdrawalRecipientDto dto = new WithdrawalRecipientDto();
-        dto.setBankCode("NEW");
-        dto.setBankName("New Bank");
+        dto.setPaymentBankId(22L);
         dto.setAccountHolder("Ada After");
         dto.setAccountNumber("9998887776");
         dto.setReason("Recipient corrected after bank verification");
@@ -279,19 +321,20 @@ class WithdrawalAdministrationServiceTest {
                 org.mockito.ArgumentMatchers.argThat(change ->
                         change.getWithdrawalId().equals(9L)
                                 && change.getAdminId().equals(77L)
-                                && change.getBeforeBankCode().equals("OLD")
-                                && change.getAfterBankCode().equals("NEW")
+                                && change.getBeforePaymentBankId().equals(11L)
+                                && change.getAfterPaymentBankId().equals(22L)
+                                && change.getAfterBankName().equals("New Bank")
                                 && change.getReason().equals(
                                 "Recipient corrected after bank verification")));
         verify(withdrawalDao).updateRecipient(
-                9L, "NEW", "New Bank", "Ada After", "9998887776");
+                9L, 22L, "New Bank", "Ada After", "9998887776");
     }
 
     @Test
     void recipientUpdateAcceptsExactSupplementaryCodePointLimits() {
         WithdrawalBo withdrawal = withdrawal(WithdrawalStatus.APPROVED);
         withdrawal.setCustomerId(6L);
-        withdrawal.setBankCode("OLD");
+        withdrawal.setPaymentBankId(11L);
         withdrawal.setBankName("Old Bank");
         withdrawal.setAccountHolder("Ada Before");
         withdrawal.setAccountNumber("0001112223");
@@ -299,16 +342,20 @@ class WithdrawalAdministrationServiceTest {
         when(paymentTransactionService.getTransferHistory(9L))
                 .thenReturn(List.of());
         when(userContext.getUserId()).thenReturn(77L);
+        PaymentBankBo newBank = new PaymentBankBo();
+        newBank.setId(22L);
+        newBank.setName("New Bank");
+        newBank.setEnabled(Boolean.TRUE);
+        when(paymentBankService.getEnabled(22L)).thenReturn(newBank);
         when(withdrawalRecipientChangeLogService.save(any())).thenReturn(true);
         String protocolValue = "🚀".repeat(191);
         String displayName = "🚀".repeat(100);
         String reason = "🚀".repeat(500);
         when(withdrawalDao.updateRecipient(
-                9L, protocolValue, displayName, displayName, protocolValue))
+                9L, 22L, "New Bank", displayName, protocolValue))
                 .thenReturn(1);
         WithdrawalRecipientDto dto = recipient(
-                protocolValue,
-                displayName,
+                22L,
                 displayName,
                 protocolValue,
                 reason);
@@ -316,7 +363,7 @@ class WithdrawalAdministrationServiceTest {
         operations.updateRecipient(9L, dto);
 
         verify(withdrawalDao).updateRecipient(
-                9L, protocolValue, displayName, displayName, protocolValue);
+                9L, 22L, "New Bank", displayName, protocolValue);
         verify(withdrawalRecipientChangeLogService).save(
                 org.mockito.ArgumentMatchers.argThat(change ->
                         reason.equals(change.getReason())));
@@ -324,16 +371,16 @@ class WithdrawalAdministrationServiceTest {
 
     @Test
     void recipientUpdateRejectsWhitespaceAndSupplementaryOverlimitsBeforeWriting() {
-        WithdrawalRecipientDto whitespaceBankCode = validRecipient();
-        whitespaceBankCode.setBankCode(" ");
+        WithdrawalRecipientDto missingPaymentBank = validRecipient();
+        missingPaymentBank.setPaymentBankId(null);
         assertThatThrownBy(() -> operations.updateRecipient(
-                9L, whitespaceBankCode))
+                9L, missingPaymentBank))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter valid Transfer Recipient bank information.");
 
-        WithdrawalRecipientDto oversizedName = validRecipient();
-        oversizedName.setBankName("🚀".repeat(101));
-        assertThatThrownBy(() -> operations.updateRecipient(9L, oversizedName))
+        WithdrawalRecipientDto oversizedHolder = validRecipient();
+        oversizedHolder.setAccountHolder("🚀".repeat(101));
+        assertThatThrownBy(() -> operations.updateRecipient(9L, oversizedHolder))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter valid Transfer Recipient bank information.");
 
@@ -363,22 +410,19 @@ class WithdrawalAdministrationServiceTest {
 
     private WithdrawalRecipientDto validRecipient() {
         return recipient(
-                "NEW",
-                "New Bank",
+                22L,
                 "Ada After",
                 "9998887776",
                 "Recipient corrected after bank verification");
     }
 
     private WithdrawalRecipientDto recipient(
-            String bankCode,
-            String bankName,
+            Long paymentBankId,
             String accountHolder,
             String accountNumber,
             String reason) {
         WithdrawalRecipientDto dto = new WithdrawalRecipientDto();
-        dto.setBankCode(bankCode);
-        dto.setBankName(bankName);
+        dto.setPaymentBankId(paymentBankId);
         dto.setAccountHolder(accountHolder);
         dto.setAccountNumber(accountNumber);
         dto.setReason(reason);
@@ -396,11 +440,24 @@ class WithdrawalAdministrationServiceTest {
     }
 
     private PaymentChannelBo channel(Long id, String title) {
+        return channel(id, title, 0);
+    }
+
+    private PaymentChannelBo channel(Long id, String title, Integer priority) {
+        return channel(id, title, PaymentProvider.NEKPAY, priority);
+    }
+
+    private PaymentChannelBo channel(
+            Long id,
+            String title,
+            PaymentProvider provider,
+            Integer priority) {
         PaymentChannelBo channel = new PaymentChannelBo();
         channel.setId(id);
         channel.setTitle(title);
-        channel.setProvider(PaymentProvider.NEKPAY);
+        channel.setProvider(provider);
         channel.setProviderChannelCode("520");
+        channel.setPriority(priority);
         channel.setEnabled(Boolean.TRUE);
         return channel;
     }

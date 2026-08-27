@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FinanceApi } from '#/api';
 
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 
@@ -11,7 +11,6 @@ import {
   ElDescriptionsItem,
   ElMessage,
   ElOption,
-  ElOptionGroup,
   ElSelect,
 } from 'element-plus';
 
@@ -31,13 +30,6 @@ const loading = ref(false);
 const saved = ref(false);
 const forceClose = ref(false);
 let loadSequence = 0;
-
-const recommendedChannels = computed(() =>
-  channels.value.filter((channel) => channel.recommended),
-);
-const otherChannels = computed(() =>
-  channels.value.filter((channel) => !channel.recommended),
-);
 
 const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
@@ -120,28 +112,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
       :loading="loading"
       :placeholder="$t('page.finance.withdrawal.selectChannel')"
     >
-      <ElOptionGroup
-        v-if="recommendedChannels.length"
-        :label="$t('page.finance.withdrawal.recommendedChannels')"
-      >
-        <ElOption
-          v-for="channel in recommendedChannels"
-          :key="channel.id"
-          :label="`${channel.title} (${channel.provider} / ${channel.providerChannelCode})`"
-          :value="channel.id"
-        />
-      </ElOptionGroup>
-      <ElOptionGroup
-        v-if="otherChannels.length"
-        :label="$t('page.finance.withdrawal.otherChannels')"
-      >
-        <ElOption
-          v-for="channel in otherChannels"
-          :key="channel.id"
-          :label="`${channel.title} (${channel.provider} / ${channel.providerChannelCode})`"
-          :value="channel.id"
-        />
-      </ElOptionGroup>
+      <ElOption
+        v-for="channel in channels"
+        :key="channel.id"
+        :label="`${channel.title} (${channel.provider}${channel.providerChannelCode ? ` / ${channel.providerChannelCode}` : ''})`"
+        :value="channel.id"
+      />
     </ElSelect>
   </Drawer>
 </template>

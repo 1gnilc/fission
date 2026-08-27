@@ -9,5 +9,4 @@ public class TransferChannelOptionVo {
     private String title;
     private PaymentProvider provider;
     private String providerChannelCode;
-    private Boolean recommended;
 }

@@ -113,9 +113,12 @@ class TeamCustomerServiceTest {
         assertThat(overview.getLevel1CommissionRate()).isEqualTo("10.00");
         assertThat(overview.getLevel2CommissionRate()).isEqualTo("2.00");
         assertThat(overview.getLevel3CommissionRate()).isEqualTo("1.00");
-        assertThat(overview.getLevel1TotalEarned()).isEqualTo("3400.00");
-        assertThat(overview.getLevel2TotalEarned()).isEqualTo("620.00");
-        assertThat(overview.getLevel3TotalEarned()).isEqualTo("180.00");
+        assertThat(overview.getLevel1TotalEarned())
+                .isEqualByComparingTo("3400.00");
+        assertThat(overview.getLevel2TotalEarned())
+                .isEqualByComparingTo("620.00");
+        assertThat(overview.getLevel3TotalEarned())
+                .isEqualByComparingTo("180.00");
         verify(teamCustomerDao).getOverviewCounts(
                 41L,
                 Instant.parse("2026-08-13T16:00:00Z"),

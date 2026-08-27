@@ -86,15 +86,17 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Payment Channel Available Balance**: The nullable, potentially stale operational snapshot saved from the latest successful Mch Balance Query. It assists Admin channel selection but does not filter channels, reject Transfers, or establish Provider availability. _Avoid_: Customer Available Balance, Transfer Limit, Channel Health
 
-**Admin Deposit Completion**: An Admin financial operation that manually confirms an eligible Deposit as paid through the same Deposit Completion workflow used after a validated provider callback. It is not a provider callback. _Avoid_: Manual Callback, Callback Repair
+**Admin Deposit Completion**: An Admin financial operation that records one INITIAL successful Payment Sub-Transaction with an explicit actual amount through the same Deposit Payment Application used after a validated Provider callback. It is not a Provider Callback Delivery. _Avoid_: Manual Callback, Callback Repair
 
 **Provider Callback Log**: The append-only diagnostic record of one Provider HTTP callback delivery for a Payment Transaction. Its Payment Operation distinguishes a Collection Callback from a Transfer Callback; each delivery is independent, while Admin Deposit Completion never creates one. _Avoid_: Payment Callback Log
 
-**Provider Callback Log Result**: The diagnostic classification of one logged delivery: `APPLIED`, `DUPLICATE`, `INVALID`, `OUTCOME_CONFLICT`, or `PROCESSING_FAILED`. _Distinct from_: Callback Processing Result. _Avoid_: Provider Outcome
+**Provider Callback Log Result**: The diagnostic classification of one logged delivery: `APPLIED`, `RECORDED`, `DUPLICATE`, `INVALID`, `CONFLICT`, or `PROCESSING_FAILED`. _Distinct from_: Payment Sub-Transaction Outcome. _Avoid_: Provider Outcome
 
 **Callback Payload**: The Provider input used to parse and verify one callback delivery and retained as diagnostic evidence by its Provider Callback Log. It is not necessarily an HTTP request body. _Avoid_: Raw Body
 
-**Payment Bank Import**: The atomic Admin batch operation that creates new Payment Banks and merges one batch-level Channel Tag set into existing banks identified by Bank Code. Any invalid row rejects the whole batch. _Avoid_: Partial Payment Bank Import, Batch Enable
+**Payment Bank Import**: The atomic Admin batch operation for one Payment Provider. Each row derives a Payment Bank Symbol from its submitted Bank Name; a new Symbol creates an enabled Payment Bank and its Provider Bank Code, while an existing Symbol retains the current Bank Name and enabled state and adds the missing Provider Bank Code. Identical mappings remain unchanged, conflicting mappings reject the whole batch, and no row is matched by a Provider Bank Code from another Provider. _Avoid_: Partial Payment Bank Import, Bank Name Normalization, Batch Enable
+
+**Provider Bank Code Administration**: Admin management of the Payment Provider-scoped routing codes owned by one Payment Bank. An enabled Payment Bank requires at least one mapping; each Provider has at most one code for that bank, and each code identifies at most one bank within that Provider. _Avoid_: Global Bank Code, Channel Tag
 
 **Transfer Attempt History**: The Admin view of the sequential Transfer Attempts belonging to one Withdrawal, including each attempt's Payment Channel Snapshot, transaction references, status, error, and completion audit. _Avoid_: Withdrawal History, Provider Log, Transfer Retry Log
 

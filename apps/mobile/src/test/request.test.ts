@@ -7,11 +7,23 @@ import { getCustomerUserInfo, login } from '#/api/core';
 import { baseRequestClient, requestClient } from '#/api/request';
 import { useAuthStore, usePreferences } from '#/stores';
 
+const vantApi = vi.hoisted(() => ({ showToast: vi.fn() }));
+
 vi.mock('#/router', () => ({
   router: {
     currentRoute: { value: { fullPath: '/' } },
     replace: vi.fn(),
   },
+}));
+
+vi.mock('vant', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vant')>()),
+  ...vantApi,
+}));
+
+vi.mock('vant/es', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vant/es')>()),
+  ...vantApi,
 }));
 
 describe('mobile request client', () => {
@@ -20,6 +32,7 @@ describe('mobile request client', () => {
     usePreferences().setLocale('zh-CN');
     requestClient.isRefreshing = false;
     requestClient.refreshTokenQueue.splice(0);
+    vantApi.showToast.mockReset();
   });
 
   it('delegates anonymous requests to the server', async () => {
@@ -57,6 +70,27 @@ describe('mobile request client', () => {
     const config = adapter.mock.calls[0]?.[0];
     expect(config?.headers?.Authorization).toBe('Bearer access');
     expect(config?.headers?.['Accept-Language']).toBe('en-US');
+  });
+
+  it('shows the backend-owned Withdrawal Eligibility guidance unchanged', async () => {
+    requestClient.instance.defaults.adapter = vi.fn(async (config) =>
+      response(config, {
+        code: 10_002,
+        error: '请先成为vip后再提现',
+      }),
+    );
+
+    await expect(
+      requestClient.post('/withdrawal/submit', {
+        amount: '1000',
+        paymentPassword: '123456',
+      }),
+    ).rejects.toBeDefined();
+
+    expect(vantApi.showToast).toHaveBeenCalledWith({
+      message: '请先成为vip后再提现',
+      type: 'fail',
+    });
   });
 
   it('refreshes once, updates the token pair, and replays the failed request', async () => {

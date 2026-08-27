@@ -7,12 +7,13 @@ import { ref } from 'vue';
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 
-import { ElAlert, ElButton, ElTag } from 'element-plus';
+import { ElAlert, ElButton, ElPopover, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getPaymentBanks } from '#/api';
+import { getPaymentBankPage } from '#/api';
 import { $t } from '#/locales';
 
+import { paymentProviderOptions } from '../payment-provider-options';
 import { useColumns } from './data';
 import Form from './modules/form.vue';
 import Import from './modules/import.vue';
@@ -33,14 +34,17 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentBank>({
     columns: useColumns(),
     height: 'auto',
     keepSource: true,
-    pagerConfig: { enabled: false },
+    pagerConfig: {},
     proxyConfig: {
       ajax: {
-        async query() {
+        async query({ page }) {
           loadFailed.value = false;
           try {
-            const list = await getPaymentBanks();
-            return { list, total: list.length };
+            const result = await getPaymentBankPage({
+              currentPage: page.currentPage,
+              pageSize: page.pageSize,
+            });
+            return { list: result.list, total: result.totalCount };
           } catch (error) {
             loadFailed.value = true;
             throw error;
@@ -55,7 +59,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentBank>({
 });
 
 function onCreate() {
-  formDrawerApi.setData({ channelTags: [], enabled: true }).open();
+  formDrawerApi.setData({ enabled: true, providerBankCodes: [] }).open();
 }
 
 function onImport() {
@@ -68,6 +72,13 @@ function onEdit(row: FinanceApi.PaymentBank) {
 
 function onRefresh() {
   void gridApi.query();
+}
+
+function providerLabel(provider: FinanceApi.PaymentProvider) {
+  return (
+    paymentProviderOptions.find((option) => option.value === provider)?.label ??
+    provider
+  );
 }
 </script>
 
@@ -118,6 +129,61 @@ function onRefresh() {
             )
           }}
         </ElTag>
+      </template>
+
+      <template #providerBankCodes="{ row }">
+        <div class="flex min-w-0 items-center gap-1 overflow-hidden">
+          <ElTag
+            v-for="providerBankCode in row.providerBankCodes.slice(0, 2)"
+            :key="providerBankCode.provider"
+            class="max-w-48 shrink truncate"
+            effect="plain"
+            size="small"
+          >
+            {{ providerLabel(providerBankCode.provider) }}:
+            {{ providerBankCode.bankCode }}
+          </ElTag>
+          <ElPopover
+            v-if="row.providerBankCodes.length > 2"
+            effect="light"
+            placement="bottom-start"
+            trigger="click"
+            :width="360"
+          >
+            <template #reference>
+              <button
+                type="button"
+                :aria-label="
+                  $t('page.finance.paymentBank.providerCodeCount', {
+                    count: row.providerBankCodes.length,
+                  })
+                "
+                class="bg-muted text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2"
+              >
+                +{{ row.providerBankCodes.length - 2 }}
+              </button>
+            </template>
+            <div class="text-muted-foreground mb-2 text-xs">
+              {{
+                $t('page.finance.paymentBank.providerCodeCount', {
+                  count: row.providerBankCodes.length,
+                })
+              }}
+            </div>
+            <div class="flex max-w-full flex-wrap gap-1.5">
+              <ElTag
+                v-for="providerBankCode in row.providerBankCodes"
+                :key="providerBankCode.provider"
+                effect="plain"
+                size="small"
+              >
+                {{ providerLabel(providerBankCode.provider) }}:
+                {{ providerBankCode.bankCode }}
+              </ElTag>
+            </div>
+          </ElPopover>
+          <span v-if="row.providerBankCodes.length === 0">-</span>
+        </div>
       </template>
 
       <template #action="{ row }">

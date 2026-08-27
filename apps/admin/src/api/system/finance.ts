@@ -5,7 +5,12 @@ import { requestClient } from '#/api/request';
 export namespace FinanceApi {
   export const DepositSources = ['PROVIDER', 'ADMIN'] as const;
   export const DepositStatuses = ['PENDING', 'PAID', 'CANCELLED'] as const;
-  export const PaymentProviders = ['nekpay', 'watchpay'] as const;
+  export const PaymentProviders = [
+    'nekpay',
+    'watchpay',
+    'suppay',
+    'shpay',
+  ] as const;
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [
     'COMPANY_REWARD',
@@ -40,10 +45,13 @@ export namespace FinanceApi {
   export type PaymentCompletionSource = 'ADMIN' | 'PROVIDER';
   export type ProviderCallbackLogResult =
     | 'APPLIED'
+    | 'CONFLICT'
     | 'DUPLICATE'
     | 'INVALID'
-    | 'OUTCOME_CONFLICT'
-    | 'PROCESSING_FAILED';
+    | 'PROCESSING_FAILED'
+    | 'RECORDED';
+  export type PaymentSubTransactionType = 'INITIAL' | 'REPEAT';
+  export type PaymentSubTransactionOutcome = 'FAILED' | 'SUCCEEDED';
   export type CollectionOrderStatus = 'FAILED' | 'SUCCEEDED' | 'UNPAID';
   export type TransferOrderStatus =
     | 'ACCEPTED'
@@ -56,20 +64,30 @@ export namespace FinanceApi {
   export interface PaymentChannel {
     availableBalance: null | string;
     collectionEndpoint: string;
+    collectionOrderQueryEndpoint: null | string;
     enabled: boolean;
     id: string;
     mchId: string;
+    appId: null | string;
+    priority: number;
     provider: PaymentProvider;
-    providerChannelCode: string;
+    providerChannelCode: null | string;
     title: string;
     transferEndpoint: string;
+    transferOrderQueryEndpoint: null | string;
+    mchBalanceQueryEndpoint: null | string;
   }
 
   export type PaymentChannelInput = Omit<
     PaymentChannel,
-    'availableBalance' | 'id'
+    'appId' | 'availableBalance' | 'id' | 'providerChannelCode'
   > & {
+    appId?: null | string;
+    collectionOrderQuerySecret?: string;
     collectionSecret?: string;
+    mchBalanceQuerySecret?: string;
+    providerChannelCode?: null | string;
+    transferOrderQuerySecret?: string;
     transferSecret?: string;
   };
 
@@ -97,6 +115,7 @@ export namespace FinanceApi {
     nickname: string;
     paymentChannelId: string;
     paidTime?: string;
+    paidAmount: string;
     phone: string;
     principal: string;
     source?: DepositSource;
@@ -111,7 +130,7 @@ export namespace FinanceApi {
     completionReason?: string;
     paymentTransactionId: string;
     provider: PaymentProvider;
-    providerChannelCode: string;
+    providerChannelCode: null | string;
     providerTransactionNo?: string;
     transactionStatus: 'CLOSED' | 'COMPLETED' | 'IN_PROGRESS';
   }
@@ -132,29 +151,41 @@ export namespace FinanceApi {
   }
 
   export interface ProviderCallbackLog {
+    amount?: string;
     contentType?: string;
     createTime: string;
     httpStatus: number;
     id: string;
     message: string;
+    paymentSubTransactionId?: string;
+    paymentNo?: string;
+    paymentType?: PaymentSubTransactionType;
+    outcome?: PaymentSubTransactionOutcome;
     result: ProviderCallbackLogResult;
     truncated: boolean;
     transactionNo: string;
   }
 
-  export interface PaymentBank {
+  export interface PaymentProviderBankCode {
     bankCode: string;
-    channelTags: string[];
+    provider: PaymentProvider;
+  }
+
+  export interface PaymentBank {
     enabled: boolean;
     id: string;
     name: string;
+    providerBankCodes: PaymentProviderBankCode[];
+    symbol: string;
   }
 
-  export type PaymentBankInput = Omit<PaymentBank, 'id'>;
+  export type PaymentBankInput = Pick<PaymentBank, 'enabled' | 'name'> & {
+    providerBankCodes: PaymentProviderBankCode[];
+  };
 
   export interface PaymentBankImport {
     banks: { bankCode: string; name: string }[];
-    channelTags: string[];
+    provider: PaymentProvider;
   }
 
   export interface PaymentBankImportResult {
@@ -174,7 +205,6 @@ export namespace FinanceApi {
     accountHolder: string;
     accountNumber: string;
     amount: string;
-    bankCode: string;
     bankName: string;
     createTime: string;
     customerId: string;
@@ -185,6 +215,7 @@ export namespace FinanceApi {
     netAmount: string;
     nickname: string;
     paidTime: null | string;
+    paymentBankId: string;
     paymentChannelId: null | string;
     channelTitle: null | string;
     phone: string;
@@ -213,7 +244,7 @@ export namespace FinanceApi {
     initiatedAt: string;
     paymentChannelId: string;
     provider: PaymentProvider;
-    providerChannelCode: string;
+    providerChannelCode: null | string;
     providerTransactionNo: null | string;
     status: 'COMPLETED' | 'FAILED' | 'IN_PROGRESS';
     transactionNo: string;
@@ -223,8 +254,7 @@ export namespace FinanceApi {
   export interface TransferChannelOption {
     id: string;
     provider: PaymentProvider;
-    providerChannelCode: string;
-    recommended: boolean;
+    providerChannelCode: null | string;
     title: string;
   }
 
@@ -255,9 +285,9 @@ export namespace FinanceApi {
 
   export interface MchBalanceQueryResult {
     availableAmount: string;
-    frozenAmount: string;
+    frozenAmount: null | string;
     queriedAt: string;
-    totalAmount: string;
+    totalAmount: null | string;
   }
 
   export interface WithdrawalQuery extends PageParams {
@@ -376,10 +406,14 @@ export function getAdminDepositDetail(transactionNo: string) {
   );
 }
 
-export function completeAdminDeposit(transactionNo: string, reason: string) {
+export function completeAdminDeposit(
+  transactionNo: string,
+  amount: string,
+  reason: string,
+) {
   return requestClient.post<null>(
     `/deposit-admin/complete/${encodeURIComponent(transactionNo)}`,
-    { reason },
+    { amount, reason },
   );
 }
 
@@ -409,6 +443,13 @@ export function getProviderCallbackPayload(id: string) {
 
 export function getPaymentBanks() {
   return requestClient.post<FinanceApi.PaymentBank[]>('/payment-bank/list');
+}
+
+export function getPaymentBankPage(data: PageParams & { name?: string }) {
+  return requestClient.post<PageResult<FinanceApi.PaymentBank>>(
+    '/payment-bank/page',
+    data,
+  );
 }
 
 export function createPaymentBank(data: FinanceApi.PaymentBankInput) {
@@ -547,8 +588,7 @@ export function updateWithdrawalRecipient(
   data: {
     accountHolder: string;
     accountNumber: string;
-    bankCode: string;
-    bankName: string;
+    paymentBankId: string;
     reason: string;
   },
 ) {

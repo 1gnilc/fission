@@ -8,12 +8,14 @@ import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
+import com.gnilc.fission.payment.service.PaymentBankRouting;
+import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
-import com.gnilc.fission.payment.strategy.TransferChannelConfig;
-import com.gnilc.fission.payment.strategy.TransferInitiationRequest;
-import com.gnilc.fission.payment.strategy.TransferRecipient;
+import com.gnilc.fission.payment.strategy.transfer.TransferChannelConfig;
+import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
+import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
 import com.gnilc.fission.utils.IdUtils;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.WithdrawalTransferStateRules;
@@ -29,6 +31,7 @@ import java.time.temporal.ChronoUnit;
 @Service
 public class WithdrawalTransferClaimService {
     private final WithdrawalDao withdrawalDao;
+    private final PaymentBankService paymentBankService;
     private final PaymentChannelService paymentChannelService;
     private final PaymentTransactionService paymentTransactionService;
     private final ProviderCallbackUrlFactory callbackUrlFactory;
@@ -37,12 +40,14 @@ public class WithdrawalTransferClaimService {
 
     public WithdrawalTransferClaimService(
             WithdrawalDao withdrawalDao,
+            PaymentBankService paymentBankService,
             PaymentChannelService paymentChannelService,
             PaymentTransactionService paymentTransactionService,
             ProviderCallbackUrlFactory callbackUrlFactory,
             Clock clock,
             I18nMessageService i18nMessageService) {
         this.withdrawalDao = withdrawalDao;
+        this.paymentBankService = paymentBankService;
         this.paymentChannelService = paymentChannelService;
         this.paymentTransactionService = paymentTransactionService;
         this.callbackUrlFactory = callbackUrlFactory;
@@ -64,7 +69,7 @@ public class WithdrawalTransferClaimService {
                 message("state.changed"));
         Preconditions.checkCondition(
                 paymentTransactionService.getActiveTransfer(
-                        withdrawalId, true) == null,
+                        withdrawalId, false) == null,
                 message("transfer.attempt.inconsistent"));
         WithdrawalTransferStateRules.requireValid(
                 withdrawal.getId(),
@@ -75,7 +80,14 @@ public class WithdrawalTransferClaimService {
         PaymentChannelBo channel = paymentChannelService.getEnabled(paymentChannelId);
         Preconditions.checkCondition(channel != null,
                 message("transfer.channel.unavailable"));
-        PaymentTransactionBo transaction = buildTransaction(withdrawal, channel);
+        PaymentBankRouting routing = paymentBankService.requireRouting(
+                withdrawal.getPaymentBankId());
+        Preconditions.checkCondition(routing.supports(channel.getProvider()),
+                message("transfer.channel.unavailable"));
+        String providerBankCode = routing.requireProviderBankCode(
+                channel.getProvider());
+        PaymentTransactionBo transaction = buildTransaction(
+                withdrawal, channel, providerBankCode);
         TransferInitiationRequest request = request(withdrawal, transaction);
         Preconditions.checkError(paymentTransactionService.save(transaction),
                 message("transfer.claim.failed"));
@@ -123,7 +135,8 @@ public class WithdrawalTransferClaimService {
 
     private PaymentTransactionBo buildTransaction(
             WithdrawalBo withdrawal,
-            PaymentChannelBo channel) {
+            PaymentChannelBo channel,
+            String providerBankCode) {
         String transactionNo = IdUtils.generateTransactionNo();
         PaymentTransactionBo transaction = new PaymentTransactionBo();
         transaction.setType(PaymentTransactionType.WITHDRAWAL);
@@ -139,6 +152,8 @@ public class WithdrawalTransferClaimService {
         transaction.setChannelTitle(channel.getTitle());
         transaction.setProvider(channel.getProvider());
         transaction.setProviderChannelCode(channel.getProviderChannelCode());
+        transaction.setAppId(channel.getAppId());
+        transaction.setProviderBankCode(providerBankCode);
         transaction.setMchId(channel.getMchId());
         transaction.setEndpoint(channel.getTransferEndpoint());
         transaction.setSecret(channel.getTransferSecret());
@@ -152,6 +167,7 @@ public class WithdrawalTransferClaimService {
             return new TransferInitiationRequest(
                     new TransferChannelConfig(
                             transaction.getMchId(),
+                            transaction.getAppId(),
                             transaction.getProviderChannelCode(),
                             URI.create(transaction.getEndpoint()),
                             transaction.getSecret()),
@@ -161,7 +177,7 @@ public class WithdrawalTransferClaimService {
                     URI.create(transaction.getCallbackUrl()),
                     "Withdrawal " + transaction.getTransactionNo(),
                     new TransferRecipient(
-                            withdrawal.getBankCode(),
+                            transaction.getProviderBankCode(),
                             withdrawal.getAccountHolder(),
                             withdrawal.getAccountNumber()));
         } catch (RuntimeException exception) {

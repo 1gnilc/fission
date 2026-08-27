@@ -204,7 +204,6 @@ public class WithdrawalAccountServiceImpl
         result.setAccountHolder(account.getAccountHolder());
         result.setAccountNumber(account.getAccountNumber());
         if (bank != null) {
-            result.setBankCode(bank.getBankCode());
             result.setBankName(bank.getName());
         }
         result.setAvailable(bank != null && Boolean.TRUE.equals(bank.getEnabled()));

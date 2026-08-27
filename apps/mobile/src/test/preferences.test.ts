@@ -43,17 +43,26 @@ describe('mobile preferences', () => {
     expect(usePreferences().locale).toBe('en-US');
   });
 
+  it('does not automatically select Chinese from the runtime locale', async () => {
+    const namespace = 'mobile-preferences-ignore-automatic-chinese-test';
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['zh-CN']);
+
+    await initStores(createApp(TestRoot), { namespace });
+
+    expect(usePreferences().locale).toBe('en-US');
+  });
+
   it('persists updates under the application namespace', async () => {
     const namespace = 'mobile-preferences-persist-test';
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['zh-CN']);
     await initStores(createApp(TestRoot), { namespace });
     const preferences = usePreferences();
 
-    preferences.setLocale('en-US');
+    preferences.setLocale('zh-CN');
 
     await vi.waitFor(() => {
       const stored = localStorage.getItem(`${namespace}-preferences`);
-      expect(stored && JSON.parse(stored).locale).toBe('en-US');
+      expect(stored && JSON.parse(stored).locale).toBe('zh-CN');
     });
   });
 });

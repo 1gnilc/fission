@@ -30,6 +30,7 @@ const deposit = {
   createTime: '2026-08-14T08:00:00Z',
   credit: '3100.00',
   gift: '100.00',
+  paidAmount: '1250.50',
   principal: '3000.00',
   status: 'PAID' as const,
   transactionNo: 'PT20260814010203004000000',
@@ -38,12 +39,12 @@ const withdrawal = {
   accountHolder: 'Amina Bello',
   accountNumber: '5514790707925347',
   amount: '1000',
-  bankCode: '057',
   bankName: 'Sterling Bank',
   createTime: '2026-08-14T08:00:00Z',
   fee: '250',
   id: '501',
   netAmount: '750',
+  paymentBankId: '58',
   status: 'APPROVED' as const,
 };
 
@@ -70,6 +71,12 @@ describe('finance record views', () => {
     expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(4);
     expect(financeApi.getDepositPage).toHaveBeenCalledWith(1, 10, undefined);
     expect(financeApi.getCustomerLedgerPage).not.toHaveBeenCalled();
+    expect(
+      wrapper.get('.ledger-records__deposit-amount--requested').text(),
+    ).toContain('充值金额₦3,000.00');
+    expect(
+      wrapper.get('.ledger-records__deposit-amount--paid').text(),
+    ).toContain('已支付金额₦1,250.50');
 
     await wrapper.findAll('.ledger-records__tab')[1]?.trigger('click');
     await vi.waitFor(() => {
@@ -129,6 +136,9 @@ describe('finance record views', () => {
     });
     expect(wrapper.text()).toContain('提现详情');
     expect(wrapper.text()).toContain(withdrawal.accountNumber);
+    expect(wrapper.get('.ledger-records__detail-list').text()).toContain(
+      withdrawal.bankName,
+    );
     expect(wrapper.get('.ledger-records__detail-list').text()).toContain(
       '处理中',
     );

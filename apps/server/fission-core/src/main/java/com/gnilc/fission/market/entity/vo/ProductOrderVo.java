@@ -1,7 +1,6 @@
 package com.gnilc.fission.market.entity.vo;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.gnilc.common.jackson.FormatBigDecimal;
 import com.gnilc.fission.market.entity.enums.ProductOrderStatus;
 import lombok.Data;
 
@@ -16,13 +15,13 @@ public class ProductOrderVo {
     private Instant startTime;
     private Instant endTime;
     private Integer completedDays;
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal amount;
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal earnedAmount;
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal earningBalance;
-    @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal lastEarning;
     private LocalDate lastEarningDate;
     private ProductOrderStatus status;

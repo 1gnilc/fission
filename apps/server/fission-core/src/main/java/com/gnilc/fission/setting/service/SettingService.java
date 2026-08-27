@@ -90,9 +90,7 @@ public class SettingService {
     /** 查询 Reg Setting。 */
     public RegSettingVo getRegSetting() {
         RegSettingVo result = new RegSettingVo();
-        result.setRegGiftAmount(
-                SettingKeys.REG_GIFT_AMOUNT.format(
-                        get(SettingKeys.REG_GIFT_AMOUNT)));
+        result.setRegGiftAmount(get(SettingKeys.REG_GIFT_AMOUNT));
         return result;
     }
 
@@ -151,8 +149,8 @@ public class SettingService {
         WithdrawalSettings values = getWithdrawalSettings();
         WithdrawalSettingVo result = new WithdrawalSettingVo();
         result.setFeeRate(SettingKeys.WITHDRAWAL_FEE_RATE.format(values.getFeeRate()));
-        result.setMinAmount(SettingKeys.WITHDRAWAL_MIN_AMOUNT.format(values.getMinAmount()));
-        result.setMaxAmount(SettingKeys.WITHDRAWAL_MAX_AMOUNT.format(values.getMaxAmount()));
+        result.setMinAmount(values.getMinAmount());
+        result.setMaxAmount(values.getMaxAmount());
         WithdrawalSubmissionWindow window = values.getSubmissionWindow();
         result.setSubmissionWindowEnabled(window.isEnabled());
         result.setSubmissionWeekdays(window.getAllowedWeekdays());

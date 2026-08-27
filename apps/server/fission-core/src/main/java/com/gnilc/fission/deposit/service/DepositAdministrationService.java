@@ -3,6 +3,7 @@ package com.gnilc.fission.deposit.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.base.Preconditions;
+import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.context.UserContextService;
@@ -12,9 +13,17 @@ import com.gnilc.fission.deposit.entity.dto.AdminDepositPageDto;
 import com.gnilc.fission.deposit.entity.dto.DepositCompletionDto;
 import com.gnilc.fission.deposit.entity.vo.AdminDepositDetailVo;
 import com.gnilc.fission.deposit.entity.vo.AdminDepositVo;
+import com.gnilc.fission.deposit.DepositAmountRules;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
+import com.gnilc.fission.payment.entity.enums.PaymentOperation;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
+import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.utils.DecimalRules;
 import com.gnilc.fission.utils.IdUtils;
@@ -27,7 +36,7 @@ public class DepositAdministrationService {
     private final DepositDao depositDao;
     private final DepositRecordService depositRecordService;
     private final PaymentTransactionService paymentTransactionService;
-    private final DepositCompletionService depositCompletionService;
+    private final PaymentSubTransactionApplication subTransactions;
     private final UserContextService userContextService;
     private final I18nMessageService i18nMessageService;
 
@@ -35,13 +44,13 @@ public class DepositAdministrationService {
             DepositDao depositDao,
             DepositRecordService depositRecordService,
             PaymentTransactionService paymentTransactionService,
-            DepositCompletionService depositCompletionService,
+            PaymentSubTransactionApplication subTransactions,
             UserContextService userContextService,
             I18nMessageService i18nMessageService) {
         this.depositDao = depositDao;
         this.depositRecordService = depositRecordService;
         this.paymentTransactionService = paymentTransactionService;
-        this.depositCompletionService = depositCompletionService;
+        this.subTransactions = subTransactions;
         this.userContextService = userContextService;
         this.i18nMessageService = i18nMessageService;
     }
@@ -74,12 +83,30 @@ public class DepositAdministrationService {
                 : depositRecordService.getById(transaction.getRefId(), false);
         Preconditions.checkCondition(deposit != null,
                 i18nMessageService.get("system.deposit.notFound"));
-        depositCompletionService.complete(new DepositCompletionCommand(
+        BigDecimal amount;
+        try {
+            amount = DepositAmountRules.parseProviderAmount(dto.getAmount());
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidArgumentException(
+                    i18nMessageService.get(
+                            "system.deposit.completion.amount.invalid"),
+                    exception);
+        }
+        PaymentSubTransactionResult result = subTransactions.apply(
+                new VerifiedPaymentSubTransaction(
+                PaymentOperation.COLLECTION,
                 transactionNo,
-                deposit.getPrincipal(),
+                PaymentSubTransactionType.INITIAL,
+                PaymentSubTransactionOutcome.SUCCEEDED,
+                transaction.getProviderTransactionNo(),
+                null,
+                amount,
                 PaymentCompletionSource.ADMIN,
                 userContextService.getUserId(),
                 dto.getReason()));
+        Preconditions.checkCondition(
+                result.getStatus() != PaymentSubTransactionStatus.CONFLICT,
+                i18nMessageService.get("system.deposit.state.conflict"));
     }
 
     private void validateQuery(AdminDepositPageDto dto) {

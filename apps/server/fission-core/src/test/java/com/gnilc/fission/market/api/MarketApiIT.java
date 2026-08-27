@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ContextConfiguration;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -126,8 +127,8 @@ class MarketApiIT extends AdminApiTestSupport {
         String orderId = purchase.path("data.id");
 
         assertThat(jdbc.queryForObject(
-                "SELECT balance FROM nv_customer WHERE id = ?", String.class, customerId))
-                .isEqualTo("900.00");
+                "SELECT balance FROM nv_customer WHERE id = ?", BigDecimal.class, customerId))
+                .isEqualByComparingTo("900.00");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_ledger WHERE type = 2", Integer.class))
                 .isEqualTo(1);
@@ -197,11 +198,11 @@ class MarketApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("error", equalTo("Earning balance is insufficient."));
         assertThat(jdbc.queryForObject(
-                "SELECT balance FROM nv_customer WHERE id = ?", String.class, customerId))
-                .isEqualTo("900.80");
+                "SELECT balance FROM nv_customer WHERE id = ?", BigDecimal.class, customerId))
+                .isEqualByComparingTo("900.80");
         assertThat(jdbc.queryForObject(
                 "SELECT earning_balance FROM nv_customer_product_order WHERE id = ?",
-                String.class, Long.valueOf(orderId))).isEqualTo("0.20");
+                BigDecimal.class, Long.valueOf(orderId))).isEqualByComparingTo("0.20");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_ledger WHERE type = 'PRODUCT_EARNING_TRANSFER'",
                 Integer.class)).isEqualTo(2);
@@ -389,8 +390,9 @@ class MarketApiIT extends AdminApiTestSupport {
         int orderCount = count("nv_customer_product_order");
         int productLedgerCount = count("nv_customer_product_ledger");
         int customerLedgerCount = count("nv_customer_ledger");
-        String balance = jdbc.queryForObject(
-                "SELECT balance FROM nv_customer WHERE id = ?", String.class, fixture.getCustomerId());
+        BigDecimal balance = jdbc.queryForObject(
+                "SELECT balance FROM nv_customer WHERE id = ?", BigDecimal.class,
+                fixture.getCustomerId());
         jdbc.execute("""
                 CREATE TRIGGER nv_market_test_product_ledger_insert_reject
                 BEFORE INSERT ON nv_customer_product_ledger
@@ -407,8 +409,8 @@ class MarketApiIT extends AdminApiTestSupport {
         assertThat(count("nv_customer_product_ledger")).isEqualTo(productLedgerCount);
         assertThat(count("nv_customer_ledger")).isEqualTo(customerLedgerCount);
         assertThat(jdbc.queryForObject(
-                "SELECT balance FROM nv_customer WHERE id = ?", String.class, fixture.getCustomerId()))
-                .isEqualTo(balance);
+                "SELECT balance FROM nv_customer WHERE id = ?", BigDecimal.class,
+                fixture.getCustomerId())).isEqualByComparingTo(balance);
     }
 
     @Test
@@ -455,7 +457,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 .then().statusCode(200).body("code", equalTo(0));
         assertThat(jdbc.queryForObject(
                 "SELECT earning_balance FROM nv_customer_product_order WHERE id = ?",
-                String.class, Long.valueOf(firstOrderId))).isEqualTo("0.00");
+                BigDecimal.class, Long.valueOf(firstOrderId))).isEqualByComparingTo("0.00");
         purchase(fixture).then().statusCode(200).body("code", equalTo(0));
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_order WHERE product_id = ?",
@@ -525,7 +527,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?",
-                String.class, fixture.getCustomerId())).isEqualTo("900.00");
+                BigDecimal.class, fixture.getCustomerId())).isEqualByComparingTo("900.00");
 
         MarketFixture raceFixture = prepareMarket("Race", "RACE", "Race One");
         String admin = bearer(loginAsDefaultAdmin().getAccessToken());
@@ -546,12 +548,13 @@ class MarketApiIT extends AdminApiTestSupport {
         assertThat(succeeded(updateResponse)
                 || "This product is in use, so its period, amount, and daily earning rate cannot be changed."
                 .equals(updateResponse.path("error"))).isTrue();
-        String orderAmount = jdbc.queryForObject(
+        BigDecimal orderAmount = jdbc.queryForObject(
                 "SELECT amount FROM nv_customer_product_order WHERE product_id = ?",
-                String.class, raceFixture.getProductId());
-        String productAmount = jdbc.queryForObject(
-                "SELECT amount FROM nv_product WHERE id = ?", String.class, raceFixture.getProductId());
-        assertThat(orderAmount).isEqualTo(productAmount);
+                BigDecimal.class, raceFixture.getProductId());
+        BigDecimal productAmount = jdbc.queryForObject(
+                "SELECT amount FROM nv_product WHERE id = ?", BigDecimal.class,
+                raceFixture.getProductId());
+        assertThat(orderAmount).isEqualByComparingTo(productAmount);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_order WHERE customer_id = ? AND end_time > UTC_TIMESTAMP(6)",
                 Integer.class, raceFixture.getCustomerId())).isEqualTo(2);
@@ -597,7 +600,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 Integer.class, Long.valueOf(orderId))).isEqualTo(2);
         assertThat(jdbc.queryForObject(
                 "SELECT earned_amount FROM nv_customer_product_order WHERE id = ?",
-                String.class, Long.valueOf(orderId))).isEqualTo("2.00");
+                BigDecimal.class, Long.valueOf(orderId))).isEqualByComparingTo("2.00");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_ledger WHERE order_id = ? AND type = 1",
                 Integer.class, Long.valueOf(orderId))).isEqualTo(2);
@@ -650,10 +653,10 @@ class MarketApiIT extends AdminApiTestSupport {
 
         assertThat(jdbc.queryForObject(
                 "SELECT earning_balance FROM nv_customer_product_order WHERE id = ?",
-                String.class, Long.valueOf(orderId))).isEqualTo("1.00");
+                BigDecimal.class, Long.valueOf(orderId))).isEqualByComparingTo("1.00");
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?",
-                String.class, fixture.getCustomerId())).isEqualTo("900.00");
+                BigDecimal.class, fixture.getCustomerId())).isEqualByComparingTo("900.00");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_ledger WHERE order_id = ? AND type = 3",
                 Integer.class, Long.valueOf(orderId))).isZero();
@@ -686,10 +689,10 @@ class MarketApiIT extends AdminApiTestSupport {
                 .contains("Earning balance is insufficient.");
         assertThat(jdbc.queryForObject(
                 "SELECT earning_balance FROM nv_customer_product_order WHERE id = ?",
-                String.class, Long.valueOf(orderId))).isEqualTo("0.25");
+                BigDecimal.class, Long.valueOf(orderId))).isEqualByComparingTo("0.25");
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?",
-                String.class, fixture.getCustomerId())).isEqualTo("900.75");
+                BigDecimal.class, fixture.getCustomerId())).isEqualByComparingTo("900.75");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_ledger WHERE order_id = ? AND type = 3",
                 Integer.class, Long.valueOf(orderId))).isEqualTo(1);

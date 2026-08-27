@@ -1,9 +1,12 @@
 package com.gnilc.fission.payment.controller;
 
+import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.fission.payment.entity.dto.PaymentBankDto;
 import com.gnilc.fission.payment.entity.dto.PaymentBankImportDto;
+import com.gnilc.fission.payment.entity.dto.PaymentBankPageDto;
 import com.gnilc.fission.payment.entity.vo.PaymentBankImportVo;
+import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
 import com.gnilc.fission.payment.service.PaymentBankService;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,12 +28,19 @@ public class PaymentBankController {
 
     @PostMapping("/list")
     public R<List<PaymentBankVo>> getList() {
-        return R.success(paymentBankService.getList(false));
+        return R.success(paymentBankService.getList());
     }
 
-    @PostMapping("/enabled")
-    public R<List<PaymentBankVo>> getEnabled() {
-        return R.success(paymentBankService.getList(true));
+    @PostMapping("/page")
+    public R<PageResult<PaymentBankVo>> getPage(
+            @RequestBody PaymentBankPageDto dto) {
+        return R.success(paymentBankService.getPage(dto));
+    }
+
+    @PostMapping("/enabled/page")
+    public R<PageResult<PaymentBankOptionVo>> getEnabledPage(
+            @RequestBody PaymentBankPageDto dto) {
+        return R.success(paymentBankService.getEnabledOptionsPage(dto));
     }
 
     @PostMapping("/create")

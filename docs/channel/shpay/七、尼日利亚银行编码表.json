@@ -1,0 +1,849 @@
+{
+  "success": true,
+  "result": [
+    {
+      "bankCode": "NR0231",
+      "bankName": "ECOMOBILE"
+    },
+    {
+      "bankCode": "NR0110",
+      "bankName": "ALERT MFB"
+    },
+    {
+      "bankCode": "NR0111",
+      "bankName": "BOSAK MFB"
+    },
+    {
+      "bankCode": "NR0232",
+      "bankName": "EK-RELIABLE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0233",
+      "bankName": "ENTERPRISE BANK"
+    },
+    {
+      "bankCode": "NR0112",
+      "bankName": "FSDH"
+    },
+    {
+      "bankCode": "NR0234",
+      "bankName": "EVERGREEN MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0113",
+      "bankName": "FAST MFB"
+    },
+    {
+      "bankCode": "NR0118",
+      "bankName": "ADDOSSER MFB"
+    },
+    {
+      "bankCode": "NR0239",
+      "bankName": "GTI MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0119",
+      "bankName": "MINT-FINEX MFB"
+    },
+    {
+      "bankCode": "NR0235",
+      "bankName": "Eyowo"
+    },
+    {
+      "bankCode": "NR0114",
+      "bankName": "IBILE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0236",
+      "bankName": "FINCA MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0115",
+      "bankName": "MEGAPRAISE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0237",
+      "bankName": "FIRMUS MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0238",
+      "bankName": "FIRST TRUST MORTGAGE BANK PLC"
+    },
+    {
+      "bankCode": "NR0117",
+      "bankName": "NNEW WOMEN MFB"
+    },
+    {
+      "bankCode": "NR0220",
+      "bankName": "FIDFUND MFB"
+    },
+    {
+      "bankCode": "NR0100",
+      "bankName": "MAINSTREET MFB"
+    },
+    {
+      "bankCode": "NR0101",
+      "bankName": "ASTRAPOLARIS MFB"
+    },
+    {
+      "bankCode": "NR0222",
+      "bankName": "MONIEPOINT MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0223",
+      "bankName": "9 PAYMENT SOLUTIONS BANK"
+    },
+    {
+      "bankCode": "NR0228",
+      "bankName": "CORESTEP MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0107",
+      "bankName": "KONTAGORA MFB"
+    },
+    {
+      "bankCode": "NR0229",
+      "bankName": "DAVODANI  MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0109",
+      "bankName": "RUBIES MFB"
+    },
+    {
+      "bankCode": "NR0224",
+      "bankName": "BIPC MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0103",
+      "bankName": "KUDA MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0225",
+      "bankName": "CASHCONNECT MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0104",
+      "bankName": "FEDERALPOLY NASARAWAMFB"
+    },
+    {
+      "bankCode": "NR0226",
+      "bankName": "CHAMS MOBILE"
+    },
+    {
+      "bankCode": "NR0105",
+      "bankName": "LAPO MFB"
+    },
+    {
+      "bankCode": "NR0227",
+      "bankName": "COASTLINE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0106",
+      "bankName": "GREENBANK MFB"
+    },
+    {
+      "bankCode": "NR0132",
+      "bankName": "ALPHAKAPITAL MFB"
+    },
+    {
+      "bankCode": "NR0011",
+      "bankName": "REFUGE MORTGAGE BANK"
+    },
+    {
+      "bankCode": "NR0012",
+      "bankName": "FBNQUEST MERCHANT BANK"
+    },
+    {
+      "bankCode": "NR0254",
+      "bankName": "MOZFIN MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0133",
+      "bankName": "MUTUAL TRUST MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0013",
+      "bankName": "INFINITY TRUST MORTGAGE BANK"
+    },
+    {
+      "bankCode": "NR0255",
+      "bankName": "NEPTUNE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0014",
+      "bankName": "HAGGAI MORTGAGE BANK"
+    },
+    {
+      "bankCode": "NR0256",
+      "bankName": "NEW GOLDEN PASTURES MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0135",
+      "bankName": "TAJ BANK"
+    },
+    {
+      "bankCode": "NR0250",
+      "bankName": "MAYFAIR MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0251",
+      "bankName": "MAYFRESH MORTGAGE BANK"
+    },
+    {
+      "bankCode": "NR0010",
+      "bankName": "ABBEY MORTGAGE BANK"
+    },
+    {
+      "bankCode": "NR0252",
+      "bankName": "MOLUSI MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0131",
+      "bankName": "PILLAR MFB"
+    },
+    {
+      "bankCode": "NR0019",
+      "bankName": "PLATINUM MORTGAGE BANK"
+    },
+    {
+      "bankCode": "NR0015",
+      "bankName": "FIRST GENERATION MORTGAGE BANK"
+    },
+    {
+      "bankCode": "NR0257",
+      "bankName": "NUTURE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0016",
+      "bankName": "CELLULANT"
+    },
+    {
+      "bankCode": "NR0137",
+      "bankName": "JAIZ BANK"
+    },
+    {
+      "bankCode": "NR0258",
+      "bankName": "NWANNEGADI MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0017",
+      "bankName": "BRENT MORTGAGE BANK"
+    },
+    {
+      "bankCode": "NR0259",
+      "bankName": "OCHE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0139",
+      "bankName": "GROOMING MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0242",
+      "bankName": "ILISAN MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0121",
+      "bankName": "OKPOGA MFB"
+    },
+    {
+      "bankCode": "NR0122",
+      "bankName": "SPARKLE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0001",
+      "bankName": "GT BANK"
+    },
+    {
+      "bankCode": "NR0123",
+      "bankName": "ASSET MATRIX"
+    },
+    {
+      "bankCode": "NR0244",
+      "bankName": "INTERLAND MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0002",
+      "bankName": "United Bank For Africa Plc"
+    },
+    {
+      "bankCode": "NR0124",
+      "bankName": "ESO-E MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0003",
+      "bankName": "EVANGEL MFB"
+    },
+    {
+      "bankCode": "NR0245",
+      "bankName": "ISALEOYO MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0240",
+      "bankName": "HEADWAY MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0120",
+      "bankName": "ARISE MFB"
+    },
+    {
+      "bankCode": "NR0241",
+      "bankName": "IKENNE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0008",
+      "bankName": "NPF MFB"
+    },
+    {
+      "bankCode": "NR0129",
+      "bankName": "SAFE HAVEN MFB"
+    },
+    {
+      "bankCode": "NR0009",
+      "bankName": "GATEWAY MORTGAGE BANK"
+    },
+    {
+      "bankCode": "NR0125",
+      "bankName": "DAYLIGHT MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0005",
+      "bankName": "BRIGHTWAY MFB"
+    },
+    {
+      "bankCode": "NR0126",
+      "bankName": "FIRST OPTION MFB"
+    },
+    {
+      "bankCode": "NR0247",
+      "bankName": "LEGEND MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0006",
+      "bankName": "HACKMAN MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0248",
+      "bankName": "Letshego MFB"
+    },
+    {
+      "bankCode": "NR0007",
+      "bankName": "CORONATION MERCHANT BANK"
+    },
+    {
+      "bankCode": "NR0249",
+      "bankName": "MANNY MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0128",
+      "bankName": "PETRA MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0210",
+      "bankName": "FCMB EASY ACCOUNT"
+    },
+    {
+      "bankCode": "NR0212",
+      "bankName": "NOVA MERCHANT BANK"
+    },
+    {
+      "bankCode": "NR0217",
+      "bankName": "CITI BANK"
+    },
+    {
+      "bankCode": "NR0218",
+      "bankName": "WETLAND MFB"
+    },
+    {
+      "bankCode": "NR0213",
+      "bankName": "PALMPAY"
+    },
+    {
+      "bankCode": "NR0215",
+      "bankName": "GOWANS MFB"
+    },
+    {
+      "bankCode": "NR0216",
+      "bankName": "TRUSTBANC J6 MICROFINANCE BANK LIMITED"
+    },
+    {
+      "bankCode": "NR0200",
+      "bankName": "PECAN TRUST MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0201",
+      "bankName": "ALEKUN MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0206",
+      "bankName": "KEYSTONE BANK PLC"
+    },
+    {
+      "bankCode": "NR0209",
+      "bankName": "STANDARD CHARTERED BANK PLC"
+    },
+    {
+      "bankCode": "NR0202",
+      "bankName": "ROYAL EXCHANGE MFB"
+    },
+    {
+      "bankCode": "NR0203",
+      "bankName": "PERSONAL TRUST MFB"
+    },
+    {
+      "bankCode": "NR0204",
+      "bankName": "MICROCRED MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0205",
+      "bankName": "VISA MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0081",
+      "bankName": "IRL MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0082",
+      "bankName": "TRIDENT MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0083",
+      "bankName": "ADEYEMI COLLEGE STAFF MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0077",
+      "bankName": "APEKS MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0198",
+      "bankName": "RICHWAY MFB"
+    },
+    {
+      "bankCode": "NR0078",
+      "bankName": "AUCHI MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0199",
+      "bankName": "IMO MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0079",
+      "bankName": "BOWEN MFB"
+    },
+    {
+      "bankCode": "NR0073",
+      "bankName": "FULL RANGE MFB"
+    },
+    {
+      "bankCode": "NR0195",
+      "bankName": "AL-BARKAH MFB"
+    },
+    {
+      "bankCode": "NR0196",
+      "bankName": "ACCION MFB"
+    },
+    {
+      "bankCode": "NR0197",
+      "bankName": "ALLWORKERS MFB"
+    },
+    {
+      "bankCode": "NR0076",
+      "bankName": "YES MFB"
+    },
+    {
+      "bankCode": "NR0190",
+      "bankName": "CONSUMER MFB"
+    },
+    {
+      "bankCode": "NR0071",
+      "bankName": "CIT MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0193",
+      "bankName": "FIRST BANK OF NIGERIA PLC"
+    },
+    {
+      "bankCode": "NR0066",
+      "bankName": "CHIKUM MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0067",
+      "bankName": "STELLAS MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0189",
+      "bankName": "UNION BANK OF NIGERIA PLC"
+    },
+    {
+      "bankCode": "NR0068",
+      "bankName": "CONPRO MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0069",
+      "bankName": "ABOVE ONLY MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0183",
+      "bankName": "FIDELITY MOBILE"
+    },
+    {
+      "bankCode": "NR0062",
+      "bankName": "IKIRE MFB"
+    },
+    {
+      "bankCode": "NR0063",
+      "bankName": "TITAN TRUST BANK"
+    },
+    {
+      "bankCode": "NR0184",
+      "bankName": "ZENITH MOBILE"
+    },
+    {
+      "bankCode": "NR0185",
+      "bankName": "MONEYBOX"
+    },
+    {
+      "bankCode": "NR0064",
+      "bankName": "SUNTRUST BANK"
+    },
+    {
+      "bankCode": "NR0065",
+      "bankName": "QUICKFUND MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0186",
+      "bankName": "ZINTERNET - KONGAPAY"
+    },
+    {
+      "bankCode": "NR0099",
+      "bankName": "AFEKHAFE MFB"
+    },
+    {
+      "bankCode": "NR0096",
+      "bankName": "PAGA"
+    },
+    {
+      "bankCode": "NR0098",
+      "bankName": "OMIYE MFB"
+    },
+    {
+      "bankCode": "NR0091",
+      "bankName": "FCT MFB"
+    },
+    {
+      "bankCode": "NR0093",
+      "bankName": "INFINITY MFB"
+    },
+    {
+      "bankCode": "NR0094",
+      "bankName": "EAGLE FLIGHT MFB"
+    },
+    {
+      "bankCode": "NR0090",
+      "bankName": "ZENITH BANK"
+    },
+    {
+      "bankCode": "NR0085",
+      "bankName": "ECOBANK NIGERIA PLC"
+    },
+    {
+      "bankCode": "NR0280",
+      "bankName": "YOBE MICROFINANCE  BANK"
+    },
+    {
+      "bankCode": "NR0160",
+      "bankName": "SEED CAPITAL MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0275",
+      "bankName": "Unical Microfinance Bank"
+    },
+    {
+      "bankCode": "NR0034",
+      "bankName": "REGENT MFB"
+    },
+    {
+      "bankCode": "NR0156",
+      "bankName": "FIRSTMONIE WALLET"
+    },
+    {
+      "bankCode": "NR0277",
+      "bankName": "Unity Bank Plc"
+    },
+    {
+      "bankCode": "NR0157",
+      "bankName": "COVENANT MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0036",
+      "bankName": "MONEYTRUST MFB"
+    },
+    {
+      "bankCode": "NR0278",
+      "bankName": "VENTURE GARDEN NIGERIA LIMITED"
+    },
+    {
+      "bankCode": "NR0271",
+      "bankName": "THINK FINANCE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0030",
+      "bankName": "BC KASH MFB"
+    },
+    {
+      "bankCode": "NR0151",
+      "bankName": "ECOBANK XPRESS ACCOUNT"
+    },
+    {
+      "bankCode": "NR0272",
+      "bankName": "TRUST MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0273",
+      "bankName": "U & C MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0152",
+      "bankName": "EKONDO MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0153",
+      "bankName": "TEASY MOBILE"
+    },
+    {
+      "bankCode": "NR0274",
+      "bankName": "UNAAB MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0032",
+      "bankName": "XSLNCE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0158",
+      "bankName": "ACCESSMONEY"
+    },
+    {
+      "bankCode": "NR0037",
+      "bankName": "FIDELITY BANK PLC"
+    },
+    {
+      "bankCode": "NR0279",
+      "bankName": "VFD microfinance bank"
+    },
+    {
+      "bankCode": "NR0159",
+      "bankName": "SAGAMU MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0270",
+      "bankName": "TAGPAY"
+    },
+    {
+      "bankCode": "NR0143",
+      "bankName": "NIRSAL NATIONAL MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0144",
+      "bankName": "ABU MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0023",
+      "bankName": "JUBILEE LIFE"
+    },
+    {
+      "bankCode": "NR0265",
+      "bankName": "REPHIDIM MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0024",
+      "bankName": "PATRICK GOLD"
+    },
+    {
+      "bankCode": "NR0145",
+      "bankName": "RENMONEY MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0267",
+      "bankName": "SEEDVEST MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0140",
+      "bankName": "OPAY(PAYCOM)"
+    },
+    {
+      "bankCode": "NR0262",
+      "bankName": "PAGE MFBank"
+    },
+    {
+      "bankCode": "NR0141",
+      "bankName": "PENNYWISE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0020",
+      "bankName": "STERLING BANK PLC"
+    },
+    {
+      "bankCode": "NR0021",
+      "bankName": "GLOBUS BANK"
+    },
+    {
+      "bankCode": "NR0263",
+      "bankName": "PARALLEX"
+    },
+    {
+      "bankCode": "NR0026",
+      "bankName": "Stanbic IBTC Bank"
+    },
+    {
+      "bankCode": "NR0268",
+      "bankName": "STANBIC IBTC @Ease WALLET"
+    },
+    {
+      "bankCode": "NR0027",
+      "bankName": "PROVIDUS BANK"
+    },
+    {
+      "bankCode": "NR0269",
+      "bankName": "STERLING MOBILE"
+    },
+    {
+      "bankCode": "NR0148",
+      "bankName": "TCF"
+    },
+    {
+      "bankCode": "NR0149",
+      "bankName": "BAINES CREDIT MFB"
+    },
+    {
+      "bankCode": "NR0028",
+      "bankName": "FIRST CITY MONUMENT BANK"
+    },
+    {
+      "bankCode": "NR0029",
+      "bankName": "PURPLEMONEY MFB"
+    },
+    {
+      "bankCode": "NR0060",
+      "bankName": "GLORY MFB"
+    },
+    {
+      "bankCode": "NR0181",
+      "bankName": "HEDONMARK"
+    },
+    {
+      "bankCode": "NR0182",
+      "bankName": "FORTIS MOBILE"
+    },
+    {
+      "bankCode": "NR0061",
+      "bankName": "FUTO MFB"
+    },
+    {
+      "bankCode": "NR0176",
+      "bankName": "AMML MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0055",
+      "bankName": "FFS MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0177",
+      "bankName": "MICROVIS MFB"
+    },
+    {
+      "bankCode": "NR0056",
+      "bankName": "PRESTIGE MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0057",
+      "bankName": "CEMCS MFB"
+    },
+    {
+      "bankCode": "NR0178",
+      "bankName": "EMPIRE TRUST MFB"
+    },
+    {
+      "bankCode": "NR0179",
+      "bankName": "OHAFIA MFB"
+    },
+    {
+      "bankCode": "NR0173",
+      "bankName": "PAYATTITUDE ONLINE"
+    },
+    {
+      "bankCode": "NR0052",
+      "bankName": "TRUSTFUND MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0174",
+      "bankName": "FINATRUST MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0054",
+      "bankName": "E-BARCS MFB"
+    },
+    {
+      "bankCode": "NR0175",
+      "bankName": "FORTIS MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0059",
+      "bankName": "CREDIT AFRIQUE MFB"
+    },
+    {
+      "bankCode": "NR0171",
+      "bankName": "FLUTTERWAVE TECHNOLOGY SOLUTIONS LIMITED"
+    },
+    {
+      "bankCode": "NR0050",
+      "bankName": "VIRTUE MFB"
+    },
+    {
+      "bankCode": "NR0165",
+      "bankName": "HERITAGE BANK"
+    },
+    {
+      "bankCode": "NR0044",
+      "bankName": "RAND MERCHANT BANK"
+    },
+    {
+      "bankCode": "NR0166",
+      "bankName": "WEMA BANK PLC"
+    },
+    {
+      "bankCode": "NR0167",
+      "bankName": "PAYSTACK PAYMENT LIMITED"
+    },
+    {
+      "bankCode": "NR0161",
+      "bankName": "ACCESS BANK PLC"
+    },
+    {
+      "bankCode": "NR0040",
+      "bankName": "POLARIS BANK"
+    },
+    {
+      "bankCode": "NR0042",
+      "bankName": "AG MORTGAGE BANK PLC"
+    },
+    {
+      "bankCode": "NR0163",
+      "bankName": "BALOGUN GAMBARI MFB"
+    },
+    {
+      "bankCode": "NR0043",
+      "bankName": "INNOVECTIVES KESH"
+    },
+    {
+      "bankCode": "NR0164",
+      "bankName": "NEWDAWN MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0048",
+      "bankName": "AB MICROFINANCE BANK"
+    },
+    {
+      "bankCode": "NR0049",
+      "bankName": "LAVENDER MICROFINANCE BANK"
+    }
+  ]
+}

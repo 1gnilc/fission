@@ -354,7 +354,7 @@ class CustomerServiceImplTest {
         when(userService.bindRole(99L, "customer")).thenReturn(true);
         when(settingService.get(SettingKeys.REG_GIFT_AMOUNT))
                 .thenReturn(new BigDecimal("25.00"));
-        when(customerDao.increaseBalance(99L, new BigDecimal("25.00"))).thenReturn(1);
+        when(customerDao.increaseBalance(99L, new BigDecimal("25.000000"))).thenReturn(1);
         when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
         CustomerRegistrationDto registration = new CustomerRegistrationDto();
         registration.setDialCode("234");
@@ -365,7 +365,7 @@ class CustomerServiceImplTest {
         customers.register(registration);
 
         verify(settingService).get(SettingKeys.REG_GIFT_AMOUNT);
-        verify(customerDao).increaseBalance(99L, new BigDecimal("25.00"));
+        verify(customerDao).increaseBalance(99L, new BigDecimal("25.000000"));
         ArgumentCaptor<CustomerLedgerBo> ledger = ArgumentCaptor.forClass(CustomerLedgerBo.class);
         verify(customerLedgerService).append(ledger.capture());
         assertThat(ledger.getValue().getCustomerId()).isEqualTo(99L);
@@ -379,14 +379,14 @@ class CustomerServiceImplTest {
 
     @Test
     void balanceChangesFormatNonNegativeAmountsAndReturnTheirConditionalUpdateResult() {
-        when(customerDao.increaseBalance(CUSTOMER_ID, new BigDecimal("2.50"))).thenReturn(1);
-        when(customerDao.decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO.setScale(2))).thenReturn(0);
+        when(customerDao.increaseBalance(CUSTOMER_ID, new BigDecimal("2.500000"))).thenReturn(1);
+        when(customerDao.decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO.setScale(6))).thenReturn(0);
 
         assertThat(customers.increaseBalance(CUSTOMER_ID, new BigDecimal("2.50000"))).isTrue();
         assertThat(customers.decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO)).isFalse();
 
-        verify(customerDao).increaseBalance(CUSTOMER_ID, new BigDecimal("2.50"));
-        verify(customerDao).decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO.setScale(2));
+        verify(customerDao).increaseBalance(CUSTOMER_ID, new BigDecimal("2.500000"));
+        verify(customerDao).decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO.setScale(6));
     }
 
     @Test
@@ -395,7 +395,8 @@ class CustomerServiceImplTest {
                 .isInstanceOf(InvalidArgumentException.class);
         assertThatThrownBy(() -> customers.increaseBalance(CUSTOMER_ID, new BigDecimal("-0.01")))
                 .isInstanceOf(InvalidArgumentException.class);
-        assertThatThrownBy(() -> customers.decreaseBalance(CUSTOMER_ID, new BigDecimal("1.001")))
+        assertThatThrownBy(() -> customers.decreaseBalance(
+                CUSTOMER_ID, new BigDecimal("1.0000001")))
                 .isInstanceOf(InvalidArgumentException.class);
 
         verifyNoInteractions(customerDao);
@@ -406,7 +407,7 @@ class CustomerServiceImplTest {
         CustomerBo customer = customer();
         customer.setBalance(new BigDecimal("100.00"));
         doReturn(customer).when(customers).getCustomer(CUSTOMER_ID, true);
-        when(customerDao.increaseBalance(CUSTOMER_ID, new BigDecimal("25.50")))
+        when(customerDao.increaseBalance(CUSTOMER_ID, new BigDecimal("25.500000")))
                 .thenReturn(1);
         when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
 
@@ -427,7 +428,7 @@ class CustomerServiceImplTest {
     void adminBalanceAdjustmentAcceptsSeventeenIntegerDigits() {
         CustomerBo customer = customer();
         customer.setBalance(new BigDecimal("0.00"));
-        BigDecimal maximumAmount = new BigDecimal("99999999999999999.99");
+        BigDecimal maximumAmount = new BigDecimal("99999999999999999.990000");
         doReturn(customer).when(customers).getCustomer(CUSTOMER_ID, true);
         when(customerDao.increaseBalance(CUSTOMER_ID, maximumAmount)).thenReturn(1);
         when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
@@ -444,7 +445,7 @@ class CustomerServiceImplTest {
         CustomerBo customer = customer();
         customer.setBalance(new BigDecimal("100.00"));
         doReturn(customer).when(customers).getCustomer(CUSTOMER_ID, true);
-        when(customerDao.decreaseBalance(CUSTOMER_ID, new BigDecimal("25.50")))
+        when(customerDao.decreaseBalance(CUSTOMER_ID, new BigDecimal("25.500000")))
                 .thenReturn(1);
         when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
 
@@ -462,7 +463,7 @@ class CustomerServiceImplTest {
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The Customer balance is insufficient.");
         verify(customerDao, times(1))
-                .decreaseBalance(CUSTOMER_ID, new BigDecimal("25.50"));
+                .decreaseBalance(CUSTOMER_ID, new BigDecimal("25.500000"));
         verify(customerLedgerService, times(1)).append(any(CustomerLedgerBo.class));
     }
 

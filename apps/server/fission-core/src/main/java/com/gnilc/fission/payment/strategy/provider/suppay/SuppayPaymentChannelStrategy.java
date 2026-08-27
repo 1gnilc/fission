@@ -1,0 +1,768 @@
+package com.gnilc.fission.payment.strategy.provider.suppay;
+
+import com.fasterxml.jackson.core.StreamReadFeature;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.fission.payment.PaymentTransactionDataRules;
+import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
+import com.gnilc.fission.payment.entity.enums.PaymentOperation;
+import com.gnilc.fission.payment.entity.enums.PaymentProvider;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
+import com.gnilc.fission.payment.entity.enums.ProviderCallbackLogResult;
+import com.gnilc.fission.payment.http.PaymentProviderFormCodec;
+import com.gnilc.fission.payment.http.PaymentProviderHttpClient;
+import com.gnilc.fission.payment.http.PaymentProviderTransportException;
+import com.gnilc.fission.payment.http.ProviderHttpResponse;
+import com.gnilc.fission.payment.strategy.collection.CollectionCallbackContext;
+import com.gnilc.fission.payment.strategy.collection.CollectionInitiationRequest;
+import com.gnilc.fission.payment.strategy.collection.CollectionInitiationResult;
+import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
+import com.gnilc.fission.payment.strategy.query.MchBalanceQueryResult;
+import com.gnilc.fission.payment.strategy.callback.InvalidPaymentCallbackException;
+import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
+import com.gnilc.fission.payment.strategy.amount.ProviderAmountFormatter;
+import com.gnilc.fission.payment.strategy.callback.ProviderCallbackExecutor;
+import com.gnilc.fission.payment.strategy.callback.ProviderCallbackRequestSnapshot;
+import com.gnilc.fission.payment.strategy.initiation.ProviderInitiationExchange;
+import com.gnilc.fission.payment.strategy.transfer.TransferCallbackContext;
+import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
+import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
+import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryRequest;
+import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryResult;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
+import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
+import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
+import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
+import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
+import com.gnilc.fission.utils.DecimalRules;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.Value;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/** Suppay 协议适配器。 */
+@Component
+public final class SuppayPaymentChannelStrategy
+        implements PaymentChannelStrategy {
+    private static final TypeReference<LinkedHashMap<String, Object>> JSON_MAP =
+            new TypeReference<>() {
+            };
+    private static final Pattern PAYEE_NAME = Pattern.compile(
+            "[A-Za-z]+(?: [A-Za-z]+)*");
+    private static final Pattern CALLBACK_AMOUNT = Pattern.compile(
+            "(?:0|[1-9]\\d*|[1-9]\\d{0,2}(?:,\\d{3})+)(?:\\.\\d{1,2})?");
+    private static final DateTimeFormatter DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+                    .withZone(ZoneOffset.UTC);
+
+    private final ProviderInitiationExchange initiationExchange;
+    private final PaymentProviderHttpClient httpClient;
+    private final MchMd5Signer signer;
+    private final ObjectMapper objectMapper;
+    private final PaymentSubTransactionApplication subTransactions;
+    private final ProviderCallbackExecutor callbackExecutor;
+    private final Clock clock;
+
+    public SuppayPaymentChannelStrategy(
+            ProviderInitiationExchange initiationExchange,
+            PaymentProviderHttpClient httpClient,
+            MchMd5Signer signer,
+            ObjectMapper objectMapper,
+            PaymentSubTransactionApplication subTransactions,
+            ProviderCallbackExecutor callbackExecutor,
+            Clock clock) {
+        this.initiationExchange = initiationExchange;
+        this.httpClient = httpClient;
+        this.signer = signer;
+        this.objectMapper = objectMapper;
+        this.subTransactions = subTransactions;
+        this.callbackExecutor = callbackExecutor;
+        this.clock = clock;
+    }
+
+    @Override
+    public PaymentProvider provider() {
+        return PaymentProvider.SUPPAY;
+    }
+
+    @Override
+    public CollectionInitiationResult initiateCollection(
+            CollectionInitiationRequest request)
+            throws PaymentInitiationException {
+        PreparedRequest prepared;
+        try {
+            prepared = prepareCollectionRequest(request);
+        } catch (SuppayProtocolException | IllegalArgumentException exception) {
+            throw new PaymentInitiationNotSentException(
+                    "INITIATION_REQUEST_INVALID", exception);
+        }
+        ProviderHttpResponse response = initiationExchange.execute(
+                request.getTransactionNo(),
+                request.getConfig().getEndpoint(),
+                prepared.getEncodedBody());
+        try {
+            LinkedHashMap<String, String> fields = parseJson(response);
+            String code = required(fields, "code");
+            if ("FAIL".equals(code)) {
+                throw new PaymentInitiationUncertainException(
+                        "PROVIDER_RESP_CODE_FAIL", null);
+            }
+            requireEqual(fields, "code", "SUCCESS");
+            verifySignedFields(
+                    fields, prepared.getSecret(), Set.of("tradeResult"));
+            validateCollectionResponseBinding(fields, request);
+            String message = required(fields, "msg");
+            if (!"success".equals(message)) {
+                throw new PaymentInitiationRejectedException(
+                        "PROVIDER_REJECTED", message, null);
+            }
+            return new CollectionInitiationResult(
+                    checkoutUrl(required(fields, "payInfo")),
+                    required(fields, "ptOrderNo"));
+        } catch (PaymentInitiationException exception) {
+            throw exception;
+        } catch (SuppayProtocolException exception) {
+            throw new PaymentInitiationUncertainException(
+                    "COLLECTION_RESPONSE_INVALID", exception);
+        }
+    }
+
+    @Override
+    public TransferInitiationResult initiateTransfer(
+            TransferInitiationRequest request)
+            throws PaymentInitiationException {
+        PreparedRequest prepared;
+        try {
+            prepared = prepareTransferRequest(request);
+        } catch (SuppayProtocolException | IllegalArgumentException exception) {
+            throw new PaymentInitiationNotSentException(
+                    "INITIATION_REQUEST_INVALID", exception);
+        }
+        ProviderHttpResponse response = initiationExchange.execute(
+                request.getTransactionNo(),
+                request.getConfig().getEndpoint(),
+                prepared.getEncodedBody());
+        try {
+            LinkedHashMap<String, String> fields = parseJson(response);
+            String code = required(fields, "code");
+            if ("FAIL".equals(code)) {
+                throw new PaymentInitiationUncertainException(
+                        "PROVIDER_RESP_CODE_FAIL", null);
+            }
+            requireEqual(fields, "code", "SUCCESS");
+            verifySignedFields(fields, prepared.getSecret());
+            validateTransferResponseBinding(fields, request);
+            String providerTransactionNo = required(fields, "ptOrderNo");
+            required(fields, "applyDate");
+            if (!"0".equals(required(fields, "tradeResult"))) {
+                throw new PaymentInitiationUncertainException(
+                        "INVALID_TRADE_RESULT", null);
+            }
+            return new TransferInitiationResult(providerTransactionNo);
+        } catch (PaymentInitiationException exception) {
+            throw exception;
+        } catch (SuppayProtocolException exception) {
+            throw new PaymentInitiationUncertainException(
+                    "TRANSFER_RESPONSE_INVALID", exception);
+        }
+    }
+
+    @Override
+    public TransferOrderQueryResult queryTransferOrder(
+            TransferOrderQueryRequest request) throws PaymentQueryException {
+        throw new UnsupportedPaymentQueryException();
+    }
+
+    @Override
+    public MchBalanceQueryResult queryMchBalance(
+            MchBalanceQueryRequest request) throws PaymentQueryException {
+        try {
+            PreparedQuery prepared = prepareBalanceQuery(request);
+            ProviderHttpResponse response = httpClient.postForm(
+                    prepared.getEndpoint(), prepared.getEncodedBody());
+            requireSuccessfulQueryResponse(response);
+            LinkedHashMap<String, String> fields = parseJson(response);
+            requireEqual(fields, "code", "SUCCESS");
+            verifySignedFields(fields, prepared.getSecret());
+            requireEqual(fields, "mch_id", prepared.getMchId());
+            BigDecimal balance = decimal(fields, "balance");
+            if (balance.signum() < 0) {
+                throw new SuppayProtocolException("BALANCE_INVALID");
+            }
+            return new MchBalanceQueryResult(null, null, balance);
+        } catch (PaymentProviderTransportException
+                | SuppayProtocolException
+                | IllegalArgumentException exception) {
+            throw new PaymentQueryExecutionException(
+                    "PAYMENT_QUERY_EXECUTION_FAILED", exception);
+        }
+    }
+
+    @Override
+    public void handleCollectionCallback(
+            CollectionCallbackContext context,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        callbackExecutor.execute(
+                provider(),
+                PaymentOperation.COLLECTION,
+                context == null ? null : context.getPaymentTransactionId(),
+                context == null ? null : context.getTransactionNo(),
+                request,
+                response,
+                snapshot -> processCollectionCallback(
+                        context, request, snapshot),
+                this::acknowledgement);
+    }
+
+    @Override
+    public void handleTransferCallback(
+            TransferCallbackContext context,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        callbackExecutor.execute(
+                provider(),
+                PaymentOperation.TRANSFER,
+                context == null ? null : context.getPaymentTransactionId(),
+                context == null ? null : context.getTransactionNo(),
+                request,
+                response,
+                snapshot -> processTransferCallback(
+                        context, request, snapshot),
+                this::acknowledgement);
+    }
+
+    private PaymentSubTransactionResult processCollectionCallback(
+            CollectionCallbackContext context,
+            HttpServletRequest request,
+            ProviderCallbackRequestSnapshot snapshot)
+            throws InvalidPaymentCallbackException {
+        try {
+            requirePost(request);
+            if (context == null || context.getConfig() == null) {
+                throw new SuppayProtocolException(
+                        "COLLECTION_CALLBACK_CONTEXT_INVALID");
+            }
+            requireNonBlank(
+                    context.getConfig().getSecret(),
+                    "COLLECTION_CALLBACK_SECRET_MISSING");
+            Map<String, String> fields = new LinkedHashMap<>(
+                    snapshot.requireFormSingleValueFields());
+            verifySignedFields(fields, context.getConfig().getSecret());
+            requireEqual(fields, "tradeResult", "1");
+            requireEqual(
+                    fields, "mch_id", context.getConfig().getMchId());
+            requireEqual(fields, "OrderNo", context.getTransactionNo());
+            required(fields, "orderDate");
+            BigDecimal amount = collectionCallbackAmount(fields);
+            if (context.getAmount() == null
+                    || amount.compareTo(context.getAmount()) != 0) {
+                throw new SuppayProtocolException(
+                        "PROVIDER_AMOUNT_MISMATCH_orderAmount");
+            }
+            String providerTransactionNo = required(fields, "ptOrderNo");
+            requireProviderTransactionNo(
+                    context.getProviderTransactionNo(),
+                    providerTransactionNo);
+            return subTransactions.apply(new VerifiedPaymentSubTransaction(
+                    PaymentOperation.COLLECTION,
+                    context.getTransactionNo(),
+                    PaymentSubTransactionType.INITIAL,
+                    PaymentSubTransactionOutcome.SUCCEEDED,
+                    providerTransactionNo,
+                    providerTransactionNo,
+                    amount,
+                    PaymentCompletionSource.PROVIDER,
+                    null,
+                    null));
+        } catch (SuppayProtocolException exception) {
+            throw new InvalidPaymentCallbackException(
+                    "CALLBACK_PROTOCOL_INVALID", exception);
+        }
+    }
+
+    private PaymentSubTransactionResult processTransferCallback(
+            TransferCallbackContext context,
+            HttpServletRequest request,
+            ProviderCallbackRequestSnapshot snapshot)
+            throws InvalidPaymentCallbackException {
+        try {
+            requirePost(request);
+            if (context == null || context.getConfig() == null) {
+                throw new SuppayProtocolException(
+                        "TRANSFER_CALLBACK_CONTEXT_INVALID");
+            }
+            requireNonBlank(
+                    context.getConfig().getSecret(),
+                    "TRANSFER_CALLBACK_SECRET_MISSING");
+            Map<String, String> fields = new LinkedHashMap<>(
+                    snapshot.requireFormSingleValueFields());
+            verifyTransferCallbackSignature(
+                    fields, context.getConfig().getSecret());
+            requireEqual(fields, "respCode", "SUCCESS");
+            requireEqual(
+                    fields, "mchId", context.getConfig().getMchId());
+            requireEqual(fields, "OrderNo", context.getTransactionNo());
+            required(fields, "orderDate");
+            BigDecimal amount = decimal(fields, "amount");
+            if (context.getAmount() == null
+                    || amount.compareTo(context.getAmount()) != 0) {
+                throw new SuppayProtocolException(
+                        "PROVIDER_AMOUNT_MISMATCH_amount");
+            }
+            String providerTransactionNo = required(fields, "ptOrderNo");
+            requireProviderTransactionNo(
+                    context.getProviderTransactionNo(),
+                    providerTransactionNo);
+            PaymentSubTransactionOutcome outcome = switch (required(
+                    fields, "tradeResult")) {
+                case "1" -> PaymentSubTransactionOutcome.SUCCEEDED;
+                case "2" -> PaymentSubTransactionOutcome.FAILED;
+                default -> throw new SuppayProtocolException(
+                        "TRANSFER_CALLBACK_OUTCOME_INVALID");
+            };
+            return subTransactions.apply(new VerifiedPaymentSubTransaction(
+                    PaymentOperation.TRANSFER,
+                    context.getTransactionNo(),
+                    null,
+                    outcome,
+                    providerTransactionNo,
+                    providerTransactionNo,
+                    amount,
+                    PaymentCompletionSource.PROVIDER,
+                    null,
+                    null));
+        } catch (SuppayProtocolException exception) {
+            throw new InvalidPaymentCallbackException(
+                    "CALLBACK_PROTOCOL_INVALID", exception);
+        }
+    }
+
+    private void requirePost(HttpServletRequest request)
+            throws SuppayProtocolException {
+        if (request == null
+                || !"POST".equalsIgnoreCase(request.getMethod())) {
+            throw new SuppayProtocolException(
+                    "CALLBACK_METHOD_UNSUPPORTED");
+        }
+    }
+
+    private ProviderCallbackExecutor.Acknowledgement acknowledgement(
+            ProviderCallbackLogResult result) {
+        return switch (result) {
+            case APPLIED, RECORDED, DUPLICATE ->
+                    new ProviderCallbackExecutor.Acknowledgement(
+                            200, "success");
+            case INVALID -> new ProviderCallbackExecutor.Acknowledgement(
+                    400, "failure");
+            case CONFLICT ->
+                    new ProviderCallbackExecutor.Acknowledgement(
+                            409, "failure");
+            case PROCESSING_FAILED ->
+                    new ProviderCallbackExecutor.Acknowledgement(
+                            500, "failure");
+        };
+    }
+
+    private PreparedRequest prepareCollectionRequest(
+            CollectionInitiationRequest request)
+            throws SuppayProtocolException {
+        if (request == null || request.getConfig() == null) {
+            throw new SuppayProtocolException("COLLECTION_REQUEST_INVALID");
+        }
+        requireSafeEndpoint(request.getConfig().getEndpoint());
+        requireNonBlank(request.getConfig().getMchId(), "MCH_ID_MISSING");
+        requireNonBlank(
+                request.getConfig().getProviderChannelCode(),
+                "PAY_CODE_MISSING");
+        requireNonBlank(request.getConfig().getSecret(), "SECRET_MISSING");
+        requireNonBlank(request.getTransactionNo(), "ORDER_NO_MISSING");
+        String notifyUrl = callbackUrl(request.getCallbackUrl());
+        if (notifyUrl.getBytes(StandardCharsets.UTF_8).length > 200) {
+            throw new SuppayProtocolException("NOTIFY_URL_TOO_LONG");
+        }
+        LinkedHashMap<String, String> fields = new LinkedHashMap<>();
+        fields.put("mch_id", request.getConfig().getMchId());
+        fields.put("notifyUrl", notifyUrl);
+        fields.put("orderNo", request.getTransactionNo());
+        fields.put("payCode", request.getConfig().getProviderChannelCode());
+        fields.put("amount", formatCollectionAmount(request.getAmount()));
+        fields.put("sign", signer.sign(fields, request.getConfig().getSecret()));
+        String encodedBody = PaymentProviderFormCodec.encode(fields);
+        PaymentTransactionDataRules.requireRequest(encodedBody);
+        return new PreparedRequest(
+                request.getConfig().getSecret(), encodedBody);
+    }
+
+    private PreparedRequest prepareTransferRequest(
+            TransferInitiationRequest request)
+            throws SuppayProtocolException {
+        if (request == null
+                || request.getConfig() == null
+                || request.getRecipient() == null) {
+            throw new SuppayProtocolException("TRANSFER_REQUEST_INVALID");
+        }
+        requireSafeEndpoint(request.getConfig().getEndpoint());
+        requireNonBlank(request.getConfig().getMchId(), "MCH_ID_MISSING");
+        requireNonBlank(
+                request.getConfig().getProviderChannelCode(),
+                "PAY_CODE_MISSING");
+        requireNonBlank(request.getConfig().getSecret(), "SECRET_MISSING");
+        requireNonBlank(request.getTransactionNo(), "ORDER_NO_MISSING");
+        requireNonBlank(
+                request.getRecipient().getProviderBankCode(),
+                "BANK_CODE_MISSING");
+        requireNonBlank(
+                request.getRecipient().getAccountNumber(),
+                "ACCOUNT_NO_MISSING");
+        requirePayeeName(request.getRecipient().getAccountHolder());
+        LinkedHashMap<String, String> fields = new LinkedHashMap<>();
+        fields.put("mchId", request.getConfig().getMchId());
+        fields.put("orderNo", request.getTransactionNo());
+        fields.put("payCode", request.getConfig().getProviderChannelCode());
+        fields.put("amount", formatTransferAmount(request.getAmount()));
+        fields.put("bankCode", request.getRecipient().getProviderBankCode());
+        fields.put("accountNo", request.getRecipient().getAccountNumber());
+        fields.put("payeeName", request.getRecipient().getAccountHolder());
+        fields.put("notifyUrl", callbackUrl(request.getCallbackUrl()));
+        fields.put("sign", signer.sign(fields, request.getConfig().getSecret()));
+        String encodedBody = PaymentProviderFormCodec.encode(fields);
+        PaymentTransactionDataRules.requireRequest(encodedBody);
+        return new PreparedRequest(
+                request.getConfig().getSecret(), encodedBody);
+    }
+
+    private PreparedQuery prepareBalanceQuery(MchBalanceQueryRequest request)
+            throws SuppayProtocolException {
+        if (request == null || request.getConfig() == null) {
+            throw new SuppayProtocolException("BALANCE_QUERY_INVALID");
+        }
+        requireSafeEndpoint(request.getConfig().getEndpoint());
+        requireNonBlank(request.getConfig().getMchId(), "MCH_ID_MISSING");
+        requireNonBlank(request.getConfig().getSecret(), "SECRET_MISSING");
+        LinkedHashMap<String, String> fields = new LinkedHashMap<>();
+        fields.put("mch_id", request.getConfig().getMchId());
+        fields.put("querydate", DATE_FORMATTER.format(clock.instant()));
+        fields.put("sign", signer.sign(fields, request.getConfig().getSecret()));
+        String encodedBody = PaymentProviderFormCodec.encode(fields);
+        PaymentTransactionDataRules.requireRequest(encodedBody);
+        return new PreparedQuery(
+                request.getConfig().getMchId(),
+                request.getConfig().getEndpoint(),
+                request.getConfig().getSecret(),
+                encodedBody);
+    }
+
+    private void requireSuccessfulQueryResponse(ProviderHttpResponse response)
+            throws SuppayProtocolException {
+        if (response == null
+                || response.getBody() == null
+                || response.getStatusCode() < 200
+                || response.getStatusCode() >= 300) {
+            throw new SuppayProtocolException(
+                    "PROVIDER_HTTP_RESPONSE_INVALID");
+        }
+    }
+
+    private LinkedHashMap<String, String> parseJson(
+            ProviderHttpResponse response) throws SuppayProtocolException {
+        if (response == null
+                || response.getBody() == null
+                || response.getBody().isEmpty()) {
+            throw new SuppayProtocolException("PROVIDER_RESPONSE_INVALID");
+        }
+        try {
+            Map<String, Object> raw = objectMapper.readerFor(JSON_MAP)
+                    .with(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                    .readValue(response.getBody());
+            if (raw == null) {
+                throw new SuppayProtocolException(
+                        "PROVIDER_RESPONSE_INVALID");
+            }
+            LinkedHashMap<String, String> fields = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> entry : raw.entrySet()) {
+                Object value = entry.getValue();
+                if (value == null) {
+                    fields.put(entry.getKey(), null);
+                } else if (value instanceof String
+                        || value instanceof Number
+                        || value instanceof Boolean) {
+                    fields.put(entry.getKey(), value.toString());
+                } else {
+                    throw new SuppayProtocolException(
+                            "PROVIDER_RESPONSE_INVALID");
+                }
+            }
+            return fields;
+        } catch (SuppayProtocolException exception) {
+            throw exception;
+        } catch (IOException exception) {
+            throw new SuppayProtocolException(
+                    "PROVIDER_RESPONSE_INVALID", exception);
+        }
+    }
+
+    private void verifySignedFields(
+            Map<String, String> fields,
+            String secret) throws SuppayProtocolException {
+        verifySignedFields(fields, secret, Set.of());
+    }
+
+    private void verifySignedFields(
+            Map<String, String> fields,
+            String secret,
+            Set<String> includedEmptyFields) throws SuppayProtocolException {
+        if (fields.containsKey("sign_type")
+                || fields.containsKey("signType")) {
+            throw new SuppayProtocolException("SIGNATURE_TYPE_UNEXPECTED");
+        }
+        String signature = required(fields, "sign");
+        if (!signer.verify(
+                fields, secret, signature, includedEmptyFields)) {
+            throw new SuppayProtocolException("SIGNATURE_INVALID");
+        }
+    }
+
+    private void verifyTransferCallbackSignature(
+            Map<String, String> fields,
+            String secret) throws SuppayProtocolException {
+        if (fields.containsKey("sign_type")
+                || fields.containsKey("signType")) {
+            throw new SuppayProtocolException("SIGNATURE_TYPE_UNEXPECTED");
+        }
+        String signature = required(fields, "sign");
+        LinkedHashMap<String, String> signedFields =
+                new LinkedHashMap<>(fields);
+        signedFields.remove("message");
+        if (!signer.verify(signedFields, secret, signature)) {
+            throw new SuppayProtocolException("SIGNATURE_INVALID");
+        }
+    }
+
+    private void validateCollectionResponseBinding(
+            Map<String, String> fields,
+            CollectionInitiationRequest request)
+            throws SuppayProtocolException {
+        requireEqual(fields, "mch_id", request.getConfig().getMchId());
+        requireEqual(fields, "orderNo", request.getTransactionNo());
+        requireEqual(
+                fields,
+                "payCode",
+                request.getConfig().getProviderChannelCode());
+        requireAmount(fields, "amount", request.getAmount());
+        required(fields, "orderDate");
+    }
+
+    private void validateTransferResponseBinding(
+            Map<String, String> fields,
+            TransferInitiationRequest request)
+            throws SuppayProtocolException {
+        requireEqual(fields, "mchId", request.getConfig().getMchId());
+        requireEqual(fields, "orderNo", request.getTransactionNo());
+        requireEqual(
+                fields,
+                "payCode",
+                request.getConfig().getProviderChannelCode());
+        requireAmount(fields, "amount", request.getAmount());
+    }
+
+    private void requireSafeEndpoint(URI endpoint)
+            throws SuppayProtocolException {
+        String scheme = endpoint == null ? null : endpoint.getScheme();
+        String host = endpoint == null ? null : endpoint.getHost();
+        boolean secure = "https".equalsIgnoreCase(scheme);
+        boolean developmentLoopback = "http".equalsIgnoreCase(scheme)
+                && isLoopbackHost(host);
+        if (endpoint == null
+                || !endpoint.isAbsolute()
+                || (!secure && !developmentLoopback)
+                || host == null
+                || endpoint.getRawUserInfo() != null) {
+            throw new SuppayProtocolException("PAYMENT_ENDPOINT_INVALID");
+        }
+    }
+
+    private boolean isLoopbackHost(String host) {
+        return "localhost".equalsIgnoreCase(host)
+                || "127.0.0.1".equals(host)
+                || "[::1]".equals(host)
+                || "::1".equals(host);
+    }
+
+    private String callbackUrl(URI value) throws SuppayProtocolException {
+        String scheme = value == null ? null : value.getScheme();
+        if (value == null
+                || !value.isAbsolute()
+                || value.getHost() == null
+                || value.getRawUserInfo() != null
+                || !("http".equalsIgnoreCase(scheme)
+                || "https".equalsIgnoreCase(scheme))) {
+            throw new SuppayProtocolException("CALLBACK_URL_INVALID");
+        }
+        return value.toString();
+    }
+
+    private String formatCollectionAmount(BigDecimal value)
+            throws SuppayProtocolException {
+        if (value == null || value.signum() <= 0) {
+            throw new SuppayProtocolException("PAYMENT_AMOUNT_INVALID");
+        }
+        try {
+            return ProviderAmountFormatter.trimmed(value, 2);
+        } catch (IllegalArgumentException exception) {
+            throw new SuppayProtocolException(
+                    "PAYMENT_AMOUNT_PRECISION_INVALID", exception);
+        }
+    }
+
+    private String formatTransferAmount(BigDecimal value)
+            throws SuppayProtocolException {
+        if (!DecimalRules.isPositiveInteger(value)) {
+            throw new SuppayProtocolException(
+                    "PAYMENT_TRANSFER_AMOUNT_NOT_INTEGER");
+        }
+        return DecimalRules.normalizePositiveInteger(value).toPlainString();
+    }
+
+    private void requirePayeeName(String value)
+            throws SuppayProtocolException {
+        if (value == null
+                || !PAYEE_NAME.matcher(value).matches()
+                || value.replace(" ", "").length() < 6) {
+            throw new SuppayProtocolException("PAYEE_NAME_INVALID");
+        }
+    }
+
+    private void requireAmount(
+            Map<String, String> fields,
+            String name,
+            BigDecimal expected) throws SuppayProtocolException {
+        BigDecimal actual;
+        try {
+            actual = new BigDecimal(required(fields, name));
+        } catch (NumberFormatException exception) {
+            throw new SuppayProtocolException(
+                    "PROVIDER_AMOUNT_INVALID_" + name, exception);
+        }
+        if (expected == null || actual.compareTo(expected) != 0) {
+            throw new SuppayProtocolException(
+                    "PROVIDER_AMOUNT_MISMATCH_" + name);
+        }
+    }
+
+    private BigDecimal decimal(Map<String, String> fields, String name)
+            throws SuppayProtocolException {
+        try {
+            return new BigDecimal(required(fields, name));
+        } catch (NumberFormatException exception) {
+            throw new SuppayProtocolException(
+                    "PROVIDER_AMOUNT_INVALID_" + name, exception);
+        }
+    }
+
+    private BigDecimal collectionCallbackAmount(
+            Map<String, String> fields) throws SuppayProtocolException {
+        String value = required(fields, "orderAmount");
+        if (!CALLBACK_AMOUNT.matcher(value).matches()) {
+            throw new SuppayProtocolException(
+                    "PROVIDER_AMOUNT_INVALID_orderAmount");
+        }
+        return new BigDecimal(value.replace(",", ""));
+    }
+
+    private void requireEqual(
+            Map<String, String> fields,
+            String name,
+            String expected) throws SuppayProtocolException {
+        if (!Objects.equals(expected, required(fields, name))) {
+            throw new SuppayProtocolException(
+                    "PROVIDER_FIELD_MISMATCH_" + name);
+        }
+    }
+
+    private void requireProviderTransactionNo(
+            String expected,
+            String actual) throws SuppayProtocolException {
+        if (expected != null && !expected.equals(actual)) {
+            throw new SuppayProtocolException(
+                    "PROVIDER_TRANSACTION_NUMBER_MISMATCH");
+        }
+    }
+
+    private String required(Map<String, String> fields, String name)
+            throws SuppayProtocolException {
+        String value = fields == null ? null : fields.get(name);
+        if (value == null || value.isBlank()) {
+            throw new SuppayProtocolException(
+                    "REQUIRED_PROVIDER_FIELD_MISSING_" + name);
+        }
+        return value;
+    }
+
+    private void requireNonBlank(String value, String diagnostic)
+            throws SuppayProtocolException {
+        if (value == null || value.isBlank()) {
+            throw new SuppayProtocolException(diagnostic);
+        }
+    }
+
+    private URI checkoutUrl(String value) throws SuppayProtocolException {
+        try {
+            URI uri = URI.create(value);
+            if (!uri.isAbsolute()
+                    || !"https".equalsIgnoreCase(uri.getScheme())
+                    || uri.getHost() == null
+                    || uri.getRawUserInfo() != null) {
+                throw new SuppayProtocolException("CHECKOUT_URL_INVALID");
+            }
+            return uri;
+        } catch (IllegalArgumentException exception) {
+            throw new SuppayProtocolException(
+                    "CHECKOUT_URL_INVALID", exception);
+        }
+    }
+
+    @Value
+    private static class PreparedRequest {
+        String secret;
+        String encodedBody;
+    }
+
+    @Value
+    private static class PreparedQuery {
+        String mchId;
+        URI endpoint;
+        String secret;
+        String encodedBody;
+    }
+
+    private static final class SuppayProtocolException extends Exception {
+        private SuppayProtocolException(String message) {
+            super(message);
+        }
+
+        private SuppayProtocolException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+}

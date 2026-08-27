@@ -8,7 +8,7 @@ import java.util.List;
 public class PaymentBankVo {
     private Long id;
     private String name;
-    private String bankCode;
-    private List<Long> channelTags;
+    private String symbol;
+    private List<PaymentProviderBankCodeVo> providerBankCodes;
     private Boolean enabled;
 }

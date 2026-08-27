@@ -16,14 +16,16 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentBank> {
       title: $t('page.finance.fields.name'),
     },
     {
-      field: 'bankCode',
+      field: 'symbol',
       minWidth: 150,
-      title: $t('page.finance.paymentBank.fields.bankCode'),
+      title: $t('page.finance.paymentBank.fields.symbol'),
     },
     {
-      field: 'channelTags',
-      minWidth: 180,
-      title: $t('page.finance.paymentBank.fields.channelTags'),
+      field: 'providerBankCodes',
+      minWidth: 260,
+      showOverflow: false,
+      slots: { default: 'providerBankCodes' },
+      title: $t('page.finance.paymentBank.fields.providerBankCodes'),
     },
     {
       align: 'center',

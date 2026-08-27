@@ -107,10 +107,13 @@ public interface CustomerService extends IService<CustomerBo> {
     /** 原子扣减 Customer 可用余额。 */
     boolean decreaseBalance(Long customerId, BigDecimal amount);
 
-    /** 原子增加 Deposit Credit 与累计 Deposit Principal。 */
-    boolean completeDepositBalance(Long customerId, BigDecimal credit, BigDecimal principal);
+    /** 原子增加 Deposit Credit 与累计 Paid Amount。 */
+    boolean applyDepositPayment(Long customerId, BigDecimal credit, BigDecimal paidAmount);
 
     boolean markEverDeposited(Long customerId);
+
+    /** 永久标记 Customer 已成功购买过 Earning Product。 */
+    void markEverPurchasedProduct(Long customerId);
 
     boolean incrementQualifiedCount(Long customerId);
 
