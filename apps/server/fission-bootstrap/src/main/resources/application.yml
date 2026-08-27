@@ -45,6 +45,7 @@ mybatis-plus:
 logging:
   level:
     com.gnilc.auth.authz.rbac.dao: debug
+    com.gnilc.fission: debug
 app:
   i18n:
     default-locale: en-US
