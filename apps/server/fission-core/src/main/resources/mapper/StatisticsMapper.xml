@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.statistics.dao.StatisticsDao">
+    <sql id="successfulDepositPaymentCtes">
+        successful_deposit_payments AS (
+            SELECT deposit_record.customer_id,
+                   payment_fact.create_time AS paid_time,
+                   payment_fact.amount
+              FROM nv_payment_sub_transaction payment_fact
+              JOIN nv_payment_transaction payment_transaction
+                ON payment_transaction.transaction_no = payment_fact.transaction_no
+               AND payment_transaction.type = 'DEPOSIT'
+               AND payment_transaction.operation = 'COLLECTION'
+              JOIN nv_deposit deposit_record
+                ON deposit_record.id = payment_transaction.ref_id
+              JOIN nv_customer customer
+                ON customer.id = deposit_record.customer_id
+               AND customer.del = 0
+               AND customer.real_customer = 1
+             WHERE payment_fact.outcome = 'SUCCEEDED'
+               AND payment_fact.payment_type IS NOT NULL
+        ), first_deposits AS (
+            SELECT customer_id, MIN(paid_time) AS first_paid_time
+              FROM successful_deposit_payments
+             GROUP BY customer_id
+        )
+    </sql>
+
+    <select id="selectOverview"
+            resultType="com.gnilc.fission.statistics.entity.bo.StatisticsOverviewBo">
+        WITH <include refid="successfulDepositPaymentCtes"/>
+        SELECT (
+                   SELECT COUNT(*)
+                     FROM nv_customer customer
+                    WHERE customer.del = 0
+                      AND customer.real_customer = 1
+                      AND customer.create_time BETWEEN #{from} AND #{to}
+               ) AS today_new_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM nv_customer customer
+                    WHERE customer.del = 0
+                      AND customer.real_customer = 1
+               ) AS total_customer_count,
+               (
+                   SELECT COUNT(DISTINCT customer_id)
+                     FROM successful_deposit_payments
+                    WHERE paid_time BETWEEN #{from} AND #{to}
+               ) AS today_deposit_customer_count,
+               (
+                   SELECT COUNT(DISTINCT customer_id)
+                     FROM successful_deposit_payments
+               ) AS total_deposit_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM first_deposits
+                    WHERE first_paid_time BETWEEN #{from} AND #{to}
+               ) AS today_first_deposit_customer_count,
+               COALESCE((
+                   SELECT SUM(amount)
+                     FROM successful_deposit_payments
+                    WHERE paid_time BETWEEN #{from} AND #{to}
+               ), 0.000000) AS today_deposit_amount,
+               COALESCE((
+                   SELECT SUM(amount)
+                     FROM successful_deposit_payments
+               ), 0.000000) AS total_deposit_amount,
+               COALESCE((
+                   SELECT SUM(withdrawal.amount)
+                     FROM nv_withdrawal withdrawal
+                     JOIN nv_customer customer
+                       ON customer.id = withdrawal.customer_id
+                      AND customer.del = 0
+                      AND customer.real_customer = 1
+                    WHERE withdrawal.status = 'PAID'
+                      AND withdrawal.paid_time BETWEEN #{from} AND #{to}
+               ), 0.000000) AS today_withdrawal_amount,
+               COALESCE((
+                   SELECT SUM(withdrawal.amount)
+                     FROM nv_withdrawal withdrawal
+                     JOIN nv_customer customer
+                       ON customer.id = withdrawal.customer_id
+                      AND customer.del = 0
+                      AND customer.real_customer = 1
+                    WHERE withdrawal.status = 'PAID'
+               ), 0.000000) AS total_withdrawal_amount,
+               (
+                   SELECT COUNT(DISTINCT activity.customer_id)
+                     FROM nv_customer_activity_hour activity
+                     JOIN nv_customer customer
+                       ON customer.id = activity.customer_id
+                      AND customer.del = 0
+                      AND customer.real_customer = 1
+                    WHERE activity.active_hour &lt;= #{to}
+                      AND DATE_ADD(activity.active_hour, INTERVAL 1 HOUR) &gt; #{from}
+               ) AS today_active_customer_count,
+               COALESCE((
+                   SELECT SUM(ledger.amount)
+                     FROM nv_customer_product_ledger ledger
+                     JOIN nv_customer customer
+                       ON customer.id = ledger.customer_id
+                      AND customer.del = 0
+                      AND customer.real_customer = 1
+                    WHERE ledger.del = 0
+                      AND ledger.type = 1
+                      AND ledger.create_time BETWEEN #{from} AND #{to}
+               ), 0.000000) AS today_work_earning_amount,
+               COALESCE((
+                   SELECT SUM(ledger.amount)
+                     FROM nv_customer_product_ledger ledger
+                     JOIN nv_customer customer
+                       ON customer.id = ledger.customer_id
+                      AND customer.del = 0
+                      AND customer.real_customer = 1
+                    WHERE ledger.del = 0
+                      AND ledger.type = 1
+               ), 0.000000) AS total_work_earning_amount
+    </select>
+
+    <select id="selectRangeSummary"
+            resultType="com.gnilc.fission.statistics.entity.bo.StatisticsRangeSummaryBo">
+        WITH <include refid="successfulDepositPaymentCtes"/>
+        SELECT (
+                   SELECT COUNT(*)
+                     FROM nv_customer customer
+                    WHERE customer.del = 0
+                      AND customer.real_customer = 1
+                      AND customer.create_time BETWEEN #{from} AND #{to}
+               ) AS new_customer_count,
+               (
+                   SELECT COUNT(DISTINCT customer_id)
+                     FROM successful_deposit_payments
+                    WHERE paid_time BETWEEN #{from} AND #{to}
+               ) AS deposit_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM first_deposits
+                    WHERE first_paid_time BETWEEN #{from} AND #{to}
+               ) AS first_deposit_customer_count,
+               COALESCE((
+                   SELECT SUM(amount)
+                     FROM successful_deposit_payments
+                    WHERE paid_time BETWEEN #{from} AND #{to}
+               ), 0.000000) AS deposit_amount,
+               COALESCE((
+                   SELECT SUM(withdrawal.amount)
+                     FROM nv_withdrawal withdrawal
+                     JOIN nv_customer customer
+                       ON customer.id = withdrawal.customer_id
+                      AND customer.del = 0
+                      AND customer.real_customer = 1
+                    WHERE withdrawal.status = 'PAID'
+                      AND withdrawal.paid_time BETWEEN #{from} AND #{to}
+               ), 0.000000) AS withdrawal_amount,
+               (
+                   SELECT COUNT(DISTINCT activity.customer_id)
+                     FROM nv_customer_activity_hour activity
+                     JOIN nv_customer customer
+                       ON customer.id = activity.customer_id
+                      AND customer.del = 0
+                      AND customer.real_customer = 1
+                    WHERE activity.active_hour &lt;= #{to}
+                      AND DATE_ADD(activity.active_hour, INTERVAL 1 HOUR) &gt; #{from}
+               ) AS active_customer_count
+    </select>
+
+    <select id="selectTrend"
+            resultType="com.gnilc.fission.statistics.entity.bo.StatisticsTrendPointBo">
+        WITH buckets AS (
+            <foreach collection="buckets" item="bucket" separator=" UNION ALL ">
+                SELECT #{bucket.index} AS bucket_index,
+                       #{bucket.label} AS bucket_start,
+                       #{bucket.start} AS range_start,
+                       #{bucket.end} AS bucket_end,
+                       #{bucket.last} AS last_bucket
+            </foreach>
+        ), <include refid="successfulDepositPaymentCtes"/>, new_customer_buckets AS (
+            SELECT bucket.bucket_index, COUNT(*) AS customer_count
+              FROM buckets bucket
+              JOIN nv_customer customer
+                ON customer.del = 0
+               AND customer.real_customer = 1
+               AND customer.create_time &gt;= bucket.range_start
+               AND (customer.create_time &lt; bucket.bucket_end
+                    OR (bucket.last_bucket = 1
+                        AND customer.create_time &lt;= bucket.bucket_end))
+             GROUP BY bucket.bucket_index
+        ), deposit_buckets AS (
+            SELECT bucket.bucket_index,
+                   COUNT(DISTINCT payment.customer_id) AS customer_count,
+                   SUM(payment.amount) AS amount
+              FROM buckets bucket
+              JOIN successful_deposit_payments payment
+                ON payment.paid_time &gt;= bucket.range_start
+               AND (payment.paid_time &lt; bucket.bucket_end
+                    OR (bucket.last_bucket = 1
+                        AND payment.paid_time &lt;= bucket.bucket_end))
+             GROUP BY bucket.bucket_index
+        ), first_deposit_buckets AS (
+            SELECT bucket.bucket_index, COUNT(*) AS customer_count
+              FROM buckets bucket
+              JOIN first_deposits first_deposit
+                ON first_deposit.first_paid_time &gt;= bucket.range_start
+               AND (first_deposit.first_paid_time &lt; bucket.bucket_end
+                    OR (bucket.last_bucket = 1
+                        AND first_deposit.first_paid_time &lt;= bucket.bucket_end))
+             GROUP BY bucket.bucket_index
+        ), withdrawal_buckets AS (
+            SELECT bucket.bucket_index, SUM(withdrawal.amount) AS amount
+              FROM buckets bucket
+              JOIN nv_withdrawal withdrawal
+                ON withdrawal.status = 'PAID'
+               AND withdrawal.paid_time &gt;= bucket.range_start
+               AND (withdrawal.paid_time &lt; bucket.bucket_end
+                    OR (bucket.last_bucket = 1
+                        AND withdrawal.paid_time &lt;= bucket.bucket_end))
+              JOIN nv_customer customer
+                ON customer.id = withdrawal.customer_id
+               AND customer.del = 0
+               AND customer.real_customer = 1
+             GROUP BY bucket.bucket_index
+        ), active_customer_buckets AS (
+            SELECT bucket.bucket_index,
+                   COUNT(DISTINCT activity.customer_id) AS customer_count
+              FROM buckets bucket
+              JOIN nv_customer_activity_hour activity
+                ON DATE_ADD(activity.active_hour, INTERVAL 1 HOUR)
+                   &gt; bucket.range_start
+               AND (activity.active_hour &lt; bucket.bucket_end
+                    OR (bucket.last_bucket = 1
+                        AND activity.active_hour &lt;= bucket.bucket_end))
+              JOIN nv_customer customer
+                ON customer.id = activity.customer_id
+               AND customer.del = 0
+               AND customer.real_customer = 1
+             GROUP BY bucket.bucket_index
+        )
+        SELECT bucket.bucket_start,
+               COALESCE(new_customers.customer_count, 0) AS new_customer_count,
+               COALESCE(deposits.customer_count, 0) AS deposit_customer_count,
+               COALESCE(first_deposits_by_bucket.customer_count, 0)
+                   AS first_deposit_customer_count,
+               COALESCE(deposits.amount, 0.000000) AS deposit_amount,
+               COALESCE(withdrawals.amount, 0.000000) AS withdrawal_amount,
+               COALESCE(active_customers.customer_count, 0) AS active_customer_count
+          FROM buckets bucket
+          LEFT JOIN new_customer_buckets new_customers
+            ON new_customers.bucket_index = bucket.bucket_index
+          LEFT JOIN deposit_buckets deposits
+            ON deposits.bucket_index = bucket.bucket_index
+          LEFT JOIN first_deposit_buckets first_deposits_by_bucket
+            ON first_deposits_by_bucket.bucket_index = bucket.bucket_index
+          LEFT JOIN withdrawal_buckets withdrawals
+            ON withdrawals.bucket_index = bucket.bucket_index
+          LEFT JOIN active_customer_buckets active_customers
+            ON active_customers.bucket_index = bucket.bucket_index
+         ORDER BY bucket.bucket_index
+    </select>
+
+    <select id="selectOnlineCustomerIds" resultType="java.lang.Long">
+        SELECT customer.id
+          FROM nv_customer customer
+         WHERE customer.del = 0
+           AND customer.real_customer = 1
+           AND customer.status = 1
+         ORDER BY customer.id
+    </select>
+</mapper>

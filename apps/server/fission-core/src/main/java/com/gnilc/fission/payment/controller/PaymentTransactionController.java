@@ -1,12 +1,16 @@
 package com.gnilc.fission.payment.controller;
 
+import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
+import com.gnilc.fission.payment.entity.dto.PaymentTransactionPageDto;
 import com.gnilc.fission.payment.entity.vo.PaymentTransactionDataVo;
+import com.gnilc.fission.payment.entity.vo.PaymentTransactionVo;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -17,6 +21,12 @@ public class PaymentTransactionController {
 
     public PaymentTransactionController(PaymentTransactionService paymentTransactionService) {
         this.paymentTransactionService = paymentTransactionService;
+    }
+
+    @PostMapping("/page")
+    public R<PageResult<PaymentTransactionVo>> getPage(
+            @RequestBody PaymentTransactionPageDto dto) {
+        return R.success(paymentTransactionService.getPage(dto));
     }
 
     @PostMapping("/data/{id}")

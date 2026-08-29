@@ -19,4 +19,7 @@ public class CustomerPageDto extends PageParams {
 
     /** 精确匹配的 Customer Account Status。 */
     private Boolean status;
+
+    /** 精确匹配是否为参与运营统计的真实 Customer。 */
+    private Boolean realCustomer;
 }

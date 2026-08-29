@@ -1,6 +1,7 @@
 package com.gnilc.fission.payment.entity.dto;
 
 import com.gnilc.common.utils.PageParams;
+import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -9,4 +10,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class PaymentBankPageDto extends PageParams {
     private String name;
+    private String symbol;
+    private String bankCode;
+    private PaymentProvider provider;
 }

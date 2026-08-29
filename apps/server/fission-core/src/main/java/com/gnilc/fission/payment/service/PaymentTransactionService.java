@@ -1,8 +1,11 @@
 package com.gnilc.fission.payment.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
+import com.gnilc.fission.payment.entity.dto.PaymentTransactionPageDto;
 import com.gnilc.fission.payment.entity.vo.PaymentTransactionDataVo;
+import com.gnilc.fission.payment.entity.vo.PaymentTransactionVo;
 import com.gnilc.fission.payment.strategy.initiation.PaymentInitiationRecorder;
 
 import java.time.Instant;
@@ -25,6 +28,8 @@ public interface PaymentTransactionService
     List<PaymentTransactionBo> getTransfersByWithdrawalIds(List<Long> withdrawalIds);
 
     List<PaymentTransactionBo> getStaleInProgressDeposits(Instant createdBefore);
+
+    PageResult<PaymentTransactionVo> getPage(PaymentTransactionPageDto dto);
 
     PaymentTransactionDataVo getData(Long id);
 }

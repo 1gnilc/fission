@@ -56,7 +56,7 @@ class CustomerContextServiceTest {
 
         assertThatThrownBy(customerContextService::requireCurrentCustomer)
                 .isInstanceOf(IllegalConditionException.class)
-                .hasMessage("The Customer no longer exists.");
+                .hasMessage("Customer was not found.");
         assertThatThrownBy(customerContextService::requireCurrentCustomer)
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("This Customer account is disabled.");
@@ -93,16 +93,16 @@ class CustomerContextServiceTest {
     void requireCustomerValidatesTheIdentifierAndRejectsMissingCustomers() {
         assertThatThrownBy(() -> customerContextService.requireCustomer(null))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("A Customer must be selected.");
+                .hasMessage("Select a Customer.");
         assertThatThrownBy(() -> customerContextService.requireCustomer(0L))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("A Customer must be selected.");
+                .hasMessage("Select a Customer.");
         verify(customerDao, never()).selectById(any());
 
         when(customerDao.selectById(CUSTOMER_ID)).thenReturn(null, customer(false));
         assertThatThrownBy(() -> customerContextService.requireCustomer(CUSTOMER_ID))
                 .isInstanceOf(IllegalConditionException.class)
-                .hasMessage("The Customer no longer exists.");
+                .hasMessage("Customer was not found.");
         assertThat(customerContextService.requireCustomer(CUSTOMER_ID).getId())
                 .isEqualTo(CUSTOMER_ID);
     }

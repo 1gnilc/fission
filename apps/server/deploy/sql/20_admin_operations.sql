@@ -18,7 +18,8 @@ VALUES
     ('withdrawal:manager', '客户提现', '查询并处理客户提现记录'),
     ('business-setting:manager', '业务设置管理员',
      '管理注册、支付、提现、工作计划、推荐层级、设置日志和客户支持设置'),
-    ('customer-ledger:viewer', '客户账本查看员', '查看客户余额账本');
+    ('customer-ledger:viewer', '客户账本查看员', '查看客户余额账本'),
+    ('statistics:viewer', '数据统计查看员', '查看运营统计数据');
 
 INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
 SELECT 0, UTC_TIMESTAMP(6), NULL, seed.code, seed.name, seed.remark, 1
@@ -34,6 +35,41 @@ SET role.del = 0,
     role.remark = seed.remark,
     role.built_in = 1,
     role.update_time = UTC_TIMESTAMP(6);
+
+DROP TEMPORARY TABLE IF EXISTS statistics_permission_seed;
+CREATE TEMPORARY TABLE statistics_permission_seed (
+    code varchar(255) NOT NULL PRIMARY KEY,
+    target_identifier varchar(500) NOT NULL,
+    target_qualifier varchar(255) NOT NULL
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO statistics_permission_seed (
+    code, target_identifier, target_qualifier
+)
+VALUES
+    ('POST:/statistics/overview', '/statistics/overview', 'POST'),
+    ('POST:/statistics/range', '/statistics/range', 'POST');
+
+INSERT INTO az_permission (
+    del, create_time, update_time, code, name, target_identifier,
+    target_qualifier, public_access, built_in
+)
+SELECT 0, UTC_TIMESTAMP(6), NULL, seed.code, seed.code,
+       seed.target_identifier, seed.target_qualifier, 0, 1
+FROM statistics_permission_seed seed
+WHERE NOT EXISTS (
+    SELECT 1 FROM az_permission permission WHERE permission.code = seed.code
+);
+
+UPDATE az_permission permission
+JOIN statistics_permission_seed seed ON seed.code = permission.code
+SET permission.del = 0,
+    permission.name = seed.code,
+    permission.target_identifier = seed.target_identifier,
+    permission.target_qualifier = seed.target_qualifier,
+    permission.public_access = 0,
+    permission.built_in = 1,
+    permission.update_time = UTC_TIMESTAMP(6);
 
 DROP TEMPORARY TABLE IF EXISTS admin_operation_permission_seed;
 CREATE TEMPORARY TABLE admin_operation_permission_seed (
@@ -60,6 +96,7 @@ VALUES
     ('deposit:operator', 'POST:/provider-callback-log/payload/{id}'),
     ('deposit:operator', 'POST:/payment-transaction/data/{id}'),
     ('payment-channel:viewer', 'POST:/payment-channel/list'),
+    ('withdrawal:manager', 'POST:/withdrawal-admin/pending-count'),
     ('withdrawal:manager', 'POST:/withdrawal-admin/page'),
     ('withdrawal:manager', 'POST:/withdrawal-admin/info/{id}'),
     ('withdrawal:manager', 'POST:/withdrawal-admin/approve/{id}'),
@@ -73,6 +110,8 @@ VALUES
     ('withdrawal:manager', 'POST:/withdrawal-admin/confirm-transfer-failed/{id}'),
     ('withdrawal:manager', 'POST:/withdrawal-admin/terminate-transfer/{id}'),
     ('withdrawal:manager', 'POST:/withdrawal-admin/recipient/{id}'),
+    ('withdrawal:manager', 'POST:/provider-callback-log/page'),
+    ('withdrawal:manager', 'POST:/provider-callback-log/payload/{id}'),
     ('withdrawal:manager', 'POST:/payment-transaction/data/{id}'),
     ('withdrawal:manager', 'POST:/withdrawal-admin/remark/{id}'),
     ('business-setting:manager', 'POST:/setting/reg'),
@@ -88,7 +127,9 @@ VALUES
     ('business-setting:manager', 'POST:/setting/referral-level/update'),
     ('business-setting:manager', 'POST:/setting/customer-support/query'),
     ('business-setting:manager', 'POST:/setting/customer-support/update'),
-    ('customer-ledger:viewer', 'POST:/customer-ledger-admin/page');
+    ('customer-ledger:viewer', 'POST:/customer-ledger-admin/page'),
+    ('statistics:viewer', 'POST:/statistics/overview'),
+    ('statistics:viewer', 'POST:/statistics/range');
 
 UPDATE az_role_permission binding
 JOIN az_role role ON role.id = binding.role_id
@@ -104,7 +145,8 @@ WHERE role.code IN (
         'payment-channel:viewer',
         'withdrawal:manager',
         'business-setting:manager',
-        'customer-ledger:viewer'
+        'customer-ledger:viewer',
+        'statistics:viewer'
       )
   AND binding.del = 0
   AND seed.permission_code IS NULL;
@@ -155,6 +197,8 @@ VALUES
     ('withdrawal:manager', 'WithdrawalTransferAcknowledged'),
     ('withdrawal:manager', 'WithdrawalRecipient'),
     ('withdrawal:manager', 'WithdrawalTerminate'),
+    ('withdrawal:manager', 'ProviderCallbackLog'),
+    ('withdrawal:manager', 'ProviderCallbackPayload'),
     ('withdrawal:manager', 'PaymentTransactionData'),
     ('withdrawal:manager', 'WithdrawalRemark'),
     ('business-setting:manager', 'System'),
@@ -188,7 +232,8 @@ WHERE role.code IN (
         'payment-channel:viewer',
         'withdrawal:manager',
         'business-setting:manager',
-        'customer-ledger:viewer'
+        'customer-ledger:viewer',
+        'statistics:viewer'
       )
   AND binding.del = 0
   AND seed.menu_name IS NULL;
@@ -205,6 +250,22 @@ WHERE NOT EXISTS (
       AND binding.menu_id = menu.id
       AND binding.del = 0
 );
+
+UPDATE az_role_menu binding
+JOIN az_menu menu ON menu.id = binding.menu_id
+SET binding.del = 1,
+    binding.update_time = UTC_TIMESTAMP(6)
+WHERE menu.name = 'Statistics'
+  AND binding.del = 0;
+
+UPDATE az_menu
+SET del = 1,
+    update_time = UTC_TIMESTAMP(6)
+WHERE name = 'Statistics'
+  AND del = 0;
+
+DELETE FROM sys_i18n
+WHERE message_key = 'menu.statistics.title';
 
 SET @qi176531_existing_user_id := (
     SELECT user_id FROM sys_admin WHERE username = 'qi176531' LIMIT 1
@@ -332,16 +393,19 @@ VALUES
     ('admin', 'deposit:manager'),
     ('admin', 'withdrawal:manager'),
     ('admin', 'business-setting:manager'),
+    ('admin', 'statistics:viewer'),
     ('qi176531', 'admin'),
     ('qi176531', 'customer:manager'),
     ('qi176531', 'finance:manager'),
     ('qi176531', 'content:manager'),
     ('qi176531', 'market:manager'),
     ('qi176531', 'business-setting:manager'),
+    ('qi176531', 'statistics:viewer'),
     ('qi298743', 'admin'),
     ('qi298743', 'customer:manager'),
     ('qi298743', 'deposit:manager'),
     ('qi298743', 'withdrawal:manager'),
+    ('qi298743', 'statistics:viewer'),
     ('qi1767643', 'admin'),
     ('qi1767643', 'customer:manager'),
     ('qi1767643', 'content:manager'),
@@ -350,7 +414,8 @@ VALUES
     ('qi1767643', 'deposit:operator'),
     ('qi1767643', 'payment-channel:viewer'),
     ('qi1767643', 'withdrawal:manager'),
-    ('qi1767643', 'customer-ledger:viewer');
+    ('qi1767643', 'customer-ledger:viewer'),
+    ('qi1767643', 'statistics:viewer');
 
 UPDATE az_user_role binding
 JOIN sys_admin admin ON admin.user_id = binding.user_id
@@ -375,9 +440,17 @@ WHERE NOT EXISTS (
     WHERE binding.user_id = admin.user_id
       AND binding.role_id = role.id
       AND binding.del = 0
-);
+  );
+
+UPDATE sys_admin
+SET home_path = '/dashboard',
+    update_time = UTC_TIMESTAMP(6)
+WHERE username IN ('admin', 'qi176531', 'qi298743', 'qi1767643')
+  AND del = 0
+  AND home_path <> '/dashboard';
 
 DROP TEMPORARY TABLE admin_operation_user_role_seed;
 DROP TEMPORARY TABLE admin_operation_menu_seed;
 DROP TEMPORARY TABLE admin_operation_permission_seed;
+DROP TEMPORARY TABLE statistics_permission_seed;
 DROP TEMPORARY TABLE admin_operation_role_seed;

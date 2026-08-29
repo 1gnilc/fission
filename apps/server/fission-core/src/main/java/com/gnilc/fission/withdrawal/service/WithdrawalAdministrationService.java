@@ -40,6 +40,7 @@ import com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalVo;
 import com.gnilc.fission.withdrawal.entity.vo.TransferAttemptVo;
 import com.gnilc.fission.withdrawal.entity.vo.TransferChannelOptionVo;
 import com.gnilc.fission.withdrawal.entity.vo.TransferInitiationVo;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalPendingCountVo;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,10 +52,19 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class WithdrawalAdministrationService {
+    private static final Set<WithdrawalStatus> PENDING_WORK_STATUSES = Set.of(
+            WithdrawalStatus.PENDING,
+            WithdrawalStatus.APPROVED,
+            WithdrawalStatus.TRANSFER_INITIATING,
+            WithdrawalStatus.TRANSFERRING,
+            WithdrawalStatus.TRANSFER_RETRY_PENDING);
+
     private final WithdrawalDao withdrawalDao;
+    private final WithdrawalRecordService withdrawalRecordService;
     private final WithdrawalReleaseService withdrawalReleaseService;
     private final WithdrawalTransferService withdrawalTransferService;
     private final WithdrawalCompletionService withdrawalCompletionService;
@@ -69,6 +79,7 @@ public class WithdrawalAdministrationService {
 
     public WithdrawalAdministrationService(
             WithdrawalDao withdrawalDao,
+            WithdrawalRecordService withdrawalRecordService,
             WithdrawalReleaseService withdrawalReleaseService,
             WithdrawalTransferService withdrawalTransferService,
             WithdrawalCompletionService withdrawalCompletionService,
@@ -81,6 +92,7 @@ public class WithdrawalAdministrationService {
             Clock clock,
             I18nMessageService i18nMessageService) {
         this.withdrawalDao = withdrawalDao;
+        this.withdrawalRecordService = withdrawalRecordService;
         this.withdrawalReleaseService = withdrawalReleaseService;
         this.withdrawalTransferService = withdrawalTransferService;
         this.withdrawalCompletionService = withdrawalCompletionService;
@@ -103,10 +115,19 @@ public class WithdrawalAdministrationService {
         return PageResult.of(page);
     }
 
+    public WithdrawalPendingCountVo getPendingCount() {
+        WithdrawalPendingCountVo result = new WithdrawalPendingCountVo();
+        result.setCount(withdrawalRecordService.countByStatuses(
+                PENDING_WORK_STATUSES));
+        return result;
+    }
+
     public AdminWithdrawalDetailVo getDetail(Long id) {
-        Preconditions.checkArgument(id != null && id > 0, message("notFound"));
+        Preconditions.checkArgument(id != null && id > 0,
+                i18nMessageService.get("system.withdrawal.notFound"));
         AdminWithdrawalDetailVo result = withdrawalDao.selectAdminDetail(id);
-        Preconditions.checkCondition(result != null, message("notFound"));
+        Preconditions.checkCondition(result != null,
+                i18nMessageService.get("system.withdrawal.notFound"));
         List<PaymentTransactionBo> attempts =
                 paymentTransactionService.getTransferHistory(id);
         enrichOne(result, attempts);
@@ -121,10 +142,10 @@ public class WithdrawalAdministrationService {
         Preconditions.checkCondition(withdrawal.getStatus() == WithdrawalStatus.APPROVED
                         || withdrawal.getStatus()
                         == WithdrawalStatus.TRANSFER_RETRY_PENDING,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         Preconditions.checkCondition(paymentTransactionService.getActiveTransfer(
                         id, false) == null,
-                message("transfer.attempt.inconsistent"));
+                i18nMessageService.get("system.withdrawal.transfer.attempt.inconsistent"));
         PaymentBankRouting routing = paymentBankService.requireRouting(
                 withdrawal.getPaymentBankId());
         return paymentChannelService.listEnabled().stream()
@@ -149,13 +170,13 @@ public class WithdrawalAdministrationService {
                         clock.instant(),
                         null,
                         null) == 1,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
     @Transactional
     public void reject(Long id, WithdrawalRejectionDto dto) {
         String reason = validateRequired(dto == null ? null : dto.getReason(),
-                message("rejection.reason.invalid"));
+                i18nMessageService.get("system.withdrawal.rejection.reason.invalid"));
         WithdrawalBo withdrawal = requireRejectable(id);
         withdrawalReleaseService.release(withdrawal);
         Preconditions.checkCondition(withdrawalDao.transitionStatus(
@@ -165,13 +186,13 @@ public class WithdrawalAdministrationService {
                         clock.instant(),
                         null,
                         reason) == 1,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
     public TransferInitiationVo initiateTransfer(
             Long id, TransferInitiationDto dto) {
         Preconditions.checkArgument(dto != null,
-                message("transfer.channel.unavailable"));
+                i18nMessageService.get("system.withdrawal.transfer.channel.unavailable"));
         return withdrawalTransferService.initiate(
                 id, dto.getPaymentChannelId());
     }
@@ -206,7 +227,7 @@ public class WithdrawalAdministrationService {
         PaymentTransactionBo transaction = paymentTransactionService
                 .getActiveTransfer(withdrawalId, false);
         Preconditions.checkCondition(transaction != null,
-                message("transfer.attempt.inconsistent"));
+                i18nMessageService.get("system.withdrawal.transfer.attempt.inconsistent"));
         PaymentSubTransactionResult result = subTransactions.apply(
                 new VerifiedPaymentSubTransaction(
                 PaymentOperation.TRANSFER,
@@ -221,26 +242,26 @@ public class WithdrawalAdministrationService {
                 reason));
         Preconditions.checkCondition(
                 result.getStatus() == PaymentSubTransactionStatus.APPLIED,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
     @Transactional
     public void terminateTransfer(Long id, WithdrawalTerminationDto dto) {
         String reason = validateRequired(dto == null ? null : dto.getReason(),
-                message("termination.reason.invalid"));
+                i18nMessageService.get("system.withdrawal.termination.reason.invalid"));
         WithdrawalBo withdrawal = requireStatus(
                 id, WithdrawalStatus.TRANSFER_RETRY_PENDING);
         Preconditions.checkCondition(paymentTransactionService.getActiveTransfer(
                         id, true) == null,
-                message("transfer.attempt.inconsistent"));
+                i18nMessageService.get("system.withdrawal.transfer.attempt.inconsistent"));
         PaymentTransactionBo latest =
                 paymentTransactionService.getLatestTransfer(id, true);
         Preconditions.checkCondition(latest != null
                         && latest.getStatus() == PaymentTransactionStatus.FAILED,
-                message("transfer.attempt.inconsistent"));
+                i18nMessageService.get("system.withdrawal.transfer.attempt.inconsistent"));
         withdrawalReleaseService.release(withdrawal);
         Preconditions.checkCondition(withdrawalDao.terminate(id, reason) == 1,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
     @Transactional
@@ -249,7 +270,7 @@ public class WithdrawalAdministrationService {
         WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(id);
         Preconditions.checkCondition(withdrawal != null
                         && canEditRecipient(withdrawal.getStatus()),
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         WithdrawalTransferStateRules.requireValid(
                 withdrawal.getId(),
                 withdrawal.getStatus(),
@@ -257,10 +278,10 @@ public class WithdrawalAdministrationService {
                 paymentTransactionService.getTransferHistory(withdrawal.getId()));
         Preconditions.checkCondition(paymentTransactionService.getActiveTransfer(
                         id, true) == null,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         Long adminId = userContextService.getUserId();
         Preconditions.checkCondition(adminId != null && adminId > 0,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         PaymentBankBo bank = paymentBankService.getEnabled(dto.getPaymentBankId());
         Preconditions.checkCondition(bank != null,
                 i18nMessageService.get("system.payment.bank.unavailable"));
@@ -281,14 +302,14 @@ public class WithdrawalAdministrationService {
         change.setAfterAccountHolder(dto.getAccountHolder());
         change.setAfterAccountNumber(dto.getAccountNumber());
         Preconditions.checkError(withdrawalRecipientChangeLogService.save(change),
-                message("recipient.update.failed"));
+                i18nMessageService.get("system.withdrawal.recipient.update.failed"));
         Preconditions.checkCondition(withdrawalDao.updateRecipient(
                         id,
                         bank.getId(),
                         bank.getName(),
                         dto.getAccountHolder(),
                         dto.getAccountNumber()) == 1,
-                message("recipient.update.failed"));
+                i18nMessageService.get("system.withdrawal.recipient.update.failed"));
     }
 
     @Transactional
@@ -298,9 +319,9 @@ public class WithdrawalAdministrationService {
                         || !remark.isEmpty()
                         && remark.codePointCount(0, remark.length()) <= 500
                         && !ClientBusinessStringRules.hasBoundaryWhitespace(remark),
-                message("remark.invalid"));
+                i18nMessageService.get("system.withdrawal.remark.invalid"));
         Preconditions.checkCondition(withdrawalDao.updateRemark(id, remark) == 1,
-                message("notFound"));
+                i18nMessageService.get("system.withdrawal.notFound"));
     }
 
     private void enrich(List<AdminWithdrawalVo> withdrawals) {
@@ -331,7 +352,7 @@ public class WithdrawalAdministrationService {
         for (PaymentTransactionBo attempt : attempts) {
             if (attempt.getStatus() == PaymentTransactionStatus.IN_PROGRESS) {
                 Preconditions.checkCondition(active == null,
-                        message("transfer.attempt.inconsistent"));
+                        i18nMessageService.get("system.withdrawal.transfer.attempt.inconsistent"));
                 active = attempt;
             }
         }
@@ -357,6 +378,7 @@ public class WithdrawalAdministrationService {
         result.setChannelTitle(attempt.getChannelTitle());
         result.setProvider(attempt.getProvider());
         result.setProviderChannelCode(attempt.getProviderChannelCode());
+        result.setAppId(attempt.getAppId());
         result.setProviderTransactionNo(attempt.getProviderTransactionNo());
         result.setAmount(attempt.getAmount());
         result.setInitiatedAt(attempt.getInitiatedAt());
@@ -381,9 +403,11 @@ public class WithdrawalAdministrationService {
     }
 
     private WithdrawalBo requireExisting(Long id) {
-        Preconditions.checkArgument(id != null && id > 0, message("notFound"));
+        Preconditions.checkArgument(id != null && id > 0,
+                i18nMessageService.get("system.withdrawal.notFound"));
         WithdrawalBo withdrawal = withdrawalDao.selectById(id);
-        Preconditions.checkCondition(withdrawal != null, message("notFound"));
+        Preconditions.checkCondition(withdrawal != null,
+                i18nMessageService.get("system.withdrawal.notFound"));
         WithdrawalTransferStateRules.requireValid(
                 withdrawal.getId(),
                 withdrawal.getStatus(),
@@ -393,11 +417,12 @@ public class WithdrawalAdministrationService {
     }
 
     private WithdrawalBo requireStatus(Long id, WithdrawalStatus expected) {
-        Preconditions.checkArgument(id != null && id > 0, message("notFound"));
+        Preconditions.checkArgument(id != null && id > 0,
+                i18nMessageService.get("system.withdrawal.notFound"));
         WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(id);
         Preconditions.checkCondition(withdrawal != null
                         && withdrawal.getStatus() == expected,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         WithdrawalTransferStateRules.requireValid(
                 withdrawal.getId(),
                 withdrawal.getStatus(),
@@ -407,12 +432,13 @@ public class WithdrawalAdministrationService {
     }
 
     private WithdrawalBo requireRejectable(Long id) {
-        Preconditions.checkArgument(id != null && id > 0, message("notFound"));
+        Preconditions.checkArgument(id != null && id > 0,
+                i18nMessageService.get("system.withdrawal.notFound"));
         WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(id);
         Preconditions.checkCondition(withdrawal != null
                         && (withdrawal.getStatus() == WithdrawalStatus.PENDING
                         || withdrawal.getStatus() == WithdrawalStatus.APPROVED),
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         WithdrawalTransferStateRules.requireValid(
                 withdrawal.getId(),
                 withdrawal.getStatus(),
@@ -434,8 +460,10 @@ public class WithdrawalAdministrationService {
                         && ClientBusinessStringRules.isCanonicalDisplayName(
                         dto.getAccountHolder(), 100)
                         && validProtocolValue(dto.getAccountNumber(), 191),
-                message("recipient.invalid"));
-        validateRequired(dto.getReason(), message("recipient.reason.invalid"));
+                i18nMessageService.get("system.withdrawal.recipient.invalid"));
+        validateRequired(dto.getReason(),
+                i18nMessageService.get(
+                        "system.withdrawal.recipient.reason.invalid"));
     }
 
     private boolean validProtocolValue(String value, int maximum) {
@@ -445,7 +473,8 @@ public class WithdrawalAdministrationService {
     }
 
     private void validateQuery(AdminWithdrawalPageDto dto) {
-        Preconditions.checkArgument(dto != null, message("query.required"));
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.withdrawal.query.required"));
         Preconditions.checkArgument((dto.getDialCode() == null)
                         == (dto.getPhone() == null),
                 i18nMessageService.get(
@@ -455,7 +484,7 @@ public class WithdrawalAdministrationService {
         Preconditions.checkArgument(dto.getAmountMin() == null
                         || dto.getAmountMax() == null
                         || dto.getAmountMax().compareTo(dto.getAmountMin()) >= 0,
-                message("amount.range.invalid"));
+                i18nMessageService.get("system.withdrawal.amount.range.invalid"));
         validateRange(dto.getAppliedFrom(), dto.getAppliedTo());
         validateRange(dto.getReviewedFrom(), dto.getReviewedTo());
         validateRange(dto.getPaidFrom(), dto.getPaidTo());
@@ -465,12 +494,12 @@ public class WithdrawalAdministrationService {
         Preconditions.checkArgument(amount == null
                         || amount.signum() == 0
                         || DecimalRules.isPositiveInteger(amount),
-                message("amount.range.invalid"));
+                i18nMessageService.get("system.withdrawal.amount.range.invalid"));
     }
 
     private void validateRange(Instant from, Instant to) {
-        Preconditions.checkArgument(from == null || to == null || from.isBefore(to),
-                message("time.range.invalid"));
+        Preconditions.checkArgument(from == null || to == null || !from.isAfter(to),
+                i18nMessageService.get("system.withdrawal.time.range.invalid"));
     }
 
     private String reconciliationReason(TransferReconciliationDto dto) {
@@ -485,7 +514,4 @@ public class WithdrawalAdministrationService {
         return value;
     }
 
-    private String message(String suffix) {
-        return i18nMessageService.get("system.withdrawal." + suffix);
-    }
 }

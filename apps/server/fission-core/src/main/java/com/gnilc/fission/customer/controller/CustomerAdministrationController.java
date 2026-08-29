@@ -6,6 +6,7 @@ import com.gnilc.fission.customer.entity.dto.CustomerBalanceAdjustmentDto;
 import com.gnilc.fission.customer.entity.dto.CustomerDailyEarningRateDto;
 import com.gnilc.fission.customer.entity.dto.CustomerLoginPasswordReplacementDto;
 import com.gnilc.fission.customer.entity.dto.CustomerPageDto;
+import com.gnilc.fission.customer.entity.dto.CustomerRealCustomerDto;
 import com.gnilc.fission.customer.entity.dto.CustomerPaymentPasswordResetDto;
 import com.gnilc.fission.customer.entity.dto.CustomerStatusDto;
 import com.gnilc.fission.customer.entity.vo.CustomerDetailVo;
@@ -65,6 +66,13 @@ public class CustomerAdministrationController {
     @PostMapping("/status/update")
     public R<?> updateStatus(@RequestBody CustomerStatusDto dto) {
         customerService.updateStatus(dto);
+        return R.success();
+    }
+
+    /** 更新指定 Customer 是否参与运营统计。 */
+    @PostMapping("/real-customer/update")
+    public R<?> updateRealCustomer(@RequestBody CustomerRealCustomerDto dto) {
+        customerService.updateRealCustomer(dto);
         return R.success();
     }
 

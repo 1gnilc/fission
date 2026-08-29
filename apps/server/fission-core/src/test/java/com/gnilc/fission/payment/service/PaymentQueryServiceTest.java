@@ -147,7 +147,8 @@ class PaymentQueryServiceTest {
 
         assertThatThrownBy(() -> queries.queryCollectionOrder("DEP-1"))
                 .isInstanceOf(IllegalConditionException.class)
-                .hasMessage("The payment channel does not support this query.");
+                .hasMessage(
+                        "The payment channel does not support deposit order queries.");
     }
 
     @Test
@@ -222,9 +223,44 @@ class PaymentQueryServiceTest {
 
         assertThatThrownBy(() -> queries.queryMchBalance(9L))
                 .isInstanceOf(UnknownErrorException.class)
-                .hasMessage(
-                        "A trusted payment channel query result could not be obtained.");
+                .hasMessage("Merchant balance query failed.");
         verify(channels, never()).updateAvailableBalance(any(), any());
+    }
+
+    @Test
+    void eachQueryOperationReportsItsOwnUnsupportedAndFailureMessages()
+            throws Exception {
+        when(transactions.getByTransactionNo("DEP-1", false))
+                .thenReturn(collectionTransaction());
+        when(strategy.queryCollectionOrder(any(CollectionOrderQueryRequest.class)))
+                .thenThrow(new PaymentQueryExecutionException(
+                        "PROVIDER_RESPONSE_UNTRUSTED", null));
+        assertThatThrownBy(() -> queries.queryCollectionOrder("DEP-1"))
+                .isInstanceOf(UnknownErrorException.class)
+                .hasMessage("Deposit order query failed.");
+
+        when(transactions.getByTransactionNo("TRF-1", false))
+                .thenReturn(transferTransaction());
+        when(strategy.queryTransferOrder(any(TransferOrderQueryRequest.class)))
+                .thenThrow(new UnsupportedPaymentQueryException());
+        assertThatThrownBy(() -> queries.queryTransferOrder("TRF-1"))
+                .isInstanceOf(IllegalConditionException.class)
+                .hasMessage(
+                        "The payment channel does not support withdrawal order queries.");
+
+        when(strategy.queryTransferOrder(any(TransferOrderQueryRequest.class)))
+                .thenThrow(new PaymentQueryExecutionException(
+                        "PROVIDER_RESPONSE_UNTRUSTED", null));
+        assertThatThrownBy(() -> queries.queryTransferOrder("TRF-1"))
+                .isInstanceOf(UnknownErrorException.class)
+                .hasMessage("Withdrawal order query failed.");
+
+        when(strategy.queryMchBalance(any(MchBalanceQueryRequest.class)))
+                .thenThrow(new UnsupportedPaymentQueryException());
+        assertThatThrownBy(() -> queries.queryMchBalance(9L))
+                .isInstanceOf(IllegalConditionException.class)
+                .hasMessage(
+                        "The payment channel does not support merchant balance queries.");
     }
 
     @Test

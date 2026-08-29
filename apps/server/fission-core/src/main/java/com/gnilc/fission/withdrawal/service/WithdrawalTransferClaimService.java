@@ -6,6 +6,7 @@ import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
+import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentBankRouting;
@@ -59,18 +60,18 @@ public class WithdrawalTransferClaimService {
     public WithdrawalTransferClaim create(
             Long withdrawalId, Long paymentChannelId) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
-                message("notFound"));
+                i18nMessageService.get("system.withdrawal.notFound"));
         Preconditions.checkArgument(paymentChannelId != null
                         && paymentChannelId > 0,
-                message("transfer.channel.unavailable"));
+                i18nMessageService.get("system.withdrawal.transfer.channel.unavailable"));
         WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(withdrawalId);
         Preconditions.checkCondition(withdrawal != null
                         && isAttemptCreationStatus(withdrawal.getStatus()),
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         Preconditions.checkCondition(
                 paymentTransactionService.getActiveTransfer(
                         withdrawalId, false) == null,
-                message("transfer.attempt.inconsistent"));
+                i18nMessageService.get("system.withdrawal.transfer.attempt.inconsistent"));
         WithdrawalTransferStateRules.requireValid(
                 withdrawal.getId(),
                 withdrawal.getStatus(),
@@ -79,18 +80,18 @@ public class WithdrawalTransferClaimService {
 
         PaymentChannelBo channel = paymentChannelService.getEnabled(paymentChannelId);
         Preconditions.checkCondition(channel != null,
-                message("transfer.channel.unavailable"));
+                i18nMessageService.get("system.withdrawal.transfer.channel.unavailable"));
         PaymentBankRouting routing = paymentBankService.requireRouting(
                 withdrawal.getPaymentBankId());
         Preconditions.checkCondition(routing.supports(channel.getProvider()),
-                message("transfer.channel.unavailable"));
+                i18nMessageService.get("system.withdrawal.transfer.channel.unavailable"));
         String providerBankCode = routing.requireProviderBankCode(
                 channel.getProvider());
         PaymentTransactionBo transaction = buildTransaction(
                 withdrawal, channel, providerBankCode);
         TransferInitiationRequest request = request(withdrawal, transaction);
         Preconditions.checkError(paymentTransactionService.save(transaction),
-                message("transfer.claim.failed"));
+                i18nMessageService.get("system.withdrawal.transfer.claim.failed"));
         Preconditions.checkCondition(withdrawalDao.transitionStatus(
                         withdrawalId,
                         withdrawal.getStatus(),
@@ -98,7 +99,7 @@ public class WithdrawalTransferClaimService {
                         null,
                         null,
                         null) == 1,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         withdrawal.setStatus(WithdrawalStatus.TRANSFER_INITIATING);
         return new WithdrawalTransferClaim(withdrawal, transaction, request);
     }
@@ -106,7 +107,7 @@ public class WithdrawalTransferClaimService {
     @Transactional(readOnly = true)
     public WithdrawalTransferClaim loadForInvocation(Long withdrawalId) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
-                message("notFound"));
+                i18nMessageService.get("system.withdrawal.notFound"));
         WithdrawalBo withdrawal = withdrawalDao.selectById(withdrawalId);
         PaymentTransactionBo transaction = paymentTransactionService.getActiveTransfer(
                 withdrawalId, false);
@@ -123,7 +124,7 @@ public class WithdrawalTransferClaimService {
                         && transaction != null
                         && transaction.getStatus()
                         == PaymentTransactionStatus.IN_PROGRESS,
-                message("state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         return new WithdrawalTransferClaim(
                 withdrawal, transaction, request(withdrawal, transaction));
     }
@@ -163,6 +164,21 @@ public class WithdrawalTransferClaimService {
     private TransferInitiationRequest request(
             WithdrawalBo withdrawal,
             PaymentTransactionBo transaction) {
+        String collectionSecret = null;
+        if (transaction.getProvider() == PaymentProvider.SUPPAY) {
+            PaymentChannelBo channel = paymentChannelService.getById(
+                    transaction.getPaymentChannelId());
+            Preconditions.checkCondition(
+                    channel != null
+                            && channel.getProvider()
+                            == PaymentProvider.SUPPAY,
+                    i18nMessageService.get(
+                            "system.withdrawal.transfer.channel.unavailable"));
+            // 按已确认的简化规则不新增 Payment Transaction 密钥快照字段：
+            // Suppay 代付请求仍使用交易中的代付密钥，同步响应使用当前所选
+            // Payment Channel 的代收密钥；Callback 不走这里。密钥轮换会影响重试。
+            collectionSecret = channel.getCollectionSecret();
+        }
         try {
             return new TransferInitiationRequest(
                     new TransferChannelConfig(
@@ -170,7 +186,8 @@ public class WithdrawalTransferClaimService {
                             transaction.getAppId(),
                             transaction.getProviderChannelCode(),
                             URI.create(transaction.getEndpoint()),
-                            transaction.getSecret()),
+                            transaction.getSecret(),
+                            collectionSecret),
                     transaction.getTransactionNo(),
                     transaction.getAmount(),
                     transaction.getInitiatedAt(),
@@ -182,11 +199,8 @@ public class WithdrawalTransferClaimService {
                             withdrawal.getAccountNumber()));
         } catch (RuntimeException exception) {
             throw new InvalidArgumentException(
-                    message("transfer.result.invalid"), exception);
+                    i18nMessageService.get("system.withdrawal.transfer.result.invalid"), exception);
         }
     }
 
-    private String message(String suffix) {
-        return i18nMessageService.get("system.withdrawal." + suffix);
-    }
 }

@@ -212,6 +212,58 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void pendingCountIncludesOnlyReviewAndTransferInProgressWithdrawals() {
+        jdbc.update("""
+                INSERT INTO nv_withdrawal (
+                    create_time, customer_id, payment_bank_id,
+                    account_holder, account_number, bank_name,
+                    amount, fee, net_amount, status, termination_reason
+                ) VALUES
+                    (UTC_TIMESTAMP(6), ?, ?, 'API Customer', '1000000099',
+                     'Access Bank', 1000.00, 10.00, 990.00, 'PENDING', NULL),
+                    (UTC_TIMESTAMP(6), ?, ?, 'API Customer', '1000000099',
+                     'Access Bank', 1000.00, 10.00, 990.00, 'APPROVED', NULL),
+                    (UTC_TIMESTAMP(6), ?, ?, 'API Customer', '1000000099',
+                     'Access Bank', 1000.00, 10.00, 990.00,
+                     'TRANSFER_INITIATING', NULL),
+                    (UTC_TIMESTAMP(6), ?, ?, 'API Customer', '1000000099',
+                     'Access Bank', 1000.00, 10.00, 990.00, 'TRANSFERRING', NULL),
+                    (UTC_TIMESTAMP(6), ?, ?, 'API Customer', '1000000099',
+                     'Access Bank', 1000.00, 10.00, 990.00,
+                     'TRANSFER_RETRY_PENDING', NULL),
+                    (UTC_TIMESTAMP(6), ?, ?, 'API Customer', '1000000099',
+                     'Access Bank', 1000.00, 10.00, 990.00, 'REJECTED', NULL),
+                    (UTC_TIMESTAMP(6), ?, ?, 'API Customer', '1000000099',
+                     'Access Bank', 1000.00, 10.00, 990.00, 'PAID', NULL),
+                    (UTC_TIMESTAMP(6), ?, ?, 'API Customer', '1000000099',
+                     'Access Bank', 1000.00, 10.00, 990.00,
+                     'TRANSFER_FAILED', 'Test termination')
+                """,
+                customerId, paymentBankId,
+                customerId, paymentBankId,
+                customerId, paymentBankId,
+                customerId, paymentBankId,
+                customerId, paymentBankId,
+                customerId, paymentBankId,
+                customerId, paymentBankId,
+                customerId, paymentBankId);
+        TokenPair admin = loginAsDefaultAdmin();
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .post("/api/withdrawal-admin/pending-count")
+                .then().statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.count", equalTo("5"));
+
+        TokenPair limited = loginAsLimitedAdmin();
+        given().header("Authorization", bearer(limited.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .post("/api/withdrawal-admin/pending-count")
+                .then().statusCode(403);
+    }
+
+    @Test
     void anExpiredProductPurchaseStillQualifiesTheCustomerToWithdraw() {
         jdbc.update("""
                 UPDATE nv_customer
@@ -228,7 +280,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .post("/api/withdrawal/submit")
                 .then().statusCode(200)
                 .body("code", equalTo(10002))
-                .body("error", equalTo("请先成为vip后再提现"));
+                .body("error", equalTo("购买收益产品后才能提现。"));
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_withdrawal WHERE customer_id = ?",
                 Integer.class,

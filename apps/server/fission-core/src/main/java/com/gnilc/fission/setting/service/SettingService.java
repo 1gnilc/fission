@@ -91,7 +91,30 @@ public class SettingService {
     public RegSettingVo getRegSetting() {
         RegSettingVo result = new RegSettingVo();
         result.setRegGiftAmount(get(SettingKeys.REG_GIFT_AMOUNT));
+        result.setNormalRegistrationCountryCodes(getNormalRegistrationCountryCodes());
         return result;
+    }
+
+    /** 读取无需注册地警告的国家/地区代码；尚未配置时返回空集合。 */
+    public List<String> getNormalRegistrationCountryCodes() {
+        SettingBo setting = settingDao.selectById(
+                SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName());
+        if (setting == null) {
+            return List.of();
+        }
+        try {
+            List<String> values = SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.parse(
+                    setting.getValue());
+            if (!SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.format(values)
+                    .equals(setting.getValue())) {
+                throw new IllegalArgumentException(
+                        "Non-canonical stored registration country codes");
+            }
+            return values;
+        } catch (IllegalArgumentException exception) {
+            throw new UnknownErrorException(
+                    i18nMessageService.get("system.setting.value.invalid"), exception);
+        }
     }
 
     /** 查询 Payment Setting；尚未配置 Redirect Origins 时返回空值。 */
@@ -285,30 +308,56 @@ public class SettingService {
     public void updateRegSetting(RegSettingDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.setting.reg.required"));
-        String newValue = canonicalizeRegGiftAmount(dto.getRegGiftAmount());
-        SettingBo setting = settingDao.selectByNameForUpdate(
+        String newAmount = canonicalizeRegGiftAmount(dto.getRegGiftAmount());
+        String newCountryCodes = canonicalizeNormalRegistrationCountryCodes(
+                dto.getNormalRegistrationCountryCodes());
+        SettingBo amountSetting = settingDao.selectByNameForUpdate(
                 SettingKeys.REG_GIFT_AMOUNT.getName());
-        Preconditions.checkError(setting != null,
+        Preconditions.checkError(amountSetting != null,
                 i18nMessageService.get("system.setting.value.missing"));
-        String oldValue = formatStoredValue(setting);
-        if (oldValue.equals(newValue)) {
+        String oldAmount = formatStoredValue(amountSetting);
+        SettingBo countryCodesSetting = settingDao.selectByNameForUpdate(
+                SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName());
+        String oldCountryCodes = countryCodesSetting == null
+                ? "[]"
+                : canonicalStoredValue(
+                        SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES,
+                        countryCodesSetting);
+        boolean amountChanged = !oldAmount.equals(newAmount);
+        boolean countryCodesChanged = !oldCountryCodes.equals(newCountryCodes);
+        if (!amountChanged && !countryCodesChanged) {
             return;
         }
 
         AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
         Preconditions.checkError(admin != null && admin.getId() != null,
                 i18nMessageService.get("system.setting.admin.missing"));
-        setting.setValue(newValue);
-        Preconditions.checkError(settingDao.updateById(setting) == 1,
-                i18nMessageService.get("system.setting.update.failed"));
-
-        SettingLogBo log = new SettingLogBo();
-        log.setName(setting.getName());
-        log.setOldValue(oldValue);
-        log.setNewValue(newValue);
-        log.setAdminId(admin.getId());
-        Preconditions.checkError(settingLogDao.insert(log) == 1,
-                i18nMessageService.get("system.setting.update.failed"));
+        if (amountChanged) {
+            amountSetting.setValue(newAmount);
+            Preconditions.checkError(settingDao.updateById(amountSetting) == 1,
+                    i18nMessageService.get("system.setting.update.failed"));
+            appendSettingLog(
+                    amountSetting.getName(), oldAmount, newAmount, admin.getId());
+        }
+        if (countryCodesChanged) {
+            if (countryCodesSetting == null) {
+                countryCodesSetting = new SettingBo();
+                countryCodesSetting.setName(
+                        SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName());
+                countryCodesSetting.setValue(newCountryCodes);
+                Preconditions.checkError(settingDao.insert(countryCodesSetting) == 1,
+                        i18nMessageService.get("system.setting.update.failed"));
+            } else {
+                countryCodesSetting.setValue(newCountryCodes);
+                Preconditions.checkError(settingDao.updateById(countryCodesSetting) == 1,
+                        i18nMessageService.get("system.setting.update.failed"));
+            }
+            appendSettingLog(
+                    SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName(),
+                    oldCountryCodes,
+                    newCountryCodes,
+                    admin.getId());
+        }
     }
 
     /** 创建或更新已注册的 Payment Redirect Origins。 */
@@ -353,6 +402,7 @@ public class SettingService {
         CustomerSupportSettingsVo result = new CustomerSupportSettingsVo();
         result.setTelegramSupportLink(getOptional(SettingKeys.TELEGRAM_SUPPORT_LINK));
         result.setTelegramChannelLink(getOptional(SettingKeys.TELEGRAM_CHANNEL_LINK));
+        result.setTelegramBotLink(getOptional(SettingKeys.TELEGRAM_BOT_LINK));
         result.setSupportHours(get(SettingKeys.SUPPORT_HOURS));
         return result;
     }
@@ -364,6 +414,7 @@ public class SettingService {
                 i18nMessageService.get("system.setting.customerSupport.required"));
         validateTelegramLink(dto.getTelegramSupportLink());
         validateTelegramLink(dto.getTelegramChannelLink());
+        validateTelegramLink(dto.getTelegramBotLink());
         validateSupportHours(dto.getSupportHours());
 
         SettingBo supportHours = settingDao.selectByNameForUpdate(
@@ -374,8 +425,11 @@ public class SettingService {
                 SettingKeys.TELEGRAM_SUPPORT_LINK.getName());
         SettingBo channelLink = settingDao.selectByNameForUpdate(
                 SettingKeys.TELEGRAM_CHANNEL_LINK.getName());
+        SettingBo botLink = settingDao.selectByNameForUpdate(
+                SettingKeys.TELEGRAM_BOT_LINK.getName());
         if (Objects.equals(valueOf(supportLink), dto.getTelegramSupportLink())
                 && Objects.equals(valueOf(channelLink), dto.getTelegramChannelLink())
+                && Objects.equals(valueOf(botLink), dto.getTelegramBotLink())
                 && Objects.equals(supportHours.getValue(), dto.getSupportHours())) {
             return;
         }
@@ -392,6 +446,11 @@ public class SettingService {
                 SettingKeys.TELEGRAM_CHANNEL_LINK,
                 channelLink,
                 dto.getTelegramChannelLink(),
+                admin.getId());
+        replaceSetting(
+                SettingKeys.TELEGRAM_BOT_LINK,
+                botLink,
+                dto.getTelegramBotLink(),
                 admin.getId());
         replaceSetting(
                 SettingKeys.SUPPORT_HOURS,
@@ -413,7 +472,7 @@ public class SettingService {
                 i18nMessageService.get("system.setting.log.admin.invalid"));
         Preconditions.checkArgument(dto.getCreateTimeFrom() == null
                         || dto.getCreateTimeTo() == null
-                        || dto.getCreateTimeFrom().isBefore(dto.getCreateTimeTo()),
+                        || !dto.getCreateTimeFrom().isAfter(dto.getCreateTimeTo()),
                 i18nMessageService.get("system.setting.log.range.invalid"));
 
         LambdaQueryWrapper<SettingLogBo> query = new LambdaQueryWrapper<SettingLogBo>()
@@ -421,7 +480,7 @@ public class SettingService {
                 .eq(dto.getAdminId() != null, SettingLogBo::getAdminId, dto.getAdminId())
                 .ge(dto.getCreateTimeFrom() != null,
                         SettingLogBo::getCreateTime, dto.getCreateTimeFrom())
-                .lt(dto.getCreateTimeTo() != null,
+                .le(dto.getCreateTimeTo() != null,
                         SettingLogBo::getCreateTime, dto.getCreateTimeTo())
                 .orderByDesc(SettingLogBo::getCreateTime)
                 .orderByDesc(SettingLogBo::getId);
@@ -438,6 +497,17 @@ public class SettingService {
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     i18nMessageService.get("system.setting.amount.invalid"), exception);
+        }
+    }
+
+    private String canonicalizeNormalRegistrationCountryCodes(List<String> countryCodes) {
+        try {
+            return SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.format(countryCodes);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidArgumentException(
+                    i18nMessageService.get(
+                            "system.setting.reg.normalRegistrationCountryCodes.invalid"),
+                    exception);
         }
     }
 

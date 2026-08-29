@@ -13,6 +13,7 @@ import com.gnilc.fission.withdrawal.entity.dto.WithdrawalRemarkDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalTerminationDto;
 import com.gnilc.fission.withdrawal.entity.vo.TransferChannelOptionVo;
 import com.gnilc.fission.withdrawal.entity.vo.TransferInitiationVo;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalPendingCountVo;
 import com.gnilc.fission.withdrawal.service.WithdrawalAdministrationService;
 import com.gnilc.fission.payment.entity.vo.TransferOrderQueryVo;
 import com.gnilc.fission.payment.service.PaymentQueryService;
@@ -42,6 +43,11 @@ public class WithdrawalOperationController {
     public R<PageResult<AdminWithdrawalVo>> getPage(
             @RequestBody AdminWithdrawalPageDto dto) {
         return R.success(withdrawalAdministrationService.getPage(dto));
+    }
+
+    @PostMapping("/pending-count")
+    public R<WithdrawalPendingCountVo> getPendingCount() {
+        return R.success(withdrawalAdministrationService.getPendingCount());
     }
 
     @PostMapping("/info/{id}")

@@ -249,6 +249,7 @@ CREATE TEMPORARY TABLE rbac_admin_menu_seed (
     path varchar(500) DEFAULT NULL,
     component varchar(255) DEFAULT NULL,
     icon varchar(255) DEFAULT NULL,
+    keep_alive tinyint(1) NOT NULL DEFAULT 0,
     menu_order int NOT NULL,
     title varchar(255) NOT NULL,
     PRIMARY KEY (name)
@@ -262,13 +263,16 @@ VALUES
     ('Permission', 'System', 'menu', NULL, '/system/permission', '/system/permission/index', 'lucide:key-round', 40, 'menu.system.permission.title'),
     ('Menu', 'System', 'menu', NULL, '/system/menu', '/system/menu/index', 'lucide:list-tree', 50, 'menu.system.menu.title');
 
+UPDATE rbac_admin_menu_seed
+SET keep_alive = 1;
+
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT
     0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code, seed.name, seed.path,
-    seed.component, 0, 0, seed.icon, seed.menu_order, seed.title, 1
+    seed.component, 0, 0, seed.keep_alive, seed.icon, seed.menu_order, seed.title, 1
 FROM rbac_admin_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE NOT EXISTS (
@@ -296,11 +300,11 @@ VALUES
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, `order`, title, built_in
 )
 SELECT
     0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code, seed.name, seed.path,
-    seed.component, 0, 0, seed.menu_order, seed.title, 1
+    seed.component, 0, 0, seed.keep_alive, seed.menu_order, seed.title, 1
 FROM rbac_admin_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE seed.type = 'button'
@@ -318,6 +322,7 @@ SET current_menu.del = 0,
     current_menu.access_code = seed.access_code,
     current_menu.path = seed.path,
     current_menu.component = seed.component,
+    current_menu.keep_alive = seed.keep_alive,
     current_menu.icon = seed.icon,
     current_menu.`order` = seed.menu_order,
     current_menu.title = seed.title,

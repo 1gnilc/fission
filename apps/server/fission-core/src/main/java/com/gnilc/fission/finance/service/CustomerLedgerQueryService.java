@@ -71,6 +71,14 @@ public class CustomerLedgerQueryService {
                 i18nMessageService.get("system.ledger.amount.range.invalid"));
         Preconditions.checkArgument(dto.getAmountMax() == null || dto.getAmountMax().signum() >= 0,
                 i18nMessageService.get("system.ledger.amount.range.invalid"));
+        Preconditions.checkArgument(dto.getAmountMin() == null
+                        || dto.getAmountMax() == null
+                        || dto.getAmountMin().compareTo(dto.getAmountMax()) <= 0,
+                i18nMessageService.get("system.ledger.amount.range.invalid"));
+        Preconditions.checkArgument(dto.getCreatedFrom() == null
+                        || dto.getCreatedTo() == null
+                        || !dto.getCreatedFrom().isAfter(dto.getCreatedTo()),
+                i18nMessageService.get("system.ledger.time.range.invalid"));
         IPage<?> requested = dto.getPage();
         return PageResult.of(customerLedgerDao.selectAdminPage(
                 new Page<>(requested.getCurrent(), requested.getSize()), dto));

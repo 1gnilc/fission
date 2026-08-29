@@ -8,19 +8,22 @@ import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.customer.dao.TeamCustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
+import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
 import com.gnilc.fission.customer.entity.bo.TeamCustomerBo;
 import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
+import com.gnilc.fission.customer.entity.dto.CustomerTeamPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamOverviewDto;
+import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.TeamCustomerService;
-import com.gnilc.fission.utils.MaskUtils;
 import com.gnilc.fission.referral.dao.ReferralTierDao;
 import com.gnilc.fission.referral.entity.bo.ReferralTierBo;
 import com.gnilc.fission.setting.service.ReferralLevelRates;
 import com.gnilc.fission.setting.service.SettingService;
+import com.gnilc.fission.utils.MaskUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +34,9 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static com.gnilc.fission.customer.constant.TeamCustomerConstant.MAX_REFERRAL_LEVEL;
@@ -162,6 +167,55 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
             }
         }
         return PageResult.of(page, page.getRecords());
+    }
+
+    /** 分页查询 Customer Administration 使用的完整 Team Customer 信息。 */
+    @Override
+    public PageResult<CustomerTeamVo> getCustomerTeamPage(CustomerTeamPageDto dto) {
+        Preconditions.checkArgument(dto != null
+                        && dto.getCustomerId() != null
+                        && dto.getCustomerId() > 0
+                        && dto.getLevel() != null
+                        && dto.getLevel() >= 1
+                        && dto.getLevel() <= MAX_REFERRAL_LEVEL,
+                i18nMessageService.get("system.customer.team.level.invalid"));
+        customerContextService.requireCustomer(dto.getCustomerId());
+        IPage<CustomerTeamVo> page = teamCustomerDao.getCustomerTeamPage(
+                dto.getPage(), dto.getCustomerId(), dto.getLevel());
+        if (dto.getLevel() != 1) {
+            page.getRecords().forEach(teamCustomer -> teamCustomer.setQualified(null));
+        }
+        return PageResult.of(page, page.getRecords());
+    }
+
+    /** 查询指定 Customer 某一层级的 Team Customer 数量。 */
+    @Override
+    public long getTeamCustomerCount(Long customerId, Integer level) {
+        Preconditions.checkArgument(customerId != null
+                        && level != null
+                        && level >= 1
+                        && level <= MAX_REFERRAL_LEVEL,
+                i18nMessageService.get("system.customer.team.level.invalid"));
+        return lambdaQuery()
+                .eq(TeamCustomerBo::getCustomerId, customerId)
+                .eq(TeamCustomerBo::getLevel, level)
+                .count();
+    }
+
+    /** 批量查询指定 Customers 的 L1 直接注册人数，未建立 L1 关系时返回零。 */
+    @Override
+    public Map<Long, Long> getDirectRegistrationCounts(List<Long> customerIds) {
+        if (customerIds == null || customerIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> distinctCustomerIds = customerIds.stream().distinct().toList();
+        Map<Long, Long> counts = new LinkedHashMap<>();
+        distinctCustomerIds.forEach(customerId -> counts.put(customerId, 0L));
+        for (CustomerDirectRegistrationCount count
+                : teamCustomerDao.getDirectRegistrationCounts(distinctCustomerIds)) {
+            counts.put(count.getCustomerId(), count.getDirectRegistrationCount());
+        }
+        return counts;
     }
 
     @Override

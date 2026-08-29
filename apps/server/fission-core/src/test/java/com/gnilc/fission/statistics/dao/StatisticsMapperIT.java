@@ -1,0 +1,247 @@
+package com.gnilc.fission.statistics.dao;
+
+import com.gnilc.fission.statistics.entity.bo.StatisticsBucketBoundary;
+import com.gnilc.fission.statistics.entity.bo.StatisticsOverviewBo;
+import com.gnilc.fission.statistics.entity.bo.StatisticsRangeSummaryBo;
+import com.gnilc.fission.statistics.entity.bo.StatisticsTrendPointBo;
+import com.gnilc.fission.support.SystemContainerContextInitializer;
+import com.gnilc.fission.support.SystemTestApplication;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** 运营统计 MySQL 聚合合同测试。 */
+@SpringBootTest(classes = SystemTestApplication.class)
+@ActiveProfiles("test")
+@ContextConfiguration(initializers = SystemContainerContextInitializer.class)
+@Transactional
+class StatisticsMapperIT {
+    private static final Instant FROM = Instant.parse("2026-08-28T00:00:00Z");
+    private static final Instant TO = Instant.parse("2026-08-28T23:59:59.999999Z");
+
+    @Autowired
+    private StatisticsDao statistics;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    void aggregatesCurrentRealCustomersAndKeepsDisabledCustomerHistory() {
+        jdbc.update("UPDATE nv_customer SET real_customer = 0");
+        Long firstToday = insertCustomer(
+                9901L, "8059900001", "990001", true, true,
+                "2026-08-28 00:00:00.000000");
+        Long returningDisabled = insertCustomer(
+                9902L, "8059900002", "990002", true, false,
+                "2026-08-01 00:00:00.000000");
+        Long excluded = insertCustomer(
+                9903L, "8059900003", "990003", false, true,
+                "2026-08-28 02:00:00.000000");
+
+        insertDepositPayment(firstToday, "STAT-A", "INITIAL", "100.25",
+                "2026-08-28 01:00:00.000000");
+        insertDepositPayment(returningDisabled, "STAT-B", "INITIAL", "50.00",
+                "2026-08-20 01:00:00.000000");
+        insertDepositSubTransaction("STAT-B", "REPEAT", "20.00",
+                "2026-08-28 13:00:00.000000");
+        insertDepositPayment(excluded, "STAT-X", "INITIAL", "999.00",
+                "2026-08-28 03:00:00.000000");
+
+        insertWithdrawal(firstToday, "40.00", "2026-08-28 14:00:00.000000");
+        insertWithdrawal(excluded, "900.00", "2026-08-28 15:00:00.000000");
+        insertActivity(firstToday, "2026-08-28 01:00:00.000000");
+        insertActivity(returningDisabled, "2026-08-28 13:00:00.000000");
+        insertActivity(excluded, "2026-08-28 03:00:00.000000");
+        insertEarning(firstToday, "STAT-EARN-A", "7.50",
+                "2026-08-28 05:00:00.000000", "2026-08-28");
+        insertEarning(returningDisabled, "STAT-EARN-B", "3.00",
+                "2026-08-20 05:00:00.000000", "2026-08-20");
+        insertEarning(excluded, "STAT-EARN-X", "99.00",
+                "2026-08-28 06:00:00.000000", "2026-08-28");
+
+        StatisticsOverviewBo overview = statistics.selectOverview(FROM, TO);
+        StatisticsRangeSummaryBo range = statistics.selectRangeSummary(FROM, TO);
+        List<StatisticsTrendPointBo> trend = statistics.selectTrend(List.of(
+                new StatisticsBucketBoundary(
+                        0, FROM, FROM,
+                        Instant.parse("2026-08-28T12:00:00Z"), false),
+                new StatisticsBucketBoundary(
+                        1, Instant.parse("2026-08-28T12:00:00Z"),
+                        Instant.parse("2026-08-28T12:00:00Z"), TO, true)));
+
+        assertThat(overview.getTodayNewCustomerCount()).isEqualTo(1L);
+        assertThat(overview.getTotalCustomerCount()).isEqualTo(2L);
+        assertThat(overview.getTodayDepositCustomerCount()).isEqualTo(2L);
+        assertThat(overview.getTotalDepositCustomerCount()).isEqualTo(2L);
+        assertThat(overview.getTodayFirstDepositCustomerCount()).isEqualTo(1L);
+        assertThat(overview.getTodayDepositAmount()).isEqualByComparingTo("120.25");
+        assertThat(overview.getTotalDepositAmount()).isEqualByComparingTo("170.25");
+        assertThat(overview.getTodayWithdrawalAmount()).isEqualByComparingTo("40.00");
+        assertThat(overview.getTotalWithdrawalAmount()).isEqualByComparingTo("40.00");
+        assertThat(overview.getTodayActiveCustomerCount()).isEqualTo(2L);
+        assertThat(overview.getTodayWorkEarningAmount()).isEqualByComparingTo("7.50");
+        assertThat(overview.getTotalWorkEarningAmount()).isEqualByComparingTo("10.50");
+        assertThat(statistics.selectOnlineCustomerIds()).containsExactly(firstToday);
+
+        assertThat(range.getNewCustomerCount()).isEqualTo(1L);
+        assertThat(range.getDepositCustomerCount()).isEqualTo(2L);
+        assertThat(range.getFirstDepositCustomerCount()).isEqualTo(1L);
+        assertThat(range.getDepositAmount()).isEqualByComparingTo("120.25");
+        assertThat(range.getWithdrawalAmount()).isEqualByComparingTo("40.00");
+        assertThat(range.getActiveCustomerCount()).isEqualTo(2L);
+
+        assertThat(trend).hasSize(2);
+        assertThat(trend.get(0).getNewCustomerCount()).isEqualTo(1L);
+        assertThat(trend.get(0).getDepositCustomerCount()).isEqualTo(1L);
+        assertThat(trend.get(0).getFirstDepositCustomerCount()).isEqualTo(1L);
+        assertThat(trend.get(0).getDepositAmount()).isEqualByComparingTo("100.25");
+        assertThat(trend.get(0).getActiveCustomerCount()).isEqualTo(1L);
+        assertThat(trend.get(1).getDepositCustomerCount()).isEqualTo(1L);
+        assertThat(trend.get(1).getFirstDepositCustomerCount()).isZero();
+        assertThat(trend.get(1).getDepositAmount()).isEqualByComparingTo("20.00");
+        assertThat(trend.get(1).getWithdrawalAmount()).isEqualByComparingTo("40.00");
+        assertThat(trend.get(1).getActiveCustomerCount()).isEqualTo(1L);
+    }
+
+    @Test
+    void partialRangesCountIntersectingCustomerActivityHours() {
+        jdbc.update("UPDATE nv_customer SET real_customer = 0");
+        Long customerId = insertCustomer(
+                9910L, "8059900010", "990010", true, true,
+                "2026-08-01 00:00:00.000000");
+        insertActivity(customerId, "2026-08-28 10:00:00.000000");
+        Instant from = Instant.parse("2026-08-28T10:30:00Z");
+        Instant to = Instant.parse("2026-08-28T10:45:00Z");
+
+        StatisticsRangeSummaryBo range = statistics.selectRangeSummary(from, to);
+        List<StatisticsTrendPointBo> trend = statistics.selectTrend(List.of(
+                new StatisticsBucketBoundary(0,
+                        Instant.parse("2026-08-28T10:00:00Z"),
+                        from, to, true)));
+
+        assertThat(range.getActiveCustomerCount()).isEqualTo(1L);
+        assertThat(trend).singleElement()
+                .extracting(StatisticsTrendPointBo::getActiveCustomerCount)
+                .isEqualTo(1L);
+    }
+
+    private Long insertCustomer(
+            long userId,
+            String phone,
+            String invitationCode,
+            boolean realCustomer,
+            boolean status,
+            String createTime) {
+        jdbc.update("""
+                INSERT INTO nv_customer (
+                    del, create_time, user_id, dial_code, phone, password,
+                    nickname, status, real_customer, invitation_code, reg_ip
+                ) VALUES (0, ?, ?, '234', ?, 'hash', ?, ?, ?, ?, '127.0.0.1')
+                """, createTime, userId, phone, phone, status, realCustomer, invitationCode);
+        return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
+    private void insertDepositPayment(
+            Long customerId,
+            String transactionNo,
+            String paymentType,
+            String amount,
+            String createTime) {
+        jdbc.update("""
+                INSERT INTO nv_deposit (
+                    create_time, customer_id, principal, gift, paid_amount,
+                    status, paid_time
+                ) VALUES (?, ?, 100.00, 0.00, ?, 'PAID', ?)
+                """, createTime, customerId, amount, createTime);
+        Long depositId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        jdbc.update("""
+                INSERT INTO nv_payment_transaction (
+                    create_time, type, ref_id, operation, transaction_no,
+                    status, amount, initiated_at, callback_url, channel_title,
+                    completion_source, completion_time
+                ) VALUES (?, 'DEPOSIT', ?, 'COLLECTION', ?, 'COMPLETED', ?, ?,
+                          'https://example.test/callback', 'Statistics', 'PROVIDER', ?)
+                """, createTime, depositId, transactionNo, amount, createTime, createTime);
+        insertDepositSubTransaction(transactionNo, paymentType, amount, createTime);
+    }
+
+    private void insertDepositSubTransaction(
+            String transactionNo,
+            String paymentType,
+            String amount,
+            String createTime) {
+        jdbc.update("""
+                INSERT INTO nv_payment_sub_transaction (
+                    create_time, transaction_no, payment_type, outcome,
+                    payment_no, amount
+                ) VALUES (?, ?, ?, 'SUCCEEDED', UUID(), ?)
+                """, createTime, transactionNo, paymentType, amount);
+    }
+
+    private void insertWithdrawal(Long customerId, String amount, String paidTime) {
+        jdbc.update("""
+                INSERT INTO nv_withdrawal (
+                    create_time, customer_id, payment_bank_id, account_holder,
+                    account_number, bank_name, amount, fee, net_amount,
+                    status, paid_time
+                ) VALUES (?, ?, 1, 'Ada', '1234567890', 'Bank', ?, 0.00, ?,
+                          'PAID', ?)
+                """, paidTime, customerId, amount, amount, paidTime);
+    }
+
+    private void insertActivity(Long customerId, String activeHour) {
+        jdbc.update("""
+                INSERT INTO nv_customer_activity_hour (
+                    create_time, customer_id, active_hour
+                ) VALUES (?, ?, ?)
+                """, activeHour, customerId, activeHour);
+    }
+
+    private void insertEarning(
+            Long customerId,
+            String orderNo,
+            String amount,
+            String createTime,
+            String workDate) {
+        jdbc.update("""
+                INSERT INTO nv_product_category (
+                    del, create_time, name, code
+                ) VALUES (0, ?, ?, ?)
+                """, createTime, orderNo, orderNo.replace('-', '_'));
+        Long categoryId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        jdbc.update("""
+                INSERT INTO nv_product (
+                    del, create_time, category_id, name, image, period_days,
+                    amount, daily_earning_rate, level, status
+                ) VALUES (0, ?, ?, ?, 'images/statistics.webp', 30,
+                          100.00, 1.00, 1, 'ENABLED')
+                """, createTime, categoryId, orderNo);
+        Long productId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        jdbc.update("""
+                INSERT INTO nv_customer_product_order (
+                    del, create_time, order_no, customer_id, product_id,
+                    start_time, end_time, amount, earned_amount, earning_balance,
+                    last_earning, last_earning_date
+                ) VALUES (0, ?, ?, ?, ?, ?, '2027-08-28 00:00:00.000000',
+                          100.00, ?, ?, ?, ?)
+                """, createTime, orderNo, customerId, productId, createTime,
+                amount, amount, amount, workDate);
+        Long orderId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        jdbc.update("""
+                INSERT INTO nv_customer_product_ledger (
+                    del, create_time, order_id, order_no, customer_id,
+                    product_id, level, type, amount, work_date
+                ) VALUES (0, ?, ?, ?, ?, ?, 1, 1, ?, ?)
+                """, createTime, orderId, orderNo, customerId, productId, amount, workDate);
+    }
+}

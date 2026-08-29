@@ -34,7 +34,7 @@
                 AND l.create_time &gt;= #{query.createdFrom}
             </if>
             <if test="query.createdTo != null">
-                AND l.create_time &lt; #{query.createdTo}
+                AND l.create_time &lt;= #{query.createdTo}
             </if>
          </where>
          ORDER BY l.create_time DESC, l.id DESC

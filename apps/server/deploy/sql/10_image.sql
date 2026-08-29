@@ -111,6 +111,7 @@ CREATE TEMPORARY TABLE image_menu_seed (
     path varchar(500) DEFAULT NULL,
     component varchar(255) DEFAULT NULL,
     icon varchar(255) DEFAULT NULL,
+    keep_alive tinyint(1) NOT NULL DEFAULT 0,
     menu_order int NOT NULL,
     title varchar(255) NOT NULL,
     PRIMARY KEY (name)
@@ -124,12 +125,17 @@ VALUES
     ('ImageRemove', 'Image', 'button', 'system:image:remove', NULL, NULL, NULL, 1,
      'menu.system.image.remove');
 
+UPDATE image_menu_seed
+SET keep_alive = 1
+WHERE name = 'Image';
+
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon, seed.menu_order, seed.title, 1
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
+       seed.menu_order, seed.title, 1
 FROM image_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE seed.name = 'Image'
@@ -137,10 +143,11 @@ WHERE seed.name = 'Image'
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon, seed.menu_order, seed.title, 1
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
+       seed.menu_order, seed.title, 1
 FROM image_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE seed.name = 'ImageRemove'
@@ -156,6 +163,7 @@ SET current_menu.del = 0,
     current_menu.access_code = seed.access_code,
     current_menu.path = seed.path,
     current_menu.component = seed.component,
+    current_menu.keep_alive = seed.keep_alive,
     current_menu.icon = seed.icon,
     current_menu.`order` = seed.menu_order,
     current_menu.title = seed.title,

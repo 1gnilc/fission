@@ -76,7 +76,7 @@ public class PaymentSubTransactionApplication {
                 command.getTransactionNo(), true);
         Preconditions.checkCondition(transaction != null
                         && transaction.getOperation() == command.getOperation(),
-                message("transaction.notFound"));
+                messages.get("system.payment.subTransaction.transaction.notFound"));
         return command.getOperation() == PaymentOperation.COLLECTION
                 ? applyCollection(transaction, command)
                 : applyTransfer(transaction, command);
@@ -90,11 +90,11 @@ public class PaymentSubTransactionApplication {
                         && command.getPaymentType() != null
                         && command.getOutcome()
                         == PaymentSubTransactionOutcome.SUCCEEDED,
-                message("callback.invalid"));
+                messages.get("system.payment.subTransaction.callback.invalid"));
         if (command.getPaymentType() == PaymentSubTransactionType.REPEAT) {
             Preconditions.checkArgument(command.getPaymentNo() != null
                             && !command.getPaymentNo().isBlank(),
-                    message("callback.invalid"));
+                    messages.get("system.payment.subTransaction.callback.invalid"));
         }
         requireProviderTransactionNoMatches(
                 transaction, command.getProviderTransactionNo());
@@ -110,14 +110,14 @@ public class PaymentSubTransactionApplication {
             if (applyProviderTransactionNo(
                     transaction, command.getProviderTransactionNo())) {
                 Preconditions.checkError(transactions.updateById(transaction),
-                        message("save.failed"));
+                        messages.get("system.payment.subTransaction.save.failed"));
             }
             return result(PaymentSubTransactionStatus.DUPLICATE, existing);
         }
 
         DepositBo deposit = deposits.getById(transaction.getRefId(), true);
         Preconditions.checkCondition(deposit != null,
-                message("transaction.notFound"));
+                messages.get("system.payment.subTransaction.transaction.notFound"));
         BigDecimal beforePaid = FinancialAmountRules.normalizeStorage(
                 deposit.getPaidAmount() == null
                         ? BigDecimal.ZERO : deposit.getPaidAmount());
@@ -137,13 +137,13 @@ public class PaymentSubTransactionApplication {
                 transaction, command.getProviderTransactionNo());
         PaymentSubTransactionBo subTransaction = toBo(command, amount);
         Preconditions.checkError(subTransactions.insert(subTransaction),
-                message("save.failed"));
+                messages.get("system.payment.subTransaction.save.failed"));
 
         CustomerBo customer = customers.getCustomer(
                 deposit.getCustomerId(), true);
         Preconditions.checkError(customer != null
                         && customer.getBalance() != null,
-                message("customer.notFound"));
+                messages.get("system.payment.subTransaction.customer.notFound"));
         BigDecimal balanceBefore = FinancialAmountRules.normalizeStorage(
                 customer.getBalance());
         BigDecimal credit = giftDue
@@ -151,7 +151,7 @@ public class PaymentSubTransactionApplication {
                 : amount;
         Preconditions.checkError(customers.applyDepositPayment(
                         customer.getId(), credit, amount),
-                message("balance.update.failed"));
+                messages.get("system.payment.subTransaction.balance.update.failed"));
         appendLedger(
                 customer.getId(),
                 amount,
@@ -182,13 +182,13 @@ public class PaymentSubTransactionApplication {
             transaction.setCompletionReason(command.getReason());
             transaction.setCompletionTime(appliedAt);
             Preconditions.checkError(transactions.updateById(transaction),
-                    message("save.failed"));
+                    messages.get("system.payment.subTransaction.save.failed"));
         } else if (providerTransactionNoChanged) {
             Preconditions.checkError(transactions.updateById(transaction),
-                    message("save.failed"));
+                    messages.get("system.payment.subTransaction.save.failed"));
         }
         Preconditions.checkError(deposits.updateById(deposit),
-                message("save.failed"));
+                messages.get("system.payment.subTransaction.save.failed"));
         return result(PaymentSubTransactionStatus.APPLIED, subTransaction);
     }
 
@@ -198,13 +198,13 @@ public class PaymentSubTransactionApplication {
         Preconditions.checkArgument(transaction.getType()
                         == PaymentTransactionType.WITHDRAWAL
                         && command.getPaymentType() == null,
-                message("callback.invalid"));
+                messages.get("system.payment.subTransaction.callback.invalid"));
         BigDecimal transferAmount;
         try {
             transferAmount = TransferAmountRules.normalize(command.getAmount());
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
-                    message("callback.invalid"), exception);
+                    messages.get("system.payment.subTransaction.callback.invalid"), exception);
         }
         requireProviderTransactionNoMatches(
                 transaction, command.getProviderTransactionNo());
@@ -217,7 +217,7 @@ public class PaymentSubTransactionApplication {
             if (applyProviderTransactionNo(
                     transaction, command.getProviderTransactionNo())) {
                 Preconditions.checkError(transactions.updateById(transaction),
-                        message("save.failed"));
+                        messages.get("system.payment.subTransaction.save.failed"));
             }
             return result(PaymentSubTransactionStatus.DUPLICATE, existing);
         }
@@ -230,7 +230,7 @@ public class PaymentSubTransactionApplication {
                 command,
                 transferAmount);
         Preconditions.checkError(subTransactions.insert(subTransaction),
-                message("save.failed"));
+                messages.get("system.payment.subTransaction.save.failed"));
         return result(PaymentSubTransactionStatus.APPLIED, subTransaction);
     }
 
@@ -245,11 +245,11 @@ public class PaymentSubTransactionApplication {
                         && FinancialAmountRules.hasAtMostStorageScale(
                                 command.getAmount())
                         && command.getSource() != null,
-                message("callback.invalid"));
+                messages.get("system.payment.subTransaction.callback.invalid"));
         Preconditions.checkArgument(validProviderValue(command.getPaymentNo())
                         && validProviderValue(
                                 command.getProviderTransactionNo()),
-                message("callback.invalid"));
+                messages.get("system.payment.subTransaction.callback.invalid"));
         if (command.getSource() == PaymentCompletionSource.ADMIN) {
             String reason = command.getReason();
             Preconditions.checkArgument(command.getAdminId() != null
@@ -259,7 +259,7 @@ public class PaymentSubTransactionApplication {
                             && !reason.isEmpty()
                             && reason.codePointCount(0, reason.length()) <= 500
                             && !ClientBusinessStringRules.hasBoundaryWhitespace(reason),
-                    message("callback.invalid"));
+                    messages.get("system.payment.subTransaction.callback.invalid"));
         } else {
             Preconditions.checkArgument(command.getAdminId() == null
                             && command.getReason() == null
@@ -267,7 +267,7 @@ public class PaymentSubTransactionApplication {
                             && !command.getProviderTransactionNo().isBlank()
                             && command.getPaymentNo() != null
                             && !command.getPaymentNo().isBlank(),
-                    message("callback.invalid"));
+                    messages.get("system.payment.subTransaction.callback.invalid"));
         }
     }
 
@@ -325,7 +325,7 @@ public class PaymentSubTransactionApplication {
                         || transaction.getProviderTransactionNo() == null
                         || transaction.getProviderTransactionNo().equals(
                         providerTransactionNo),
-                message("callback.invalid"));
+                messages.get("system.payment.subTransaction.callback.invalid"));
     }
 
     private boolean applyProviderTransactionNo(
@@ -337,7 +337,7 @@ public class PaymentSubTransactionApplication {
         Preconditions.checkArgument(transaction.getProviderTransactionNo() == null
                         || transaction.getProviderTransactionNo().equals(
                         providerTransactionNo),
-                message("callback.invalid"));
+                messages.get("system.payment.subTransaction.callback.invalid"));
         if (transaction.getProviderTransactionNo() == null) {
             transaction.setProviderTransactionNo(providerTransactionNo);
             return true;
@@ -363,10 +363,7 @@ public class PaymentSubTransactionApplication {
         entry.setBalanceAfter(FinancialAmountRules.normalizeStorage(
                 balanceAfter));
         Preconditions.checkError(ledger.append(entry),
-                message("ledger.save.failed"));
+                messages.get("system.payment.subTransaction.ledger.save.failed"));
     }
 
-    private String message(String suffix) {
-        return messages.get("system.payment.subTransaction." + suffix);
-    }
 }

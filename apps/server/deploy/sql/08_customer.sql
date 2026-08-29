@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     avatar varchar(500) DEFAULT NULL COMMENT '头像对象键',
     email varchar(255) DEFAULT NULL COMMENT '可选邮箱',
     status tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
+    real_customer tinyint(1) NOT NULL DEFAULT '1'
+        COMMENT '是否为参与运营统计的真实 Customer',
     balance decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '可用 NGN 余额',
     daily_earning_rate_override decimal(5,2) DEFAULT NULL
         COMMENT '覆盖所有 Product 的 Customer Daily Earning Rate',
@@ -43,6 +45,7 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     UNIQUE KEY uk_invitation_code (invitation_code),
     KEY idx_referrer (referrer_id),
     KEY idx_status (status),
+    KEY idx_customer_real_created (real_customer, create_time, id),
     CONSTRAINT ck_customer_daily_earning_rate_override CHECK (
         daily_earning_rate_override IS NULL
         OR daily_earning_rate_override BETWEEN 0.01 AND 100.00
@@ -51,6 +54,39 @@ CREATE TABLE IF NOT EXISTS nv_customer (
 
 ALTER TABLE nv_customer
     ALTER COLUMN auto_tier SET DEFAULT 0;
+
+SET @customer_real_customer_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'nv_customer'
+      AND column_name = 'real_customer'
+);
+SET @customer_real_customer_ddl := IF(
+    @customer_real_customer_exists = 0,
+    'ALTER TABLE nv_customer ADD COLUMN real_customer tinyint(1) NOT NULL DEFAULT 1 COMMENT ''是否为参与运营统计的真实 Customer'' AFTER status',
+    'SELECT 1'
+);
+PREPARE customer_real_customer_statement FROM @customer_real_customer_ddl;
+EXECUTE customer_real_customer_statement;
+DEALLOCATE PREPARE customer_real_customer_statement;
+
+SET @customer_real_created_index_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'nv_customer'
+      AND index_name = 'idx_customer_real_created'
+);
+SET @customer_real_created_index_ddl := IF(
+    @customer_real_created_index_exists = 0,
+    'ALTER TABLE nv_customer ADD KEY idx_customer_real_created (real_customer, create_time, id)',
+    'SELECT 1'
+);
+PREPARE customer_real_created_index_statement
+    FROM @customer_real_created_index_ddl;
+EXECUTE customer_real_created_index_statement;
+DEALLOCATE PREPARE customer_real_created_index_statement;
 
 SET @customer_payment_password_exists := (
     SELECT COUNT(*)
@@ -86,6 +122,17 @@ CREATE TABLE IF NOT EXISTS nv_team_customer (
     KEY idx_customer_level (customer_id, level),
     CONSTRAINT ck_team_customer_level CHECK (level BETWEEN 1 AND 3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Customer 团队成员';
+
+CREATE TABLE IF NOT EXISTS nv_customer_activity_hour (
+    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Customer Activity Hour ID',
+    create_time datetime(6) NOT NULL COMMENT '首次记录时间（UTC）',
+    customer_id bigint NOT NULL COMMENT 'Customer ID',
+    active_hour datetime(6) NOT NULL COMMENT '活动发生的 UTC 整点小时',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_customer_activity_hour (customer_id, active_hour),
+    KEY idx_customer_activity_hour (active_hour, customer_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Customer 每小时活动事实';
 
 UPDATE az_role
 SET del = 0,

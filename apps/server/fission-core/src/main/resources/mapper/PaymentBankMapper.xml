@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.payment.dao.PaymentBankDao">
+    <select id="selectAdminPage"
+            resultType="com.gnilc.fission.payment.entity.bo.PaymentBankBo">
+        SELECT bank.id,
+               bank.del,
+               bank.create_time,
+               bank.update_time,
+               bank.name,
+               bank.symbol,
+               bank.enabled
+          FROM nv_payment_bank bank
+         <where>
+            AND bank.del = 0
+            <if test="query.name != null and query.name != ''">
+                AND bank.name LIKE CONCAT('%', #{query.name}, '%')
+            </if>
+            <if test="query.symbol != null and query.symbol != ''">
+                AND bank.symbol = #{query.symbol}
+            </if>
+            <if test="query.provider != null or (query.bankCode != null and query.bankCode != '')">
+                AND EXISTS (
+                    SELECT 1
+                      FROM nv_payment_provider_bank_code provider_code
+                     WHERE provider_code.payment_bank_id = bank.id
+                    <if test="query.provider != null">
+                       AND provider_code.provider = #{query.provider}
+                    </if>
+                    <if test="query.bankCode != null and query.bankCode != ''">
+                       AND provider_code.bank_code = #{query.bankCode}
+                    </if>
+                )
+            </if>
+         </where>
+         ORDER BY bank.name ASC, bank.id ASC
+    </select>
+</mapper>

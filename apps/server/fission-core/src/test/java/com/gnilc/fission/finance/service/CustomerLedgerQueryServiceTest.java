@@ -12,6 +12,8 @@ import com.gnilc.fission.finance.entity.enums.LedgerType;
 import com.gnilc.fission.finance.entity.vo.AdminLedgerVo;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,6 +65,36 @@ class CustomerLedgerQueryServiceTest {
         assertThatThrownBy(() -> queries.getAdminPage(request))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("direction mismatch");
+
+        verify(ledgerDao, never()).selectAdminPage(any(), any());
+    }
+
+    @Test
+    void adminPageRejectsAnAmountRangeWhoseMinimumExceedsItsMaximum() {
+        AdminLedgerPageDto request = new AdminLedgerPageDto();
+        request.setAmountMin(new BigDecimal("20.00"));
+        request.setAmountMax(new BigDecimal("10.00"));
+        when(messages.get("system.ledger.amount.range.invalid"))
+                .thenReturn("amount range invalid");
+
+        assertThatThrownBy(() -> queries.getAdminPage(request))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("amount range invalid");
+
+        verify(ledgerDao, never()).selectAdminPage(any(), any());
+    }
+
+    @Test
+    void adminPageRejectsATimeRangeWhoseStartIsAfterItsEnd() {
+        AdminLedgerPageDto request = new AdminLedgerPageDto();
+        request.setCreatedFrom(Instant.parse("2026-08-14T12:00:01Z"));
+        request.setCreatedTo(Instant.parse("2026-08-14T12:00:00Z"));
+        when(messages.get("system.ledger.time.range.invalid"))
+                .thenReturn("time range invalid");
+
+        assertThatThrownBy(() -> queries.getAdminPage(request))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("time range invalid");
 
         verify(ledgerDao, never()).selectAdminPage(any(), any());
     }

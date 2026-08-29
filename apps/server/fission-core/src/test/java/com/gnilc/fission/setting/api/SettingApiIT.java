@@ -41,7 +41,8 @@ class SettingApiIT extends AdminApiTestSupport {
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .post("/api/setting/reg")
                 .then().statusCode(200)
-                .body("data.regGiftAmount", equalTo("0.00"));
+                .body("data.regGiftAmount", equalTo("0.00"))
+                .body("data.normalRegistrationCountryCodes.size()", equalTo(0));
 
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
@@ -58,11 +59,20 @@ class SettingApiIT extends AdminApiTestSupport {
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body("""
-                        {"regGiftAmount":"25.5"}
+                        {
+                          "regGiftAmount":"25.5",
+                          "normalRegistrationCountryCodes":["us","NG","Us"]
+                        }
                         """)
                 .post("/api/setting/reg/update")
                 .then().statusCode(200)
                 .body("code", equalTo(0));
+
+        given().header("Authorization", bearer(pair.getAccessToken()))
+                .post("/api/setting/reg")
+                .then().statusCode(200)
+                .body("data.normalRegistrationCountryCodes[0]", equalTo("NG"))
+                .body("data.normalRegistrationCountryCodes[1]", equalTo("US"));
 
         Long adminId = jdbc.queryForObject(
                 "SELECT id FROM sys_admin WHERE username = 'admin' AND del = 0",
@@ -88,13 +98,16 @@ class SettingApiIT extends AdminApiTestSupport {
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body("""
-                        {"regGiftAmount":"25.50"}
+                        {
+                          "regGiftAmount":"25.50",
+                          "normalRegistrationCountryCodes":["NG","US"]
+                        }
                         """)
                 .post("/api/setting/reg/update")
                 .then().statusCode(200);
 
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM nv_setting_log", Integer.class)).isEqualTo(1);
+                "SELECT COUNT(*) FROM nv_setting_log", Integer.class)).isEqualTo(2);
     }
 
     @Test
@@ -123,6 +136,7 @@ class SettingApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("code", equalTo(0))
                 .body("data.supportHours", equalTo("10:00 - 22:00"))
+                .body("data.telegramBotLink", org.hamcrest.Matchers.nullValue())
                 .body("data.telegramSupportLink", org.hamcrest.Matchers.nullValue())
                 .body("data.telegramChannelLink", org.hamcrest.Matchers.nullValue());
 
@@ -133,6 +147,7 @@ class SettingApiIT extends AdminApiTestSupport {
                         {
                           "telegramSupportLink": "https://t.me/NovumSupport",
                           "telegramChannelLink": "https://t.me/NovumChannel",
+                          "telegramBotLink": "https://t.me/QualitySupportBot",
                           "supportHours": "  Daily 10:00 - 22:00  "
                         }
                         """)
@@ -143,6 +158,7 @@ class SettingApiIT extends AdminApiTestSupport {
         given().contentType(ContentType.JSON)
                 .post("/api/content/customer-support")
                 .then().statusCode(200)
+                .body("data.telegramBotLink", equalTo("https://t.me/QualitySupportBot"))
                 .body("data.telegramSupportLink", equalTo("https://t.me/NovumSupport"))
                 .body("data.telegramChannelLink", equalTo("https://t.me/NovumChannel"))
                 .body("data.supportHours", equalTo("  Daily 10:00 - 22:00  "));
@@ -151,7 +167,8 @@ class SettingApiIT extends AdminApiTestSupport {
                 SELECT name, old_value, new_value
                   FROM nv_setting_log
                  WHERE name IN (
-                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK', 'SUPPORT_HOURS'
+                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK',
+                    'TELEGRAM_BOT_LINK', 'SUPPORT_HOURS'
                  )
                  ORDER BY id
                 """))
@@ -162,6 +179,7 @@ class SettingApiIT extends AdminApiTestSupport {
                 .containsExactlyInAnyOrder(
                         tuple("TELEGRAM_SUPPORT_LINK", null, "https://t.me/NovumSupport"),
                         tuple("TELEGRAM_CHANNEL_LINK", null, "https://t.me/NovumChannel"),
+                        tuple("TELEGRAM_BOT_LINK", null, "https://t.me/QualitySupportBot"),
                         tuple("SUPPORT_HOURS", "10:00 - 22:00", "  Daily 10:00 - 22:00  "));
 
         given().header("Authorization", bearer(pair.getAccessToken()))
@@ -170,6 +188,7 @@ class SettingApiIT extends AdminApiTestSupport {
                         {
                           "telegramSupportLink": null,
                           "telegramChannelLink": null,
+                          "telegramBotLink": null,
                           "supportHours": "24 hours"
                         }
                         """)
@@ -179,14 +198,18 @@ class SettingApiIT extends AdminApiTestSupport {
 
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM nv_setting
-                 WHERE name IN ('TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK')
+                 WHERE name IN (
+                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK', 'TELEGRAM_BOT_LINK'
+                 )
                 """, Integer.class)).isZero();
         assertThat(jdbc.queryForList("""
                 SELECT name, new_value
                   FROM nv_setting_log
-                 WHERE name IN ('TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK')
+                 WHERE name IN (
+                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK', 'TELEGRAM_BOT_LINK'
+                 )
                    AND new_value IS NULL
-                """)).hasSize(2);
+                """)).hasSize(3);
     }
 
     @Test

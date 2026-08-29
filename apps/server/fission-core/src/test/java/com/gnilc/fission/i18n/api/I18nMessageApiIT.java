@@ -97,7 +97,7 @@ class I18nMessageApiIT extends AdminApiTestSupport {
                 .then()
                 .statusCode(200)
                 .body("code", equalTo(10001))
-                .body("error", equalTo("Message key already exists"));
+                .body("error", equalTo("Message Key already exists."));
 
         given()
                 .header("Authorization", auth)

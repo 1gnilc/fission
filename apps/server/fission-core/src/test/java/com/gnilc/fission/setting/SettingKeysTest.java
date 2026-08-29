@@ -42,21 +42,46 @@ class SettingKeysTest {
     }
 
     @Test
+    void normalRegistrationCountryCodesNormalizeAsciiCodesAndRejectInvalidStorage() {
+        SettingKey<List<String>> key = SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES;
+
+        assertThat(key.format(List.of("us", "NG", "Us")))
+                .isEqualTo("[\"NG\",\"US\"]");
+        assertThat(key.parse("[\"NG\",\"US\"]")).containsExactly("NG", "US");
+        assertThat(key.parse("[]")).isEmpty();
+        assertThatIllegalArgumentException().isThrownBy(() -> key.parse("[\"ng\"]"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> key.parse("[\"US\",\"NG\"]"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> key.parse("[\"NG\",\"NG\"]"));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> key.format(List.of("NGA")));
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> key.format(List.of("中国")));
+    }
+
+    @Test
     void registryIsTheOnlySupportedNameSource() {
         assertThat(SettingKeys.find("REG_GIFT_AMOUNT"))
                 .containsSame(SettingKeys.REG_GIFT_AMOUNT);
+        assertThat(SettingKeys.find("NORMAL_REGISTRATION_COUNTRY_CODES"))
+                .containsSame(SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES);
         assertThat(SettingKeys.find("TELEGRAM_SUPPORT_LINK"))
                 .containsSame(SettingKeys.TELEGRAM_SUPPORT_LINK);
         assertThat(SettingKeys.find("TELEGRAM_CHANNEL_LINK"))
                 .containsSame(SettingKeys.TELEGRAM_CHANNEL_LINK);
+        assertThat(SettingKeys.find("TELEGRAM_BOT_LINK"))
+                .containsSame(SettingKeys.TELEGRAM_BOT_LINK);
         assertThat(SettingKeys.find("SUPPORT_HOURS"))
                 .containsSame(SettingKeys.SUPPORT_HOURS);
         assertThat(SettingKeys.find("reg_gift_amount")).isEmpty();
         assertThat(SettingKeys.find("UNKNOWN")).isEmpty();
         assertThat(SettingKeys.names()).containsExactlyInAnyOrder(
                 "REG_GIFT_AMOUNT",
+                "NORMAL_REGISTRATION_COUNTRY_CODES",
                 "TELEGRAM_SUPPORT_LINK",
                 "TELEGRAM_CHANNEL_LINK",
+                "TELEGRAM_BOT_LINK",
                 "SUPPORT_HOURS",
                 "PAYMENT_REDIRECT_ORIGINS",
                 "REFERRAL_LEVEL_REWARD_L1_RATE",

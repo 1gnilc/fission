@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS nv_payment_provider_bank_code (
     PRIMARY KEY (id),
     UNIQUE KEY uk_payment_provider_bank (payment_bank_id, provider),
     UNIQUE KEY uk_payment_provider_bank_code (provider, bank_code),
+    KEY idx_payment_provider_bank_code_value (
+        bank_code, payment_bank_id, provider
+    ),
     CONSTRAINT ck_payment_provider_bank_code_provider CHECK (
         provider IN ('nekpay', 'watchpay', 'suppay', 'shpay')
     )
@@ -88,6 +91,7 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal (
     PRIMARY KEY (id),
     KEY idx_withdrawal_customer_created (customer_id, create_time, id),
     KEY idx_withdrawal_status_created (status, create_time, id),
+    KEY idx_withdrawal_paid_statistics (status, paid_time, customer_id, id),
     KEY idx_withdrawal_payment_bank (payment_bank_id),
     CONSTRAINT ck_withdrawal_amount CHECK (
         amount > 0 AND amount = TRUNCATE(amount, 0)

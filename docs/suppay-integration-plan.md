@@ -13,6 +13,8 @@ Incomplete and unavailable as of 2026-08-26. Implementation work exists on branc
 - Collection Callback `orderAmount` keeps its decoded raw representation (including valid thousands separators) for signature verification and is normalized only afterward for numeric binding.
 - Signing uses URL-decoded UTF-8 field values before Form encoding, ASCII field-name ordering, lower-case MD5 output, and case-insensitive hexadecimal verification.
 - Collection initiation response signing preserves a present null/empty `tradeResult` as `tradeResult=`; other null/empty fields keep the normal exclusion rule.
+- Transfer requests and Transfer Callbacks use the Transfer Secret. A Transfer initiation response uses the selected Payment Channel's currently configured Collection Secret directly; this Suppay-specific rule does not apply to requests, Callbacks, or other Providers. No additional Payment Transaction secret snapshot is stored, so a retry observes Collection Secret rotation.
+- A Transfer initiation response containing the string `msg="null"` signs that literal non-empty value; it is distinct from JSON `null`.
 - `sign` never participates in signing. Transfer Callback `message` is the only additional exclusion.
 - Collection and Transfer order queries are unsupported and must fail before rate limiting or Provider I/O.
 - Balance `querydate` uses UTC `yyyy-MM-dd HH:mm:ss`.

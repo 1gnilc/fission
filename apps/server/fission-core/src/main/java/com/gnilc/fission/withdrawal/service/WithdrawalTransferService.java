@@ -101,7 +101,9 @@ public class WithdrawalTransferService {
                         "Transfer initiation was not sent: transactionNo={}",
                         transactionNo);
                 throw new IllegalConditionException(
-                        message("notSent"), exception);
+                        i18nMessageService.get(
+                                "system.withdrawal.transfer.initiation.notSent"),
+                        exception);
             } catch (PaymentInitiationRejectedException exception) {
                 requireApplied(withdrawalTransferResultService
                         .recordFailedAndRetryPending(
@@ -111,7 +113,9 @@ public class WithdrawalTransferService {
                         "Transfer initiation was rejected: transactionNo={}",
                         transactionNo);
                 throw new IllegalConditionException(
-                        message("rejected"), exception);
+                        i18nMessageService.get(
+                                "system.withdrawal.transfer.initiation.rejected"),
+                        exception);
             } catch (PaymentInitiationUncertainException exception) {
                 // 只记录诊断，保持 TRANSFER_INITIATING + IN_PROGRESS，禁止自动新发。
                 requireApplied(withdrawalTransferResultService.recordUncertain(
@@ -121,7 +125,9 @@ public class WithdrawalTransferService {
                         transactionNo,
                         exception);
                 throw new IllegalConditionException(
-                        message("uncertain"), exception);
+                        i18nMessageService.get(
+                                "system.withdrawal.transfer.initiation.uncertain"),
+                        exception);
             } catch (PaymentInitiationException exception) {
                 throw new PaymentChannelStrategyContractException(
                         "Unsupported PaymentInitiationException subtype",
@@ -150,8 +156,4 @@ public class WithdrawalTransferService {
         }
     }
 
-    private String message(String suffix) {
-        return i18nMessageService.get(
-                "system.withdrawal.transfer.initiation." + suffix);
-    }
 }

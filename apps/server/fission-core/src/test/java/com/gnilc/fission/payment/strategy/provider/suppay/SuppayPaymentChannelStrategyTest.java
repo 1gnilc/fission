@@ -160,11 +160,11 @@ class SuppayPaymentChannelStrategyTest {
     }
 
     @Test
-    void transferInitiationUsesTheDocumentedSignedFormAndResponseVector()
+    void transferInitiationSignsRequestWithTransferSecretAndVerifiesResponseWithCollectionSecret()
             throws Exception {
         String responseBody = """
                 {
-                  "sign": "0dd87fc018bb9768930b325f4af57868",
+                  "sign": "18621013060d02124ae4612f2f88d347",
                   "code": "SUCCESS",
                   "mchId": "test_mch_001",
                   "orderNo": "test123456",
@@ -199,6 +199,69 @@ class SuppayPaymentChannelStrategyTest {
                         "payeeName", "Test User",
                         "notifyUrl", "http://www.baidu.com",
                         "sign", "43a107536faefe7a12c126d504829704"));
+    }
+
+    @Test
+    void transferInitiationIncludesStringNullMessageInCollectionSecretVerification()
+            throws Exception {
+        String responseBody = """
+                {
+                  "code": "SUCCESS",
+                  "msg": "null",
+                  "mchId": "test_mch_001",
+                  "payCode": "2001",
+                  "amount": "100",
+                  "orderNo": "test123456",
+                  "applyDate": "2022-12-12 12:12:12",
+                  "ptOrderNo": "pt123456789",
+                  "tradeResult": "0",
+                  "sign": "fbaa295c1d049e14715ce95d00ad1be6"
+                }
+                """;
+        when(httpClient.postForm(any(), any())).thenReturn(
+                response(responseBody));
+
+        TransferInitiationResult result = strategy.initiateTransfer(
+                transferRequest(COLLECTION_SECRET));
+
+        assertThat(result.getProviderTransactionNo())
+                .isEqualTo("pt123456789");
+    }
+
+    @Test
+    void transferInitiationRejectsResponseWithInvalidCollectionSignature()
+            throws Exception {
+        Map<String, String> fields = transferResponseFields();
+        fields.put("msg", "null");
+        fields.put("sign", "00000000000000000000000000000000");
+        when(httpClient.postForm(any(), any())).thenReturn(response(fields));
+
+        assertThatThrownBy(() -> strategy.initiateTransfer(
+                transferRequest()))
+                .isInstanceOf(PaymentInitiationUncertainException.class)
+                .hasRootCauseMessage("SIGNATURE_INVALID");
+    }
+
+    @Test
+    void transferInitiationDoesNotUseTransferSecretForResponseVerification()
+            throws Exception {
+        Map<String, String> fields = transferResponseFields();
+        sign(fields, TRANSFER_SECRET);
+        when(httpClient.postForm(any(), any())).thenReturn(response(fields));
+
+        assertThatThrownBy(() -> strategy.initiateTransfer(
+                transferRequest()))
+                .isInstanceOf(PaymentInitiationUncertainException.class)
+                .hasRootCauseMessage("SIGNATURE_INVALID");
+    }
+
+    @Test
+    void missingCollectionSecretFailsBeforeSuppayTransferProviderIo() {
+        assertThatThrownBy(() -> strategy.initiateTransfer(
+                transferRequest(null)))
+                .isInstanceOf(PaymentInitiationNotSentException.class);
+
+        verifyNoInteractions(httpClient, initiationRecorder);
     }
 
     @Test
@@ -399,6 +462,26 @@ class SuppayPaymentChannelStrategyTest {
         assertThat(response.getContentAsString()).isEqualTo("success");
     }
 
+    @Test
+    void transferCallbackDoesNotUseTheCollectionSecret()
+            throws Exception {
+        Map<String, String> fields = transferCallbackFields();
+        Map<String, String> signedFields = new LinkedHashMap<>(fields);
+        signedFields.remove("message");
+        fields.put("sign", new MchMd5Signer().sign(
+                signedFields, COLLECTION_SECRET));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleTransferCallback(
+                transferCallbackContext(),
+                formRequest(fields),
+                response);
+
+        verifyNoInteractions(subTransactions);
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString()).isEqualTo("failure");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "test",
@@ -477,7 +560,7 @@ class SuppayPaymentChannelStrategyTest {
     void nonzeroTransferInitiationStatusIsUncertain() throws Exception {
         Map<String, String> fields = transferResponseFields();
         fields.put("tradeResult", "1");
-        sign(fields, TRANSFER_SECRET);
+        sign(fields, COLLECTION_SECRET);
         when(httpClient.postForm(any(), any())).thenReturn(response(fields));
 
         assertThatThrownBy(() -> strategy.initiateTransfer(transferRequest()))
@@ -684,6 +767,24 @@ class SuppayPaymentChannelStrategyTest {
     }
 
     private TransferInitiationRequest transferRequest(
+            String collectionSecret) {
+        return new TransferInitiationRequest(
+                new TransferChannelConfig(
+                        "test_mch_001",
+                        "2001",
+                        URI.create("https://provider.test/transfer"),
+                        TRANSFER_SECRET,
+                        collectionSecret),
+                "test123456",
+                new BigDecimal("100.00"),
+                Instant.parse("2022-12-12T12:12:12Z"),
+                URI.create("http://www.baidu.com"),
+                "Withdrawal test123456",
+                new TransferRecipient(
+                        "044", "Test User", "123456789"));
+    }
+
+    private TransferInitiationRequest transferRequest(
             BigDecimal amount,
             String payeeName) {
         return new TransferInitiationRequest(
@@ -691,7 +792,8 @@ class SuppayPaymentChannelStrategyTest {
                         "test_mch_001",
                         "2001",
                         URI.create("https://provider.test/transfer"),
-                        TRANSFER_SECRET),
+                        TRANSFER_SECRET,
+                        COLLECTION_SECRET),
                 "test123456",
                 amount,
                 Instant.parse("2022-12-12T12:12:12Z"),

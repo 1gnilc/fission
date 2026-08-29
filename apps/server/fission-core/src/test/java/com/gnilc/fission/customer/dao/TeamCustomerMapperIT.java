@@ -6,8 +6,10 @@ import com.baomidou.mybatisplus.test.autoconfigure.MybatisPlusTest;
 import com.gnilc.common.config.MyMetaObjectHandler;
 import com.gnilc.common.config.MybatisPlusConfiguration;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
+import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
 import com.gnilc.fission.customer.entity.bo.TeamCustomerBo;
 import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
+import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import org.junit.jupiter.api.Test;
@@ -206,6 +208,70 @@ class TeamCustomerMapperIT {
         assertThat(secondPage.getRecords()).singleElement()
                 .extracting(TeamCustomerVo::getPhone)
                 .isEqualTo(older.getPhone());
+    }
+
+    /** Admin Team Customer 查询返回未脱敏的完整运营字段。 */
+    @Test
+    void getCustomerTeamPageReturnsAdministrationFields() {
+        CustomerBo root = insertCustomer("8050000031", "100031", 9131L);
+        CustomerBo member = insertCustomer("8050000032", "100032", 9132L);
+        insertRelationships(List.of(relationship(root, member, 1)));
+        jdbcTemplate.update("""
+                UPDATE nv_customer
+                   SET real_customer = 0,
+                       status = 0,
+                       deposit_total = 123.45,
+                       withdraw_total = 67.89
+                 WHERE id = ?
+                """, member.getId());
+        jdbcTemplate.update("""
+                UPDATE nv_team_customer
+                   SET qualified = 1
+                 WHERE customer_id = ? AND team_customer_id = ?
+                """, root.getId(), member.getId());
+
+        IPage<CustomerTeamVo> page = teamCustomerDao.getCustomerTeamPage(
+                Page.of(1, 20), root.getId(), 1);
+
+        assertThat(page.getRecords()).singleElement().satisfies(teamCustomer -> {
+            assertThat(teamCustomer.getId()).isEqualTo(member.getId());
+            assertThat(teamCustomer.getDialCode()).isEqualTo("234");
+            assertThat(teamCustomer.getPhone()).isEqualTo("8050000032");
+            assertThat(teamCustomer.getNickname()).isEqualTo("8050000032");
+            assertThat(teamCustomer.getRealCustomer()).isFalse();
+            assertThat(teamCustomer.getStatus()).isFalse();
+            assertThat(teamCustomer.getDepositTotal()).isEqualByComparingTo("123.45");
+            assertThat(teamCustomer.getWithdrawTotal()).isEqualByComparingTo("67.89");
+            assertThat(teamCustomer.getQualified()).isTrue();
+        });
+    }
+
+    /** L1 直接注册人数按多个团队所属 Customer 一次聚合，忽略非 L1 关系。 */
+    @Test
+    void getDirectRegistrationCountsAggregatesLevelOneRelationshipsInOneQuery() {
+        CustomerBo firstRoot = insertCustomer("8050000041", "100041", 9141L);
+        CustomerBo secondRoot = insertCustomer("8050000042", "100042", 9142L);
+        CustomerBo withoutTeam = insertCustomer("8050000043", "100043", 9143L);
+        CustomerBo firstMember = insertCustomer("8050000044", "100044", 9144L);
+        CustomerBo secondMember = insertCustomer("8050000045", "100045", 9145L);
+        CustomerBo levelTwoMember = insertCustomer("8050000046", "100046", 9146L);
+        insertRelationships(List.of(
+                relationship(firstRoot, firstMember, 1),
+                relationship(firstRoot, secondMember, 1),
+                relationship(firstRoot, levelTwoMember, 2),
+                relationship(secondRoot, levelTwoMember, 1)));
+
+        List<CustomerDirectRegistrationCount> counts =
+                teamCustomerDao.getDirectRegistrationCounts(List.of(
+                        firstRoot.getId(), secondRoot.getId(), withoutTeam.getId()));
+
+        assertThat(counts)
+                .extracting(
+                        CustomerDirectRegistrationCount::getCustomerId,
+                        CustomerDirectRegistrationCount::getDirectRegistrationCount)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple(firstRoot.getId(), 2L),
+                        org.assertj.core.groups.Tuple.tuple(secondRoot.getId(), 1L));
     }
 
     /** 创建 Team Customer SQL 测试使用的 Customer。 */

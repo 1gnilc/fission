@@ -649,6 +649,7 @@ class CustomerFinanceSchemaIT {
                 "POST:/payment-bank/import",
                 "POST:/payment-bank/page",
                 "POST:/payment-transaction/data/{id}",
+                "POST:/payment-transaction/page",
                 "POST:/withdrawal-admin/transfer-channels/{id}",
                 "POST:/withdrawal-admin/retry-transfer/{id}",
                 "POST:/withdrawal-admin/confirm-transfer-acknowledged/{id}",
@@ -672,9 +673,22 @@ class CustomerFinanceSchemaIT {
                         "customer:manager", permission)).isEqualTo(1));
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM az_menu
-                 WHERE name IN ('Finance', 'Deposit', 'Withdrawal', 'Ledger')
+                 WHERE name IN (
+                       'Finance', 'Deposit', 'Withdrawal',
+                       'PaymentTransaction', 'Ledger')
                    AND del = 0
-                """, Integer.class)).isEqualTo(4);
+                """, Integer.class)).isEqualTo(5);
+        assertThat(jdbc.queryForList("""
+                SELECT CONCAT(child.name, ':', parent.name)
+                  FROM az_menu child
+                  JOIN az_menu parent ON parent.id = child.pid AND parent.del = 0
+                 WHERE child.name IN (
+                       'ProviderCallbackLog', 'ProviderCallbackPayload')
+                   AND child.del = 0
+                 ORDER BY child.name
+                """, String.class)).containsExactly(
+                        "ProviderCallbackLog:Customer",
+                        "ProviderCallbackPayload:Customer");
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM az_menu
                  WHERE access_code LIKE '%:export' AND del = 0
@@ -990,7 +1004,7 @@ class CustomerFinanceSchemaIT {
                 SELECT COUNT(*)
                   FROM sys_i18n
                  WHERE message_key LIKE 'menu.customer.%'
-                """, Integer.class)).isEqualTo(12);
+                """, Integer.class)).isEqualTo(16);
     }
 
     private int operationPermissionCount(String first, String second, String third) {

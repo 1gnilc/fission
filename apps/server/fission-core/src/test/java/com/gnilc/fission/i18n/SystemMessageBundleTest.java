@@ -34,6 +34,6 @@ class SystemMessageBundleTest {
                 .isEqualTo("提现转账处理数据不一致。");
         assertThat(messages.get(
                 "system.withdrawal.eligibility.required", Locale.SIMPLIFIED_CHINESE))
-                .isEqualTo("请先成为vip后再提现");
+                .isEqualTo("购买收益产品后才能提现。");
     }
 }

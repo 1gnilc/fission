@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /**
@@ -30,6 +31,9 @@ public final class SettingKeys {
             "(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]{1,2}0*)?");
     private static final Pattern PERCENTAGE_PATTERN = Pattern.compile(
             "(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2}0*)?");
+    private static final Pattern COUNTRY_CODE_PATTERN = Pattern.compile("[A-Za-z]{2}");
+    private static final Pattern STORED_COUNTRY_CODES_PATTERN = Pattern.compile(
+            "\\[(?:\"[A-Z]{2}\"(?:,\"[A-Z]{2}\")*)?\\]");
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999999999999.99");
     private static final DateTimeFormatter TIME_FORMATTER = new DateTimeFormatterBuilder()
             .appendPattern("HH:mm")
@@ -40,10 +44,17 @@ public final class SettingKeys {
             "REG_GIFT_AMOUNT",
             SettingKeys::parseAmount,
             SettingKeys::formatAmount);
+    public static final SettingKey<List<String>> NORMAL_REGISTRATION_COUNTRY_CODES =
+            new SettingKey<>(
+                    "NORMAL_REGISTRATION_COUNTRY_CODES",
+                    SettingKeys::parseCountryCodes,
+                    SettingKeys::formatCountryCodes);
     public static final SettingKey<String> TELEGRAM_SUPPORT_LINK = new SettingKey<>(
             "TELEGRAM_SUPPORT_LINK", SettingKeys::parseText, SettingKeys::formatText);
     public static final SettingKey<String> TELEGRAM_CHANNEL_LINK = new SettingKey<>(
             "TELEGRAM_CHANNEL_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    public static final SettingKey<String> TELEGRAM_BOT_LINK = new SettingKey<>(
+            "TELEGRAM_BOT_LINK", SettingKeys::parseText, SettingKeys::formatText);
     public static final SettingKey<String> SUPPORT_HOURS = new SettingKey<>(
             "SUPPORT_HOURS", SettingKeys::parseText, SettingKeys::formatText);
 
@@ -82,8 +93,11 @@ public final class SettingKeys {
 
     private static final Map<String, SettingKey<?>> KEYS_BY_NAME = Map.ofEntries(
             Map.entry(REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT),
+            Map.entry(NORMAL_REGISTRATION_COUNTRY_CODES.getName(),
+                    NORMAL_REGISTRATION_COUNTRY_CODES),
             Map.entry(TELEGRAM_SUPPORT_LINK.getName(), TELEGRAM_SUPPORT_LINK),
             Map.entry(TELEGRAM_CHANNEL_LINK.getName(), TELEGRAM_CHANNEL_LINK),
+            Map.entry(TELEGRAM_BOT_LINK.getName(), TELEGRAM_BOT_LINK),
             Map.entry(SUPPORT_HOURS.getName(), SUPPORT_HOURS),
             Map.entry(PAYMENT_REDIRECT_ORIGINS.getName(), PAYMENT_REDIRECT_ORIGINS),
             Map.entry(REFERRAL_LEVEL_REWARD_L1_RATE.getName(), REFERRAL_LEVEL_REWARD_L1_RATE),
@@ -141,6 +155,42 @@ public final class SettingKeys {
             throw new IllegalArgumentException("Invalid Setting amount");
         }
         return value.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    private static List<String> parseCountryCodes(String value) {
+        if (value == null || !STORED_COUNTRY_CODES_PATTERN.matcher(value).matches()) {
+            throw new IllegalArgumentException("Invalid registration country codes");
+        }
+        if ("[]".equals(value)) {
+            return List.of();
+        }
+        String[] items = value.substring(2, value.length() - 2).split("\",\"");
+        List<String> result = new ArrayList<>(items.length);
+        String previous = null;
+        for (String item : items) {
+            if (previous != null && previous.compareTo(item) >= 0) {
+                throw new IllegalArgumentException("Invalid registration country codes");
+            }
+            result.add(item);
+            previous = item;
+        }
+        return List.copyOf(result);
+    }
+
+    private static String formatCountryCodes(List<String> values) {
+        if (values == null) {
+            throw new IllegalArgumentException("Invalid registration country codes");
+        }
+        Set<String> uniqueValues = new TreeSet<>();
+        for (String value : values) {
+            if (value == null || !COUNTRY_CODE_PATTERN.matcher(value).matches()) {
+                throw new IllegalArgumentException("Invalid registration country codes");
+            }
+            uniqueValues.add(value.toUpperCase(Locale.ROOT));
+        }
+        return uniqueValues.isEmpty()
+                ? "[]"
+                : "[\"" + String.join("\",\"", uniqueValues) + "\"]";
     }
 
     /** 创建只接受正整数数值并规范输出为整数的金额 Setting。 */

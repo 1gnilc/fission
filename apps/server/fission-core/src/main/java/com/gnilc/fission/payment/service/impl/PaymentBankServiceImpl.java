@@ -58,7 +58,8 @@ public class PaymentBankServiceImpl
                         dto.getProviderBankCodes(), bank.getEnabled());
         ensureUniqueSymbol(bank.getSymbol(), null);
         ensureProviderBankCodesAvailable(providerBankCodes, null);
-        Preconditions.checkError(save(bank), message("save.failed"));
+        Preconditions.checkError(save(bank),
+                i18nMessageService.get("system.payment.bank.save.failed"));
         saveProviderBankCodes(bank.getId(), providerBankCodes);
         return bank.getId();
     }
@@ -77,7 +78,8 @@ public class PaymentBankServiceImpl
         current.setName(candidate.getName());
         current.setSymbol(candidate.getSymbol());
         current.setEnabled(candidate.getEnabled());
-        Preconditions.checkError(updateById(current), message("save.failed"));
+        Preconditions.checkError(updateById(current),
+                i18nMessageService.get("system.payment.bank.save.failed"));
         providerBankCodeService.remove(
                 Wrappers.<PaymentProviderBankCodeBo>lambdaQuery()
                         .eq(PaymentProviderBankCodeBo::getPaymentBankId,
@@ -88,14 +90,16 @@ public class PaymentBankServiceImpl
     @Override
     @Transactional
     public PaymentBankImportVo importBanks(PaymentBankImportDto dto) {
-        Preconditions.checkArgument(dto != null, message("import.required"));
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get(
+                        "system.payment.bank.import.required"));
         Preconditions.checkArgument(dto.getProvider() != null,
-                message("import.provider.required"));
+                i18nMessageService.get("system.payment.bank.import.provider.required"));
         List<PaymentBankImportRowDto> rows = dto.getBanks();
         Preconditions.checkArgument(rows != null
                         && !rows.isEmpty()
                         && rows.size() <= MAX_IMPORT_ROWS,
-                message("import.rows.invalid"));
+                i18nMessageService.get("system.payment.bank.import.rows.invalid"));
 
         Map<String, PaymentBankImportRowDto> uniqueRows =
                 validateImportRows(rows);
@@ -114,7 +118,9 @@ public class PaymentBankServiceImpl
                 bank.setName(row.getName());
                 bank.setSymbol(symbol);
                 bank.setEnabled(Boolean.TRUE);
-                Preconditions.checkError(save(bank), message("save.failed"));
+                Preconditions.checkError(save(bank),
+                        i18nMessageService.get(
+                                "system.payment.bank.save.failed"));
                 saveProviderBankCode(
                         bank.getId(), dto.getProvider(), row.getBankCode());
                 createdCount++;
@@ -126,7 +132,9 @@ public class PaymentBankServiceImpl
             if (existing != null) {
                 Preconditions.checkArgument(
                         existing.getBankCode().equals(row.getBankCode()),
-                        message("import.symbol.conflict", symbol));
+                        i18nMessageService.get(
+                                "system.payment.bank.import.symbol.conflict",
+                                symbol));
                 unchangedCount++;
                 continue;
             }
@@ -144,12 +152,8 @@ public class PaymentBankServiceImpl
     public PageResult<PaymentBankVo> getPage(PaymentBankPageDto dto) {
         PaymentBankPageDto query = dto == null
                 ? new PaymentBankPageDto() : dto;
-        IPage<PaymentBankBo> page = lambdaQuery()
-                .like(StringUtils.isNotBlank(query.getName()),
-                        PaymentBankBo::getName, query.getName())
-                .orderByAsc(PaymentBankBo::getName)
-                .orderByAsc(PaymentBankBo::getId)
-                .page(query.getPage());
+        IPage<PaymentBankBo> page = baseMapper.selectAdminPage(
+                query.getPage(), query);
         return PageResult.of(page, toPaymentBankVos(page.getRecords()));
     }
 
@@ -195,9 +199,10 @@ public class PaymentBankServiceImpl
     public PaymentBankRouting requireRouting(Long paymentBankId) {
         Preconditions.checkArgument(
                 paymentBankId != null && paymentBankId > 0,
-                message("notFound"));
+                i18nMessageService.get("system.payment.bank.notFound"));
         PaymentBankBo bank = getById(paymentBankId);
-        Preconditions.checkCondition(bank != null, message("notFound"));
+        Preconditions.checkCondition(bank != null,
+                i18nMessageService.get("system.payment.bank.notFound"));
         Map<PaymentProvider, String> providerBankCodes = new LinkedHashMap<>();
         for (PaymentProviderBankCodeBo providerBankCode
                 : listProviderBankCodes(paymentBankId)) {
@@ -210,18 +215,19 @@ public class PaymentBankServiceImpl
     }
 
     private PaymentBankBo validateBank(PaymentBankDto dto) {
-        Preconditions.checkArgument(dto != null, message("required"));
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.payment.bank.required"));
         Preconditions.checkArgument(isValidBankName(dto.getName()),
-                message("name.invalid"));
+                i18nMessageService.get("system.payment.bank.name.invalid"));
         Preconditions.checkArgument(dto.getEnabled() != null,
-                message("enabled.required"));
+                i18nMessageService.get("system.payment.bank.enabled.required"));
 
         PaymentBankBo bank = new PaymentBankBo();
         bank.setName(dto.getName());
         String symbol = toSymbol(dto.getName());
         Preconditions.checkArgument(
                 symbol.codePointCount(0, symbol.length()) <= 400,
-                message("symbol.invalid"));
+                i18nMessageService.get("system.payment.bank.symbol.invalid"));
         bank.setSymbol(symbol);
         bank.setEnabled(dto.getEnabled());
         return bank;
@@ -236,13 +242,13 @@ public class PaymentBankServiceImpl
                                 && value.getProvider() != null
                                 && isValidBankCode(value.getBankCode())
                                 && !result.containsKey(value.getProvider()),
-                        message("providerCodes.invalid"));
+                        i18nMessageService.get("system.payment.bank.providerCodes.invalid"));
                 result.put(value.getProvider(), value.getBankCode());
             }
         }
         Preconditions.checkArgument(
                 !Boolean.TRUE.equals(enabled) || !result.isEmpty(),
-                message("providerCodes.required"));
+                i18nMessageService.get("system.payment.bank.providerCodes.required"));
         return result;
     }
 
@@ -258,12 +264,16 @@ public class PaymentBankServiceImpl
                     symbol, row);
             Preconditions.checkArgument(existing == null
                             || existing.getBankCode().equals(row.getBankCode()),
-                    message("import.symbol.conflict", symbol));
+                    i18nMessageService.get(
+                            "system.payment.bank.import.symbol.conflict",
+                            symbol));
             String existingSymbol = symbolsByBankCode.putIfAbsent(
                     row.getBankCode(), symbol);
             Preconditions.checkArgument(existingSymbol == null
                             || existingSymbol.equals(symbol),
-                    message("import.code.conflict", row.getBankCode()));
+                    i18nMessageService.get(
+                            "system.payment.bank.import.code.conflict",
+                            row.getBankCode()));
         }
         return uniqueRows;
     }
@@ -275,7 +285,10 @@ public class PaymentBankServiceImpl
         Preconditions.checkArgument(row != null
                         && isValidBankName(row.getName())
                         && isValidBankCode(row.getBankCode()),
-                message("import.row.invalid", rowNumber, bankCode));
+                i18nMessageService.get(
+                        "system.payment.bank.import.row.invalid",
+                        rowNumber,
+                        bankCode));
     }
 
     private boolean isValidBankName(String value) {
@@ -327,7 +340,9 @@ public class PaymentBankServiceImpl
         long count = count(Wrappers.<PaymentBankBo>lambdaQuery()
                 .eq(PaymentBankBo::getSymbol, symbol)
                 .ne(excludedId != null, PaymentBankBo::getId, excludedId));
-        Preconditions.checkCondition(count == 0, message("symbol.exists"));
+        Preconditions.checkCondition(count == 0,
+                i18nMessageService.get(
+                        "system.payment.bank.symbol.exists"));
     }
 
     private void ensureProviderBankCodesAvailable(
@@ -352,7 +367,10 @@ public class PaymentBankServiceImpl
                                 PaymentProviderBankCodeBo::getPaymentBankId,
                                 excludedPaymentBankId));
         Preconditions.checkCondition(count == 0,
-                message("providerCode.exists", provider.getValue(), bankCode));
+                i18nMessageService.get(
+                        "system.payment.bank.providerCode.exists",
+                        provider.getValue(),
+                        bankCode));
     }
 
     private void saveProviderBankCodes(
@@ -374,7 +392,7 @@ public class PaymentBankServiceImpl
         result.setProvider(provider);
         result.setBankCode(bankCode);
         Preconditions.checkError(providerBankCodeService.save(result),
-                message("save.failed"));
+                i18nMessageService.get("system.payment.bank.save.failed"));
     }
 
     private PaymentProviderBankCodeBo findProviderBankCode(
@@ -397,12 +415,14 @@ public class PaymentBankServiceImpl
     }
 
     private PaymentBankBo requireForUpdate(Long id) {
-        Preconditions.checkArgument(id != null && id > 0, message("notFound"));
+        Preconditions.checkArgument(id != null && id > 0,
+                i18nMessageService.get("system.payment.bank.notFound"));
         PaymentBankBo bank = lambdaQuery()
                 .eq(PaymentBankBo::getId, id)
                 .last("FOR UPDATE")
                 .one();
-        Preconditions.checkCondition(bank != null, message("notFound"));
+        Preconditions.checkCondition(bank != null,
+                i18nMessageService.get("system.payment.bank.notFound"));
         return bank;
     }
 
@@ -470,8 +490,4 @@ public class PaymentBankServiceImpl
         return result;
     }
 
-    private String message(String suffix, Object... arguments) {
-        return i18nMessageService.get(
-                "system.payment.bank." + suffix, arguments);
-    }
 }

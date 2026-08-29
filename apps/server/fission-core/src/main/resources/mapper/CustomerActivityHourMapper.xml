@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.customer.dao.CustomerActivityHourDao">
+    <insert id="insertIgnore">
+        INSERT IGNORE INTO nv_customer_activity_hour (
+            create_time, customer_id, active_hour
+        ) VALUES (
+            UTC_TIMESTAMP(6), #{customerId}, #{activeHour}
+        )
+    </insert>
+</mapper>

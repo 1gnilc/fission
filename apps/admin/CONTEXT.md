@@ -68,6 +68,10 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 ## Customer Finance
 
+**Pending Work**: A transient count of Admin-actionable business records, queried only after the Current Admin Navigation Route Tree is ready and presented through the owning menu's Badge. It is not a durable task queue or notification, and an Admin User without that menu does not query its count. _Avoid_: Work Queue, Notification Count
+
+**Pending Withdrawal**: A Withdrawal counted as Pending Work while its Withdrawal Status is `PENDING`, `APPROVED`, `TRANSFER_INITIATING`, `TRANSFERRING`, or `TRANSFER_RETRY_PENDING`. The count does not claim, lock, or transition a Withdrawal. _Avoid_: Unpaid Withdrawal, Failed Withdrawal
+
 ### Settings
 
 **Setting Administration**: Admin management of the fixed runtime business rules through Registration, Withdrawal, Payment, Referral Level Reward, Work Schedule, and Customer Support groups. It does not expose arbitrary key/value creation or deletion. _Avoid_: Generic Setting CRUD
@@ -102,6 +106,8 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Payment Transaction Data**: The Admin diagnostic view of the latest Provider initiation request and synchronous response recorded for one Payment Transaction. It is distinct from asynchronous Callback Payload. _Avoid_: Command DTO, API Response
 
+**Payment Transaction Administration**: The Finance Manager list of safe Payment Transaction summaries across Collection and Transfer, with diagnostic data, Provider Callback Logs, and Callback Payload loaded only on demand. A Withdrawal's sequential Transfer Attempts remain separate Payment Transactions, while secrets, endpoints, and diagnostic bodies never enter the list response. _Avoid_: Deposit List, Withdrawal List, Payment Transaction Export
+
 ### Customer Operations
 
 **Customer Credential Administration**: The Admin capability to replace a selected Customer's login password without knowing the old password. It enforces the Customer Password Rule, never reveals credential data, and keeps that Customer's existing sessions after the change commits. _Avoid_: Customer Password Recovery
@@ -110,6 +116,10 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Customer Access Administration**: The Admin capability to enable or disable a Customer without deleting the identity. Disablement revokes Customer Sessions and blocks active Customer operations while leaving existing financial records, Provider callbacks, Admin processing, and passive referral effects intact. _Avoid_: Customer Deletion, Financial Freeze
 
-**Customer Administration**: Read-mostly management of existing Customers through a paginated list and detail view, with dedicated operations for credentials, access status, Referral Tier, enabling automatic Referral Tier Progression, Customer Daily Earning Rate Override, the saved Withdrawal Account, and Customer Balance Administration. It cannot create or delete Customers or generically edit identity, Customer Profile, referral, or financial data. _Avoid_: Customer CRUD
+**Customer Administration**: Read-mostly management of existing Customers through a paginated list, detail view, and L1-L3 Team Customer pages, with dedicated operations for credentials, access status, Real Customer Classification, Referral Tier, enabling automatic Referral Tier Progression, Customer Daily Earning Rate Override, the saved Withdrawal Account, and Customer Balance Administration. It cannot create or delete Customers or generically edit identity, Customer Profile, referral, or financial data. _Avoid_: Customer CRUD
+
+**Operational Statistics**: The role-protected Admin read model presented by the Statistics Dashboard component for Customer acquisition, successful Deposit activity and amounts, paid Withdrawal amounts, current and historical Customer activity, and generated Work Earnings. The shared `/dashboard` entry loads this component for a Statistics Viewer and the Default Dashboard otherwise. Every query uses the current Real Customer Classification; it never rewrites the business records from which the metrics are derived. _Avoid_: Financial Ledger, Customer Summary, Stored Dashboard Total
+
+**First Deposit Customer**: A Customer whose earliest successful Collection Payment Sub-Transaction falls in the queried Operational Statistics interval. Provider success and Admin Deposit Completion participate equally. A Customer can be a First Deposit Customer only once. _Avoid_: First Deposit Record, INITIAL Payment Type, Qualified Direct Referral
 
 **Customer Balance Administration**: The Admin capability to add a positive amount to a selected Customer as a Company Reward or deduct a positive amount as a Penalty. Each operation atomically changes Customer Balance and appends the matching immutable Customer Balance Ledger Entry without changing Deposit or Withdrawal totals. _Avoid_: Balance Edit, Manual Deposit, Manual Withdrawal

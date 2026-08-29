@@ -170,7 +170,13 @@ public final class SuppayPaymentChannelStrategy
                         "PROVIDER_RESP_CODE_FAIL", null);
             }
             requireEqual(fields, "code", "SUCCESS");
-            verifySignedFields(fields, prepared.getSecret());
+            /*
+             * Suppay 代付请求和 Callback 使用代付密钥，但真实同步响应固定使用
+             * 代收密钥签名。这里只改变同步响应验签，禁止把代收密钥用于请求或
+             * Callback，也不要把这条 Provider 特例下沉到通用 MCH-MD5 签名器。
+             */
+            verifySignedFields(
+                    fields, request.getConfig().getCollectionSecret());
             validateTransferResponseBinding(fields, request);
             String providerTransactionNo = required(fields, "ptOrderNo");
             required(fields, "applyDate");
@@ -428,6 +434,9 @@ public final class SuppayPaymentChannelStrategy
                 request.getConfig().getProviderChannelCode(),
                 "PAY_CODE_MISSING");
         requireNonBlank(request.getConfig().getSecret(), "SECRET_MISSING");
+        requireNonBlank(
+                request.getConfig().getCollectionSecret(),
+                "COLLECTION_SECRET_MISSING");
         requireNonBlank(request.getTransactionNo(), "ORDER_NO_MISSING");
         requireNonBlank(
                 request.getRecipient().getProviderBankCode(),

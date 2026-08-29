@@ -32,6 +32,12 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 @Testcontainers
 @SuppressWarnings("resource")
 class AdminOperationsSchemaIT {
+    private static final List<String> KEEP_ALIVE_MENU_NAMES = List.of(
+            "Admin", "Announcement", "Banner", "CustomerList", "Deposit",
+            "DepositAmount", "I18nMessage", "Image", "Ledger", "Menu", "News",
+            "PaymentBank", "PaymentChannel", "PaymentTransaction", "Permission",
+            "Product", "ProductCategory", "Role", "SettingLog", "Withdrawal",
+            "WithdrawalAmount");
     private static final List<String> DEPLOYMENT_SCRIPTS = List.of(
             "01_rbac.sql",
             "02_admin.sql",
@@ -74,10 +80,24 @@ class AdminOperationsSchemaIT {
         runDeploymentScripts();
         Map<String, Integer> firstRunTableRowCounts = tableRowCounts();
         Map<String, Integer> firstRunRoleMenuRowCounts = roleMenuRowCounts();
+        jdbc.update("""
+                UPDATE az_menu
+                   SET keep_alive = 0
+                 WHERE name IN (
+                       'Admin', 'Announcement', 'Banner', 'CustomerList',
+                       'Deposit', 'DepositAmount', 'I18nMessage', 'Image',
+                       'Ledger', 'Menu', 'News', 'PaymentBank', 'PaymentChannel',
+                       'PaymentTransaction', 'Permission', 'Product',
+                       'ProductCategory', 'ReferralTier', 'Role', 'SettingLog',
+                       'Withdrawal', 'WithdrawalAmount')
+                """);
+        jdbc.update("UPDATE az_menu SET keep_alive = 1 WHERE name = 'AboutUs'");
         runDeploymentScripts();
 
         assertThat(roleMenuRowCounts()).isEqualTo(firstRunRoleMenuRowCounts);
         assertThat(tableRowCounts()).isEqualTo(firstRunTableRowCounts);
+        assertThat(keepAliveMenuNames())
+                .containsExactlyInAnyOrderElementsOf(KEEP_ALIVE_MENU_NAMES);
 
         assertThat(columnNames("nv_announcement")).containsExactly(
                 "id", "del", "create_time", "update_time", "enabled",
@@ -133,10 +153,24 @@ class AdminOperationsSchemaIT {
                        'payment-channel:viewer',
                        'withdrawal:manager',
                        'business-setting:manager',
-                       'customer-ledger:viewer')
+                       'customer-ledger:viewer',
+                       'statistics:viewer')
                    AND del = 0
                    AND built_in = 1
-                """, Integer.class)).isEqualTo(6);
+                """, Integer.class)).isEqualTo(7);
+
+        assertThat(rolePermissionCodes("statistics:viewer")).containsExactlyInAnyOrder(
+                "POST:/statistics/overview",
+                "POST:/statistics/range");
+        assertThat(roleMenuNames("statistics:viewer")).isEmpty();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_menu
+                 WHERE name = 'Statistics' AND del = 0
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM sys_i18n
+                 WHERE message_key = 'menu.statistics.title'
+                """, Integer.class)).isZero();
 
         assertThat(rolePermissionCodes("deposit:manager")).containsExactlyInAnyOrder(
                 "POST:/payment-channel/list",
@@ -159,6 +193,7 @@ class AdminOperationsSchemaIT {
                 "POST:/payment-channel/list");
         assertThat(rolePermissionCodes("withdrawal:manager")).containsExactlyInAnyOrder(
                 "POST:/withdrawal-admin/page",
+                "POST:/withdrawal-admin/pending-count",
                 "POST:/withdrawal-admin/info/{id}",
                 "POST:/withdrawal-admin/approve/{id}",
                 "POST:/withdrawal-admin/reject/{id}",
@@ -171,8 +206,12 @@ class AdminOperationsSchemaIT {
                 "POST:/withdrawal-admin/terminate-transfer/{id}",
                 "POST:/withdrawal-admin/recipient/{id}",
                 "POST:/withdrawal-admin/query-transfer-order/{transactionNo}",
+                "POST:/provider-callback-log/page",
+                "POST:/provider-callback-log/payload/{id}",
                 "POST:/payment-transaction/data/{id}",
                 "POST:/withdrawal-admin/remark/{id}");
+        assertThat(rolePermissionCodes("finance:manager")).contains(
+                "POST:/withdrawal-admin/pending-count");
         assertThat(rolePermissionCodes("business-setting:manager")).containsExactlyInAnyOrder(
                 "POST:/setting/reg",
                 "POST:/setting/reg/update",
@@ -202,6 +241,7 @@ class AdminOperationsSchemaIT {
                 "WithdrawalTransfer", "WithdrawalTransferSucceeded",
                 "WithdrawalTransferFailed", "WithdrawalTransferAcknowledged",
                 "WithdrawalRecipient", "WithdrawalTerminate",
+                "ProviderCallbackLog", "ProviderCallbackPayload",
                 "PaymentTransactionData", "WithdrawalRemark");
         assertThat(roleMenuNames("business-setting:manager")).containsExactlyInAnyOrder(
                 "System", "RegSetting", "RegSettingUpdate", "SettingLog",
@@ -217,12 +257,14 @@ class AdminOperationsSchemaIT {
                 "finance:manager",
                 "content:manager",
                 "market:manager",
-                "business-setting:manager");
+                "business-setting:manager",
+                "statistics:viewer");
         assertThat(adminRoleCodes("qi298743")).containsExactlyInAnyOrder(
                 "admin",
                 "customer:manager",
                 "deposit:manager",
-                "withdrawal:manager");
+                "withdrawal:manager",
+                "statistics:viewer");
         assertOperationsAdminScope();
         assertThat(adminRoleCodes("admin")).contains(
                 "deposit:manager",
@@ -230,7 +272,18 @@ class AdminOperationsSchemaIT {
                 "business-setting:manager",
                 "i18n:manager",
                 "rbac:manager",
-                "image:manager");
+                "image:manager",
+                "statistics:viewer");
+
+        assertThat(jdbc.queryForList("""
+                SELECT username
+                  FROM sys_admin
+                 WHERE username IN ('admin', 'qi176531', 'qi298743', 'qi1767643')
+                   AND del = 0
+                   AND home_path = '/dashboard'
+                 ORDER BY username
+                """, String.class)).containsExactly(
+                        "admin", "qi176531", "qi1767643", "qi298743");
 
         BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
         assertThat(encoder.matches("2VDx5wNHjyg", passwordHash("qi176531"))).isTrue();
@@ -325,9 +378,11 @@ class AdminOperationsSchemaIT {
                 "deposit:operator",
                 "payment-channel:viewer",
                 "withdrawal:manager",
-                "customer-ledger:viewer");
+                "customer-ledger:viewer",
+                "statistics:viewer");
         assertThat(adminPermissionCodes("qi1767643")).contains(
                 "POST:/payment-channel/list",
+                "POST:/withdrawal-admin/pending-count",
                 "POST:/withdrawal-admin/transfer-channels/{id}",
                 "POST:/customer-ledger-admin/page"
         ).doesNotContain(
@@ -511,6 +566,16 @@ class AdminOperationsSchemaIT {
                  WHERE role.code = ?
                    AND role.del = 0
                 """, String.class, roleCode);
+    }
+
+    private List<String> keepAliveMenuNames() {
+        return jdbc.queryForList("""
+                SELECT name
+                  FROM az_menu
+                 WHERE keep_alive = 1
+                   AND del = 0
+                 ORDER BY name
+                """, String.class);
     }
 
     private void runDeploymentScripts() {

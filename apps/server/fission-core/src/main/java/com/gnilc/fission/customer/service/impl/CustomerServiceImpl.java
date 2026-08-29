@@ -24,6 +24,7 @@ import com.gnilc.fission.customer.entity.dto.CustomerLoginPasswordReplacementDto
 import com.gnilc.fission.customer.entity.dto.CustomerPageDto;
 import com.gnilc.fission.customer.entity.dto.CustomerProfileDto;
 import com.gnilc.fission.customer.entity.dto.CustomerRegistrationDto;
+import com.gnilc.fission.customer.entity.dto.CustomerRealCustomerDto;
 import com.gnilc.fission.customer.entity.dto.CustomerStatusDto;
 import com.gnilc.fission.customer.entity.vo.CustomerDetailVo;
 import com.gnilc.fission.customer.entity.vo.CustomerInfoVo;
@@ -58,6 +59,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -86,6 +88,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             "(?:0|[1-9][0-9]{0,2})(?:\\.[0-9]+)?");
     private static final Set<String> SUPPORTED_DIAL_CODES = Set.of("1", "234");
     private static final Pattern TEXT_VALUE_PATTERN = Pattern.compile("\\S(?:.*\\S)?");
+    private static final Pattern COUNTRY_CODE_PATTERN = Pattern.compile("[A-Za-z]{2}");
 
     private final CustomerSessionManager sessionManager;
     private final CustomerLoginPasswordService customerLoginPasswordService;
@@ -340,10 +343,21 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 .eq(phone != null, CustomerBo::getPhone, phone)
                 .like(nickname != null, CustomerBo::getNickname, nickname)
                 .eq(dto.getStatus() != null, CustomerBo::getStatus, dto.getStatus())
+                .eq(dto.getRealCustomer() != null,
+                        CustomerBo::getRealCustomer, dto.getRealCustomer())
                 .orderByDesc(CustomerBo::getCreateTime)
                 .orderByDesc(CustomerBo::getId)
                 .page(dto.getPage());
+        List<Long> customerIds = page.getRecords().stream()
+                .map(CustomerBo::getId)
+                .toList();
+        Map<Long, Long> directRegistrationCounts =
+                teamCustomerService.getDirectRegistrationCounts(customerIds);
         List<CustomerSummaryVo> customers = new ArrayList<>(page.getRecords().size());
+        List<String> normalCountryCodes =
+                settingService.getNormalRegistrationCountryCodes();
+        boolean countryWarningEnabled =
+                normalCountryCodes != null && !normalCountryCodes.isEmpty();
         for (CustomerBo customer : page.getRecords()) {
             CustomerSummaryVo result = new CustomerSummaryVo();
             result.setId(customer.getId());
@@ -354,16 +368,25 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             result.setAvatar(customer.getAvatar());
             result.setEmail(customer.getEmail());
             result.setStatus(customer.getStatus());
+            result.setRealCustomer(customer.getRealCustomer());
             result.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
             result.setBalance(customer.getBalance());
             result.setDepositTotal(customer.getDepositTotal());
             result.setWithdrawTotal(customer.getWithdrawTotal());
             result.setQualifiedCount(customer.getQualifiedCount());
+            result.setDirectRegistrationCount(
+                    directRegistrationCounts.getOrDefault(customer.getId(), 0L));
             result.setReferralTier(customer.getReferralTier());
             result.setAutoTier(customer.getAutoTier());
             result.setOnline(customerPresenceService.isOnline(customer.getId()));
             result.setRegIp(customer.getRegIp());
             result.setRegCountryCode(customer.getRegCountryCode());
+            result.setCountryAbnormal(
+                    countryWarningEnabled
+                            && isCountryOutsideNormalCountries(
+                                    customer.getRegCountryCode(), normalCountryCodes)
+                            && isCountryOutsideNormalCountries(
+                                    customer.getActiveCountryCode(), normalCountryCodes));
             result.setRegRegion(customer.getRegRegion());
             result.setRegCity(customer.getRegCity());
             result.setActiveIp(customer.getActiveIp());
@@ -374,6 +397,14 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             customers.add(result);
         }
         return PageResult.of(page, customers);
+    }
+
+    private boolean isCountryOutsideNormalCountries(
+            String countryCode,
+            List<String> normalCountryCodes) {
+        return countryCode != null
+                && COUNTRY_CODE_PATTERN.matcher(countryCode).matches()
+                && !normalCountryCodes.contains(countryCode.toUpperCase(Locale.ROOT));
     }
 
     /** 查询指定 Customer 信息。 */
@@ -389,6 +420,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         result.setAvatar(customer.getAvatar());
         result.setEmail(customer.getEmail());
         result.setStatus(customer.getStatus());
+        result.setRealCustomer(customer.getRealCustomer());
         result.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
         result.setBalance(customer.getBalance());
         result.setDailyEarningRateOverride(customer.getDailyEarningRateOverride());
@@ -396,6 +428,13 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         result.setWithdrawTotal(customer.getWithdrawTotal());
         result.setCurrency("NGN");
         result.setQualifiedCount(customer.getQualifiedCount());
+        long level1TeamCount = teamCustomerService.getTeamCustomerCount(customer.getId(), 1);
+        result.setDirectRegistrationCount(level1TeamCount);
+        result.setLevel1TeamCount(level1TeamCount);
+        result.setLevel2TeamCount(
+                teamCustomerService.getTeamCustomerCount(customer.getId(), 2));
+        result.setLevel3TeamCount(
+                teamCustomerService.getTeamCustomerCount(customer.getId(), 3));
         result.setReferralTier(customer.getReferralTier());
         result.setAutoTier(customer.getAutoTier());
         result.setInvitationCode(customer.getInvitationCode());
@@ -449,6 +488,25 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         if (Boolean.FALSE.equals(status)) {
             sessionManager.cleanupUserSessionsAfterCommit(customer.getUserId());
         }
+    }
+
+    /** 更新指定 Customer 是否参与运营统计。 */
+    @Transactional
+    @Override
+    public void updateRealCustomer(CustomerRealCustomerDto dto) {
+        Long customerId = dto == null ? null : dto.getCustomerId();
+        Boolean realCustomer = dto == null ? null : dto.getRealCustomer();
+        Preconditions.checkArgument(realCustomer != null,
+                i18nMessageService.get("system.customer.realCustomer.required"));
+        CustomerBo customer = customerContextService.requireCustomer(customerId);
+        if (Objects.equals(customer.getRealCustomer(), realCustomer)) {
+            return;
+        }
+        Preconditions.checkError(lambdaUpdate()
+                        .set(CustomerBo::getRealCustomer, realCustomer)
+                        .eq(CustomerBo::getId, customer.getId())
+                        .update(),
+                i18nMessageService.get("system.customer.realCustomer.update.failed"));
     }
 
     /** 设置或清空指定 Customer 的 Daily Earning Rate Override。 */
@@ -775,6 +833,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         customer.setPassword(customerLoginPasswordService.encode(dto.getPassword()));
         customer.setNickname(phone);
         customer.setStatus(Boolean.TRUE);
+        customer.setRealCustomer(Boolean.TRUE);
         customer.setReferrerId(referrer.getId());
         customer.setRegIp(registrationNetwork.getIp());
         customer.setRegCountryCode(registrationNetwork.getCountryCode());

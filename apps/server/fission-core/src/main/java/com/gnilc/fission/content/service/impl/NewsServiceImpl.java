@@ -63,6 +63,12 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
     @Override
     public PageResult<NewsVo> getNewsPage(NewsPageDto dto) {
         NewsPageDto query = dto == null ? new NewsPageDto() : dto;
+        Preconditions.checkArgument(query.getPublicationTimeFrom() == null
+                        || query.getPublicationTimeTo() == null
+                        || !query.getPublicationTimeFrom().isAfter(
+                        query.getPublicationTimeTo()),
+                i18nMessageService.get(
+                        "system.content.news.publicationTime.range.invalid"));
         IPage<NewsBo> page = baseMapper.selectAdminPage(query.getPage(), query);
         Map<Long, List<ContentVariantVo>> variants = loadVariants(
                 page.getRecords().stream().map(NewsBo::getId).toList());

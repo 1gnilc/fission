@@ -230,6 +230,7 @@ CREATE TEMPORARY TABLE content_menu_seed (
     path varchar(500) DEFAULT NULL,
     component varchar(255) DEFAULT NULL,
     icon varchar(255) DEFAULT NULL,
+    keep_alive tinyint(1) NOT NULL DEFAULT 0,
     menu_order int NOT NULL,
     title varchar(255) NOT NULL,
     PRIMARY KEY (name)
@@ -284,14 +285,18 @@ VALUES
     ('AboutUsUpdate', 'AboutUs', 'button', 'content:about-us:update',
      NULL, NULL, NULL, 1, 'menu.content.update');
 
+UPDATE content_menu_seed
+SET keep_alive = 1
+WHERE name IN ('Banner', 'News', 'Announcement');
+
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL,
        CASE WHEN seed.parent_name = 'ROOT' THEN 0 ELSE parent.id END,
        seed.type, 1, seed.access_code, seed.name, seed.path, seed.component,
-       0, 0, seed.icon, seed.menu_order, seed.title, 1
+       0, 0, seed.keep_alive, seed.icon, seed.menu_order, seed.title, 1
 FROM content_menu_seed seed
 LEFT JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE (seed.parent_name = 'ROOT' OR parent.id IS NOT NULL)
@@ -300,11 +305,11 @@ WHERE (seed.parent_name = 'ROOT' OR parent.id IS NOT NULL)
 -- A second pass inserts descendants whose parent was created by the first pass.
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon, seed.menu_order,
-       seed.title, 1
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
+       seed.menu_order, seed.title, 1
 FROM content_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE seed.parent_name <> 'ROOT'
@@ -313,11 +318,11 @@ WHERE seed.parent_name <> 'ROOT'
 -- A third pass inserts button descendants after their resource menus exist.
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon, seed.menu_order,
-       seed.title, 1
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
+       seed.menu_order, seed.title, 1
 FROM content_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE seed.parent_name <> 'ROOT'
@@ -333,6 +338,7 @@ SET menu.del = 0,
     menu.access_code = seed.access_code,
     menu.path = seed.path,
     menu.component = seed.component,
+    menu.keep_alive = seed.keep_alive,
     menu.icon = seed.icon,
     menu.`order` = seed.menu_order,
     menu.title = seed.title,
@@ -482,6 +488,7 @@ CREATE TEMPORARY TABLE customer_support_menu_seed (
     path varchar(500) DEFAULT NULL,
     component varchar(255) DEFAULT NULL,
     icon varchar(255) DEFAULT NULL,
+    keep_alive tinyint(1) NOT NULL DEFAULT 0,
     menu_order int NOT NULL,
     title varchar(255) NOT NULL,
     PRIMARY KEY (name)
@@ -499,11 +506,11 @@ VALUES
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon, seed.menu_order,
-       seed.title, 1
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
+       seed.menu_order, seed.title, 1
 FROM customer_support_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE seed.name = 'CustomerSupportSetting'
@@ -511,11 +518,11 @@ WHERE seed.name = 'CustomerSupportSetting'
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon, seed.menu_order,
-       seed.title, 1
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
+       seed.menu_order, seed.title, 1
 FROM customer_support_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE seed.name = 'CustomerSupportSettingUpdate'
@@ -531,6 +538,7 @@ SET menu.del = 0,
     menu.access_code = seed.access_code,
     menu.path = seed.path,
     menu.component = seed.component,
+    menu.keep_alive = seed.keep_alive,
     menu.icon = seed.icon,
     menu.`order` = seed.menu_order,
     menu.title = seed.title,

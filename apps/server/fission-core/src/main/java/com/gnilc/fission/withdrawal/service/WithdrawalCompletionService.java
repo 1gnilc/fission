@@ -51,11 +51,11 @@ public class WithdrawalCompletionService {
         Preconditions.checkArgument(command != null
                         && command.getOutcome() != null
                         && command.getAmount() != null,
-                message("callback.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.callback.invalid"));
         TransferRecords records = getByTransactionNo(command.getTransactionNo());
         Preconditions.checkArgument(command.getAmount().compareTo(
                         records.getTransaction().getAmount()) == 0,
-                message("callback.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.callback.invalid"));
         if (command.getSource() == PaymentCompletionSource.PROVIDER
                 || command.getProviderTransactionNo() != null) {
             applyProviderTransactionNo(
@@ -138,7 +138,7 @@ public class WithdrawalCompletionService {
         transaction.setCompletionTime(completedAt);
         transaction.setCompletionReason(reason);
         Preconditions.checkError(paymentTransactionService.updateById(transaction),
-                message("complete.failed"));
+                i18nMessageService.get("system.withdrawal.transfer.complete.failed"));
         return PaymentSubTransactionStatus.APPLIED;
     }
 
@@ -158,7 +158,7 @@ public class WithdrawalCompletionService {
                 paymentTransactionService.getTransferHistory(withdrawal.getId()));
         Preconditions.checkArgument(transaction.getAmount().compareTo(
                         withdrawal.getNetAmount()) == 0,
-                message("callback.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.callback.invalid"));
         return new TransferRecords(withdrawal, transaction);
     }
 
@@ -198,14 +198,14 @@ public class WithdrawalCompletionService {
             PaymentTransactionBo transaction,
             String providerTransactionNo) {
         Preconditions.checkArgument(StringUtils.isNotBlank(providerTransactionNo),
-                message("callback.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.callback.invalid"));
         if (transaction.getProviderTransactionNo() == null) {
             transaction.setProviderTransactionNo(providerTransactionNo);
             return;
         }
         Preconditions.checkArgument(transaction.getProviderTransactionNo().equals(
                         providerTransactionNo),
-                message("callback.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.callback.invalid"));
     }
 
     private void validateReconciliation(
@@ -217,12 +217,7 @@ public class WithdrawalCompletionService {
                         && StringUtils.isNotEmpty(reason)
                         && reason.codePointCount(0, reason.length()) <= 500
                         && !ClientBusinessStringRules.hasBoundaryWhitespace(reason),
-                message("reconciliation.invalid"));
-    }
-
-    private String message(String suffix) {
-        return i18nMessageService.get(
-                "system.withdrawal.transfer." + suffix);
+                i18nMessageService.get("system.withdrawal.transfer.reconciliation.invalid"));
     }
 
     @Value
