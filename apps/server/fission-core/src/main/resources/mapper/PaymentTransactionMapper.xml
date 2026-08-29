@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.payment.dao.PaymentTransactionDao">
+    <select id="selectAdminPage"
+            resultType="com.gnilc.fission.payment.entity.vo.PaymentTransactionVo">
+        SELECT transaction_record.id,
+               transaction_record.transaction_no,
+               transaction_record.type,
+               transaction_record.ref_id,
+               transaction_record.operation,
+               transaction_record.amount,
+               transaction_record.status,
+               transaction_record.channel_title,
+               transaction_record.provider,
+               transaction_record.provider_channel_code,
+               transaction_record.app_id,
+               transaction_record.provider_transaction_no,
+               transaction_record.initiated_at,
+               transaction_record.create_time,
+               transaction_record.completion_time
+          FROM nv_payment_transaction transaction_record
+         <where>
+            <if test="query.transactionNo != null and query.transactionNo != ''">
+                AND transaction_record.transaction_no = #{query.transactionNo}
+            </if>
+            <if test="query.providerTransactionNo != null and query.providerTransactionNo != ''">
+                AND transaction_record.provider_transaction_no = #{query.providerTransactionNo}
+            </if>
+            <if test="query.type != null">
+                AND transaction_record.type = #{query.type}
+            </if>
+            <if test="query.status != null">
+                AND transaction_record.status = #{query.status}
+            </if>
+            <if test="query.provider != null">
+                AND transaction_record.provider = #{query.provider}
+            </if>
+            <if test="query.initiatedFrom != null">
+                AND transaction_record.initiated_at &gt;= #{query.initiatedFrom}
+            </if>
+            <if test="query.initiatedTo != null">
+                AND transaction_record.initiated_at &lt;= #{query.initiatedTo}
+            </if>
+         </where>
+         ORDER BY transaction_record.create_time DESC,
+                  transaction_record.id DESC
+    </select>
+</mapper>

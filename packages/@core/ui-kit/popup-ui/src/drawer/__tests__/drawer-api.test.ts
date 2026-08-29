@@ -66,6 +66,19 @@ describe('drawerApi', () => {
     expect(onBeforeClose).toHaveBeenCalled();
   });
 
+  it('should not run the close guard when the drawer is already closed', async () => {
+    const onBeforeClose = vi.fn(() => true);
+    const drawerApiWithHook = new DrawerApi({ onBeforeClose });
+
+    await drawerApiWithHook.close();
+    expect(onBeforeClose).not.toHaveBeenCalled();
+
+    drawerApiWithHook.open();
+    await drawerApiWithHook.close();
+    await drawerApiWithHook.close();
+    expect(onBeforeClose).toHaveBeenCalledOnce();
+  });
+
   it('should trigger onCancel and keep drawer open if onCancel is provided', () => {
     const onCancel = vi.fn();
     const drawerApiWithHook = new DrawerApi({ onCancel });

@@ -58,7 +58,7 @@ class CustomerSchemaIT {
         assertThat(columnNames("nv_customer")).containsExactly(
                 "id", "del", "create_time", "update_time", "user_id", "dial_code",
                 "phone", "password", "payment_password", "nickname", "avatar", "email",
-                "status", "balance", "daily_earning_rate_override",
+                "status", "real_customer", "balance", "daily_earning_rate_override",
                 "deposit_total", "withdraw_total", "qualified_count",
                 "ever_purchased_product", "referral_tier", "auto_tier",
                 "invitation_code", "referrer_id", "reg_ip",
@@ -66,7 +66,14 @@ class CustomerSchemaIT {
                 "active_country_code", "active_region", "active_city");
         assertThat(indexNames("nv_customer")).containsExactlyInAnyOrder(
                 "PRIMARY", "uk_phone_identity", "uk_user_id", "uk_invitation_code",
-                "idx_referrer", "idx_status");
+                "idx_referrer", "idx_status", "idx_customer_real_created");
+        assertThat(jdbc.queryForObject("""
+                SELECT column_default
+                  FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'nv_customer'
+                   AND column_name = 'real_customer'
+                """, String.class)).isEqualTo("1");
         assertThat(jdbc.queryForObject("""
                 SELECT column_default
                   FROM information_schema.columns
@@ -78,6 +85,10 @@ class CustomerSchemaIT {
                 "id", "create_time", "customer_id", "team_customer_id", "level", "qualified");
         assertThat(indexNames("nv_team_customer")).containsExactlyInAnyOrder(
                 "PRIMARY", "uk_team_customer", "uk_team_customer_level", "idx_customer_level");
+        assertThat(columnNames("nv_customer_activity_hour")).containsExactly(
+                "id", "create_time", "customer_id", "active_hour");
+        assertThat(indexNames("nv_customer_activity_hour")).containsExactlyInAnyOrder(
+                "PRIMARY", "uk_customer_activity_hour", "idx_customer_activity_hour");
         assertThat(count("nv_customer", "1 = 1")).isEqualTo(1);
         assertThat(jdbc.queryForMap("""
                 SELECT dial_code, phone, nickname, invitation_code, referrer_id,

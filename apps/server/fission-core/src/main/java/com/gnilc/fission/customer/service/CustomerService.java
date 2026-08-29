@@ -16,6 +16,7 @@ import com.gnilc.fission.customer.entity.dto.CustomerLoginPasswordReplacementDto
 import com.gnilc.fission.customer.entity.dto.CustomerPageDto;
 import com.gnilc.fission.customer.entity.dto.CustomerProfileDto;
 import com.gnilc.fission.customer.entity.dto.CustomerRegistrationDto;
+import com.gnilc.fission.customer.entity.dto.CustomerRealCustomerDto;
 import com.gnilc.fission.customer.entity.dto.CustomerStatusDto;
 import com.gnilc.fission.customer.entity.vo.CustomerDetailVo;
 import com.gnilc.fission.customer.entity.vo.CustomerInfoVo;
@@ -91,6 +92,9 @@ public interface CustomerService extends IService<CustomerBo> {
 
     /** 更新指定 Customer Account Status。 */
     void updateStatus(CustomerStatusDto dto);
+
+    /** 更新指定 Customer 是否参与运营统计。 */
+    void updateRealCustomer(CustomerRealCustomerDto dto);
 
     /** 设置或清空指定 Customer 的 Daily Earning Rate Override。 */
     void updateDailyEarningRateOverride(CustomerDailyEarningRateDto dto);

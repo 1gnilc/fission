@@ -263,22 +263,22 @@ test('Customer administration stays read-only and handles credential and detail 
   await page.goto('/customer/list');
 
   const customerRow = rowContaining(page, '80666888');
-  const viewDetailButton = page.getByRole('button', {
-    name: /View detail|查看详情/,
+  const detailButton = page.getByRole('button', {
+    name: /Details|详情/,
   });
   const customerActionRow = page.getByRole('row').filter({
-    has: viewDetailButton,
+    has: detailButton,
   });
   const customerActions = customerActionRow.getByRole('button').last();
   await expect(customerRow).toContainText('+234 80666888');
   await expect(customerRow).toContainText('NGN 0.00');
-  await expect(viewDetailButton).toBeVisible();
+  await expect(detailButton).toBeVisible();
   await expect(customerActions).toBeVisible();
   await expect(
     page.getByRole('button', { name: /Add Customer|新增客户/ }),
   ).toHaveCount(0);
 
-  await viewDetailButton.click();
+  await detailButton.click();
   const detailDrawer = page.getByRole('dialog').filter({
     hasText: /Customer detail|客户详情/,
   });
@@ -327,34 +327,38 @@ test('Customer administration stays read-only and handles credential and detail 
   const resetBody = await readApiResponse(await resetResponsePromise);
   expect(resetBody.code).toBe(0);
 
-  const statusSwitch = customerRow.getByRole('switch');
-  const statusControl = customerRow.locator('.el-switch');
+  const statusSwitch = customerRow.getByRole('switch', {
+    name: /Status|状态/,
+  });
+  const statusDialogs = page.getByRole('dialog').filter({
+    hasText: /Change Customer status|修改客户状态/,
+  });
   await expect(statusSwitch).toBeChecked();
-  await statusControl.click();
+  await customerRow.getByText(/^(Enabled|已启用)$/).click();
   const disableResponsePromise = page.waitForResponse((response) =>
     response.url().endsWith('/api/customer/status/update'),
   );
-  await page
-    .getByRole('dialog')
-    .filter({ hasText: /Change Customer status|修改客户状态/ })
+  await expect(statusDialogs).toHaveCount(1);
+  await statusDialogs
     .getByRole('button', { name: /^(OK|Confirm|确定|确认)$/ })
     .click();
   const disableBody = await readApiResponse(await disableResponsePromise);
   expect(disableBody.code).toBe(0);
   await expect(statusSwitch).not.toBeChecked();
+  await expect(statusDialogs).toHaveCount(0);
 
-  await statusControl.click();
+  await customerRow.getByText(/^(Disabled|已禁用)$/).click();
   const enableResponsePromise = page.waitForResponse((response) =>
     response.url().endsWith('/api/customer/status/update'),
   );
-  await page
-    .getByRole('dialog')
-    .filter({ hasText: /Change Customer status|修改客户状态/ })
+  await expect(statusDialogs).toHaveCount(1);
+  await statusDialogs
     .getByRole('button', { name: /^(OK|Confirm|确定|确认)$/ })
     .click();
   const enableBody = await readApiResponse(await enableResponsePromise);
   expect(enableBody.code).toBe(0);
   await expect(statusSwitch).toBeChecked();
+  await expect(statusDialogs).toHaveCount(0);
 
   await page.route(/\/api\/customer\/info\/\d+$/, async (route) => {
     await route.fulfill({
@@ -363,7 +367,7 @@ test('Customer administration stays read-only and handles credential and detail 
       status: 500,
     });
   });
-  await viewDetailButton.click();
+  await detailButton.click();
   const failedDetailDrawer = page.getByRole('dialog').filter({
     hasText: /Customer detail|客户详情/,
   });
@@ -428,7 +432,7 @@ test('a dynamic Message Key is created without overwriting an existing resource'
   const duplicateBody = await readApiResponse(duplicateResponse);
   expect(duplicateBody.code).toBe(10_001);
   await expect(
-    page.getByText(/Message key already exists|Message key已存在/),
+    page.getByText(/Message Key (?:already exists|已存在)/),
   ).toBeVisible();
   await expect(drawer).toBeVisible();
   await expect(drawer.getByLabel(/Message Key/)).toHaveValue(messageKey);

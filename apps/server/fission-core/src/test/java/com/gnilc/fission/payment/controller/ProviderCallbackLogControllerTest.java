@@ -18,6 +18,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -53,6 +54,10 @@ class ProviderCallbackLogControllerTest {
                 .andExpect(jsonPath("$.data.list[0].payload").doesNotExist());
         mvc.perform(post("/provider-callback-log/payload/{id}", 9))
                 .andExpect(status().isOk())
+                .andExpect(header().string(
+                        "Cache-Control",
+                        "no-store, no-cache, must-revalidate, max-age=0"))
+                .andExpect(header().string("Pragma", "no-cache"))
                 .andExpect(jsonPath("$.data.payload")
                         .value("sign=callback-signature"));
     }

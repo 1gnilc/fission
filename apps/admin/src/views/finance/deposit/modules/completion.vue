@@ -18,6 +18,8 @@ import { completeAdminDeposit, queryAdminDepositOrder } from '#/api';
 import { $t } from '#/locales';
 import { confirmDrawerClose } from '#/views/system/components/dirty';
 
+import { collectionOrderStatusMessageKeys } from '../../message-keys';
+
 const emit = defineEmits<{ success: [] }>();
 
 const deposit = ref<FinanceApi.Deposit>();
@@ -128,7 +130,7 @@ function isPositiveAmount(value: string) {
         v-if="queryResult"
         :label="$t('page.finance.fields.status')"
       >
-        {{ $t(`page.finance.collectionOrderStatuses.${queryResult.status}`) }}
+        {{ $t(collectionOrderStatusMessageKeys[queryResult.status]) }}
       </ElDescriptionsItem>
       <ElDescriptionsItem
         v-if="queryResult"

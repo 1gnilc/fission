@@ -574,6 +574,7 @@ export {
   runDevelopment,
   startServices,
   superviseServices,
+  tryReservePort,
 };
 
 if (

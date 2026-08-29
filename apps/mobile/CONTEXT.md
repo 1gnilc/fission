@@ -28,6 +28,10 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Account Status**: The enabled or disabled access state of a Customer, distinct from any financial restriction. Disabled status revokes Customer Sessions and blocks Customer-initiated access while preserving identity, financial records, Referral Relationships, passive rewards, qualification counting, and tier progression; re-enabling requires a new login. _Avoid_: Reward Status, Financial Freeze
 
+**Real Customer Classification**: The Admin-managed classification of whether a Customer contributes to Operational Statistics, defaulting to real. The current classification retroactively includes or excludes that Customer's historical statistical contribution without changing Customer access, Referral Relationships, qualifications, rewards, financial processing, or durable business records. _Avoid_: Customer Account Status, Financial Eligibility, Reward Status
+
+**Customer Activity Hour**: The durable fact that the existing Customer Online Presence touch flow ran for one Customer in one UTC hour. At most one fact exists per Customer and UTC hour; it supports historical activity statistics but does not replace current Redis-backed Customer Online Presence. _Avoid_: Customer Session, Login Record, Current Online Status
+
 ## Scheduling
 
 **Allowed Weekdays**: The Admin-selected set of weekdays on which an owning weekly schedule permits its operation. Withdrawal submission and Complete Work have separate Allowed Weekdays configurations. _Avoid_: Weekday Range, Start Weekday, End Weekday
@@ -38,7 +42,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **News**: A localized editorial article with a cover image, publication time, and view count. Mobile exposes only enabled News resources.
 
-**Customer Support Settings**: The Admin-managed support hours, direct Telegram support link, and broadcast Telegram channel link presented by Mobile. The support contact and broadcast channel are distinct destinations.
+**Customer Support Settings**: The Admin-managed support hours, direct Telegram support link, Telegram Bot support link, and broadcast Telegram channel link presented by Mobile. Direct support, Bot support, and the broadcast channel are distinct destinations; Mobile owns the fixed localized guidance explaining when to contact the Bot.
 
 **About Us Content**: The optional singleton localized rich-text body maintained by Admin and presented by Mobile. Admin updates it in place without create, delete, enable, disable, or version lifecycles. _Avoid_: About Us Setting, About Us Publication
 

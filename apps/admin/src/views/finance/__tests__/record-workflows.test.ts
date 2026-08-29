@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DepositPage from '../deposit/index.vue';
 import LedgerPage from '../ledger/index.vue';
+import PaymentTransactionPage from '../payment-transaction/index.vue';
 import WithdrawalPage from '../withdrawal/index.vue';
 
 interface FinanceAction {
@@ -61,6 +62,7 @@ const runtime = vi.hoisted(() => ({
     getAdminWithdrawalPage: vi.fn(),
     getPaymentChannels: vi.fn(),
     getPaymentTransactionData: vi.fn(),
+    getPaymentTransactionPage: vi.fn(),
     getProviderCallbackLogPage: vi.fn(),
     getProviderCallbackPayload: vi.fn(),
     getWithdrawalTransferChannels: vi.fn(),
@@ -91,6 +93,15 @@ const runtime = vi.hoisted(() => ({
       'PRODUCT_PURCHASE',
       'PRODUCT_EARNING_TRANSFER',
     ],
+    PaymentOperations: ['COLLECTION', 'TRANSFER'],
+    PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'],
+    PaymentTransactionStatuses: [
+      'IN_PROGRESS',
+      'COMPLETED',
+      'FAILED',
+      'CLOSED',
+    ],
+    PaymentTransactionTypes: ['DEPOSIT', 'WITHDRAWAL'],
     WithdrawalStatuses: [
       'PENDING',
       'APPROVED',
@@ -401,6 +412,17 @@ describe('finance record workflows', () => {
       totalCount: 0,
     });
     runtime.api.getPaymentChannels.mockResolvedValue([]);
+    runtime.api.getPaymentTransactionPage.mockResolvedValue({
+      list: [
+        {
+          id: 'PT-ID-1',
+          provider: 'shpay',
+          status: 'COMPLETED',
+          transactionNo: 'PT-1',
+        },
+      ],
+      totalCount: 1,
+    });
     runtime.api.getWithdrawalTransferChannels.mockResolvedValue([
       {
         id: 'CHANNEL-1',
@@ -559,6 +581,7 @@ describe('finance record workflows', () => {
           '2026-08-04T10:15:30+08:00',
         ],
         status: 'APPROVED',
+        transactionNo: ' HISTORICAL-PT-1 ',
       },
     );
 
@@ -567,6 +590,7 @@ describe('finance record workflows', () => {
     expect(
       config.formOptions?.schema.map(({ fieldName }) => fieldName),
     ).toEqual([
+      'transactionNo',
       'dialCode',
       'phone',
       'status',
@@ -590,6 +614,50 @@ describe('finance record workflows', () => {
       reviewedFrom: '2026-08-03T02:15:30.000Z',
       reviewedTo: '2026-08-04T02:15:30.000Z',
       status: 'APPROVED',
+      transactionNo: 'HISTORICAL-PT-1',
+    });
+    wrapper.unmount();
+  });
+
+  it('maps Payment Transaction filters and opens its diagnostic detail', async () => {
+    const wrapper = mountPage(PaymentTransactionPage);
+    await flushPromises();
+    const config = gridConfigWithField('providerTransactionNo');
+    runtime.api.getPaymentTransactionPage.mockClear();
+
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 2, pageSize: 50 } },
+      {
+        initiatedRange: [
+          '2026-08-28T10:15:30+08:00',
+          '2026-08-28T11:15:30+08:00',
+        ],
+        provider: 'shpay',
+        providerTransactionNo: ' SP-88 ',
+        status: 'COMPLETED',
+        transactionNo: ' PT-1 ',
+        type: 'WITHDRAWAL',
+      },
+    );
+
+    expect(runtime.api.getPaymentTransactionPage).toHaveBeenCalledWith({
+      currentPage: 2,
+      initiatedFrom: '2026-08-28T02:15:30.000Z',
+      initiatedTo: '2026-08-28T03:15:30.000Z',
+      pageSize: 50,
+      provider: 'shpay',
+      providerTransactionNo: 'SP-88',
+      status: 'COMPLETED',
+      transactionNo: 'PT-1',
+      type: 'WITHDRAWAL',
+    });
+
+    await button(wrapper, 'page.finance.common.detail').trigger('click');
+    expect(runtime.drawerOpens).toContainEqual({
+      id: 'PT-ID-1',
+      provider: 'shpay',
+      status: 'COMPLETED',
+      transactionNo: 'PT-1',
     });
     wrapper.unmount();
   });

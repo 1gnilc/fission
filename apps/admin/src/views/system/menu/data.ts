@@ -6,6 +6,14 @@ import { $t } from '#/locales';
 
 export type MenuType = MenuApi.Menu['type'];
 
+export const menuTypeMessageKeys = {
+  button: 'page.systemMenu.types.button',
+  catalog: 'page.systemMenu.types.catalog',
+  embedded: 'page.systemMenu.types.embedded',
+  link: 'page.systemMenu.types.link',
+  menu: 'page.systemMenu.types.menu',
+} as const satisfies Record<MenuType, string>;
+
 export const menuTypeTagTypes = {
   button: 'danger',
   catalog: 'primary',

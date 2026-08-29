@@ -23,7 +23,9 @@ import com.gnilc.fission.customer.entity.dto.CustomerDailyEarningRateDto;
 import com.gnilc.fission.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.fission.customer.entity.dto.CustomerPageDto;
 import com.gnilc.fission.customer.entity.dto.CustomerRegistrationDto;
+import com.gnilc.fission.customer.entity.dto.CustomerRealCustomerDto;
 import com.gnilc.fission.customer.entity.vo.CustomerInfoVo;
+import com.gnilc.fission.customer.entity.vo.CustomerDetailVo;
 import com.gnilc.fission.customer.entity.vo.CustomerSummaryVo;
 import com.gnilc.fission.customer.entity.vo.CustomerTokenVo;
 import com.gnilc.fission.customer.service.CustomerContextService;
@@ -54,6 +56,7 @@ import java.time.Instant;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -226,9 +229,12 @@ class CustomerServiceImplTest {
     @Test
     void customerPageIncludesTierProgressAndOnlineState() {
         CustomerBo customer = customer();
+        customer.setRealCustomer(false);
         customer.setQualifiedCount(3L);
         customer.setReferralTier("GOLD");
         customer.setAutoTier(false);
+        customer.setRegCountryCode("HK");
+        customer.setActiveCountryCode("GH");
         Page<CustomerBo> page = new Page<>(1, 20, 1);
         page.setRecords(List.of(customer));
         @SuppressWarnings("unchecked")
@@ -238,6 +244,7 @@ class CustomerServiceImplTest {
         doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
         doReturn(page).when(customerQuery).page(any());
         when(presenceService.isOnline(CUSTOMER_ID)).thenReturn(true);
+        when(settingService.getNormalRegistrationCountryCodes()).thenReturn(List.of("NG"));
         CustomerPageDto query = new CustomerPageDto();
         query.setCurrentPage(1L);
         query.setPageSize(20L);
@@ -249,8 +256,177 @@ class CustomerServiceImplTest {
             assertThat(summary.getReferralTier()).isEqualTo("GOLD");
             assertThat(summary.getAutoTier()).isFalse();
             assertThat(summary.getOnline()).isTrue();
+            assertThat(summary.getRealCustomer()).isFalse();
+            assertThat(summary.getCountryAbnormal()).isTrue();
         });
         verify(presenceService).isOnline(CUSTOMER_ID);
+    }
+
+    @Test
+    void customerCountryWarningRequiresBothRegistrationAndActiveCountriesToBeAbnormal() {
+        CustomerBo normalActiveCustomer = customer();
+        normalActiveCustomer.setRegCountryCode("HK");
+        normalActiveCustomer.setActiveCountryCode("NG");
+        CustomerBo normalRegistrationCustomer = customer();
+        normalRegistrationCustomer.setId(42L);
+        normalRegistrationCustomer.setRegCountryCode("NG");
+        normalRegistrationCustomer.setActiveCountryCode("GH");
+        CustomerBo missingActiveCountry = customer();
+        missingActiveCountry.setId(43L);
+        missingActiveCountry.setRegCountryCode("HK");
+        Page<CustomerBo> page = new Page<>(1, 20, 3);
+        page.setRecords(List.of(
+                normalActiveCustomer,
+                normalRegistrationCustomer,
+                missingActiveCountry));
+        @SuppressWarnings("unchecked")
+        LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
+                LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
+        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
+        doReturn(page).when(customerQuery).page(any());
+        when(settingService.getNormalRegistrationCountryCodes()).thenReturn(List.of("NG"));
+        when(teamCustomerService.getDirectRegistrationCounts(List.of(41L, 42L, 43L)))
+                .thenReturn(Map.of());
+        CustomerPageDto query = new CustomerPageDto();
+        query.setCurrentPage(1L);
+        query.setPageSize(20L);
+
+        PageResult<CustomerSummaryVo> result = customers.getCustomerPage(query);
+
+        assertThat(result.getList())
+                .extracting(CustomerSummaryVo::getCountryAbnormal)
+                .containsExactly(false, false, false);
+    }
+
+    @Test
+    void customerPageLoadsDirectRegistrationCountsForThePageInOneBatch() {
+        CustomerBo firstCustomer = customer();
+        CustomerBo secondCustomer = customer();
+        secondCustomer.setId(42L);
+        Page<CustomerBo> page = new Page<>(1, 20, 2);
+        page.setRecords(List.of(firstCustomer, secondCustomer));
+        @SuppressWarnings("unchecked")
+        LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
+                LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
+        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
+        doReturn(page).when(customerQuery).page(any());
+        when(settingService.getNormalRegistrationCountryCodes()).thenReturn(List.of());
+        when(teamCustomerService.getDirectRegistrationCounts(List.of(41L, 42L)))
+                .thenReturn(Map.of(41L, 3L, 42L, 1L));
+        CustomerPageDto query = new CustomerPageDto();
+        query.setCurrentPage(1L);
+        query.setPageSize(20L);
+
+        PageResult<CustomerSummaryVo> result = customers.getCustomerPage(query);
+
+        assertThat(result.getList())
+                .extracting(
+                        CustomerSummaryVo::getId,
+                        CustomerSummaryVo::getDirectRegistrationCount)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(41L, 3L),
+                        org.assertj.core.groups.Tuple.tuple(42L, 1L));
+        verify(teamCustomerService).getDirectRegistrationCounts(List.of(41L, 42L));
+    }
+
+    @Test
+    void anEmptyNormalRegistrationCountryListDisablesTheWarning() {
+        CustomerBo customer = customer();
+        customer.setRegCountryCode("unknown");
+        Page<CustomerBo> page = new Page<>(1, 20, 1);
+        page.setRecords(List.of(customer));
+        @SuppressWarnings("unchecked")
+        LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
+                LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
+        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
+        doReturn(page).when(customerQuery).page(any());
+        when(settingService.getNormalRegistrationCountryCodes()).thenReturn(List.of());
+        CustomerPageDto query = new CustomerPageDto();
+        query.setCurrentPage(1L);
+        query.setPageSize(20L);
+
+        PageResult<CustomerSummaryVo> result = customers.getCustomerPage(query);
+
+        assertThat(result.getList()).singleElement()
+                .extracting(CustomerSummaryVo::getCountryAbnormal)
+                .isEqualTo(false);
+    }
+
+    @Test
+    void customerDetailIncludesRealCustomerAndDirectRegistrationCount() {
+        CustomerBo customer = customer();
+        customer.setRealCustomer(false);
+        when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(customer);
+        when(teamCustomerService.getTeamCustomerCount(CUSTOMER_ID, 1)).thenReturn(8L);
+        when(teamCustomerService.getTeamCustomerCount(CUSTOMER_ID, 2)).thenReturn(5L);
+        when(teamCustomerService.getTeamCustomerCount(CUSTOMER_ID, 3)).thenReturn(3L);
+
+        CustomerDetailVo result = customers.getCustomerInfo(CUSTOMER_ID);
+
+        assertThat(result.getRealCustomer()).isFalse();
+        assertThat(result.getDirectRegistrationCount()).isEqualTo(8L);
+        assertThat(result.getLevel1TeamCount()).isEqualTo(8L);
+        assertThat(result.getLevel2TeamCount()).isEqualTo(5L);
+        assertThat(result.getLevel3TeamCount()).isEqualTo(3L);
+    }
+
+    @Test
+    void customerPageCanFilterByRealCustomer() {
+        Page<CustomerBo> page = new Page<>(1, 20, 0);
+        @SuppressWarnings("unchecked")
+        LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
+                LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
+        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
+        doReturn(page).when(customerQuery).page(any());
+        CustomerPageDto query = new CustomerPageDto();
+        query.setCurrentPage(1L);
+        query.setPageSize(20L);
+        query.setRealCustomer(false);
+
+        customers.getCustomerPage(query);
+
+        verify(customerQuery).eq(
+                org.mockito.ArgumentMatchers.eq(true),
+                argThat(field -> {
+                    CustomerBo probe = new CustomerBo();
+                    probe.setRealCustomer(false);
+                    return Boolean.FALSE.equals(field.apply(probe));
+                }),
+                org.mockito.ArgumentMatchers.eq(false));
+    }
+
+    @Test
+    void adminCanChangeWhetherACustomerParticipatesInOperatingStatistics() {
+        CustomerBo customer = customer();
+        customer.setRealCustomer(true);
+        when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(customer);
+        LambdaUpdateChainWrapper<CustomerBo> update = mock(
+                LambdaUpdateChainWrapper.class, Answers.RETURNS_SELF);
+        doReturn(update).when(customers).lambdaUpdate();
+        doReturn(update).when(update).set(any(SFunction.class), nullable(Object.class));
+        doReturn(update).when(update).eq(any(SFunction.class), any());
+        when(update.update()).thenReturn(true);
+        CustomerRealCustomerDto dto = new CustomerRealCustomerDto();
+        dto.setCustomerId(CUSTOMER_ID);
+        dto.setRealCustomer(false);
+
+        customers.updateRealCustomer(dto);
+
+        verify(update).set(argThat(field -> {
+            CustomerBo probe = new CustomerBo();
+            probe.setRealCustomer(false);
+            return Boolean.FALSE.equals(field.apply(probe));
+        }), org.mockito.ArgumentMatchers.eq(false));
+        verify(update).eq(argThat(field -> {
+            CustomerBo probe = new CustomerBo();
+            probe.setId(CUSTOMER_ID);
+            return Long.valueOf(CUSTOMER_ID).equals(field.apply(probe));
+        }), org.mockito.ArgumentMatchers.eq(CUSTOMER_ID));
+        verify(update).update();
     }
 
     @Test
@@ -334,7 +510,10 @@ class CustomerServiceImplTest {
 
         customers.register(registration);
 
-        verify(customers, times(2)).save(any(CustomerBo.class));
+        ArgumentCaptor<CustomerBo> savedCustomer = ArgumentCaptor.forClass(CustomerBo.class);
+        verify(customers, times(2)).save(savedCustomer.capture());
+        assertThat(savedCustomer.getAllValues())
+                .allSatisfy(value -> assertThat(value.getRealCustomer()).isTrue());
         verify(userService).bindRole(99L, "customer");
         verify(teamCustomerService).createRelationships(
                 org.mockito.ArgumentMatchers.eq(List.of(CUSTOMER_ID)), any());

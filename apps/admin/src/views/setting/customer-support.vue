@@ -19,6 +19,7 @@ import { $t } from '#/locales';
 
 interface CustomerSupportForm {
   supportHours: string;
+  telegramBotLink: string;
   telegramChannelLink: string;
   telegramSupportLink: string;
 }
@@ -36,6 +37,13 @@ const telegramLinkRule = z
   });
 
 const schema: VbenFormSchema<CustomerSupportForm>[] = [
+  {
+    component: 'Input',
+    componentProps: { maxlength: 1000 },
+    fieldName: 'telegramBotLink',
+    label: $t('page.customerSupport.form.botLink'),
+    rules: telegramLinkRule,
+  },
   {
     component: 'Input',
     componentProps: { maxlength: 1000 },
@@ -69,6 +77,7 @@ const [Form, formApi] = useVbenForm<CustomerSupportForm>({
   handleValuesChange(values) {
     currentValues.value = {
       supportHours: values.supportHours ?? '',
+      telegramBotLink: values.telegramBotLink ?? '',
       telegramChannelLink: values.telegramChannelLink ?? '',
       telegramSupportLink: values.telegramSupportLink ?? '',
     };
@@ -105,6 +114,7 @@ function toForm(
 ): CustomerSupportForm {
   return {
     supportHours: settings.supportHours,
+    telegramBotLink: settings.telegramBotLink ?? '',
     telegramChannelLink: settings.telegramChannelLink ?? '',
     telegramSupportLink: settings.telegramSupportLink ?? '',
   };
@@ -135,6 +145,7 @@ async function save() {
   try {
     await updateCustomerSupportSettings({
       supportHours: values.supportHours,
+      telegramBotLink: values.telegramBotLink || null,
       telegramChannelLink: values.telegramChannelLink || null,
       telegramSupportLink: values.telegramSupportLink || null,
     });

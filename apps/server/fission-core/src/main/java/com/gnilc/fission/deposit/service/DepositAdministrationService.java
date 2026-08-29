@@ -30,6 +30,7 @@ import com.gnilc.fission.utils.IdUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Service
 public class DepositAdministrationService {
@@ -120,6 +121,8 @@ public class DepositAdministrationService {
                         || dto.getPrincipalMax() == null
                         || dto.getPrincipalMax().compareTo(dto.getPrincipalMin()) >= 0,
                 i18nMessageService.get("system.deposit.principal.range.invalid"));
+        validateRange(dto.getCreatedFrom(), dto.getCreatedTo());
+        validateRange(dto.getPaidFrom(), dto.getPaidTo());
     }
 
     private void validateAmount(BigDecimal amount) {
@@ -127,5 +130,10 @@ public class DepositAdministrationService {
                         || amount.signum() >= 0
                         && DecimalRules.hasAtMostTwoDecimalPlaces(amount),
                 i18nMessageService.get("system.deposit.principal.range.invalid"));
+    }
+
+    private void validateRange(Instant from, Instant to) {
+        Preconditions.checkArgument(from == null || to == null || !from.isAfter(to),
+                i18nMessageService.get("system.deposit.time.range.invalid"));
     }
 }

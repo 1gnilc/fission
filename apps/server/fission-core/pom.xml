@@ -160,6 +160,16 @@
                     <include>04_customer_product_purchase_qualification.sql</include>
                 </includes>
             </testResource>
+            <testResource>
+                <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260828-454dbbe6</directory>
+                <targetPath>sql/changeset/260828-454dbbe6</targetPath>
+                <includes>
+                    <include>00_customer_statistics_and_support.sql</include>
+                    <include>01_payment_administration.sql</include>
+                    <include>02_pending_work.sql</include>
+                    <include>03_admin_list_keep_alive.sql</include>
+                </includes>
+            </testResource>
         </testResources>
     </build>
 

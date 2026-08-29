@@ -12,6 +12,7 @@ import java.time.Instant;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class AdminWithdrawalPageDto extends PageParams {
+    private String transactionNo;
     private String dialCode;
     private String phone;
     private WithdrawalStatus status;

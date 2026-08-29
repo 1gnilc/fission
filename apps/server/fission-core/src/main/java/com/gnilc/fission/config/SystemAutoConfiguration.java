@@ -58,6 +58,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
         "com.gnilc.fission.referral",
         "com.gnilc.fission.session",
         "com.gnilc.fission.setting",
+        "com.gnilc.fission.statistics",
         "com.gnilc.fission.withdrawal"
 },
         excludeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = Configuration.class))

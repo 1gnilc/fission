@@ -68,13 +68,17 @@ public class PaymentQueryService {
                 transaction.getPaymentChannelId());
         PaymentChannelStrategy strategy = strategyRegistry.require(
                 transaction.getProvider());
-        CollectionOrderQueryResult result = execute(() ->
-                strategy.queryCollectionOrder(new CollectionOrderQueryRequest(
+        CollectionOrderQueryResult result = execute(
+                () -> strategy.queryCollectionOrder(new CollectionOrderQueryRequest(
                         collectionConfig(transaction, channel),
                         transaction.getTransactionNo(),
                         transaction.getAmount(),
                         transaction.getInitiatedAt(),
-                        transaction.getProviderTransactionNo())));
+                        transaction.getProviderTransactionNo())),
+                i18nMessageService.get(
+                        "system.payment.query.collection.unsupported"),
+                i18nMessageService.get(
+                        "system.payment.query.collection.failed"));
         return new CollectionOrderQueryVo(
                 result.getStatus(),
                 result.getProviderTransactionNo(),
@@ -93,13 +97,17 @@ public class PaymentQueryService {
                 transaction.getPaymentChannelId());
         PaymentChannelStrategy strategy = strategyRegistry.require(
                 transaction.getProvider());
-        TransferOrderQueryResult result = execute(() ->
-                strategy.queryTransferOrder(new TransferOrderQueryRequest(
+        TransferOrderQueryResult result = execute(
+                () -> strategy.queryTransferOrder(new TransferOrderQueryRequest(
                         transferConfig(transaction, channel),
                         transaction.getTransactionNo(),
                         transaction.getAmount(),
                         transaction.getInitiatedAt(),
-                        transaction.getProviderTransactionNo())));
+                        transaction.getProviderTransactionNo())),
+                i18nMessageService.get(
+                        "system.payment.query.transfer.unsupported"),
+                i18nMessageService.get(
+                        "system.payment.query.transfer.failed"));
         return new TransferOrderQueryVo(
                 result.getStatus(),
                 result.getProviderTransactionNo(),
@@ -113,9 +121,13 @@ public class PaymentQueryService {
                 .getForQuery(paymentChannelId);
         PaymentChannelStrategy strategy = strategyRegistry.require(
                 channel.getProvider());
-        MchBalanceQueryResult result = execute(() ->
-                strategy.queryMchBalance(new MchBalanceQueryRequest(
-                        mchBalanceConfig(channel))));
+        MchBalanceQueryResult result = execute(
+                () -> strategy.queryMchBalance(new MchBalanceQueryRequest(
+                        mchBalanceConfig(channel))),
+                i18nMessageService.get(
+                        "system.payment.query.mchBalance.unsupported"),
+                i18nMessageService.get(
+                        "system.payment.query.mchBalance.failed"));
         // Provider 查询和验签全部成功后才覆盖旧余额；失败时保留原值。
         paymentChannelService.updateAvailableBalance(
                 channel.getId(), result.getAvailableAmount());
@@ -133,7 +145,7 @@ public class PaymentQueryService {
         PaymentTransactionBo transaction = paymentTransactionService
                 .getByTransactionNo(transactionNo, false);
         Preconditions.checkCondition(transaction != null,
-                message("transaction.notFound"));
+                i18nMessageService.get("system.payment.query.transaction.notFound"));
         if (transaction.getType() != type
                 || transaction.getOperation() != operation
                 || transaction.getProvider() == null
@@ -190,13 +202,16 @@ public class PaymentQueryService {
                 channel.getMchBalanceQuerySecret());
     }
 
-    private <T> T execute(QueryInvocation<T> invocation) {
+    private <T> T execute(
+            QueryInvocation<T> invocation,
+            String unsupportedMessage,
+            String failedMessage) {
         // 只转换调用方能够处置的查询异常；Redis、MySQL 等 RuntimeException 自然传播。
         try {
             return invocation.execute();
         } catch (UnsupportedPaymentQueryException exception) {
             throw new IllegalConditionException(
-                    message("unsupported"), exception);
+                    unsupportedMessage, exception);
         } catch (PaymentOrderQueryRateLimitedException exception) {
             long seconds = ceilingSeconds(exception.getRetryAfter());
             throw new IllegalConditionException(
@@ -204,7 +219,7 @@ public class PaymentQueryService {
                             "system.payment.query.rateLimited", seconds),
                     exception);
         } catch (PaymentQueryExecutionException exception) {
-            throw new UnknownErrorException(message("failed"), exception);
+            throw new UnknownErrorException(failedMessage, exception);
         } catch (PaymentQueryException exception) {
             throw new PaymentChannelStrategyContractException(
                     "Unsupported PaymentQueryException subtype", exception);
@@ -214,10 +229,6 @@ public class PaymentQueryService {
     private long ceilingSeconds(Duration duration) {
         long millis = duration.toMillis();
         return Math.max(1L, (millis + 999L) / 1000L);
-    }
-
-    private String message(String suffix) {
-        return i18nMessageService.get("system.payment.query." + suffix);
     }
 
     @FunctionalInterface

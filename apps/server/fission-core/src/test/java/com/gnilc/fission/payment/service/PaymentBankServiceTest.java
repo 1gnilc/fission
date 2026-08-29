@@ -18,11 +18,13 @@ import com.gnilc.fission.payment.entity.dto.PaymentProviderBankCodeDto;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
+import com.gnilc.fission.payment.dao.PaymentBankDao;
 import com.gnilc.fission.payment.service.impl.PaymentBankServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -42,6 +44,7 @@ import static org.mockito.Mockito.when;
 class PaymentBankServiceTest {
     private final PaymentProviderBankCodeService providerCodes =
             mock(PaymentProviderBankCodeService.class);
+    private final PaymentBankDao paymentBanks = mock(PaymentBankDao.class);
     private PaymentBankServiceImpl paymentBankService;
 
     @BeforeEach
@@ -51,6 +54,8 @@ class PaymentBankServiceTest {
         source.setDefaultEncoding("UTF-8");
         paymentBankService = org.mockito.Mockito.spy(new PaymentBankServiceImpl(
                 providerCodes, new I18nMessageService(source, "en-US")));
+        ReflectionTestUtils.setField(
+                paymentBankService, "baseMapper", paymentBanks);
         doReturn(0L).when(paymentBankService).count(any());
         when(providerCodes.count(any())).thenReturn(0L);
         when(providerCodes.save(any(PaymentProviderBankCodeBo.class)))
@@ -184,12 +189,6 @@ class PaymentBankServiceTest {
         PaymentBankBo bank = persistedBank();
         Page<PaymentBankBo> bankPage = new Page<>(2, 1, 3);
         bankPage.setRecords(List.of(bank));
-        @SuppressWarnings("unchecked")
-        LambdaQueryChainWrapper<PaymentBankBo> query = mock(
-                LambdaQueryChainWrapper.class, RETURNS_SELF);
-        doReturn(query).when(paymentBankService).lambdaQuery();
-        doReturn(query).when(query).orderByAsc(any(SFunction.class));
-        doReturn(bankPage).when(query).page(any());
         when(providerCodes.list(
                 org.mockito.ArgumentMatchers
                         .<Wrapper<PaymentProviderBankCodeBo>>any()))
@@ -199,6 +198,8 @@ class PaymentBankServiceTest {
         dto.setCurrentPage(2L);
         dto.setPageSize(1L);
         dto.setName(" Access ");
+        when(paymentBanks.selectAdminPage(any(), eq(dto)))
+                .thenReturn(bankPage);
 
         PageResult<PaymentBankVo> result = paymentBankService.getPage(dto);
 
@@ -214,8 +215,7 @@ class PaymentBankServiceTest {
                         assertThat(code.getBankCode()).isEqualTo("NGR044");
                     });
         });
-        verify(query).like(eq(true), any(SFunction.class), eq(" Access "));
-        verify(query, times(2)).orderByAsc(any(SFunction.class));
+        verify(paymentBanks).selectAdminPage(any(), eq(dto));
         verify(providerCodes).list(
                 org.mockito.ArgumentMatchers
                         .<Wrapper<PaymentProviderBankCodeBo>>any());

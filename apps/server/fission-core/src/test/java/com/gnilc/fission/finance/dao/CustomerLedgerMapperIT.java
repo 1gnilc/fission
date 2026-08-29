@@ -46,7 +46,7 @@ class CustomerLedgerMapperIT {
         query.setAmountMin(new BigDecimal("10.00"));
         query.setAmountMax(new BigDecimal("20.00"));
         query.setCreatedFrom(Instant.parse("2026-08-14T12:00:00Z"));
-        query.setCreatedTo(Instant.parse("2026-08-14T12:00:02Z"));
+        query.setCreatedTo(Instant.parse("2026-08-14T12:00:01Z"));
 
         IPage<AdminLedgerVo> page = ledgers.selectAdminPage(Page.of(1, 20), query);
 

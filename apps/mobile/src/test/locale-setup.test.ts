@@ -11,6 +11,11 @@ const TestRoot = defineComponent({ name: 'TestRoot', render: () => null });
 const localeResources = import.meta.glob('../locales/langs/*/*.json', {
   eager: true,
 });
+const viewSources = import.meta.glob('../views/**/*.vue', {
+  eager: true,
+  import: 'default',
+  query: '?raw',
+}) as Record<string, string>;
 const supportedLocales = ['en-US', 'zh-CN', 'ha-NG', 'yo-NG'] as const;
 
 function flattenMessages(
@@ -43,6 +48,18 @@ function getPlaceholders(value: unknown) {
 }
 
 describe('locale setup', () => {
+  it('uses explicit keys for finite translated values', () => {
+    const dynamicTranslationCalls = Object.entries(viewSources).flatMap(
+      ([path, source]) =>
+        [...source.matchAll(/\bt\(\s*`|`[a-z][\w-]*(?:\.[\w-]+)+\.\$\{/gi)].map(
+          (match) =>
+            `${path}:${source.slice(0, match.index).split('\n').length}`,
+        ),
+    );
+
+    expect(dynamicTranslationCalls).toEqual([]);
+  });
+
   it('stores each message namespace in its own locale resource', () => {
     expect(Object.keys(localeResources)).toEqual(
       expect.arrayContaining([

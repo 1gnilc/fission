@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import BasicLayout from '../basic.vue';
 
+const pendingWork = vi.hoisted(() => ({ usePendingWork: vi.fn() }));
+
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
@@ -68,6 +70,7 @@ vi.mock('@vben/stores', () => ({
 }));
 
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+vi.mock('#/composables/use-pending-work', () => pendingWork);
 vi.mock('#/store', () => ({
   useAuthStore: () => ({ logout: vi.fn() }),
 }));
@@ -100,5 +103,11 @@ describe('admin basic layout', () => {
         expect.objectContaining({ text: 'page.auth.help' }),
       ]),
     );
+  });
+
+  it('starts pending work polling once from the authenticated layout', () => {
+    mount(BasicLayout);
+
+    expect(pendingWork.usePendingWork).toHaveBeenCalledOnce();
   });
 });

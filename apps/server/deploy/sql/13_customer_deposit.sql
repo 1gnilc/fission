@@ -178,6 +178,8 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
     KEY idx_payment_reference_created (type, ref_id, create_time, id),
     KEY idx_payment_created (create_time, id),
     KEY idx_payment_status (status),
+    KEY idx_payment_provider_transaction_no (provider_transaction_no, id),
+    KEY idx_payment_initiated (initiated_at, id),
     CONSTRAINT ck_payment_type_operation CHECK (
         (type = 'DEPOSIT' AND operation = 'COLLECTION')
         OR (type = 'WITHDRAWAL' AND operation = 'TRANSFER')
@@ -235,6 +237,8 @@ CREATE TABLE IF NOT EXISTS nv_payment_sub_transaction (
         (transaction_no, payment_no),
     KEY idx_payment_sub_transaction_created
         (transaction_no, create_time, id),
+    KEY idx_payment_sub_transaction_statistics
+        (outcome, payment_type, create_time, transaction_no, id),
     CONSTRAINT ck_payment_sub_transaction_type CHECK (
         payment_type IS NULL OR payment_type IN ('INITIAL', 'REPEAT')
     ),

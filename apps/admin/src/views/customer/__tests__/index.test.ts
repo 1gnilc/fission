@@ -11,8 +11,12 @@ interface CustomerColumn {
       beforeChange?: (status: boolean, row: { id: string }) => Promise<boolean>;
     };
     name: string;
+    props?: Record<string, unknown>;
   };
   field: string;
+  slots?: { default?: string };
+  title?: string;
+  titleSuffix?: { content?: string };
 }
 
 interface CustomerGridConfig {
@@ -47,6 +51,15 @@ function statusColumn(config: CustomerGridConfig): StatusColumn {
   return column as StatusColumn;
 }
 
+function realCustomerColumn(config: CustomerGridConfig): StatusColumn {
+  const column = config.gridOptions.columns.find(
+    (item) => item.field === 'realCustomer',
+  );
+  if (!column) throw new Error('Real Customer column is missing');
+  if (!column.cellRender) throw new Error('Real Customer renderer is missing');
+  return column as StatusColumn;
+}
+
 const runtime = vi.hoisted(() => ({
   grantedCodes: new Set([
     'customer:balance:add',
@@ -54,6 +67,7 @@ const runtime = vi.hoisted(() => ({
     'customer:daily-earning-rate:update',
     'customer:password:replace',
     'customer:payment-password:reset',
+    'customer:real-customer:update',
     'customer:referral-tier:automatic',
     'customer:referral-tier:update',
     'customer:status:update',
@@ -67,6 +81,7 @@ const runtime = vi.hoisted(() => ({
     getCustomerPage: vi.fn(),
     resetCustomerPaymentPassword: vi.fn(),
     updateCustomerStatus: vi.fn(),
+    updateCustomerRealCustomer: vi.fn(),
   },
   confirm: vi.fn(),
   drawerApis: [] as CustomerDrawerApi[],
@@ -74,8 +89,14 @@ const runtime = vi.hoisted(() => ({
   query: vi.fn(),
   row: {
     autoTier: false,
+    directRegistrationCount: '8' as string | undefined,
     id: '7',
     nickname: 'Ada',
+    dialCode: '234',
+    phone: '8051234582',
+    qualifiedCount: '3',
+    realCustomer: true,
+    countryAbnormal: true,
     referralTier: 'REGULAR',
   },
 }));
@@ -84,7 +105,12 @@ vi.mock('#/adapter/vxe-table', async () => {
   const { defineComponent, h } = await import('vue');
   const Grid = defineComponent({
     setup(_props, { slots }) {
-      return () => h('div', slots.action?.({ row: runtime.row }));
+      return () =>
+        h('div', [
+          slots.phone?.({ row: runtime.row }),
+          slots.directCount?.({ row: runtime.row }),
+          slots.action?.({ row: runtime.row }),
+        ]);
     },
   });
   const Action = defineComponent({
@@ -115,6 +141,11 @@ vi.mock('#/adapter/vxe-table', async () => {
 });
 
 vi.mock('../modules/detail.vue', async () => {
+  const { defineComponent } = await import('vue');
+  return { default: defineComponent({ render: () => null }) };
+});
+
+vi.mock('../modules/team-drawer.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
@@ -198,6 +229,7 @@ describe('customer administration page', () => {
       'customer:daily-earning-rate:update',
       'customer:password:replace',
       'customer:payment-password:reset',
+      'customer:real-customer:update',
       'customer:referral-tier:automatic',
       'customer:referral-tier:update',
       'customer:status:update',
@@ -207,16 +239,18 @@ describe('customer administration page', () => {
     runtime.drawerApis.length = 0;
     runtime.gridConfigs.length = 0;
     runtime.row.autoTier = false;
+    runtime.row.directRegistrationCount = '8';
     runtime.row.referralTier = 'REGULAR';
     vi.clearAllMocks();
     runtime.api.enableCustomerAutomaticTier.mockResolvedValue(undefined);
     runtime.api.getCustomerPage.mockResolvedValue({ list: [], totalCount: 0 });
     runtime.api.resetCustomerPaymentPassword.mockResolvedValue(undefined);
     runtime.api.updateCustomerStatus.mockResolvedValue(undefined);
+    runtime.api.updateCustomerRealCustomer.mockResolvedValue(undefined);
     runtime.confirm.mockResolvedValue(undefined);
   });
 
-  it('exposes detail as a primary action and credentials in the dropdown', async () => {
+  it('opens the selected Customer detail and team from separate primary actions', async () => {
     const wrapper = mount(CustomerPage, {
       global: { directives: { access: () => undefined } },
     });
@@ -224,6 +258,7 @@ describe('customer administration page', () => {
 
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
       'page.customer.actions.replacePassword',
       'page.customer.actions.resetPaymentPassword',
       'page.customer.actions.addBalance',
@@ -233,14 +268,26 @@ describe('customer administration page', () => {
       'page.customer.actions.updateDailyEarningRate',
       'page.customer.actions.manageWithdrawalAccount',
     ]);
-    expect(runtime.actions[1]?.auth).toBe('customer:password:replace');
-    expect(runtime.actions[2]?.auth).toBe('customer:payment-password:reset');
-    expect(runtime.actions[3]?.auth).toBe('customer:balance:add');
-    expect(runtime.actions[4]?.auth).toBe('customer:balance:deduct');
-    expect(runtime.actions[5]?.auth).toBe('customer:referral-tier:update');
-    expect(runtime.actions[6]?.auth).toBe('customer:referral-tier:automatic');
-    expect(runtime.actions[7]?.auth).toBe('customer:daily-earning-rate:update');
-    expect(runtime.actions[8]?.auth).toBe('customer:withdrawal-account:manage');
+    expect(runtime.actions[2]?.auth).toBe('customer:password:replace');
+    expect(runtime.actions[3]?.auth).toBe('customer:payment-password:reset');
+    expect(runtime.actions[4]?.auth).toBe('customer:balance:add');
+    expect(runtime.actions[5]?.auth).toBe('customer:balance:deduct');
+    expect(runtime.actions[6]?.auth).toBe('customer:referral-tier:update');
+    expect(runtime.actions[7]?.auth).toBe('customer:referral-tier:automatic');
+    expect(runtime.actions[8]?.auth).toBe('customer:daily-earning-rate:update');
+    expect(runtime.actions[9]?.auth).toBe('customer:withdrawal-account:manage');
+
+    await runtime.actions[0]?.onClick();
+    expect(runtime.drawerApis[0]?.setData).toHaveBeenCalledWith({
+      customerId: '7',
+    });
+    expect(runtime.drawerApis[0]?.open).toHaveBeenCalledOnce();
+
+    await runtime.actions[1]?.onClick();
+    expect(runtime.drawerApis[1]?.setData).toHaveBeenCalledWith({
+      customerId: '7',
+    });
+    expect(runtime.drawerApis[1]?.open).toHaveBeenCalledOnce();
     expect(wrapper.text()).not.toContain('create');
     expect(wrapper.text()).not.toContain('remove');
     expect(wrapper.text()).not.toContain('edit');
@@ -254,6 +301,7 @@ describe('customer administration page', () => {
 
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
       'page.customer.actions.replacePassword',
     ]);
     const firstConfig = runtime.gridConfigs.at(-1);
@@ -267,6 +315,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
       'page.customer.actions.resetPaymentPassword',
     ]);
     const secondConfig = runtime.gridConfigs.at(-1);
@@ -280,6 +329,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
     ]);
     const thirdConfig = runtime.gridConfigs.at(-1);
     if (!thirdConfig) throw new Error('Grid configuration is missing');
@@ -292,6 +342,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
       'page.customer.actions.addBalance',
     ]);
     wrapper.unmount();
@@ -302,6 +353,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
       'page.customer.actions.deductBalance',
     ]);
     wrapper.unmount();
@@ -312,6 +364,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
       'page.customer.actions.updateReferralTier',
     ]);
     wrapper.unmount();
@@ -322,6 +375,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
       'page.customer.actions.enableAutomaticTier',
     ]);
     wrapper.unmount();
@@ -332,6 +386,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
       'page.customer.actions.updateDailyEarningRate',
     ]);
     wrapper.unmount();
@@ -342,6 +397,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
+      'page.customer.actions.team',
       'page.customer.actions.manageWithdrawalAccount',
     ]);
     wrapper.unmount();
@@ -354,19 +410,73 @@ describe('customer administration page', () => {
 
     expect(config.gridOptions.columns.map(({ field }) => field)).toEqual([
       'phone',
-      'nickname',
       'online',
       'referralTier',
-      'qualifiedCount',
+      'directRegistrationCount',
       'balance',
       'depositTotal',
       'withdrawTotal',
       'activeIp',
+      'realCustomer',
       'status',
       'createTime',
       'operation',
     ]);
+    expect(realCustomerColumn(config).cellRender.props).toMatchObject({
+      'aria-label': 'page.customer.table.realCustomer',
+    });
+    expect(statusColumn(config).cellRender.props).toMatchObject({
+      'aria-label': 'page.customer.table.status',
+    });
+    const directCount = config.gridOptions.columns.find(
+      ({ field }) => field === 'directRegistrationCount',
+    );
+    expect(directCount).toMatchObject({
+      slots: { default: 'directCount' },
+      title: 'page.customer.table.directCount',
+      titleSuffix: {
+        content: 'page.customer.table.directCountHint',
+      },
+    });
+    expect(wrapper.text()).toContain('8/3');
     wrapper.unmount();
+
+    runtime.row.directRegistrationCount = undefined;
+    const missingCountWrapper = mount(CustomerPage);
+    expect(missingCountWrapper.text()).toContain('0/3');
+    missingCountWrapper.unmount();
+  });
+
+  it('warns on abnormal registration countries and gates the real Customer switch', async () => {
+    const wrapper = mount(CustomerPage);
+    const config = runtime.gridConfigs.at(-1);
+    if (!config) throw new Error('Grid configuration not captured');
+    const phone = config.gridOptions.columns.find(
+      (column) => column.field === 'phone',
+    );
+    const realCustomer = realCustomerColumn(config);
+
+    expect(phone?.titleSuffix?.content).toBe(
+      'page.customer.table.countryWarning',
+    );
+    expect(wrapper.find('.customer-list__phone--warning').exists()).toBe(true);
+    expect(realCustomer.cellRender.name).toBe('CellSwitch');
+    const beforeChange = realCustomer.cellRender.attrs?.beforeChange;
+    if (!beforeChange)
+      throw new Error('Real Customer transition hook is missing');
+    await expect(beforeChange(false, runtime.row)).resolves.toBe(true);
+    expect(runtime.api.updateCustomerRealCustomer).toHaveBeenCalledWith(
+      '7',
+      false,
+    );
+    wrapper.unmount();
+
+    runtime.grantedCodes.delete('customer:real-customer:update');
+    const readOnlyWrapper = mount(CustomerPage);
+    const readOnlyConfig = runtime.gridConfigs.at(-1);
+    if (!readOnlyConfig) throw new Error('Grid configuration not captured');
+    expect(realCustomerColumn(readOnlyConfig).cellRender.name).toBe('CellTag');
+    readOnlyWrapper.unmount();
   });
 
   it('opens tier editing externally and enables automatic progression for manual rows', async () => {
@@ -382,7 +492,7 @@ describe('customer administration page', () => {
       throw new Error('Referral tier actions are missing');
 
     await tierAction.onClick();
-    const tierDrawerApi = runtime.drawerApis[3];
+    const tierDrawerApi = runtime.drawerApis[4];
     if (!tierDrawerApi) throw new Error('Referral tier drawer is missing');
     expect(tierDrawerApi.setData).toHaveBeenCalledWith({
       customerId: '7',

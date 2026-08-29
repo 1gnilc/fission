@@ -2,6 +2,7 @@
   "availabilityValue": "Customer service hours: {hours}.",
   "brandAlt": "Quality Integration customer service",
   "contactHint": "If Telegram does not open after selecting Online Services, close Telegram, reopen it, and try again.",
+  "botHint": "If you cannot contact customer service on Telegram, follow the bot and send a message. Online customer service will reply as soon as possible.",
   "linksLabel": "Customer service links",
   "pull": "Pull to refresh",
   "refreshing": "Refreshing...",
@@ -10,6 +11,7 @@
   "noticeTitle": "Service information",
   "officialChannel": "Quality Integration Official Channel",
   "onlineServices": "Online Services",
+  "telegramBot": "Telegram Bot Support",
   "title": "Service",
   "unavailable": "Customer Support is temporarily unavailable.",
   "workingHoursValue": "Working Hours: {hours}"

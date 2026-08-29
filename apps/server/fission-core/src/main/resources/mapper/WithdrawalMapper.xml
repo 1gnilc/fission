@@ -28,9 +28,18 @@
     <select id="selectAdminPage"
             resultType="com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalVo">
         SELECT <include refid="adminWithdrawalColumns"/>
-          FROM nv_withdrawal w
-          JOIN nv_customer c ON c.id = w.customer_id AND c.del = 0
+         FROM nv_withdrawal w
+         JOIN nv_customer c ON c.id = w.customer_id AND c.del = 0
          <where>
+            <if test="query.transactionNo != null and query.transactionNo != ''">
+                AND EXISTS (
+                    SELECT 1
+                      FROM nv_payment_transaction payment_transaction
+                     WHERE payment_transaction.type = 'WITHDRAWAL'
+                       AND payment_transaction.ref_id = w.id
+                       AND payment_transaction.transaction_no = #{query.transactionNo}
+                )
+            </if>
             <if test="query.dialCode != null and query.phone != null">
                 AND c.dial_code = #{query.dialCode}
                 AND c.phone = #{query.phone}
@@ -42,19 +51,19 @@
                 AND w.create_time &gt;= #{query.appliedFrom}
             </if>
             <if test="query.appliedTo != null">
-                AND w.create_time &lt; #{query.appliedTo}
+                AND w.create_time &lt;= #{query.appliedTo}
             </if>
             <if test="query.reviewedFrom != null">
                 AND w.review_time IS NOT NULL AND w.review_time &gt;= #{query.reviewedFrom}
             </if>
             <if test="query.reviewedTo != null">
-                AND w.review_time IS NOT NULL AND w.review_time &lt; #{query.reviewedTo}
+                AND w.review_time IS NOT NULL AND w.review_time &lt;= #{query.reviewedTo}
             </if>
             <if test="query.paidFrom != null">
                 AND w.paid_time IS NOT NULL AND w.paid_time &gt;= #{query.paidFrom}
             </if>
             <if test="query.paidTo != null">
-                AND w.paid_time IS NOT NULL AND w.paid_time &lt; #{query.paidTo}
+                AND w.paid_time IS NOT NULL AND w.paid_time &lt;= #{query.paidTo}
             </if>
          </where>
          ORDER BY w.create_time DESC, w.id DESC

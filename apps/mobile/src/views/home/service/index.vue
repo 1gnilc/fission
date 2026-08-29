@@ -23,6 +23,11 @@ const serviceLinks = computed(() => [
     title: 'service.onlineServices',
   },
   {
+    href: settings.value?.telegramBotLink ?? null,
+    image: serviceImage,
+    title: 'service.telegramBot',
+  },
+  {
     href: settings.value?.telegramChannelLink ?? null,
     image: logoImage,
     title: 'service.officialChannel',
@@ -145,6 +150,7 @@ onMounted(load);
               }}
             </p>
             <p>{{ t('service.contactHint') }}</p>
+            <p>{{ t('service.botHint') }}</p>
           </section>
         </template>
       </div>

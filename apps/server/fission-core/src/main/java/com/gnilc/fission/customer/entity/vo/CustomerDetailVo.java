@@ -44,6 +44,9 @@ public class CustomerDetailVo {
     /** Customer Account Status；{@code true} 表示 enabled，{@code false} 表示 disabled。 */
     private Boolean status;
 
+    /** 是否为参与运营统计的真实 Customer。 */
+    private Boolean realCustomer;
+
     /** 是否已设置支付密码；仅表示 set/unset，不包含支付密码凭据。 */
     private Boolean paymentPasswordSet;
 
@@ -69,6 +72,18 @@ public class CustomerDetailVo {
 
     /** 被管理 Customer 的 Qualified Direct Referral 数量。 */
     private Long qualifiedCount;
+
+    /** 被管理 Customer 的 L1 直接邀请注册人数。 */
+    private Long directRegistrationCount;
+
+    /** L1 Team Customer 数量。 */
+    private Long level1TeamCount;
+
+    /** L2 Team Customer 数量。 */
+    private Long level2TeamCount;
+
+    /** L3 Team Customer 数量。 */
+    private Long level3TeamCount;
 
     /** 被管理 Customer 当前的 Referral Tier。 */
     private String referralTier;

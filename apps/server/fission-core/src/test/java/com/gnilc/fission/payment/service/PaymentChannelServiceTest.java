@@ -47,7 +47,7 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.create(dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Select a valid payment channel type.");
+                .hasMessage("Select a supported Payment Provider.");
 
         verify(channels, never()).save(any());
     }
@@ -163,7 +163,7 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.create(dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter valid Payment Channel configuration.");
+                .hasMessage("Payment Channel configuration is invalid.");
 
         verify(channels, never()).save(any());
     }
@@ -175,7 +175,7 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.create(dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter valid Payment Channel configuration.");
+                .hasMessage("Payment Channel configuration is invalid.");
 
         verify(channels, never()).save(any());
     }
@@ -208,10 +208,10 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.create(overlongEndpoint))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter valid Payment Channel configuration.");
+                .hasMessage("Payment Channel configuration is invalid.");
         assertThatThrownBy(() -> channels.create(overlongSecret))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter valid Payment Channel configuration.");
+                .hasMessage("Payment Channel configuration is invalid.");
 
         verify(channels, never()).save(any());
     }
@@ -223,7 +223,7 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.create(dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter valid Payment Channel configuration.");
+                .hasMessage("Payment Channel configuration is invalid.");
 
         verify(channels, never()).save(any());
     }
@@ -235,7 +235,7 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.create(dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid HTTPS Payment Channel Endpoint.");
+                .hasMessage("Enter a valid HTTPS address.");
 
         verify(channels, never()).save(any());
     }

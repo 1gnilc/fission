@@ -107,7 +107,7 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `17_customer_finance_permissions.sql`
 
-初始化 Customer Finance、充值、提现、账本和推荐设置的权限、菜单及默认管理员关系。充值记录与提现记录归属 Customer 管理目录，Finance 目录保留 Payment Channel、充值金额、Payment Bank、提现金额、余额账本和推荐等级等页面。
+初始化 Customer Finance、充值、提现、账本和推荐设置的权限、菜单及默认管理员关系。充值记录与提现记录归属 Customer 管理目录，Finance 目录保留 Payment Channel、充值金额、Payment Bank、提现金额、余额账本和推荐等级等页面；提现待处理数量权限绑定 `finance:manager`。
 
 ### `18_content.sql`
 
@@ -117,9 +117,11 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 创建 Product Category、Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 表，初始化 Market 管理角色、Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API 权限。Product Category 与未使用 Product 由专用 Mapper 物理删除。
 
+`06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会把 Admin 中使用分页表格的 21 个顶层列表页规范化为页面缓存路由；设置、详情、可编辑规则及嵌套 Drawer 表格不启用页面缓存。重复执行这些脚本会恢复各自内置菜单的 `keep_alive` 规范值。
+
 ### `20_admin_operations.sql`
 
-创建内置 `deposit:manager`、`deposit:operator`、`withdrawal:manager`、`business-setting:manager` 和 `customer-ledger:viewer` 小范围角色，按固定权限和菜单集合维护其授权，并初始化三个 Admin User：
+创建内置 `deposit:manager`、`deposit:operator`、`withdrawal:manager`、`business-setting:manager` 和 `customer-ledger:viewer` 小范围角色，按固定权限和菜单集合维护其授权；其中 `withdrawal:manager` 包含提现待处理数量权限。脚本同时初始化三个 Admin User：
 
 - `qi176531`：业务管理员，拥有 Customer、Finance、Content、Market 和指定业务设置能力，不包含 RBAC、i18n、图片管理等技术维护角色；
 - `qi1767643`：运营管理员，拥有 Customer、Content、Market、指定业务设置、客户充值、客户提现和客户账本查看能力；提现流程可以读取可用支付通道，但不能查看或维护支付通道配置、充值金额选项、支付银行和提现金额选项；
@@ -196,7 +198,24 @@ WHERE code IN (
     'deposit:manager', 'withdrawal:manager', 'business-setting:manager'
 ) AND del = 0;
 SELECT name, value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT';
+SELECT name, value FROM nv_setting
+WHERE name = 'NORMAL_REGISTRATION_COUNTRY_CODES';
+SELECT id, code, built_in FROM az_role
+WHERE code = 'statistics:viewer' AND del = 0;
 SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
+SELECT role.code AS role_code, permission.code AS permission_code
+FROM az_role_permission binding
+JOIN az_role role ON role.id = binding.role_id AND role.del = 0
+JOIN az_permission permission
+  ON permission.id = binding.permission_id AND permission.del = 0
+WHERE role.code IN ('finance:manager', 'withdrawal:manager')
+  AND permission.code = 'POST:/withdrawal-admin/pending-count'
+  AND binding.del = 0
+ORDER BY role.code;
+SELECT name, path, component
+FROM az_menu
+WHERE keep_alive = 1 AND del = 0
+ORDER BY name;
 ```
 
 ## 已有数据库升级
@@ -217,6 +236,16 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 
 `04_customer_product_purchase_qualification.sql` 为 Customer 新增永久的产品购买标记，并根据全部历史 Customer Earning Product Order 回填；Product Order 是否已过期不影响该标记。新 Purchase 在同一事务中置位，Withdrawal 提交由后端据此校验，Mobile 继续展示后端返回的 VIP 提示而不维护独立资格状态。
 
+以提交 `454dbbe6d2f1fd6c227d8eafb2ab929ad84f93d1` 为起点的本次增量 SQL 位于 `deploy/changeset/260828-454dbbe6/`，必须按 `00_customer_statistics_and_support.sql`、`01_payment_administration.sql`、`02_pending_work.sql`、`03_admin_list_keep_alive.sql` 顺序执行，且同样是一次性、非幂等迁移。四个文件头均声明完整基线 SHA，并在首个持久变更前校验必要 Admin、角色、菜单、权限和目标对象不存在或仍保持基线状态。
+
+`00_customer_statistics_and_support.sql` 新增 Real Customer Classification、每 Customer/UTC 小时唯一的长期活动事实、正常注册国家/地区 Setting、运营统计索引，以及 `statistics:viewer`、客户管理和统计权限，并为四个指定管理员绑定统计查看角色。统计查看员继续使用 `/dashboard`，由 Admin 根据角色加载 Statistics Dashboard。既有 Customer（包括顶层邀请根账号）全部保留默认真实分类，活动历史从迁移完成后开始，不进行历史回填。
+
+`01_payment_administration.sql` 新增支付交易分页权限与菜单、支付交易和 Provider Bank Code 查询索引，把共享回调证据按钮移动到 Customer 目录，并向 `withdrawal:manager` 授予现有全局回调日志和负载权限。该权限模型按已确认边界不隔离充值与提现回调证据。
+
+`02_pending_work.sql` 新增非公开的提现待处理数量权限，并同时绑定 `finance:manager` 与 `withdrawal:manager`，供 Admin 在拥有提现菜单时轮询 Pending Withdrawal 数量。
+
+`03_admin_list_keep_alive.sql` 为 21 个使用分页表格的顶层 Admin 列表页启用页面缓存。脚本在更新前逐项校验菜单名称、路径、组件、类型、启用状态、逻辑删除状态和 `keep_alive=0`；任一菜单偏离声明基线都会终止迁移。执行成功后必须清理 Redis 中全部 `sys:admin:menu-routes:*` 缓存，并让已登录 Admin 客户端重新加载或重新登录，再验证路由元数据和页面状态保留行为。
+
 本次功能迁移会为既有 Payment Channel 增加三组可空 Query Capability 和默认值为 `0` 的 Priority；现有记录不推导或回填 Query Endpoint/Secret。它还会从现有 Payment Bank 名称派生唯一 Symbol，把旧 Bank Code 同时迁为 NekPay 与 WatchPay 的 Provider Bank Code，为 Withdrawal 回填 Payment Bank ID，并把 Transfer 使用的旧编码冻结为 Payment Transaction 的 Provider Bank Code。迁移在任何持久 DDL 前输出完整预检清单；重复 Symbol、无法关联的 Withdrawal/Recipient Change Log、无法回填的 Transfer 或未知 Provider 都会显式中止，必须先完成受控数据修复。ASCII 名称由 SQL `UPPER` 安全派生；非 ASCII 名称会输出 `BANK_SYMBOL_OVERRIDE_REQUIRED`，运维须用运行时相同的 Java `Locale.ROOT` 规则计算精确 Symbol，并在同一 MySQL 会话先设置 `@payment_bank_symbol_overrides = JSON_OBJECT('<paymentBankId>', '<symbol>', ...)` 后重新执行原始迁移文件。预检失败发生在首个持久 DDL 前，因此完成修复或设置 override 后可以从头重试。旧全局 Bank Code 和 Channel Tag 在成功回填后删除。迁移还会将既有 Announcement 迁为 `ALL_CUSTOMERS`；已启用记录保持启用，并以 `COALESCE(update_time, create_time)` 回填最近发布时间，已禁用记录的发布时间保持为空。迁移不生成 Recipient，About Us 初始为空；旧 `/announcement/enabled/current` 权限会替换为 `/announcement/applicable/list`，Announcement 启用数量锁会被移除，Banner 锁保持不变。发布前必须在上述固定基线的备份或预发布数据库按同一流程验证。
 
 ## 幂等性边界
@@ -229,16 +258,17 @@ SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
 - `05_admin_permissions.sql` 会规范化 6 项当前用户权限的公开状态并补齐有效 `admin` 角色绑定，其他已有权限字段保持不变；
 - `06_i18n.sql` 会恢复国际化内置角色、菜单和默认关系，但不会覆盖已有翻译值；
 - `07_rbac_admin.sql` 会补齐 `built_in` 字段、恢复 RBAC 管理内置资源与关系、收紧管理接口公开状态，但不会覆盖已有动态翻译值；
-- `08_customer.sql` 会创建 Customer、客户团队成员关系及其约束，初始化或恢复顶层 Customer `234/80666888`，恢复内置 `customer` 角色，并为所有未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效角色绑定；
+- `08_customer.sql` 会创建 Customer、客户团队成员关系、每小时活动事实及其约束，补齐默认真实客户字段和统计索引，初始化或恢复顶层 Customer `234/80666888`，恢复内置 `customer` 角色，并为所有未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效角色绑定；
 - `09_customer_permissions.sql` 会恢复四条 Customer 权限和当前信息角色绑定，不创建菜单；
 - `10_image.sql` 会恢复图片表、内置图片管理资源及默认管理员绑定，并清理头像字段中的开发阶段绝对 URL；
-- `11_customer_finance.sql` 会恢复 Reg Gift Setting，但不会覆盖已有 Setting 值或 Customer Balance Ledger；
+- `11_customer_finance.sql` 会恢复 Reg Gift 与正常注册国家/地区 Setting，但不会覆盖已有 Setting 值或 Customer Balance Ledger；
 - `12_customer_operations.sql` 会恢复 Setting、Customer 和 Team 的内置角色、权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
 - `13_customer_deposit.sql` 至 `16_payment_banks.sql` 会恢复缺失的当前结构、Setting 和基础选项，不会写入 Payment Channel 密钥，也不会重复插入已有业务记录或 Payment Bank 路由；
 - `17_customer_finance_permissions.sql` 会恢复 Finance、充值、提现、账本和推荐设置的内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
 - `18_content.sql` 会恢复 Content 与 Customer Support 的当前结构、Setting、内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值或内容数据；
 - `19_market.sql` 会恢复 Market 管理角色、权限、菜单和默认管理员绑定，但不会覆盖已有动态翻译值或删除 Market 业务数据；
-- `20_admin_operations.sql` 会恢复五个小范围内置角色、三个指定 Admin User 及其固定授权范围；已有账号的密码和资料保持不变；
+- `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 21 个顶层分页列表页启用页面缓存；
+- `20_admin_operations.sql` 会恢复小范围运营角色（包括 `statistics:viewer`）、三个指定 Admin User 及其固定授权范围，并把四个统计查看员的 `homePath` 恢复为 `/dashboard`；已有账号的密码和其他资料保持不变；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 

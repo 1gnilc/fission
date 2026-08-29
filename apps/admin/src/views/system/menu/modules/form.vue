@@ -25,7 +25,7 @@ import { $t, SUPPORTED_LOCALES } from '#/locales';
 import { reloadDynamicMessages } from '#/locales/dynamic';
 
 import { confirmDrawerClose } from '../../components/dirty';
-import { createMenuForm } from '../data';
+import { createMenuForm, menuTypeMessageKeys } from '../data';
 
 export interface MenuFormDrawerData {
   menus: MenuApi.Menu[];
@@ -128,6 +128,21 @@ const navigationTypes = new Set<MenuType>([
 ]);
 const pageTypes = new Set<MenuType>(['embedded', 'link', 'menu']);
 
+type RequiredMenuField =
+  | 'accessCode'
+  | 'component'
+  | 'iframeSrc'
+  | 'link'
+  | 'path';
+
+const menuValidationMessageKeys = {
+  accessCode: 'page.systemMenu.validation.accessCode',
+  component: 'page.systemMenu.validation.component',
+  iframeSrc: 'page.systemMenu.validation.iframeSrc',
+  link: 'page.systemMenu.validation.link',
+  path: 'page.systemMenu.validation.path',
+} as const satisfies Record<RequiredMenuField, string>;
+
 const schema: VbenFormSchema[] = [
   { component: 'Input', fieldName: 'id', hide: true },
   {
@@ -142,7 +157,7 @@ const schema: VbenFormSchema[] = [
             void actions.setFieldValue('pid', undefined, false);
           },
           options: MenuConstants.MenuTypes.map((value) => ({
-            label: $t(`page.systemMenu.types.${value}`),
+            label: $t(menuTypeMessageKeys[value]),
             value,
           })),
         },
@@ -492,7 +507,7 @@ const [Form, formApi] = useVbenForm({
 });
 
 function requiredByType(values: MenuForm) {
-  const fields: Partial<Record<MenuType, Array<keyof MenuForm>>> = {
+  const fields: Partial<Record<MenuType, RequiredMenuField[]>> = {
     button: ['accessCode'],
     catalog: ['path'],
     embedded: ['iframeSrc', 'path'],
@@ -516,7 +531,7 @@ function isHttpUrl(value: unknown) {
 function validateMenu(values: MenuForm) {
   const missing = requiredByType(values);
   if (missing) {
-    ElMessage.error($t(`page.systemMenu.validation.${String(missing)}`));
+    ElMessage.error($t(menuValidationMessageKeys[missing]));
     return false;
   }
   if (

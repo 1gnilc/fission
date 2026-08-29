@@ -1,0 +1,119 @@
+<script setup lang="ts">
+import type { CustomerApi } from '#/api';
+
+import { ref } from 'vue';
+
+import { useVbenDrawer, VbenButton } from '@vben/common-ui';
+import { IconifyIcon } from '@vben/icons';
+
+import { ElAlert, ElTabPane, ElTabs } from 'element-plus';
+
+import { getCustomerInfo } from '#/api';
+import { $t } from '#/locales';
+
+import ReferralSummary from './referral-summary.vue';
+import CustomerTeam from './team.vue';
+
+const customerId = ref('');
+const detail = ref<CustomerApi.Detail>();
+const loading = ref(false);
+const failed = ref(false);
+
+const [Drawer, drawerApi] = useVbenDrawer({
+  footer: false,
+  async onOpenChange(open) {
+    if (!open) {
+      detail.value = undefined;
+      return;
+    }
+    customerId.value = String(
+      drawerApi.getData<{ customerId: string }>().customerId,
+    );
+    drawerApi.setState({ title: $t('page.customer.drawer.teamTitle') });
+    await load();
+  },
+});
+
+async function load() {
+  loading.value = true;
+  failed.value = false;
+  try {
+    detail.value = await getCustomerInfo(customerId.value);
+  } catch {
+    failed.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
+</script>
+
+<template>
+  <Drawer class="w-full sm:max-w-6xl">
+    <ElAlert
+      v-if="failed"
+      :title="$t('page.customer.messages.detailFailed')"
+      type="error"
+      show-icon
+    >
+      <template #default>
+        <VbenButton size="sm" variant="outline" @click="load">
+          <IconifyIcon icon="lucide:refresh-cw" class="mr-2 size-4" />
+          {{ $t('page.customer.actions.retry') }}
+        </VbenButton>
+      </template>
+    </ElAlert>
+
+    <div v-else v-loading="loading" class="customer-team-drawer min-h-40">
+      <template v-if="detail">
+        <ReferralSummary :detail="detail" />
+
+        <section class="customer-team-drawer__section">
+          <h3 class="customer-team-drawer__section-title">
+            {{ $t('page.customer.detail.sections.team') }}
+          </h3>
+          <ElTabs>
+            <ElTabPane
+              :label="
+                $t('page.customer.team.level1', {
+                  count: detail.level1TeamCount,
+                })
+              "
+            >
+              <CustomerTeam :customer-id="customerId" :level="1" />
+            </ElTabPane>
+            <ElTabPane
+              :label="
+                $t('page.customer.team.level2', {
+                  count: detail.level2TeamCount,
+                })
+              "
+            >
+              <CustomerTeam :customer-id="customerId" :level="2" />
+            </ElTabPane>
+            <ElTabPane
+              :label="
+                $t('page.customer.team.level3', {
+                  count: detail.level3TeamCount,
+                })
+              "
+            >
+              <CustomerTeam :customer-id="customerId" :level="3" />
+            </ElTabPane>
+          </ElTabs>
+        </section>
+      </template>
+    </div>
+  </Drawer>
+</template>
+
+<style scoped>
+.customer-team-drawer {
+  padding-bottom: 1rem;
+}
+
+.customer-team-drawer__section-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+</style>

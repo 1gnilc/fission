@@ -6,6 +6,13 @@ import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 import { FinanceApi } from '#/api';
 import { $t } from '#/locales';
 
+import {
+  depositSourceMessageKeys,
+  depositStatusMessageKeys,
+} from '../message-keys';
+
+export { useCallbackColumns } from '../components/payment-evidence-data';
+
 const dateTimeRangeComponentProps = {
   clearable: true,
   endPlaceholder: $t('page.finance.fields.rangeEnd'),
@@ -36,7 +43,7 @@ export function useGridFormSchema(
       componentProps: {
         clearable: true,
         options: FinanceApi.DepositStatuses.map((value) => ({
-          label: $t(`page.finance.depositStatuses.${value}`),
+          label: $t(depositStatusMessageKeys[value]),
           value,
         })),
       },
@@ -48,7 +55,7 @@ export function useGridFormSchema(
       componentProps: {
         clearable: true,
         options: FinanceApi.DepositSources.map((value) => ({
-          label: $t(`page.finance.depositSources.${value}`),
+          label: $t(depositSourceMessageKeys[value]),
           value,
         })),
       },
@@ -120,7 +127,15 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Deposit> {
     {
       field: 'channelTitle',
       minWidth: 150,
+      slots: { default: 'paymentChannel' },
       title: $t('page.finance.fields.paymentChannel'),
+    },
+    {
+      align: 'center',
+      field: 'status',
+      slots: { default: 'status' },
+      title: $t('page.finance.fields.status'),
+      width: 110,
     },
     {
       field: 'principal',
@@ -144,13 +159,6 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Deposit> {
     },
     {
       align: 'center',
-      field: 'status',
-      slots: { default: 'status' },
-      title: $t('page.finance.fields.status'),
-      width: 110,
-    },
-    {
-      align: 'center',
       field: 'source',
       slots: { default: 'source' },
       title: $t('page.finance.fields.source'),
@@ -169,67 +177,6 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Deposit> {
       slots: { default: 'action' },
       title: $t('page.rbacCommon.actions'),
       width: 220,
-    },
-  ];
-}
-
-export function useCallbackColumns(): VxeTableGridColumns<FinanceApi.ProviderCallbackLog> {
-  return [
-    {
-      field: 'createTime',
-      formatter: 'formatDateTime',
-      title: $t('page.finance.fields.created'),
-      width: 180,
-    },
-    {
-      field: 'result',
-      title: $t('page.finance.fields.result'),
-      width: 140,
-    },
-    {
-      field: 'paymentSubTransactionId',
-      title: $t('page.finance.fields.paymentSubTransactionId'),
-      width: 190,
-    },
-    {
-      field: 'paymentType',
-      slots: { default: 'paymentType' },
-      title: $t('page.finance.fields.paymentType'),
-      width: 120,
-    },
-    {
-      field: 'outcome',
-      slots: { default: 'outcome' },
-      title: $t('page.finance.fields.outcome'),
-      width: 120,
-    },
-    {
-      field: 'paymentNo',
-      minWidth: 190,
-      title: $t('page.finance.fields.paymentNo'),
-    },
-    {
-      field: 'amount',
-      title: $t('page.finance.fields.amount'),
-      width: 140,
-    },
-    {
-      field: 'httpStatus',
-      title: 'HTTP',
-      width: 90,
-    },
-    {
-      field: 'message',
-      minWidth: 220,
-      title: $t('page.finance.fields.message'),
-    },
-    {
-      align: 'center',
-      field: 'operation',
-      fixed: 'right',
-      slots: { default: 'action' },
-      title: $t('page.rbacCommon.actions'),
-      width: 110,
     },
   ];
 }

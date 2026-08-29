@@ -69,10 +69,12 @@ VALUES
     ('POST:/payment-bank/update/{id}', '/payment-bank/update/{id}', 'POST', 0),
     ('POST:/payment-bank/import', '/payment-bank/import', 'POST', 0),
     ('POST:/payment-transaction/data/{id}', '/payment-transaction/data/{id}', 'POST', 0),
+    ('POST:/payment-transaction/page', '/payment-transaction/page', 'POST', 0),
     ('POST:/withdrawal-amount-option/list', '/withdrawal-amount-option/list', 'POST', 0),
     ('POST:/withdrawal-amount-option/create', '/withdrawal-amount-option/create', 'POST', 0),
     ('POST:/withdrawal-amount-option/update/{optionId}', '/withdrawal-amount-option/update/{optionId}', 'POST', 0),
     ('POST:/withdrawal-amount-option/remove/{optionId}', '/withdrawal-amount-option/remove/{optionId}', 'POST', 0),
+    ('POST:/withdrawal-admin/pending-count', '/withdrawal-admin/pending-count', 'POST', 0),
     ('POST:/withdrawal-admin/page', '/withdrawal-admin/page', 'POST', 0),
     ('POST:/withdrawal-admin/info/{id}', '/withdrawal-admin/info/{id}', 'POST', 0),
     ('POST:/withdrawal-admin/approve/{id}', '/withdrawal-admin/approve/{id}', 'POST', 0),
@@ -172,10 +174,11 @@ WHERE code IN (
     'POST:/payment-bank/list', 'POST:/payment-bank/page',
     'POST:/payment-bank/create',
     'POST:/payment-bank/update/{id}', 'POST:/payment-bank/import',
-    'POST:/payment-transaction/data/{id}',
+    'POST:/payment-transaction/data/{id}', 'POST:/payment-transaction/page',
     'POST:/withdrawal-amount-option/list', 'POST:/withdrawal-amount-option/create',
     'POST:/withdrawal-amount-option/update/{optionId}',
-    'POST:/withdrawal-amount-option/remove/{optionId}', 'POST:/withdrawal-admin/page',
+    'POST:/withdrawal-amount-option/remove/{optionId}',
+    'POST:/withdrawal-admin/pending-count', 'POST:/withdrawal-admin/page',
     'POST:/withdrawal-admin/info/{id}', 'POST:/withdrawal-admin/approve/{id}',
     'POST:/withdrawal-admin/reject/{id}',
     'POST:/withdrawal-admin/initiate-transfer/{id}',
@@ -234,6 +237,7 @@ CREATE TEMPORARY TABLE finance_menu_seed (
     path varchar(500) DEFAULT NULL,
     component varchar(255) DEFAULT NULL,
     icon varchar(255) DEFAULT NULL,
+    keep_alive tinyint(1) NOT NULL DEFAULT 0,
     menu_order int NOT NULL,
     title varchar(255) NOT NULL,
     role_code varchar(255) NOT NULL
@@ -263,6 +267,10 @@ VALUES
     ('Withdrawal', 'Customer', 'menu', NULL, '/customer/withdrawal',
      '/finance/withdrawal/index', 'lucide:arrow-up-from-line', 30,
      'menu.finance.withdrawal.title', 'finance:manager'),
+    ('PaymentTransaction', 'Finance', 'menu', NULL,
+     '/finance/payment-transaction', '/finance/payment-transaction/index',
+     'lucide:receipt-text', 60,
+     'menu.finance.paymentTransaction.title', 'finance:manager'),
     ('Ledger', 'Finance', 'menu', NULL, '/finance/ledger',
      '/finance/ledger/index', 'lucide:notebook-tabs', 70,
      'menu.finance.ledger.title', 'finance:manager'),
@@ -293,9 +301,9 @@ VALUES
      NULL, NULL, NULL, 3, 'menu.finance.remove', 'finance:manager'),
     ('DepositComplete', 'Deposit', 'button', 'finance:deposit:complete',
      NULL, NULL, NULL, 1, 'menu.finance.deposit.complete', 'finance:manager'),
-    ('ProviderCallbackLog', 'Deposit', 'button', 'finance:provider-callback:log',
+    ('ProviderCallbackLog', 'Customer', 'button', 'finance:provider-callback:log',
      NULL, NULL, NULL, 2, 'menu.finance.providerCallbackLog', 'finance:manager'),
-    ('ProviderCallbackPayload', 'Deposit', 'button', 'finance:provider-callback:payload',
+    ('ProviderCallbackPayload', 'Customer', 'button', 'finance:provider-callback:payload',
      NULL, NULL, NULL, 3, 'menu.finance.providerCallbackPayload', 'finance:manager'),
     ('PaymentBankCreate', 'PaymentBank', 'button', 'finance:payment-bank:create',
      NULL, NULL, NULL, 1, 'menu.finance.create', 'finance:manager'),
@@ -362,12 +370,19 @@ VALUES
      'customer:withdrawal-account:manage', NULL, NULL, NULL, 9,
      'menu.customer.withdrawalAccount', 'customer:manager');
 
+UPDATE finance_menu_seed
+SET keep_alive = 1
+WHERE name IN (
+    'PaymentChannel', 'DepositAmount', 'Deposit', 'PaymentBank',
+    'WithdrawalAmount', 'Withdrawal', 'PaymentTransaction', 'Ledger'
+);
+
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, 0, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon,
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
        seed.menu_order, seed.title, 1
 FROM finance_menu_seed seed
 WHERE seed.parent_name = 'ROOT'
@@ -375,10 +390,10 @@ WHERE seed.parent_name = 'ROOT'
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon,
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
        seed.menu_order, seed.title, 1
 FROM finance_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
@@ -387,10 +402,10 @@ WHERE seed.parent_name <> 'ROOT' AND seed.type <> 'button'
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon,
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
        seed.menu_order, seed.title, 1
 FROM finance_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
@@ -405,7 +420,8 @@ SET menu.del = 0,
     menu.type = seed.type, menu.status = 1, menu.access_code = seed.access_code,
     menu.path = seed.path, menu.component = seed.component, menu.icon = seed.icon,
     menu.`order` = seed.menu_order, menu.title = seed.title,
-    menu.built_in = 1, menu.update_time = UTC_TIMESTAMP(6)
+    menu.keep_alive = seed.keep_alive, menu.built_in = 1,
+    menu.update_time = UTC_TIMESTAMP(6)
 WHERE seed.parent_name = 'ROOT' OR parent.id IS NOT NULL;
 
 INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
@@ -489,6 +505,10 @@ VALUES
     ('menu.finance.withdrawal.title', 'zh-CN', '提现记录'),
     ('menu.finance.withdrawal.title', 'ha-NG', 'Cire kuɗi'),
     ('menu.finance.withdrawal.title', 'yo-NG', 'Yíyọ owó'),
+    ('menu.finance.paymentTransaction.title', 'en-US', 'Payment Transactions'),
+    ('menu.finance.paymentTransaction.title', 'zh-CN', '支付交易'),
+    ('menu.finance.paymentTransaction.title', 'ha-NG', 'Mu''amalan biyan kuɗi'),
+    ('menu.finance.paymentTransaction.title', 'yo-NG', 'Àwọn ìṣòwò ìsanwó'),
     ('menu.finance.ledger.title', 'en-US', 'Balance Ledger'),
     ('menu.finance.ledger.title', 'zh-CN', '余额账本'),
     ('menu.finance.ledger.title', 'ha-NG', 'Littafin ma''auni'),

@@ -14,7 +14,8 @@ CREATE TEMPORARY TABLE customer_operation_role_seed (
 INSERT INTO customer_operation_role_seed (code, name, remark)
 VALUES
     ('setting:manager', '设置管理员', '管理 Setting 并查询审计日志'),
-    ('customer:manager', '客户管理员', '查询 Customer 并管理凭据和访问状态');
+    ('customer:manager', '客户管理员',
+     '查询 Customer 并管理凭据、访问状态和真实客户分类');
 
 INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
 SELECT 0, UTC_TIMESTAMP(6), NULL, seed.code, seed.name, seed.remark, 1
@@ -242,9 +243,12 @@ VALUES
     ('POST:/team-customer/page', '/team-customer/page', 'POST', 'customer'),
     ('POST:/customer/page', '/customer/page', 'POST', 'customer:manager'),
     ('GET:/customer/info/{id}', '/customer/info/{id}', 'GET', 'customer:manager'),
+    ('POST:/customer/team/page', '/customer/team/page', 'POST', 'customer:manager'),
     ('POST:/customer/password/replace', '/customer/password/replace', 'POST', 'customer:manager'),
     ('POST:/customer/payment-password/reset', '/customer/payment-password/reset', 'POST', 'customer:manager'),
-    ('POST:/customer/status/update', '/customer/status/update', 'POST', 'customer:manager');
+    ('POST:/customer/status/update', '/customer/status/update', 'POST', 'customer:manager'),
+    ('POST:/customer/real-customer/update',
+     '/customer/real-customer/update', 'POST', 'customer:manager');
 
 INSERT INTO az_permission (
     del, create_time, update_time, code, name, target_identifier,
@@ -289,6 +293,7 @@ CREATE TEMPORARY TABLE customer_operation_menu_seed (
     path varchar(500) DEFAULT NULL,
     component varchar(255) DEFAULT NULL,
     icon varchar(255) DEFAULT NULL,
+    keep_alive tinyint(1) NOT NULL DEFAULT 0,
     menu_order int NOT NULL,
     title varchar(255) NOT NULL,
     role_code varchar(255) NOT NULL,
@@ -321,14 +326,21 @@ VALUES
      'menu.customer.resetPaymentPassword', 'customer:manager'),
     ('CustomerUpdateStatus', 'CustomerList', 'button',
      'customer:status:update', NULL, NULL, NULL, 3,
-     'menu.customer.updateStatus', 'customer:manager');
+     'menu.customer.updateStatus', 'customer:manager'),
+    ('CustomerUpdateRealCustomer', 'CustomerList', 'button',
+     'customer:real-customer:update', NULL, NULL, NULL, 4,
+     'menu.customer.updateRealCustomer', 'customer:manager');
+
+UPDATE customer_operation_menu_seed
+SET keep_alive = 1
+WHERE name IN ('SettingLog', 'CustomerList');
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, 0, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon,
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
        seed.menu_order, seed.title, 1
 FROM customer_operation_menu_seed seed
 WHERE seed.parent_name = 'ROOT'
@@ -336,10 +348,10 @@ WHERE seed.parent_name = 'ROOT'
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon,
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
        seed.menu_order, seed.title, 1
 FROM customer_operation_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
@@ -349,10 +361,10 @@ WHERE seed.parent_name <> 'ROOT'
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon,
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
        seed.menu_order, seed.title, 1
 FROM customer_operation_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
@@ -371,6 +383,7 @@ SET current_menu.del = 0,
     current_menu.access_code = seed.access_code,
     current_menu.path = seed.path,
     current_menu.component = seed.component,
+    current_menu.keep_alive = seed.keep_alive,
     current_menu.icon = seed.icon,
     current_menu.`order` = seed.menu_order,
     current_menu.title = seed.title,
@@ -524,7 +537,14 @@ VALUES
     ('menu.customer.resetPaymentPassword', 'en-US', 'Reset customer payment password'),
     ('menu.customer.resetPaymentPassword', 'zh-CN', '重置客户支付密码'),
     ('menu.customer.updateStatus', 'en-US', 'Change customer status'),
-    ('menu.customer.updateStatus', 'zh-CN', '修改客户状态');
+    ('menu.customer.updateStatus', 'zh-CN', '修改客户状态'),
+    ('menu.customer.updateRealCustomer', 'en-US',
+     'Change real customer classification'),
+    ('menu.customer.updateRealCustomer', 'zh-CN', '修改真实客户'),
+    ('menu.customer.updateRealCustomer', 'ha-NG',
+     'Canja rabe-raben kwastoma na gaske'),
+    ('menu.customer.updateRealCustomer', 'yo-NG',
+     'Yí ìsọ̀rí oníbàárà gidi padà');
 
 INSERT INTO sys_i18n (category, message_key, locale, i18n_value, create_time)
 SELECT 'admin', seed.message_key, seed.locale, seed.i18n_value, UTC_TIMESTAMP(6)

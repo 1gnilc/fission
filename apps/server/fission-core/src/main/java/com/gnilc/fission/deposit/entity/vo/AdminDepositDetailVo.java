@@ -1,6 +1,5 @@
 package com.gnilc.fission.deposit.entity.vo;
 
-import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,8 +10,6 @@ import lombok.EqualsAndHashCode;
 public class AdminDepositDetailVo extends AdminDepositVo {
     private Long paymentTransactionId;
     private PaymentTransactionStatus transactionStatus;
-    private PaymentProvider provider;
-    private String providerChannelCode;
     private String providerTransactionNo;
     private String checkoutUrl;
     private String collectionRedirectUrl;

@@ -42,6 +42,9 @@ public class CustomerSummaryVo {
     /** Customer Account Status；{@code true} 表示 enabled，{@code false} 表示 disabled。 */
     private Boolean status;
 
+    /** 是否为参与运营统计的真实 Customer。 */
+    private Boolean realCustomer;
+
     /** 是否已设置支付密码；仅表示 set/unset，不包含支付密码凭据。 */
     private Boolean paymentPasswordSet;
 
@@ -60,6 +63,9 @@ public class CustomerSummaryVo {
     /** 被管理 Customer 的 Qualified Direct Referral 数量。 */
     private Long qualifiedCount;
 
+    /** 被管理 Customer 的 L1 直接注册人数。 */
+    private Long directRegistrationCount;
+
     /** 被管理 Customer 当前的 Referral Tier。 */
     private String referralTier;
 
@@ -74,6 +80,9 @@ public class CustomerSummaryVo {
 
     /** 注册 IP 对应的国家代码。 */
     private String regCountryCode;
+
+    /** 注册和最近活跃国家/地区均不在当前正常配置中。 */
+    private Boolean countryAbnormal;
 
     /** 注册 IP 对应的地区。 */
     private String regRegion;

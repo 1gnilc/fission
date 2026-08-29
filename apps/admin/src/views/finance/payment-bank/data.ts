@@ -1,7 +1,39 @@
+import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 import type { FinanceApi } from '#/api';
 
 import { $t } from '#/locales';
+
+import { paymentProviderOptions } from '../payment-provider-options';
+
+export function useGridFormSchema(): VbenFormSchema[] {
+  return [
+    {
+      component: 'Input',
+      fieldName: 'name',
+      label: $t('page.finance.fields.name'),
+    },
+    {
+      component: 'Input',
+      fieldName: 'symbol',
+      label: $t('page.finance.paymentBank.fields.symbol'),
+    },
+    {
+      component: 'Input',
+      fieldName: 'bankCode',
+      label: $t('page.finance.paymentBank.fields.bankCode'),
+    },
+    {
+      component: 'Select',
+      componentProps: {
+        clearable: true,
+        options: paymentProviderOptions,
+      },
+      fieldName: 'provider',
+      label: $t('page.finance.fields.provider'),
+    },
+  ];
+}
 
 export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentBank> {
   return [

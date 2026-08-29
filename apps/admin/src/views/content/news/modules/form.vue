@@ -29,6 +29,7 @@ import {
 import { $t } from '#/locales';
 import { confirmDrawerClose } from '#/views/system/components/dirty';
 
+import { contentLocaleMessageKeys } from '../../message-keys';
 import { hasRichTextContent } from '../../rich-text';
 
 export interface NewsFormDrawerData {
@@ -259,7 +260,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <ElTabPane
         v-for="locale in ContentConstants.Locales"
         :key="locale"
-        :label="$t(`page.contentCommon.locales.${locale}`)"
+        :label="$t(contentLocaleMessageKeys[locale])"
         :name="locale"
       >
         <label class="news-form__label" :for="`news-title-${locale}`">

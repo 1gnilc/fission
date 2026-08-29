@@ -12,8 +12,15 @@ import {
   useColumns as useLedgerColumns,
   useGridFormSchema as useLedgerFormSchema,
 } from '../ledger/data';
-import { useColumns as usePaymentBankColumns } from '../payment-bank/data';
+import {
+  useColumns as usePaymentBankColumns,
+  useGridFormSchema as usePaymentBankFormSchema,
+} from '../payment-bank/data';
 import { useColumns as usePaymentChannelColumns } from '../payment-channel/data';
+import {
+  useColumns as usePaymentTransactionColumns,
+  useGridFormSchema as usePaymentTransactionFormSchema,
+} from '../payment-transaction/data';
 import { useColumns as useReferralTierColumns } from '../referral-tier/data';
 import { useColumns as useWithdrawalAmountColumns } from '../withdrawal-amount/data';
 import {
@@ -100,26 +107,57 @@ describe('finance grid contracts', () => {
       'transactionNo',
       'customerId',
       'channelTitle',
+      'status',
       'principal',
       'gift',
       'paidAmount',
       'credit',
-      'status',
       'source',
       'createTime',
       'operation',
     ]);
-    expect(fields(useCallbackColumns())).toEqual([
+    const callbackColumns = useCallbackColumns() ?? [];
+    expect(fields(callbackColumns)).toEqual([
       'createTime',
       'result',
-      'paymentSubTransactionId',
       'paymentType',
-      'outcome',
-      'paymentNo',
+      'paymentSubTransactionId',
       'amount',
-      'httpStatus',
       'message',
-      'operation',
+    ]);
+    expect(callbackColumns).toEqual([
+      expect.objectContaining({
+        field: 'createTime',
+        formatter: 'formatDateTime',
+      }),
+      expect.objectContaining({
+        field: 'result',
+        slots: { default: 'callbackResult' },
+      }),
+      expect.objectContaining({
+        field: 'paymentType',
+        slots: { default: 'paymentResult' },
+      }),
+      expect.objectContaining({
+        field: 'paymentSubTransactionId',
+        slots: { default: 'paymentReferences' },
+      }),
+      expect.objectContaining({
+        field: 'amount',
+      }),
+      expect.objectContaining({
+        field: 'message',
+        showOverflow: false,
+        slots: { default: 'messageAndAction' },
+      }),
+    ]);
+    expect(callbackColumns.map(({ width }) => width)).toEqual([
+      '15%',
+      '14%',
+      '17%',
+      '22%',
+      '10%',
+      '22%',
     ]);
   });
 
@@ -127,6 +165,7 @@ describe('finance grid contracts', () => {
     const schema = useWithdrawalFormSchema();
 
     expect(fields(schema)).toEqual([
+      'transactionNo',
       'dialCode',
       'phone',
       'status',
@@ -162,15 +201,22 @@ describe('finance grid contracts', () => {
     const columns = useWithdrawalColumns();
     expect(fields(columns)).toEqual([
       'id',
+      'transactionNo',
       'customerId',
       'bankName',
+      'status',
       'amount',
       'fee',
       'netAmount',
-      'status',
       'createTime',
       'operation',
     ]);
+    expect(columns?.find(({ field }) => field === 'id')).toMatchObject({
+      width: 80,
+    });
+    expect(columns?.find(({ field }) => field === 'operation')).toMatchObject({
+      width: 200,
+    });
     expect(columns?.find(({ field }) => field === 'bankName')).toMatchObject({
       showOverflow: false,
       slots: { default: 'bankAccount' },
@@ -292,6 +338,43 @@ describe('finance grid contracts', () => {
     expect(useWithdrawalAmountColumns()).toContainEqual(
       expect.objectContaining({ field: 'amount', minWidth: 240 }),
     );
+  });
+
+  it('defines independent Payment Bank filters and Payment Transaction diagnostics', () => {
+    expect(fields(usePaymentBankFormSchema())).toEqual([
+      'name',
+      'symbol',
+      'bankCode',
+      'provider',
+    ]);
+
+    expect(fields(usePaymentTransactionFormSchema())).toEqual([
+      'transactionNo',
+      'providerTransactionNo',
+      'type',
+      'status',
+      'provider',
+      'initiatedRange',
+    ]);
+    expect(fields(usePaymentTransactionColumns())).toEqual([
+      'transactionNo',
+      'type',
+      'refId',
+      'operation',
+      'amount',
+      'status',
+      'channelTitle',
+      'providerTransactionNo',
+      'initiatedAt',
+      'createTime',
+      'completionTime',
+      'actions',
+    ]);
+    expect(
+      (usePaymentTransactionColumns() ?? []).find(
+        ({ field }) => field === 'channelTitle',
+      ),
+    ).toMatchObject({ slots: { default: 'paymentChannel' } });
   });
 
   it('defines editable Referral Tier columns through stable slots', () => {

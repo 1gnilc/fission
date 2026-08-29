@@ -199,10 +199,10 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                         "/customer/list", "/customer/deposit", "/customer/withdrawal"))
                 .body("data[2].name", equalTo("Finance"))
                 .body("data[2].path", equalTo("/finance"))
-                .body("data[2].children.size()", equalTo(6))
+                .body("data[2].children.size()", equalTo(7))
                 .body("data[2].children.name", contains(
                         "PaymentChannel", "DepositAmount", "PaymentBank",
-                        "WithdrawalAmount", "Ledger", "ReferralTier"))
+                        "WithdrawalAmount", "PaymentTransaction", "Ledger", "ReferralTier"))
                 .body("data[3].name", equalTo("Content"))
                 .body("data[3].path", equalTo("/content"))
                 .body("data[3].meta.title", equalTo("menu.content.title"))

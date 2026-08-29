@@ -2,9 +2,11 @@ package com.gnilc.fission.customer.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.config.LongNumberJacksonConfiguration;
+import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.fission.customer.entity.vo.CustomerDetailVo;
 import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.fission.customer.service.CustomerService;
+import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
@@ -14,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -36,6 +39,7 @@ class CustomerAdministrationControllerTest {
         ObjectMapper objectMapper = builder.build();
         mvc = MockMvcBuilders.standaloneSetup(new CustomerAdministrationController(
                         customerService, paymentPasswordService))
+                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
                 .build();
     }
@@ -71,6 +75,10 @@ class CustomerAdministrationControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"customerId\":7,\"status\":false}"))
                 .andExpect(status().isOk());
+        mvc.perform(post("/customer/real-customer/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7,\"realCustomer\":false}"))
+                .andExpect(status().isOk());
         mvc.perform(post("/customer/balance/add")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"customerId\":7,\"amount\":\"25.50\"}"))
@@ -92,11 +100,33 @@ class CustomerAdministrationControllerTest {
         verify(customerService).updateStatus(argThat(dto ->
                 Long.valueOf(7L).equals(dto.getCustomerId())
                         && Boolean.FALSE.equals(dto.getStatus())));
+        verify(customerService).updateRealCustomer(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && Boolean.FALSE.equals(dto.getRealCustomer())));
         verify(customerService).addBalance(argThat(dto ->
                 Long.valueOf(7L).equals(dto.getCustomerId())
                         && dto.getAmount().compareTo(new java.math.BigDecimal("25.50")) == 0));
         verify(customerService).deductBalance(argThat(dto ->
                 Long.valueOf(7L).equals(dto.getCustomerId())
                         && dto.getAmount().compareTo(new java.math.BigDecimal("5.25")) == 0));
+    }
+
+    @Test
+    void malformedAndBusinessInvalidRealCustomerUpdatesUseTheErrorEnvelope()
+            throws Exception {
+        mvc.perform(post("/customer/real-customer/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+
+        org.mockito.Mockito.doThrow(new InvalidArgumentException("classification required"))
+                .when(customerService).updateRealCustomer(any());
+        mvc.perform(post("/customer/real-customer/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(10001))
+                .andExpect(jsonPath("$.error").value("classification required"));
     }
 }

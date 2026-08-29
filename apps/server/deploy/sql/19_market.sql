@@ -108,6 +108,8 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
     UNIQUE KEY uk_product_ledger_work (order_id, type, work_date),
     KEY idx_customer_product_ledger (customer_id, create_time, id),
     KEY idx_customer_product_ledger_product (customer_id, product_id, create_time, id),
+    KEY idx_product_ledger_earning_statistics
+        (type, del, create_time, customer_id, id),
     CONSTRAINT fk_product_ledger_order FOREIGN KEY (order_id)
         REFERENCES nv_customer_product_order (id),
     CONSTRAINT fk_product_ledger_customer FOREIGN KEY (customer_id)
@@ -211,6 +213,7 @@ CREATE TEMPORARY TABLE market_menu_seed (
     path varchar(560) DEFAULT NULL,
     component varchar(255) DEFAULT NULL,
     icon varchar(255) DEFAULT NULL,
+    keep_alive tinyint(1) NOT NULL DEFAULT 0,
     menu_order int NOT NULL,
     title varchar(255) NOT NULL
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -239,24 +242,28 @@ VALUES
     ('ProductRemove', 'Product', 'button', 'market:product:remove',
      NULL, NULL, NULL, 3, 'menu.market.product.remove');
 
+UPDATE market_menu_seed
+SET keep_alive = 1
+WHERE name IN ('ProductCategory', 'Product');
+
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL,
        0,
        seed.type, 1, seed.access_code, seed.name, seed.path, seed.component,
-       0, 0, seed.icon, seed.menu_order, seed.title, 1
+       0, 0, seed.keep_alive, seed.icon, seed.menu_order, seed.title, 1
 FROM market_menu_seed seed
 WHERE seed.parent_name = 'ROOT'
   AND NOT EXISTS (SELECT 1 FROM az_menu menu WHERE menu.name = seed.name);
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon,
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
        seed.menu_order, seed.title, 1
 FROM market_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
@@ -265,10 +272,10 @@ WHERE seed.type = 'menu'
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
-    component, affix_tab, hide_in_menu, icon, `order`, title, built_in
+    component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
 )
 SELECT 0, UTC_TIMESTAMP(6), NULL, parent.id, seed.type, 1, seed.access_code,
-       seed.name, seed.path, seed.component, 0, 0, seed.icon,
+       seed.name, seed.path, seed.component, 0, 0, seed.keep_alive, seed.icon,
        seed.menu_order, seed.title, 1
 FROM market_menu_seed seed
 JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
@@ -285,6 +292,7 @@ SET menu.del = 0,
     menu.access_code = seed.access_code,
     menu.path = seed.path,
     menu.component = seed.component,
+    menu.keep_alive = seed.keep_alive,
     menu.icon = seed.icon,
     menu.`order` = seed.menu_order,
     menu.title = seed.title,

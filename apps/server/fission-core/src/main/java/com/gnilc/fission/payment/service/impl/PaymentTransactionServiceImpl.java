@@ -1,15 +1,19 @@
 package com.gnilc.fission.payment.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.payment.PaymentTransactionDataRules;
 import com.gnilc.fission.payment.dao.PaymentTransactionDao;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
+import com.gnilc.fission.payment.entity.dto.PaymentTransactionPageDto;
 import com.gnilc.fission.payment.entity.vo.PaymentTransactionDataVo;
+import com.gnilc.fission.payment.entity.vo.PaymentTransactionVo;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -160,6 +164,22 @@ public class PaymentTransactionServiceImpl
                 .list();
     }
 
+    @Override
+    public PageResult<PaymentTransactionVo> getPage(
+            PaymentTransactionPageDto dto) {
+        PaymentTransactionPageDto query = dto == null
+                ? new PaymentTransactionPageDto() : dto;
+        Preconditions.checkArgument(query.getInitiatedFrom() == null
+                        || query.getInitiatedTo() == null
+                        || !query.getInitiatedFrom().isAfter(
+                                query.getInitiatedTo()),
+                i18nMessageService.get(
+                        "system.payment.transaction.time.range.invalid"));
+        IPage<PaymentTransactionVo> page = baseMapper.selectAdminPage(
+                query.getPage(), query);
+        return PageResult.of(page);
+    }
+
     /**
      * 在 REQUIRES_NEW 事务中保存本次请求，并清空上一次响应，避免重试后误读旧响应。
      */
@@ -171,7 +191,8 @@ public class PaymentTransactionServiceImpl
         transaction.setRequestData(requestData);
         transaction.setResponseData(null);
         Preconditions.checkError(updateById(transaction),
-                message("data.save.failed"));
+                i18nMessageService.get(
+                        "system.payment.transaction.data.save.failed"));
     }
 
     /** 在 REQUIRES_NEW 事务中保存尚未解析和验签的完整响应原文。 */
@@ -182,17 +203,20 @@ public class PaymentTransactionServiceImpl
         PaymentTransactionBo transaction = requireByTransactionNo(transactionNo);
         transaction.setResponseData(responseData);
         Preconditions.checkError(updateById(transaction),
-                message("data.save.failed"));
+                i18nMessageService.get(
+                        "system.payment.transaction.data.save.failed"));
     }
 
     @Override
     @Transactional
     public PaymentTransactionDataVo getData(Long id) {
         Preconditions.checkArgument(id != null && id > 0,
-                message("notFound"));
+                i18nMessageService.get(
+                        "system.payment.transaction.notFound"));
         PaymentTransactionBo transaction = getById(id);
         Preconditions.checkCondition(transaction != null,
-                message("notFound"));
+                i18nMessageService.get(
+                        "system.payment.transaction.notFound"));
         return new PaymentTransactionDataVo(
                 transaction.getRequestData(), transaction.getResponseData());
     }
@@ -245,15 +269,13 @@ public class PaymentTransactionServiceImpl
 
     private PaymentTransactionBo requireByTransactionNo(String transactionNo) {
         Preconditions.checkArgument(transactionNo != null,
-                message("notFound"));
+                i18nMessageService.get(
+                        "system.payment.transaction.notFound"));
         PaymentTransactionBo transaction = getByTransactionNo(
                 transactionNo, true);
         Preconditions.checkCondition(transaction != null,
-                message("notFound"));
+                i18nMessageService.get(
+                        "system.payment.transaction.notFound"));
         return transaction;
-    }
-
-    private String message(String suffix) {
-        return i18nMessageService.get("system.payment.transaction." + suffix);
     }
 }

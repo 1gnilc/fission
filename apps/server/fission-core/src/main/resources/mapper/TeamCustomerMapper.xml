@@ -110,6 +110,41 @@
          ORDER BY member.create_time DESC, member.id DESC
     </select>
 
+    <select id="getCustomerTeamPage"
+            resultType="com.gnilc.fission.customer.entity.vo.CustomerTeamVo">
+        SELECT member.id,
+               member.dial_code,
+               member.phone,
+               member.nickname,
+               member.create_time AS registration_time,
+               member.real_customer,
+               member.status,
+               member.deposit_total,
+               member.withdraw_total,
+               relationship.qualified
+          FROM nv_team_customer relationship
+          JOIN nv_customer member
+            ON member.id = relationship.team_customer_id
+           AND member.del = 0
+         WHERE relationship.customer_id = #{customerId}
+           AND relationship.level = #{level}
+         ORDER BY member.create_time DESC, member.id DESC
+    </select>
+
+    <select id="getDirectRegistrationCounts"
+            resultType="com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount">
+        SELECT customer_id,
+               COUNT(*) AS direct_registration_count
+          FROM nv_team_customer
+         WHERE level = 1
+           AND customer_id IN
+        <foreach collection="customerIds" item="customerId"
+                 open="(" separator="," close=")">
+            #{customerId}
+        </foreach>
+         GROUP BY customer_id
+    </select>
+
     <update id="qualifyDirect">
         UPDATE nv_team_customer
            SET qualified = 1

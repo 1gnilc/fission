@@ -20,6 +20,7 @@ import com.gnilc.fission.setting.entity.dto.SettingLogPageDto;
 import com.gnilc.fission.setting.entity.dto.ReferralLevelSettingDto;
 import com.gnilc.fission.setting.entity.dto.WithdrawalSettingDto;
 import com.gnilc.fission.setting.entity.dto.WorkSettingDto;
+import com.gnilc.fission.setting.entity.vo.RegSettingVo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -28,6 +29,7 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -94,6 +96,64 @@ class SettingServiceTest {
         verify(settingDao, never()).updateById(any(SettingBo.class));
         verify(settingLogDao, never()).insert(any(SettingLogBo.class));
         verify(userContextService, never()).getUserId();
+    }
+
+    @Test
+    void regSettingReadDefaultsMissingNormalCountryCodesToAnEmptyCollection() {
+        when(settingDao.selectById(SettingKeys.REG_GIFT_AMOUNT.getName()))
+                .thenReturn(setting("25.00"));
+        when(settingDao.selectById(SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName()))
+                .thenReturn(null);
+
+        RegSettingVo result = settings.getRegSetting();
+
+        assertThat(result.getRegGiftAmount()).isEqualByComparingTo("25.00");
+        assertThat(result.getNormalRegistrationCountryCodes()).isEmpty();
+    }
+
+    @Test
+    void regSettingUpdateNormalizesAndCreatesNormalCountryCodesWithAudit() {
+        SettingBo gift = setting("25.00");
+        when(settingDao.selectByNameForUpdate(SettingKeys.REG_GIFT_AMOUNT.getName()))
+                .thenReturn(gift);
+        when(settingDao.selectByNameForUpdate(
+                SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName()))
+                .thenReturn(null);
+        when(settingDao.insert(any(SettingBo.class))).thenReturn(1);
+        when(settingLogDao.insert(any(SettingLogBo.class))).thenReturn(1);
+        when(userContextService.getUserId()).thenReturn(84L);
+        AdminBo admin = new AdminBo();
+        admin.setId(7L);
+        when(adminService.getAdminByUserId(84L)).thenReturn(admin);
+        RegSettingDto dto = new RegSettingDto();
+        dto.setRegGiftAmount("25.00");
+        dto.setNormalRegistrationCountryCodes(List.of("ng", "US", "Ng"));
+
+        settings.updateRegSetting(dto);
+
+        verify(settingDao).insert(argThat((SettingBo setting) ->
+                SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName()
+                        .equals(setting.getName())
+                        && "[\"NG\",\"US\"]".equals(setting.getValue())));
+        verify(settingDao, never()).updateById(gift);
+        verify(settingLogDao).insert(argThat((SettingLogBo log) ->
+                SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName()
+                        .equals(log.getName())
+                        && "[]".equals(log.getOldValue())
+                        && "[\"NG\",\"US\"]".equals(log.getNewValue())));
+    }
+
+    @Test
+    void regSettingUpdateRejectsInvalidCountryCodesBeforeLockingRows() {
+        RegSettingDto dto = new RegSettingDto();
+        dto.setRegGiftAmount("25.00");
+        dto.setNormalRegistrationCountryCodes(List.of("NGA"));
+
+        assertThatThrownBy(() -> settings.updateRegSetting(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter unique two-letter country or region codes.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
     }
 
     @Test
@@ -243,12 +303,15 @@ class SettingServiceTest {
     }
 
     @Test
-    void customerSupportReadReturnsOnlyTheThreeCurrentSettingsUnchanged() {
+    void customerSupportReadReturnsTheOptionalBotLinkUnchanged() {
         when(settingDao.selectById(SettingKeys.TELEGRAM_SUPPORT_LINK.getName()))
                 .thenReturn(setting(SettingKeys.TELEGRAM_SUPPORT_LINK.getName(),
                         "https://t.me/SupportCaseSensitive"));
         when(settingDao.selectById(SettingKeys.TELEGRAM_CHANNEL_LINK.getName()))
                 .thenReturn(null);
+        when(settingDao.selectById(SettingKeys.TELEGRAM_BOT_LINK.getName()))
+                .thenReturn(setting(SettingKeys.TELEGRAM_BOT_LINK.getName(),
+                        "https://t.me/QualitySupportBot"));
         when(settingDao.selectById(SettingKeys.SUPPORT_HOURS.getName()))
                 .thenReturn(setting(SettingKeys.SUPPORT_HOURS.getName(),
                         " Mon–Fri 09:00–18:00 "));
@@ -258,6 +321,7 @@ class SettingServiceTest {
         assertThat(result.getTelegramSupportLink())
                 .isEqualTo("https://t.me/SupportCaseSensitive");
         assertThat(result.getTelegramChannelLink()).isNull();
+        assertThat(result.getTelegramBotLink()).isEqualTo("https://t.me/QualitySupportBot");
         assertThat(result.getSupportHours()).isEqualTo(" Mon–Fri 09:00–18:00 ");
     }
 
@@ -271,6 +335,7 @@ class SettingServiceTest {
                 invocation.<String>getArgument(0)) {
             case "TELEGRAM_SUPPORT_LINK" -> null;
             case "TELEGRAM_CHANNEL_LINK" -> channel;
+            case "TELEGRAM_BOT_LINK" -> null;
             case "SUPPORT_HOURS" -> hours;
             default -> throw new AssertionError("Unexpected Setting name");
         });
@@ -284,6 +349,7 @@ class SettingServiceTest {
         CustomerSupportSettingsDto dto = new CustomerSupportSettingsDto();
         dto.setTelegramSupportLink("https://t.me/SupportCaseSensitive");
         dto.setTelegramChannelLink("https://t.me/New_Channel");
+        dto.setTelegramBotLink("https://t.me/QualitySupportBot");
         dto.setSupportHours(" Mon–Fri 09:00–18:00 ");
 
         settings.updateCustomerSupportSettings(dto);
@@ -291,15 +357,32 @@ class SettingServiceTest {
         verify(settingDao).insert(argThat((SettingBo setting) ->
                 SettingKeys.TELEGRAM_SUPPORT_LINK.getName().equals(setting.getName())
                         && dto.getTelegramSupportLink().equals(setting.getValue())));
+        verify(settingDao).insert(argThat((SettingBo setting) ->
+                SettingKeys.TELEGRAM_BOT_LINK.getName().equals(setting.getName())
+                        && dto.getTelegramBotLink().equals(setting.getValue())));
         assertThat(channel.getValue()).isEqualTo(dto.getTelegramChannelLink());
         assertThat(hours.getValue()).isEqualTo(dto.getSupportHours());
-        verify(settingLogDao, times(3)).insert(any(SettingLogBo.class));
+        verify(settingLogDao, times(4)).insert(any(SettingLogBo.class));
     }
 
     @Test
     void customerSupportUpdateRejectsNonTelegramLinksBeforeLockingRows() {
         CustomerSupportSettingsDto dto = new CustomerSupportSettingsDto();
         dto.setTelegramSupportLink("https://example.com/support");
+        dto.setSupportHours("Always open");
+
+        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Telegram links must use HTTPS on t.me with a destination path "
+                        + "and no credentials or custom port.");
+
+        verify(settingDao, never()).selectByNameForUpdate(any());
+    }
+
+    @Test
+    void customerSupportUpdateRejectsNonTelegramBotLinksBeforeLockingRows() {
+        CustomerSupportSettingsDto dto = new CustomerSupportSettingsDto();
+        dto.setTelegramBotLink("https://example.com/support-bot");
         dto.setSupportHours("Always open");
 
         assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
@@ -407,7 +490,7 @@ class SettingServiceTest {
         when(settingDao.selectByNameForUpdate(any())).thenAnswer(invocation -> switch (
                 invocation.<String>getArgument(0)) {
             case "SUPPORT_HOURS" -> setting(SettingKeys.SUPPORT_HOURS.getName(), supportHours);
-            case "TELEGRAM_SUPPORT_LINK", "TELEGRAM_CHANNEL_LINK" -> null;
+            case "TELEGRAM_SUPPORT_LINK", "TELEGRAM_CHANNEL_LINK", "TELEGRAM_BOT_LINK" -> null;
             default -> throw new AssertionError("Unexpected Setting name");
         });
         CustomerSupportSettingsDto dto = customerSupportSettings(null, null, supportHours);
@@ -445,6 +528,7 @@ class SettingServiceTest {
             case "TELEGRAM_SUPPORT_LINK" -> setting(
                     SettingKeys.TELEGRAM_SUPPORT_LINK.getName(), telegramLink);
             case "TELEGRAM_CHANNEL_LINK" -> null;
+            case "TELEGRAM_BOT_LINK" -> null;
             case "SUPPORT_HOURS" -> setting(SettingKeys.SUPPORT_HOURS.getName(), "Always open");
             default -> throw new AssertionError("Unexpected Setting name");
         });
@@ -481,7 +565,7 @@ class SettingServiceTest {
 
     @SuppressWarnings("unchecked")
     @Test
-    void settingLogQueryRejectsUnknownNamesAndInvalidHalfOpenRanges() {
+    void settingLogQueryRejectsUnknownNamesAndReversedClosedRanges() {
         SettingLogPageDto unknown = new SettingLogPageDto();
         unknown.setName("UNKNOWN");
         assertThatThrownBy(() -> settings.getSettingLogPage(unknown))
@@ -496,10 +580,10 @@ class SettingServiceTest {
 
         SettingLogPageDto invalidRange = new SettingLogPageDto();
         invalidRange.setCreateTimeFrom(Instant.parse("2026-08-11T10:00:00Z"));
-        invalidRange.setCreateTimeTo(Instant.parse("2026-08-11T10:00:00Z"));
+        invalidRange.setCreateTimeTo(Instant.parse("2026-08-11T09:59:59Z"));
         assertThatThrownBy(() -> settings.getSettingLogPage(invalidRange))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("The creation time range is invalid.");
+                .hasMessage("Start time must not be after end time.");
 
         SettingLogPageDto valid = new SettingLogPageDto();
         valid.setName("REG_GIFT_AMOUNT");
@@ -510,6 +594,21 @@ class SettingServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         assertThat(settings.getSettingLogPage(valid).getList()).isEmpty();
+        verify(settingLogDao).selectPage(any(IPage.class), any(Wrapper.class));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void settingLogQueryAcceptsEqualClosedRangeBounds() {
+        SettingLogPageDto query = new SettingLogPageDto();
+        Instant boundary = Instant.parse("2026-08-11T10:00:00Z");
+        query.setCreateTimeFrom(boundary);
+        query.setCreateTimeTo(boundary);
+        when(settingLogDao.selectPage(any(IPage.class), any(Wrapper.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(settings.getSettingLogPage(query).getList()).isEmpty();
+
         verify(settingLogDao).selectPage(any(IPage.class), any(Wrapper.class));
     }
 

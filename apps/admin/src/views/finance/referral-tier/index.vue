@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import type { ReferralTierRow } from './data';
+
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { SettingApi } from '#/api';
 
 import { computed, ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
@@ -19,11 +20,8 @@ import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getReferralTierRules, updateReferralTierRules } from '#/api';
 import { $t } from '#/locales';
 
+import { referralTierMessageKeys } from '../message-keys';
 import { useColumns } from './data';
-
-type ReferralTierRow = Omit<SettingApi.ReferralTierRule, 'rate'> & {
-  rate: number;
-};
 
 const rules = ref<ReferralTierRow[]>([]);
 const loadFailed = ref(false);
@@ -51,6 +49,7 @@ const [Grid, gridApi] = useVbenVxeGrid<ReferralTierRow>({
             const list = result.map((rule) => ({
               ...rule,
               rate: Number(rule.rate),
+              threshold: Number(rule.threshold),
             }));
             rules.value = list;
             initialValue.value = JSON.stringify(list);
@@ -133,7 +132,7 @@ onBeforeRouteLeave(async () => {
       </template>
 
       <template #tier="{ row }">
-        {{ $t(`page.referralTiers.${row.tier}`) }}
+        {{ $t(referralTierMessageKeys[row.tier]) }}
       </template>
 
       <template #threshold="{ row }">

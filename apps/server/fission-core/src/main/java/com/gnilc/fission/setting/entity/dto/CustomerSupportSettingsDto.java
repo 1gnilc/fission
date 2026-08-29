@@ -7,5 +7,6 @@ import lombok.Data;
 public class CustomerSupportSettingsDto {
     private String telegramSupportLink;
     private String telegramChannelLink;
+    private String telegramBotLink;
     private String supportHours;
 }

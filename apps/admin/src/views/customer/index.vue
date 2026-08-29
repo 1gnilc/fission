@@ -16,6 +16,7 @@ import {
   enableCustomerAutomaticTier,
   getCustomerPage,
   resetCustomerPaymentPassword,
+  updateCustomerRealCustomer,
   updateCustomerStatus,
 } from '#/api';
 import { $t } from '#/locales';
@@ -26,6 +27,7 @@ import DailyEarningRate from './modules/daily-earning-rate.vue';
 import Detail from './modules/detail.vue';
 import Password from './modules/password.vue';
 import ReferralTier from './modules/referral-tier.vue';
+import CustomerTeamDrawer from './modules/team-drawer.vue';
 import WithdrawalAccount from './modules/withdrawal-account.vue';
 
 const { hasAccessByCodes } = useAccess();
@@ -33,6 +35,10 @@ const automaticTierUpdatingIds = ref(new Set<string>());
 
 const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
   connectedComponent: Detail,
+  destroyOnClose: true,
+});
+const [TeamDrawer, teamDrawerApi] = useVbenDrawer({
+  connectedComponent: CustomerTeamDrawer,
   destroyOnClose: true,
 });
 const [PasswordDrawer, passwordDrawerApi] = useVbenDrawer({
@@ -60,10 +66,14 @@ const [Grid, gridApi] = useVbenVxeGrid<CustomerApi.Summary>({
   formOptions: {
     schema: useGridFormSchema(),
     submitOnChange: false,
+    collapsed: true,
   },
   gridOptions: {
     columns: useColumns(
       hasAccessByCodes(['customer:status:update']) ? onStatusChange : undefined,
+      hasAccessByCodes(['customer:real-customer:update'])
+        ? onRealCustomerChange
+        : undefined,
     ),
     height: 'auto',
     pagerConfig: {},
@@ -92,6 +102,10 @@ const [Grid, gridApi] = useVbenVxeGrid<CustomerApi.Summary>({
 
 function openDetail(row: CustomerApi.Summary) {
   detailDrawerApi.setData({ customerId: row.id }).open();
+}
+
+function openTeam(row: CustomerApi.Summary) {
+  teamDrawerApi.setData({ customerId: row.id }).open();
 }
 
 function openPassword(row: CustomerApi.Summary) {
@@ -174,6 +188,26 @@ async function onStatusChange(status: boolean, row: CustomerApi.Summary) {
   return true;
 }
 
+async function onRealCustomerChange(
+  realCustomer: boolean,
+  row: CustomerApi.Summary,
+) {
+  try {
+    await ElMessageBox.confirm(
+      $t('page.customer.messages.realCustomerConfirm', {
+        name: row.nickname,
+      }),
+      $t('page.customer.messages.realCustomerTitle'),
+      { type: 'warning' },
+    );
+  } catch {
+    return false;
+  }
+  await updateCustomerRealCustomer(row.id, realCustomer);
+  ElMessage.success($t('page.customer.messages.realCustomerSuccess'));
+  return true;
+}
+
 async function resetPaymentPassword(row: CustomerApi.Summary) {
   try {
     await ElMessageBox.confirm(
@@ -208,6 +242,7 @@ function formatNetwork(
 <template>
   <Page auto-content-height>
     <DetailDrawer />
+    <TeamDrawer />
     <PasswordDrawer @success="refresh" />
     <BalanceDrawer @success="refresh" />
     <ReferralTierDrawer @success="refresh" />
@@ -215,7 +250,12 @@ function formatNetwork(
     <WithdrawalAccountDrawer />
     <Grid :table-title="$t('page.customer.title')">
       <template #phone="{ row }">
-        <span class="whitespace-nowrap">
+        <span
+          class="customer-list__phone"
+          :class="{
+            'customer-list__phone--warning': row.countryAbnormal,
+          }"
+        >
           +{{ row.dialCode }} {{ row.phone }}
         </span>
       </template>
@@ -250,6 +290,14 @@ function formatNetwork(
         {{ formatReferralTier(row.referralTier) }}
       </template>
 
+      <template #directCount="{ row }">
+        <span class="tabular-nums">
+          {{ row.directRegistrationCount ?? '0' }}/{{
+            row.qualifiedCount ?? '0'
+          }}
+        </span>
+      </template>
+
       <template #activeNetwork="{ row }">
         {{
           formatNetwork(
@@ -267,6 +315,10 @@ function formatNetwork(
             {
               text: $t('page.customer.actions.detail'),
               onClick: () => openDetail(row),
+            },
+            {
+              text: $t('page.customer.actions.team'),
+              onClick: () => openTeam(row),
             },
           ]"
           :dropdown-actions="[
@@ -319,3 +371,14 @@ function formatNetwork(
     </Grid>
   </Page>
 </template>
+
+<style scoped>
+.customer-list__phone {
+  white-space: nowrap;
+}
+
+.customer-list__phone--warning {
+  font-weight: 600;
+  color: var(--el-color-danger);
+}
+</style>

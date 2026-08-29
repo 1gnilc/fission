@@ -138,7 +138,7 @@ class DynamicI18nMessageServiceImplTest {
         assertThatThrownBy(() -> service.createMessage(save("menu.home.title",
                 value("en-US", "Replacement"))))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Message key已存在");
+                .hasMessage("Message Key 已存在。");
         verify(dao, never()).insert(any(I18nMessageBo.class));
     }
 
@@ -152,7 +152,7 @@ class DynamicI18nMessageServiceImplTest {
         assertThatThrownBy(() -> service.createMessage(save("menu.concurrent.title",
                 value("en-US", "Concurrent"))))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Message key已存在")
+                .hasMessage("Message Key 已存在。")
                 .hasCause(duplicate);
         verify(dao).insert(any(I18nMessageBo.class));
     }

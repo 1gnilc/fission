@@ -5,6 +5,14 @@ import { requestClient } from '#/api/request';
 export namespace FinanceApi {
   export const DepositSources = ['PROVIDER', 'ADMIN'] as const;
   export const DepositStatuses = ['PENDING', 'PAID', 'CANCELLED'] as const;
+  export const PaymentTransactionTypes = ['DEPOSIT', 'WITHDRAWAL'] as const;
+  export const PaymentTransactionStatuses = [
+    'IN_PROGRESS',
+    'COMPLETED',
+    'FAILED',
+    'CLOSED',
+  ] as const;
+  export const PaymentOperations = ['COLLECTION', 'TRANSFER'] as const;
   export const PaymentProviders = [
     'nekpay',
     'watchpay',
@@ -43,6 +51,10 @@ export namespace FinanceApi {
   export type LedgerType = (typeof LedgerTypes)[number];
   export type PaymentProvider = (typeof PaymentProviders)[number];
   export type PaymentCompletionSource = 'ADMIN' | 'PROVIDER';
+  export type PaymentOperation = (typeof PaymentOperations)[number];
+  export type PaymentTransactionStatus =
+    (typeof PaymentTransactionStatuses)[number];
+  export type PaymentTransactionType = (typeof PaymentTransactionTypes)[number];
   export type ProviderCallbackLogResult =
     | 'APPLIED'
     | 'CONFLICT'
@@ -105,6 +117,7 @@ export namespace FinanceApi {
   >;
 
   export interface Deposit {
+    appId: null | string;
     channelTitle: string;
     createTime: string;
     credit: string;
@@ -118,6 +131,8 @@ export namespace FinanceApi {
     paidAmount: string;
     phone: string;
     principal: string;
+    provider: PaymentProvider;
+    providerChannelCode: null | string;
     source?: DepositSource;
     status: DepositStatus;
     transactionNo: string;
@@ -179,6 +194,13 @@ export namespace FinanceApi {
     symbol: string;
   }
 
+  export interface PaymentBankQuery extends PageParams {
+    bankCode?: string;
+    name?: string;
+    provider?: PaymentProvider;
+    symbol?: string;
+  }
+
   export type PaymentBankInput = Pick<PaymentBank, 'enabled' | 'name'> & {
     providerBankCodes: PaymentProviderBankCode[];
   };
@@ -199,6 +221,10 @@ export namespace FinanceApi {
     createTime: string;
     id: string;
     updateTime?: string;
+  }
+
+  export interface WithdrawalPendingCount {
+    count: string;
   }
 
   export interface Withdrawal {
@@ -232,6 +258,7 @@ export namespace FinanceApi {
 
   export interface TransferAttempt {
     amount: string;
+    appId: null | string;
     callbackUrl: string;
     channelTitle: string;
     completionAdminId: null | string;
@@ -261,6 +288,34 @@ export namespace FinanceApi {
   export interface PaymentTransactionData {
     requestData: null | string;
     responseData: null | string;
+  }
+
+  export interface PaymentTransaction {
+    amount: string;
+    appId: null | string;
+    channelTitle: string;
+    completionTime: null | string;
+    createTime: string;
+    id: string;
+    initiatedAt: string;
+    operation: PaymentOperation;
+    provider: PaymentProvider;
+    providerChannelCode: null | string;
+    providerTransactionNo: null | string;
+    refId: string;
+    status: PaymentTransactionStatus;
+    transactionNo: string;
+    type: PaymentTransactionType;
+  }
+
+  export interface PaymentTransactionQuery extends PageParams {
+    initiatedFrom?: string;
+    initiatedTo?: string;
+    provider?: PaymentProvider;
+    providerTransactionNo?: string;
+    status?: PaymentTransactionStatus;
+    transactionNo?: string;
+    type?: PaymentTransactionType;
   }
 
   export interface TransferInitiation {
@@ -302,6 +357,7 @@ export namespace FinanceApi {
     reviewedFrom?: string;
     reviewedTo?: string;
     status?: WithdrawalStatus;
+    transactionNo?: string;
   }
 
   export interface LedgerEntry {
@@ -445,7 +501,7 @@ export function getPaymentBanks() {
   return requestClient.post<FinanceApi.PaymentBank[]>('/payment-bank/list');
 }
 
-export function getPaymentBankPage(data: PageParams & { name?: string }) {
+export function getPaymentBankPage(data: FinanceApi.PaymentBankQuery) {
   return requestClient.post<PageResult<FinanceApi.PaymentBank>>(
     '/payment-bank/page',
     data,
@@ -502,6 +558,14 @@ export function getAdminWithdrawalPage(data: FinanceApi.WithdrawalQuery) {
   return requestClient.post<PageResult<FinanceApi.Withdrawal>>(
     '/withdrawal-admin/page',
     data,
+  );
+}
+
+export function getAdminWithdrawalPendingCount(signal: AbortSignal) {
+  return requestClient.post<FinanceApi.WithdrawalPendingCount>(
+    '/withdrawal-admin/pending-count',
+    undefined,
+    { showErrorMessage: false, signal },
   );
 }
 
@@ -594,6 +658,15 @@ export function updateWithdrawalRecipient(
 ) {
   return requestClient.post<null>(
     `/withdrawal-admin/recipient/${encodeURIComponent(id)}`,
+    data,
+  );
+}
+
+export function getPaymentTransactionPage(
+  data: FinanceApi.PaymentTransactionQuery,
+) {
+  return requestClient.post<PageResult<FinanceApi.PaymentTransaction>>(
+    '/payment-transaction/page',
     data,
   );
 }

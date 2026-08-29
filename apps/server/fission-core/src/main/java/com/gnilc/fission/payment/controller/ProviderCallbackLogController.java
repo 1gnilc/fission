@@ -6,6 +6,8 @@ import com.gnilc.fission.payment.entity.dto.ProviderCallbackLogPageDto;
 import com.gnilc.fission.payment.entity.vo.ProviderCallbackLogVo;
 import com.gnilc.fission.payment.entity.vo.ProviderCallbackPayloadVo;
 import com.gnilc.fission.payment.service.ProviderCallbackLogService;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,7 +30,12 @@ public class ProviderCallbackLogController {
     }
 
     @PostMapping("/payload/{id}")
-    public R<ProviderCallbackPayloadVo> getPayload(@PathVariable("id") Long id) {
+    public R<ProviderCallbackPayloadVo> getPayload(
+            @PathVariable("id") Long id,
+            HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL,
+                "no-store, no-cache, must-revalidate, max-age=0");
+        response.setHeader(HttpHeaders.PRAGMA, "no-cache");
         return R.success(providerCallbackLogService.getPayload(id));
     }
 }

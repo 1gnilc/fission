@@ -26,6 +26,7 @@ export namespace SettingApi {
   }
 
   export interface RegSetting {
+    normalRegistrationCountryCodes: string[];
     regGiftAmount: string;
   }
 
@@ -40,6 +41,7 @@ export namespace SettingApi {
 
   export interface CustomerSupportSettings {
     supportHours: string;
+    telegramBotLink: null | string;
     telegramChannelLink: null | string;
     telegramSupportLink: null | string;
   }
@@ -71,9 +73,13 @@ export namespace SettingApi {
 
   export interface ReferralTierRule {
     rate: string;
-    threshold: number;
+    threshold: string;
     tier: ReferralTier;
   }
+
+  export type ReferralTierRuleUpdate = Omit<ReferralTierRule, 'threshold'> & {
+    threshold: number;
+  };
 }
 
 export function getRegSetting() {
@@ -135,7 +141,9 @@ export function getReferralTierRules() {
   );
 }
 
-export function updateReferralTierRules(tiers: SettingApi.ReferralTierRule[]) {
+export function updateReferralTierRules(
+  tiers: SettingApi.ReferralTierRuleUpdate[],
+) {
   return requestClient.post<null>('/referral-tier/update', { tiers });
 }
 

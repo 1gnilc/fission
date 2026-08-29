@@ -1,3 +1,5 @@
+import type { SettingApi } from '..';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -6,6 +8,7 @@ import {
   getCustomerInfo,
   getCustomerPage,
   getCustomerSupportSettings,
+  getCustomerTeamPage,
   getCustomerWithdrawalAccount,
   getRegSetting,
   getSettingLogPage,
@@ -13,6 +16,7 @@ import {
   resetCustomerPaymentPassword,
   saveCustomerWithdrawalAccount,
   updateCustomerDailyEarningRate,
+  updateCustomerRealCustomer,
   updateCustomerStatus,
   updateCustomerSupportSettings,
   updateRegSetting,
@@ -30,8 +34,12 @@ describe('customer and Setting API contracts', () => {
   });
 
   it('uses grouped Reg Setting and immutable log query contracts', async () => {
+    const regSetting: SettingApi.RegSetting = {
+      normalRegistrationCountryCodes: ['NG', 'US'],
+      regGiftAmount: '25.50',
+    };
     await getRegSetting();
-    await updateRegSetting({ regGiftAmount: '25.50' });
+    await updateRegSetting(regSetting);
     await getSettingLogPage({
       adminId: '7',
       createTimeFrom: '2026-08-01T00:00:00Z',
@@ -43,7 +51,7 @@ describe('customer and Setting API contracts', () => {
 
     expect(request.post.mock.calls).toEqual([
       ['/setting/reg'],
-      ['/setting/reg/update', { regGiftAmount: '25.50' }],
+      ['/setting/reg/update', regSetting],
       [
         '/setting/log/page',
         {
@@ -59,8 +67,9 @@ describe('customer and Setting API contracts', () => {
   });
 
   it('replaces Customer Support Settings as one fixed group', async () => {
-    const settings = {
+    const settings: SettingApi.CustomerSupportSettings = {
       supportHours: '10:00 - 22:00',
+      telegramBotLink: 'https://t.me/QualitySupportBot',
       telegramChannelLink: null,
       telegramSupportLink: 'https://t.me/Novum009',
     };
@@ -80,12 +89,20 @@ describe('customer and Setting API contracts', () => {
       dialCode: '234',
       pageSize: 20,
       phone: '8031234567',
+      realCustomer: true,
       status: true,
     });
     await getCustomerInfo('7/unsafe');
     await replaceCustomerPassword('7', 'Replaced#456');
     await resetCustomerPaymentPassword('7');
     await updateCustomerStatus('7', false);
+    await updateCustomerRealCustomer('7', false);
+    await getCustomerTeamPage({
+      currentPage: 1,
+      customerId: '7',
+      level: 2,
+      pageSize: 20,
+    });
     await addCustomerBalance({ amount: '25.50', customerId: '7' });
     await deductCustomerBalance({ amount: '5.25', customerId: '7' });
     await updateCustomerDailyEarningRate('7', '8.25');
@@ -106,6 +123,7 @@ describe('customer and Setting API contracts', () => {
           dialCode: '234',
           pageSize: 20,
           phone: '8031234567',
+          realCustomer: true,
           status: true,
         },
       ],
@@ -115,6 +133,14 @@ describe('customer and Setting API contracts', () => {
       ],
       ['/customer/payment-password/reset', { customerId: '7' }],
       ['/customer/status/update', { customerId: '7', status: false }],
+      [
+        '/customer/real-customer/update',
+        { customerId: '7', realCustomer: false },
+      ],
+      [
+        '/customer/team/page',
+        { currentPage: 1, customerId: '7', level: 2, pageSize: 20 },
+      ],
       ['/customer/balance/add', { amount: '25.50', customerId: '7' }],
       ['/customer/balance/deduct', { amount: '5.25', customerId: '7' }],
       [

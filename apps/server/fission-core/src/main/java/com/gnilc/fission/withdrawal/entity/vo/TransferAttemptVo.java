@@ -18,6 +18,7 @@ public class TransferAttemptVo {
     private String channelTitle;
     private PaymentProvider provider;
     private String providerChannelCode;
+    private String appId;
     private String providerTransactionNo;
     @FormatBigDecimal
     private BigDecimal amount;

@@ -129,6 +129,10 @@ export const errorMessageResponseInterceptor = (
         return Promise.reject(error);
       }
 
+      if (error?.config?.showErrorMessage === false) {
+        return Promise.reject(error);
+      }
+
       const err: string = error?.toString?.() ?? '';
       let type: RequestErrorType;
       if (err?.includes('Network Error')) {

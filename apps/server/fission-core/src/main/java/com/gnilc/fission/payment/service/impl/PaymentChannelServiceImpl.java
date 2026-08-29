@@ -46,7 +46,9 @@ public class PaymentChannelServiceImpl
         PaymentChannelBo channel = validate(dto, null);
         requireSecrets(channel);
         ensureUnique(channel, null);
-        Preconditions.checkError(save(channel), message("save.failed"));
+        Preconditions.checkError(save(channel),
+                i18nMessageService.get(
+                        "system.payment.channel.save.failed"));
         return channel.getId();
     }
 
@@ -59,7 +61,7 @@ public class PaymentChannelServiceImpl
                         && Objects.equals(current.getProviderChannelCode(),
                         candidate.getProviderChannelCode())
                         && Objects.equals(current.getAppId(), candidate.getAppId()),
-                message("identity.immutable"));
+                i18nMessageService.get("system.payment.channel.identity.immutable"));
         ensureUnique(candidate, id);
         current.setTitle(candidate.getTitle());
         current.setMchId(candidate.getMchId());
@@ -86,7 +88,9 @@ public class PaymentChannelServiceImpl
         if (candidate.getTransferSecret() != null) {
             current.setTransferSecret(candidate.getTransferSecret());
         }
-        Preconditions.checkError(updateById(current), message("save.failed"));
+        Preconditions.checkError(updateById(current),
+                i18nMessageService.get(
+                        "system.payment.channel.save.failed"));
     }
 
     @Override
@@ -134,34 +138,39 @@ public class PaymentChannelServiceImpl
                         && availableBalance.signum() >= 0
                         && FinancialAmountRules.hasAtMostStorageScale(
                                 availableBalance),
-                message("balance.invalid"));
+                i18nMessageService.get("system.payment.channel.balance.invalid"));
         PaymentChannelBo channel = require(id);
         channel.setAvailableBalance(
                 FinancialAmountRules.normalizeStorage(availableBalance));
-        Preconditions.checkError(updateById(channel), message("save.failed"));
+        Preconditions.checkError(updateById(channel),
+                i18nMessageService.get(
+                        "system.payment.channel.save.failed"));
     }
 
     private PaymentChannelBo validate(PaymentChannelDto dto, PaymentChannelBo current) {
-        Preconditions.checkArgument(dto != null, message("required"));
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.payment.channel.required"));
         PaymentChannelBo channel = new PaymentChannelBo();
         Preconditions.checkArgument(
                 ClientBusinessStringRules.isCanonicalDisplayName(dto.getTitle(), 100),
-                message("title.invalid"));
+                i18nMessageService.get("system.payment.channel.title.invalid"));
         channel.setTitle(dto.getTitle());
-        Preconditions.checkArgument(dto.getProvider() != null, message("provider.invalid"));
+        Preconditions.checkArgument(dto.getProvider() != null,
+                i18nMessageService.get(
+                        "system.payment.channel.provider.invalid"));
         Preconditions.checkArgument(strategyRegistry.supports(dto.getProvider()),
-                message("provider.invalid"));
+                i18nMessageService.get("system.payment.channel.provider.invalid"));
         channel.setProvider(dto.getProvider());
         if (dto.getProvider() == PaymentProvider.SHPAY) {
             Preconditions.checkArgument(dto.getProviderChannelCode() == null,
-                    message("value.invalid"));
+                    i18nMessageService.get("system.payment.channel.value.invalid"));
             channel.setProviderChannelCode(null);
             channel.setAppId(positiveLongIdentifier(dto.getAppId()));
         } else {
             channel.setProviderChannelCode(required(
                     dto.getProviderChannelCode(), 191));
             Preconditions.checkArgument(dto.getAppId() == null,
-                    message("value.invalid"));
+                    i18nMessageService.get("system.payment.channel.value.invalid"));
             channel.setAppId(null);
         }
         channel.setMchId(dto.getProvider() == PaymentProvider.SHPAY
@@ -197,9 +206,11 @@ public class PaymentChannelServiceImpl
                 current == null ? null : current.getMchBalanceQuerySecret()));
         Integer priority = dto.getPriority() == null ? 0 : dto.getPriority();
         Preconditions.checkArgument(priority.compareTo(0) >= 0,
-                message("value.invalid"));
+                i18nMessageService.get("system.payment.channel.value.invalid"));
         channel.setPriority(priority);
-        Preconditions.checkArgument(dto.getEnabled() != null, message("enabled.required"));
+        Preconditions.checkArgument(dto.getEnabled() != null,
+                i18nMessageService.get(
+                        "system.payment.channel.enabled.required"));
         channel.setEnabled(dto.getEnabled());
         return channel;
     }
@@ -215,7 +226,10 @@ public class PaymentChannelServiceImpl
         try {
             return URI.create(value);
         } catch (RuntimeException exception) {
-            throw new IllegalArgumentException(message("endpoint.invalid"), exception);
+            throw new IllegalArgumentException(
+                    i18nMessageService.get(
+                            "system.payment.channel.endpoint.invalid"),
+                    exception);
         }
     }
 
@@ -229,7 +243,7 @@ public class PaymentChannelServiceImpl
                         && "https".equalsIgnoreCase(uri.getScheme())
                         && uri.getHost() != null
                         && uri.getUserInfo() == null,
-                message("endpoint.invalid"));
+                i18nMessageService.get("system.payment.channel.endpoint.invalid"));
         return uri.toString();
     }
 
@@ -245,13 +259,13 @@ public class PaymentChannelServiceImpl
             String currentSecret) {
         if (endpoint == null) {
             Preconditions.checkArgument(StringUtils.isBlank(suppliedSecret),
-                    message("value.invalid"));
+                    i18nMessageService.get("system.payment.channel.value.invalid"));
             return null;
         }
         if (StringUtils.isBlank(suppliedSecret)) {
             Preconditions.checkArgument(
                     currentEndpoint != null && currentSecret != null,
-                    message("value.invalid"));
+                    i18nMessageService.get("system.payment.channel.value.invalid"));
             return currentSecret;
         }
         return required(suppliedSecret, CONFIGURATION_MAX_LENGTH);
@@ -261,7 +275,7 @@ public class PaymentChannelServiceImpl
         Preconditions.checkArgument(StringUtils.isNotEmpty(value)
                         && value.codePointCount(0, value.length()) <= maxLength
                         && !ClientBusinessStringRules.hasBoundaryWhitespace(value),
-                message("value.invalid"));
+                i18nMessageService.get("system.payment.channel.value.invalid"));
         return value;
     }
 
@@ -271,18 +285,18 @@ public class PaymentChannelServiceImpl
             long parsed = Long.parseLong(identifier);
             Preconditions.checkArgument(parsed > 0
                             && Long.toString(parsed).equals(identifier),
-                    message("value.invalid"));
+                    i18nMessageService.get("system.payment.channel.value.invalid"));
             return identifier;
         } catch (NumberFormatException exception) {
             throw new InvalidArgumentException(
-                    message("value.invalid"), exception);
+                    i18nMessageService.get("system.payment.channel.value.invalid"), exception);
         }
     }
 
     private void requireSecrets(PaymentChannelBo channel) {
         Preconditions.checkArgument(channel.getCollectionSecret() != null
                         && channel.getTransferSecret() != null,
-                message("secret.required"));
+                i18nMessageService.get("system.payment.channel.secret.required"));
     }
 
     private void ensureUnique(PaymentChannelBo channel, Long excludedId) {
@@ -297,13 +311,17 @@ public class PaymentChannelServiceImpl
                     channel.getProviderChannelCode());
         }
         long count = count(query);
-        Preconditions.checkCondition(count == 0, message("identity.exists"));
+        Preconditions.checkCondition(count == 0,
+                i18nMessageService.get(
+                        "system.payment.channel.identity.exists"));
     }
 
     private PaymentChannelBo require(Long id) {
-        Preconditions.checkArgument(id != null && id > 0, message("notFound"));
+        Preconditions.checkArgument(id != null && id > 0,
+                i18nMessageService.get("system.payment.channel.notFound"));
         PaymentChannelBo channel = getById(id);
-        Preconditions.checkCondition(channel != null, message("notFound"));
+        Preconditions.checkCondition(channel != null,
+                i18nMessageService.get("system.payment.channel.notFound"));
         return channel;
     }
 
@@ -329,7 +347,4 @@ public class PaymentChannelServiceImpl
         return result;
     }
 
-    private String message(String suffix) {
-        return i18nMessageService.get("system.payment.channel." + suffix);
-    }
 }

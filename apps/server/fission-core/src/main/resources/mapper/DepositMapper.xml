@@ -12,6 +12,9 @@
         c.nickname,
         p.payment_channel_id,
         p.channel_title,
+        p.provider,
+        p.provider_channel_code,
+        p.app_id,
         d.principal,
         d.gift,
         d.paid_amount,
@@ -57,13 +60,13 @@
                 AND d.create_time &gt;= #{query.createdFrom}
             </if>
             <if test="query.createdTo != null">
-                AND d.create_time &lt; #{query.createdTo}
+                AND d.create_time &lt;= #{query.createdTo}
             </if>
             <if test="query.paidFrom != null">
                 AND d.paid_time IS NOT NULL AND d.paid_time &gt;= #{query.paidFrom}
             </if>
             <if test="query.paidTo != null">
-                AND d.paid_time IS NOT NULL AND d.paid_time &lt; #{query.paidTo}
+                AND d.paid_time IS NOT NULL AND d.paid_time &lt;= #{query.paidTo}
             </if>
          </where>
          ORDER BY d.create_time DESC, d.id DESC

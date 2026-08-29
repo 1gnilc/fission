@@ -19,6 +19,6 @@ public class SettingLogPageDto extends PageParams {
     /** UTC 创建时间范围的包含下界。 */
     private Instant createTimeFrom;
 
-    /** UTC 创建时间范围的排除上界。 */
+    /** UTC 创建时间范围的包含上界。 */
     private Instant createTimeTo;
 }

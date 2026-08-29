@@ -15,7 +15,12 @@ import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import { getMenuTree, getRoleList, getRoleMenuIds, removeMenu } from '#/api';
 import { $t } from '#/locales';
 
-import { menuTypeTagTypes, useColumns, useGridFormSchema } from './data';
+import {
+  menuTypeMessageKeys,
+  menuTypeTagTypes,
+  useColumns,
+  useGridFormSchema,
+} from './data';
 import Form from './modules/form.vue';
 
 const menuTree = ref<MenuApi.Menu[]>([]);
@@ -168,7 +173,7 @@ function refresh() {
 
       <template #type="{ row }">
         <ElTag :type="menuTypeTagTypes[row.type]" effect="plain">
-          {{ $t(`page.systemMenu.types.${row.type}`) }}
+          {{ $t(menuTypeMessageKeys[row.type]) }}
         </ElTag>
       </template>
 

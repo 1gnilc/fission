@@ -6,6 +6,7 @@ import com.gnilc.fission.support.ControllerTestSupport;
 import com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalDetailVo;
 import com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalVo;
 import com.gnilc.fission.withdrawal.entity.vo.TransferInitiationVo;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalPendingCountVo;
 import com.gnilc.fission.payment.service.PaymentQueryService;
 import com.gnilc.fission.withdrawal.service.WithdrawalAdministrationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +51,9 @@ class WithdrawalOperationControllerTest {
         when(operations.getPage(any()))
                 .thenReturn(new PageResult<>(List.of(row), 1, 20, 1));
         when(operations.getDetail(9L)).thenReturn(detail);
+        WithdrawalPendingCountVo pendingCount = new WithdrawalPendingCountVo();
+        pendingCount.setCount(5L);
+        when(operations.getPendingCount()).thenReturn(pendingCount);
         TransferInitiationVo initiation = new TransferInitiationVo();
         initiation.setTransactionNo("PT20260814010203004000000");
         initiation.setProviderTransactionNo("PROVIDER-1");
@@ -64,6 +68,9 @@ class WithdrawalOperationControllerTest {
         mvc.perform(post("/withdrawal-admin/info/{id}", 9))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(9));
+        mvc.perform(post("/withdrawal-admin/pending-count"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.count").value(5));
         mvc.perform(post("/withdrawal-admin/approve/{id}", 9))
                 .andExpect(status().isOk());
         mvc.perform(post("/withdrawal-admin/reject/{id}", 10)
@@ -90,6 +97,7 @@ class WithdrawalOperationControllerTest {
                 .andExpect(status().isOk());
 
         verify(operations).approve(9L);
+        verify(operations).getPendingCount();
         verify(operations).reject(
                 org.mockito.ArgumentMatchers.eq(10L),
                 org.mockito.ArgumentMatchers.argThat(dto ->

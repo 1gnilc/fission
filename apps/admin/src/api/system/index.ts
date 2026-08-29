@@ -9,3 +9,4 @@ export * from './menu';
 export * from './permission';
 export * from './role';
 export * from './setting';
+export * from './statistics';

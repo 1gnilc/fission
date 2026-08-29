@@ -30,6 +30,7 @@ export namespace CustomerApi {
     currency: 'NGN';
     depositTotal: string;
     dialCode: string;
+    directRegistrationCount: string;
     email?: string;
     id: string;
     nickname: string;
@@ -37,6 +38,8 @@ export namespace CustomerApi {
     paymentPasswordSet: boolean;
     phone: string;
     qualifiedCount: string;
+    realCustomer: boolean;
+    countryAbnormal: boolean;
     referralTier: ReferralTier;
     regCity?: string;
     regCountryCode?: string;
@@ -49,7 +52,28 @@ export namespace CustomerApi {
   export interface Detail extends Summary {
     dailyEarningRateOverride: null | string;
     invitationCode?: string;
+    level1TeamCount: string;
+    level2TeamCount: string;
+    level3TeamCount: string;
     referrerId?: string;
+  }
+
+  export interface TeamCustomer {
+    depositTotal: string;
+    dialCode: string;
+    id: string;
+    nickname: string;
+    phone: string;
+    qualified?: boolean;
+    realCustomer: boolean;
+    registrationTime: string;
+    status: boolean;
+    withdrawTotal: string;
+  }
+
+  export interface TeamQuery extends PageParams {
+    customerId: string;
+    level: 1 | 2 | 3;
   }
 
   export interface WithdrawalAccount {
@@ -72,6 +96,7 @@ export namespace CustomerApi {
     dialCode?: string;
     nickname?: string;
     phone?: string;
+    realCustomer?: boolean;
     status?: boolean;
   }
 }
@@ -110,6 +135,23 @@ export function updateCustomerStatus(customerId: string, status: boolean) {
     customerId,
     status,
   });
+}
+
+export function updateCustomerRealCustomer(
+  customerId: string,
+  realCustomer: boolean,
+) {
+  return requestClient.post<null>('/customer/real-customer/update', {
+    customerId,
+    realCustomer,
+  });
+}
+
+export function getCustomerTeamPage(params: CustomerApi.TeamQuery) {
+  return requestClient.post<PageResult<CustomerApi.TeamCustomer>>(
+    '/customer/team/page',
+    params,
+  );
 }
 
 export function updateCustomerDailyEarningRate(

@@ -87,6 +87,17 @@ const themeOptions: ThemeOption[] = [
   { label: 'theme.dark', value: 'dark' },
   { label: 'theme.system', value: 'system' },
 ];
+const settingEditMessageKeys = {
+  avatar: 'setting.edit.avatar',
+  cache: 'setting.edit.cache',
+  email: 'setting.edit.email',
+  nickname: 'setting.edit.nickname',
+} as const satisfies Record<Exclude<SettingKey, 'theme'>, string>;
+const themeMessageKeys = {
+  dark: 'theme.dark',
+  light: 'theme.light',
+  system: 'theme.system',
+} as const satisfies Record<Theme, string>;
 const activeSetting = ref<SettingKey>();
 const showDialog = ref(false);
 const saving = ref(false);
@@ -94,10 +105,11 @@ const savedProfile = reactive({ avatar: '', email: '', nickname: '' });
 const draftText = ref('');
 const avatarFiles = ref<UploaderFileListItem[]>([]);
 const dialogTitle = computed(() => {
-  if (!activeSetting.value) return '';
-  return activeSetting.value === 'theme'
+  const setting = activeSetting.value;
+  if (!setting) return '';
+  return setting === 'theme'
     ? t('theme.label')
-    : t(`setting.edit.${activeSetting.value}`);
+    : t(settingEditMessageKeys[setting]);
 });
 const isTextSetting = computed(() =>
   ['email', 'nickname'].includes(activeSetting.value ?? ''),
@@ -141,7 +153,7 @@ function getSettingValue(key: SettingKey) {
       return profile.nickname;
     }
     case 'theme': {
-      return t(`theme.${themeStore.theme}`);
+      return t(themeMessageKeys[themeStore.theme]);
     }
   }
 }

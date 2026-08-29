@@ -148,11 +148,21 @@ vi.mock('#/adapter/vxe-table', async () => {
           return () =>
             h(
               'div',
-              rows.value.map((row) => slots.action?.({ row })),
+              rows.value.map((row) => slots.messageAndAction?.({ row })),
             );
         },
       });
-      return [Grid, { query }];
+      return [
+        Grid,
+        {
+          grid: {
+            loadData: vi.fn(async (data: Array<Record<string, unknown>>) => {
+              rows.value = data;
+            }),
+          },
+          query,
+        },
+      ];
     },
   };
 });
@@ -191,6 +201,21 @@ vi.mock('element-plus', async () => {
             onClick: () => emit('click'),
           },
           slots.default?.(),
+        );
+    },
+  });
+  const Popover = defineComponent({
+    props: { trigger: { default: '', type: String } },
+    emits: ['show'],
+    setup(props, { emit, slots }) {
+      return () =>
+        h(
+          'div',
+          {
+            'data-popover-trigger': props.trigger,
+            onClick: () => emit('show'),
+          },
+          [slots.reference?.(), slots.default?.()],
         );
     },
   });
@@ -245,6 +270,7 @@ vi.mock('element-plus', async () => {
     ElMessage: runtime.messages,
     ElOption: SlotContainer,
     ElOptionGroup: OptionGroup,
+    ElPopover: Popover,
     ElSelect: Select,
   };
 });
@@ -397,9 +423,14 @@ describe('customer record Drawer workflows', () => {
       wrapper,
       'page.finance.paymentTransaction.clickToLoad',
     ).trigger('click');
-    await button(wrapper, 'page.finance.deposit.callbackLogs').trigger('click');
+    await button(
+      wrapper,
+      'page.finance.paymentTransaction.callbackLogs',
+    ).trigger('click');
     await flushPromises();
-    await button(wrapper, 'page.finance.deposit.payload').trigger('click');
+    await button(wrapper, 'page.finance.paymentTransaction.payload').trigger(
+      'click',
+    );
     await flushPromises();
 
     expect(runtime.api.getPaymentTransactionData).toHaveBeenCalledWith(
@@ -413,7 +444,7 @@ describe('customer record Drawer workflows', () => {
     expect(wrapper.text()).toContain('callback payload');
   });
 
-  it('keeps the latest Callback payload when an earlier request finishes late', async () => {
+  it('keeps Callback payloads isolated when requests finish out of order', async () => {
     runtime.drawerData = { transactionNo: 'DEP-1' };
     runtime.api.getAdminDepositDetail.mockResolvedValueOnce({
       paymentTransactionId: 'COLLECTION-ATTEMPT',
@@ -433,11 +464,16 @@ describe('customer record Drawer workflows', () => {
       .mockResolvedValueOnce({ payload: 'latest payload' });
     const wrapper = mountDrawer(DepositDetail);
     await drawerOptions().onOpenChange(true);
-    await button(wrapper, 'page.finance.deposit.callbackLogs').trigger('click');
+    await button(
+      wrapper,
+      'page.finance.paymentTransaction.callbackLogs',
+    ).trigger('click');
     await flushPromises();
     const payloadButtons = wrapper
       .findAll('button')
-      .filter((item) => item.text() === 'page.finance.deposit.payload');
+      .filter(
+        (item) => item.text() === 'page.finance.paymentTransaction.payload',
+      );
     if (payloadButtons.length !== 2) throw new Error('Payload actions missing');
 
     await payloadButtons[0]?.trigger('click');
@@ -446,11 +482,18 @@ describe('customer record Drawer workflows', () => {
     resolveFirst?.({ payload: 'stale payload' });
     await flushPromises();
 
-    expect(wrapper.text()).toContain('latest payload');
-    expect(wrapper.text()).not.toContain('stale payload');
+    expect(runtime.api.getProviderCallbackPayload.mock.calls).toEqual([
+      ['LOG-1'],
+      ['LOG-2'],
+    ]);
+    expect(
+      wrapper
+        .findAll('.payment-evidence__payload-popover')
+        .map((popover) => popover.text()),
+    ).toEqual(['stale payload', 'latest payload']);
   });
 
-  it('loads the current Withdrawal Attempt data into detail rows', async () => {
+  it('loads evidence independently for every Withdrawal Transfer Attempt', async () => {
     runtime.drawerData = withdrawal();
     runtime.api.getAdminWithdrawalDetail.mockResolvedValueOnce({
       id: 'WITH-1',
@@ -460,25 +503,62 @@ describe('customer record Drawer workflows', () => {
         { id: 'ATTEMPT-OLD', transactionNo: 'PT-OLD' },
       ],
     });
-    runtime.api.getPaymentTransactionData.mockResolvedValueOnce({
-      requestData: 'transfer request',
-      responseData: 'transfer response',
+    runtime.api.getPaymentTransactionData
+      .mockResolvedValueOnce({
+        requestData: 'current transfer request',
+        responseData: 'current transfer response',
+      })
+      .mockResolvedValueOnce({
+        requestData: 'old transfer request',
+        responseData: 'old transfer response',
+      });
+    runtime.api.getProviderCallbackLogPage.mockResolvedValueOnce({
+      list: [{ id: 'LOG-OLD' }],
+      totalCount: 1,
+    });
+    runtime.api.getProviderCallbackPayload.mockResolvedValueOnce({
+      payload: 'old callback payload',
     });
     const wrapper = mountDrawer(WithdrawalDetail);
     await drawerOptions().onOpenChange(true);
     await flushPromises();
 
-    await button(
-      wrapper,
-      'page.finance.paymentTransaction.clickToLoad',
-    ).trigger('click');
+    const dataButtons = wrapper
+      .findAll('button')
+      .filter(
+        (item) => item.text() === 'page.finance.paymentTransaction.clickToLoad',
+      );
+    expect(dataButtons).toHaveLength(2);
+    await dataButtons[0]?.trigger('click');
+    await dataButtons[1]?.trigger('click');
     await flushPromises();
 
-    expect(runtime.api.getPaymentTransactionData).toHaveBeenCalledWith(
-      'ATTEMPT-CURRENT',
+    const callbackButtons = wrapper
+      .findAll('button')
+      .filter(
+        (item) =>
+          item.text() === 'page.finance.paymentTransaction.callbackLogs',
+      );
+    expect(callbackButtons).toHaveLength(2);
+    await callbackButtons[1]?.trigger('click');
+    await flushPromises();
+    await button(wrapper, 'page.finance.paymentTransaction.payload').trigger(
+      'click',
     );
-    expect(wrapper.text()).toContain('transfer request');
-    expect(wrapper.text()).toContain('transfer response');
+    await flushPromises();
+
+    expect(runtime.api.getPaymentTransactionData.mock.calls).toEqual([
+      ['ATTEMPT-CURRENT'],
+      ['ATTEMPT-OLD'],
+    ]);
+    expect(runtime.api.getProviderCallbackLogPage).toHaveBeenCalledWith({
+      currentPage: 1,
+      pageSize: 20,
+      transactionNo: 'PT-OLD',
+    });
+    expect(wrapper.text()).toContain('current transfer request');
+    expect(wrapper.text()).toContain('old transfer response');
+    expect(wrapper.text()).toContain('old callback payload');
   });
 
   it('queries then confirms a Transfer result from the operation Drawer', async () => {

@@ -3,6 +3,7 @@ package com.gnilc.fission.deposit.entity.vo;
 import com.gnilc.common.jackson.FormatBigDecimal;
 import com.gnilc.fission.deposit.entity.enums.DepositStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
+import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -19,6 +20,9 @@ public class AdminDepositVo {
     private String nickname;
     private Long paymentChannelId;
     private String channelTitle;
+    private PaymentProvider provider;
+    private String providerChannelCode;
+    private String appId;
     @FormatBigDecimal
     private BigDecimal principal;
     @FormatBigDecimal

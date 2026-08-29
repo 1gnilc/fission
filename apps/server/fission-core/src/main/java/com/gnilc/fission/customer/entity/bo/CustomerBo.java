@@ -72,6 +72,9 @@ public class CustomerBo implements Serializable {
     /** Customer 账户是否允许访问。 */
     private Boolean status;
 
+    /** 是否为参与运营统计的真实 Customer。 */
+    private Boolean realCustomer = Boolean.TRUE;
+
     /** Customer 可用 NGN 余额。 */
     private BigDecimal balance;
 

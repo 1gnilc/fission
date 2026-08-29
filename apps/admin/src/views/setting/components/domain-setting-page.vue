@@ -54,6 +54,15 @@ interface DomainSettingForm {
 }
 
 const props = defineProps<{ kind: SettingKind }>();
+const weekdayMessageKeys = {
+  FRIDAY: 'page.finance.weekdays.FRIDAY',
+  MONDAY: 'page.finance.weekdays.MONDAY',
+  SATURDAY: 'page.finance.weekdays.SATURDAY',
+  SUNDAY: 'page.finance.weekdays.SUNDAY',
+  THURSDAY: 'page.finance.weekdays.THURSDAY',
+  TUESDAY: 'page.finance.weekdays.TUESDAY',
+  WEDNESDAY: 'page.finance.weekdays.WEDNESDAY',
+} as const satisfies Record<SettingApi.Weekday, string>;
 const loading = ref(false);
 const loadFailed = ref(false);
 const saving = ref(false);
@@ -81,7 +90,7 @@ const updateAccessCode = computed(
 const dirty = computed(() => serialize() !== initialValue.value);
 const weekdayOptions = computed(() =>
   SettingApi.Weekdays.map((value) => ({
-    label: $t(`page.finance.weekdays.${value}`),
+    label: $t(weekdayMessageKeys[value]),
     value,
   })),
 );

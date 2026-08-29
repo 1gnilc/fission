@@ -17,7 +17,7 @@ import {
 import { getCustomerInfo } from '#/api';
 import { $t } from '#/locales';
 
-import { formatReferralTier } from '../data';
+import ReferralSummary from './referral-summary.vue';
 
 const customerId = ref('');
 const detail = ref<CustomerApi.Detail>();
@@ -70,7 +70,7 @@ function formatNetwork(
 </script>
 
 <template>
-  <Drawer class="w-full sm:max-w-3xl">
+  <Drawer class="w-full sm:max-w-6xl">
     <ElAlert
       v-if="failed"
       :title="$t('page.customer.messages.detailFailed')"
@@ -131,6 +131,20 @@ function formatNetwork(
               </ElTag>
             </ElDescriptionsItem>
             <ElDescriptionsItem
+              :label="$t('page.customer.detail.realCustomer')"
+            >
+              <ElTag
+                :type="detail.realCustomer ? 'success' : 'info'"
+                effect="plain"
+              >
+                {{
+                  detail.realCustomer
+                    ? $t('page.customer.realCustomer.true')
+                    : $t('page.customer.realCustomer.false')
+                }}
+              </ElTag>
+            </ElDescriptionsItem>
+            <ElDescriptionsItem
               :label="$t('page.customer.detail.paymentPassword')"
             >
               <ElTag
@@ -171,37 +185,7 @@ function formatNetwork(
           </ElDescriptions>
         </section>
 
-        <section class="customer-detail__section">
-          <h3 class="customer-detail__section-title">
-            {{ $t('page.customer.detail.sections.referral') }}
-          </h3>
-          <ElDescriptions :column="2" border>
-            <ElDescriptionsItem
-              :label="$t('page.customer.detail.invitationCode')"
-            >
-              {{ display(detail.invitationCode) }}
-            </ElDescriptionsItem>
-            <ElDescriptionsItem
-              :label="$t('page.customer.detail.referralTier')"
-            >
-              {{ formatReferralTier(detail.referralTier) }}
-            </ElDescriptionsItem>
-            <ElDescriptionsItem
-              :label="$t('page.customer.detail.qualifiedCount')"
-            >
-              {{ display(detail.qualifiedCount) }}
-            </ElDescriptionsItem>
-            <ElDescriptionsItem
-              :label="$t('page.customer.detail.automaticTier')"
-            >
-              {{
-                detail.autoTier
-                  ? $t('page.rbacCommon.enabled')
-                  : $t('page.rbacCommon.disabled')
-              }}
-            </ElDescriptionsItem>
-          </ElDescriptions>
-        </section>
+        <ReferralSummary :detail="detail" />
 
         <section class="customer-detail__section">
           <h3 class="customer-detail__section-title">

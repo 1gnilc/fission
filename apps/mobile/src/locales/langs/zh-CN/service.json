@@ -2,6 +2,7 @@
   "availabilityValue": "客服时间：{hours}。",
   "brandAlt": "Quality Integration 客服",
   "contactHint": "如果点击在线客服后 Telegram 未正常打开，请退出并重新打开 Telegram，然后再次尝试。",
+  "botHint": "如果你电报无法联系客服，请关注机器人，并发送信息，在线客服会尽快回复你的信息",
   "linksLabel": "客服链接",
   "pull": "下拉刷新",
   "refreshing": "正在刷新...",
@@ -10,6 +11,7 @@
   "noticeTitle": "服务说明",
   "officialChannel": "Quality Integration 官方频道",
   "onlineServices": "在线客服",
+  "telegramBot": "机器人客服",
   "title": "客服",
   "unavailable": "客户支持暂时不可用",
   "workingHoursValue": "工作时间：{hours}"

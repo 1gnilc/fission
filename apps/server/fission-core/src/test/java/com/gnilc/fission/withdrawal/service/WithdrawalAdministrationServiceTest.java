@@ -26,6 +26,7 @@ import com.gnilc.fission.withdrawal.entity.dto.TransferReconciliationDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalRejectionDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalRecipientDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalTerminationDto;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalPendingCountVo;
 import com.gnilc.fission.withdrawal.entity.vo.TransferChannelOptionVo;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -50,6 +52,8 @@ import static org.mockito.Mockito.when;
 
 class WithdrawalAdministrationServiceTest {
     private final WithdrawalDao withdrawalDao = mock(WithdrawalDao.class);
+    private final WithdrawalRecordService withdrawalRecordService =
+            mock(WithdrawalRecordService.class);
     private final WithdrawalReleaseService release =
             mock(WithdrawalReleaseService.class);
     private final WithdrawalTransferService transfers =
@@ -76,6 +80,7 @@ class WithdrawalAdministrationServiceTest {
         source.setDefaultEncoding("UTF-8");
         operations = new WithdrawalAdministrationService(
                 withdrawalDao,
+                withdrawalRecordService,
                 release,
                 transfers,
                 completion,
@@ -87,6 +92,23 @@ class WithdrawalAdministrationServiceTest {
                 userContext,
                 Clock.fixed(Instant.parse("2026-08-18T01:02:03Z"), ZoneOffset.UTC),
                 new I18nMessageService(source, "en-US"));
+    }
+
+    @Test
+    void pendingCountIncludesEveryReviewAndTransferInProgressStatus() {
+        Set<WithdrawalStatus> pendingStatuses = Set.of(
+                WithdrawalStatus.PENDING,
+                WithdrawalStatus.APPROVED,
+                WithdrawalStatus.TRANSFER_INITIATING,
+                WithdrawalStatus.TRANSFERRING,
+                WithdrawalStatus.TRANSFER_RETRY_PENDING);
+        when(withdrawalRecordService.countByStatuses(pendingStatuses))
+                .thenReturn(7L);
+
+        WithdrawalPendingCountVo result = operations.getPendingCount();
+
+        assertThat(result.getCount()).isEqualTo(7L);
+        verify(withdrawalRecordService).countByStatuses(pendingStatuses);
     }
 
     @Test
@@ -229,7 +251,7 @@ class WithdrawalAdministrationServiceTest {
         whitespace.setReason(" ");
         assertThatThrownBy(() -> operations.terminateTransfer(9L, whitespace))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Withdrawal termination reason.");
+                .hasMessage("Termination reason must contain 1 to 500 characters.");
 
         WithdrawalTerminationDto leadingWhitespace =
                 new WithdrawalTerminationDto();
@@ -237,13 +259,13 @@ class WithdrawalAdministrationServiceTest {
         assertThatThrownBy(() -> operations.terminateTransfer(
                 9L, leadingWhitespace))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Withdrawal termination reason.");
+                .hasMessage("Termination reason must contain 1 to 500 characters.");
 
         WithdrawalTerminationDto oversized = new WithdrawalTerminationDto();
         oversized.setReason("🚀".repeat(501));
         assertThatThrownBy(() -> operations.terminateTransfer(9L, oversized))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Withdrawal termination reason.");
+                .hasMessage("Termination reason must contain 1 to 500 characters.");
 
         verifyNoInteractions(
                 withdrawalDao,
@@ -376,27 +398,27 @@ class WithdrawalAdministrationServiceTest {
         assertThatThrownBy(() -> operations.updateRecipient(
                 9L, missingPaymentBank))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter valid Transfer Recipient bank information.");
+                .hasMessage("Select a bank and enter a valid account holder and account number.");
 
         WithdrawalRecipientDto oversizedHolder = validRecipient();
         oversizedHolder.setAccountHolder("🚀".repeat(101));
         assertThatThrownBy(() -> operations.updateRecipient(9L, oversizedHolder))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter valid Transfer Recipient bank information.");
+                .hasMessage("Select a bank and enter a valid account holder and account number.");
 
         WithdrawalRecipientDto whitespaceReason = validRecipient();
         whitespaceReason.setReason(" ");
         assertThatThrownBy(() -> operations.updateRecipient(
                 9L, whitespaceReason))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Transfer Recipient change reason.");
+                .hasMessage("Change reason must contain 1 to 500 characters.");
 
         WithdrawalRecipientDto oversizedReason = validRecipient();
         oversizedReason.setReason("🚀".repeat(501));
         assertThatThrownBy(() -> operations.updateRecipient(
                 9L, oversizedReason))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Transfer Recipient change reason.");
+                .hasMessage("Change reason must contain 1 to 500 characters.");
 
         verifyNoInteractions(withdrawalDao, withdrawalRecipientChangeLogService);
     }

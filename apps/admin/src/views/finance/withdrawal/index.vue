@@ -22,6 +22,7 @@ import { approveWithdrawal, getAdminWithdrawalPage } from '#/api';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
+import { withdrawalStatusMessageKeys } from '../message-keys';
 import { useColumns, useGridFormSchema } from './data';
 import Detail from './modules/detail.vue';
 import Operation from './modules/operation.vue';
@@ -71,6 +72,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Withdrawal>({
             amountMin: args.amountMin,
             dialCode: args.dialCode,
             phone: args.phone,
+            transactionNo: args.transactionNo,
           });
           const appliedRange = toUtcRange(args.appliedRange);
           const reviewedRange = toUtcRange(args.reviewedRange);
@@ -90,6 +92,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Withdrawal>({
               reviewedFrom: reviewedRange.from,
               reviewedTo: reviewedRange.to,
               status: args.status,
+              transactionNo: filters.transactionNo,
             });
             return { list: result.list, total: result.totalCount };
           } catch (error) {
@@ -263,7 +266,7 @@ function onDrawerSuccess() {
 
       <template #status="{ row }">
         <ElTag :type="statusType(row.status)">
-          {{ $t(`page.finance.withdrawalStatuses.${row.status}`) }}
+          {{ $t(withdrawalStatusMessageKeys[row.status]) }}
         </ElTag>
       </template>
 

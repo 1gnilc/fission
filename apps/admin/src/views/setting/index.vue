@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
+import { isEqual } from '@vben/utils';
 
 import { ElAlert, ElButton, ElMessage, ElMessageBox } from 'element-plus';
 
@@ -17,16 +18,38 @@ import {
 } from '#/utils/amount';
 
 interface SettingForm {
+  normalRegistrationCountryCodes: string[];
   regGiftAmount: string;
 }
 
-const initialAmount = ref('');
-const currentAmount = ref('');
+const COUNTRY_CODE_PATTERN = /^[A-Za-z]{2}$/u;
+
+const initialValues = ref<SettingForm>();
+const currentValues = ref<SettingForm>();
 const loading = ref(false);
 const saving = ref(false);
 const loadFailed = ref(false);
 
 const schema: VbenFormSchema<SettingForm>[] = [
+  {
+    component: 'Select',
+    componentProps: {
+      allowCreate: true,
+      filterable: true,
+      multiple: true,
+      options: [],
+      reserveKeyword: false,
+    },
+    fieldName: 'normalRegistrationCountryCodes',
+    label: $t('page.regSetting.form.normalRegistrationCountryCodes'),
+    rules: z.array(
+      z.string().regex(COUNTRY_CODE_PATTERN, {
+        message: $t(
+          'page.regSetting.validation.normalRegistrationCountryCodes',
+        ),
+      }),
+    ),
+  },
   {
     component: 'Input',
     componentProps: {
@@ -46,25 +69,45 @@ const schema: VbenFormSchema<SettingForm>[] = [
 const [Form, formApi] = useVbenForm<SettingForm>({
   commonConfig: { componentProps: { class: 'w-full' } },
   handleValuesChange(values) {
-    currentAmount.value = values.regGiftAmount ?? '';
+    currentValues.value = {
+      normalRegistrationCountryCodes:
+        values.normalRegistrationCountryCodes ?? [],
+      regGiftAmount: values.regGiftAmount ?? '',
+    };
   },
   schema,
   showDefaultActions: false,
   wrapperClass: 'grid-cols-1',
 });
 
-const dirty = computed(
-  () => canonicalizeAmount(currentAmount.value) !== initialAmount.value,
-);
+const dirty = computed(() => {
+  if (!initialValues.value || !currentValues.value) return false;
+  return !isEqual(canonicalizeForm(currentValues.value), initialValues.value);
+});
+
+function normalizeCountryCodes(values: string[]) {
+  return [...new Set(values.map((value) => value.toUpperCase()))].toSorted();
+}
+
+function canonicalizeForm(values: SettingForm): SettingForm {
+  return {
+    normalRegistrationCountryCodes: normalizeCountryCodes(
+      values.normalRegistrationCountryCodes,
+    ),
+    regGiftAmount:
+      canonicalizeAmount(values.regGiftAmount) ?? values.regGiftAmount,
+  };
+}
 
 async function load() {
   loading.value = true;
   loadFailed.value = false;
   try {
     const setting = await getRegSetting();
-    initialAmount.value = setting.regGiftAmount;
-    currentAmount.value = setting.regGiftAmount;
-    await formApi.setValues(setting, false);
+    const values = canonicalizeForm(setting);
+    initialValues.value = structuredClone(values);
+    currentValues.value = structuredClone(values);
+    await formApi.setValues(values, false);
   } catch {
     loadFailed.value = true;
   } finally {
@@ -76,15 +119,19 @@ async function save() {
   const { valid } = await formApi.validate();
   if (!valid) return;
   const values = await formApi.getValues<SettingForm>();
-  const amount = canonicalizeAmount(values.regGiftAmount);
-  if (!amount || amount === initialAmount.value) return;
+  const candidate = canonicalizeForm(values);
+  if (
+    !canonicalizeAmount(values.regGiftAmount) ||
+    isEqual(candidate, initialValues.value)
+  )
+    return;
 
   saving.value = true;
   try {
-    await updateRegSetting({ regGiftAmount: amount });
-    initialAmount.value = amount;
-    currentAmount.value = amount;
-    await formApi.setValues({ regGiftAmount: amount }, false);
+    await updateRegSetting(candidate);
+    initialValues.value = structuredClone(candidate);
+    currentValues.value = structuredClone(candidate);
+    await formApi.setValues(candidate, false);
     ElMessage.success($t('page.regSetting.messages.saveSuccess'));
   } finally {
     saving.value = false;

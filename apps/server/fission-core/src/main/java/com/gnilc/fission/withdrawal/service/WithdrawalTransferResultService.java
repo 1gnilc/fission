@@ -41,7 +41,7 @@ public class WithdrawalTransferResultService {
             String transactionNo,
             TransferInitiationResult result) {
         Preconditions.checkArgument(result != null,
-                message("result.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
         LockedAttempt attempt = lockAttempt(transactionNo);
         // Callback 或人工处理已改变状态时不覆盖现有事实，由调用方刷新页面。
         if (!isInitiating(attempt)) {
@@ -52,7 +52,7 @@ public class WithdrawalTransferResultService {
         attempt.getTransaction().setErrorMsg(null);
         Preconditions.checkError(
                 paymentTransactionService.updateById(attempt.getTransaction()),
-                message("result.failed"));
+                i18nMessageService.get("system.withdrawal.transfer.result.failed"));
         transitionTo(
                 attempt.getWithdrawal(), WithdrawalStatus.TRANSFERRING);
         return TransferInitiationApplyResult.APPLIED;
@@ -72,7 +72,7 @@ public class WithdrawalTransferResultService {
                 errorMessage, "Transfer initiation failed."));
         Preconditions.checkError(
                 paymentTransactionService.updateById(attempt.getTransaction()),
-                message("result.failed"));
+                i18nMessageService.get("system.withdrawal.transfer.result.failed"));
         transitionTo(
                 attempt.getWithdrawal(), WithdrawalStatus.TRANSFER_RETRY_PENDING);
         return TransferInitiationApplyResult.APPLIED;
@@ -91,7 +91,7 @@ public class WithdrawalTransferResultService {
                 errorMessage, "Transfer initiation result is uncertain."));
         Preconditions.checkError(
                 paymentTransactionService.updateById(attempt.getTransaction()),
-                message("result.failed"));
+                i18nMessageService.get("system.withdrawal.transfer.result.failed"));
         return TransferInitiationApplyResult.APPLIED;
     }
 
@@ -109,7 +109,7 @@ public class WithdrawalTransferResultService {
                         && transaction.getType()
                         == PaymentTransactionType.WITHDRAWAL
                         && withdrawal.getId().equals(transaction.getRefId()),
-                message("result.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
         WithdrawalTransferStateRules.requireValid(
                 withdrawal.getId(),
                 withdrawal.getStatus(),
@@ -142,19 +142,14 @@ public class WithdrawalTransferResultService {
             PaymentTransactionBo transaction,
             String providerTransactionNo) {
         Preconditions.checkArgument(StringUtils.isNotBlank(providerTransactionNo),
-                message("result.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
         if (transaction.getProviderTransactionNo() == null) {
             transaction.setProviderTransactionNo(providerTransactionNo);
             return;
         }
         Preconditions.checkArgument(transaction.getProviderTransactionNo().equals(
                         providerTransactionNo),
-                message("result.invalid"));
-    }
-
-    private String message(String suffix) {
-        return i18nMessageService.get(
-                "system.withdrawal.transfer." + suffix);
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
     }
 
     @Value

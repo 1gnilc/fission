@@ -387,11 +387,11 @@ WHERE NOT EXISTS (
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, name, path, component,
-    affix_tab, hide_in_menu, icon, `order`, title
+    affix_tab, hide_in_menu, keep_alive, icon, `order`, title
 )
 SELECT
     0, UTC_TIMESTAMP(6), NULL, 0, 'catalog', 1, 'System', '/system', 'BasicLayout',
-    0, 0, 'lucide:settings', 50, 'menu.system.title'
+    0, 0, 0, 'lucide:settings', 50, 'menu.system.title'
 WHERE NOT EXISTS (
     SELECT 1 FROM az_menu WHERE name = 'System'
 );
@@ -404,6 +404,7 @@ SET del = 0,
     path = '/system',
     component = 'BasicLayout',
     hide_in_menu = 0,
+    keep_alive = 0,
     icon = 'lucide:settings',
     `order` = 50,
     title = 'menu.system.title',
@@ -416,11 +417,11 @@ SET @system_menu_id := (
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, name, path, component,
-    affix_tab, hide_in_menu, icon, `order`, title
+    affix_tab, hide_in_menu, keep_alive, icon, `order`, title
 )
 SELECT
     0, UTC_TIMESTAMP(6), NULL, @system_menu_id, 'menu', 1, 'I18nMessage', '/system/i18n-message', '/system/i18n-message/index',
-    0, 0, 'lucide:languages', 10, 'menu.i18nMessage.title'
+    0, 0, 1, 'lucide:languages', 10, 'menu.i18nMessage.title'
 WHERE @system_menu_id IS NOT NULL
   AND NOT EXISTS (
       SELECT 1 FROM az_menu WHERE name IN ('I18n', 'I18nMessage')
@@ -435,6 +436,7 @@ SET name = 'I18nMessage',
     path = '/system/i18n-message',
     component = '/system/i18n-message/index',
     hide_in_menu = 0,
+    keep_alive = 1,
     icon = 'lucide:languages',
     `order` = 10,
     title = 'menu.i18nMessage.title',
@@ -448,11 +450,11 @@ SET @i18n_message_menu_id := (
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code,
-    name, `order`, title
+    name, keep_alive, `order`, title
 )
 SELECT
     0, UTC_TIMESTAMP(6), NULL, @i18n_message_menu_id, 'button', 1,
-    'system:i18n-message:save', 'I18nMessageSave', 1,
+    'system:i18n-message:save', 'I18nMessageSave', 0, 1,
     'menu.i18nMessage.save'
 WHERE @i18n_message_menu_id IS NOT NULL
   AND NOT EXISTS (
@@ -461,11 +463,11 @@ WHERE @i18n_message_menu_id IS NOT NULL
 
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code,
-    name, `order`, title
+    name, keep_alive, `order`, title
 )
 SELECT
     0, UTC_TIMESTAMP(6), NULL, @i18n_message_menu_id, 'button', 1,
-    'system:i18n-message:remove', 'I18nMessageRemove', 2,
+    'system:i18n-message:remove', 'I18nMessageRemove', 0, 2,
     'menu.i18nMessage.remove'
 WHERE @i18n_message_menu_id IS NOT NULL
   AND NOT EXISTS (
@@ -478,6 +480,7 @@ SET del = 0,
     type = 'button',
     status = 1,
     access_code = 'system:i18n-message:save',
+    keep_alive = 0,
     `order` = 1,
     title = 'menu.i18nMessage.save',
     update_time = UTC_TIMESTAMP(6)
@@ -490,6 +493,7 @@ SET del = 0,
     type = 'button',
     status = 1,
     access_code = 'system:i18n-message:remove',
+    keep_alive = 0,
     `order` = 2,
     title = 'menu.i18nMessage.remove',
     update_time = UTC_TIMESTAMP(6)

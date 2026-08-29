@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 
 import { defineConfig, devices } from 'playwright/test';
 
+import { parsePort } from './scripts/port.mjs';
+
 function readEnvPort(path: string, name: string) {
   const value = readFileSync(path, 'utf8')
     .split(/\r?\n/u)
@@ -11,7 +13,7 @@ function readEnvPort(path: string, name: string) {
   if (!value || !/^\d+$/u.test(value)) {
     throw new Error(`${name} must be configured in ${path}.`);
   }
-  return value;
+  return String(parsePort(value, `${name} in ${path}`));
 }
 
 function readBackendPort() {
@@ -21,12 +23,24 @@ function readBackendPort() {
   );
   const value = /^server:\s*\n\s+port:\s*(\d+)\s*$/mu.exec(application)?.[1];
   if (!value) throw new Error('server.port must be configured.');
-  return value;
+  return String(parsePort(value, 'server.port'));
 }
 
-const backendPort = readBackendPort();
-const adminPort = readEnvPort('apps/admin/.env.development', 'VITE_PORT');
-const mobilePort = readEnvPort('apps/mobile/.env.development', 'VITE_APP_PORT');
+function readRuntimePort(name: string, fallback: string) {
+  const value = process.env[name];
+  if (value === undefined) return fallback;
+  return String(parsePort(value, name));
+}
+
+const backendPort = readRuntimePort('E2E_SERVER_PORT', readBackendPort());
+const adminPort = readRuntimePort(
+  'E2E_ADMIN_PORT',
+  readEnvPort('apps/admin/.env.development', 'VITE_PORT'),
+);
+const mobilePort = readRuntimePort(
+  'E2E_MOBILE_PORT',
+  readEnvPort('apps/mobile/.env.development', 'VITE_APP_PORT'),
+);
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 const adminUrl = `http://127.0.0.1:${adminPort}`;
 const mobileUrl = `http://127.0.0.1:${mobilePort}`;
@@ -58,21 +72,19 @@ export default defineConfig({
   },
   webServer: [
     {
-      command:
-        'pnpm exec cross-env RUN_E2E_SERVER=true mvn --batch-mode --no-transfer-progress -f apps/server/pom.xml -pl :fission-bootstrap -am -Dit.test=E2eServerIT -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false verify',
+      command: 'node scripts/e2e-service.mjs server',
       reuseExistingServer: false,
       timeout: 180_000,
       url: `${backendUrl}/api/sys/admin/user-info`,
     },
     {
-      command: `pnpm exec cross-env E2E_API_TARGET=${backendUrl} pnpm --filter=@app/admin run dev --host 127.0.0.1`,
+      command: 'node scripts/e2e-service.mjs admin',
       reuseExistingServer: false,
       timeout: 120_000,
       url: adminUrl,
     },
     {
-      command:
-        'pnpm exec cross-env E2E=true pnpm --filter=@app/mobile run dev --host 127.0.0.1',
+      command: 'node scripts/e2e-service.mjs mobile',
       reuseExistingServer: false,
       timeout: 120_000,
       url: mobileUrl,
