@@ -48,13 +48,15 @@
   "regSetting": {
     "title": "注册设置",
     "form": {
-      "giftAmount": "注册赠金金额（NGN）"
+      "giftAmount": "注册赠金金额",
+      "normalRegistrationCountryCodes": "正常国家/地区"
     },
     "actions": {
       "retry": "重试"
     },
     "validation": {
-      "giftAmount": "请输入 0 至 17 位整数和最多两位小数"
+      "giftAmount": "请输入 0 至 17 位整数和最多两位小数",
+      "normalRegistrationCountryCodes": "请输入不重复的两位国家或地区代码"
     },
     "messages": {
       "loadFailed": "注册设置加载失败",
@@ -64,14 +66,14 @@
   "settingLog": {
     "title": "设置日志",
     "filters": {
-      "name": "名称",
+      "name": "设置项",
       "adminId": "管理员 ID",
       "from": "开始时间",
       "to": "结束时间",
       "currentTimezone": "当前时区"
     },
     "table": {
-      "name": "设置",
+      "name": "设置项",
       "oldValue": "旧值",
       "newValue": "新值",
       "adminId": "管理员 ID",
@@ -84,12 +86,14 @@
       "dialCode": "区号",
       "phone": "手机号",
       "nickname": "昵称",
-      "status": "账户状态"
+      "status": "账户状态",
+      "realCustomer": "真实客户"
     },
     "actions": {
       "addBalance": "添加余额",
       "deductBalance": "扣减余额",
-      "detail": "查看详情",
+      "detail": "详情",
+      "team": "团队",
       "manageWithdrawalAccount": "管理提现账户",
       "enableAutomaticTier": "启用自动等级",
       "replacePassword": "重置密码",
@@ -98,16 +102,24 @@
       "updateDailyEarningRate": "修改每日收益率",
       "updateReferralTier": "修改推荐等级"
     },
+    "realCustomer": {
+      "true": "真实客户",
+      "false": "非真实客户"
+    },
     "table": {
       "phone": "手机号",
+      "countryWarning": "红色为国家/地区异常",
       "nickname": "昵称",
       "balance": "余额",
-      "depositTotal": "累计入金",
-      "withdrawTotal": "累计出金",
+      "depositTotal": "累计充值金额",
+      "withdrawTotal": "累计提现金额",
       "activeNetwork": "活跃网络信息",
       "online": "在线状态",
       "referralTier": "推荐等级",
-      "qualifiedCount": "有效直推数",
+      "qualifiedCount": "达标直邀人数",
+      "directCount": "直邀人数",
+      "directCountHint": "注册人数 / 达标人数",
+      "realCustomer": "真实客户",
       "status": "状态",
       "createTime": "注册时间"
     },
@@ -115,13 +127,14 @@
       "balanceAddTitle": "为客户添加余额",
       "balanceDeductTitle": "扣减客户余额",
       "detailTitle": "客户详情",
+      "teamTitle": "客户团队",
       "dailyEarningRateTitle": "修改每日收益率",
       "passwordTitle": "重置客户密码",
       "referralTierTitle": "修改推荐等级",
       "withdrawalAccountTitle": "管理提现账户"
     },
     "form": {
-      "balanceAmount": "余额金额（NGN）",
+      "balanceAmount": "余额金额",
       "accountHolder": "账户持有人",
       "accountNumber": "银行账号",
       "newPassword": "新密码",
@@ -136,6 +149,7 @@
       "nickname": "昵称",
       "email": "邮箱",
       "status": "账户状态",
+      "realCustomer": "真实客户",
       "paymentPassword": "支付密码",
       "paymentPasswordSet": "已设置",
       "paymentPasswordUnset": "未设置",
@@ -145,11 +159,12 @@
       "created": "注册时间",
       "balance": "可用余额",
       "dailyEarningRateOverride": "每日收益率",
-      "depositTotal": "累计入金",
-      "withdrawTotal": "累计出金",
+      "depositTotal": "累计充值金额",
+      "withdrawTotal": "累计提现金额",
       "invitationCode": "邀请码",
       "referralTier": "推荐等级",
-      "qualifiedCount": "有效直推数",
+      "qualifiedCount": "达标直邀人数",
+      "directRegistrationCount": "直邀注册人数",
       "automaticTier": "自动等级进度",
       "regNetwork": "注册网络",
       "activeNetwork": "最近活跃网络",
@@ -157,8 +172,24 @@
         "identity": "身份信息",
         "account": "账户状态与资金",
         "referral": "邀请与推荐",
+        "team": "团队",
         "network": "网络信息"
       }
+    },
+    "team": {
+      "level1": "L1（{count}）",
+      "level2": "L2（{count}）",
+      "level3": "L3（{count}）",
+      "phone": "手机号",
+      "nickname": "昵称",
+      "realCustomer": "真实客户",
+      "status": "账户状态",
+      "depositTotal": "累计充值金额",
+      "withdrawTotal": "累计提现金额",
+      "registrationTime": "注册时间",
+      "qualifiedDirect": "达标直邀",
+      "qualified": "已达标",
+      "unqualified": "未达标"
     },
     "validation": {
       "balanceAmount": "请输入大于 0 的金额，整数最多 17 位，小数最多 2 位",
@@ -181,10 +212,69 @@
       "paymentPasswordResetTitle": "重置支付密码",
       "paymentPasswordResetSuccess": "客户支付密码已重置",
       "referralTierSuccess": "客户推荐等级已更新",
+      "realCustomerTitle": "修改真实客户",
+      "realCustomerConfirm": "确认修改 {name} 的真实客户标识吗？修改后运营统计将立即重新计算。",
+      "realCustomerSuccess": "真实客户标识已更新",
       "statusConfirm": "确定将“{name}”设为{status}吗？",
       "statusTitle": "修改客户状态",
       "statusSuccess": "客户状态已更新",
       "withdrawalAccountSuccess": "客户提现账户已保存"
+    }
+  },
+  "statistics": {
+    "overview": {
+      "title": "经营概览"
+    },
+    "metrics": {
+      "customerCount": "客户数",
+      "newCustomerCount": "新增客户数",
+      "depositCustomerCount": "充值客户数",
+      "firstDepositCustomerCount": "首充客户数",
+      "depositAmount": "充值金额",
+      "withdrawalAmount": "提现金额",
+      "activeCustomerCount": "活跃客户数",
+      "workEarningAmount": "工作收益金额"
+    },
+    "period": {
+      "today": "今日",
+      "cumulative": "累计",
+      "currentOnline": "当前在线",
+      "todayActive": "今日活跃"
+    },
+    "range": {
+      "dateTimeRange": "时间范围",
+      "startDate": "开始日期",
+      "endDate": "结束日期"
+    },
+    "rangePresets": {
+      "today": "今天",
+      "yesterday": "昨天",
+      "last24Hours": "近24小时",
+      "last7Days": "近7天",
+      "last14Days": "近14天",
+      "last30Days": "近30天",
+      "thisMonth": "本月",
+      "lastMonth": "上月",
+      "custom": "自定义"
+    },
+    "granularity": {
+      "title": "粒度",
+      "hour": "按小时",
+      "day": "按天"
+    },
+    "actions": {
+      "apply": "应用",
+      "refresh": "刷新"
+    },
+    "messages": {
+      "hourRangeExceeded": "按小时最多查询 7 天",
+      "dayRangeExceeded": "按天最多查询 90 天",
+      "rangeRequired": "请选择时间范围",
+      "loadFailed": "统计数据加载失败，请重试"
+    },
+    "trend": {
+      "customerTitle": "客户趋势",
+      "financeTitle": "资金趋势"
     }
   },
   "referralTiers": {
@@ -486,7 +576,7 @@
       "name": "产品名称",
       "category": "产品分类",
       "level": "产品等级",
-      "amount": "金额（NGN）",
+      "amount": "金额",
       "dailyEarningRate": "每日收益比例（%）",
       "periodDays": "周期（天）",
       "status": "状态"
@@ -497,7 +587,7 @@
       "name": "产品名称",
       "category": "产品分类",
       "level": "产品等级",
-      "amount": "金额（NGN）",
+      "amount": "金额",
       "dailyEarningRate": "每日收益比例（%）",
       "periodDays": "周期（天）",
       "status": "启用状态"
@@ -617,7 +707,8 @@
       "edit": "编辑",
       "empty": "暂无数据",
       "remove": "删除",
-      "retry": "重试"
+      "retry": "重试",
+      "refresh": "刷新"
     },
     "depositAmount": {
       "title": "充值金额选项"
@@ -646,7 +737,7 @@
       "balanceResult": "总余额：{total}；冻结余额：{frozen}；可用余额：{available}",
       "configurationTooLong": "支付通道地址和密钥不能超过 512 个字符。",
       "endpointInvalid": "请输入有效的 HTTPS 支付通道地址。",
-      "queryBalance": "查询 Mch 余额",
+      "queryBalance": "查询商户余额",
       "queryPairRequired": "查询地址和查询密钥必须同时配置，或同时留空。",
       "secretRequired": "请输入支付通道密钥。",
       "title": "支付通道"
@@ -658,8 +749,8 @@
       "watchpay": "WatchPay"
     },
     "depositSources": {
-      "ADMIN": "后台管理员",
-      "PROVIDER": "支付通道"
+      "ADMIN": "后台确认",
+      "PROVIDER": "平台回调"
     },
     "depositStatuses": {
       "CANCELLED": "已取消",
@@ -692,7 +783,7 @@
       "title": "充值记录"
     },
     "fields": {
-      "amount": "金额（NGN）",
+      "amount": "金额",
       "appliedRange": "申请时间",
       "balanceAfter": "变动后余额",
       "balanceBefore": "变动前余额",
@@ -709,10 +800,11 @@
       "endpoint": "地址",
       "fee": "手续费",
       "feeRate": "手续费率",
-      "gift": "赠送金额（NGN）",
+      "gift": "赠送金额",
       "incomeExpenseType": "收支类型",
-      "maximum": "最大金额（NGN）",
-      "minimum": "最小金额（NGN）",
+      "initiatedRange": "发起时间",
+      "maximum": "最大金额",
+      "minimum": "最小金额",
       "name": "名称",
       "message": "消息",
       "mchId": "商户号",
@@ -730,6 +822,7 @@
       "paymentChannel": "支付通道",
       "paymentSubTransactionId": "支付子交易 ID",
       "paymentNo": "支付单号",
+      "paymentOperation": "支付操作",
       "paymentType": "支付类型",
       "outcome": "支付结果",
       "principal": "充值本金",
@@ -748,13 +841,15 @@
       "redirectOrigins": "支付跳转允许来源",
       "redirectOriginsHint": "每行输入一个完整来源地址",
       "status": "状态",
+      "initiated": "发起时间",
+      "completed": "完成时间",
       "source": "来源",
       "threshold": "达标直邀人数门槛",
       "tier": "推荐等级",
       "transactionNo": "支付交易号",
       "transactionStatus": "交易状态",
       "type": "类型",
-      "title": "客户展示标题",
+      "title": "通道名称",
       "updated": "更新时间"
     },
     "messages": {
@@ -807,6 +902,7 @@
     },
     "paymentBank": {
       "fields": {
+        "bankCode": "银行编码",
         "providerBankCode": "{paymentChannel} 银行编码",
         "providerBankCodes": "支付商银行编码",
         "symbol": "银行标识"
@@ -834,11 +930,25 @@
       "title": "支付银行"
     },
     "paymentTransaction": {
+      "title": "支付交易",
+      "detail": "支付交易详情",
+      "callbackLogs": "支付通道回调日志",
+      "payload": "回调负载",
       "clickToLoad": "点击查询",
       "requestData": "请求报文",
-      "responseData": "同步响应数据"
+      "responseData": "同步响应数据",
+      "paymentDetails": "支付信息"
+    },
+    "paymentTransactionTypes": {
+      "DEPOSIT": "充值",
+      "WITHDRAWAL": "提现"
+    },
+    "paymentOperations": {
+      "COLLECTION": "收款",
+      "TRANSFER": "转账"
     },
     "paymentTransactionStatuses": {
+      "CLOSED": "已关闭",
       "COMPLETED": "已完成",
       "FAILED": "失败",
       "IN_PROGRESS": "处理中"
@@ -920,6 +1030,7 @@
     "form": {
       "supportLink": "Telegram 客服链接",
       "channelLink": "Telegram 频道链接",
+      "botLink": "Telegram 机器人链接",
       "supportHours": "客服在线时间"
     },
     "validation": {
@@ -1068,8 +1179,8 @@
       "bodyPlaceholder": "请输入公告正文"
     },
     "scopes": {
-      "ALL_CUSTOMERS": "全部用户",
-      "SPECIFIC_CUSTOMERS": "指定用户"
+      "ALL_CUSTOMERS": "全部客户",
+      "SPECIFIC_CUSTOMERS": "指定客户"
     },
     "recipients": {
       "candidates": "手机号搜索候选区",
@@ -1079,7 +1190,7 @@
       "searchHint": "每次最多可显示20个客户",
       "searchFailed": "无法搜索公告接收者",
       "retry": "重试",
-      "noMatches": "没有匹配的 Customer",
+      "noMatches": "没有匹配的客户",
       "selected": "已选客户：{count}",
       "noneSelected": "尚未选择客户"
     },

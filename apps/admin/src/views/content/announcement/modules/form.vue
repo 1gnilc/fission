@@ -36,6 +36,10 @@ import {
 import { $t } from '#/locales';
 import { confirmDrawerClose } from '#/views/system/components/dirty';
 
+import {
+  announcementScopeMessageKeys,
+  contentLocaleMessageKeys,
+} from '../../message-keys';
 import { hasRichTextContent } from '../../rich-text';
 import RecipientSelector from './recipient-selector.vue';
 
@@ -284,7 +288,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
             :key="value"
             :value="value"
           >
-            {{ $t(`page.announcement.scopes.${value}`) }}
+            {{ $t(announcementScopeMessageKeys[value]) }}
           </ElRadio>
         </ElRadioGroup>
         <p v-if="announcementEnabled" class="announcement-form__hint">
@@ -301,7 +305,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         <ElTabPane
           v-for="locale in ContentConstants.Locales"
           :key="locale"
-          :label="$t(`page.contentCommon.locales.${locale}`)"
+          :label="$t(contentLocaleMessageKeys[locale])"
           :name="locale"
         >
           <label

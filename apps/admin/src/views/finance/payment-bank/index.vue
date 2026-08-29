@@ -6,6 +6,7 @@ import { ref } from 'vue';
 
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
+import { trimToNull } from '@vben/utils';
 
 import { ElAlert, ElButton, ElPopover, ElTag } from 'element-plus';
 
@@ -14,7 +15,7 @@ import { getPaymentBankPage } from '#/api';
 import { $t } from '#/locales';
 
 import { paymentProviderOptions } from '../payment-provider-options';
-import { useColumns } from './data';
+import { useColumns, useGridFormSchema } from './data';
 import Form from './modules/form.vue';
 import Import from './modules/import.vue';
 
@@ -30,6 +31,12 @@ const [ImportDrawer, importDrawerApi] = useVbenDrawer({
 });
 
 const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentBank>({
+  formOptions: {
+    commonConfig: { labelWidth: 120 },
+    schema: useGridFormSchema(),
+    submitOnChange: false,
+    collapsed: true,
+  },
   gridOptions: {
     columns: useColumns(),
     height: 'auto',
@@ -37,12 +44,21 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentBank>({
     pagerConfig: {},
     proxyConfig: {
       ajax: {
-        async query({ page }) {
+        async query({ page }, args) {
           loadFailed.value = false;
+          const filters = trimToNull({
+            bankCode: args.bankCode,
+            name: args.name,
+            symbol: args.symbol,
+          });
           try {
             const result = await getPaymentBankPage({
+              bankCode: filters.bankCode,
               currentPage: page.currentPage,
+              name: filters.name,
               pageSize: page.pageSize,
+              provider: args.provider,
+              symbol: filters.symbol,
             });
             return { list: result.list, total: result.totalCount };
           } catch (error) {

@@ -3,7 +3,15 @@ import type { SettingApi } from '#/api';
 
 import { $t } from '#/locales';
 
-export function useColumns(): VxeTableGridColumns<SettingApi.ReferralTierRule> {
+export type ReferralTierRow = Omit<
+  SettingApi.ReferralTierRule,
+  'rate' | 'threshold'
+> & {
+  rate: number;
+  threshold: number;
+};
+
+export function useColumns(): VxeTableGridColumns<ReferralTierRow> {
   return [
     {
       field: 'tier',

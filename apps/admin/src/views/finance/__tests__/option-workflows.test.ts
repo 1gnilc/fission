@@ -53,14 +53,21 @@ interface FormOptions {
 }
 
 interface GridConfig {
+  formOptions?: {
+    schema: Array<{ fieldName: string }>;
+    submitOnChange: boolean;
+  };
   gridOptions: {
     columns: Array<{ field?: string }>;
     pagerConfig?: { enabled?: boolean };
     proxyConfig: {
       ajax: {
-        query: (context: {
-          page: { currentPage: number; pageSize: number };
-        }) => Promise<{
+        query: (
+          context: {
+            page: { currentPage: number; pageSize: number };
+          },
+          filters?: Record<string, unknown>,
+        ) => Promise<{
           list: Array<Record<string, unknown>>;
           total: number;
         }>;
@@ -195,9 +202,10 @@ vi.mock('#/adapter/vxe-table', async () => {
       const rows = ref<Array<Record<string, unknown>>>([]);
       const query = vi.fn(async () => {
         runtime.query();
-        const result = await config.gridOptions.proxyConfig.ajax.query({
-          page: { currentPage: 1, pageSize: 20 },
-        });
+        const result = await config.gridOptions.proxyConfig.ajax.query(
+          { page: { currentPage: 1, pageSize: 20 } },
+          {},
+        );
         rows.value = result.list;
       });
       const Grid = defineComponent({
@@ -265,6 +273,13 @@ vi.mock('@vben/icons', async () => {
 vi.mock('@vben/utils', () => ({
   formatDateTime: (value: string) => value,
   isEqual: () => runtime.equal,
+  trimToNull: (value: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        typeof item === 'string' ? item.trim() || undefined : item,
+      ]),
+    ),
 }));
 
 vi.mock('element-plus', async () => {
@@ -516,14 +531,28 @@ describe('finance option resource workflows', () => {
       totalPage: 2,
     });
 
-    const result = await config.gridOptions.proxyConfig.ajax.query({
-      page: { currentPage: 3, pageSize: 50 },
-    });
+    const result = await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 3, pageSize: 50 } },
+      {
+        bankCode: ' NGR044 ',
+        name: ' Access ',
+        provider: 'nekpay',
+        symbol: ' ACCESSBANK ',
+      },
+    );
 
     expect(config.gridOptions.pagerConfig).toEqual({});
+    expect(config.formOptions?.submitOnChange).toBe(false);
+    expect(
+      config.formOptions?.schema.map(({ fieldName }) => fieldName),
+    ).toEqual(['name', 'symbol', 'bankCode', 'provider']);
     expect(runtime.api.getPaymentBankPage).toHaveBeenCalledWith({
+      bankCode: 'NGR044',
       currentPage: 3,
+      name: 'Access',
       pageSize: 50,
+      provider: 'nekpay',
+      symbol: 'ACCESSBANK',
     });
     expect(result).toEqual({ list, total: 81 });
     wrapper.unmount();

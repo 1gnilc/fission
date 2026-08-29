@@ -33,6 +33,7 @@ vi.mock('#/adapter/form', async () => {
   const { defineComponent } = await import('vue');
   const chain: Record<string, any> = {};
   chain.refine = vi.fn(() => chain);
+  chain.array = vi.fn(() => chain);
   chain.min = vi.fn(() => chain);
   chain.regex = vi.fn(() => chain);
   chain.trim = vi.fn(() => chain);
@@ -50,7 +51,7 @@ vi.mock('#/adapter/form', async () => {
         },
       ];
     },
-    z: { number: () => chain, string: () => chain },
+    z: { array: () => chain, number: () => chain, string: () => chain },
   };
 });
 
@@ -134,10 +135,12 @@ describe('setting administration pages', () => {
     runtime.gridConfig = undefined;
     runtime.leaveGuard = undefined;
     runtime.api.getRegSetting.mockResolvedValue({
+      normalRegistrationCountryCodes: ['NG'],
       regGiftAmount: '25.50',
     });
     runtime.api.getCustomerSupportSettings.mockResolvedValue({
       supportHours: '09:00 - 18:00',
+      telegramBotLink: 'https://t.me/QualitySupportBot',
       telegramChannelLink: 'https://t.me/channel',
       telegramSupportLink: 'https://t.me/support',
     });
@@ -161,11 +164,25 @@ describe('setting administration pages', () => {
     });
     await flushPromises();
 
+    const countryCodesField = runtime.formConfig?.schema.find(
+      ({ fieldName }: { fieldName: string }) =>
+        fieldName === 'normalRegistrationCountryCodes',
+    );
+    expect(countryCodesField).toMatchObject({
+      component: 'Select',
+      componentProps: {
+        allowCreate: true,
+        filterable: true,
+        multiple: true,
+      },
+    });
+
     runtime.formValues.regGiftAmount = '25.5';
     runtime.formConfig?.handleValuesChange(runtime.formValues);
     await wrapper.vm.$nextTick();
     expect(wrapper.find('button').attributes('disabled')).toBeDefined();
 
+    runtime.formValues.normalRegistrationCountryCodes = ['us', 'NG', 'Us'];
     runtime.formValues.regGiftAmount = '99999999999999999.99';
     runtime.formConfig?.handleValuesChange(runtime.formValues);
     await wrapper.vm.$nextTick();
@@ -173,6 +190,7 @@ describe('setting administration pages', () => {
     await flushPromises();
 
     expect(runtime.api.updateRegSetting).toHaveBeenCalledWith({
+      normalRegistrationCountryCodes: ['NG', 'US'],
       regGiftAmount: '99999999999999999.99',
     });
     wrapper.unmount();
@@ -197,6 +215,11 @@ describe('setting administration pages', () => {
       componentProps: { class: 'w-full' },
       labelWidth: 160,
     });
+    expect(
+      runtime.formConfig?.schema.map(
+        ({ fieldName }: { fieldName: string }) => fieldName,
+      ),
+    ).toContain('telegramBotLink');
 
     const button = wrapper
       .findAll('button')
@@ -212,6 +235,7 @@ describe('setting administration pages', () => {
 
     expect(runtime.api.updateCustomerSupportSettings).toHaveBeenCalledWith({
       supportHours: 'Always open',
+      telegramBotLink: 'https://t.me/QualitySupportBot',
       telegramChannelLink: 'https://t.me/channel',
       telegramSupportLink: 'https://t.me/support',
     });

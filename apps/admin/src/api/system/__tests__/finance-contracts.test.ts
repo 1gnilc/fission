@@ -11,8 +11,11 @@ import {
   getAdminLedgerPage,
   getAdminWithdrawalDetail,
   getAdminWithdrawalPage,
+  getAdminWithdrawalPendingCount,
   getPaymentBankPage,
   getPaymentChannel,
+  getPaymentTransactionData,
+  getPaymentTransactionPage,
   getProviderCallbackLogPage,
   getProviderCallbackPayload,
   initiateWithdrawalTransfer,
@@ -84,14 +87,39 @@ describe('finance operation API contracts', () => {
 
   it('queries Payment Banks through the paginated Admin endpoint', async () => {
     const query = {
+      bankCode: 'NGR044',
       currentPage: 3,
       name: 'Access Bank',
       pageSize: 50,
+      provider: 'nekpay' as const,
+      symbol: 'ACCESSBANK',
     };
 
     await getPaymentBankPage(query);
 
     expect(request.post).toHaveBeenCalledWith('/payment-bank/page', query);
+  });
+
+  it('keeps the Payment Transaction page projection separate from lazy data', async () => {
+    const query = {
+      currentPage: 2,
+      initiatedFrom: '2026-08-28T00:00:00.000Z',
+      initiatedTo: '2026-08-28T23:59:59.999Z',
+      pageSize: 20,
+      provider: 'shpay' as const,
+      providerTransactionNo: 'SP-88',
+      status: 'COMPLETED' as const,
+      transactionNo: 'PT-88',
+      type: 'WITHDRAWAL' as const,
+    };
+
+    await getPaymentTransactionPage(query);
+    await getPaymentTransactionData('9/unsafe');
+
+    expect(request.post.mock.calls).toEqual([
+      ['/payment-transaction/page', query],
+      ['/payment-transaction/data/9%2Funsafe'],
+    ]);
   });
 
   it('writes Payment Channel Priority and explicit Query Capability pairs', async () => {
@@ -175,6 +203,17 @@ describe('finance operation API contracts', () => {
       ],
       ['/withdrawal-admin/remark/7', { remark: 'Bank reference 123' }],
     ]);
+  });
+
+  it('queries the pending Withdrawal count without global error feedback', async () => {
+    const controller = new AbortController();
+    await getAdminWithdrawalPendingCount(controller.signal);
+
+    expect(request.post).toHaveBeenCalledWith(
+      '/withdrawal-admin/pending-count',
+      undefined,
+      { showErrorMessage: false, signal: controller.signal },
+    );
   });
 
   it('queries a Deposit Provider order without mutating local state', async () => {

@@ -6,6 +6,19 @@
       "yo-NG": "Yorùbá"
     }
   },
+  "regSetting": {
+    "form": {
+      "normalRegistrationCountryCodes": "Àwọn orílẹ̀-èdè/agbegbe deede"
+    },
+    "validation": {
+      "normalRegistrationCountryCodes": "Tẹ àwọn kóòdù orílẹ̀-èdè tàbí agbègbè lẹ́tà méjì tí kò tún ara wọn ṣe"
+    }
+  },
+  "customerSupport": {
+    "form": {
+      "botLink": "Ọ̀nà asopọ̀ Telegram Bot"
+    }
+  },
   "aboutUs": {
     "title": "Àkóónú Nípa Wa",
     "actions": {
@@ -48,8 +61,8 @@
       "bodyPlaceholder": "Kọ àkóónú ìkéde"
     },
     "scopes": {
-      "ALL_CUSTOMERS": "Gbogbo Customers",
-      "SPECIFIC_CUSTOMERS": "Àwọn Customer pàtó"
+      "ALL_CUSTOMERS": "Gbogbo àwọn oníbàárà",
+      "SPECIFIC_CUSTOMERS": "Àwọn oníbàárà pàtó"
     },
     "recipients": {
       "candidates": "Àbájáde ìṣàwárí fóònù",
@@ -59,7 +72,7 @@
       "searchHint": "Ó lè fi Customers 20 hàn ní ẹ̀ẹ̀kan",
       "searchFailed": "A kò lè ṣàwárí àwọn olùgbà",
       "retry": "Tún gbìyànjú",
-      "noMatches": "Kò sí Customer tó bá mu",
+      "noMatches": "Kò sí oníbàárà tó bá mu",
       "selected": "Àwọn Customer tí a yàn: {count}",
       "noneSelected": "A kò tíì yan Customer"
     },
@@ -91,12 +104,14 @@
       "dialCode": "Kóòdù ìpè orílẹ̀-èdè",
       "phone": "Nọ́mbà fóònù",
       "nickname": "Orúkọ àpèjáde",
-      "status": "Ipò àkọọ́lẹ̀"
+      "status": "Ipò àkọọ́lẹ̀",
+      "realCustomer": "Oníbàárà gidi"
     },
     "actions": {
       "addBalance": "Fi kún ìwọ̀ntúnwọ̀nsì",
       "deductBalance": "Yọ kúrò nínú ìwọ̀ntúnwọ̀nsì",
-      "detail": "Wo àlàyé",
+      "detail": "Àlàyé",
+      "team": "Ẹgbẹ́",
       "manageWithdrawalAccount": "Ṣàkóso Withdrawal Account",
       "enableAutomaticTier": "Mú ìpele aládàáṣe ṣiṣẹ́",
       "replacePassword": "Rọ́pò ọ̀rọ̀ aṣínà",
@@ -105,16 +120,24 @@
       "updateDailyEarningRate": "Ṣàtúnṣe daily earning rate",
       "updateReferralTier": "Yí ìpele referral padà"
     },
+    "realCustomer": {
+      "true": "Oníbàárà gidi",
+      "false": "Kì í ṣe oníbàárà gidi"
+    },
     "table": {
       "phone": "Nọ́mbà fóònù",
+      "countryWarning": "Pupa túmọ̀ sí orílẹ̀-èdè tàbí agbègbè àjèjì",
       "nickname": "Orúkọ àpèjáde",
       "balance": "Ìwọ̀ntúnwọ̀nsì",
-      "depositTotal": "Àpapọ̀ ìfowósílẹ̀",
-      "withdrawTotal": "Àpapọ̀ yíyọ owó",
+      "depositTotal": "Àpapọ̀ iye ìfowósílẹ̀",
+      "withdrawTotal": "Àpapọ̀ iye yíyọ owó",
       "activeNetwork": "Nẹ́tíwọ́ọ̀kì tó ń ṣiṣẹ́",
       "online": "Ipò ayélujára",
       "referralTier": "Ìpele referral",
-      "qualifiedCount": "Àwọn referral tààrà tó wulo",
+      "qualifiedCount": "Àwọn ìpè tààrà tó péye",
+      "directCount": "Ìpè tààrà",
+      "directCountHint": "Ìforúkọsílẹ̀ / tó péye",
+      "realCustomer": "Oníbàárà gidi",
       "status": "Ipò",
       "createTime": "Àkókò ìforúkọsílẹ̀"
     },
@@ -122,13 +145,14 @@
       "balanceAddTitle": "Fi kún ìwọ̀ntúnwọ̀nsì Customer",
       "balanceDeductTitle": "Yọ kúrò nínú ìwọ̀ntúnwọ̀nsì Customer",
       "detailTitle": "Àlàyé Customer",
+      "teamTitle": "Ẹgbẹ́ Customer",
       "dailyEarningRateTitle": "Ṣàtúnṣe daily earning rate",
       "passwordTitle": "Rọ́pò ọ̀rọ̀ aṣínà Customer",
       "referralTierTitle": "Yí ìpele referral padà",
       "withdrawalAccountTitle": "Ṣàkóso Withdrawal Account"
     },
     "form": {
-      "balanceAmount": "Iye ìwọ̀ntúnwọ̀nsì (NGN)",
+      "balanceAmount": "Iye ìwọ̀ntúnwọ̀nsì",
       "accountHolder": "Olùní àkọọ́lẹ̀",
       "accountNumber": "Nọ́mbà àkọọ́lẹ̀",
       "newPassword": "Ọ̀rọ̀ aṣínà tuntun",
@@ -143,6 +167,7 @@
       "nickname": "Orúkọ àpèjáde",
       "email": "Ímeèlì",
       "status": "Ipò àkọọ́lẹ̀",
+      "realCustomer": "Oníbàárà gidi",
       "paymentPassword": "Ọ̀rọ̀ aṣínà ìsanwó",
       "paymentPasswordSet": "A ti ṣètò",
       "paymentPasswordUnset": "A kò tíì ṣètò",
@@ -152,11 +177,12 @@
       "created": "Àkókò ìforúkọsílẹ̀",
       "balance": "Ìwọ̀ntúnwọ̀nsì tó wà",
       "dailyEarningRateOverride": "Ìwọ̀n èrè ojoojúmọ́",
-      "depositTotal": "Àpapọ̀ ìfowósílẹ̀",
-      "withdrawTotal": "Àpapọ̀ yíyọ owó",
+      "depositTotal": "Àpapọ̀ iye ìfowósílẹ̀",
+      "withdrawTotal": "Àpapọ̀ iye yíyọ owó",
       "invitationCode": "Kóòdù ìpè",
       "referralTier": "Ìpele referral",
-      "qualifiedCount": "Àwọn referral tààrà tó wulo",
+      "qualifiedCount": "Àwọn ìpè tààrà tó péye",
+      "directRegistrationCount": "Ìforúkọsílẹ̀ ìpè tààrà",
       "automaticTier": "Ìlọsíwájú ìpele aládàáṣe",
       "regNetwork": "Nẹ́tíwọ́ọ̀kì ìforúkọsílẹ̀",
       "activeNetwork": "Nẹ́tíwọ́ọ̀kì tó ṣiṣẹ́ kẹ́yìn",
@@ -164,8 +190,24 @@
         "identity": "Ìdánimọ̀",
         "account": "Àkọọ́lẹ̀ àti owó",
         "referral": "Ìpè àti referrals",
+        "team": "Ẹgbẹ́",
         "network": "Àlàyé nẹ́tíwọ́ọ̀kì"
       }
+    },
+    "team": {
+      "level1": "L1 ({count})",
+      "level2": "L2 ({count})",
+      "level3": "L3 ({count})",
+      "phone": "Nọ́mbà fóònù",
+      "nickname": "Orúkọ àpèjáde",
+      "realCustomer": "Oníbàárà gidi",
+      "status": "Ipò àkọọ́lẹ̀",
+      "depositTotal": "Àpapọ̀ iye ìfowósílẹ̀",
+      "withdrawTotal": "Àpapọ̀ iye yíyọ owó",
+      "registrationTime": "Àkókò ìforúkọsílẹ̀",
+      "qualifiedDirect": "Ìpè tààrà tó péye",
+      "qualified": "Ó péye",
+      "unqualified": "Kò péye"
     },
     "validation": {
       "balanceAmount": "Tẹ iye tó ju 0 lọ, pẹ̀lú díjítì 17 ní ọ̀pọ̀ jù ṣáájú àmì-ojuami àti 2 lẹ́yìn rẹ̀",
@@ -188,10 +230,69 @@
       "paymentPasswordResetTitle": "Tun ọ̀rọ̀ aṣínà ìsanwó ṣe",
       "paymentPasswordResetSuccess": "A ti tun ọ̀rọ̀ aṣínà ìsanwó Customer ṣe",
       "referralTierSuccess": "A ti ṣàtúnṣe ìpele referral Customer",
+      "realCustomerTitle": "Yí oníbàárà gidi padà",
+      "realCustomerConfirm": "Yí ìsọ̀rí oníbàárà gidi ti {name} padà? A ó tún ìṣirò iṣẹ́ ṣe lẹ́sẹ̀kẹsẹ̀.",
+      "realCustomerSuccess": "A ti ṣàtúnṣe ìsọ̀rí oníbàárà gidi",
       "statusConfirm": "Ṣètò {name} sí {status}?",
       "statusTitle": "Yí ipò Customer padà",
       "statusSuccess": "A ti ṣàtúnṣe ipò Customer",
       "withdrawalAccountSuccess": "A ti fi Withdrawal Account Customer pamọ́"
+    }
+  },
+  "statistics": {
+    "overview": {
+      "title": "Àkótán iṣowo"
+    },
+    "metrics": {
+      "customerCount": "Iye àwọn oníbàárà",
+      "newCustomerCount": "Àwọn oníbàárà tuntun",
+      "depositCustomerCount": "Àwọn oníbàárà ìfowósílẹ̀",
+      "firstDepositCustomerCount": "Àwọn oníbàárà ìfowósílẹ̀ àkọ́kọ́",
+      "depositAmount": "Iye ìfowósílẹ̀",
+      "withdrawalAmount": "Iye yíyọ owó",
+      "activeCustomerCount": "Àwọn oníbàárà tó ń ṣiṣẹ́",
+      "workEarningAmount": "Iye èrè iṣẹ́"
+    },
+    "period": {
+      "today": "Lónìí",
+      "cumulative": "Àpapọ̀",
+      "currentOnline": "Lórí ayélujára báyìí",
+      "todayActive": "Ṣiṣẹ́ lónìí"
+    },
+    "range": {
+      "dateTimeRange": "Àárín àkókò",
+      "startDate": "Ọjọ́ ìbẹ̀rẹ̀",
+      "endDate": "Ọjọ́ ìparí"
+    },
+    "rangePresets": {
+      "today": "Lónìí",
+      "yesterday": "Àná",
+      "last24Hours": "Wákàtí 24 tó kọjá",
+      "last7Days": "Ọjọ́ 7 tó kọjá",
+      "last14Days": "Ọjọ́ 14 tó kọjá",
+      "last30Days": "Ọjọ́ 30 tó kọjá",
+      "thisMonth": "Oṣù yìí",
+      "lastMonth": "Oṣù tó kọjá",
+      "custom": "Àkókò àdáni"
+    },
+    "granularity": {
+      "title": "Ìpele àkókò",
+      "hour": "Ní wákàtí",
+      "day": "Ní ọjọ́"
+    },
+    "actions": {
+      "apply": "Lò",
+      "refresh": "Sọ̀tun"
+    },
+    "messages": {
+      "hourRangeExceeded": "Ìṣirò wákàtí lè bo ọjọ́ 7 péré",
+      "dayRangeExceeded": "Ìṣirò ọjọ́ lè bo ọjọ́ 90 péré",
+      "rangeRequired": "Yan àkókò kan",
+      "loadFailed": "A kò lè gbé ìṣirò wọlé. Jọ̀wọ́ tún gbìyànjú"
+    },
+    "trend": {
+      "customerTitle": "Ìṣàn oníbàárà",
+      "financeTitle": "Ìṣàn owó"
     }
   },
   "referralTiers": {
@@ -207,7 +308,8 @@
       "edit": "Ṣàtúnṣe",
       "empty": "Kò sí dátà",
       "remove": "Paarẹ́",
-      "retry": "Tún gbìyànjú"
+      "retry": "Tún gbìyànjú",
+      "refresh": "Sọ̀tun"
     },
     "depositAmount": {
       "title": "Àwọn àṣàyàn iye ìfowósílẹ̀"
@@ -236,7 +338,7 @@
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
       "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
       "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
-      "queryBalance": "Query Mch balance",
+      "queryBalance": "Ṣàyẹ̀wò ìwọ̀ntúnwọ̀nsì oníṣòwò",
       "queryPairRequired": "Configure both the Query Endpoint and Secret, or leave both empty.",
       "secretRequired": "Enter a Payment Channel Secret.",
       "title": "Payment Channels"
@@ -248,8 +350,8 @@
       "watchpay": "WatchPay"
     },
     "depositSources": {
-      "ADMIN": "Admin",
-      "PROVIDER": "Ikanni ìsanwó"
+      "ADMIN": "Ìmúdájú abẹ́lẹ̀",
+      "PROVIDER": "Ìpèpadà pẹpẹ"
     },
     "depositStatuses": {
       "CANCELLED": "A fagilé",
@@ -282,7 +384,7 @@
       "title": "Ìfowósílẹ̀"
     },
     "fields": {
-      "amount": "Iye (NGN)",
+      "amount": "Iye",
       "appliedRange": "Àkókò ìbéèrè",
       "balanceAfter": "Ìwọ̀ntúnwọ̀nsì lẹ́yìn",
       "balanceBefore": "Ìwọ̀ntúnwọ̀nsì ṣáájú",
@@ -299,10 +401,11 @@
       "endpoint": "Endpoint",
       "fee": "Owó iṣẹ́",
       "feeRate": "Òṣùwọ̀n owó iṣẹ́",
-      "gift": "Ẹ̀bùn (NGN)",
+      "gift": "Ẹ̀bùn",
       "incomeExpenseType": "Irú owó tó wọlé/jáde",
-      "maximum": "Iye tó pọ̀ jù (NGN)",
-      "minimum": "Iye tó kéré jù (NGN)",
+      "initiatedRange": "Àkókò ìbẹ̀rẹ̀",
+      "maximum": "Iye tó pọ̀ jù",
+      "minimum": "Iye tó kéré jù",
       "name": "Orúkọ",
       "message": "Ifiranṣẹ́",
       "mchId": "Merchant ID",
@@ -320,6 +423,7 @@
       "paymentChannel": "Payment Channel",
       "paymentSubTransactionId": "Payment sub-transaction ID",
       "paymentNo": "Payment number",
+      "paymentOperation": "Iṣẹ́ ìsanwó",
       "paymentType": "Payment type",
       "outcome": "Outcome",
       "principal": "Owó ìpilẹ̀",
@@ -338,13 +442,15 @@
       "redirectOrigins": "Àwọn redirect origin tí a gbà",
       "redirectOriginsHint": "Tẹ origin pipe kan sí ìlà kọ̀ọ̀kan",
       "status": "Ipò",
+      "initiated": "A bẹ̀rẹ̀",
+      "completed": "A parí",
       "source": "Orísun",
       "threshold": "Ààlà qualified direct referral",
       "tier": "Ìpele referral",
       "transactionNo": "Payment Transaction Number",
       "transactionStatus": "Ipò transaction",
       "type": "Irú",
-      "title": "Àkọlé Customer",
+      "title": "Orúkọ ikanni",
       "updated": "A ti ṣàtúnṣe"
     },
     "messages": {
@@ -397,6 +503,7 @@
     },
     "paymentBank": {
       "fields": {
+        "bankCode": "Kóòdù banki",
         "providerBankCode": "Kóòdù banki {paymentChannel}",
         "providerBankCodes": "Àwọn kóòdù banki ikanni ìsanwó",
         "symbol": "Àmì banki"
@@ -424,11 +531,25 @@
       "title": "Àwọn banki ìsanwó"
     },
     "paymentTransaction": {
+      "title": "Àwọn ìṣòwò ìsanwó",
+      "detail": "Àlàyé ìṣòwò ìsanwó",
+      "callbackLogs": "Àkọsílẹ̀ ìpèpadà olùpèsè",
+      "payload": "Dátà ìpèpadà",
       "clickToLoad": "Click to query",
       "requestData": "Request data",
-      "responseData": "Response data"
+      "responseData": "Response data",
+      "paymentDetails": "Àlàyé ìsanwó"
+    },
+    "paymentTransactionTypes": {
+      "DEPOSIT": "Ìfowósílẹ̀",
+      "WITHDRAWAL": "Yíyọ owó"
+    },
+    "paymentOperations": {
+      "COLLECTION": "Gbigba owó",
+      "TRANSFER": "Fífi owó ranṣẹ́"
     },
     "paymentTransactionStatuses": {
+      "CLOSED": "A ti pa",
       "COMPLETED": "Ti pari",
       "FAILED": "Kùnà",
       "IN_PROGRESS": "Ń ṣiṣẹ́"

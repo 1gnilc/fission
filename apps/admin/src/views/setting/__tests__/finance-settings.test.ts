@@ -109,7 +109,8 @@ vi.mock('@vben/common-ui', async () => {
 });
 
 vi.mock('element-plus', async () => {
-  const { defineComponent, h, inject, provide, toRef } = await import('vue');
+  const { defineComponent, h, inject, onMounted, provide, toRef } =
+    await import('vue');
   const container = (name: string) =>
     defineComponent({
       name,
@@ -172,6 +173,11 @@ vi.mock('element-plus', async () => {
     props: { modelValue: { default: 0, type: Number } },
     emits: ['update:modelValue'],
     setup(props, { attrs, emit }) {
+      onMounted(() => {
+        if (typeof props.modelValue !== 'number') {
+          emit('update:modelValue', Number(props.modelValue));
+        }
+      });
       return () =>
         h('input', {
           ...attrs,
@@ -249,10 +255,10 @@ describe('finance setting workflows', () => {
       redirectOrigins: 'https://one.example.test,https://two.example.test',
     });
     runtime.api.getReferralTierRules.mockResolvedValue([
-      { rate: '0.00', threshold: 0, tier: 'REGULAR' },
-      { rate: '13.00', threshold: 3, tier: 'GOLD' },
-      { rate: '16.00', threshold: 10, tier: 'PLATINUM' },
-      { rate: '20.00', threshold: 20, tier: 'DIAMOND' },
+      { rate: '0.00', threshold: '0', tier: 'REGULAR' },
+      { rate: '13.00', threshold: '3', tier: 'GOLD' },
+      { rate: '16.00', threshold: '10', tier: 'PLATINUM' },
+      { rate: '20.00', threshold: '20', tier: 'DIAMOND' },
     ]);
     runtime.api.getWithdrawalSetting.mockResolvedValue({
       feeRate: '1.50',
@@ -472,6 +478,22 @@ describe('finance setting workflows', () => {
     for (const tier of ['REGULAR', 'GOLD', 'PLATINUM', 'DIAMOND']) {
       expect(wrapper.text()).toContain(`page.referralTiers.${tier}`);
     }
+    wrapper.unmount();
+  });
+
+  it('does not treat Referral Tier input normalization as unsaved changes', async () => {
+    const wrapper = mount(ReferralTierPage, {
+      global: {
+        directives: { access: () => undefined, loading: () => undefined },
+      },
+    });
+    await flushPromises();
+
+    expect(saveButton(wrapper).element.disabled).toBe(true);
+    const leave = runtime.leaveGuards[0];
+    if (!leave) throw new Error('Referral Tier leave guard is missing');
+    expect(await leave()).toBe(true);
+    expect(runtime.confirm).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 

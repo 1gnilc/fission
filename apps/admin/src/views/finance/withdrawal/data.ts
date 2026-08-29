@@ -4,6 +4,8 @@ import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 import { FinanceApi } from '#/api';
 import { $t } from '#/locales';
 
+import { withdrawalStatusMessageKeys } from '../message-keys';
+
 const dateTimeRangeComponentProps = {
   clearable: true,
   endPlaceholder: $t('page.finance.fields.rangeEnd'),
@@ -12,6 +14,11 @@ const dateTimeRangeComponentProps = {
 
 export function useGridFormSchema(): VbenFormSchema[] {
   return [
+    {
+      component: 'Input',
+      fieldName: 'transactionNo',
+      label: $t('page.finance.fields.transactionNo'),
+    },
     {
       component: 'Input',
       fieldName: 'dialCode',
@@ -27,7 +34,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
       componentProps: {
         clearable: true,
         options: FinanceApi.WithdrawalStatuses.map((value) => ({
-          label: $t(`page.finance.withdrawalStatuses.${value}`),
+          label: $t(withdrawalStatusMessageKeys[value]),
           value,
         })),
       },
@@ -82,7 +89,12 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
     {
       field: 'id',
       title: 'ID',
-      width: 100,
+      width: 80,
+    },
+    {
+      field: 'transactionNo',
+      minWidth: 230,
+      title: $t('page.finance.fields.transactionNo'),
     },
     {
       field: 'customerId',
@@ -96,6 +108,13 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
       showOverflow: false,
       slots: { default: 'bankAccount' },
       title: $t('page.finance.fields.bankAccount'),
+    },
+    {
+      align: 'center',
+      field: 'status',
+      slots: { default: 'status' },
+      title: $t('page.finance.fields.status'),
+      width: 110,
     },
     {
       field: 'amount',
@@ -113,13 +132,6 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
       width: 130,
     },
     {
-      align: 'center',
-      field: 'status',
-      slots: { default: 'status' },
-      title: $t('page.finance.fields.status'),
-      width: 110,
-    },
-    {
       field: 'createTime',
       formatter: 'formatDateTime',
       title: $t('page.finance.fields.created'),
@@ -131,7 +143,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
       fixed: 'right',
       slots: { default: 'action' },
       title: $t('page.rbacCommon.actions'),
-      width: 260,
+      width: 200,
     },
   ];
 }

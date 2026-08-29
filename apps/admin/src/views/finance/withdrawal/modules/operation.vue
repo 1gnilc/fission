@@ -32,6 +32,8 @@ import {
 import { $t } from '#/locales';
 import { confirmDrawerClose } from '#/views/system/components/dirty';
 
+import { transferOrderStatusMessageKeys } from '../../message-keys';
+
 const emit = defineEmits<{ refresh: []; success: [] }>();
 
 const data = ref<WithdrawalOperationData>();
@@ -226,7 +228,7 @@ async function queryProviderOrder() {
         border
       >
         <ElDescriptionsItem :label="$t('page.finance.fields.status')">
-          {{ $t(`page.finance.transferOrderStatuses.${queryResult.status}`) }}
+          {{ $t(transferOrderStatusMessageKeys[queryResult.status]) }}
         </ElDescriptionsItem>
         <ElDescriptionsItem
           :label="$t('page.finance.fields.providerTransactionNo')"

@@ -14,6 +14,12 @@ import { getAdminDepositPage, getPaymentChannels } from '#/api';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
+import {
+  depositSourceMessageKeys,
+  depositStatusMessageKeys,
+} from '../message-keys';
+import { formatPaymentChannelTitleAndProvider } from '../payment-channel-label';
+import { paymentProviderOptions } from '../payment-provider-options';
 import { useColumns, useGridFormSchema } from './data';
 import Completion from './modules/completion.vue';
 import Detail from './modules/detail.vue';
@@ -119,6 +125,17 @@ function statusType(status: FinanceApi.DepositStatus) {
   return 'warning';
 }
 
+function providerLabel(provider: FinanceApi.PaymentProvider) {
+  return (
+    paymentProviderOptions.find((option) => option.value === provider)?.label ??
+    provider
+  );
+}
+
+function paymentChannelLabel(row: FinanceApi.Deposit) {
+  return formatPaymentChannelTitleAndProvider(row, providerLabel(row.provider));
+}
+
 function onRetry() {
   void gridApi.query();
 }
@@ -170,14 +187,18 @@ onMounted(() => {
         +{{ row.dialCode }} {{ row.phone }}
       </template>
 
+      <template #paymentChannel="{ row }">
+        {{ paymentChannelLabel(row) }}
+      </template>
+
       <template #status="{ row }">
         <ElTag :type="statusType(row.status)">
-          {{ $t(`page.finance.depositStatuses.${row.status}`) }}
+          {{ $t(depositStatusMessageKeys[row.status]) }}
         </ElTag>
       </template>
 
       <template #source="{ row }">
-        {{ row.source ? $t(`page.finance.depositSources.${row.source}`) : '' }}
+        {{ row.source ? $t(depositSourceMessageKeys[row.source]) : '' }}
       </template>
 
       <template #action="{ row }">

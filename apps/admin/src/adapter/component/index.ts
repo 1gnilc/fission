@@ -152,6 +152,11 @@ const ElUpload = defineAsyncComponent(() =>
   ]).then(([res]) => res.ElUpload),
 );
 
+const placeholderMessageKeys = {
+  input: 'ui.placeholder.input',
+  select: 'ui.placeholder.select',
+} as const satisfies Record<'input' | 'select', string>;
+
 const withDefaultPlaceholder = (
   component: Component,
   type: 'input' | 'select',
@@ -164,7 +169,7 @@ const withDefaultPlaceholder = (
       const placeholder =
         props?.placeholder ||
         attrs?.placeholder ||
-        $t(`ui.placeholder.${type}`);
+        $t(placeholderMessageKeys[type]);
       // 透传组件暴露的方法
       const innerRef = ref();
       expose(

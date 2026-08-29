@@ -14,6 +14,10 @@ import { getAdminLedgerPage } from '#/api';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
+import {
+  ledgerDirectionMessageKeys,
+  ledgerTypeMessageKeys,
+} from '../message-keys';
 import { useColumns, useGridFormSchema } from './data';
 
 const loadFailed = ref(false);
@@ -95,12 +99,12 @@ function onRetry() {
       </template>
 
       <template #type="{ row }">
-        {{ $t(`page.finance.ledgerTypes.${row.type}`) }}
+        {{ $t(ledgerTypeMessageKeys[row.type]) }}
       </template>
 
       <template #direction="{ row }">
         <ElTag :type="row.direction === 'INCOME' ? 'success' : 'danger'">
-          {{ $t(`page.finance.ledgerDirections.${row.direction}`) }}
+          {{ $t(ledgerDirectionMessageKeys[row.direction]) }}
         </ElTag>
       </template>
     </Grid>

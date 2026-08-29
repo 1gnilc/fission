@@ -1,8 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { setCurrentTimezone } from '@vben/utils';
+
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { toUtcRange } from '../query';
 
 describe('finance query ranges', () => {
+  afterEach(() => {
+    setCurrentTimezone();
+  });
+
+  it('maps both closed range bounds from the selected display timezone to UTC', () => {
+    setCurrentTimezone('Africa/Lagos');
+
+    expect(toUtcRange(['2026-08-01 08:00:00', '2026-08-01 08:00:00'])).toEqual({
+      from: '2026-08-01T07:00:00.000Z',
+      to: '2026-08-01T07:00:00.000Z',
+    });
+  });
+
   it('maps a complete range to UTC instants', () => {
     expect(
       toUtcRange(['2026-08-01T10:15:30+08:00', '2026-08-02T10:15:30+08:00']),

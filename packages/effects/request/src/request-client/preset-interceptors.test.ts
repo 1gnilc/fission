@@ -211,4 +211,24 @@ describe('errorMessageResponseInterceptor', () => {
     expect(resolveMessage).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
   });
+
+  it('can suppress one request error without converting it to success', async () => {
+    const onError = vi.fn();
+    const resolveMessage = vi.fn();
+    const interceptor = errorMessageResponseInterceptor({
+      onError,
+      resolveMessage,
+    });
+    const error = {
+      config: { showErrorMessage: false },
+      response: { status: 500 },
+    };
+    if (!interceptor.rejected)
+      throw new Error('Rejected interceptor is missing');
+
+    await expect(interceptor.rejected(error)).rejects.toBe(error);
+
+    expect(resolveMessage).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+  });
 });

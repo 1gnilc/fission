@@ -18,6 +18,7 @@ import {
 } from '#/api';
 import { $t } from '#/locales';
 
+import { announcementScopeMessageKeys } from '../message-keys';
 import { useColumns } from './data';
 import Form from './modules/form.vue';
 
@@ -122,7 +123,7 @@ function refresh() {
       </template>
       <template #scope="{ row }">
         <ElTag effect="plain">
-          {{ $t(`page.announcement.scopes.${row.scope}`) }}
+          {{ $t(announcementScopeMessageKeys[row.scope]) }}
         </ElTag>
       </template>
       <template #recipientCount="{ row }">

@@ -7,15 +7,19 @@ import { useVbenDrawer } from '@vben/common-ui';
 
 import { ElAlert, ElButton } from 'element-plus';
 
-import { getAdminWithdrawalDetail, getPaymentTransactionData } from '#/api';
+import { getAdminWithdrawalDetail } from '#/api';
 import { $t } from '#/locales';
+
+import PaymentEvidence from '../../components/payment-evidence.vue';
+import {
+  paymentTransactionStatusMessageKeys,
+  withdrawalStatusMessageKeys,
+} from '../../message-keys';
 
 const withdrawalId = ref('');
 const detail = ref<FinanceApi.Withdrawal>();
 const loading = ref(false);
 const failed = ref(false);
-const transactionData = ref<FinanceApi.PaymentTransactionData>();
-const transactionDataLoading = ref(false);
 
 const [Drawer, drawerApi] = useVbenDrawer({
   footer: false,
@@ -25,7 +29,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     withdrawalId.value = drawerApi.getData<FinanceApi.Withdrawal>().id;
-    transactionData.value = undefined;
     drawerApi.setState({ title: $t('page.finance.withdrawal.detailTitle') });
     await loadDetail();
   },
@@ -44,31 +47,10 @@ async function loadDetail() {
     loading.value = false;
   }
 }
-
-function currentTransferAttemptId() {
-  const transactionNo = detail.value?.transactionNo;
-  if (!transactionNo) return undefined;
-  return detail.value?.transferAttempts?.find(
-    (attempt) => attempt.transactionNo === transactionNo,
-  )?.id;
-}
-
-async function loadTransactionData() {
-  const id = currentTransferAttemptId();
-  if (!id || transactionDataLoading.value) return;
-  transactionDataLoading.value = true;
-  try {
-    const result = await getPaymentTransactionData(id);
-    // 详情刷新或切换记录后，不回填旧 Attempt 的迟到响应。
-    if (currentTransferAttemptId() === id) transactionData.value = result;
-  } finally {
-    transactionDataLoading.value = false;
-  }
-}
 </script>
 
 <template>
-  <Drawer class="w-full sm:max-w-3xl">
+  <Drawer class="w-full sm:max-w-7xl">
     <ElAlert
       v-if="failed"
       :title="$t('page.finance.messages.loadFailed')"
@@ -88,7 +70,7 @@ async function loadTransactionData() {
         </div>
         <div>
           <dt>{{ $t('page.finance.fields.status') }}</dt>
-          <dd>{{ $t(`page.finance.withdrawalStatuses.${detail.status}`) }}</dd>
+          <dd>{{ $t(withdrawalStatusMessageKeys[detail.status]) }}</dd>
         </div>
         <div>
           <dt>{{ $t('page.finance.fields.customer') }}</dt>
@@ -137,44 +119,6 @@ async function loadTransactionData() {
           <dt>{{ $t('page.finance.withdrawal.terminationReason') }}</dt>
           <dd>{{ detail.terminationReason || '-' }}</dd>
         </div>
-        <div>
-          <dt>{{ $t('page.finance.paymentTransaction.requestData') }}</dt>
-          <dd>
-            <ElButton
-              v-if="currentTransferAttemptId() && !transactionData"
-              v-access:code="'finance:payment-transaction:data'"
-              :loading="transactionDataLoading"
-              text
-              type="primary"
-              @click="loadTransactionData"
-            >
-              {{ $t('page.finance.paymentTransaction.clickToLoad') }}
-            </ElButton>
-            <pre v-else-if="transactionData" class="withdrawal-detail__data">{{
-              transactionData.requestData ?? '-'
-            }}</pre>
-            <span v-else>-</span>
-          </dd>
-        </div>
-        <div>
-          <dt>{{ $t('page.finance.paymentTransaction.responseData') }}</dt>
-          <dd>
-            <ElButton
-              v-if="currentTransferAttemptId() && !transactionData"
-              v-access:code="'finance:payment-transaction:data'"
-              :loading="transactionDataLoading"
-              text
-              type="primary"
-              @click="loadTransactionData"
-            >
-              {{ $t('page.finance.paymentTransaction.clickToLoad') }}
-            </ElButton>
-            <pre v-else-if="transactionData" class="withdrawal-detail__data">{{
-              transactionData.responseData ?? '-'
-            }}</pre>
-            <span v-else>-</span>
-          </dd>
-        </div>
       </dl>
 
       <section
@@ -189,15 +133,22 @@ async function loadTransactionData() {
         >
           <strong>
             {{ attempt.transactionNo }} ·
-            {{
-              $t(`page.finance.paymentTransactionStatuses.${attempt.status}`)
-            }}
+            {{ $t(paymentTransactionStatusMessageKeys[attempt.status]) }}
           </strong>
           <span>
             {{ attempt.channelTitle }} · {{ attempt.provider }} /
-            {{ attempt.providerChannelCode || '-' }}
+            {{
+              attempt.provider === 'shpay' && attempt.appId
+                ? `App ID ${attempt.appId}`
+                : attempt.providerChannelCode || '-'
+            }}
           </span>
           <span>{{ attempt.errorMsg || attempt.completionReason || '-' }}</span>
+          <PaymentEvidence
+            :payment-transaction-id="attempt.id"
+            :transaction-no="attempt.transactionNo"
+            class="withdrawal-detail__evidence"
+          />
         </article>
       </section>
     </div>
@@ -241,22 +192,14 @@ async function loadTransactionData() {
 
 .withdrawal-detail__attempt {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.75rem;
+  min-width: 0;
   padding: 0.75rem;
+  overflow-wrap: anywhere;
   border: 1px solid var(--el-border-color);
 }
 
-.withdrawal-detail__data {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  max-height: 18rem;
-  padding: 0.75rem;
-  margin: 0;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  background: var(--el-fill-color-light);
+.withdrawal-detail__evidence {
+  margin-top: 0.25rem;
 }
 </style>

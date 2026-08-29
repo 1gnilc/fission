@@ -53,12 +53,28 @@ export function useGridFormSchema(): VbenFormSchema[] {
       fieldName: 'status',
       label: $t('page.customer.filters.status'),
     },
+    {
+      component: 'Select',
+      componentProps: {
+        clearable: true,
+        options: [
+          { label: $t('page.customer.realCustomer.true'), value: true },
+          { label: $t('page.customer.realCustomer.false'), value: false },
+        ],
+      },
+      fieldName: 'realCustomer',
+      label: $t('page.customer.filters.realCustomer'),
+    },
   ];
 }
 
 export function useColumns(
   onStatusChange?: (
     status: boolean,
+    row: CustomerApi.Summary,
+  ) => PromiseLike<boolean | undefined>,
+  onRealCustomerChange?: (
+    realCustomer: boolean,
     row: CustomerApi.Summary,
   ) => PromiseLike<boolean | undefined>,
 ): VxeTableGridColumns<CustomerApi.Summary> {
@@ -68,11 +84,9 @@ export function useColumns(
       minWidth: 170,
       slots: { default: 'phone' },
       title: $t('page.customer.table.phone'),
-    },
-    {
-      field: 'nickname',
-      minWidth: 160,
-      title: $t('page.customer.table.nickname'),
+      titleSuffix: {
+        content: $t('page.customer.table.countryWarning'),
+      },
     },
     {
       align: 'center',
@@ -88,9 +102,13 @@ export function useColumns(
       title: $t('page.customer.table.referralTier'),
     },
     {
-      field: 'qualifiedCount',
+      field: 'directRegistrationCount',
       minWidth: 130,
-      title: $t('page.customer.table.qualifiedCount'),
+      slots: { default: 'directCount' },
+      title: $t('page.customer.table.directCount'),
+      titleSuffix: {
+        content: $t('page.customer.table.directCountHint'),
+      },
     },
     {
       field: 'balance',
@@ -120,8 +138,40 @@ export function useColumns(
     {
       align: 'center',
       cellRender: {
+        attrs: { beforeChange: onRealCustomerChange },
+        name: onRealCustomerChange ? 'CellSwitch' : 'CellTag',
+        options: [
+          {
+            effect: 'plain',
+            label: $t('page.customer.realCustomer.true'),
+            type: 'success',
+            value: true,
+          },
+          {
+            effect: 'plain',
+            label: $t('page.customer.realCustomer.false'),
+            type: 'info',
+            value: false,
+          },
+        ],
+        props: {
+          activeText: $t('page.customer.realCustomer.true'),
+          'aria-label': $t('page.customer.table.realCustomer'),
+          inactiveText: $t('page.customer.realCustomer.false'),
+        },
+      },
+      field: 'realCustomer',
+      title: $t('page.customer.table.realCustomer'),
+      width: 110,
+    },
+    {
+      align: 'center',
+      cellRender: {
         attrs: { beforeChange: onStatusChange },
         name: onStatusChange ? 'CellSwitch' : 'CellTag',
+        props: {
+          'aria-label': $t('page.customer.table.status'),
+        },
       },
       field: 'status',
       title: $t('page.customer.table.status'),
@@ -139,7 +189,7 @@ export function useColumns(
       fixed: 'right',
       slots: { default: 'action' },
       title: $t('page.rbacCommon.actions'),
-      width: 150,
+      width: 180,
     },
   ];
 }

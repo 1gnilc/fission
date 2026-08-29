@@ -4,6 +4,11 @@ import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 import { FinanceApi } from '#/api';
 import { $t } from '#/locales';
 
+import {
+  ledgerDirectionMessageKeys,
+  ledgerTypeMessageKeys,
+} from '../message-keys';
+
 export function useGridFormSchema(): VbenFormSchema[] {
   return [
     {
@@ -21,7 +26,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
       componentProps: {
         clearable: true,
         options: FinanceApi.LedgerDirections.map((value) => ({
-          label: $t(`page.finance.ledgerDirections.${value}`),
+          label: $t(ledgerDirectionMessageKeys[value]),
           value,
         })),
       },
@@ -34,7 +39,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
         clearable: true,
         filterable: true,
         options: FinanceApi.LedgerTypes.map((value) => ({
-          label: $t(`page.finance.ledgerTypes.${value}`),
+          label: $t(ledgerTypeMessageKeys[value]),
           value,
         })),
       },

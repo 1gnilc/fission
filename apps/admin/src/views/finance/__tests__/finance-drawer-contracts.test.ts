@@ -8,6 +8,7 @@ const FINANCE_DRAWER_PATHS = [
   '../deposit/modules/completion.vue',
   '../deposit/modules/detail.vue',
   '../payment-bank/modules/import.vue',
+  '../payment-transaction/modules/detail.vue',
   '../withdrawal/index.vue',
   '../withdrawal/modules/detail.vue',
   '../withdrawal/modules/operation.vue',
@@ -34,33 +35,45 @@ describe('finance Drawer contracts', () => {
     },
   );
 
-  it('keeps callback logs and payload in the Deposit detail Drawer', () => {
-    const detailSource = source('../deposit/modules/detail.vue');
+  it('reuses one lazy payment evidence component in every diagnostic Drawer', () => {
+    const evidenceSource = source('../components/payment-evidence.vue');
+    const detailSources = [
+      source('../deposit/modules/detail.vue'),
+      source('../payment-transaction/modules/detail.vue'),
+      source('../withdrawal/modules/detail.vue'),
+    ];
 
-    expect(detailSource).toContain('getProviderCallbackLogPage');
-    expect(detailSource).toContain('getProviderCallbackPayload');
-    expect(detailSource).toContain('getPaymentTransactionData');
+    expect(evidenceSource).toContain('getProviderCallbackLogPage');
+    expect(evidenceSource).toContain('getProviderCallbackPayload');
+    expect(evidenceSource).toContain('getPaymentTransactionData');
+    expect(evidenceSource).toContain('height: 360');
+    for (const detailSource of detailSources) {
+      expect(detailSource).toContain('PaymentEvidence');
+    }
   });
 
   it('keeps long payment data inside a stable detail value column', () => {
     const depositDetailSource = source('../deposit/modules/detail.vue');
     const withdrawalDetailSource = source('../withdrawal/modules/detail.vue');
+    const evidenceSource = source('../components/payment-evidence.vue');
 
+    expect(depositDetailSource).toContain('sm:max-w-7xl');
+    expect(withdrawalDetailSource).toContain('sm:max-w-7xl');
     expect(depositDetailSource).toContain('label-width="10rem"');
     expect(depositDetailSource).toMatch(
       /\.deposit-detail__descriptions :deep\(\.el-descriptions__table\)\s*\{[^}]*table-layout: fixed;/su,
     );
-    expect(depositDetailSource).toMatch(
-      /\.deposit-detail__data\s*\{[^}]*min-width: 0;/su,
+    expect(evidenceSource).toMatch(
+      /\.payment-evidence__data\s*\{[^}]*min-width: 0;/su,
     );
-    expect(depositDetailSource).toMatch(
-      /\.deposit-detail__data\s*\{[^}]*max-width: 100%;/su,
+    expect(evidenceSource).toMatch(
+      /\.payment-evidence__data\s*\{[^}]*max-width: 100%;/su,
+    );
+    expect(evidenceSource).toMatch(
+      /\.payment-evidence__callback-grid[^}]*:deep\(\.vxe-cell\)[^{]*\{[^}]*white-space: normal;/su,
     );
     expect(withdrawalDetailSource).toMatch(
-      /\.withdrawal-detail__data\s*\{[^}]*min-width: 0;/su,
-    );
-    expect(withdrawalDetailSource).toMatch(
-      /\.withdrawal-detail__data\s*\{[^}]*max-width: 100%;/su,
+      /\.withdrawal-detail__attempt\s*\{[^}]*overflow-wrap: anywhere;/su,
     );
   });
 });

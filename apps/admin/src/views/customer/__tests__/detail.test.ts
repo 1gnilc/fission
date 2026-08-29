@@ -17,14 +17,20 @@ const customer = {
   dailyEarningRateOverride: '8.25',
   depositTotal: '200.00',
   dialCode: '234',
+  directRegistrationCount: '8',
   email: 'ada@example.test',
   id: '7',
   invitationCode: 'ADA7',
   nickname: 'Ada',
+  level1TeamCount: '8',
+  level2TeamCount: '5',
+  level3TeamCount: '3',
   online: true,
   paymentPasswordSet: true,
   phone: '8012345678',
   qualifiedCount: '3',
+  realCustomer: false,
+  countryAbnormal: false,
   referralTier: 'REGULAR' as const,
   regCity: 'Lagos',
   regCountryCode: 'NG',
@@ -41,6 +47,21 @@ const runtime = vi.hoisted(() => ({
 
 vi.mock('#/api', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+
+vi.mock('../modules/team.vue', async () => {
+  const { defineComponent, h } = await import('vue');
+  return {
+    default: defineComponent({
+      props: {
+        customerId: { required: true, type: String },
+        level: { required: true, type: Number },
+      },
+      setup(props) {
+        return () => h('div', `team-${props.level}-${props.customerId}`);
+      },
+    }),
+  };
+});
 
 vi.mock('@vben/common-ui', async () => {
   const { defineComponent, h } = await import('vue');
@@ -83,11 +104,19 @@ vi.mock('element-plus', async () => {
         return () => h('div', slots.default?.());
       },
     });
+  const descriptionItem = defineComponent({
+    props: { label: { default: '', type: String } },
+    setup(props, { slots }) {
+      return () => h('div', [props.label, slots.default?.()]);
+    },
+  });
   return {
     ElAlert: container(),
     ElButton: container(),
     ElDescriptions: container(),
-    ElDescriptionsItem: container(),
+    ElDescriptionsItem: descriptionItem,
+    ElTabPane: container(),
+    ElTabs: container(),
     ElTag: container(),
   };
 });
@@ -108,6 +137,16 @@ describe('customer detail drawer', () => {
     expect(wrapper.text()).toContain('page.referralTiers.REGULAR');
     expect(wrapper.text()).toContain('3');
     expect(wrapper.text()).toContain('8.25%');
+    expect(wrapper.text()).toContain('page.customer.detail.realCustomer');
+    expect(wrapper.text()).toContain('page.customer.realCustomer.false');
+    expect(wrapper.text()).toContain(
+      'page.customer.detail.directRegistrationCount',
+    );
+    expect(wrapper.text()).toContain('8');
+    expect(wrapper.text()).not.toContain('team-1-7');
+    expect(wrapper.text()).not.toContain('team-2-7');
+    expect(wrapper.text()).not.toContain('team-3-7');
+    expect(wrapper.text()).not.toContain('page.customer.detail.sections.team');
     expect(wrapper.text()).not.toContain(
       'page.customer.actions.updateReferralTier',
     );

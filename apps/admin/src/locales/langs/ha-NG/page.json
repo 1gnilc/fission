@@ -6,6 +6,19 @@
       "yo-NG": "Yoruba"
     }
   },
+  "regSetting": {
+    "form": {
+      "normalRegistrationCountryCodes": "Ƙasashe/yankuna na yau da kullum"
+    },
+    "validation": {
+      "normalRegistrationCountryCodes": "Shigar da lambobin ƙasa ko yanki na haruffa biyu marasa maimaituwa"
+    }
+  },
+  "customerSupport": {
+    "form": {
+      "botLink": "Haɗin Telegram Bot"
+    }
+  },
   "aboutUs": {
     "title": "Abubuwan Game da Mu",
     "actions": {
@@ -48,8 +61,8 @@
       "bodyPlaceholder": "Rubuta abun cikin sanarwa"
     },
     "scopes": {
-      "ALL_CUSTOMERS": "Duk Customers",
-      "SPECIFIC_CUSTOMERS": "Zaɓaɓɓun Customers"
+      "ALL_CUSTOMERS": "Duk kwastomomi",
+      "SPECIFIC_CUSTOMERS": "Zaɓaɓɓun kwastomomi"
     },
     "recipients": {
       "candidates": "Sakamakon neman waya",
@@ -59,7 +72,7 @@
       "searchHint": "Ana iya nuna har Customers 20 a lokaci guda",
       "searchFailed": "Ba a iya neman masu karɓa ba",
       "retry": "Sake gwadawa",
-      "noMatches": "Babu Customer da ya dace",
+      "noMatches": "Babu kwastoma da ya dace",
       "selected": "Customers da aka zaɓa: {count}",
       "noneSelected": "Ba a zaɓi Customer ba"
     },
@@ -91,12 +104,14 @@
       "dialCode": "Lambar kiran ƙasa",
       "phone": "Lambar waya",
       "nickname": "Laƙabi",
-      "status": "Matsayin asusu"
+      "status": "Matsayin asusu",
+      "realCustomer": "Kwastoma na gaske"
     },
     "actions": {
       "addBalance": "Ƙara ma'auni",
       "deductBalance": "Rage ma'auni",
-      "detail": "Duba cikakkun bayanai",
+      "detail": "Cikakkun bayanai",
+      "team": "Ƙungiya",
       "manageWithdrawalAccount": "Sarrafa Withdrawal Account",
       "enableAutomaticTier": "Kunna mataki na atomatik",
       "replacePassword": "Sauya kalmar sirri",
@@ -105,16 +120,24 @@
       "updateDailyEarningRate": "Gyara daily earning rate",
       "updateReferralTier": "Canja matakin referral"
     },
+    "realCustomer": {
+      "true": "Kwastoma na gaske",
+      "false": "Ba kwastoma na gaske ba"
+    },
     "table": {
       "phone": "Lambar waya",
+      "countryWarning": "Ja yana nuna ƙasa ko yanki mara kyau",
       "nickname": "Laƙabi",
       "balance": "Ma'auni",
-      "depositTotal": "Jimillar ajiya",
-      "withdrawTotal": "Jimillar cire kuɗi",
+      "depositTotal": "Jimillar adadin ajiya",
+      "withdrawTotal": "Jimillar adadin cire kuɗi",
       "activeNetwork": "Cibiyar aiki",
       "online": "Matsayin kan layi",
       "referralTier": "Matakin referral",
-      "qualifiedCount": "Ingantattun referrals kai tsaye",
+      "qualifiedCount": "Gayyatar kai tsaye da suka cancanta",
+      "directCount": "Gayyata kai tsaye",
+      "directCountHint": "Rajista / waɗanda suka cancanta",
+      "realCustomer": "Kwastoma na gaske",
       "status": "Matsayi",
       "createTime": "Lokacin rajista"
     },
@@ -122,13 +145,14 @@
       "balanceAddTitle": "Ƙara ma'aunin Customer",
       "balanceDeductTitle": "Rage ma'aunin Customer",
       "detailTitle": "Cikakkun bayanan Customer",
+      "teamTitle": "Ƙungiyar Customer",
       "dailyEarningRateTitle": "Gyara daily earning rate",
       "passwordTitle": "Sauya kalmar sirrin Customer",
       "referralTierTitle": "Canja matakin referral",
       "withdrawalAccountTitle": "Sarrafa Withdrawal Account"
     },
     "form": {
-      "balanceAmount": "Adadin ma'auni (NGN)",
+      "balanceAmount": "Adadin ma'auni",
       "accountHolder": "Mai asusu",
       "accountNumber": "Lambar asusu",
       "newPassword": "Sabuwar kalmar sirri",
@@ -143,6 +167,7 @@
       "nickname": "Laƙabi",
       "email": "Imel",
       "status": "Matsayin asusu",
+      "realCustomer": "Kwastoma na gaske",
       "paymentPassword": "Kalmar sirrin biyan kuɗi",
       "paymentPasswordSet": "An saita",
       "paymentPasswordUnset": "Ba a saita ba",
@@ -152,11 +177,12 @@
       "created": "Lokacin rajista",
       "balance": "Ma'aunin da ake da shi",
       "dailyEarningRateOverride": "Adadin ribar yau da kullum",
-      "depositTotal": "Jimillar ajiya",
-      "withdrawTotal": "Jimillar cire kuɗi",
+      "depositTotal": "Jimillar adadin ajiya",
+      "withdrawTotal": "Jimillar adadin cire kuɗi",
       "invitationCode": "Lambar gayyata",
       "referralTier": "Matakin referral",
-      "qualifiedCount": "Ingantattun referrals kai tsaye",
+      "qualifiedCount": "Gayyatar kai tsaye da suka cancanta",
+      "directRegistrationCount": "Rajista ta gayyata kai tsaye",
       "automaticTier": "Ci gaban mataki na atomatik",
       "regNetwork": "Cibiyar rajista",
       "activeNetwork": "Cibiyar aiki ta baya-bayan nan",
@@ -164,8 +190,24 @@
         "identity": "Bayanan shaida",
         "account": "Asusu da kuɗi",
         "referral": "Gayyata da referrals",
+        "team": "Tawaga",
         "network": "Bayanan cibiyar sadarwa"
       }
+    },
+    "team": {
+      "level1": "L1 ({count})",
+      "level2": "L2 ({count})",
+      "level3": "L3 ({count})",
+      "phone": "Lambar waya",
+      "nickname": "Laƙabi",
+      "realCustomer": "Kwastoma na gaske",
+      "status": "Matsayin asusu",
+      "depositTotal": "Jimillar adadin ajiya",
+      "withdrawTotal": "Jimillar adadin cire kuɗi",
+      "registrationTime": "Lokacin rajista",
+      "qualifiedDirect": "Gayyatar kai tsaye da ta cancanta",
+      "qualified": "Ya cancanta",
+      "unqualified": "Bai cancanta ba"
     },
     "validation": {
       "balanceAmount": "Shigar da adadi sama da 0, mai lambobi har 17 kafin digo da 2 bayan digo",
@@ -188,10 +230,69 @@
       "paymentPasswordResetTitle": "Sake saita kalmar sirrin biyan kuɗi",
       "paymentPasswordResetSuccess": "An sake saita kalmar sirrin biyan kuɗin Customer",
       "referralTierSuccess": "An sabunta matakin referral na Customer",
+      "realCustomerTitle": "Canja kwastoma na gaske",
+      "realCustomerConfirm": "A canja rabe-raben kwastoma na gaske na {name}? Za a sake lissafa ƙididdigar aiki nan take.",
+      "realCustomerSuccess": "An sabunta rabe-raben kwastoma na gaske",
       "statusConfirm": "A saita {name} zuwa {status}?",
       "statusTitle": "Canja matsayin Customer",
       "statusSuccess": "An sabunta matsayin Customer",
       "withdrawalAccountSuccess": "An adana Withdrawal Account na Customer"
+    }
+  },
+  "statistics": {
+    "overview": {
+      "title": "Takaitaccen kasuwanci"
+    },
+    "metrics": {
+      "customerCount": "Yawan kwastomomi",
+      "newCustomerCount": "Sabbin kwastomomi",
+      "depositCustomerCount": "Kwastomomin ajiya",
+      "firstDepositCustomerCount": "Kwastomomin ajiya ta farko",
+      "depositAmount": "Adadin ajiya",
+      "withdrawalAmount": "Adadin cire kuɗi",
+      "activeCustomerCount": "Kwastomomi masu aiki",
+      "workEarningAmount": "Adadin ribar aiki"
+    },
+    "period": {
+      "today": "Yau",
+      "cumulative": "Jimilla",
+      "currentOnline": "Yanzu kan layi",
+      "todayActive": "Masu aiki yau"
+    },
+    "range": {
+      "dateTimeRange": "Tazarar lokaci",
+      "startDate": "Ranar farawa",
+      "endDate": "Ranar ƙarewa"
+    },
+    "rangePresets": {
+      "today": "Yau",
+      "yesterday": "Jiya",
+      "last24Hours": "Awanni 24 da suka gabata",
+      "last7Days": "Kwanaki 7 da suka gabata",
+      "last14Days": "Kwanaki 14 da suka gabata",
+      "last30Days": "Kwanaki 30 da suka gabata",
+      "thisMonth": "Wannan wata",
+      "lastMonth": "Watan da ya gabata",
+      "custom": "Na musamman"
+    },
+    "granularity": {
+      "title": "Ma'aunin lokaci",
+      "hour": "Kowane awa",
+      "day": "Kowace rana"
+    },
+    "actions": {
+      "apply": "Aiwatar",
+      "refresh": "Sabunta"
+    },
+    "messages": {
+      "hourRangeExceeded": "Ƙididdigar awa na iya rufe kwanaki 7 kawai",
+      "dayRangeExceeded": "Ƙididdigar rana na iya rufe kwanaki 90 kawai",
+      "rangeRequired": "Zaɓi zangon lokaci",
+      "loadFailed": "Ba a iya loda ƙididdiga ba. Sake gwadawa"
+    },
+    "trend": {
+      "customerTitle": "Yanayin kwastomomi",
+      "financeTitle": "Yanayin kuɗi"
     }
   },
   "referralTiers": {
@@ -207,7 +308,8 @@
       "edit": "Gyara",
       "empty": "Babu bayanai",
       "remove": "Share",
-      "retry": "Sake gwadawa"
+      "retry": "Sake gwadawa",
+      "refresh": "Sabunta"
     },
     "depositAmount": {
       "title": "Zaɓuɓɓukan adadin ajiya"
@@ -236,7 +338,7 @@
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
       "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
       "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
-      "queryBalance": "Query Mch balance",
+      "queryBalance": "Bincika ma'aunin ɗan kasuwa",
       "queryPairRequired": "Configure both the Query Endpoint and Secret, or leave both empty.",
       "secretRequired": "Enter a Payment Channel Secret.",
       "title": "Payment Channels"
@@ -248,8 +350,8 @@
       "watchpay": "WatchPay"
     },
     "depositSources": {
-      "ADMIN": "Admin",
-      "PROVIDER": "Tashar biyan kuɗi"
+      "ADMIN": "Tabbatarwar baya",
+      "PROVIDER": "Kiran dandali"
     },
     "depositStatuses": {
       "CANCELLED": "An soke",
@@ -282,7 +384,7 @@
       "title": "Ajiya"
     },
     "fields": {
-      "amount": "Adadi (NGN)",
+      "amount": "Adadi",
       "appliedRange": "Lokacin nema",
       "balanceAfter": "Ma'auni bayan",
       "balanceBefore": "Ma'auni kafin",
@@ -299,10 +401,11 @@
       "endpoint": "Endpoint",
       "fee": "Kuɗin caji",
       "feeRate": "Kason caji",
-      "gift": "Kyauta (NGN)",
+      "gift": "Kyauta",
       "incomeExpenseType": "Nau'in shiga/fita",
-      "maximum": "Mafi girman adadi (NGN)",
-      "minimum": "Mafi ƙarancin adadi (NGN)",
+      "initiatedRange": "Lokacin farawa",
+      "maximum": "Mafi girman adadi",
+      "minimum": "Mafi ƙarancin adadi",
       "name": "Suna",
       "message": "Saƙo",
       "mchId": "Merchant ID",
@@ -320,6 +423,7 @@
       "paymentChannel": "Payment Channel",
       "paymentSubTransactionId": "Payment sub-transaction ID",
       "paymentNo": "Payment number",
+      "paymentOperation": "Aikin biyan kuɗi",
       "paymentType": "Payment type",
       "outcome": "Outcome",
       "principal": "Asalin kuɗi",
@@ -338,13 +442,15 @@
       "redirectOrigins": "Asalin redirect da aka yarda",
       "redirectOriginsHint": "Shigar da cikakken origin ɗaya a kowane layi",
       "status": "Matsayi",
+      "initiated": "An fara",
+      "completed": "An kammala",
       "source": "Tushe",
       "threshold": "Iyakar qualified direct referral",
       "tier": "Matakin referral",
       "transactionNo": "Payment Transaction Number",
       "transactionStatus": "Matsayin transaction",
       "type": "Nau'i",
-      "title": "Taken Customer",
+      "title": "Sunan tasha",
       "updated": "An sabunta"
     },
     "messages": {
@@ -397,6 +503,7 @@
     },
     "paymentBank": {
       "fields": {
+        "bankCode": "Lambar banki",
         "providerBankCode": "Lambar bankin {paymentChannel}",
         "providerBankCodes": "Lambobin bankin tashar biyan kuɗi",
         "symbol": "Alamar banki"
@@ -424,11 +531,25 @@
       "title": "Bankunan biya"
     },
     "paymentTransaction": {
+      "title": "Mu'amalan biyan kuɗi",
+      "detail": "Cikakken bayanin mu'amalar biyan kuɗi",
+      "callbackLogs": "Rajistan kiran mai samarwa",
+      "payload": "Bayanan kira",
       "clickToLoad": "Click to query",
       "requestData": "Request data",
-      "responseData": "Response data"
+      "responseData": "Response data",
+      "paymentDetails": "Bayanan biyan kuɗi"
+    },
+    "paymentTransactionTypes": {
+      "DEPOSIT": "Ajiya",
+      "WITHDRAWAL": "Cire kuɗi"
+    },
+    "paymentOperations": {
+      "COLLECTION": "Karɓar kuɗi",
+      "TRANSFER": "Tura kuɗi"
     },
     "paymentTransactionStatuses": {
+      "CLOSED": "An rufe",
       "COMPLETED": "An kammala",
       "FAILED": "Ya gaza",
       "IN_PROGRESS": "Ana sarrafawa"

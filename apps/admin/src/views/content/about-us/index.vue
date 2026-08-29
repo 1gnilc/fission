@@ -35,6 +35,7 @@ import {
 } from '#/composables/use-image-upload';
 import { $t } from '#/locales';
 
+import { contentLocaleMessageKeys } from '../message-keys';
 import { hasRichTextContent } from '../rich-text';
 
 type BodyForm = Record<ContentApi.Locale, string>;
@@ -188,7 +189,7 @@ onMounted(load);
           <ElTabPane
             v-for="locale in ContentConstants.Locales"
             :key="locale"
-            :label="$t(`page.contentCommon.locales.${locale}`)"
+            :label="$t(contentLocaleMessageKeys[locale])"
             :name="locale"
           >
             <div class="about-us-management__label">
