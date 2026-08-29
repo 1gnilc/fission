@@ -51,7 +51,7 @@
     "test": "pnpm run test:workspace && pnpm run test:mobile && pnpm run test:server",
     "test:admin": "vitest run --dom apps/admin",
     "test:mobile": "pnpm --filter=@app/mobile run test",
-    "test:e2e": "playwright test",
+    "test:e2e": "node scripts/e2e.mjs",
     "test:server": "pnpm --filter=@app/server run test",
     "test:workspace": "vitest run --dom",
     "tunnel": "pnpm --filter=@app/server run tunnel",
