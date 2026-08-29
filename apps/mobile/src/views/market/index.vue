@@ -19,6 +19,7 @@ import {
   transferProductEarnings,
 } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
+import { weekdayMessageKeys } from '#/locales/message-keys';
 import { useAuthStore } from '#/stores';
 import { formatNairaString, parseNairaMinorUnits } from '#/utils/money';
 
@@ -256,7 +257,7 @@ function orderLabel(order: ProductOrderBalance) {
 
 function formatWeekdays() {
   return (workConfig.value?.allowedWeekdays ?? [])
-    .map((day) => t(`weekdays.${day}`))
+    .map((day) => t(weekdayMessageKeys[day]))
     .join(', ');
 }
 </script>

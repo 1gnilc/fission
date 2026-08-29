@@ -38,6 +38,7 @@ export namespace ContentApi {
 
   export interface CustomerSupportSettings {
     supportHours: string;
+    telegramBotLink: null | string;
     telegramChannelLink: null | string;
     telegramSupportLink: null | string;
   }

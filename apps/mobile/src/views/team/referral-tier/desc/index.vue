@@ -22,6 +22,18 @@ const loadError = ref(false);
 const rules = ref<ReferralApi.TierRule[]>([]);
 const currentTier = ref<ReferralApi.Tier>('REGULAR');
 const qualifiedDirectReferralCount = ref(0);
+type TierProgressStatus = 'current' | 'reached' | 'unreached';
+const referralTierMessageKeys = {
+  DIAMOND: 'team.referralTier.diamond',
+  GOLD: 'team.referralTier.gold',
+  PLATINUM: 'team.referralTier.platinum',
+  REGULAR: 'team.referralTier.regular',
+} as const satisfies Record<ReferralApi.Tier, string>;
+const tierProgressStatusMessageKeys = {
+  current: 'team.referralTier.status.current',
+  reached: 'team.referralTier.status.reached',
+  unreached: 'team.referralTier.status.unreached',
+} as const satisfies Record<TierProgressStatus, string>;
 
 const tier = computed<ReferralTier>(() => {
   const value = route.query.tier;
@@ -36,7 +48,10 @@ const rule = computed(() =>
 const rate = computed(() => rule.value?.rate ?? '--');
 const referrals = computed(() => rule.value?.threshold ?? '--');
 
-function resolveTierStatus(index: number, currentIndex: number) {
+function resolveTierStatus(
+  index: number,
+  currentIndex: number,
+): TierProgressStatus {
   if (index < currentIndex) return 'reached';
   if (index === currentIndex) return 'current';
   return 'unreached';
@@ -51,7 +66,7 @@ const tierStatuses = computed(() => {
     return {
       count: qualifiedDirectReferralCount.value,
       key: item,
-      name: `team.referralTier.${item.toLowerCase()}`,
+      name: referralTierMessageKeys[item],
       progress:
         threshold === 0
           ? 100
@@ -171,7 +186,7 @@ onMounted(() => {
           >
             <div class="referral-tier-desc-page__status-heading">
               <strong>{{ t(item.name) }}</strong>
-              <span>{{ t(`team.referralTier.status.${item.status}`) }}</span>
+              <span>{{ t(tierProgressStatusMessageKeys[item.status]) }}</span>
             </div>
             <div class="referral-tier-desc-page__status-metrics">
               <span>{{ item.rate }}%</span>

@@ -13,6 +13,7 @@ import {
   submitWithdrawal,
 } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
+import { weekdayMessageKeys } from '#/locales/message-keys';
 import { useAuthStore } from '#/stores';
 import {
   compareMoneyStrings,
@@ -35,6 +36,13 @@ const selectedAmount = ref('0');
 const showPaymentKeyboard = ref(false);
 const showPaymentPasswordDialog = ref(false);
 const submitting = ref(false);
+const withdrawalNoticeMessageKeys = [
+  'withdraw.notices.0',
+  'withdraw.notices.1',
+  'withdraw.notices.2',
+  'withdraw.notices.3',
+  'withdraw.notices.4',
+] as const;
 const availableBalance = computed(() => auth.userInfo?.balance ?? '0.00');
 const feeAmount = computed(() =>
   config.value
@@ -187,7 +195,7 @@ function openWithdrawalAccount() {
 function formatWeekdays(
   days: FinanceApi.WithdrawalConfig['submissionWeekdays'],
 ) {
-  return days.map((day) => t(`weekdays.${day}`)).join(', ');
+  return days.map((day) => t(weekdayMessageKeys[day])).join(', ');
 }
 
 onMounted(() => void loadData());
@@ -367,11 +375,15 @@ watch(paymentPassword, (value) => {
             }}
           </p>
           <ol class="withdraw-page__notice-list">
-            <li v-for="index in 5" :key="index" class="withdraw-page__notice">
+            <li
+              v-for="(messageKey, index) in withdrawalNoticeMessageKeys"
+              :key="messageKey"
+              class="withdraw-page__notice"
+            >
               <span class="withdraw-page__notice-number" aria-hidden="true">
-                {{ index }}
+                {{ index + 1 }}
               </span>
-              <span>{{ t(`withdraw.notices.${index - 1}`) }}</span>
+              <span>{{ t(messageKey) }}</span>
             </li>
           </ol>
         </section>

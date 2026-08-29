@@ -1,3 +1,5 @@
+import type { ContentApi } from '#/api/core';
+
 import { flushPromises, mount } from '@vue/test-utils';
 
 import { createPinia, setActivePinia } from 'pinia';
@@ -13,8 +15,9 @@ const api = vi.hoisted(() => ({
 
 vi.mock('#/api/core', () => api);
 
-const settings = {
+const settings: ContentApi.CustomerSupportSettings = {
   supportHours: '10:00 - 22:00',
+  telegramBotLink: 'https://t.me/QualitySupportBot',
   telegramChannelLink: 'https://t.me/novum_channel',
   telegramSupportLink: 'https://t.me/novum_support',
 };
@@ -39,9 +42,10 @@ describe('service view', () => {
     await flushPromises();
 
     const links = wrapper.findAll('.service-page__link');
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(3);
     expect(links.map((link) => link.attributes('href'))).toEqual([
       settings.telegramSupportLink,
+      settings.telegramBotLink,
       settings.telegramChannelLink,
     ]);
     expect(links.every((link) => link.attributes('target') === '_blank')).toBe(
@@ -49,11 +53,15 @@ describe('service view', () => {
     );
     expect(wrapper.text()).toContain('Working Hours: 10:00 - 22:00');
     expect(wrapper.text()).toContain('Service information');
+    expect(wrapper.text()).toContain(
+      'If you cannot contact customer service on Telegram, follow the bot and send a message.',
+    );
   });
 
   it('keeps both actions visible and independently disabled when links are absent', async () => {
     api.getCustomerSupportSettings.mockResolvedValue({
       ...settings,
+      telegramBotLink: null,
       telegramChannelLink: null,
       telegramSupportLink: null,
     });
@@ -67,7 +75,7 @@ describe('service view', () => {
     await flushPromises();
 
     const links = wrapper.findAll('.service-page__link');
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(3);
     expect(
       links.every((link) => link.element instanceof HTMLButtonElement),
     ).toBe(true);
@@ -86,7 +94,7 @@ describe('service view', () => {
       global: { plugins: [pinia, i18n], stubs: { NavBar: true } },
     });
     await flushPromises();
-    expect(wrapper.findAll('a.service-page__link')).toHaveLength(2);
+    expect(wrapper.findAll('a.service-page__link')).toHaveLength(3);
 
     api.getCustomerSupportSettings.mockRejectedValueOnce(
       new Error('support unavailable'),
@@ -104,6 +112,6 @@ describe('service view', () => {
     await flushPromises();
 
     expect(api.getCustomerSupportSettings).toHaveBeenCalledTimes(3);
-    expect(wrapper.findAll('a.service-page__link')).toHaveLength(2);
+    expect(wrapper.findAll('a.service-page__link')).toHaveLength(3);
   });
 });

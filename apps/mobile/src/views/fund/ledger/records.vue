@@ -16,6 +16,13 @@ import {
 } from '#/api/core';
 import { formatNairaString, formatWholeNairaString } from '#/utils/money';
 
+import {
+  depositStatusMessageKeys,
+  financeRecordDetailMessageKeys,
+  ledgerTypeMessageKeys,
+  withdrawalStatusMessageKeys,
+} from '../message-keys';
+
 type FinanceRecordKind = 'deposit' | 'ledger' | 'withdrawal';
 const props = withDefaults(
   defineProps<{
@@ -54,6 +61,12 @@ const withdrawalStatusFilters = {
   WithdrawalRecordTabId,
   readonly FinanceApi.WithdrawalStatus[]
 >;
+const withdrawalRecordTabMessageKeys = {
+  PAID: 'ledger.statuses.PAID',
+  PROCESSING: 'ledger.statusGroups.processing',
+  REJECTED: 'ledger.statuses.REJECTED',
+  TRANSFER_FAILED: 'ledger.statuses.TRANSFER_FAILED',
+} as const satisfies Record<WithdrawalRecordTabId, string>;
 
 function isWithdrawalRecordTabId(
   tabId: RecordTabId,
@@ -122,7 +135,7 @@ const recordTabs = computed<RecordTab[]>(() => {
       ...FinanceApi.DepositStatuses.map((status) => ({
         emptyKey: 'ledger.noDepositRecords',
         id: status,
-        labelKey: `ledger.statuses.${status}`,
+        labelKey: depositStatusMessageKeys[status],
       })),
     ];
   }
@@ -136,10 +149,7 @@ const recordTabs = computed<RecordTab[]>(() => {
       ...WITHDRAWAL_RECORD_TAB_IDS.map((tabId) => ({
         emptyKey: 'ledger.noWithdrawalRecords',
         id: tabId,
-        labelKey:
-          tabId === 'PROCESSING'
-            ? 'ledger.statusGroups.processing'
-            : `ledger.statuses.${tabId}`,
+        labelKey: withdrawalRecordTabMessageKeys[tabId],
       })),
     ];
   }
@@ -200,7 +210,7 @@ function toLedgerRecord(
     detailKey: 'ledger.balanceAfter',
     direction: entry.direction === 'INCOME' ? 'income' : 'expense',
     key: `ledger-${entry.createTime}-${entry.type}-${index}`,
-    typeKey: `ledger.types.${entry.type}`,
+    typeKey: ledgerTypeMessageKeys[entry.type],
     wholeAmount:
       entry.type === 'WITHDRAWAL_HOLD' || entry.type === 'WITHDRAWAL_RELEASE',
   };
@@ -214,7 +224,7 @@ function toDepositRecord(
     amount: entry.principal,
     createdAt: entry.createTime,
     createdAtLabel: formatDateTime(entry.createTime),
-    detail: t(`ledger.statuses.${entry.status}`),
+    detail: t(depositStatusMessageKeys[entry.status]),
     detailKey: 'ledger.status',
     direction: 'income',
     key: `deposit-${entry.transactionNo}-${index}`,
@@ -243,9 +253,7 @@ function toWithdrawalRecord(
 }
 
 function withdrawalStatusLabelKey(status: FinanceApi.WithdrawalStatus) {
-  return isWithdrawalProcessing(status)
-    ? 'ledger.statusGroups.processing'
-    : `ledger.statuses.${status}`;
+  return withdrawalStatusMessageKeys[status];
 }
 
 function isWithdrawalProcessing(status: FinanceApi.WithdrawalStatus) {
@@ -518,7 +526,7 @@ onMounted(() => {
   <van-dialog
     v-model:show="detailOpen"
     :confirm-button-text="t('ledger.close')"
-    :title="t(`ledger.details.${detailKind ?? 'deposit'}`)"
+    :title="t(financeRecordDetailMessageKeys[detailKind ?? 'deposit'])"
   >
     <div class="ledger-records__detail">
       <van-loading v-if="detailLoading" vertical>
@@ -538,7 +546,7 @@ onMounted(() => {
           </div>
           <div>
             <dt>{{ t('ledger.status') }}</dt>
-            <dd>{{ t(`ledger.statuses.${depositDetail.status}`) }}</dd>
+            <dd>{{ t(depositStatusMessageKeys[depositDetail.status]) }}</dd>
           </div>
           <div>
             <dt>{{ t('ledger.paymentChannel') }}</dt>

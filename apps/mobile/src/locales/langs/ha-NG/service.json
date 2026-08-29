@@ -2,6 +2,7 @@
   "availabilityValue": "Awannin sabis na abokan ciniki: {hours}.",
   "brandAlt": "Sabis na abokan ciniki na Quality Integration",
   "contactHint": "Idan Telegram bai bude ba bayan zabar Sabis na Yanar Gizo, rufe Telegram, sake bude shi, sannan a sake gwadawa.",
+  "botHint": "Idan ba za ka iya tuntuɓar sabis na abokan ciniki ta Telegram ba, bi bot ɗin ka aika saƙo. Sabis na yanar gizo zai amsa da wuri.",
   "linksLabel": "Hanyoyin sabis na abokan ciniki",
   "pull": "Ja ƙasa don sabuntawa",
   "refreshing": "Ana sabuntawa...",
@@ -10,6 +11,7 @@
   "noticeTitle": "Bayanin sabis",
   "officialChannel": "Tashar Hukuma ta Quality Integration",
   "onlineServices": "Sabis na Yanar Gizo",
+  "telegramBot": "Sabis na Telegram Bot",
   "title": "Sabis",
   "unavailable": "Sabis na abokan ciniki ba ya samuwa na ɗan lokaci.",
   "workingHoursValue": "Awannin Aiki: {hours}"

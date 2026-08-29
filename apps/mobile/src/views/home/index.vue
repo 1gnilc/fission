@@ -392,6 +392,19 @@ onMounted(refreshHome);
         <button v-else class="home-page__support-link" type="button" disabled>
           {{ t('service.onlineServices') }}
         </button>
+        <a
+          v-if="supportSettings?.telegramBotLink"
+          class="home-page__support-link"
+          :href="supportSettings.telegramBotLink"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ t('service.telegramBot') }}
+        </a>
+        <button v-else class="home-page__support-link" type="button" disabled>
+          {{ t('service.telegramBot') }}
+        </button>
+        <p class="home-page__support-hint">{{ t('service.botHint') }}</p>
       </template>
     </van-popup>
   </main>
@@ -654,6 +667,14 @@ onMounted(refreshHome);
   &__support-hours {
     margin: 0;
     line-height: 1.6;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  &__support-hint {
+    margin: 0;
+    line-height: 1.6;
+    color: var(--color-text-2);
     text-align: center;
     overflow-wrap: anywhere;
   }

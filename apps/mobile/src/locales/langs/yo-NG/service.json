@@ -2,6 +2,7 @@
   "availabilityValue": "Àkókò iṣẹ́ oníbàárà: {hours}.",
   "brandAlt": "Iṣẹ́ oníbàárà Quality Integration",
   "contactHint": "Tí Telegram kò bá ṣí lẹ́yìn yíyan Iṣẹ́ Orí Ayélujára, pa Telegram, tún ṣí i, kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",
+  "botHint": "Tí o kò bá lè kan iṣẹ́ oníbàárà lórí Telegram, tẹ̀lé bot náà kí o sì fi ìfiranṣẹ́ ranṣẹ́. Iṣẹ́ oníbàárà orí ayélujára yóò dáhùn ní kíákíá.",
   "linksLabel": "Àwọn ọ̀nà asopọ̀ iṣẹ́ oníbàárà",
   "pull": "Fa sílẹ̀ láti túnṣe",
   "refreshing": "Ń túnṣe...",
@@ -10,6 +11,7 @@
   "noticeTitle": "Àlàyé iṣẹ́",
   "officialChannel": "Ikànnì Òṣìṣẹ́ Quality Integration",
   "onlineServices": "Iṣẹ́ Orí Ayélujára",
+  "telegramBot": "Iṣẹ́ Telegram Bot",
   "title": "Iṣẹ́ Oníbàárà",
   "unavailable": "Iṣẹ́ oníbàárà kò sí fún ìgbà díẹ̀.",
   "workingHoursValue": "Àkókò Iṣẹ́: {hours}"

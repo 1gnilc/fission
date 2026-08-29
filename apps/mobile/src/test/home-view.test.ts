@@ -53,6 +53,7 @@ const secondAnnouncement = {
 
 const supportSettings = {
   supportHours: '10:00 - 22:00',
+  telegramBotLink: 'https://t.me/QualitySupportBot',
   telegramChannelLink: 'https://t.me/novum_channel',
   telegramSupportLink: 'https://t.me/novum_support',
 };
@@ -411,6 +412,17 @@ describe('home view', () => {
     );
     expect(wrapper.get('a.home-page__support-link').attributes('href')).toBe(
       supportSettings.telegramSupportLink,
+    );
+    expect(
+      wrapper
+        .findAll('a.home-page__support-link')
+        .map((link) => link.attributes('href')),
+    ).toEqual([
+      supportSettings.telegramSupportLink,
+      supportSettings.telegramBotLink,
+    ]);
+    expect(wrapper.get('.home-page__support-sheet').text()).toContain(
+      'If you cannot contact customer service on Telegram, follow the bot and send a message.',
     );
   });
 
