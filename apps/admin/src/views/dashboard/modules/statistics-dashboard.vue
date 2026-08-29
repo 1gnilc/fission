@@ -611,6 +611,27 @@ onMounted(() => {
             </p>
           </div>
         </article>
+        <article
+          v-for="placeholderIndex in overviewLoading && !overview ? 8 : 0"
+          :key="`overview-loading-${placeholderIndex}`"
+          aria-hidden="true"
+          class="statistics-dashboard__metric-card statistics-dashboard__metric-card--loading"
+        >
+          <div
+            class="statistics-dashboard__metric-icon statistics-dashboard__skeleton"
+          ></div>
+          <div class="statistics-dashboard__metric-content">
+            <span
+              class="statistics-dashboard__skeleton statistics-dashboard__skeleton--metric-title"
+            ></span>
+            <span
+              class="statistics-dashboard__skeleton statistics-dashboard__skeleton--metric-value"
+            ></span>
+            <span
+              class="statistics-dashboard__skeleton statistics-dashboard__skeleton--metric-secondary"
+            ></span>
+          </div>
+        </article>
       </section>
 
       <section
@@ -760,6 +781,24 @@ onMounted(() => {
               </strong>
             </div>
           </article>
+          <article
+            v-for="placeholderIndex in rangeLoading && !rangeResult ? 6 : 0"
+            :key="`range-loading-${placeholderIndex}`"
+            aria-hidden="true"
+            class="statistics-dashboard__range-card statistics-dashboard__range-card--loading"
+          >
+            <div
+              class="statistics-dashboard__range-icon statistics-dashboard__skeleton"
+            ></div>
+            <div class="statistics-dashboard__range-content">
+              <span
+                class="statistics-dashboard__skeleton statistics-dashboard__skeleton--range-title"
+              ></span>
+              <span
+                class="statistics-dashboard__skeleton statistics-dashboard__skeleton--range-value"
+              ></span>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -820,6 +859,7 @@ onMounted(() => {
 
   display: grid;
   gap: 1.25rem;
+  align-content: start;
   min-width: 0;
   min-height: 100%;
   background:
@@ -893,6 +933,14 @@ onMounted(() => {
   transform: translateY(-2px);
 }
 
+.statistics-dashboard__metric-card--loading:hover {
+  border-color: hsl(var(--border) / 78%);
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 4%),
+    0 10px 30px rgb(15 23 42 / 5%);
+  transform: none;
+}
+
 .statistics-dashboard__metric-card--blue,
 .statistics-dashboard__range-card--blue {
   --statistics-dashboard-tone: #3b82f6;
@@ -953,6 +1001,48 @@ onMounted(() => {
 .statistics-dashboard__metric-content {
   z-index: 1;
   min-width: 0;
+}
+
+.statistics-dashboard__skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: hsl(var(--muted));
+}
+
+.statistics-dashboard__skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(
+    90deg,
+    transparent,
+    hsl(var(--card) / 72%),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: statistics-dashboard-skeleton 1.4s ease-in-out infinite;
+}
+
+.statistics-dashboard__skeleton--metric-title {
+  width: 58%;
+  height: 0.75rem;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+}
+
+.statistics-dashboard__skeleton--metric-value {
+  width: 72%;
+  height: 1.625rem;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+}
+
+.statistics-dashboard__skeleton--metric-secondary {
+  width: 48%;
+  height: 0.625rem;
+  margin-top: 0.75rem;
+  border-radius: 999px;
 }
 
 .statistics-dashboard__metric-heading {
@@ -1248,6 +1338,19 @@ onMounted(() => {
   border-radius: var(--statistics-dashboard-radius);
 }
 
+.statistics-dashboard__skeleton--range-title {
+  width: 68%;
+  height: 0.625rem;
+  border-radius: 999px;
+}
+
+.statistics-dashboard__skeleton--range-value {
+  width: 52%;
+  height: 1rem;
+  margin-top: 0.5rem;
+  border-radius: 999px;
+}
+
 .statistics-dashboard__range-icon {
   width: 2.25rem;
   height: 2.25rem;
@@ -1399,6 +1502,16 @@ onMounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .statistics-dashboard__metric-card {
     transition: none;
+  }
+
+  .statistics-dashboard__skeleton::after {
+    animation: none;
+  }
+}
+
+@keyframes statistics-dashboard-skeleton {
+  100% {
+    transform: translateX(100%);
   }
 }
 </style>

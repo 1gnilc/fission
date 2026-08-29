@@ -202,6 +202,35 @@ describe('statistics page', () => {
     vi.useRealTimers();
   });
 
+  it('reserves the overview and range card layout during the initial load', async () => {
+    runtime.api.getStatisticsOverview.mockReturnValueOnce(
+      new Promise(() => {}),
+    );
+    runtime.api.getStatisticsRange.mockReturnValueOnce(new Promise(() => {}));
+
+    const wrapper = mount(StatisticsDashboard);
+    await wrapper.vm.$nextTick();
+
+    expect(
+      wrapper.findAll('.statistics-dashboard__metric-card--loading'),
+    ).toHaveLength(8);
+    expect(
+      wrapper.findAll('.statistics-dashboard__range-card--loading'),
+    ).toHaveLength(6);
+    expect(wrapper.findAll('.statistics-dashboard__chart-card')).toHaveLength(
+      2,
+    );
+    expect(
+      wrapper.find('.statistics-dashboard__metrics').attributes('aria-busy'),
+    ).toBe('true');
+    expect(
+      wrapper
+        .find('.statistics-dashboard__query-panel')
+        .attributes('aria-busy'),
+    ).toBe('true');
+    wrapper.unmount();
+  });
+
   it('loads the operating overview and default seven-date trend', async () => {
     const wrapper = mount(StatisticsDashboard);
     await flushPromises();
