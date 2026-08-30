@@ -29,6 +29,12 @@
 - Reuse an existing component, framework API, or module capability when it already owns the required behavior.
 - Keep changes scoped to the requested behavior. Do not mix unrelated refactors into feature work.
 
+#### Evidence-Gated Scope
+
+- Gate every design branch, clarification question, test case, state, fallback, and implementation item behind evidence of a current project need. Valid evidence is an explicit user requirement, an accepted Issue/specification/ADR/domain contract, a current code path demonstrated to violate an existing contract, a failing test, or an observed incident or data condition. A theoretical possibility, generic best practice, or something that might be useful later is not evidence.
+- When that evidence is absent, exclude the scenario from the design instead of asking the user to decide how it should behave. Do not create user-visible states, warnings, recovery flows, compatibility paths, abstractions, or maintenance work for unsupported scenarios. An impossible-state assertion or diagnostic log may remain an internal implementation detail when it protects an existing invariant.
+- Example: Redis or MySQL being unavailable, or an operator manually deleting or corrupting MySQL data, is an external operational condition rather than behavior the current project can define away. Unless a current requirement, accepted operational contract, failing test, or observed incident explicitly requires recovery, do not design or ask about degraded modes, backup stores, automatic repair, synthetic states, Admin warnings, retry queues, or continued operation for those conditions. Preserve the established visible failure, transaction rollback, resource cleanup, and diagnostic logging behavior; scope recovery work separately when it is actually required.
+
 ### Replacement And Cleanup
 
 - When a new implementation replaces an old one, remove the old class, method, component, route, type, configuration, and tests. Do not maintain parallel implementations without an explicit compatibility requirement.
