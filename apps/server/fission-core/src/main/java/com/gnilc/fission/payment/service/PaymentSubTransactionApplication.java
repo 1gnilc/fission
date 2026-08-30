@@ -42,7 +42,7 @@ public class PaymentSubTransactionApplication {
     private final CustomerService customers;
     private final CustomerBalanceMovementService balanceMovements;
     private final ReferralSettlementService referrals;
-    private final WithdrawalTransferService withdrawals;
+    private final WithdrawalTransferService withdrawalTransfers;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
     private final I18nMessageService messages;
@@ -54,7 +54,7 @@ public class PaymentSubTransactionApplication {
             CustomerService customers,
             CustomerBalanceMovementService balanceMovements,
             ReferralSettlementService referrals,
-            @Lazy WithdrawalTransferService withdrawals,
+            @Lazy WithdrawalTransferService withdrawalTransfers,
             TransactionTemplate transactionTemplate,
             Clock clock,
             I18nMessageService messages) {
@@ -64,7 +64,7 @@ public class PaymentSubTransactionApplication {
         this.customers = customers;
         this.balanceMovements = balanceMovements;
         this.referrals = referrals;
-        this.withdrawals = withdrawals;
+        this.withdrawalTransfers = withdrawalTransfers;
         this.transactionTemplate = transactionTemplate;
         this.clock = clock;
         this.messages = messages;
@@ -75,7 +75,7 @@ public class PaymentSubTransactionApplication {
             VerifiedPaymentSubTransaction command) {
         validate(command);
         if (command.getOperation() == PaymentOperation.TRANSFER) {
-            return withdrawals.applyProviderOutcome(command);
+            return withdrawalTransfers.applyProviderOutcome(command);
         }
         return Objects.requireNonNull(transactionTemplate.execute(
                 ignored -> applyCollection(command)));

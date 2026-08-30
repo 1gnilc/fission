@@ -119,8 +119,7 @@ public class WithdrawalTransferService {
                 channel,
                 routing.requireProviderBankCode(channel.getProvider()));
         requireInvocationRequest(withdrawal, transaction);
-        Preconditions.checkError(paymentTransactions.save(transaction),
-                messages.get("system.withdrawal.transfer.claim.failed"));
+        saveCreatedAttempt(transaction);
         Preconditions.checkCondition(withdrawalDao.transitionStatus(
                         withdrawalId,
                         withdrawal.getStatus(),
@@ -169,9 +168,7 @@ public class WithdrawalTransferService {
                 messages.get("system.withdrawal.state.changed"));
         attempt.getTransaction().setErrorMsg(PaymentErrorSanitizer.sanitize(
                 errorMessage, "Transfer initiation result is uncertain."));
-        Preconditions.checkError(
-                paymentTransactions.updateById(attempt.getTransaction()),
-                messages.get("system.withdrawal.transfer.result.failed"));
+        saveInitiationFact(attempt.getTransaction());
     }
 
     @Transactional
@@ -185,9 +182,7 @@ public class WithdrawalTransferService {
             applyProviderTransactionNo(
                     attempt.getTransaction(), result.getProviderTransactionNo());
             attempt.getTransaction().setErrorMsg(null);
-            Preconditions.checkError(
-                    paymentTransactions.updateById(attempt.getTransaction()),
-                    messages.get("system.withdrawal.transfer.result.failed"));
+            saveInitiationFact(attempt.getTransaction());
             Preconditions.checkCondition(withdrawalDao.transitionStatus(
                             attempt.getWithdrawal().getId(),
                             WithdrawalStatus.TRANSFER_INITIATING,
@@ -202,9 +197,7 @@ public class WithdrawalTransferService {
                 attempt.getWithdrawal(), attempt.getTransaction())) {
             if (applyProviderTransactionNo(
                     attempt.getTransaction(), result.getProviderTransactionNo())) {
-                Preconditions.checkError(
-                        paymentTransactions.updateById(attempt.getTransaction()),
-                        messages.get("system.withdrawal.transfer.result.failed"));
+                saveInitiationFact(attempt.getTransaction());
             }
             return;
         }
@@ -219,9 +212,7 @@ public class WithdrawalTransferService {
                 messages.get("system.withdrawal.state.changed"));
         if (applyProviderTransactionNo(
                 attempt.getTransaction(), result.getProviderTransactionNo())) {
-            Preconditions.checkError(
-                    paymentTransactions.updateById(attempt.getTransaction()),
-                    messages.get("system.withdrawal.transfer.result.failed"));
+            saveInitiationFact(attempt.getTransaction());
         }
     }
 
@@ -355,10 +346,8 @@ public class WithdrawalTransferService {
         withdrawal.setBankName(bank.getName());
         withdrawal.setAccountHolder(accountHolder);
         withdrawal.setAccountNumber(accountNumber);
-        Preconditions.checkError(withdrawalRecords.updateById(withdrawal),
-                messages.get("system.withdrawal.recipient.update.failed"));
-        Preconditions.checkError(recipientChangeLogs.save(change),
-                messages.get("system.withdrawal.recipient.update.failed"));
+        replaceRecipientSnapshot(withdrawal);
+        appendRecipientEvidence(change);
     }
 
     @Transactional
@@ -455,9 +444,7 @@ public class WithdrawalTransferService {
             if (command.getProviderTransactionNo() != null
                     && applyProviderTransactionNo(
                     transaction, command.getProviderTransactionNo())) {
-                Preconditions.checkError(paymentTransactions.updateById(transaction),
-                        messages.get(
-                                "system.payment.subTransaction.save.failed"));
+                saveProviderConfirmation(transaction);
             }
             return paymentResult(
                     PaymentSubTransactionStatus.DUPLICATE, existing);
@@ -481,8 +468,7 @@ public class WithdrawalTransferService {
         subTransaction.setOutcome(command.getOutcome());
         subTransaction.setPaymentNo(command.getPaymentNo());
         subTransaction.setAmount(amount);
-        Preconditions.checkError(paymentSubTransactions.insert(subTransaction),
-                messages.get("system.payment.subTransaction.save.failed"));
+        insertFinalOutcome(subTransaction);
 
         Instant completedAt = clock.instant();
         WithdrawalStatus expected = withdrawal.getStatus();
@@ -514,9 +500,45 @@ public class WithdrawalTransferService {
         transaction.setCompletionAdminId(command.getAdminId());
         transaction.setCompletionTime(completedAt);
         transaction.setCompletionReason(command.getReason());
+        saveCompletedAttempt(transaction);
+        return paymentResult(PaymentSubTransactionStatus.APPLIED, subTransaction);
+    }
+
+    private void saveCreatedAttempt(PaymentTransactionBo transaction) {
+        Preconditions.checkError(paymentTransactions.save(transaction),
+                messages.get("system.withdrawal.transfer.claim.failed"));
+    }
+
+    private void saveInitiationFact(PaymentTransactionBo transaction) {
+        Preconditions.checkError(paymentTransactions.updateById(transaction),
+                messages.get("system.withdrawal.transfer.result.failed"));
+    }
+
+    private void replaceRecipientSnapshot(WithdrawalBo withdrawal) {
+        Preconditions.checkError(withdrawalRecords.updateById(withdrawal),
+                messages.get("system.withdrawal.recipient.update.failed"));
+    }
+
+    private void appendRecipientEvidence(
+            WithdrawalRecipientChangeLogBo change) {
+        Preconditions.checkError(recipientChangeLogs.save(change),
+                messages.get("system.withdrawal.recipient.update.failed"));
+    }
+
+    private void saveProviderConfirmation(PaymentTransactionBo transaction) {
+        Preconditions.checkError(paymentTransactions.updateById(transaction),
+                messages.get("system.payment.subTransaction.save.failed"));
+    }
+
+    private void insertFinalOutcome(
+            PaymentSubTransactionBo subTransaction) {
+        Preconditions.checkError(paymentSubTransactions.insert(subTransaction),
+                messages.get("system.payment.subTransaction.save.failed"));
+    }
+
+    private void saveCompletedAttempt(PaymentTransactionBo transaction) {
         Preconditions.checkError(paymentTransactions.updateById(transaction),
                 messages.get("system.withdrawal.transfer.complete.failed"));
-        return paymentResult(PaymentSubTransactionStatus.APPLIED, subTransaction);
     }
 
     private boolean isActiveWithdrawal(WithdrawalStatus status) {
@@ -598,9 +620,7 @@ public class WithdrawalTransferService {
         attempt.getTransaction().setStatus(PaymentTransactionStatus.FAILED);
         attempt.getTransaction().setErrorMsg(PaymentErrorSanitizer.sanitize(
                 errorMessage, "Transfer initiation failed."));
-        Preconditions.checkError(
-                paymentTransactions.updateById(attempt.getTransaction()),
-                messages.get("system.withdrawal.transfer.result.failed"));
+        saveInitiationFact(attempt.getTransaction());
         Preconditions.checkCondition(withdrawalDao.transitionStatus(
                         attempt.getWithdrawal().getId(),
                         WithdrawalStatus.TRANSFER_INITIATING,
