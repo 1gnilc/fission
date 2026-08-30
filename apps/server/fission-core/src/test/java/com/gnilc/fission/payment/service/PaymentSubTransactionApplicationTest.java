@@ -17,8 +17,10 @@ import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.referral.service.ReferralSettlementService;
-import com.gnilc.fission.withdrawal.service.WithdrawalCompletionService;
+import com.gnilc.fission.withdrawal.service.WithdrawalTransferService;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -31,6 +33,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PaymentSubTransactionApplicationTest {
@@ -51,8 +54,8 @@ class PaymentSubTransactionApplicationTest {
                 mock(CustomerBalanceMovementService.class);
         ReferralSettlementService referrals =
                 mock(ReferralSettlementService.class);
-        WithdrawalCompletionService withdrawals =
-                mock(WithdrawalCompletionService.class);
+        WithdrawalTransferService withdrawals =
+                mock(WithdrawalTransferService.class);
         I18nMessageService messages = mock(I18nMessageService.class);
         PaymentSubTransactionApplication application =
                 new PaymentSubTransactionApplication(
@@ -63,6 +66,7 @@ class PaymentSubTransactionApplicationTest {
                         movements,
                         referrals,
                         withdrawals,
+                        immediateTransactions(),
                         Clock.fixed(APPLIED_AT, ZoneOffset.UTC),
                         messages);
 
@@ -124,8 +128,8 @@ class PaymentSubTransactionApplicationTest {
                 mock(CustomerBalanceMovementService.class);
         ReferralSettlementService referrals =
                 mock(ReferralSettlementService.class);
-        WithdrawalCompletionService withdrawals =
-                mock(WithdrawalCompletionService.class);
+        WithdrawalTransferService withdrawals =
+                mock(WithdrawalTransferService.class);
         PaymentSubTransactionApplication application = application(
                 subTransactions,
                 transactions,
@@ -184,8 +188,8 @@ class PaymentSubTransactionApplicationTest {
                 mock(CustomerBalanceMovementService.class);
         ReferralSettlementService referrals =
                 mock(ReferralSettlementService.class);
-        WithdrawalCompletionService withdrawals =
-                mock(WithdrawalCompletionService.class);
+        WithdrawalTransferService withdrawals =
+                mock(WithdrawalTransferService.class);
         PaymentSubTransactionApplication application = application(
                 subTransactions,
                 transactions,
@@ -244,8 +248,8 @@ class PaymentSubTransactionApplicationTest {
                 mock(CustomerBalanceMovementService.class);
         ReferralSettlementService referrals =
                 mock(ReferralSettlementService.class);
-        WithdrawalCompletionService withdrawals =
-                mock(WithdrawalCompletionService.class);
+        WithdrawalTransferService withdrawals =
+                mock(WithdrawalTransferService.class);
         PaymentSubTransactionApplication application = application(
                 subTransactions,
                 transactions,
@@ -296,7 +300,7 @@ class PaymentSubTransactionApplicationTest {
                 mock(CustomerService.class),
                 mock(CustomerBalanceMovementService.class),
                 mock(ReferralSettlementService.class),
-                mock(WithdrawalCompletionService.class));
+                mock(WithdrawalTransferService.class));
 
         PaymentTransactionBo transaction = collectionTransaction();
         transaction.setStatus(PaymentTransactionStatus.COMPLETED);
@@ -341,7 +345,7 @@ class PaymentSubTransactionApplicationTest {
                 mock(CustomerService.class),
                 mock(CustomerBalanceMovementService.class),
                 mock(ReferralSettlementService.class),
-                mock(WithdrawalCompletionService.class));
+                mock(WithdrawalTransferService.class));
 
         PaymentTransactionBo transaction = collectionTransaction();
         transaction.setStatus(PaymentTransactionStatus.COMPLETED);
@@ -372,13 +376,13 @@ class PaymentSubTransactionApplicationTest {
     }
 
     @Test
-    void transferRetryUsesOnlyTheSubTransactionIdentity() {
+    void transferRoutesBeforeAnyOuterTransactionRowLock() {
         PaymentSubTransactionService subTransactions =
                 mock(PaymentSubTransactionService.class);
         PaymentTransactionService transactions =
                 mock(PaymentTransactionService.class);
-        WithdrawalCompletionService withdrawals =
-                mock(WithdrawalCompletionService.class);
+        WithdrawalTransferService withdrawals =
+                mock(WithdrawalTransferService.class);
         PaymentSubTransactionApplication application = application(
                 subTransactions,
                 transactions,
@@ -388,27 +392,7 @@ class PaymentSubTransactionApplicationTest {
                 mock(ReferralSettlementService.class),
                 withdrawals);
 
-        PaymentTransactionBo transaction = new PaymentTransactionBo();
-        transaction.setId(10L);
-        transaction.setType(PaymentTransactionType.WITHDRAWAL);
-        transaction.setRefId(20L);
-        transaction.setOperation(PaymentOperation.TRANSFER);
-        transaction.setTransactionNo(TRANSACTION_NO);
-        transaction.setStatus(PaymentTransactionStatus.COMPLETED);
-        transaction.setAmount(new BigDecimal("100.000000"));
-        transaction.setProviderTransactionNo("PROVIDER-ORDER-1");
-        PaymentSubTransactionBo existing = new PaymentSubTransactionBo();
-        existing.setId(88L);
-        existing.setTransactionNo(TRANSACTION_NO);
-        existing.setOutcome(PaymentSubTransactionOutcome.SUCCEEDED);
-        existing.setPaymentNo("PROVIDER-PAYMENT-1");
-        existing.setAmount(new BigDecimal("100.000000"));
-        when(transactions.getByTransactionNo(TRANSACTION_NO, true))
-                .thenReturn(transaction);
-        when(subTransactions.getFinalTransfer(TRANSACTION_NO))
-                .thenReturn(existing);
-
-        PaymentSubTransactionResult result = application.apply(
+        VerifiedPaymentSubTransaction command =
                 new VerifiedPaymentSubTransaction(
                         PaymentOperation.TRANSFER,
                         TRANSACTION_NO,
@@ -419,12 +403,17 @@ class PaymentSubTransactionApplicationTest {
                         new BigDecimal("100.000000"),
                         PaymentCompletionSource.PROVIDER,
                         null,
-                        null));
+                        null);
+        PaymentSubTransactionResult expected = new PaymentSubTransactionResult(
+                PaymentSubTransactionStatus.DUPLICATE, 88L);
+        when(withdrawals.applyProviderOutcome(command)).thenReturn(expected);
 
-        assertThat(result.getStatus())
-                .isEqualTo(PaymentSubTransactionStatus.DUPLICATE);
-        assertThat(result.getSubTransactionId()).isEqualTo(88L);
-        verify(withdrawals, never()).apply(any());
+        PaymentSubTransactionResult result = application.apply(command);
+
+        assertThat(result).isSameAs(expected);
+        verify(withdrawals).applyProviderOutcome(command);
+        verify(transactions, never()).getByTransactionNo(any(), any(Boolean.class));
+        verifyNoInteractions(subTransactions);
     }
 
     private PaymentSubTransactionApplication application(
@@ -434,7 +423,7 @@ class PaymentSubTransactionApplicationTest {
             CustomerService customers,
             CustomerBalanceMovementService movements,
             ReferralSettlementService referrals,
-            WithdrawalCompletionService withdrawals) {
+            WithdrawalTransferService withdrawals) {
         return new PaymentSubTransactionApplication(
                 subTransactions,
                 transactions,
@@ -443,8 +432,19 @@ class PaymentSubTransactionApplicationTest {
                 movements,
                 referrals,
                 withdrawals,
+                immediateTransactions(),
                 Clock.fixed(APPLIED_AT, ZoneOffset.UTC),
                 mock(I18nMessageService.class));
+    }
+
+    private TransactionTemplate immediateTransactions() {
+        return new TransactionTemplate() {
+            @Override
+            public <T> T execute(
+                    org.springframework.transaction.support.TransactionCallback<T> action) {
+                return action.doInTransaction(new SimpleTransactionStatus());
+            }
+        };
     }
 
     private VerifiedPaymentSubTransaction providerCollection(

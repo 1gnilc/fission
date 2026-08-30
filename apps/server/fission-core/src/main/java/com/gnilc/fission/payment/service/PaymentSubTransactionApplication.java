@@ -1,7 +1,6 @@
 package com.gnilc.fission.payment.service;
 
 import com.gnilc.common.base.Preconditions;
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerService;
@@ -10,22 +9,24 @@ import com.gnilc.fission.deposit.entity.enums.DepositStatus;
 import com.gnilc.fission.deposit.service.DepositRecordService;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
 import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
-import com.gnilc.fission.payment.TransferAmountRules;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
+import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
-import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.referral.service.ReferralSettlementService;
-import com.gnilc.fission.utils.FinancialAmountRules;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
+import com.gnilc.fission.utils.FinancialAmountRules;
 import com.gnilc.fission.utils.IdUtils;
-import com.gnilc.fission.withdrawal.service.WithdrawalCompletionService;
+import com.gnilc.fission.withdrawal.service.WithdrawalTransferService;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -41,7 +42,8 @@ public class PaymentSubTransactionApplication {
     private final CustomerService customers;
     private final CustomerBalanceMovementService balanceMovements;
     private final ReferralSettlementService referrals;
-    private final WithdrawalCompletionService withdrawals;
+    private final WithdrawalTransferService withdrawals;
+    private final TransactionTemplate transactionTemplate;
     private final Clock clock;
     private final I18nMessageService messages;
 
@@ -52,7 +54,8 @@ public class PaymentSubTransactionApplication {
             CustomerService customers,
             CustomerBalanceMovementService balanceMovements,
             ReferralSettlementService referrals,
-            WithdrawalCompletionService withdrawals,
+            @Lazy WithdrawalTransferService withdrawals,
+            TransactionTemplate transactionTemplate,
             Clock clock,
             I18nMessageService messages) {
         this.subTransactions = subTransactions;
@@ -62,27 +65,29 @@ public class PaymentSubTransactionApplication {
         this.balanceMovements = balanceMovements;
         this.referrals = referrals;
         this.withdrawals = withdrawals;
+        this.transactionTemplate = transactionTemplate;
         this.clock = clock;
         this.messages = messages;
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NEVER)
     public PaymentSubTransactionResult apply(
             VerifiedPaymentSubTransaction command) {
         validate(command);
+        if (command.getOperation() == PaymentOperation.TRANSFER) {
+            return withdrawals.applyProviderOutcome(command);
+        }
+        return Objects.requireNonNull(transactionTemplate.execute(
+                ignored -> applyCollection(command)));
+    }
+
+    private PaymentSubTransactionResult applyCollection(
+            VerifiedPaymentSubTransaction command) {
         PaymentTransactionBo transaction = transactions.getByTransactionNo(
                 command.getTransactionNo(), true);
         Preconditions.checkCondition(transaction != null
                         && transaction.getOperation() == command.getOperation(),
                 messages.get("system.payment.subTransaction.transaction.notFound"));
-        return command.getOperation() == PaymentOperation.COLLECTION
-                ? applyCollection(transaction, command)
-                : applyTransfer(transaction, command);
-    }
-
-    private PaymentSubTransactionResult applyCollection(
-            PaymentTransactionBo transaction,
-            VerifiedPaymentSubTransaction command) {
         Preconditions.checkArgument(transaction.getType()
                         == PaymentTransactionType.DEPOSIT
                         && command.getPaymentType() != null
@@ -169,48 +174,6 @@ public class PaymentSubTransactionApplication {
                     messages.get("system.payment.subTransaction.save.failed"));
         }
         Preconditions.checkError(deposits.updateById(deposit),
-                messages.get("system.payment.subTransaction.save.failed"));
-        return result(PaymentSubTransactionStatus.APPLIED, subTransaction);
-    }
-
-    private PaymentSubTransactionResult applyTransfer(
-            PaymentTransactionBo transaction,
-            VerifiedPaymentSubTransaction command) {
-        Preconditions.checkArgument(transaction.getType()
-                        == PaymentTransactionType.WITHDRAWAL
-                        && command.getPaymentType() == null,
-                messages.get("system.payment.subTransaction.callback.invalid"));
-        BigDecimal transferAmount;
-        try {
-            transferAmount = TransferAmountRules.normalize(command.getAmount());
-        } catch (IllegalArgumentException exception) {
-            throw new InvalidArgumentException(
-                    messages.get("system.payment.subTransaction.callback.invalid"), exception);
-        }
-        requireProviderTransactionNoMatches(
-                transaction, command.getProviderTransactionNo());
-        PaymentSubTransactionBo existing =
-                subTransactions.getFinalTransfer(command.getTransactionNo());
-        if (existing != null) {
-            if (!same(transaction, existing, command)) {
-                return result(PaymentSubTransactionStatus.CONFLICT, existing);
-            }
-            if (applyProviderTransactionNo(
-                    transaction, command.getProviderTransactionNo())) {
-                Preconditions.checkError(transactions.updateById(transaction),
-                        messages.get("system.payment.subTransaction.save.failed"));
-            }
-            return result(PaymentSubTransactionStatus.DUPLICATE, existing);
-        }
-        PaymentSubTransactionStatus result = withdrawals.apply(command);
-        if (result != PaymentSubTransactionStatus.APPLIED) {
-            return new PaymentSubTransactionResult(
-                    PaymentSubTransactionStatus.CONFLICT, null);
-        }
-        PaymentSubTransactionBo subTransaction = toBo(
-                command,
-                transferAmount);
-        Preconditions.checkError(subTransactions.insert(subTransaction),
                 messages.get("system.payment.subTransaction.save.failed"));
         return result(PaymentSubTransactionStatus.APPLIED, subTransaction);
     }

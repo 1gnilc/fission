@@ -1,159 +1,780 @@
 package com.gnilc.fission.withdrawal.service;
 
 import com.gnilc.common.base.Preconditions;
-import com.gnilc.common.exception.IllegalConditionException;
+import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.fission.customer.service.CustomerService;
+import com.gnilc.fission.payment.PaymentErrorSanitizer;
+import com.gnilc.fission.payment.TransferAmountRules;
+import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
+import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
+import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
-import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
-import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
+import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
+import com.gnilc.fission.payment.entity.enums.PaymentOperation;
+import com.gnilc.fission.payment.entity.enums.PaymentProvider;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
+import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
+import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
+import com.gnilc.fission.payment.service.PaymentBankRouting;
+import com.gnilc.fission.payment.service.PaymentBankService;
+import com.gnilc.fission.payment.service.PaymentChannelService;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
+import com.gnilc.fission.payment.service.PaymentSubTransactionService;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
+import com.gnilc.fission.payment.service.PaymentTransactionService;
+import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
+import com.gnilc.fission.payment.strategy.transfer.TransferChannelConfig;
+import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
-import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationException;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
-import com.gnilc.fission.withdrawal.entity.vo.TransferInitiationVo;
-import org.redisson.api.RLock;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
+import com.gnilc.fission.utils.IdUtils;
+import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
+import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
+import com.gnilc.fission.withdrawal.entity.bo.WithdrawalRecipientChangeLogBo;
+import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
+import lombok.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 提现代付发起编排层，负责锁、Strategy 调用、状态落库和 Admin 错误映射。
- */
+import java.math.BigDecimal;
+import java.net.URI;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Objects;
+
 @Service
 public class WithdrawalTransferService {
-    private static final Logger LOGGER = LoggerFactory.getLogger(
-            WithdrawalTransferService.class);
-    private final WithdrawalTransferClaimService withdrawalTransferClaimService;
-    private final WithdrawalTransferResultService withdrawalTransferResultService;
-    private final WithdrawalTransferInitiationLock transferInitiationLock;
-    private final PaymentChannelStrategyRegistry strategyRegistry;
-    private final I18nMessageService i18nMessageService;
+    private final WithdrawalDao withdrawalDao;
+    private final PaymentBankService paymentBanks;
+    private final PaymentChannelService paymentChannels;
+    private final PaymentSubTransactionService paymentSubTransactions;
+    private final PaymentTransactionService paymentTransactions;
+    private final ProviderCallbackUrlFactory callbackUrls;
+    private final WithdrawalReleaseService withdrawalRelease;
+    private final WithdrawalRecordService withdrawalRecords;
+    private final WithdrawalRecipientChangeLogService recipientChangeLogs;
+    private final CustomerService customers;
+    private final Clock clock;
+    private final I18nMessageService messages;
 
     public WithdrawalTransferService(
-            WithdrawalTransferClaimService withdrawalTransferClaimService,
-            WithdrawalTransferResultService withdrawalTransferResultService,
-            WithdrawalTransferInitiationLock transferInitiationLock,
-            PaymentChannelStrategyRegistry strategyRegistry,
-            I18nMessageService i18nMessageService) {
-        this.withdrawalTransferClaimService = withdrawalTransferClaimService;
-        this.withdrawalTransferResultService = withdrawalTransferResultService;
-        this.transferInitiationLock = transferInitiationLock;
-        this.strategyRegistry = strategyRegistry;
-        this.i18nMessageService = i18nMessageService;
+            WithdrawalDao withdrawalDao,
+            PaymentBankService paymentBanks,
+            PaymentChannelService paymentChannels,
+            PaymentSubTransactionService paymentSubTransactions,
+            PaymentTransactionService paymentTransactions,
+            ProviderCallbackUrlFactory callbackUrls,
+            WithdrawalReleaseService withdrawalRelease,
+            WithdrawalRecordService withdrawalRecords,
+            WithdrawalRecipientChangeLogService recipientChangeLogs,
+            CustomerService customers,
+            Clock clock,
+            I18nMessageService messages) {
+        this.withdrawalDao = withdrawalDao;
+        this.paymentBanks = paymentBanks;
+        this.paymentChannels = paymentChannels;
+        this.paymentSubTransactions = paymentSubTransactions;
+        this.paymentTransactions = paymentTransactions;
+        this.callbackUrls = callbackUrls;
+        this.withdrawalRelease = withdrawalRelease;
+        this.withdrawalRecords = withdrawalRecords;
+        this.recipientChangeLogs = recipientChangeLogs;
+        this.customers = customers;
+        this.clock = clock;
+        this.messages = messages;
     }
 
-    /** 创建新的 IN_PROGRESS Attempt 后首次调用 Provider。 */
-    public TransferInitiationVo initiate(
+    @Transactional
+    public AttemptHandle createAttempt(
             Long withdrawalId, Long paymentChannelId) {
-        WithdrawalTransferClaim claim = withdrawalTransferClaimService.create(
-                withdrawalId, paymentChannelId);
-        return invoke(
-                claim.getTransaction().getTransactionNo(), withdrawalId, true);
+        Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
+                messages.get("system.withdrawal.notFound"));
+        Preconditions.checkArgument(paymentChannelId != null
+                        && paymentChannelId > 0,
+                messages.get(
+                        "system.withdrawal.transfer.channel.unavailable"));
+        WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(withdrawalId);
+        Preconditions.checkCondition(withdrawal != null
+                        && isAttemptCreationStatus(withdrawal.getStatus()),
+                messages.get("system.withdrawal.state.changed"));
+        Preconditions.checkCondition(
+                paymentTransactions.getActiveTransfer(withdrawalId, false) == null,
+                messages.get("system.withdrawal.state.changed"));
+        requireLatestAttemptPermitsCreation(withdrawal);
+
+        PaymentChannelBo channel = paymentChannels.getEnabled(paymentChannelId);
+        Preconditions.checkCondition(channel != null,
+                messages.get(
+                        "system.withdrawal.transfer.channel.unavailable"));
+        PaymentBankRouting routing = paymentBanks.requireRouting(
+                withdrawal.getPaymentBankId());
+        Preconditions.checkCondition(routing.supports(channel.getProvider()),
+                messages.get(
+                        "system.withdrawal.transfer.channel.unavailable"));
+        PaymentTransactionBo transaction = buildTransaction(
+                withdrawal,
+                channel,
+                routing.requireProviderBankCode(channel.getProvider()));
+        requireInvocationRequest(withdrawal, transaction);
+        Preconditions.checkError(paymentTransactions.save(transaction),
+                messages.get("system.withdrawal.transfer.claim.failed"));
+        Preconditions.checkCondition(withdrawalDao.transitionStatus(
+                        withdrawalId,
+                        withdrawal.getStatus(),
+                        WithdrawalStatus.TRANSFER_INITIATING,
+                        null,
+                        null,
+                        null) == 1,
+                messages.get("system.withdrawal.state.changed"));
+        return new AttemptHandle(transaction.getTransactionNo());
     }
 
-    /** 对当前结果不确定的 Attempt 重新调用 Provider，不创建新 Attempt。 */
-    public TransferInitiationVo retry(Long withdrawalId) {
-        WithdrawalTransferClaim claim =
-                withdrawalTransferClaimService.loadForInvocation(withdrawalId);
-        return invoke(
-                claim.getTransaction().getTransactionNo(), withdrawalId, false);
+    @Transactional(readOnly = true)
+    public AttemptHandle resumeAttempt(Long withdrawalId) {
+        Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
+                messages.get("system.withdrawal.notFound"));
+        PaymentTransactionBo transaction = paymentTransactions.getActiveTransfer(
+                withdrawalId, false);
+        WithdrawalBo withdrawal = withdrawalDao.selectById(withdrawalId);
+        Preconditions.checkCondition(isInitiating(withdrawal, transaction)
+                        && withdrawalId.equals(transaction.getRefId()),
+                messages.get("system.withdrawal.state.changed"));
+        return new AttemptHandle(transaction.getTransactionNo());
     }
 
-    private TransferInitiationVo invoke(
-            String transactionNo,
+    @Transactional(readOnly = true)
+    public PreparedTransfer prepareInvocation(AttemptHandle handle) {
+        String transactionNo = requireTransactionNo(handle);
+        PaymentTransactionBo transaction = paymentTransactions
+                .getByTransactionNo(transactionNo, false);
+        WithdrawalBo withdrawal = transaction == null
+                || transaction.getType() != PaymentTransactionType.WITHDRAWAL
+                ? null
+                : withdrawalDao.selectById(transaction.getRefId());
+        Preconditions.checkCondition(isInitiating(withdrawal, transaction),
+                messages.get("system.withdrawal.state.changed"));
+        return new PreparedTransfer(
+                transaction.getProvider(),
+                requireInvocationRequest(withdrawal, transaction));
+    }
+
+    @Transactional
+    public void recordUncertain(AttemptHandle handle, String errorMessage) {
+        LockedAttempt attempt = lockAttempt(handle);
+        Preconditions.checkCondition(isInitiating(
+                        attempt.getWithdrawal(), attempt.getTransaction()),
+                messages.get("system.withdrawal.state.changed"));
+        attempt.getTransaction().setErrorMsg(PaymentErrorSanitizer.sanitize(
+                errorMessage, "Transfer initiation result is uncertain."));
+        Preconditions.checkError(
+                paymentTransactions.updateById(attempt.getTransaction()),
+                messages.get("system.withdrawal.transfer.result.failed"));
+    }
+
+    @Transactional
+    public void recordAccepted(
+            AttemptHandle handle,
+            TransferInitiationResult result) {
+        Preconditions.checkArgument(result != null,
+                messages.get("system.withdrawal.transfer.result.invalid"));
+        LockedAttempt attempt = lockAttempt(handle);
+        if (isInitiating(attempt.getWithdrawal(), attempt.getTransaction())) {
+            applyProviderTransactionNo(
+                    attempt.getTransaction(), result.getProviderTransactionNo());
+            attempt.getTransaction().setErrorMsg(null);
+            Preconditions.checkError(
+                    paymentTransactions.updateById(attempt.getTransaction()),
+                    messages.get("system.withdrawal.transfer.result.failed"));
+            Preconditions.checkCondition(withdrawalDao.transitionStatus(
+                            attempt.getWithdrawal().getId(),
+                            WithdrawalStatus.TRANSFER_INITIATING,
+                            WithdrawalStatus.TRANSFERRING,
+                            null,
+                            null,
+                            null) == 1,
+                    messages.get("system.withdrawal.state.changed"));
+            return;
+        }
+        if (isAcknowledged(
+                attempt.getWithdrawal(), attempt.getTransaction())) {
+            if (applyProviderTransactionNo(
+                    attempt.getTransaction(), result.getProviderTransactionNo())) {
+                Preconditions.checkError(
+                        paymentTransactions.updateById(attempt.getTransaction()),
+                        messages.get("system.withdrawal.transfer.result.failed"));
+            }
+            return;
+        }
+        PaymentSubTransactionBo finalResult =
+                paymentSubTransactions.getFinalTransfer(
+                        attempt.getTransaction().getTransactionNo());
+        Preconditions.checkCondition(finalResult != null
+                        && (attempt.getTransaction().getStatus()
+                        == PaymentTransactionStatus.COMPLETED
+                        || attempt.getTransaction().getStatus()
+                        == PaymentTransactionStatus.FAILED),
+                messages.get("system.withdrawal.state.changed"));
+        if (applyProviderTransactionNo(
+                attempt.getTransaction(), result.getProviderTransactionNo())) {
+            Preconditions.checkError(
+                    paymentTransactions.updateById(attempt.getTransaction()),
+                    messages.get("system.withdrawal.transfer.result.failed"));
+        }
+    }
+
+    @Transactional
+    public void recordRejected(AttemptHandle handle, String errorMessage) {
+        recordFailedAttempt(handle, errorMessage);
+    }
+
+    @Transactional
+    public void recordDefinitelyNotSent(
+            AttemptHandle handle,
+            String errorMessage) {
+        recordFailedAttempt(handle, errorMessage);
+    }
+
+    @Transactional
+    public void acknowledge(Long withdrawalId) {
+        Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
+                messages.get("system.withdrawal.notFound"));
+        PaymentTransactionBo candidate = paymentTransactions.getActiveTransfer(
+                withdrawalId, false);
+        Preconditions.checkCondition(candidate != null,
+                messages.get("system.withdrawal.state.changed"));
+        LockedAttempt attempt = lockAttempt(candidate.getTransactionNo());
+        Preconditions.checkCondition(withdrawalId.equals(
+                        attempt.getWithdrawal().getId())
+                        && attempt.getTransaction().getStatus()
+                        == PaymentTransactionStatus.IN_PROGRESS
+                        && (attempt.getWithdrawal().getStatus()
+                        == WithdrawalStatus.TRANSFER_INITIATING
+                        || attempt.getWithdrawal().getStatus()
+                        == WithdrawalStatus.TRANSFERRING),
+                messages.get("system.withdrawal.state.changed"));
+        if (attempt.getWithdrawal().getStatus()
+                == WithdrawalStatus.TRANSFER_INITIATING) {
+            Preconditions.checkCondition(withdrawalDao.transitionStatus(
+                            withdrawalId,
+                            WithdrawalStatus.TRANSFER_INITIATING,
+                            WithdrawalStatus.TRANSFERRING,
+                            null,
+                            null,
+                            null) == 1,
+                    messages.get("system.withdrawal.state.changed"));
+        }
+    }
+
+    @Transactional
+    public void terminate(Long withdrawalId, String reason) {
+        Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
+                messages.get("system.withdrawal.notFound"));
+        Preconditions.checkArgument(reason != null && !reason.isEmpty(),
+                messages.get(
+                        "system.withdrawal.termination.reason.invalid"));
+        PaymentTransactionBo candidate = paymentTransactions.getLatestTransfer(
+                withdrawalId, false);
+        Preconditions.checkCondition(candidate != null,
+                messages.get("system.withdrawal.state.changed"));
+        LockedAttempt attempt = lockAttempt(candidate.getTransactionNo());
+        WithdrawalBo withdrawal = attempt.getWithdrawal();
+        Preconditions.checkCondition(withdrawalId.equals(withdrawal.getId())
+                        && attempt.getTransaction().getStatus()
+                        == PaymentTransactionStatus.FAILED,
+                messages.get("system.withdrawal.state.changed"));
+        if (withdrawal.getStatus() == WithdrawalStatus.TRANSFER_FAILED) {
+            Preconditions.checkCondition(reason.equals(
+                            withdrawal.getTerminationReason()),
+                    messages.get("system.withdrawal.state.changed"));
+            return;
+        }
+        Preconditions.checkCondition(withdrawal.getStatus()
+                        == WithdrawalStatus.TRANSFER_RETRY_PENDING,
+                messages.get("system.withdrawal.state.changed"));
+        withdrawalRelease.release(withdrawal);
+        Preconditions.checkCondition(withdrawalDao.terminate(
+                        withdrawalId, reason) == 1,
+                messages.get("system.withdrawal.state.changed"));
+    }
+
+    @Transactional
+    public void replaceRecipient(
             Long withdrawalId,
-            boolean firstInvocation) {
-        // Redis/Redisson 异常不在功能代码兜底；只有正常锁竞争映射为业务提示。
-        RLock lock = transferInitiationLock.get(transactionNo);
-        boolean acquired = lock.tryLock();
-        Preconditions.checkCondition(acquired,
-                i18nMessageService.get(
-                        "system.withdrawal.transfer.initiation.inProgress"));
+            Long paymentBankId,
+            String accountHolder,
+            String accountNumber,
+            String reason,
+            Long adminId) {
+        Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
+                messages.get("system.withdrawal.notFound"));
+        Preconditions.checkArgument(paymentBankId != null && paymentBankId > 0
+                        && adminId != null && adminId > 0,
+                messages.get("system.withdrawal.recipient.invalid"));
+        WithdrawalBo observed = withdrawalDao.selectById(withdrawalId);
+        Preconditions.checkCondition(observed != null
+                        && canReplaceRecipient(observed.getStatus()),
+                messages.get("system.withdrawal.state.changed"));
+        WithdrawalBo withdrawal;
+        if (observed.getStatus() == WithdrawalStatus.TRANSFER_RETRY_PENDING) {
+            PaymentTransactionBo latest = paymentTransactions.getLatestTransfer(
+                    withdrawalId, false);
+            Preconditions.checkCondition(latest != null,
+                    messages.get("system.withdrawal.state.changed"));
+            LockedAttempt attempt = lockAttempt(latest.getTransactionNo());
+            withdrawal = attempt.getWithdrawal();
+            Preconditions.checkCondition(attempt.getTransaction().getStatus()
+                            == PaymentTransactionStatus.FAILED
+                            && withdrawal.getStatus()
+                            == WithdrawalStatus.TRANSFER_RETRY_PENDING,
+                    messages.get("system.withdrawal.state.changed"));
+        } else {
+            withdrawal = withdrawalDao.selectByIdForUpdate(withdrawalId);
+            Preconditions.checkCondition(withdrawal != null
+                            && withdrawal.getStatus() == observed.getStatus()
+                            && (withdrawal.getStatus() == WithdrawalStatus.PENDING
+                            || withdrawal.getStatus()
+                            == WithdrawalStatus.APPROVED)
+                            && paymentTransactions.getLatestTransfer(
+                            withdrawalId, false) == null,
+                    messages.get("system.withdrawal.state.changed"));
+        }
+        PaymentBankBo bank = paymentBanks.getEnabled(paymentBankId);
+        Preconditions.checkCondition(bank != null,
+                messages.get("system.payment.bank.unavailable"));
+        WithdrawalRecipientChangeLogBo change = recipientChange(
+                withdrawal,
+                bank,
+                accountHolder,
+                accountNumber,
+                reason,
+                adminId);
+        withdrawal.setPaymentBankId(bank.getId());
+        withdrawal.setBankName(bank.getName());
+        withdrawal.setAccountHolder(accountHolder);
+        withdrawal.setAccountNumber(accountNumber);
+        Preconditions.checkError(withdrawalRecords.updateById(withdrawal),
+                messages.get("system.withdrawal.recipient.update.failed"));
+        Preconditions.checkError(recipientChangeLogs.save(change),
+                messages.get("system.withdrawal.recipient.update.failed"));
+    }
+
+    @Transactional
+    public PaymentSubTransactionResult applyProviderOutcome(
+            VerifiedPaymentSubTransaction command) {
+        Preconditions.checkArgument(command != null
+                        && command.getOperation() == PaymentOperation.TRANSFER
+                        && command.getPaymentType() == null
+                        && command.getOutcome() != null
+                        && command.getAmount() != null
+                        && command.getSource() == PaymentCompletionSource.PROVIDER
+                        && command.getProviderTransactionNo() != null
+                        && !command.getProviderTransactionNo().isBlank()
+                        && command.getPaymentNo() != null
+                        && !command.getPaymentNo().isBlank(),
+                messages.get(
+                        "system.payment.subTransaction.callback.invalid"));
+        return applyFinalOutcome(
+                lockAttempt(command.getTransactionNo()), command);
+    }
+
+    @Transactional
+    public PaymentSubTransactionResult reconcileOutcome(
+            Long withdrawalId,
+            PaymentSubTransactionOutcome outcome,
+            Long adminId,
+            String reason) {
+        Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0
+                        && outcome != null
+                        && adminId != null && adminId > 0
+                        && reason != null && !reason.isEmpty(),
+                messages.get(
+                        "system.payment.subTransaction.callback.invalid"));
+        PaymentTransactionBo candidate = paymentTransactions.getActiveTransfer(
+                withdrawalId, false);
+        if (candidate == null) {
+            candidate = paymentTransactions.getLatestTransfer(
+                    withdrawalId, false);
+        }
+        Preconditions.checkCondition(candidate != null,
+                messages.get("system.withdrawal.state.changed"));
+        LockedAttempt attempt = lockAttempt(candidate.getTransactionNo());
+        Preconditions.checkCondition(withdrawalId.equals(
+                        attempt.getWithdrawal().getId()),
+                messages.get("system.withdrawal.state.changed"));
+        PaymentTransactionBo transaction = attempt.getTransaction();
+        return applyFinalOutcome(
+                attempt,
+                new VerifiedPaymentSubTransaction(
+                        PaymentOperation.TRANSFER,
+                        transaction.getTransactionNo(),
+                        null,
+                        outcome,
+                        transaction.getProviderTransactionNo(),
+                        null,
+                        transaction.getAmount(),
+                        PaymentCompletionSource.ADMIN,
+                        adminId,
+                        reason));
+    }
+
+    private PaymentSubTransactionResult applyFinalOutcome(
+            LockedAttempt attempt,
+            VerifiedPaymentSubTransaction command) {
+        PaymentTransactionBo transaction = attempt.getTransaction();
+        WithdrawalBo withdrawal = attempt.getWithdrawal();
+        BigDecimal amount;
         try {
-            WithdrawalTransferClaim current =
-                    withdrawalTransferClaimService.loadForInvocation(withdrawalId);
-            Preconditions.checkCondition(transactionNo.equals(
-                            current.getTransaction().getTransactionNo()),
-                    i18nMessageService.get("system.withdrawal.state.changed"));
-            PaymentTransactionBo transaction = current.getTransaction();
-            PaymentChannelStrategy strategy = strategyRegistry.require(
-                    transaction.getProvider());
-            try {
-                TransferInitiationResult result = strategy.initiateTransfer(
-                        current.getRequest());
-                requireApplied(withdrawalTransferResultService.recordAccepted(
-                        transactionNo, result));
-                return response(transactionNo, result);
-            } catch (PaymentInitiationNotSentException exception) {
-                // 同一不确定 Attempt 的重试不应再出现“确定未发送”，否则属于合同冲突。
-                if (!firstInvocation) {
-                    throw new PaymentChannelStrategyContractException(
-                            "NotSent occurred while retrying an uncertain Attempt",
-                            exception);
-                }
-                requireApplied(withdrawalTransferResultService
-                        .recordFailedAndRetryPending(
-                                transactionNo,
-                                exception.getMessage()));
-                LOGGER.warn(
-                        "Transfer initiation was not sent: transactionNo={}",
-                        transactionNo);
-                throw new IllegalConditionException(
-                        i18nMessageService.get(
-                                "system.withdrawal.transfer.initiation.notSent"),
-                        exception);
-            } catch (PaymentInitiationRejectedException exception) {
-                requireApplied(withdrawalTransferResultService
-                        .recordFailedAndRetryPending(
-                                transactionNo,
-                                exception.getSanitizedProviderReason()));
-                LOGGER.warn(
-                        "Transfer initiation was rejected: transactionNo={}",
-                        transactionNo);
-                throw new IllegalConditionException(
-                        i18nMessageService.get(
-                                "system.withdrawal.transfer.initiation.rejected"),
-                        exception);
-            } catch (PaymentInitiationUncertainException exception) {
-                // 只记录诊断，保持 TRANSFER_INITIATING + IN_PROGRESS，禁止自动新发。
-                requireApplied(withdrawalTransferResultService.recordUncertain(
-                        transactionNo, exception.getMessage()));
-                LOGGER.error(
-                        "Transfer initiation result is uncertain: transactionNo={}",
-                        transactionNo,
-                        exception);
-                throw new IllegalConditionException(
-                        i18nMessageService.get(
-                                "system.withdrawal.transfer.initiation.uncertain"),
-                        exception);
-            } catch (PaymentInitiationException exception) {
-                throw new PaymentChannelStrategyContractException(
-                        "Unsupported PaymentInitiationException subtype",
-                        exception);
+            amount = TransferAmountRules.normalize(command.getAmount());
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidArgumentException(
+                    messages.get(
+                            "system.payment.subTransaction.callback.invalid"),
+                    exception);
+        }
+        Preconditions.checkArgument(transaction.getType()
+                        == PaymentTransactionType.WITHDRAWAL
+                        && transaction.getOperation() == PaymentOperation.TRANSFER
+                        && withdrawal.getId().equals(transaction.getRefId()),
+                messages.get(
+                        "system.payment.subTransaction.callback.invalid"));
+        PaymentSubTransactionBo existing =
+                paymentSubTransactions.getFinalTransfer(
+                        transaction.getTransactionNo());
+        if (!providerTransactionNoMatches(
+                transaction, command.getProviderTransactionNo())) {
+            return paymentResult(PaymentSubTransactionStatus.CONFLICT, existing);
+        }
+        if (existing != null) {
+            if (!sameFinalOutcome(transaction, existing, command)) {
+                return paymentResult(
+                        PaymentSubTransactionStatus.CONFLICT, existing);
             }
-        } finally {
-            // 只释放当前线程实际持有的锁，不吞并加锁或解锁系统异常。
-            if (lock.isHeldByCurrentThread()) {
-                lock.unlock();
+            if (command.getProviderTransactionNo() != null
+                    && applyProviderTransactionNo(
+                    transaction, command.getProviderTransactionNo())) {
+                Preconditions.checkError(paymentTransactions.updateById(transaction),
+                        messages.get(
+                                "system.payment.subTransaction.save.failed"));
             }
+            return paymentResult(
+                    PaymentSubTransactionStatus.DUPLICATE, existing);
+        }
+        Preconditions.checkArgument(amount.compareTo(transaction.getAmount()) == 0
+                        && amount.compareTo(withdrawal.getNetAmount()) == 0,
+                messages.get(
+                        "system.payment.subTransaction.callback.invalid"));
+        if (transaction.getStatus() != PaymentTransactionStatus.IN_PROGRESS
+                || !isActiveWithdrawal(withdrawal.getStatus())) {
+            return paymentResult(PaymentSubTransactionStatus.CONFLICT, null);
+        }
+
+        if (command.getProviderTransactionNo() != null) {
+            applyProviderTransactionNo(
+                    transaction, command.getProviderTransactionNo());
+        }
+        PaymentSubTransactionBo subTransaction = new PaymentSubTransactionBo();
+        subTransaction.setTransactionNo(transaction.getTransactionNo());
+        subTransaction.setPaymentType(null);
+        subTransaction.setOutcome(command.getOutcome());
+        subTransaction.setPaymentNo(command.getPaymentNo());
+        subTransaction.setAmount(amount);
+        Preconditions.checkError(paymentSubTransactions.insert(subTransaction),
+                messages.get("system.payment.subTransaction.save.failed"));
+
+        Instant completedAt = clock.instant();
+        WithdrawalStatus expected = withdrawal.getStatus();
+        if (command.getOutcome() == PaymentSubTransactionOutcome.SUCCEEDED) {
+            Preconditions.checkCondition(withdrawalDao.transitionStatus(
+                            withdrawal.getId(),
+                            expected,
+                            WithdrawalStatus.PAID,
+                            null,
+                            completedAt,
+                            null) == 1,
+                    messages.get("system.withdrawal.state.changed"));
+            Preconditions.checkError(customers.increaseWithdrawTotal(
+                            withdrawal.getCustomerId(), withdrawal.getAmount()),
+                    messages.get("system.withdrawal.total.update.failed"));
+            transaction.setStatus(PaymentTransactionStatus.COMPLETED);
+        } else {
+            Preconditions.checkCondition(withdrawalDao.transitionStatus(
+                            withdrawal.getId(),
+                            expected,
+                            WithdrawalStatus.TRANSFER_RETRY_PENDING,
+                            null,
+                            null,
+                            null) == 1,
+                    messages.get("system.withdrawal.state.changed"));
+            transaction.setStatus(PaymentTransactionStatus.FAILED);
+        }
+        transaction.setCompletionSource(command.getSource());
+        transaction.setCompletionAdminId(command.getAdminId());
+        transaction.setCompletionTime(completedAt);
+        transaction.setCompletionReason(command.getReason());
+        Preconditions.checkError(paymentTransactions.updateById(transaction),
+                messages.get("system.withdrawal.transfer.complete.failed"));
+        return paymentResult(PaymentSubTransactionStatus.APPLIED, subTransaction);
+    }
+
+    private boolean isActiveWithdrawal(WithdrawalStatus status) {
+        return status == WithdrawalStatus.TRANSFER_INITIATING
+                || status == WithdrawalStatus.TRANSFERRING;
+    }
+
+    private boolean providerTransactionNoMatches(
+            PaymentTransactionBo transaction,
+            String providerTransactionNo) {
+        return providerTransactionNo == null
+                || transaction.getProviderTransactionNo() == null
+                || transaction.getProviderTransactionNo().equals(
+                providerTransactionNo);
+    }
+
+    private boolean sameFinalOutcome(
+            PaymentTransactionBo transaction,
+            PaymentSubTransactionBo existing,
+            VerifiedPaymentSubTransaction command) {
+        boolean exactPaymentNumber = Objects.equals(
+                existing.getPaymentNo(), command.getPaymentNo());
+        boolean providerConfirmationAfterAdmin = existing.getPaymentNo() == null
+                && transaction.getCompletionSource()
+                == PaymentCompletionSource.ADMIN
+                && command.getSource() == PaymentCompletionSource.PROVIDER;
+        return existing.getPaymentType() == null
+                && existing.getOutcome() == command.getOutcome()
+                && existing.getAmount().compareTo(command.getAmount()) == 0
+                && (exactPaymentNumber || providerConfirmationAfterAdmin);
+    }
+
+    private PaymentSubTransactionResult paymentResult(
+            PaymentSubTransactionStatus status,
+            PaymentSubTransactionBo subTransaction) {
+        return new PaymentSubTransactionResult(
+                status,
+                subTransaction == null ? null : subTransaction.getId());
+    }
+
+    private boolean canReplaceRecipient(WithdrawalStatus status) {
+        return status == WithdrawalStatus.PENDING
+                || status == WithdrawalStatus.APPROVED
+                || status == WithdrawalStatus.TRANSFER_RETRY_PENDING;
+    }
+
+    private WithdrawalRecipientChangeLogBo recipientChange(
+            WithdrawalBo withdrawal,
+            PaymentBankBo bank,
+            String accountHolder,
+            String accountNumber,
+            String reason,
+            Long adminId) {
+        WithdrawalRecipientChangeLogBo change =
+                new WithdrawalRecipientChangeLogBo();
+        change.setCreateTime(clock.instant());
+        change.setWithdrawalId(withdrawal.getId());
+        change.setCustomerId(withdrawal.getCustomerId());
+        change.setAdminId(adminId);
+        change.setReason(reason);
+        change.setBeforePaymentBankId(withdrawal.getPaymentBankId());
+        change.setBeforeBankName(withdrawal.getBankName());
+        change.setBeforeAccountHolder(withdrawal.getAccountHolder());
+        change.setBeforeAccountNumber(withdrawal.getAccountNumber());
+        change.setAfterPaymentBankId(bank.getId());
+        change.setAfterBankName(bank.getName());
+        change.setAfterAccountHolder(accountHolder);
+        change.setAfterAccountNumber(accountNumber);
+        return change;
+    }
+
+    private void recordFailedAttempt(
+            AttemptHandle handle,
+            String errorMessage) {
+        LockedAttempt attempt = lockAttempt(handle);
+        Preconditions.checkCondition(isInitiating(
+                        attempt.getWithdrawal(), attempt.getTransaction()),
+                messages.get("system.withdrawal.state.changed"));
+        attempt.getTransaction().setStatus(PaymentTransactionStatus.FAILED);
+        attempt.getTransaction().setErrorMsg(PaymentErrorSanitizer.sanitize(
+                errorMessage, "Transfer initiation failed."));
+        Preconditions.checkError(
+                paymentTransactions.updateById(attempt.getTransaction()),
+                messages.get("system.withdrawal.transfer.result.failed"));
+        Preconditions.checkCondition(withdrawalDao.transitionStatus(
+                        attempt.getWithdrawal().getId(),
+                        WithdrawalStatus.TRANSFER_INITIATING,
+                        WithdrawalStatus.TRANSFER_RETRY_PENDING,
+                        null,
+                        null,
+                        null) == 1,
+                messages.get("system.withdrawal.state.changed"));
+    }
+
+    private boolean isAttemptCreationStatus(WithdrawalStatus status) {
+        return status == WithdrawalStatus.APPROVED
+                || status == WithdrawalStatus.TRANSFER_RETRY_PENDING;
+    }
+
+    private boolean isInitiating(
+            WithdrawalBo withdrawal,
+            PaymentTransactionBo transaction) {
+        return withdrawal != null
+                && transaction != null
+                && transaction.getType() == PaymentTransactionType.WITHDRAWAL
+                && transaction.getOperation() == PaymentOperation.TRANSFER
+                && withdrawal.getId().equals(transaction.getRefId())
+                && withdrawal.getStatus() == WithdrawalStatus.TRANSFER_INITIATING
+                && transaction.getStatus() == PaymentTransactionStatus.IN_PROGRESS;
+    }
+
+    private boolean isAcknowledged(
+            WithdrawalBo withdrawal,
+            PaymentTransactionBo transaction) {
+        return withdrawal != null
+                && transaction != null
+                && withdrawal.getStatus() == WithdrawalStatus.TRANSFERRING
+                && transaction.getStatus() == PaymentTransactionStatus.IN_PROGRESS;
+    }
+
+    private boolean applyProviderTransactionNo(
+            PaymentTransactionBo transaction,
+            String providerTransactionNo) {
+        Preconditions.checkArgument(providerTransactionNo != null
+                        && !providerTransactionNo.isBlank(),
+                messages.get("system.withdrawal.transfer.result.invalid"));
+        if (transaction.getProviderTransactionNo() == null) {
+            transaction.setProviderTransactionNo(providerTransactionNo);
+            return true;
+        }
+        Preconditions.checkArgument(transaction.getProviderTransactionNo().equals(
+                        providerTransactionNo),
+                messages.get("system.withdrawal.transfer.result.invalid"));
+        return false;
+    }
+
+    private LockedAttempt lockAttempt(AttemptHandle handle) {
+        String transactionNo = requireTransactionNo(handle);
+        return lockAttempt(transactionNo);
+    }
+
+    private LockedAttempt lockAttempt(String transactionNo) {
+        Preconditions.checkArgument(IdUtils.isValidTransactionNo(transactionNo),
+                messages.get("system.withdrawal.transfer.result.invalid"));
+        PaymentTransactionBo transaction = paymentTransactions
+                .getByTransactionNo(transactionNo, true);
+        WithdrawalBo withdrawal = transaction == null
+                || transaction.getType() != PaymentTransactionType.WITHDRAWAL
+                ? null
+                : withdrawalDao.selectByIdForUpdate(transaction.getRefId());
+        Preconditions.checkCondition(withdrawal != null,
+                messages.get("system.withdrawal.notFound"));
+        Preconditions.checkCondition(transaction.getOperation()
+                        == PaymentOperation.TRANSFER
+                        && withdrawal.getId().equals(transaction.getRefId()),
+                messages.get("system.withdrawal.transfer.result.invalid"));
+        return new LockedAttempt(withdrawal, transaction);
+    }
+
+    private String requireTransactionNo(AttemptHandle handle) {
+        Preconditions.checkArgument(handle != null
+                        && IdUtils.isValidTransactionNo(
+                        handle.getTransactionNo()),
+                messages.get("system.withdrawal.transfer.result.invalid"));
+        return handle.getTransactionNo();
+    }
+
+    private void requireLatestAttemptPermitsCreation(WithdrawalBo withdrawal) {
+        PaymentTransactionBo latest = paymentTransactions.getLatestTransfer(
+                withdrawal.getId(), false);
+        boolean valid = withdrawal.getStatus() == WithdrawalStatus.APPROVED
+                ? latest == null
+                : latest != null
+                && latest.getStatus() == PaymentTransactionStatus.FAILED;
+        Preconditions.checkCondition(valid,
+                messages.get("system.withdrawal.state.changed"));
+    }
+
+    private PaymentTransactionBo buildTransaction(
+            WithdrawalBo withdrawal,
+            PaymentChannelBo channel,
+            String providerBankCode) {
+        String transactionNo = IdUtils.generateTransactionNo();
+        PaymentTransactionBo transaction = new PaymentTransactionBo();
+        transaction.setType(PaymentTransactionType.WITHDRAWAL);
+        transaction.setRefId(withdrawal.getId());
+        transaction.setOperation(PaymentOperation.TRANSFER);
+        transaction.setTransactionNo(transactionNo);
+        transaction.setStatus(PaymentTransactionStatus.IN_PROGRESS);
+        transaction.setAmount(withdrawal.getNetAmount());
+        transaction.setInitiatedAt(
+                clock.instant().truncatedTo(ChronoUnit.SECONDS));
+        transaction.setCallbackUrl(callbackUrls.create(
+                PaymentOperation.TRANSFER, transactionNo).toString());
+        transaction.setPaymentChannelId(channel.getId());
+        transaction.setChannelTitle(channel.getTitle());
+        transaction.setProvider(channel.getProvider());
+        transaction.setProviderChannelCode(channel.getProviderChannelCode());
+        transaction.setAppId(channel.getAppId());
+        transaction.setProviderBankCode(providerBankCode);
+        transaction.setMchId(channel.getMchId());
+        transaction.setEndpoint(channel.getTransferEndpoint());
+        transaction.setSecret(channel.getTransferSecret());
+        return transaction;
+    }
+
+    private TransferInitiationRequest requireInvocationRequest(
+            WithdrawalBo withdrawal,
+            PaymentTransactionBo transaction) {
+        String collectionSecret = null;
+        if (transaction.getProvider() == PaymentProvider.SUPPAY) {
+            PaymentChannelBo channel = paymentChannels.getById(
+                    transaction.getPaymentChannelId());
+            Preconditions.checkCondition(channel != null
+                            && channel.getProvider() == PaymentProvider.SUPPAY,
+                    messages.get(
+                            "system.withdrawal.transfer.channel.unavailable"));
+            collectionSecret = channel.getCollectionSecret();
+        }
+        try {
+            return new TransferInitiationRequest(
+                    new TransferChannelConfig(
+                            transaction.getMchId(),
+                            transaction.getAppId(),
+                            transaction.getProviderChannelCode(),
+                            URI.create(transaction.getEndpoint()),
+                            transaction.getSecret(),
+                            collectionSecret),
+                    transaction.getTransactionNo(),
+                    transaction.getAmount(),
+                    transaction.getInitiatedAt(),
+                    URI.create(transaction.getCallbackUrl()),
+                    "Withdrawal " + transaction.getTransactionNo(),
+                    new TransferRecipient(
+                            transaction.getProviderBankCode(),
+                            withdrawal.getAccountHolder(),
+                            withdrawal.getAccountNumber()));
+        } catch (RuntimeException exception) {
+            throw new InvalidArgumentException(
+                    messages.get("system.withdrawal.transfer.result.invalid"),
+                    exception);
         }
     }
 
-    private TransferInitiationVo response(
-            String transactionNo, TransferInitiationResult result) {
-        TransferInitiationVo response = new TransferInitiationVo();
-        response.setTransactionNo(transactionNo);
-        response.setProviderTransactionNo(result.getProviderTransactionNo());
-        return response;
+    @Value
+    static class AttemptHandle {
+        String transactionNo;
     }
 
-    private void requireApplied(TransferInitiationApplyResult result) {
-        if (result == TransferInitiationApplyResult.STATE_CHANGED) {
-            throw new IllegalConditionException(
-                    i18nMessageService.get("system.withdrawal.state.changed"));
-        }
+    @Value
+    static class PreparedTransfer {
+        PaymentProvider provider;
+        TransferInitiationRequest request;
     }
 
+    @Value
+    private static class LockedAttempt {
+        WithdrawalBo withdrawal;
+        PaymentTransactionBo transaction;
+    }
 }
