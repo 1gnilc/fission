@@ -10,10 +10,8 @@ import com.gnilc.fission.customer.entity.enums.PasswordVerifyResult;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.fission.customer.service.CustomerService;
-import com.gnilc.fission.finance.entity.bo.CustomerLedgerBo;
-import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.service.CustomerLedgerService;
+import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.setting.service.SettingService;
@@ -45,7 +43,7 @@ public class WithdrawalService {
     private final WithdrawalAmountOptionService withdrawalAmountOptionService;
     private final SettingService settingService;
     private final WithdrawalRecordService withdrawalRecordService;
-    private final CustomerLedgerService customerLedgerService;
+    private final CustomerBalanceMovementService balanceMovements;
     private final Clock clock;
     private final I18nMessageService i18nMessageService;
 
@@ -58,7 +56,7 @@ public class WithdrawalService {
             WithdrawalAmountOptionService withdrawalAmountOptionService,
             SettingService settingService,
             WithdrawalRecordService withdrawalRecordService,
-            CustomerLedgerService customerLedgerService,
+            CustomerBalanceMovementService balanceMovements,
             Clock clock,
             I18nMessageService i18nMessageService) {
         this.customerContextService = customerContextService;
@@ -69,7 +67,7 @@ public class WithdrawalService {
         this.withdrawalAmountOptionService = withdrawalAmountOptionService;
         this.settingService = settingService;
         this.withdrawalRecordService = withdrawalRecordService;
-        this.customerLedgerService = customerLedgerService;
+        this.balanceMovements = balanceMovements;
         this.clock = clock;
         this.i18nMessageService = i18nMessageService;
     }
@@ -79,6 +77,7 @@ public class WithdrawalService {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.withdrawal.request.required"));
         CustomerBo sessionCustomer = customerContextService.requireCurrentCustomer();
+        // ADR-0037 requires the locked Customer as the eligibility source before a Withdrawal exists.
         CustomerBo customer = customerService.getCustomer(sessionCustomer.getId(), true);
         Preconditions.checkCondition(customer != null,
                 i18nMessageService.get("system.customer.notFound"));
@@ -113,12 +112,6 @@ public class WithdrawalService {
         BigDecimal netAmount = amount.subtract(fee);
         Preconditions.checkArgument(netAmount.signum() > 0,
                 i18nMessageService.get("system.withdrawal.netAmount.invalid"));
-        BigDecimal before = customer.getBalance();
-        Preconditions.checkCondition(before != null && before.compareTo(amount) >= 0,
-                i18nMessageService.get("system.withdrawal.balance.insufficient"));
-        Preconditions.checkError(customerService.decreaseBalance(customer.getId(), amount),
-                i18nMessageService.get("system.withdrawal.hold.failed"));
-
         WithdrawalBo withdrawal = new WithdrawalBo();
         withdrawal.setCreateTime(clock.instant());
         withdrawal.setCustomerId(customer.getId());
@@ -132,17 +125,11 @@ public class WithdrawalService {
         withdrawal.setStatus(WithdrawalStatus.PENDING);
         Preconditions.checkError(withdrawalRecordService.save(withdrawal),
                 i18nMessageService.get("system.withdrawal.create.failed"));
-
-        CustomerLedgerBo entry = new CustomerLedgerBo();
-        entry.setCustomerId(customer.getId());
-        entry.setAmount(amount);
-        entry.setDirection(LedgerDirection.EXPENSE);
-        entry.setType(LedgerType.WITHDRAWAL_HOLD);
-        entry.setRef(withdrawal.getId().toString());
-        entry.setBalanceBefore(before);
-        entry.setBalanceAfter(before.subtract(amount));
-        Preconditions.checkError(customerLedgerService.append(entry),
-                i18nMessageService.get("system.withdrawal.ledger.append.failed"));
+        balanceMovements.apply(
+                customer.getId(),
+                LedgerType.WITHDRAWAL_HOLD,
+                amount,
+                withdrawal.getId().toString());
         return toVo(withdrawal);
     }
 

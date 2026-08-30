@@ -35,10 +35,8 @@ import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.customer.service.CustomerLoginPasswordService;
 import com.gnilc.fission.customer.service.CustomerPresenceService;
 import com.gnilc.fission.customer.service.TeamCustomerService;
-import com.gnilc.fission.finance.entity.bo.CustomerLedgerBo;
-import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.service.CustomerLedgerService;
+import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.image.service.ImageService;
 import com.gnilc.fission.session.CustomerSessionManager;
 import com.gnilc.fission.session.SessionTokenPair;
@@ -50,6 +48,7 @@ import jakarta.validation.Validator;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -80,8 +79,6 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     private static final int NICKNAME_MAX_LENGTH = 255;
     private static final int PROFILE_VALUE_MAX_LENGTH = 500;
     private static final int EMAIL_MAX_LENGTH = 255;
-    private static final BigDecimal MAX_BALANCE =
-            new BigDecimal("99999999999999999.999999");
     private static final BigDecimal MIN_DAILY_EARNING_RATE = new BigDecimal("0.01");
     private static final BigDecimal MAX_DAILY_EARNING_RATE = new BigDecimal("100.00");
     private static final Pattern DAILY_EARNING_RATE_PATTERN = Pattern.compile(
@@ -96,7 +93,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     private final UserService userService;
     private final TeamCustomerService teamCustomerService;
     private final SettingService settingService;
-    private final CustomerLedgerService customerLedgerService;
+    private final CustomerBalanceMovementService balanceMovements;
     private final CustomerDao customerDao;
     private final CustomerPresenceService customerPresenceService;
     private final ImageService imageService;
@@ -113,7 +110,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             UserService userService,
             TeamCustomerService teamCustomerService,
             SettingService settingService,
-            CustomerLedgerService customerLedgerService,
+            CustomerBalanceMovementService balanceMovements,
             CustomerDao customerDao,
             CustomerPresenceService customerPresenceService,
             ImageService imageService,
@@ -127,7 +124,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         this.userService = userService;
         this.teamCustomerService = teamCustomerService;
         this.settingService = settingService;
-        this.customerLedgerService = customerLedgerService;
+        this.balanceMovements = balanceMovements;
         this.customerDao = customerDao;
         this.customerPresenceService = customerPresenceService;
         this.imageService = imageService;
@@ -541,29 +538,13 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         adjustBalance(dto, LedgerType.PENALTY);
     }
 
-    /** 原子增加 Customer 可用余额。 */
+    /** 原子增加 Customer Deposit Total，不改变 Customer Balance。 */
+    @Transactional(propagation = Propagation.MANDATORY)
     @Override
-    public boolean increaseBalance(Long customerId, BigDecimal amount) {
+    public boolean increaseDepositTotal(Long customerId, BigDecimal paidAmount) {
         validateCustomerId(customerId);
-        return customerDao.increaseBalance(customerId, formatAmount(amount)) == 1;
-    }
-
-    /** 原子扣减 Customer 可用余额。 */
-    @Override
-    public boolean decreaseBalance(Long customerId, BigDecimal amount) {
-        validateCustomerId(customerId);
-        return customerDao.decreaseBalance(customerId, formatAmount(amount)) == 1;
-    }
-
-    /** 原子增加 Deposit Credit 与累计 Paid Amount。 */
-    @Override
-    public boolean applyDepositPayment(
-            Long customerId,
-            BigDecimal credit,
-            BigDecimal paidAmount) {
-        validateCustomerId(customerId);
-        return customerDao.applyDepositPayment(
-                customerId, formatAmount(credit), formatAmount(paidAmount)) == 1;
+        return customerDao.increaseDepositTotal(
+                customerId, formatAmount(paidAmount)) == 1;
     }
 
     @Override
@@ -686,66 +667,23 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     /** 记录注册赠送余额和对应 Customer Balance Ledger Entry。 */
     private void creditRegistrationGift(Long customerId, BigDecimal amount) {
         BigDecimal formattedAmount = formatAmount(amount);
-        Preconditions.checkError(increaseBalance(customerId, formattedAmount),
-                i18nMessageService.get("system.customer.balance.update.failed"));
-        CustomerLedgerBo ledger = new CustomerLedgerBo();
-        ledger.setCustomerId(customerId);
-        ledger.setAmount(formattedAmount);
-        ledger.setDirection(LedgerDirection.INCOME);
-        ledger.setType(LedgerType.REGISTRATION_GIFT);
-        ledger.setRef(customerId.toString());
-        ledger.setBalanceBefore(FinancialAmountRules.normalizeStorage(
-                BigDecimal.ZERO));
-        ledger.setBalanceAfter(formattedAmount);
-        Preconditions.checkError(customerLedgerService.append(ledger),
-                i18nMessageService.get("system.customer.balance.update.failed"));
+        balanceMovements.apply(
+                customerId,
+                LedgerType.REGISTRATION_GIFT,
+                formattedAmount,
+                customerId.toString());
     }
 
-    /** 锁定 Customer 后原子更新余额并追加不可变 Customer Balance Ledger Entry。 */
+    /** 校验 Admin 调账输入，并请求一个 Customer Balance Movement。 */
     private void adjustBalance(CustomerBalanceAdjustmentDto dto, LedgerType type) {
         Long customerId = dto == null ? null : dto.getCustomerId();
         validateCustomerId(customerId);
         BigDecimal amount = formatPositiveAdjustmentAmount(dto.getAmount());
-        CustomerBo customer = getCustomer(customerId, true);
-        Preconditions.checkCondition(customer != null,
-                i18nMessageService.get("system.customer.notFound"));
-        BigDecimal balanceBefore = customer.getBalance();
-        Preconditions.checkError(balanceBefore != null
-                        && balanceBefore.signum() >= 0
-                        && FinancialAmountRules.hasAtMostStorageScale(
-                                balanceBefore),
-                i18nMessageService.get("system.customer.balance.invalid"));
-        balanceBefore = FinancialAmountRules.normalizeStorage(balanceBefore);
-
-        LedgerDirection direction;
-        BigDecimal balanceAfter;
-        boolean updated;
-        if (type == LedgerType.COMPANY_REWARD) {
-            direction = LedgerDirection.INCOME;
-            balanceAfter = balanceBefore.add(amount);
-            Preconditions.checkCondition(balanceAfter.compareTo(MAX_BALANCE) <= 0,
-                    i18nMessageService.get("system.customer.balance.limit.exceeded"));
-            updated = increaseBalance(customerId, amount);
-        } else {
-            direction = LedgerDirection.EXPENSE;
-            Preconditions.checkCondition(balanceBefore.compareTo(amount) >= 0,
-                    i18nMessageService.get("system.customer.balance.insufficient"));
-            balanceAfter = balanceBefore.subtract(amount);
-            updated = decreaseBalance(customerId, amount);
-        }
-        Preconditions.checkError(updated,
-                i18nMessageService.get("system.customer.balance.update.failed"));
-
-        CustomerLedgerBo ledger = new CustomerLedgerBo();
-        ledger.setCustomerId(customerId);
-        ledger.setAmount(amount);
-        ledger.setDirection(direction);
-        ledger.setType(type);
-        ledger.setRef(UUID.randomUUID().toString().replace("-", ""));
-        ledger.setBalanceBefore(balanceBefore);
-        ledger.setBalanceAfter(balanceAfter);
-        Preconditions.checkError(customerLedgerService.append(ledger),
-                i18nMessageService.get("system.customer.balance.update.failed"));
+        balanceMovements.apply(
+                customerId,
+                type,
+                amount,
+                UUID.randomUUID().toString().replace("-", ""));
     }
 
     /** 校验 Customer ID。 */

@@ -8,10 +8,8 @@ import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.deposit.entity.bo.DepositBo;
 import com.gnilc.fission.deposit.entity.enums.DepositStatus;
 import com.gnilc.fission.deposit.service.DepositRecordService;
-import com.gnilc.fission.finance.entity.bo.CustomerLedgerBo;
-import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.service.CustomerLedgerService;
+import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.payment.TransferAmountRules;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
@@ -41,7 +39,7 @@ public class PaymentSubTransactionApplication {
     private final PaymentTransactionService transactions;
     private final DepositRecordService deposits;
     private final CustomerService customers;
-    private final CustomerLedgerService ledger;
+    private final CustomerBalanceMovementService balanceMovements;
     private final ReferralSettlementService referrals;
     private final WithdrawalCompletionService withdrawals;
     private final Clock clock;
@@ -52,7 +50,7 @@ public class PaymentSubTransactionApplication {
             PaymentTransactionService transactions,
             DepositRecordService deposits,
             CustomerService customers,
-            CustomerLedgerService ledger,
+            CustomerBalanceMovementService balanceMovements,
             ReferralSettlementService referrals,
             WithdrawalCompletionService withdrawals,
             Clock clock,
@@ -61,7 +59,7 @@ public class PaymentSubTransactionApplication {
         this.transactions = transactions;
         this.deposits = deposits;
         this.customers = customers;
-        this.ledger = ledger;
+        this.balanceMovements = balanceMovements;
         this.referrals = referrals;
         this.withdrawals = withdrawals;
         this.clock = clock;
@@ -139,37 +137,20 @@ public class PaymentSubTransactionApplication {
         Preconditions.checkError(subTransactions.insert(subTransaction),
                 messages.get("system.payment.subTransaction.save.failed"));
 
-        CustomerBo customer = customers.getCustomer(
-                deposit.getCustomerId(), true);
-        Preconditions.checkError(customer != null
-                        && customer.getBalance() != null,
-                messages.get("system.payment.subTransaction.customer.notFound"));
-        BigDecimal balanceBefore = FinancialAmountRules.normalizeStorage(
-                customer.getBalance());
-        BigDecimal credit = giftDue
-                ? FinancialAmountRules.normalizeStorage(amount.add(gift))
-                : amount;
-        Preconditions.checkError(customers.applyDepositPayment(
-                        customer.getId(), credit, amount),
+        Long customerId = deposit.getCustomerId();
+        String depositReference = deposit.getId().toString();
+        balanceMovements.apply(
+                customerId, LedgerType.DEPOSIT, amount, depositReference);
+        Preconditions.checkError(customers.increaseDepositTotal(customerId, amount),
                 messages.get("system.payment.subTransaction.balance.update.failed"));
-        appendLedger(
-                customer.getId(),
-                amount,
-                LedgerType.DEPOSIT,
-                deposit.getId().toString(),
-                balanceBefore,
-                balanceBefore.add(amount));
         if (giftDue) {
-            appendLedger(
-                    customer.getId(),
-                    gift,
-                    LedgerType.DEPOSIT_GIFT,
-                    deposit.getId().toString(),
-                    balanceBefore.add(amount),
-                    balanceBefore.add(credit));
+            balanceMovements.apply(
+                    customerId, LedgerType.DEPOSIT_GIFT, gift, depositReference);
         }
-        referrals.settle(
-                customer, amount, deposit.getId().toString());
+        CustomerBo customer = customers.getCustomer(customerId);
+        Preconditions.checkError(customer != null,
+                messages.get("system.payment.subTransaction.customer.notFound"));
+        referrals.settle(customer, amount, depositReference);
 
         deposit.setPaidAmount(afterPaid);
         if (command.getPaymentType() == PaymentSubTransactionType.INITIAL) {
@@ -343,27 +324,6 @@ public class PaymentSubTransactionApplication {
             return true;
         }
         return false;
-    }
-
-    private void appendLedger(
-            Long customerId,
-            BigDecimal amount,
-            LedgerType type,
-            String reference,
-            BigDecimal balanceBefore,
-            BigDecimal balanceAfter) {
-        CustomerLedgerBo entry = new CustomerLedgerBo();
-        entry.setCustomerId(customerId);
-        entry.setAmount(FinancialAmountRules.normalizeStorage(amount));
-        entry.setDirection(LedgerDirection.INCOME);
-        entry.setType(type);
-        entry.setRef(reference);
-        entry.setBalanceBefore(FinancialAmountRules.normalizeStorage(
-                balanceBefore));
-        entry.setBalanceAfter(FinancialAmountRules.normalizeStorage(
-                balanceAfter));
-        Preconditions.checkError(ledger.append(entry),
-                messages.get("system.payment.subTransaction.ledger.save.failed"));
     }
 
 }

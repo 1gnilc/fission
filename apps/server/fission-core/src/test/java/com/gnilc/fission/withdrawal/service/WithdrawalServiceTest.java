@@ -11,7 +11,8 @@ import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.fission.customer.service.CustomerService;
-import com.gnilc.fission.finance.service.CustomerLedgerService;
+import com.gnilc.fission.finance.entity.enums.LedgerType;
+import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.setting.service.WithdrawalSettings;
@@ -59,7 +60,8 @@ class WithdrawalServiceTest {
     private final WithdrawalAmountOptionService amountOptions =
             mock(WithdrawalAmountOptionService.class);
     private final SettingService settings = mock(SettingService.class);
-    private final CustomerLedgerService ledgers = mock(CustomerLedgerService.class);
+    private final CustomerBalanceMovementService balanceMovements =
+            mock(CustomerBalanceMovementService.class);
     private final I18nMessageService i18nMessageService =
             mock(I18nMessageService.class);
     @SuppressWarnings("unchecked")
@@ -78,7 +80,7 @@ class WithdrawalServiceTest {
                 amountOptions,
                 settings,
                 withdrawalRecordService,
-                ledgers,
+                balanceMovements,
                 Clock.fixed(Instant.parse("2026-08-16T10:00:00Z"), ZoneId.of("UTC")),
                 i18nMessageService);
         CustomerBo customer = new CustomerBo();
@@ -150,7 +152,7 @@ class WithdrawalServiceTest {
                 amountOptions,
                 settings,
                 withdrawalRecordService,
-                ledgers);
+                balanceMovements);
     }
 
     @Test
@@ -197,9 +199,8 @@ class WithdrawalServiceTest {
                 .isInstanceOf(com.gnilc.common.exception.IllegalConditionException.class)
                 .hasMessage("Withdrawal applications are not accepted at this time.");
 
-        verify(customerService, never()).decreaseBalance(any(), any());
         verify(withdrawalRecordService, never()).save(any(WithdrawalBo.class));
-        verifyNoInteractions(ledgers);
+        verifyNoInteractions(balanceMovements);
     }
 
     @Test
@@ -236,14 +237,11 @@ class WithdrawalServiceTest {
                         LocalTime.of(9, 0),
                         LocalTime.of(12, 0),
                         ZoneId.of("Africa/Lagos"))));
-        when(customerService.decreaseBalance(7L, new BigDecimal("30001")))
-                .thenReturn(true);
         when(withdrawalRecordService.save(any(WithdrawalBo.class)))
                 .thenAnswer(invocation -> {
                     invocation.<WithdrawalBo>getArgument(0).setId(91L);
                     return true;
                 });
-        when(ledgers.append(any())).thenReturn(true);
         WithdrawalSubmitDto dto = new WithdrawalSubmitDto();
         dto.setAmount("30001.00");
         dto.setPaymentPassword("123456");
@@ -264,5 +262,10 @@ class WithdrawalServiceTest {
                                 withdrawal.getPaymentBankId())
                                 && "Example Bank".equals(
                                 withdrawal.getBankName())));
+        verify(balanceMovements).apply(
+                7L,
+                LedgerType.WITHDRAWAL_HOLD,
+                new BigDecimal("30001"),
+                "91");
     }
 }

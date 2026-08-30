@@ -13,18 +13,9 @@ import java.util.List;
  */
 @Mapper
 public interface CustomerDao extends BaseMapper<CustomerBo> {
-    /** 原子增加 Customer 可用余额。 */
-    int increaseBalance(@Param("customerId") Long customerId,
-                        @Param("amount") BigDecimal amount);
-
-    /** 原子扣减 Customer 可用余额。 */
-    int decreaseBalance(@Param("customerId") Long customerId,
-                        @Param("amount") BigDecimal amount);
-
-    /** 原子增加 Deposit Credit 与累计 Deposit Principal。 */
-    int applyDepositPayment(
+    /** 原子增加 Customer Deposit Total，不改变 Customer Balance。 */
+    int increaseDepositTotal(
             @Param("customerId") Long customerId,
-            @Param("credit") BigDecimal credit,
             @Param("paidAmount") BigDecimal paidAmount);
 
     int markEverDeposited(@Param("customerId") Long customerId);

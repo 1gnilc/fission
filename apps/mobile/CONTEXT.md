@@ -328,6 +328,8 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ## Customer Balance Ledger
 
+**Customer Balance Movement**: One atomic positive or negative change to the authoritative Customer Balance snapshot, evidenced by exactly one immutable Customer Balance Ledger Entry.
+
 **Customer Balance Ledger**: The append-only evidence of Customer Balance movements. Customer Balance remains authoritative rather than being reconstructed by replay; see [ADR-0032](../../docs/adr/0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md).
 
 **Customer Balance Ledger Entry**: One immutable piece of evidence for a Customer Balance movement, retaining its amount, direction, business type, Ledger Reference, and before-and-after balances.

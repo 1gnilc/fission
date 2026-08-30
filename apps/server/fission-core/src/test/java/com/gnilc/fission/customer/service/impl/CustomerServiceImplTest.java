@@ -32,10 +32,8 @@ import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerLoginPasswordService;
 import com.gnilc.fission.customer.service.CustomerPresenceService;
 import com.gnilc.fission.customer.service.TeamCustomerService;
-import com.gnilc.fission.finance.entity.bo.CustomerLedgerBo;
-import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.service.CustomerLedgerService;
+import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.image.service.ImageService;
 import com.gnilc.fission.session.CustomerSessionManager;
 import com.gnilc.fission.session.SessionTokenPair;
@@ -86,7 +84,8 @@ class CustomerServiceImplTest {
     private final UserService userService = mock(UserService.class);
     private final TeamCustomerService teamCustomerService = mock(TeamCustomerService.class);
     private final SettingService settingService = mock(SettingService.class);
-    private final CustomerLedgerService customerLedgerService = mock(CustomerLedgerService.class);
+    private final CustomerBalanceMovementService balanceMovements =
+            mock(CustomerBalanceMovementService.class);
     private final CustomerDao customerDao = mock(CustomerDao.class);
     private final CustomerPresenceService presenceService = mock(CustomerPresenceService.class);
     private final ImageService imageService = mock(ImageService.class);
@@ -109,7 +108,7 @@ class CustomerServiceImplTest {
                 userService,
                 teamCustomerService,
                 settingService,
-                customerLedgerService,
+                balanceMovements,
                 customerDao,
                 presenceService,
                 imageService,
@@ -517,7 +516,7 @@ class CustomerServiceImplTest {
         verify(userService).bindRole(99L, "customer");
         verify(teamCustomerService).createRelationships(
                 org.mockito.ArgumentMatchers.eq(List.of(CUSTOMER_ID)), any());
-        verifyNoInteractions(customerLedgerService, customerDao);
+        verifyNoInteractions(balanceMovements, customerDao);
     }
 
     @Test
@@ -533,8 +532,6 @@ class CustomerServiceImplTest {
         when(userService.bindRole(99L, "customer")).thenReturn(true);
         when(settingService.get(SettingKeys.REG_GIFT_AMOUNT))
                 .thenReturn(new BigDecimal("25.00"));
-        when(customerDao.increaseBalance(99L, new BigDecimal("25.000000"))).thenReturn(1);
-        when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
         CustomerRegistrationDto registration = new CustomerRegistrationDto();
         registration.setDialCode("234");
         registration.setPhone("8051234567");
@@ -544,106 +541,46 @@ class CustomerServiceImplTest {
         customers.register(registration);
 
         verify(settingService).get(SettingKeys.REG_GIFT_AMOUNT);
-        verify(customerDao).increaseBalance(99L, new BigDecimal("25.000000"));
-        ArgumentCaptor<CustomerLedgerBo> ledger = ArgumentCaptor.forClass(CustomerLedgerBo.class);
-        verify(customerLedgerService).append(ledger.capture());
-        assertThat(ledger.getValue().getCustomerId()).isEqualTo(99L);
-        assertThat(ledger.getValue().getAmount()).isEqualByComparingTo("25.00");
-        assertThat(ledger.getValue().getDirection()).isEqualTo(LedgerDirection.INCOME);
-        assertThat(ledger.getValue().getType()).isEqualTo(LedgerType.REGISTRATION_GIFT);
-        assertThat(ledger.getValue().getRef()).isEqualTo("99");
-        assertThat(ledger.getValue().getBalanceBefore()).isEqualByComparingTo("0.00");
-        assertThat(ledger.getValue().getBalanceAfter()).isEqualByComparingTo("25.00");
+        verify(balanceMovements).apply(
+                99L,
+                LedgerType.REGISTRATION_GIFT,
+                new BigDecimal("25.000000"),
+                "99");
     }
 
     @Test
-    void balanceChangesFormatNonNegativeAmountsAndReturnTheirConditionalUpdateResult() {
-        when(customerDao.increaseBalance(CUSTOMER_ID, new BigDecimal("2.500000"))).thenReturn(1);
-        when(customerDao.decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO.setScale(6))).thenReturn(0);
-
-        assertThat(customers.increaseBalance(CUSTOMER_ID, new BigDecimal("2.50000"))).isTrue();
-        assertThat(customers.decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO)).isFalse();
-
-        verify(customerDao).increaseBalance(CUSTOMER_ID, new BigDecimal("2.500000"));
-        verify(customerDao).decreaseBalance(CUSTOMER_ID, BigDecimal.ZERO.setScale(6));
-    }
-
-    @Test
-    void balanceChangesRejectNegativeNullAndOverPrecisionAmountsBeforeCallingTheDao() {
-        assertThatThrownBy(() -> customers.increaseBalance(CUSTOMER_ID, null))
-                .isInstanceOf(InvalidArgumentException.class);
-        assertThatThrownBy(() -> customers.increaseBalance(CUSTOMER_ID, new BigDecimal("-0.01")))
-                .isInstanceOf(InvalidArgumentException.class);
-        assertThatThrownBy(() -> customers.decreaseBalance(
-                CUSTOMER_ID, new BigDecimal("1.0000001")))
-                .isInstanceOf(InvalidArgumentException.class);
-
-        verifyNoInteractions(customerDao);
-    }
-
-    @Test
-    void adminBalanceAdditionLocksTheCustomerAndAppendsACompanyReward() {
-        CustomerBo customer = customer();
-        customer.setBalance(new BigDecimal("100.00"));
-        doReturn(customer).when(customers).getCustomer(CUSTOMER_ID, true);
-        when(customerDao.increaseBalance(CUSTOMER_ID, new BigDecimal("25.500000")))
-                .thenReturn(1);
-        when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
-
+    void adminBalanceAdditionRequestsACompanyRewardMovement() {
         customers.addBalance(balanceAdjustment("25.50000"));
 
-        ArgumentCaptor<CustomerLedgerBo> ledger = ArgumentCaptor.forClass(CustomerLedgerBo.class);
-        verify(customerLedgerService).append(ledger.capture());
-        assertThat(ledger.getValue().getCustomerId()).isEqualTo(CUSTOMER_ID);
-        assertThat(ledger.getValue().getAmount()).isEqualByComparingTo("25.50");
-        assertThat(ledger.getValue().getDirection()).isEqualTo(LedgerDirection.INCOME);
-        assertThat(ledger.getValue().getType()).isEqualTo(LedgerType.COMPANY_REWARD);
-        assertThat(ledger.getValue().getRef()).matches("[0-9a-f]{32}");
-        assertThat(ledger.getValue().getBalanceBefore()).isEqualByComparingTo("100.00");
-        assertThat(ledger.getValue().getBalanceAfter()).isEqualByComparingTo("125.50");
+        verify(balanceMovements).apply(
+                org.mockito.ArgumentMatchers.eq(CUSTOMER_ID),
+                org.mockito.ArgumentMatchers.eq(LedgerType.COMPANY_REWARD),
+                org.mockito.ArgumentMatchers.eq(new BigDecimal("25.500000")),
+                argThat(reference -> reference.matches("[0-9a-f]{32}")));
     }
 
     @Test
     void adminBalanceAdjustmentAcceptsSeventeenIntegerDigits() {
-        CustomerBo customer = customer();
-        customer.setBalance(new BigDecimal("0.00"));
         BigDecimal maximumAmount = new BigDecimal("99999999999999999.990000");
-        doReturn(customer).when(customers).getCustomer(CUSTOMER_ID, true);
-        when(customerDao.increaseBalance(CUSTOMER_ID, maximumAmount)).thenReturn(1);
-        when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
 
         customers.addBalance(balanceAdjustment("99999999999999999.99"));
 
-        verify(customerDao).increaseBalance(CUSTOMER_ID, maximumAmount);
-        verify(customerLedgerService).append(argThat(ledger ->
-                ledger.getBalanceAfter().compareTo(maximumAmount) == 0));
+        verify(balanceMovements).apply(
+                org.mockito.ArgumentMatchers.eq(CUSTOMER_ID),
+                org.mockito.ArgumentMatchers.eq(LedgerType.COMPANY_REWARD),
+                org.mockito.ArgumentMatchers.eq(maximumAmount),
+                anyString());
     }
 
     @Test
-    void adminBalanceDeductionAppendsAPenaltyAndRejectsInsufficientBalance() {
-        CustomerBo customer = customer();
-        customer.setBalance(new BigDecimal("100.00"));
-        doReturn(customer).when(customers).getCustomer(CUSTOMER_ID, true);
-        when(customerDao.decreaseBalance(CUSTOMER_ID, new BigDecimal("25.500000")))
-                .thenReturn(1);
-        when(customerLedgerService.append(any(CustomerLedgerBo.class))).thenReturn(true);
-
+    void adminBalanceDeductionRequestsAPenaltyMovement() {
         customers.deductBalance(balanceAdjustment("25.50"));
 
-        ArgumentCaptor<CustomerLedgerBo> ledger = ArgumentCaptor.forClass(CustomerLedgerBo.class);
-        verify(customerLedgerService).append(ledger.capture());
-        assertThat(ledger.getValue().getDirection()).isEqualTo(LedgerDirection.EXPENSE);
-        assertThat(ledger.getValue().getType()).isEqualTo(LedgerType.PENALTY);
-        assertThat(ledger.getValue().getBalanceBefore()).isEqualByComparingTo("100.00");
-        assertThat(ledger.getValue().getBalanceAfter()).isEqualByComparingTo("74.50");
-
-        customer.setBalance(new BigDecimal("20.00"));
-        assertThatThrownBy(() -> customers.deductBalance(balanceAdjustment("25.50")))
-                .isInstanceOf(IllegalConditionException.class)
-                .hasMessage("The Customer balance is insufficient.");
-        verify(customerDao, times(1))
-                .decreaseBalance(CUSTOMER_ID, new BigDecimal("25.500000"));
-        verify(customerLedgerService, times(1)).append(any(CustomerLedgerBo.class));
+        verify(balanceMovements).apply(
+                org.mockito.ArgumentMatchers.eq(CUSTOMER_ID),
+                org.mockito.ArgumentMatchers.eq(LedgerType.PENALTY),
+                org.mockito.ArgumentMatchers.eq(new BigDecimal("25.500000")),
+                argThat(reference -> reference.matches("[0-9a-f]{32}")));
     }
 
     @Test
@@ -658,8 +595,7 @@ class CustomerServiceImplTest {
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter a positive balance amount with at most 17 integer digits and at most two decimal places.");
 
-        verify(customers, never()).getCustomer(any(), org.mockito.ArgumentMatchers.anyBoolean());
-        verifyNoInteractions(customerDao, customerLedgerService);
+        verifyNoInteractions(balanceMovements);
     }
 
     @Test

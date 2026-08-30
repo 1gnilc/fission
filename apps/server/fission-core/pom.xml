@@ -170,6 +170,13 @@
                     <include>03_admin_list_keep_alive.sql</include>
                 </includes>
             </testResource>
+            <testResource>
+                <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260830-82011758</directory>
+                <targetPath>sql/changeset/260830-82011758</targetPath>
+                <includes>
+                    <include>00_remove_market_foreign_keys.sql</include>
+                </includes>
+            </testResource>
         </testResources>
     </build>
 

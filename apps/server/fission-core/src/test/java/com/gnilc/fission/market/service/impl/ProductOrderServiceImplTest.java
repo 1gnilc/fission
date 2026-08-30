@@ -7,13 +7,15 @@ import com.gnilc.fission.customer.entity.enums.PasswordVerifyResult;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.fission.customer.service.CustomerService;
-import com.gnilc.fission.finance.service.CustomerLedgerService;
+import com.gnilc.fission.finance.entity.enums.LedgerType;
+import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.market.dao.ProductOrderDao;
 import com.gnilc.fission.market.entity.bo.ProductBo;
 import com.gnilc.fission.market.entity.bo.ProductLedgerBo;
 import com.gnilc.fission.market.entity.bo.ProductOrderBo;
 import com.gnilc.fission.market.entity.dto.ProductCompleteWorkDto;
 import com.gnilc.fission.market.entity.dto.ProductPurchaseDto;
+import com.gnilc.fission.market.entity.dto.ProductTransferOutDto;
 import com.gnilc.fission.market.entity.enums.ProductLedgerType;
 import com.gnilc.fission.market.entity.enums.ProductStatus;
 import com.gnilc.fission.market.entity.vo.ProductVo;
@@ -36,6 +38,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -55,7 +58,7 @@ class ProductOrderServiceImplTest {
     private CustomerContextService customerContextService;
     private CustomerPaymentPasswordService paymentPasswordService;
     private CustomerService customerService;
-    private CustomerLedgerService customerLedgerService;
+    private CustomerBalanceMovementService balanceMovements;
     private SettingService settingService;
     private TransactionTemplate transactionTemplate;
     private ProductOrderServiceImpl service;
@@ -68,7 +71,7 @@ class ProductOrderServiceImplTest {
         customerContextService = mock(CustomerContextService.class);
         paymentPasswordService = mock(CustomerPaymentPasswordService.class);
         customerService = mock(CustomerService.class);
-        customerLedgerService = mock(CustomerLedgerService.class);
+        balanceMovements = mock(CustomerBalanceMovementService.class);
         settingService = mock(SettingService.class);
         transactionTemplate = mock(TransactionTemplate.class);
         service = spy(new ProductOrderServiceImpl(
@@ -77,7 +80,7 @@ class ProductOrderServiceImplTest {
                 customerContextService,
                 paymentPasswordService,
                 customerService,
-                customerLedgerService,
+                balanceMovements,
                 settingService,
                 transactionTemplate,
                 messages(),
@@ -89,6 +92,11 @@ class ProductOrderServiceImplTest {
             TransactionCallback<?> callback = invocation.getArgument(0);
             return callback.doInTransaction(mock(TransactionStatus.class));
         }).when(transactionTemplate).execute(any());
+        doAnswer(invocation -> {
+            invocation.<Consumer<TransactionStatus>>getArgument(0)
+                    .accept(mock(TransactionStatus.class));
+            return null;
+        }).when(transactionTemplate).executeWithoutResult(any());
     }
 
     @Test
@@ -106,8 +114,6 @@ class ProductOrderServiceImplTest {
         product.setPeriodDays(30);
         product.setAmount(new BigDecimal("100.00"));
         when(productService.requireForUpdate(13L)).thenReturn(product);
-        when(customerService.decreaseBalance(7L, new BigDecimal("100.00")))
-                .thenReturn(true);
         doAnswer(invocation -> {
             invocation.<ProductOrderBo>getArgument(0).setId(11L);
             return true;
@@ -116,11 +122,6 @@ class ProductOrderServiceImplTest {
             invocation.<ProductLedgerBo>getArgument(0).setId(17L);
             return true;
         }).when(productLedgerService).save(any(ProductLedgerBo.class));
-        CustomerBo updatedCustomer = new CustomerBo();
-        updatedCustomer.setId(7L);
-        updatedCustomer.setBalance(new BigDecimal("900.00"));
-        when(customerContextService.requireCustomer(7L)).thenReturn(updatedCustomer);
-        when(customerLedgerService.append(any())).thenReturn(true);
         when(productService.toVo(product)).thenReturn(new ProductVo());
         ProductPurchaseDto dto = new ProductPurchaseDto();
         dto.setProductId(13L);
@@ -128,7 +129,45 @@ class ProductOrderServiceImplTest {
 
         service.purchase(dto);
 
+        verify(balanceMovements).apply(
+                7L,
+                LedgerType.PRODUCT_PURCHASE,
+                new BigDecimal("100.00"),
+                "17");
         verify(customerService).markEverPurchasedProduct(7L);
+    }
+
+    @Test
+    void earningsTransferRequestsOneMovementUsingTheProductLedgerReference() {
+        CustomerBo customer = new CustomerBo();
+        customer.setId(7L);
+        when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
+        when(paymentPasswordService.verifyPaymentPassword(7L, "123456"))
+                .thenReturn(PasswordVerifyResult.CORRECT);
+        ProductOrderBo current = order(1, "25.00", LocalDate.parse("2026-08-14"));
+        doReturn(current).when(service).getById(11L);
+        when(orderDao.decreaseEarningBalance(
+                11L, 7L, new BigDecimal("10.00"))).thenReturn(1);
+        ProductBo product = new ProductBo();
+        product.setId(13L);
+        product.setLevel(1);
+        when(productService.require(13L)).thenReturn(product);
+        doAnswer(invocation -> {
+            invocation.<ProductLedgerBo>getArgument(0).setId(17L);
+            return true;
+        }).when(productLedgerService).save(any(ProductLedgerBo.class));
+        ProductTransferOutDto dto = new ProductTransferOutDto();
+        dto.setOrderId(11L);
+        dto.setAmount(new BigDecimal("10.00"));
+        dto.setPaymentPassword("123456");
+
+        service.transferOut(dto);
+
+        verify(balanceMovements).apply(
+                7L,
+                LedgerType.PRODUCT_EARNING_TRANSFER,
+                new BigDecimal("10.00"),
+                "17");
     }
 
     @Test

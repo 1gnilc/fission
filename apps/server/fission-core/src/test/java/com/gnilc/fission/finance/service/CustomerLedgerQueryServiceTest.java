@@ -25,12 +25,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class CustomerLedgerQueryServiceTest {
-    private final CustomerLedgerService ledger = mock(CustomerLedgerService.class);
     private final CustomerLedgerDao ledgerDao = mock(CustomerLedgerDao.class);
     private final CustomerContextService customerContext = mock(CustomerContextService.class);
     private final I18nMessageService messages = mock(I18nMessageService.class);
     private final CustomerLedgerQueryService queries = new CustomerLedgerQueryService(
-            ledger, ledgerDao, customerContext, messages);
+            ledgerDao, customerContext, messages);
 
     @Test
     void adminPageUsesTheRequestedPageAndReturnsMapperRows() {

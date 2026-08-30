@@ -11,10 +11,8 @@ import com.gnilc.fission.customer.entity.enums.PasswordVerifyResult;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.fission.customer.service.CustomerService;
-import com.gnilc.fission.finance.entity.bo.CustomerLedgerBo;
-import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.service.CustomerLedgerService;
+import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.market.dao.ProductOrderDao;
 import com.gnilc.fission.market.entity.bo.ProductBo;
 import com.gnilc.fission.market.entity.bo.ProductLedgerBo;
@@ -68,7 +66,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
     private final CustomerContextService customerContextService;
     private final CustomerPaymentPasswordService paymentPasswordService;
     private final CustomerService customerService;
-    private final CustomerLedgerService customerLedgerService;
+    private final CustomerBalanceMovementService balanceMovements;
     private final SettingService settingService;
     private final TransactionTemplate transactionTemplate;
     private final I18nMessageService i18nMessageService;
@@ -80,7 +78,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
             CustomerContextService customerContextService,
             CustomerPaymentPasswordService paymentPasswordService,
             CustomerService customerService,
-            CustomerLedgerService customerLedgerService,
+            CustomerBalanceMovementService balanceMovements,
             SettingService settingService,
             TransactionTemplate transactionTemplate,
             I18nMessageService i18nMessageService,
@@ -91,7 +89,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         this.customerContextService = customerContextService;
         this.paymentPasswordService = paymentPasswordService;
         this.customerService = customerService;
-        this.customerLedgerService = customerLedgerService;
+        this.balanceMovements = balanceMovements;
         this.settingService = settingService;
         this.transactionTemplate = transactionTemplate;
         this.i18nMessageService = i18nMessageService;
@@ -238,8 +236,6 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         Preconditions.checkCondition(baseMapper.selectActiveOrder(customer.getId(), product.getId(), now) == null,
                 i18nMessageService.get("system.market.order.active.duplicate"));
         verifyPaymentPassword(customer.getId(), dto.getPaymentPassword());
-        Preconditions.checkCondition(customerService.decreaseBalance(customer.getId(), product.getAmount()),
-                i18nMessageService.get("system.market.order.balance.insufficient"));
 
         ProductOrderBo order = new ProductOrderBo();
         order.setOrderNo(UUID.randomUUID().toString().replace("-", ""));
@@ -258,11 +254,11 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         ProductLedgerBo productLedger = productLedger(
                 order, product, ProductLedgerType.TRANSFER_IN, product.getAmount(), null);
         productLedgerService.save(productLedger);
-        CustomerBo updatedCustomer = customerContextService.requireCustomer(customer.getId());
-        saveCustomerLedger(
-                customer.getId(), product.getAmount(), LedgerDirection.EXPENSE,
-                LedgerType.PRODUCT_PURCHASE, productLedger.getId().toString(),
-                updatedCustomer.getBalance().add(product.getAmount()), updatedCustomer.getBalance());
+        balanceMovements.apply(
+                customer.getId(),
+                LedgerType.PRODUCT_PURCHASE,
+                product.getAmount(),
+                productLedger.getId().toString());
         customerService.markEverPurchasedProduct(customer.getId());
         return toVo(order, productService.toVo(product), now);
     }
@@ -315,13 +311,11 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         ProductLedgerBo productLedger = productLedger(
                 order, product, ProductLedgerType.TRANSFER_OUT, dto.getAmount(), null);
         productLedgerService.save(productLedger);
-        Preconditions.checkError(customerService.increaseBalance(customer.getId(), dto.getAmount()),
-                i18nMessageService.get("system.market.order.transfer.failed"));
-        CustomerBo updatedCustomer = customerContextService.requireCustomer(customer.getId());
-        saveCustomerLedger(
-                customer.getId(), dto.getAmount(), LedgerDirection.INCOME,
-                LedgerType.PRODUCT_EARNING_TRANSFER, productLedger.getId().toString(),
-                updatedCustomer.getBalance().subtract(dto.getAmount()), updatedCustomer.getBalance());
+        balanceMovements.apply(
+                customer.getId(),
+                LedgerType.PRODUCT_EARNING_TRANSFER,
+                dto.getAmount(),
+                productLedger.getId().toString());
     }
 
     private void verifyPaymentPassword(Long customerId, String paymentPassword) {
@@ -330,26 +324,6 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
                 i18nMessageService.get("system.customer.paymentPassword.locked"));
         Preconditions.checkArgument(result == PasswordVerifyResult.CORRECT,
                 i18nMessageService.get("system.customer.paymentPassword.current.incorrect"));
-    }
-
-    private void saveCustomerLedger(
-            Long customerId,
-            BigDecimal amount,
-            LedgerDirection direction,
-            LedgerType type,
-            String reference,
-            BigDecimal before,
-            BigDecimal after) {
-        CustomerLedgerBo ledger = new CustomerLedgerBo();
-        ledger.setCustomerId(customerId);
-        ledger.setAmount(amount);
-        ledger.setDirection(direction);
-        ledger.setType(type);
-        ledger.setRef(reference);
-        ledger.setBalanceBefore(before);
-        ledger.setBalanceAfter(after);
-        Preconditions.checkError(customerLedgerService.append(ledger),
-                i18nMessageService.get("system.market.order.ledger.failed"));
     }
 
     private ProductLedgerBo productLedger(
