@@ -153,6 +153,39 @@ class MarketSchemaIT {
                 """, Integer.class)).isEqualTo(9);
     }
 
+    @Test
+    void marketSchemaKeepsLookupIndexesWithoutDatabaseForeignKeys() {
+        runScript("sql/schema/19_market.sql");
+
+        assertThat(jdbc.queryForList("""
+                SELECT constraint_name
+                  FROM information_schema.referential_constraints
+                 WHERE constraint_schema = DATABASE()
+                   AND table_name IN (
+                       'nv_product',
+                       'nv_customer_product_order',
+                       'nv_customer_product_ledger'
+                   )
+                 ORDER BY constraint_name
+                """, String.class)).isEmpty();
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT index_name
+                  FROM information_schema.statistics
+                 WHERE table_schema = DATABASE()
+                   AND table_name IN (
+                       'nv_product',
+                       'nv_customer_product_order',
+                       'nv_customer_product_ledger'
+                   )
+                   AND index_name <> 'PRIMARY'
+                """, String.class)).contains(
+                "idx_product_category",
+                "idx_customer_product_order",
+                "idx_customer_product_order_product",
+                "idx_product_ledger_product",
+                "uk_product_ledger_work");
+    }
+
     private void insertProduct(Long categoryId, String name, int level) {
         jdbc.update("""
                 INSERT INTO nv_product (

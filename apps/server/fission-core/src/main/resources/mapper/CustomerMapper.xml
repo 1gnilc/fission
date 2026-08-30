@@ -3,37 +3,14 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.customer.dao.CustomerDao">
-    <update id="increaseBalance">
+    <update id="increaseDepositTotal">
         UPDATE nv_customer
-           SET balance = balance + #{amount},
+           SET deposit_total = deposit_total + #{paidAmount},
                update_time = UTC_TIMESTAMP(6)
          WHERE id = #{customerId}
            AND del = 0
-           AND #{amount} >= 0
-           AND balance >= 0
-    </update>
-
-    <update id="decreaseBalance">
-        UPDATE nv_customer
-           SET balance = balance - #{amount},
-               update_time = UTC_TIMESTAMP(6)
-         WHERE id = #{customerId}
-           AND del = 0
-           AND #{amount} >= 0
-           AND balance - #{amount} >= 0
-    </update>
-
-    <update id="applyDepositPayment">
-        UPDATE nv_customer
-           SET balance = balance + #{credit},
-               deposit_total = deposit_total + #{paidAmount},
-               update_time = UTC_TIMESTAMP(6)
-         WHERE id = #{customerId}
-           AND del = 0
-           AND #{credit} > 0
-           AND #{paidAmount} > 0
-           AND balance >= 0
-           AND deposit_total >= 0
+           AND #{paidAmount} &gt; 0
+           AND deposit_total &gt;= 0
     </update>
 
     <update id="markEverDeposited">

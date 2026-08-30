@@ -115,7 +115,7 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `19_market.sql`
 
-创建 Product Category、Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 表，初始化 Market 管理角色、Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API 权限。Product Category 与未使用 Product 由专用 Mapper 物理删除。
+创建 Product Category、Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 表，初始化 Market 管理角色、Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API 权限。Market 关系使用保留查找索引的标识符，不建立数据库外键；引用存在性与关联写入由拥有行为的 Market module 校验并在同一事务提交。Product Category 与未使用 Product 由专用 Mapper 物理删除。
 
 `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会把 Admin 中使用分页表格的 21 个顶层列表页规范化为页面缓存路由；设置、详情、可编辑规则及嵌套 Drawer 表格不启用页面缓存。重复执行这些脚本会恢复各自内置菜单的 `keep_alive` 规范值。
 
@@ -245,6 +245,8 @@ ORDER BY name;
 `02_pending_work.sql` 新增非公开的提现待处理数量权限，并同时绑定 `finance:manager` 与 `withdrawal:manager`，供 Admin 在拥有提现菜单时轮询 Pending Withdrawal 数量。
 
 `03_admin_list_keep_alive.sql` 为 21 个使用分页表格的顶层 Admin 列表页启用页面缓存。脚本在更新前逐项校验菜单名称、路径、组件、类型、启用状态、逻辑删除状态和 `keep_alive=0`；任一菜单偏离声明基线都会终止迁移。执行成功后必须清理 Redis 中全部 `sys:admin:menu-routes:*` 缓存，并让已登录 Admin 客户端重新加载或重新登录，再验证路由元数据和页面状态保留行为。
+
+以提交 `8201175883576466224f58058a3546ab5d35790c` 为起点的增量 SQL 位于 `deploy/changeset/260830-82011758/`。`00_remove_market_foreign_keys.sql` 一次性移除 Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 的全部六个外键，保留既有行与查找索引，并补充原先由 MySQL 外键隐式提供的 Product 查找索引；该脚本不承诺重复执行幂等。
 
 本次功能迁移会为既有 Payment Channel 增加三组可空 Query Capability 和默认值为 `0` 的 Priority；现有记录不推导或回填 Query Endpoint/Secret。它还会从现有 Payment Bank 名称派生唯一 Symbol，把旧 Bank Code 同时迁为 NekPay 与 WatchPay 的 Provider Bank Code，为 Withdrawal 回填 Payment Bank ID，并把 Transfer 使用的旧编码冻结为 Payment Transaction 的 Provider Bank Code。迁移在任何持久 DDL 前输出完整预检清单；重复 Symbol、无法关联的 Withdrawal/Recipient Change Log、无法回填的 Transfer 或未知 Provider 都会显式中止，必须先完成受控数据修复。ASCII 名称由 SQL `UPPER` 安全派生；非 ASCII 名称会输出 `BANK_SYMBOL_OVERRIDE_REQUIRED`，运维须用运行时相同的 Java `Locale.ROOT` 规则计算精确 Symbol，并在同一 MySQL 会话先设置 `@payment_bank_symbol_overrides = JSON_OBJECT('<paymentBankId>', '<symbol>', ...)` 后重新执行原始迁移文件。预检失败发生在首个持久 DDL 前，因此完成修复或设置 override 后可以从头重试。旧全局 Bank Code 和 Channel Tag 在成功回填后删除。迁移还会将既有 Announcement 迁为 `ALL_CUSTOMERS`；已启用记录保持启用，并以 `COALESCE(update_time, create_time)` 回填最近发布时间，已禁用记录的发布时间保持为空。迁移不生成 Recipient，About Us 初始为空；旧 `/announcement/enabled/current` 权限会替换为 `/announcement/applicable/list`，Announcement 启用数量锁会被移除，Banner 锁保持不变。发布前必须在上述固定基线的备份或预发布数据库按同一流程验证。
 

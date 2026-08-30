@@ -561,6 +561,121 @@ class MarketApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void concurrentDifferentProductPurchasesOnOneCustomerFormOneBalanceChain() {
+        MarketFixture first = prepareMarket(
+                "Parallel A", "PARALLEL_A", "Parallel Product A");
+        MarketFixture second = prepareMarket(
+                "Parallel B", "PARALLEL_B", "Parallel Product B");
+
+        List<Response> responses = concurrently(List.of(
+                () -> purchase(first),
+                () -> purchase(second)));
+
+        assertThat(responses).allSatisfy(response -> assertThat(succeeded(response)).isTrue());
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_customer_product_order WHERE customer_id = ?",
+                Integer.class,
+                first.getCustomerId())).isEqualTo(2);
+        assertThat(jdbc.queryForObject(
+                "SELECT balance FROM nv_customer WHERE id = ?",
+                BigDecimal.class,
+                first.getCustomerId())).isEqualByComparingTo("800.000000");
+        List<Map<String, Object>> movements = jdbc.queryForList("""
+                SELECT balance_before, balance_after
+                  FROM nv_customer_ledger
+                 WHERE customer_id = ?
+                   AND type = 'PRODUCT_PURCHASE'
+                 ORDER BY id
+                """, first.getCustomerId());
+        assertThat(movements).hasSize(2);
+        assertThat((BigDecimal) movements.get(0).get("balance_before"))
+                .isEqualByComparingTo("1000.000000");
+        assertThat((BigDecimal) movements.get(0).get("balance_after"))
+                .isEqualByComparingTo("900.000000");
+        assertThat((BigDecimal) movements.get(1).get("balance_before"))
+                .isEqualByComparingTo("900.000000");
+        assertThat((BigDecimal) movements.get(1).get("balance_after"))
+                .isEqualByComparingTo("800.000000");
+    }
+
+    @Test
+    void categoryRemovalAndProductCreationCannotLeaveAnOrphanProduct() {
+        String admin = bearer(loginAsDefaultAdmin().getAccessToken());
+        createCategory(admin, "Category Race", "CATEGORY_RACE");
+        Long categoryId = categoryId("CATEGORY_RACE");
+        String image = readyImage("images/category-race.png");
+
+        List<Response> responses = concurrently(List.of(
+                () -> given().header("Authorization", admin)
+                        .contentType(ContentType.JSON)
+                        .body(productBody(
+                                null,
+                                categoryId,
+                                "Category Race Product",
+                                image,
+                                1,
+                                "100.00",
+                                "1.00",
+                                "ENABLED"))
+                        .post("/api/market/product/create"),
+                () -> given().header("Authorization", admin)
+                        .post("/api/market/category/remove/{id}", categoryId)));
+
+        assertThat(responses.stream().filter(this::succeeded)).hasSize(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM nv_product product
+                  LEFT JOIN nv_product_category category
+                    ON category.id = product.category_id
+                 WHERE category.id IS NULL
+                """, Integer.class)).isZero();
+    }
+
+    @Test
+    void productRemovalAndPurchaseCannotLeaveOrphanFinancialRecords() {
+        MarketFixture fixture = prepareMarket(
+                "Product Race", "PRODUCT_RACE", "Product Race Item");
+        String admin = bearer(loginAsDefaultAdmin().getAccessToken());
+
+        List<Response> responses = concurrently(List.of(
+                () -> purchase(fixture),
+                () -> given().header("Authorization", admin)
+                        .post("/api/market/product/remove/{id}", fixture.getProductId())));
+
+        assertThat(responses.stream().filter(this::succeeded)).hasSize(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM nv_customer_product_order product_order
+                  LEFT JOIN nv_product product
+                    ON product.id = product_order.product_id
+                 WHERE product.id IS NULL
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM nv_customer_product_ledger product_ledger
+                  LEFT JOIN nv_customer_product_order product_order
+                    ON product_order.id = product_ledger.order_id
+                  LEFT JOIN nv_product product
+                    ON product.id = product_ledger.product_id
+                 WHERE product_order.id IS NULL OR product.id IS NULL
+                """, Integer.class)).isZero();
+        int orderCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_customer_product_order WHERE customer_id = ?",
+                Integer.class,
+                fixture.getCustomerId());
+        int movementCount = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM nv_customer_ledger
+                 WHERE customer_id = ? AND type = 'PRODUCT_PURCHASE'
+                """, Integer.class, fixture.getCustomerId());
+        assertThat(movementCount).isEqualTo(orderCount);
+        assertThat(jdbc.queryForObject(
+                "SELECT balance FROM nv_customer WHERE id = ?",
+                BigDecimal.class,
+                fixture.getCustomerId())).isEqualByComparingTo(
+                orderCount == 1 ? "900.000000" : "1000.000000");
+    }
+
+    @Test
     void concurrentDailyWorkCreatesOneEarning() {
         MarketFixture fixture = prepareMarket("Work", "WORK", "Work One");
         String orderId = purchase(fixture).path("data.id");
@@ -699,6 +814,49 @@ class MarketApiIT extends AdminApiTestSupport {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_ledger WHERE type = 'PRODUCT_EARNING_TRANSFER'",
                 Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentDifferentOrderTransfersOnOneCustomerFormOneBalanceChain() {
+        MarketFixture first = prepareMarket(
+                "Transfer A", "TRANSFER_A", "Transfer Product A");
+        MarketFixture second = prepareMarket(
+                "Transfer B", "TRANSFER_B", "Transfer Product B");
+        String firstOrderId = purchase(first).path("data.id");
+        String secondOrderId = purchase(second).path("data.id");
+        for (String orderId : List.of(firstOrderId, secondOrderId)) {
+            given().header("Authorization", first.getCustomerBearer())
+                    .contentType(ContentType.JSON)
+                    .body(Map.of("orderId", orderId))
+                    .post("/api/market/order/complete-work")
+                    .then().statusCode(200).body("code", equalTo(0));
+        }
+
+        List<Response> responses = concurrently(List.of(
+                () -> transfer(first, firstOrderId, "0.75", "123456"),
+                () -> transfer(second, secondOrderId, "0.75", "123456")));
+
+        assertThat(responses).allSatisfy(response -> assertThat(succeeded(response)).isTrue());
+        assertThat(jdbc.queryForObject(
+                "SELECT balance FROM nv_customer WHERE id = ?",
+                BigDecimal.class,
+                first.getCustomerId())).isEqualByComparingTo("801.500000");
+        List<Map<String, Object>> movements = jdbc.queryForList("""
+                SELECT balance_before, balance_after
+                  FROM nv_customer_ledger
+                 WHERE customer_id = ?
+                   AND type = 'PRODUCT_EARNING_TRANSFER'
+                 ORDER BY id
+                """, first.getCustomerId());
+        assertThat(movements).hasSize(2);
+        assertThat((BigDecimal) movements.get(0).get("balance_before"))
+                .isEqualByComparingTo("800.000000");
+        assertThat((BigDecimal) movements.get(0).get("balance_after"))
+                .isEqualByComparingTo("800.750000");
+        assertThat((BigDecimal) movements.get(1).get("balance_before"))
+                .isEqualByComparingTo("800.750000");
+        assertThat((BigDecimal) movements.get(1).get("balance_after"))
+                .isEqualByComparingTo("801.500000");
     }
 
     private MarketFixture prepareMarket(String categoryName, String code, String productName) {

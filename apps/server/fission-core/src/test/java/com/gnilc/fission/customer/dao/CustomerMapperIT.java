@@ -48,33 +48,16 @@ class CustomerMapperIT {
     }
 
     @Test
-    void balanceUpdatesApplyTheirConditionsAtomically() {
-        CustomerBo customer = customer("2025550124", "123457", 9004L);
-        customer.setBalance(new BigDecimal("5.00"));
-        customers.insert(customer);
-
-        assertThat(customers.increaseBalance(customer.getId(), new BigDecimal("-1.00"))).isZero();
-        assertThat(customers.decreaseBalance(customer.getId(), new BigDecimal("6.00"))).isZero();
-        assertThat(customers.increaseBalance(customer.getId(), new BigDecimal("2.50"))).isEqualTo(1);
-        assertThat(customers.decreaseBalance(customer.getId(), new BigDecimal("7.50"))).isEqualTo(1);
-        assertThat(customers.decreaseBalance(customer.getId(), new BigDecimal("0.01"))).isZero();
-        assertThat(jdbc.queryForObject(
-                "select balance from nv_customer where id = ?", BigDecimal.class, customer.getId()))
-                .isEqualByComparingTo("0.00");
-    }
-
-    @Test
     void financeAndQualificationUpdatesApplyExactlyOnceUnderTheirGuards() {
         CustomerBo customer = customer("2025550125", "123458", 9005L);
         customer.setBalance(new BigDecimal("5.00"));
         customer.setAutoTier(true);
         customers.insert(customer);
 
-        assertThat(customers.applyDepositPayment(
-                customer.getId(), new BigDecimal("12.50"), new BigDecimal("10.00")))
+        assertThat(customers.increaseDepositTotal(
+                customer.getId(), new BigDecimal("10.00")))
                 .isEqualTo(1);
-        assertThat(customers.applyDepositPayment(
-                customer.getId(), BigDecimal.ZERO, new BigDecimal("10.00")))
+        assertThat(customers.increaseDepositTotal(customer.getId(), BigDecimal.ZERO))
                 .isZero();
         assertThat(customers.markEverDeposited(customer.getId())).isEqualTo(1);
         assertThat(customers.markEverDeposited(customer.getId())).isZero();
@@ -88,7 +71,7 @@ class CustomerMapperIT {
         assertThat(customers.increaseWithdrawTotal(customer.getId(), BigDecimal.ZERO)).isZero();
 
         CustomerBo stored = customers.selectById(customer.getId());
-        assertThat(stored.getBalance()).isEqualByComparingTo("17.50");
+        assertThat(stored.getBalance()).isEqualByComparingTo("5.00");
         assertThat(stored.getDepositTotal()).isEqualByComparingTo("10.00");
         assertThat(stored.getEverDeposited()).isTrue();
         assertThat(stored.getQualifiedCount()).isEqualTo(1L);

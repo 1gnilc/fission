@@ -105,14 +105,8 @@ public interface CustomerService extends IService<CustomerBo> {
     /** 以 Penalty 扣减指定 Customer 的可用余额。 */
     void deductBalance(CustomerBalanceAdjustmentDto dto);
 
-    /** 原子增加 Customer 可用余额。 */
-    boolean increaseBalance(Long customerId, BigDecimal amount);
-
-    /** 原子扣减 Customer 可用余额。 */
-    boolean decreaseBalance(Long customerId, BigDecimal amount);
-
-    /** 原子增加 Deposit Credit 与累计 Paid Amount。 */
-    boolean applyDepositPayment(Long customerId, BigDecimal credit, BigDecimal paidAmount);
+    /** 原子增加 Customer Deposit Total，不改变 Customer Balance。 */
+    boolean increaseDepositTotal(Long customerId, BigDecimal paidAmount);
 
     boolean markEverDeposited(Long customerId);
 

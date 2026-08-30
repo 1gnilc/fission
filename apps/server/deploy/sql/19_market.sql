@@ -44,8 +44,6 @@ CREATE TABLE IF NOT EXISTS nv_product (
     UNIQUE KEY uk_product_name (name),
     UNIQUE KEY uk_product_category_level (category_id, level),
     KEY idx_product_category (category_id),
-    CONSTRAINT fk_product_category FOREIGN KEY (category_id)
-        REFERENCES nv_product_category (id),
     CONSTRAINT ck_product_name CHECK (
         CHAR_LENGTH(name) BETWEEN 1 AND 100
         AND name NOT REGEXP '^[[:space:]]|[[:space:]]$'
@@ -78,11 +76,8 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_order (
     PRIMARY KEY (id),
     UNIQUE KEY uk_customer_product_order_no (order_no),
     KEY idx_customer_product_order (customer_id, product_id, end_time),
+    KEY idx_customer_product_order_product (product_id),
     KEY idx_customer_order_created (customer_id, create_time, id),
-    CONSTRAINT fk_customer_product_order_customer FOREIGN KEY (customer_id)
-        REFERENCES nv_customer (id),
-    CONSTRAINT fk_customer_product_order_product FOREIGN KEY (product_id)
-        REFERENCES nv_product (id),
     CONSTRAINT ck_customer_product_order_interval CHECK (end_time > start_time),
     CONSTRAINT ck_customer_product_order_amounts CHECK (
         amount > 0 AND earned_amount >= 0 AND earning_balance >= 0
@@ -108,14 +103,9 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
     UNIQUE KEY uk_product_ledger_work (order_id, type, work_date),
     KEY idx_customer_product_ledger (customer_id, create_time, id),
     KEY idx_customer_product_ledger_product (customer_id, product_id, create_time, id),
+    KEY idx_product_ledger_product (product_id),
     KEY idx_product_ledger_earning_statistics
         (type, del, create_time, customer_id, id),
-    CONSTRAINT fk_product_ledger_order FOREIGN KEY (order_id)
-        REFERENCES nv_customer_product_order (id),
-    CONSTRAINT fk_product_ledger_customer FOREIGN KEY (customer_id)
-        REFERENCES nv_customer (id),
-    CONSTRAINT fk_product_ledger_product FOREIGN KEY (product_id)
-        REFERENCES nv_product (id),
     CONSTRAINT ck_product_ledger_level CHECK (level BETWEEN 1 AND 255),
     CONSTRAINT ck_product_ledger_type CHECK (type IN (1, 2, 3)),
     CONSTRAINT ck_product_ledger_amount CHECK (amount > 0),

@@ -544,19 +544,19 @@ class PermissionCacheResetExecutorTest {
 @Transactional
 class MenuMapperIT {
     @Autowired
-    private MenuDao menus;
+    private MenuDao menuDao;
 
     @Test
     void subtreeQueryIncludesLogicallyDeletedBranchesWhenRequested() {
         MenuBo root = insertMenu("Root", 0L);
         MenuBo deletedBridge = insertMenu("DeletedBridge", root.getId());
         MenuBo activeLeaf = insertMenu("ActiveLeaf", deletedBridge.getId());
-        menus.deleteById(deletedBridge.getId());
+        menuDao.deleteById(deletedBridge.getId());
 
-        assertThat(menus.getSubtreeIds(root.getId(), true))
+        assertThat(menuDao.getSubtreeIds(root.getId(), true))
                 .containsExactlyInAnyOrder(
                         root.getId(), deletedBridge.getId(), activeLeaf.getId());
-        assertThat(menus.getSubtreeIds(Long.MAX_VALUE, true)).isEmpty();
+        assertThat(menuDao.getSubtreeIds(Long.MAX_VALUE, true)).isEmpty();
     }
 
     @Test
@@ -564,9 +564,9 @@ class MenuMapperIT {
         MenuBo root = insertMenu("Root", 0L);
         MenuBo deletedBridge = insertMenu("DeletedBridge", root.getId());
         insertMenu("ActiveLeaf", deletedBridge.getId());
-        menus.deleteById(deletedBridge.getId());
+        menuDao.deleteById(deletedBridge.getId());
 
-        assertThat(menus.getSubtreeIds(root.getId(), false))
+        assertThat(menuDao.getSubtreeIds(root.getId(), false))
                 .containsExactly(root.getId());
     }
 }

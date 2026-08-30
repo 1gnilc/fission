@@ -1,6 +1,7 @@
 package com.gnilc.fission.finance.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
@@ -18,25 +19,18 @@ import com.gnilc.fission.finance.entity.vo.CustomerLedgerVo;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Set;
 
 /** Customer 与 Admin 的只读 Customer Balance Ledger 查询。 */
 @Service
 public class CustomerLedgerQueryService {
-    private static final Set<LedgerType> EXPENSE_TYPES = Set.of(
-            LedgerType.WITHDRAWAL_HOLD, LedgerType.PENALTY, LedgerType.PRODUCT_PURCHASE);
-
-    private final CustomerLedgerService customerLedgerService;
     private final CustomerLedgerDao customerLedgerDao;
     private final CustomerContextService customerContextService;
     private final I18nMessageService i18nMessageService;
 
     public CustomerLedgerQueryService(
-            CustomerLedgerService customerLedgerService,
             CustomerLedgerDao customerLedgerDao,
             CustomerContextService customerContextService,
             I18nMessageService i18nMessageService) {
-        this.customerLedgerService = customerLedgerService;
         this.customerLedgerDao = customerLedgerDao;
         this.customerContextService = customerContextService;
         this.i18nMessageService = i18nMessageService;
@@ -47,14 +41,16 @@ public class CustomerLedgerQueryService {
                 i18nMessageService.get("system.ledger.query.required"));
         validateDirectionType(dto.getDirection(), dto.getType());
         CustomerBo customer = customerContextService.requireCurrentCustomer();
-        IPage<CustomerLedgerBo> page = customerLedgerService.lambdaQuery()
+        // Direct read access avoids reviving the generic IService writer removed from this seam.
+        IPage<CustomerLedgerBo> page = customerLedgerDao.selectPage(
+                dto.getPage(),
+                Wrappers.<CustomerLedgerBo>lambdaQuery()
                 .eq(CustomerLedgerBo::getCustomerId, customer.getId())
                 .eq(dto.getDirection() != null,
                         CustomerLedgerBo::getDirection, dto.getDirection())
                 .eq(dto.getType() != null, CustomerLedgerBo::getType, dto.getType())
                 .orderByDesc(CustomerLedgerBo::getCreateTime)
-                .orderByDesc(CustomerLedgerBo::getId)
-                .page(dto.getPage());
+                .orderByDesc(CustomerLedgerBo::getId));
         List<CustomerLedgerVo> rows = page.getRecords().stream()
                 .map(this::toCustomerVo)
                 .toList();
@@ -88,8 +84,7 @@ public class CustomerLedgerQueryService {
         if (direction == null || type == null) {
             return;
         }
-        LedgerDirection expected = EXPENSE_TYPES.contains(type)
-                ? LedgerDirection.EXPENSE : LedgerDirection.INCOME;
+        LedgerDirection expected = type.direction();
         Preconditions.checkArgument(direction == expected,
                 i18nMessageService.get("system.ledger.direction.type.invalid"));
     }

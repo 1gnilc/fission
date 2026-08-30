@@ -6,9 +6,8 @@ import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.deposit.entity.bo.DepositBo;
 import com.gnilc.fission.deposit.entity.enums.DepositStatus;
 import com.gnilc.fission.deposit.service.DepositRecordService;
-import com.gnilc.fission.finance.entity.bo.CustomerLedgerBo;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.service.CustomerLedgerService;
+import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
@@ -20,7 +19,6 @@ import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.referral.service.ReferralSettlementService;
 import com.gnilc.fission.withdrawal.service.WithdrawalCompletionService;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -29,6 +27,7 @@ import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -48,7 +47,8 @@ class PaymentSubTransactionApplicationTest {
                 mock(PaymentTransactionService.class);
         DepositRecordService deposits = mock(DepositRecordService.class);
         CustomerService customers = mock(CustomerService.class);
-        CustomerLedgerService ledger = mock(CustomerLedgerService.class);
+        CustomerBalanceMovementService movements =
+                mock(CustomerBalanceMovementService.class);
         ReferralSettlementService referrals =
                 mock(ReferralSettlementService.class);
         WithdrawalCompletionService withdrawals =
@@ -60,7 +60,7 @@ class PaymentSubTransactionApplicationTest {
                         transactions,
                         deposits,
                         customers,
-                        ledger,
+                        movements,
                         referrals,
                         withdrawals,
                         Clock.fixed(APPLIED_AT, ZoneOffset.UTC),
@@ -70,18 +70,14 @@ class PaymentSubTransactionApplicationTest {
         DepositBo deposit = deposit("100.000000", "5.000000", "0.000000");
         CustomerBo customer = new CustomerBo();
         customer.setId(30L);
-        customer.setBalance(new BigDecimal("10.000000"));
         when(transactions.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
         when(subTransactions.getInitial(TRANSACTION_NO)).thenReturn(null);
         when(deposits.getById(20L, true)).thenReturn(deposit);
-        when(customers.getCustomer(30L, true)).thenReturn(customer);
+        when(customers.getCustomer(30L)).thenReturn(customer);
         when(subTransactions.insert(any())).thenReturn(true);
-        when(customers.applyDepositPayment(
-                30L,
-                new BigDecimal("40.000000"),
-                new BigDecimal("40.000000"))).thenReturn(true);
-        when(ledger.append(any())).thenReturn(true);
+        when(customers.increaseDepositTotal(
+                30L, new BigDecimal("40.000000"))).thenReturn(true);
         when(transactions.updateById(transaction)).thenReturn(true);
         when(deposits.updateById(deposit)).thenReturn(true);
 
@@ -105,13 +101,13 @@ class PaymentSubTransactionApplicationTest {
         assertThat(deposit.getPaidTime()).isEqualTo(APPLIED_AT);
         assertThat(transaction.getStatus())
                 .isEqualTo(PaymentTransactionStatus.COMPLETED);
-        ArgumentCaptor<CustomerLedgerBo> entry =
-                ArgumentCaptor.forClass(CustomerLedgerBo.class);
-        verify(ledger).append(entry.capture());
-        assertThat(entry.getValue().getType()).isEqualTo(LedgerType.DEPOSIT);
-        assertThat(entry.getValue().getRef()).isEqualTo("20");
-        assertThat(entry.getValue().getAmount())
-                .isEqualByComparingTo("40.000000");
+        verify(movements).apply(
+                30L,
+                LedgerType.DEPOSIT,
+                new BigDecimal("40.000000"),
+                "20");
+        verify(customers).increaseDepositTotal(
+                30L, new BigDecimal("40.000000"));
         verify(referrals).settle(
                 customer, new BigDecimal("40.000000"), "20");
     }
@@ -124,7 +120,8 @@ class PaymentSubTransactionApplicationTest {
                 mock(PaymentTransactionService.class);
         DepositRecordService deposits = mock(DepositRecordService.class);
         CustomerService customers = mock(CustomerService.class);
-        CustomerLedgerService ledger = mock(CustomerLedgerService.class);
+        CustomerBalanceMovementService movements =
+                mock(CustomerBalanceMovementService.class);
         ReferralSettlementService referrals =
                 mock(ReferralSettlementService.class);
         WithdrawalCompletionService withdrawals =
@@ -134,7 +131,7 @@ class PaymentSubTransactionApplicationTest {
                 transactions,
                 deposits,
                 customers,
-                ledger,
+                movements,
                 referrals,
                 withdrawals);
 
@@ -145,19 +142,15 @@ class PaymentSubTransactionApplicationTest {
         deposit.setStatus(DepositStatus.PAID);
         CustomerBo customer = new CustomerBo();
         customer.setId(30L);
-        customer.setBalance(new BigDecimal("50.000000"));
         when(transactions.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
         when(subTransactions.getByPaymentNo(
                 TRANSACTION_NO, "REPEAT-PAYMENT-1")).thenReturn(null);
         when(deposits.getById(20L, true)).thenReturn(deposit);
-        when(customers.getCustomer(30L, true)).thenReturn(customer);
+        when(customers.getCustomer(30L)).thenReturn(customer);
         when(subTransactions.insert(any())).thenReturn(true);
-        when(customers.applyDepositPayment(
-                30L,
-                new BigDecimal("65.000000"),
-                new BigDecimal("60.000000"))).thenReturn(true);
-        when(ledger.append(any())).thenReturn(true);
+        when(customers.increaseDepositTotal(
+                30L, new BigDecimal("60.000000"))).thenReturn(true);
         when(deposits.updateById(deposit)).thenReturn(true);
 
         PaymentSubTransactionResult result = application.apply(
@@ -169,15 +162,13 @@ class PaymentSubTransactionApplicationTest {
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.APPLIED);
         assertThat(deposit.getPaidAmount()).isEqualByComparingTo("100.000000");
-        ArgumentCaptor<CustomerLedgerBo> entries =
-                ArgumentCaptor.forClass(CustomerLedgerBo.class);
-        verify(ledger, org.mockito.Mockito.times(2)).append(entries.capture());
-        assertThat(entries.getAllValues())
-                .extracting(CustomerLedgerBo::getType)
-                .containsExactly(LedgerType.DEPOSIT, LedgerType.DEPOSIT_GIFT);
-        assertThat(entries.getAllValues())
-                .extracting(CustomerLedgerBo::getRef)
-                .containsOnly("20");
+        org.mockito.InOrder movementOrder = inOrder(movements);
+        movementOrder.verify(movements).apply(
+                30L, LedgerType.DEPOSIT, new BigDecimal("60.000000"), "20");
+        movementOrder.verify(movements).apply(
+                30L, LedgerType.DEPOSIT_GIFT, new BigDecimal("5.000000"), "20");
+        verify(customers).increaseDepositTotal(
+                30L, new BigDecimal("60.000000"));
         verify(transactions, never()).updateById(transaction);
     }
 
@@ -189,7 +180,8 @@ class PaymentSubTransactionApplicationTest {
                 mock(PaymentTransactionService.class);
         DepositRecordService deposits = mock(DepositRecordService.class);
         CustomerService customers = mock(CustomerService.class);
-        CustomerLedgerService ledger = mock(CustomerLedgerService.class);
+        CustomerBalanceMovementService movements =
+                mock(CustomerBalanceMovementService.class);
         ReferralSettlementService referrals =
                 mock(ReferralSettlementService.class);
         WithdrawalCompletionService withdrawals =
@@ -199,7 +191,7 @@ class PaymentSubTransactionApplicationTest {
                 transactions,
                 deposits,
                 customers,
-                ledger,
+                movements,
                 referrals,
                 withdrawals);
 
@@ -207,19 +199,15 @@ class PaymentSubTransactionApplicationTest {
         DepositBo deposit = deposit("100.000000", "5.000000", "0.000000");
         CustomerBo customer = new CustomerBo();
         customer.setId(30L);
-        customer.setBalance(new BigDecimal("10.000000"));
         when(transactions.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
         when(subTransactions.getByPaymentNo(
                 TRANSACTION_NO, "REPEAT-PAYMENT-1")).thenReturn(null);
         when(deposits.getById(20L, true)).thenReturn(deposit);
-        when(customers.getCustomer(30L, true)).thenReturn(customer);
+        when(customers.getCustomer(30L)).thenReturn(customer);
         when(subTransactions.insert(any())).thenReturn(true);
-        when(customers.applyDepositPayment(
-                30L,
-                new BigDecimal("40.000000"),
-                new BigDecimal("40.000000"))).thenReturn(true);
-        when(ledger.append(any())).thenReturn(true);
+        when(customers.increaseDepositTotal(
+                30L, new BigDecimal("40.000000"))).thenReturn(true);
         when(transactions.updateById(transaction)).thenReturn(true);
         when(deposits.updateById(deposit)).thenReturn(true);
 
@@ -237,6 +225,10 @@ class PaymentSubTransactionApplicationTest {
                 .isEqualTo(PaymentTransactionStatus.IN_PROGRESS);
         assertThat(deposit.getStatus()).isEqualTo(DepositStatus.PENDING);
         assertThat(deposit.getPaidAmount()).isEqualByComparingTo("40.000000");
+        verify(movements).apply(
+                30L, LedgerType.DEPOSIT, new BigDecimal("40.000000"), "20");
+        verify(customers).increaseDepositTotal(
+                30L, new BigDecimal("40.000000"));
         verify(transactions).updateById(transaction);
     }
 
@@ -248,7 +240,8 @@ class PaymentSubTransactionApplicationTest {
                 mock(PaymentTransactionService.class);
         DepositRecordService deposits = mock(DepositRecordService.class);
         CustomerService customers = mock(CustomerService.class);
-        CustomerLedgerService ledger = mock(CustomerLedgerService.class);
+        CustomerBalanceMovementService movements =
+                mock(CustomerBalanceMovementService.class);
         ReferralSettlementService referrals =
                 mock(ReferralSettlementService.class);
         WithdrawalCompletionService withdrawals =
@@ -258,7 +251,7 @@ class PaymentSubTransactionApplicationTest {
                 transactions,
                 deposits,
                 customers,
-                ledger,
+                movements,
                 referrals,
                 withdrawals);
 
@@ -286,7 +279,7 @@ class PaymentSubTransactionApplicationTest {
                 .isEqualTo(PaymentSubTransactionStatus.DUPLICATE);
         verify(subTransactions, never()).insert(any());
         verify(deposits, never()).getById(any(), any(Boolean.class));
-        verify(ledger, never()).append(any());
+        verify(movements, never()).apply(any(), any(), any(), any());
     }
 
     @Test
@@ -301,7 +294,7 @@ class PaymentSubTransactionApplicationTest {
                 transactions,
                 deposits,
                 mock(CustomerService.class),
-                mock(CustomerLedgerService.class),
+                mock(CustomerBalanceMovementService.class),
                 mock(ReferralSettlementService.class),
                 mock(WithdrawalCompletionService.class));
 
@@ -346,7 +339,7 @@ class PaymentSubTransactionApplicationTest {
                 transactions,
                 deposits,
                 mock(CustomerService.class),
-                mock(CustomerLedgerService.class),
+                mock(CustomerBalanceMovementService.class),
                 mock(ReferralSettlementService.class),
                 mock(WithdrawalCompletionService.class));
 
@@ -391,7 +384,7 @@ class PaymentSubTransactionApplicationTest {
                 transactions,
                 mock(DepositRecordService.class),
                 mock(CustomerService.class),
-                mock(CustomerLedgerService.class),
+                mock(CustomerBalanceMovementService.class),
                 mock(ReferralSettlementService.class),
                 withdrawals);
 
@@ -439,7 +432,7 @@ class PaymentSubTransactionApplicationTest {
             PaymentTransactionService transactions,
             DepositRecordService deposits,
             CustomerService customers,
-            CustomerLedgerService ledger,
+            CustomerBalanceMovementService movements,
             ReferralSettlementService referrals,
             WithdrawalCompletionService withdrawals) {
         return new PaymentSubTransactionApplication(
@@ -447,7 +440,7 @@ class PaymentSubTransactionApplicationTest {
                 transactions,
                 deposits,
                 customers,
-                ledger,
+                movements,
                 referrals,
                 withdrawals,
                 Clock.fixed(APPLIED_AT, ZoneOffset.UTC),
