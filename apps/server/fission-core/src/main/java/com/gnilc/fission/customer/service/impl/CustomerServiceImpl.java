@@ -326,19 +326,22 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         String dialCode = dto.getDialCode();
         String phone = dto.getPhone();
         String nickname = dto.getNickname();
+        boolean dialCodeSpecified = StringUtils.isNotBlank(dialCode);
+        boolean phoneSpecified = StringUtils.isNotBlank(phone);
+        boolean nicknameSpecified = StringUtils.isNotBlank(nickname);
         Preconditions.checkArgument(
-                dialCode == null || SUPPORTED_DIAL_CODES.contains(dialCode),
+                !dialCodeSpecified || SUPPORTED_DIAL_CODES.contains(dialCode),
                 i18nMessageService.get("system.customer.phone.invalid"));
-        Preconditions.checkArgument(phone == null || phone.matches("[0-9]{1,15}"),
+        Preconditions.checkArgument(!phoneSpecified || phone.matches("[0-9]{1,15}"),
                 i18nMessageService.get("system.customer.phone.invalid"));
-        Preconditions.checkArgument(nickname == null || StringUtils.isNotEmpty(nickname)
-                        && TEXT_VALUE_PATTERN.matcher(nickname).matches()
-                        && nickname.codePointCount(0, nickname.length()) <= NICKNAME_MAX_LENGTH,
+        Preconditions.checkArgument(!nicknameSpecified
+                        || (TEXT_VALUE_PATTERN.matcher(nickname).matches()
+                            && nickname.codePointCount(0, nickname.length()) <= NICKNAME_MAX_LENGTH),
                 i18nMessageService.get("system.customer.nickname.invalid"));
         IPage<CustomerBo> page = lambdaQuery()
-                .eq(dialCode != null, CustomerBo::getDialCode, dialCode)
-                .eq(phone != null, CustomerBo::getPhone, phone)
-                .like(nickname != null, CustomerBo::getNickname, nickname)
+                .eq(dialCodeSpecified, CustomerBo::getDialCode, dialCode)
+                .eq(phoneSpecified, CustomerBo::getPhone, phone)
+                .like(nicknameSpecified, CustomerBo::getNickname, nickname)
                 .eq(dto.getStatus() != null, CustomerBo::getStatus, dto.getStatus())
                 .eq(dto.getRealCustomer() != null,
                         CustomerBo::getRealCustomer, dto.getRealCustomer())

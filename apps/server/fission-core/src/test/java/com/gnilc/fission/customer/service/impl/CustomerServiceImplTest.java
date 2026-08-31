@@ -226,6 +226,69 @@ class CustomerServiceImplTest {
     }
 
     @Test
+    void customerPageRejectsInvalidNonEmptyTextFilters() {
+        CustomerPageDto query = new CustomerPageDto();
+        query.setPhone("80x");
+
+        assertThatThrownBy(() -> customers.getCustomerPage(query))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Phone number must contain digits only.");
+
+        query.setPhone(null);
+        query.setNickname(" Invalid Nickname ");
+        assertThatThrownBy(() -> customers.getCustomerPage(query))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Nickname format is invalid.");
+    }
+
+    @Test
+    void customerPageIgnoresEmptyTextFilters() {
+        Page<CustomerBo> page = new Page<>(1, 20, 0);
+        @SuppressWarnings("unchecked")
+        LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
+                LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
+        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
+        doReturn(page).when(customerQuery).page(any());
+        when(teamCustomerService.getDirectRegistrationCounts(List.of()))
+                .thenReturn(Map.of());
+        when(settingService.getNormalRegistrationCountryCodes()).thenReturn(List.of());
+        CustomerPageDto query = new CustomerPageDto();
+        query.setCurrentPage(1L);
+        query.setPageSize(20L);
+        query.setDialCode("");
+        query.setPhone("");
+        query.setNickname("");
+
+        customers.getCustomerPage(query);
+
+        verify(customerQuery).eq(
+                org.mockito.ArgumentMatchers.eq(false),
+                argThat(field -> {
+                    CustomerBo probe = new CustomerBo();
+                    probe.setDialCode("234");
+                    return "234".equals(field.apply(probe));
+                }),
+                org.mockito.ArgumentMatchers.eq(""));
+        verify(customerQuery).eq(
+                org.mockito.ArgumentMatchers.eq(false),
+                argThat(field -> {
+                    CustomerBo probe = new CustomerBo();
+                    probe.setPhone("8031234567");
+                    return "8031234567".equals(field.apply(probe));
+                }),
+                org.mockito.ArgumentMatchers.eq(""));
+        verify(customerQuery).like(
+                org.mockito.ArgumentMatchers.eq(false),
+                argThat(field -> {
+                    CustomerBo probe = new CustomerBo();
+                    probe.setNickname("Ada");
+                    return "Ada".equals(field.apply(probe));
+                }),
+                org.mockito.ArgumentMatchers.eq(""));
+    }
+
+    @Test
     void customerPageIncludesTierProgressAndOnlineState() {
         CustomerBo customer = customer();
         customer.setRealCustomer(false);

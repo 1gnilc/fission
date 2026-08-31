@@ -3,10 +3,12 @@ package com.gnilc.fission.admin.service.impl;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.conditions.update.LambdaUpdateChainWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.auth.authn.context.DefaultAccessPrincipal;
 import com.gnilc.auth.authz.rbac.entity.vo.MenuRouteVo;
 import com.gnilc.auth.authz.rbac.service.MenuService;
@@ -23,6 +25,7 @@ import com.gnilc.fission.admin.cache.AdminCacheService;
 import com.gnilc.fission.admin.dao.AdminDao;
 import com.gnilc.fission.admin.entity.bo.AdminBo;
 import com.gnilc.fission.admin.entity.dto.AdminDto;
+import com.gnilc.fission.admin.entity.dto.AdminPageDto;
 import com.gnilc.fission.admin.entity.vo.AdminVo;
 import com.gnilc.fission.admin.event.AdminEvent;
 import com.gnilc.fission.context.UserContextService;
@@ -36,6 +39,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -55,10 +59,12 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -349,6 +355,57 @@ class AdminServiceTest {
                 .hasMessage("Current password is incorrect.");
         verify(adminDao, never()).update(isNull(), any());
         verify(sessions, never()).cleanupUserSessions(any());
+    }
+
+    @Test
+    void adminPageIgnoresEmptyTextFilters() {
+        Page<AdminBo> page = new Page<>(1, 20, 0);
+        @SuppressWarnings("unchecked")
+        LambdaQueryChainWrapper<AdminBo> adminQuery = mock(
+                LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
+        doReturn(adminQuery).when(admins).lambdaQuery();
+        doReturn(adminQuery).when(adminQuery).orderByDesc(any(SFunction.class));
+        doReturn(page).when(adminQuery).page(any());
+        AdminPageDto query = new AdminPageDto();
+        query.setCurrentPage(1L);
+        query.setPageSize(20L);
+        query.setUsername("");
+        query.setNickname("");
+
+        admins.getAdminPage(query);
+
+        verify(adminQuery).eq(
+                org.mockito.ArgumentMatchers.eq(false),
+                argThat(field -> {
+                    AdminBo probe = new AdminBo();
+                    probe.setUsername("operator");
+                    return "operator".equals(field.apply(probe));
+                }),
+                org.mockito.ArgumentMatchers.eq(""));
+        verify(adminQuery).like(
+                org.mockito.ArgumentMatchers.eq(false),
+                argThat(field -> {
+                    AdminBo probe = new AdminBo();
+                    probe.setNickname("Operator");
+                    return "Operator".equals(field.apply(probe));
+                }),
+                org.mockito.ArgumentMatchers.eq(""));
+    }
+
+    @Test
+    void adminPageRejectsInvalidNonEmptyTextFilters() {
+        AdminPageDto query = new AdminPageDto();
+        query.setUsername("invalid username");
+
+        assertThatThrownBy(() -> admins.getAdminPage(query))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Username format is invalid.");
+
+        query.setUsername(null);
+        query.setNickname(" Invalid Nickname ");
+        assertThatThrownBy(() -> admins.getAdminPage(query))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Nickname format is invalid.");
     }
 
     @Test
