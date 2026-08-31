@@ -285,7 +285,7 @@ async function logout() {
     height: 44px;
     padding: 0;
     cursor: pointer;
-    background: rgb(255 255 255 / 94%);
+    background: transparent;
     border: 0;
     border-radius: 8px;
     box-shadow: 0 8px 18px rgb(13 15 53 / 18%);
@@ -293,10 +293,10 @@ async function logout() {
 
   &__support-icon {
     display: block;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: 8px;
   }
 
   &__summary {

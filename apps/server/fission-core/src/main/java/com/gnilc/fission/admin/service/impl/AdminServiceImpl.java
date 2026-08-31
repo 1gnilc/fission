@@ -380,13 +380,21 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
     public PageResult<AdminVo> getAdminPage(AdminPageDto params) {
         Preconditions.checkArgument(params != null,
                 i18nMessageService.get("system.admin.information.required"));
-        validateOptionalText(params.getUsername(), TOKEN_VALUE_PATTERN, USERNAME_MAX_LENGTH,
-                "system.admin.username.invalid", "system.admin.username.tooLong");
-        validateOptionalText(params.getNickname(), TEXT_VALUE_PATTERN, NICKNAME_MAX_LENGTH,
-                "system.admin.nickname.invalid", "system.admin.nickname.tooLong");
+        String username = params.getUsername();
+        String nickname = params.getNickname();
+        boolean usernameSpecified = StringUtils.isNotBlank(username);
+        boolean nicknameSpecified = StringUtils.isNotBlank(nickname);
+        if (usernameSpecified) {
+            validateOptionalText(username, TOKEN_VALUE_PATTERN, USERNAME_MAX_LENGTH,
+                    "system.admin.username.invalid", "system.admin.username.tooLong");
+        }
+        if (nicknameSpecified) {
+            validateOptionalText(nickname, TEXT_VALUE_PATTERN, NICKNAME_MAX_LENGTH,
+                    "system.admin.nickname.invalid", "system.admin.nickname.tooLong");
+        }
         IPage<AdminBo> page = lambdaQuery()
-                .eq(params.getUsername() != null, AdminBo::getUsername, params.getUsername())
-                .like(params.getNickname() != null, AdminBo::getNickname, params.getNickname())
+                .eq(usernameSpecified, AdminBo::getUsername, username)
+                .like(nicknameSpecified, AdminBo::getNickname, nickname)
                 .eq(params.getStatus() != null, AdminBo::getStatus, params.getStatus())
                 .orderByDesc(AdminBo::getId)
                 .page(params.getPage());
