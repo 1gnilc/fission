@@ -8,7 +8,7 @@ import { useRouter } from 'vue-router';
 import QRCode from 'qrcode';
 
 import { getReferralLevelRates, getTeamOverview } from '#/api/core';
-import posterBackgroundImage from '#/assets/images/banner/3.jpg';
+import posterBackgroundImage from '#/assets/images/invite/hero-background.webp';
 import NavBar from '#/components/nav-bar/index.vue';
 
 const dataError = ref(false);

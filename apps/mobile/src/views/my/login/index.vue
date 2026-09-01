@@ -7,7 +7,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
-import HeroImage from '#/assets/images/banner/2.jpg';
+import HeroImage from '#/assets/images/auth/hero-background.webp';
 import Logo from '#/assets/images/logo/logo-alt.png';
 import Locale from '#/components/locale/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
