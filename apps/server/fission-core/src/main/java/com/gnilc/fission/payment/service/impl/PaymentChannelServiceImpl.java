@@ -44,7 +44,6 @@ public class PaymentChannelServiceImpl
     @Transactional
     public Long create(PaymentChannelDto dto) {
         PaymentChannelBo channel = validate(dto, null);
-        requireSecrets(channel);
         ensureUnique(channel, null);
         Preconditions.checkError(save(channel),
                 i18nMessageService.get(
@@ -178,32 +177,47 @@ public class PaymentChannelServiceImpl
                 : required(dto.getMchId(), 191));
         channel.setCollectionEndpoint(endpoint(dto.getCollectionEndpoint()));
         channel.setTransferEndpoint(endpoint(dto.getTransferEndpoint()));
-        channel.setCollectionSecret(secret(dto.getCollectionSecret(), current));
-        channel.setTransferSecret(secret(dto.getTransferSecret(), current));
+        channel.setCollectionSecret(secret(
+                dto.getCollectionSecret(),
+                current,
+                "system.payment.channel.collectionSecret.invalid"));
+        channel.setTransferSecret(secret(
+                dto.getTransferSecret(),
+                current,
+                "system.payment.channel.transferSecret.invalid"));
         String collectionOrderQueryEndpoint = optionalQueryEndpoint(
-                dto.getCollectionOrderQueryEndpoint());
+                dto.getCollectionOrderQueryEndpoint(),
+                "system.payment.channel.collectionOrderQuery.endpoint.invalid");
         channel.setCollectionOrderQueryEndpoint(collectionOrderQueryEndpoint);
         channel.setCollectionOrderQuerySecret(querySecret(
                 collectionOrderQueryEndpoint,
                 dto.getCollectionOrderQuerySecret(),
                 current == null ? null : current.getCollectionOrderQueryEndpoint(),
-                current == null ? null : current.getCollectionOrderQuerySecret()));
+                current == null ? null : current.getCollectionOrderQuerySecret(),
+                "system.payment.channel.collectionOrderQuery.endpoint.invalid",
+                "system.payment.channel.collectionOrderQuery.secret.invalid"));
         String transferOrderQueryEndpoint = optionalQueryEndpoint(
-                dto.getTransferOrderQueryEndpoint());
+                dto.getTransferOrderQueryEndpoint(),
+                "system.payment.channel.transferOrderQuery.endpoint.invalid");
         channel.setTransferOrderQueryEndpoint(transferOrderQueryEndpoint);
         channel.setTransferOrderQuerySecret(querySecret(
                 transferOrderQueryEndpoint,
                 dto.getTransferOrderQuerySecret(),
                 current == null ? null : current.getTransferOrderQueryEndpoint(),
-                current == null ? null : current.getTransferOrderQuerySecret()));
+                current == null ? null : current.getTransferOrderQuerySecret(),
+                "system.payment.channel.transferOrderQuery.endpoint.invalid",
+                "system.payment.channel.transferOrderQuery.secret.invalid"));
         String mchBalanceQueryEndpoint = optionalQueryEndpoint(
-                dto.getMchBalanceQueryEndpoint());
+                dto.getMchBalanceQueryEndpoint(),
+                "system.payment.channel.mchBalanceQuery.endpoint.invalid");
         channel.setMchBalanceQueryEndpoint(mchBalanceQueryEndpoint);
         channel.setMchBalanceQuerySecret(querySecret(
                 mchBalanceQueryEndpoint,
                 dto.getMchBalanceQuerySecret(),
                 current == null ? null : current.getMchBalanceQueryEndpoint(),
-                current == null ? null : current.getMchBalanceQuerySecret()));
+                current == null ? null : current.getMchBalanceQuerySecret(),
+                "system.payment.channel.mchBalanceQuery.endpoint.invalid",
+                "system.payment.channel.mchBalanceQuery.secret.invalid"));
         Integer priority = dto.getPriority() == null ? 0 : dto.getPriority();
         Preconditions.checkArgument(priority.compareTo(0) >= 0,
                 i18nMessageService.get("system.payment.channel.value.invalid"));
@@ -215,67 +229,88 @@ public class PaymentChannelServiceImpl
         return channel;
     }
 
-    private String secret(String value, PaymentChannelBo current) {
+    private String secret(
+            String value,
+            PaymentChannelBo current,
+            String messageKey) {
         if (current != null && StringUtils.isBlank(value)) {
             return null;
         }
-        return required(value, CONFIGURATION_MAX_LENGTH);
+        return required(value, CONFIGURATION_MAX_LENGTH, messageKey);
     }
 
-    private URI parse(String value) {
+    private URI parse(String value, String messageKey) {
         try {
             return URI.create(value);
         } catch (RuntimeException exception) {
             throw new IllegalArgumentException(
-                    i18nMessageService.get(
-                            "system.payment.channel.endpoint.invalid"),
+                    i18nMessageService.get(messageKey),
                     exception);
         }
     }
 
     private String endpoint(String value) {
-        return endpoint(value, CONFIGURATION_MAX_LENGTH);
+        return endpoint(
+                value,
+                CONFIGURATION_MAX_LENGTH,
+                "system.payment.channel.endpoint.invalid");
     }
 
-    private String endpoint(String value, int maxLength) {
-        URI uri = parse(required(value, maxLength));
+    private String endpoint(
+            String value,
+            int maxLength,
+            String messageKey) {
+        URI uri = parse(required(value, maxLength, messageKey), messageKey);
         Preconditions.checkArgument(uri.isAbsolute()
                         && "https".equalsIgnoreCase(uri.getScheme())
                         && uri.getHost() != null
                         && uri.getUserInfo() == null,
-                i18nMessageService.get("system.payment.channel.endpoint.invalid"));
+                i18nMessageService.get(messageKey));
         return uri.toString();
     }
 
-    private String optionalQueryEndpoint(String value) {
+    private String optionalQueryEndpoint(String value, String messageKey) {
         return value == null ? null : endpoint(
-                value, CONFIGURATION_MAX_LENGTH);
+                value, CONFIGURATION_MAX_LENGTH, messageKey);
     }
 
     private String querySecret(
             String endpoint,
             String suppliedSecret,
             String currentEndpoint,
-            String currentSecret) {
+            String currentSecret,
+            String endpointMessageKey,
+            String secretMessageKey) {
         if (endpoint == null) {
             Preconditions.checkArgument(StringUtils.isBlank(suppliedSecret),
-                    i18nMessageService.get("system.payment.channel.value.invalid"));
+                    i18nMessageService.get(endpointMessageKey));
             return null;
         }
         if (StringUtils.isBlank(suppliedSecret)) {
             Preconditions.checkArgument(
                     currentEndpoint != null && currentSecret != null,
-                    i18nMessageService.get("system.payment.channel.value.invalid"));
+                    i18nMessageService.get(secretMessageKey));
             return currentSecret;
         }
-        return required(suppliedSecret, CONFIGURATION_MAX_LENGTH);
+        return required(
+                suppliedSecret, CONFIGURATION_MAX_LENGTH, secretMessageKey);
     }
 
     private String required(String value, int maxLength) {
+        return required(
+                value,
+                maxLength,
+                "system.payment.channel.value.invalid");
+    }
+
+    private String required(
+            String value,
+            int maxLength,
+            String messageKey) {
         Preconditions.checkArgument(StringUtils.isNotEmpty(value)
                         && value.codePointCount(0, value.length()) <= maxLength
                         && !ClientBusinessStringRules.hasBoundaryWhitespace(value),
-                i18nMessageService.get("system.payment.channel.value.invalid"));
+                i18nMessageService.get(messageKey));
         return value;
     }
 
@@ -291,12 +326,6 @@ public class PaymentChannelServiceImpl
             throw new InvalidArgumentException(
                     i18nMessageService.get("system.payment.channel.value.invalid"), exception);
         }
-    }
-
-    private void requireSecrets(PaymentChannelBo channel) {
-        Preconditions.checkArgument(channel.getCollectionSecret() != null
-                        && channel.getTransferSecret() != null,
-                i18nMessageService.get("system.payment.channel.secret.required"));
     }
 
     private void ensureUnique(PaymentChannelBo channel, Long excludedId) {

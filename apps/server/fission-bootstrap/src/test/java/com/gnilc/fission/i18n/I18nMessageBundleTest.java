@@ -70,6 +70,61 @@ class I18nMessageBundleTest {
         }
     }
 
+    @Test
+    void preciseValidationKeysReplaceTheirBroadPredecessors()
+            throws Exception {
+        assertThat(keys("i18n/system/messages.properties"))
+                .contains(
+                        "system.customer.countryCallingCode.unsupported",
+                        "system.customer.team.query.required",
+                        "system.customer.team.customer.invalid",
+                        "system.payment.channel.collectionSecret.invalid",
+                        "system.payment.channel.transferSecret.invalid",
+                        "system.payment.channel.collectionOrderQuery.endpoint.invalid",
+                        "system.payment.channel.collectionOrderQuery.secret.invalid",
+                        "system.payment.channel.transferOrderQuery.endpoint.invalid",
+                        "system.payment.channel.transferOrderQuery.secret.invalid",
+                        "system.payment.channel.mchBalanceQuery.endpoint.invalid",
+                        "system.payment.channel.mchBalanceQuery.secret.invalid",
+                        "system.payment.bank.providerCode.mapping.required",
+                        "system.payment.bank.providerCode.provider.required",
+                        "system.payment.bank.providerCode.bankCode.invalid",
+                        "system.payment.bank.providerCode.provider.duplicate",
+                        "system.payment.bank.import.row.required",
+                        "system.payment.bank.import.row.name.invalid",
+                        "system.payment.bank.import.row.bankCode.invalid",
+                        "system.payment.bank.import.existingMapping.conflict",
+                        "system.referral.tier.item.required",
+                        "system.referral.tier.item.order.invalid",
+                        "system.referral.tier.threshold.required",
+                        "system.referral.tier.threshold.positive",
+                        "system.referral.tier.threshold.increasing",
+                        "system.referral.tier.rate.required",
+                        "system.referral.tier.rate.format.invalid",
+                        "system.referral.tier.rate.increasing",
+                        "system.referral.tier.rate.maximum",
+                        "system.withdrawal.recipient.required",
+                        "system.withdrawal.recipient.paymentBank.required",
+                        "system.withdrawal.recipient.accountHolder.invalid",
+                        "system.withdrawal.recipient.accountNumber.invalid")
+                .doesNotContain(
+                        "system.payment.bank.providerCodes.invalid",
+                        "system.payment.bank.import.row.invalid",
+                        "system.payment.channel.secret.required",
+                        "system.referral.tier.group.invalid",
+                        "system.withdrawal.recipient.invalid",
+                        "system.deposit.completion.amount.mismatch",
+                        "system.deposit.completion.failed",
+                        "system.deposit.completion.invalid");
+        assertThat(keys("i18n/rbac/messages.properties"))
+                .contains(
+                        "rbac.menu.iframeSrc.invalid",
+                        "rbac.menu.link.invalid")
+                .doesNotContain(
+                        "rbac.menu.url.invalid",
+                        "rbac.menu.url.tooLong");
+    }
+
     private Set<String> keys(String path) throws Exception {
         return messages(path).stringPropertyNames();
     }

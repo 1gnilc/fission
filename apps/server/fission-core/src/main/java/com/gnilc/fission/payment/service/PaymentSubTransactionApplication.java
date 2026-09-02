@@ -17,6 +17,7 @@ import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
+import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.referral.service.ReferralSettlementService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.utils.FinancialAmountRules;
@@ -88,17 +89,9 @@ public class PaymentSubTransactionApplication {
         Preconditions.checkCondition(transaction != null
                         && transaction.getOperation() == command.getOperation(),
                 messages.get("system.payment.subTransaction.transaction.notFound"));
-        Preconditions.checkArgument(transaction.getType()
-                        == PaymentTransactionType.DEPOSIT
-                        && command.getPaymentType() != null
-                        && command.getOutcome()
-                        == PaymentSubTransactionOutcome.SUCCEEDED,
-                messages.get("system.payment.subTransaction.callback.invalid"));
-        if (command.getPaymentType() == PaymentSubTransactionType.REPEAT) {
-            Preconditions.checkArgument(command.getPaymentNo() != null
-                            && !command.getPaymentNo().isBlank(),
-                    messages.get("system.payment.subTransaction.callback.invalid"));
-        }
+        requireContract(
+                transaction.getType() == PaymentTransactionType.DEPOSIT,
+                "Collection Payment Transaction Type must be DEPOSIT");
         requireProviderTransactionNoMatches(
                 transaction, command.getProviderTransactionNo());
         PaymentSubTransactionBo existing = command.getPaymentType()
@@ -179,39 +172,70 @@ public class PaymentSubTransactionApplication {
     }
 
     private void validate(VerifiedPaymentSubTransaction command) {
-        Preconditions.checkArgument(command != null
-                        && command.getOperation() != null
-                        && IdUtils.isValidTransactionNo(
-                                command.getTransactionNo())
-                        && command.getOutcome() != null
-                        && command.getAmount() != null
+        requireContract(command != null,
+                "Payment Sub-Transaction command is missing");
+        requireContract(command.getOperation() != null,
+                "Payment Sub-Transaction Payment Operation is missing");
+        requireContract(
+                IdUtils.isValidTransactionNo(command.getTransactionNo()),
+                "Payment Sub-Transaction Payment Transaction Number is invalid");
+        requireContract(command.getOutcome() != null,
+                "Payment Sub-Transaction Outcome is missing");
+        requireContract(command.getAmount() != null
                         && command.getAmount().signum() > 0
                         && FinancialAmountRules.hasAtMostStorageScale(
-                                command.getAmount())
-                        && command.getSource() != null,
-                messages.get("system.payment.subTransaction.callback.invalid"));
-        Preconditions.checkArgument(validProviderValue(command.getPaymentNo())
-                        && validProviderValue(
-                                command.getProviderTransactionNo()),
-                messages.get("system.payment.subTransaction.callback.invalid"));
+                        command.getAmount()),
+                "Payment Sub-Transaction Amount is invalid");
+        requireContract(command.getSource() != null,
+                "Payment Sub-Transaction Completion Source is missing");
         if (command.getSource() == PaymentCompletionSource.ADMIN) {
             String reason = command.getReason();
-            Preconditions.checkArgument(command.getAdminId() != null
-                            && command.getAdminId() > 0
-                            && command.getPaymentNo() == null
-                            && reason != null
+            requireContract(
+                    validProviderValue(command.getProviderTransactionNo()),
+                    "Provider Transaction Number is invalid");
+            requireContract(command.getPaymentNo() == null,
+                    "Admin completion Payment Number must be absent");
+            requireContract(command.getAdminId() != null
+                            && command.getAdminId() > 0,
+                    "Admin completion Admin User ID is invalid");
+            requireContract(reason != null
                             && !reason.isEmpty()
                             && reason.codePointCount(0, reason.length()) <= 500
-                            && !ClientBusinessStringRules.hasBoundaryWhitespace(reason),
-                    messages.get("system.payment.subTransaction.callback.invalid"));
+                            && !ClientBusinessStringRules.hasBoundaryWhitespace(
+                            reason),
+                    "Admin completion reason is invalid");
         } else {
-            Preconditions.checkArgument(command.getAdminId() == null
-                            && command.getReason() == null
-                            && command.getProviderTransactionNo() != null
-                            && !command.getProviderTransactionNo().isBlank()
-                            && command.getPaymentNo() != null
+            requireContract(
+                    command.getProviderTransactionNo() != null
+                            && !command.getProviderTransactionNo().isBlank(),
+                    "Provider Transaction Number is missing");
+            requireContract(
+                    validProviderValue(command.getProviderTransactionNo()),
+                    "Provider Transaction Number is invalid");
+            requireContract(command.getPaymentNo() != null
                             && !command.getPaymentNo().isBlank(),
-                    messages.get("system.payment.subTransaction.callback.invalid"));
+                    "Payment Number is missing");
+            requireContract(
+                    validProviderValue(command.getPaymentNo()),
+                    "Payment Number is invalid");
+            requireContract(command.getAdminId() == null,
+                    "Provider completion Admin User ID must be absent");
+            requireContract(command.getReason() == null,
+                    "Provider completion reason must be absent");
+        }
+        if (command.getOperation() == PaymentOperation.COLLECTION) {
+            requireContract(command.getPaymentType() != null,
+                    "Collection Payment Type is missing");
+            requireContract(
+                    command.getOutcome()
+                            == PaymentSubTransactionOutcome.SUCCEEDED,
+                    "Collection Payment Outcome must be SUCCEEDED");
+            if (command.getSource() == PaymentCompletionSource.ADMIN) {
+                requireContract(
+                        command.getPaymentType()
+                                == PaymentSubTransactionType.INITIAL,
+                        "Admin Collection Payment Type must be INITIAL");
+            }
         }
     }
 
@@ -225,6 +249,12 @@ public class PaymentSubTransactionApplication {
                     return type == Character.CONTROL
                             || type == Character.FORMAT;
                 });
+    }
+
+    private void requireContract(boolean valid, String message) {
+        if (!valid) {
+            throw new PaymentChannelStrategyContractException(message);
+        }
     }
 
     private PaymentSubTransactionResult result(
@@ -265,11 +295,11 @@ public class PaymentSubTransactionApplication {
     private void requireProviderTransactionNoMatches(
             PaymentTransactionBo transaction,
             String providerTransactionNo) {
-        Preconditions.checkArgument(providerTransactionNo == null
+        requireContract(providerTransactionNo == null
                         || transaction.getProviderTransactionNo() == null
                         || transaction.getProviderTransactionNo().equals(
                         providerTransactionNo),
-                messages.get("system.payment.subTransaction.callback.invalid"));
+                "Provider Transaction Number does not match Payment Transaction");
     }
 
     private boolean applyProviderTransactionNo(
@@ -278,10 +308,10 @@ public class PaymentSubTransactionApplication {
         if (providerTransactionNo == null) {
             return false;
         }
-        Preconditions.checkArgument(transaction.getProviderTransactionNo() == null
+        requireContract(transaction.getProviderTransactionNo() == null
                         || transaction.getProviderTransactionNo().equals(
                         providerTransactionNo),
-                messages.get("system.payment.subTransaction.callback.invalid"));
+                "Provider Transaction Number does not match Payment Transaction");
         if (transaction.getProviderTransactionNo() == null) {
             transaction.setProviderTransactionNo(providerTransactionNo);
             return true;

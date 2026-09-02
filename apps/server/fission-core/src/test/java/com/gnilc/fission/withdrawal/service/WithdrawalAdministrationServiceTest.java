@@ -353,19 +353,42 @@ class WithdrawalAdministrationServiceTest {
     }
 
     @Test
+    void recipientUpdateTreatsMissingCurrentAdminAsAnInternalContractFailure() {
+        assertThatThrownBy(() -> operations.updateRecipient(
+                9L, validRecipient()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Current Admin User is missing");
+
+        verify(transfers, never()).replaceRecipient(
+                any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
     void recipientUpdateRejectsWhitespaceAndSupplementaryOverlimitsBeforeWriting() {
+        assertThatThrownBy(() -> operations.updateRecipient(9L, null))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter Transfer Recipient information.");
+
         WithdrawalRecipientDto missingPaymentBank = validRecipient();
         missingPaymentBank.setPaymentBankId(null);
         assertThatThrownBy(() -> operations.updateRecipient(
                 9L, missingPaymentBank))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Select a bank and enter a valid account holder and account number.");
+                .hasMessage("Select a Payment Bank.");
 
         WithdrawalRecipientDto oversizedHolder = validRecipient();
         oversizedHolder.setAccountHolder("🚀".repeat(101));
         assertThatThrownBy(() -> operations.updateRecipient(9L, oversizedHolder))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Select a bank and enter a valid account holder and account number.");
+                .hasMessage("Enter a valid Account Holder.");
+
+        WithdrawalRecipientDto invalidAccountNumber = validRecipient();
+        invalidAccountNumber.setAccountNumber(" invalid-account-number ");
+        assertThatThrownBy(() -> operations.updateRecipient(
+                9L, invalidAccountNumber))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Account Number.")
+                .hasMessageNotContaining("invalid-account-number");
 
         WithdrawalRecipientDto whitespaceReason = validRecipient();
         whitespaceReason.setReason(" ");

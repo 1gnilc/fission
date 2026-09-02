@@ -1,6 +1,7 @@
 package com.gnilc.fission.payment.strategy.callback;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.fission.payment.PaymentErrorSanitizer;
 import com.gnilc.fission.payment.entity.bo.ProviderCallbackLogBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
@@ -86,9 +87,13 @@ public final class ProviderCallbackExecutor {
             snapshot = ProviderCallbackRequestSnapshot.capture(
                     request, objectMapper);
             completion = handler.process(snapshot);
-            if (completion == null || completion.getLogResult() == null) {
+            if (completion == null) {
                 throw new PaymentChannelStrategyContractException(
                         "Provider Callback Completion is missing");
+            }
+            if (completion.getLogResult() == null) {
+                throw new PaymentChannelStrategyContractException(
+                        "Provider Callback Log Result is missing");
             }
         } catch (InvalidPaymentCallbackException exception) {
             completion = invalidCompletion(exception.getMessage());
@@ -96,7 +101,7 @@ public final class ProviderCallbackExecutor {
             logProcessingFailure(
                     provider, operation, transactionNo, exception);
             completion = processingFailedCompletion(
-                    "CALLBACK_PROCESSING_FAILED");
+                    processingDiagnostic(exception));
         }
         finalizeCallback(
                 provider,
@@ -179,9 +184,13 @@ public final class ProviderCallbackExecutor {
     }
 
     private CallbackCompletion completion(PaymentSubTransactionResult result) {
-        if (result == null || result.getStatus() == null) {
+        if (result == null) {
             throw new PaymentChannelStrategyContractException(
                     "Payment Sub-Transaction Result is missing");
+        }
+        if (result.getStatus() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Payment Sub-Transaction Result Status is missing");
         }
         return switch (result.getStatus()) {
             case APPLIED -> new CallbackCompletion(
@@ -209,6 +218,19 @@ public final class ProviderCallbackExecutor {
         return new CallbackCompletion(
                 ProviderCallbackLogResult.PROCESSING_FAILED,
                 safe(diagnostic, "PROCESSING_FAILED"));
+    }
+
+    private String processingDiagnostic(Exception exception) {
+        if (exception instanceof PaymentChannelStrategyContractException) {
+            return exception.getMessage();
+        }
+        if (exception instanceof InvalidArgumentException
+                && exception.getCause() instanceof IllegalStateException
+                && exception.getCause().getMessage() != null
+                && !exception.getCause().getMessage().isBlank()) {
+            return exception.getCause().getMessage();
+        }
+        return "CALLBACK_PROCESSING_FAILED";
     }
 
     private void logProcessingFailure(

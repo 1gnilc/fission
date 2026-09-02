@@ -59,15 +59,19 @@ public final class ProviderInitiationExchange {
             throw new PaymentInitiationUncertainException(
                     "INITIATION_TRANSPORT_FAILURE", exception);
         }
-        if (response == null || response.getBody() == null) {
+        if (response == null) {
             throw new PaymentInitiationUncertainException(
-                    "INITIATION_HTTP_RESPONSE_MISSING", null);
+                    "Provider initiation HTTP response is missing", null);
+        }
+        if (response.getBody() == null) {
+            throw new PaymentInitiationUncertainException(
+                    "Provider initiation HTTP response body is missing", null);
         }
         initiationRecorder.recordResponse(transactionNo, response.getBody());
         if (response.getStatusCode() < 200
                 || response.getStatusCode() >= 300) {
             throw new PaymentInitiationUncertainException(
-                    "INITIATION_HTTP_RESPONSE_INVALID", null);
+                    "Provider initiation HTTP status is not successful", null);
         }
         return response;
     }

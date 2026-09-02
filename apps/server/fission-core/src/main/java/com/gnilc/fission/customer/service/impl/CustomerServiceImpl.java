@@ -331,7 +331,8 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         boolean nicknameSpecified = StringUtils.isNotBlank(nickname);
         Preconditions.checkArgument(
                 !dialCodeSpecified || SUPPORTED_DIAL_CODES.contains(dialCode),
-                i18nMessageService.get("system.customer.phone.invalid"));
+                i18nMessageService.get(
+                        "system.customer.countryCallingCode.unsupported"));
         Preconditions.checkArgument(!phoneSpecified || phone.matches("[0-9]{1,15}"),
                 i18nMessageService.get("system.customer.phone.invalid"));
         Preconditions.checkArgument(!nicknameSpecified
@@ -655,8 +656,10 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     /** 校验 Customer 注册输入。 */
     private void validateCustomer(CustomerRegistrationDto dto, String phone, String invitationCode) {
         Preconditions.checkArgument(dto.getDialCode() != null
-                        && SUPPORTED_DIAL_CODES.contains(dto.getDialCode())
-                        && phone != null
+                        && SUPPORTED_DIAL_CODES.contains(dto.getDialCode()),
+                i18nMessageService.get(
+                        "system.customer.countryCallingCode.unsupported"));
+        Preconditions.checkArgument(phone != null
                         && phone.matches("[0-9]{1,15}"),
                 i18nMessageService.get("system.customer.phone.invalid"));
         customerLoginPasswordService.validate(dto.getPassword());

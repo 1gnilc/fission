@@ -330,13 +330,13 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
                 Preconditions.checkArgument(StringUtils.isNotBlank(iframeSrc),
                         messages.get("rbac.menu.iframeSrc.required"));
                 Preconditions.checkArgument(HttpUrlUtils.isValid(iframeSrc),
-                        messages.get("rbac.menu.url.invalid"));
+                        messages.get("rbac.menu.iframeSrc.invalid"));
             }
             case LINK -> {
                 Preconditions.checkArgument(StringUtils.isNotBlank(path), messages.get("rbac.menu.path.required"));
                 Preconditions.checkArgument(StringUtils.isNotBlank(link), messages.get("rbac.menu.link.required"));
                 Preconditions.checkArgument(HttpUrlUtils.isValid(link),
-                        messages.get("rbac.menu.url.invalid"));
+                        messages.get("rbac.menu.link.invalid"));
             }
         }
         MenuBo nameBo = getMenuByName(name);

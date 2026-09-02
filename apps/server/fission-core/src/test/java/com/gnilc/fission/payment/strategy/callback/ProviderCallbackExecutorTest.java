@@ -154,6 +154,8 @@ class ProviderCallbackExecutorTest {
         verify(callbackLogService).appendIndependent(log.capture());
         assertThat(log.getValue().getResult())
                 .isEqualTo(ProviderCallbackLogResult.PROCESSING_FAILED);
+        assertThat(log.getValue().getMessage())
+                .isEqualTo("CALLBACK_PROCESSING_FAILED");
     }
 
     @Test
@@ -235,7 +237,87 @@ class ProviderCallbackExecutorTest {
         verify(callbackLogService).appendIndependent(log.capture());
         assertThat(log.getValue().getResult())
                 .isEqualTo(ProviderCallbackLogResult.PROCESSING_FAILED);
+        assertThat(log.getValue().getMessage())
+                .isEqualTo("Provider Callback Completion is missing");
         assertThat(response.getStatus()).isEqualTo(500);
+    }
+
+    @Test
+    void missingPlannedLogResultIdentifiesTheFailedContract() throws Exception {
+        ProviderCallbackLogService callbackLogService =
+                mock(ProviderCallbackLogService.class);
+        when(callbackLogService.appendIndependent(any())).thenReturn(true);
+        ProviderCallbackExecutor executor = executor(
+                callbackLogService, new CallbackResponseWriter());
+
+        executor.executePlanned(
+                PaymentProvider.NEKPAY,
+                PaymentOperation.COLLECTION,
+                77L,
+                TRANSACTION_NO,
+                formRequest(),
+                new MockHttpServletResponse(),
+                snapshot -> new ProviderCallbackExecutor.CallbackCompletion(
+                        null, "unused"),
+                ProviderCallbackExecutorTest::acknowledgement);
+
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getMessage())
+                .isEqualTo("Provider Callback Log Result is missing");
+    }
+
+    @Test
+    void missingPaymentSubTransactionResultIdentifiesTheFailedContract()
+            throws Exception {
+        ProviderCallbackLogService callbackLogService =
+                mock(ProviderCallbackLogService.class);
+        when(callbackLogService.appendIndependent(any())).thenReturn(true);
+        ProviderCallbackExecutor executor = executor(
+                callbackLogService, new CallbackResponseWriter());
+
+        executor.execute(
+                PaymentProvider.NEKPAY,
+                PaymentOperation.COLLECTION,
+                77L,
+                TRANSACTION_NO,
+                formRequest(),
+                new MockHttpServletResponse(),
+                snapshot -> null,
+                ProviderCallbackExecutorTest::acknowledgement);
+
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getMessage())
+                .isEqualTo("Payment Sub-Transaction Result is missing");
+    }
+
+    @Test
+    void missingPaymentSubTransactionStatusIdentifiesTheFailedContract()
+            throws Exception {
+        ProviderCallbackLogService callbackLogService =
+                mock(ProviderCallbackLogService.class);
+        when(callbackLogService.appendIndependent(any())).thenReturn(true);
+        ProviderCallbackExecutor executor = executor(
+                callbackLogService, new CallbackResponseWriter());
+
+        executor.execute(
+                PaymentProvider.NEKPAY,
+                PaymentOperation.COLLECTION,
+                77L,
+                TRANSACTION_NO,
+                formRequest(),
+                new MockHttpServletResponse(),
+                snapshot -> new PaymentSubTransactionResult(null, null),
+                ProviderCallbackExecutorTest::acknowledgement);
+
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getMessage())
+                .isEqualTo("Payment Sub-Transaction Result Status is missing");
     }
 
     private ProviderCallbackExecutor executor(

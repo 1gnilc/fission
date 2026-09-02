@@ -36,7 +36,7 @@ public class ReferralTierServiceImpl
             TeamCustomerConstant.REFERRAL_TIER_PLATINUM,
             TeamCustomerConstant.REFERRAL_TIER_DIAMOND);
     private static final Pattern RATE_PATTERN = Pattern.compile(
-            "(?:0|[1-9][0-9]?)\\.[0-9]{2}");
+            "(?:0|[1-9][0-9]{0,2})\\.[0-9]{2}");
 
     private final ReferralTierDao referralTierDao;
     private final CustomerService customerService;
@@ -133,21 +133,45 @@ public class ReferralTierServiceImpl
         BigDecimal previousRate = BigDecimal.ZERO;
         for (int index = 0; index < tiers.size(); index++) {
             ReferralTierItemDto tier = tiers.get(index);
-            if (tier == null
-                    || !MANAGED_TIERS.get(index).equals(tier.getTier())
-                    || tier.getThreshold() == null
-                    || tier.getThreshold() <= previousThreshold
-                    || tier.getRate() == null
-                    || !RATE_PATTERN.matcher(tier.getRate()).matches()) {
-                throw new InvalidArgumentException(
-                        i18nMessageService.get("system.referral.tier.group.invalid"));
-            }
+            int position = index + 1;
+            Preconditions.checkArgument(tier != null,
+                    i18nMessageService.get(
+                            "system.referral.tier.item.required", position));
+            Preconditions.checkArgument(
+                    MANAGED_TIERS.get(index).equals(tier.getTier()),
+                    i18nMessageService.get(
+                            "system.referral.tier.item.order.invalid",
+                            position,
+                            MANAGED_TIERS.get(index)));
+            Preconditions.checkArgument(tier.getThreshold() != null,
+                    i18nMessageService.get(
+                            "system.referral.tier.threshold.required",
+                            position));
+            Preconditions.checkArgument(tier.getThreshold() > 0,
+                    i18nMessageService.get(
+                            "system.referral.tier.threshold.positive",
+                            position));
+            Preconditions.checkArgument(
+                    tier.getThreshold() > previousThreshold,
+                    i18nMessageService.get(
+                            "system.referral.tier.threshold.increasing",
+                            position));
+            Preconditions.checkArgument(tier.getRate() != null,
+                    i18nMessageService.get(
+                            "system.referral.tier.rate.required", position));
+            Preconditions.checkArgument(
+                    RATE_PATTERN.matcher(tier.getRate()).matches(),
+                    i18nMessageService.get(
+                            "system.referral.tier.rate.format.invalid",
+                            position));
             BigDecimal rate = new BigDecimal(tier.getRate());
-            if (rate.compareTo(previousRate) <= 0
-                    || rate.compareTo(new BigDecimal("100.00")) >= 0) {
-                throw new InvalidArgumentException(
-                        i18nMessageService.get("system.referral.tier.group.invalid"));
-            }
+            Preconditions.checkArgument(
+                    rate.compareTo(new BigDecimal("100.00")) < 0,
+                    i18nMessageService.get(
+                            "system.referral.tier.rate.maximum", position));
+            Preconditions.checkArgument(rate.compareTo(previousRate) > 0,
+                    i18nMessageService.get(
+                            "system.referral.tier.rate.increasing", position));
             previousThreshold = tier.getThreshold();
             previousRate = rate;
         }

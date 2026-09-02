@@ -11,9 +11,15 @@ import com.gnilc.fission.referral.entity.dto.ReferralTierGroupDto;
 import com.gnilc.fission.referral.entity.dto.ReferralTierItemDto;
 import com.gnilc.fission.referral.service.impl.ReferralTierServiceImpl;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.context.support.ResourceBundleMessageSource;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -49,17 +55,19 @@ class ReferralTierServiceTest {
                         && value.getRate().compareTo(new BigDecimal("14.00")) == 0));
     }
 
-    @Test
-    void invalidGroupWritesNothing() {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidGroups")
+    void invalidGroupIdentifiesTheRuleAndWritesNothing(
+            String scenario,
+            ReferralTierGroupDto group,
+            String message) {
         ReferralTierDao dao = mock(ReferralTierDao.class);
         ReferralTierService service = new ReferralTierServiceImpl(
-                dao, mock(CustomerService.class), mock(I18nMessageService.class));
+                dao, mock(CustomerService.class), messages());
 
-        assertThatThrownBy(() -> service.updateGroup(group(
-                item("GOLD", 10L, "13.00"),
-                item("PLATINUM", 10L, "16.00"),
-                item("DIAMOND", 20L, "20.00"))))
-                .isInstanceOf(InvalidArgumentException.class);
+        assertThatThrownBy(() -> service.updateGroup(group))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage(message);
 
         verify(dao, never()).selectManagedForUpdate();
         verify(dao, never()).updateById(
@@ -91,13 +99,95 @@ class ReferralTierServiceTest {
         verify(customers).updateById(customer);
     }
 
-    private ReferralTierGroupDto group(ReferralTierItemDto... items) {
+    private static Stream<Arguments> invalidGroups() {
+        return Stream.of(
+                Arguments.of(
+                        "missing item",
+                        group(Arrays.asList(
+                                null,
+                                item("PLATINUM", 10L, "16.00"),
+                                item("DIAMOND", 20L, "20.00"))),
+                        "Referral Tier item 1 is required."),
+                Arguments.of(
+                        "fixed order mismatch",
+                        group(
+                                item("PLATINUM", 3L, "13.00"),
+                                item("GOLD", 10L, "16.00"),
+                                item("DIAMOND", 20L, "20.00")),
+                        "Referral Tier item 1 must be GOLD."),
+                Arguments.of(
+                        "missing Threshold",
+                        group(
+                                item("GOLD", null, "13.00"),
+                                item("PLATINUM", 10L, "16.00"),
+                                item("DIAMOND", 20L, "20.00")),
+                        "Referral Tier item 1 Threshold is required."),
+                Arguments.of(
+                        "non-positive Threshold",
+                        group(
+                                item("GOLD", 0L, "13.00"),
+                                item("PLATINUM", 10L, "16.00"),
+                                item("DIAMOND", 20L, "20.00")),
+                        "Referral Tier item 1 Threshold must be greater than zero."),
+                Arguments.of(
+                        "non-increasing Threshold",
+                        group(
+                                item("GOLD", 10L, "13.00"),
+                                item("PLATINUM", 10L, "16.00"),
+                                item("DIAMOND", 20L, "20.00")),
+                        "Referral Tier item 2 Threshold must exceed the previous tier."),
+                Arguments.of(
+                        "missing Rate",
+                        group(
+                                item("GOLD", 3L, null),
+                                item("PLATINUM", 10L, "16.00"),
+                                item("DIAMOND", 20L, "20.00")),
+                        "Referral Tier item 1 Rate is required."),
+                Arguments.of(
+                        "malformed Rate",
+                        group(
+                                item("GOLD", 3L, "13"),
+                                item("PLATINUM", 10L, "16.00"),
+                                item("DIAMOND", 20L, "20.00")),
+                        "Referral Tier item 1 Rate must use 0.00 format."),
+                Arguments.of(
+                        "non-increasing Rate",
+                        group(
+                                item("GOLD", 3L, "13.00"),
+                                item("PLATINUM", 10L, "13.00"),
+                                item("DIAMOND", 20L, "20.00")),
+                        "Referral Tier item 2 Rate must exceed the previous tier."),
+                Arguments.of(
+                        "Rate reaches one hundred",
+                        group(
+                                item("GOLD", 3L, "13.00"),
+                                item("PLATINUM", 10L, "16.00"),
+                                item("DIAMOND", 20L, "100.00")),
+                        "Referral Tier item 3 Rate must be below 100.00."));
+    }
+
+    private static I18nMessageService messages() {
+        ResourceBundleMessageSource source = new ResourceBundleMessageSource();
+        source.setBasename("i18n/system/messages");
+        source.setDefaultEncoding("UTF-8");
+        return new I18nMessageService(source, "en-US");
+    }
+
+    private static ReferralTierGroupDto group(
+            ReferralTierItemDto... items) {
+        return group(List.of(items));
+    }
+
+    private static ReferralTierGroupDto group(List<ReferralTierItemDto> items) {
         ReferralTierGroupDto result = new ReferralTierGroupDto();
-        result.setTiers(List.of(items));
+        result.setTiers(items);
         return result;
     }
 
-    private ReferralTierItemDto item(String tier, long threshold, String rate) {
+    private static ReferralTierItemDto item(
+            String tier,
+            Long threshold,
+            String rate) {
         ReferralTierItemDto result = new ReferralTierItemDto();
         result.setTier(tier);
         result.setThreshold(threshold);

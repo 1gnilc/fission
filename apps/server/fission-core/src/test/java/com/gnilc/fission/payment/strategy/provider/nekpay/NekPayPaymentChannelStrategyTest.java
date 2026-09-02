@@ -327,6 +327,41 @@ class NekPayPaymentChannelStrategyTest {
     }
 
     @Test
+    void missingSubTransactionResultIsPreciseInTheCallbackLog()
+            throws Exception {
+        when(subTransactions.apply(any())).thenReturn(null);
+
+        strategy.handleCollectionCallback(
+                collectionCallbackContext(),
+                formRequest(signedCollectionCallback()),
+                new MockHttpServletResponse());
+
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getMessage())
+                .isEqualTo("Payment Sub-Transaction Result is missing");
+    }
+
+    @Test
+    void missingSubTransactionStatusIsPreciseInTheCallbackLog()
+            throws Exception {
+        when(subTransactions.apply(any())).thenReturn(
+                new PaymentSubTransactionResult(null, null));
+
+        strategy.handleCollectionCallback(
+                collectionCallbackContext(),
+                formRequest(signedCollectionCallback()),
+                new MockHttpServletResponse());
+
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getMessage())
+                .isEqualTo("Payment Sub-Transaction Result Status is missing");
+    }
+
+    @Test
     void callbackProcessorFailureDoesNotEscapeAndReturnsServerError()
             throws Exception {
         when(subTransactions.apply(any()))

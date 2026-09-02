@@ -43,6 +43,7 @@ import com.gnilc.fission.payment.strategy.exception.PaymentInitiationException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimitedException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
@@ -119,9 +120,17 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
     public CollectionInitiationResult initiateCollection(
             CollectionInitiationRequest request)
             throws PaymentInitiationException {
-        if (request == null || request.getConfig() == null) {
+        if (request == null) {
             throw new PaymentInitiationNotSentException(
-                    "SHPAY_COLLECTION_REQUEST_INVALID", null);
+                    "SHPAY_COLLECTION_REQUEST_INVALID",
+                    new ShPayProtocolException(
+                            "SHPay Collection request is missing"));
+        }
+        if (request.getConfig() == null) {
+            throw new PaymentInitiationNotSentException(
+                    "SHPAY_COLLECTION_REQUEST_INVALID",
+                    new ShPayProtocolException(
+                            "SHPay Collection config is missing"));
         }
         String body;
         try {
@@ -164,10 +173,11 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
     public TransferInitiationResult initiateTransfer(
             TransferInitiationRequest request)
             throws PaymentInitiationException {
-        if (request == null || request.getConfig() == null
-                || request.getRecipient() == null) {
+        if (request == null) {
             throw new PaymentInitiationNotSentException(
-                    "SHPAY_TRANSFER_REQUEST_INVALID", null);
+                    "SHPAY_TRANSFER_REQUEST_INVALID",
+                    new ShPayProtocolException(
+                            "SHPay Transfer request is missing"));
         }
         String body;
         try {
@@ -212,6 +222,12 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
     @Override
     public CollectionOrderQueryResult queryCollectionOrder(
             CollectionOrderQueryRequest request) throws PaymentQueryException {
+        if (request == null) {
+            throw queryFailure(
+                    "COLLECTION_QUERY_FAILED",
+                    new ShPayProtocolException(
+                            "SHPay Collection Order Query request is missing"));
+        }
         try {
             JsonNode result = queryOrder(
                     request.getConfig(),
@@ -239,7 +255,17 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
     @Override
     public TransferOrderQueryResult queryTransferOrder(
             TransferOrderQueryRequest request) throws PaymentQueryException {
+        if (request == null) {
+            throw queryFailure(
+                    "TRANSFER_QUERY_FAILED",
+                    new ShPayProtocolException(
+                            "SHPay Transfer Order Query request is missing"));
+        }
         try {
+            if (request.getAmount() == null) {
+                throw new ShPayProtocolException(
+                        "SHPay Transfer Order Query expected Amount is missing");
+            }
             JsonNode result = queryOrder(
                     request.getConfig(),
                     request.getTransactionNo(),
@@ -256,6 +282,10 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             if (!DecimalRules.isPositiveInteger(amount)) {
                 throw new ShPayProtocolException(
                         "TRANSFER_QUERY_AMOUNT_NOT_INTEGER");
+            }
+            if (amount.compareTo(request.getAmount()) != 0) {
+                throw new ShPayProtocolException(
+                        "SHPay Transfer Order Query Provider Amount does not match expected Amount");
             }
             return new TransferOrderQueryResult(
                     status, requiredText(result, "transNo"), amount);
@@ -323,11 +353,18 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             HttpServletRequest request,
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
+        if (context == null) {
+            throw invalid(
+                    "SHPay Collection Callback context is missing", null);
+        }
+        if (context.getConfig() == null) {
+            throw invalid(
+                    "SHPay Collection Callback config is missing", null);
+        }
         Map<String, String> fields = verifiedCallback(
-                context == null ? null : context.getTransactionNo(),
-                context == null ? null : context.getProviderTransactionNo(),
-                context == null || context.getConfig() == null
-                        ? null : context.getConfig().getSecret(),
+                context.getTransactionNo(),
+                context.getProviderTransactionNo(),
+                context.getConfig().getSecret(),
                 "PAYIN",
                 request,
                 snapshot);
@@ -371,11 +408,23 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             HttpServletRequest request,
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
+        if (context == null) {
+            throw invalid(
+                    "SHPay Transfer Callback context is missing", null);
+        }
+        if (context.getConfig() == null) {
+            throw invalid(
+                    "SHPay Transfer Callback config is missing", null);
+        }
+        if (context.getAmount() == null) {
+            throw invalid(
+                    "SHPay Transfer Callback expected Amount is missing",
+                    null);
+        }
         Map<String, String> fields = verifiedCallback(
-                context == null ? null : context.getTransactionNo(),
-                context == null ? null : context.getProviderTransactionNo(),
-                context == null || context.getConfig() == null
-                        ? null : context.getConfig().getSecret(),
+                context.getTransactionNo(),
+                context.getProviderTransactionNo(),
+                context.getConfig().getSecret(),
                 "PAYOUT",
                 request,
                 snapshot);
@@ -392,6 +441,11 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         BigDecimal amount = callbackAmount(required(fields, "transAmt"));
         if (!DecimalRules.isPositiveInteger(amount)) {
             throw invalid("TRANSFER_CALLBACK_AMOUNT_NOT_INTEGER", null);
+        }
+        if (amount.compareTo(context.getAmount()) != 0) {
+            throw invalid(
+                    "SHPay Transfer Callback Provider Amount does not match expected Amount",
+                    null);
         }
         PaymentSubTransactionResult result = subTransactions.apply(
                 new VerifiedPaymentSubTransaction(
@@ -417,14 +471,32 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
         try {
-            if (request == null
-                    || !"POST".equalsIgnoreCase(request.getMethod())
-                    || request.getContentType() == null
-                    || !request.getContentType().toLowerCase(java.util.Locale.ROOT)
-                    .startsWith("application/json")
-                    || transactionNo == null
-                    || secret == null || secret.isBlank()) {
-                throw new ShPayProtocolException("CALLBACK_CONTEXT_INVALID");
+            if (request == null) {
+                throw new ShPayProtocolException(
+                        "SHPay Callback request is missing");
+            }
+            if (!"POST".equalsIgnoreCase(request.getMethod())) {
+                throw new ShPayProtocolException(
+                        "SHPay Callback HTTP method must be POST");
+            }
+            if (request.getContentType() == null
+                    || !request.getContentType()
+                    .toLowerCase(java.util.Locale.ROOT)
+                    .startsWith("application/json")) {
+                throw new ShPayProtocolException(
+                        "SHPay Callback Content Type must be application/json");
+            }
+            if (transactionNo == null || transactionNo.isBlank()) {
+                throw new ShPayProtocolException(
+                        "SHPay Callback Payment Transaction Number is missing");
+            }
+            if (secret == null || secret.isBlank()) {
+                throw new ShPayProtocolException(
+                        "SHPay Callback Secret is missing");
+            }
+            if (snapshot == null) {
+                throw new ShPayProtocolException(
+                        "SHPay Callback request snapshot is missing");
             }
             Map<String, String> fields = new LinkedHashMap<>(
                     snapshot.requireSingleValueFields());
@@ -446,7 +518,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             required(fields, "completionTime");
             return fields;
         } catch (ShPayProtocolException exception) {
-            throw invalid("CALLBACK_PROTOCOL_INVALID", exception);
+            throw invalid(exception.getMessage(), exception);
         }
     }
 
@@ -465,13 +537,25 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             URI callbackUrl,
             BigDecimal amount,
             String description) throws ShPayProtocolException {
-        long merchant = positiveLong(mchId, "MCHT_ID_INVALID");
-        long application = positiveLong(appId, "APP_ID_INVALID");
-        if (transactionNo == null || transactionNo.isBlank()
-                || callbackUrl == null || !callbackUrl.isAbsolute()
-                || amount == null || amount.signum() <= 0
-                || description == null || description.isBlank()) {
-            throw new ShPayProtocolException("INITIATION_REQUEST_INVALID");
+        long merchant = positiveLong(
+                mchId, "SHPay Initiation Merchant ID is invalid");
+        long application = positiveLong(
+                appId, "SHPay Initiation App ID is invalid");
+        if (transactionNo == null || transactionNo.isBlank()) {
+            throw new ShPayProtocolException(
+                    "SHPay Initiation Payment Transaction Number is missing");
+        }
+        if (callbackUrl == null || !callbackUrl.isAbsolute()) {
+            throw new ShPayProtocolException(
+                    "SHPay Initiation Callback URL is invalid");
+        }
+        if (amount == null || amount.signum() <= 0) {
+            throw new ShPayProtocolException(
+                    "SHPay Initiation Amount is invalid");
+        }
+        if (description == null || description.isBlank()) {
+            throw new ShPayProtocolException(
+                    "SHPay Initiation Description is missing");
         }
         LinkedHashMap<String, String> signed = new LinkedHashMap<>();
         signed.put("mchtId", Long.toString(merchant));
@@ -489,12 +573,17 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             LinkedHashMap<String, String> fields,
             String secret) throws ShPayProtocolException {
         if (secret == null || secret.isBlank()) {
-            throw new ShPayProtocolException("INITIATION_SECRET_MISSING");
+            throw new ShPayProtocolException(
+                    "SHPay Initiation Secret is missing");
         }
         LinkedHashMap<String, Object> body = new LinkedHashMap<>();
         fields.forEach(body::put);
-        body.put("mchtId", positiveLong(fields.get("mchtId"), "MCHT_ID_INVALID"));
-        body.put("appId", positiveLong(fields.get("appId"), "APP_ID_INVALID"));
+        body.put("mchtId", positiveLong(
+                fields.get("mchtId"),
+                "SHPay Initiation Merchant ID is invalid"));
+        body.put("appId", positiveLong(
+                fields.get("appId"),
+                "SHPay Initiation App ID is invalid"));
         body.put("sign", signer.sign(fields, secret));
         try {
             return objectMapper.writeValueAsString(body);
@@ -543,15 +632,20 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
 
     private LinkedHashMap<String, String> queryIdentityFields(
             PaymentQueryConfig config) throws ShPayProtocolException {
-        if (config == null || config.getEndpoint() == null
-                || config.getSecret() == null || config.getSecret().isBlank()) {
-            throw new ShPayProtocolException("QUERY_CONFIG_INVALID");
+        if (config == null) {
+            throw new ShPayProtocolException("SHPay Query config is missing");
+        }
+        if (config.getEndpoint() == null) {
+            throw new ShPayProtocolException("SHPay Query Endpoint is missing");
+        }
+        if (config.getSecret() == null || config.getSecret().isBlank()) {
+            throw new ShPayProtocolException("SHPay Query Secret is missing");
         }
         LinkedHashMap<String, String> fields = new LinkedHashMap<>();
         fields.put("mchtId", Long.toString(positiveLong(
-                config.getMchId(), "MCHT_ID_INVALID")));
+                config.getMchId(), "SHPay Query Merchant ID is invalid")));
         fields.put("appId", Long.toString(positiveLong(
-                config.getAppId(), "APP_ID_INVALID")));
+                config.getAppId(), "SHPay Query App ID is invalid")));
         fields.put("requestTime", DATE_FORMATTER.format(clock.instant()));
         fields.put("signType", SIGN_TYPE);
         return fields;
@@ -559,8 +653,17 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
 
     private PaymentQueryConfig requireQueryConfig(MchBalanceQueryRequest request)
             throws PaymentQueryException {
-        if (request == null || request.getConfig() == null) {
-            throw queryFailure("BALANCE_QUERY_CONFIG_INVALID", null);
+        if (request == null) {
+            throw queryFailure(
+                    "BALANCE_QUERY_CONFIG_INVALID",
+                    new ShPayProtocolException(
+                            "SHPay Mch Balance Query request is missing"));
+        }
+        if (request.getConfig() == null) {
+            throw queryFailure(
+                    "BALANCE_QUERY_CONFIG_INVALID",
+                    new ShPayProtocolException(
+                            "SHPay Query config is missing"));
         }
         return request.getConfig();
     }
@@ -610,8 +713,13 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             throws ShPayProtocolException {
         JsonNode root = responseRoot(response);
         JsonNode success = requiredSuccessFlag(root);
-        if (!success.booleanValue() || !root.path("result").isObject()) {
-            throw new ShPayProtocolException("PROVIDER_RESPONSE_REJECTED");
+        if (!success.booleanValue()) {
+            throw new ShPayProtocolException(
+                    "SHPay Provider rejected the query");
+        }
+        if (!root.path("result").isObject()) {
+            throw new ShPayProtocolException(
+                    "SHPay Provider response Result is missing");
         }
         return root.path("result");
     }
@@ -629,7 +737,8 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                     null);
         }
         if (!root.path("result").isObject()) {
-            throw new ShPayProtocolException("PROVIDER_RESPONSE_INVALID");
+            throw new ShPayProtocolException(
+                    "SHPay Provider response Result is missing");
         }
         return root.path("result");
     }
@@ -638,34 +747,53 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             throws ShPayProtocolException {
         JsonNode success = root == null ? null : root.get("success");
         if (success == null || !success.isBoolean()) {
-            throw new ShPayProtocolException("PROVIDER_RESPONSE_INVALID");
+            throw new ShPayProtocolException(
+                    "SHPay Provider response Success flag is missing or invalid");
         }
         return success;
     }
 
     private JsonNode responseRoot(ProviderHttpResponse response)
             throws ShPayProtocolException {
-        if (response == null || response.getBody() == null
-                || response.getStatusCode() < 200
+        if (response == null) {
+            throw new ShPayProtocolException(
+                    "SHPay Provider HTTP response is missing");
+        }
+        if (response.getBody() == null) {
+            throw new ShPayProtocolException(
+                    "SHPay Provider HTTP response body is missing");
+        }
+        if (response.getStatusCode() < 200
                 || response.getStatusCode() >= 300) {
-            throw new ShPayProtocolException("PROVIDER_RESPONSE_INVALID");
+            throw new ShPayProtocolException(
+                    "SHPay Provider HTTP status is not successful");
         }
         try {
             JsonNode root = objectMapper.readerFor(JsonNode.class)
                     .with(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                     .readTree(response.getBody());
             if (root == null || !root.isObject()) {
-                throw new ShPayProtocolException("PROVIDER_RESPONSE_INVALID");
+                throw new ShPayProtocolException(
+                        "SHPay Provider response JSON structure is invalid");
             }
             return root;
         } catch (IOException exception) {
             throw new ShPayProtocolException(
-                    "PROVIDER_RESPONSE_INVALID", exception);
+                    "SHPay Provider response JSON structure is invalid",
+                    exception);
         }
     }
 
     private ProviderCallbackExecutor.CallbackCompletion completion(
             PaymentSubTransactionResult result) {
+        if (result == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Payment Sub-Transaction Result is missing");
+        }
+        if (result.getStatus() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Payment Sub-Transaction Result Status is missing");
+        }
         return switch (result.getStatus()) {
             case APPLIED -> new ProviderCallbackExecutor.CallbackCompletion(
                     ProviderCallbackLogResult.APPLIED,

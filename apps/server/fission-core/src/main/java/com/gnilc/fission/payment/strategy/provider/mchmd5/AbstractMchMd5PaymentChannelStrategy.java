@@ -22,6 +22,7 @@ import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryResult;
 import com.gnilc.fission.payment.strategy.collection.CollectionOrderStatus;
 import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
 import com.gnilc.fission.payment.strategy.query.MchBalanceQueryResult;
+import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.payment.strategy.callback.InvalidPaymentCallbackException;
@@ -272,9 +273,13 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     protected void assembleCommonCollectionFields(InitiationContext context)
             throws MchMd5RequestValidationException {
         CollectionInitiationRequest request = collectionRequest(context);
-        if (request == null || request.getConfig() == null) {
+        if (request == null) {
             throw new MchMd5RequestValidationException(
-                    "COLLECTION_REQUEST_INVALID");
+                    "MchMd5 Collection request is missing");
+        }
+        if (request.getConfig() == null) {
+            throw new MchMd5RequestValidationException(
+                    "MchMd5 Collection config is missing");
         }
         context.setEndpoint(request.getConfig().getEndpoint());
         context.setSecret(request.getConfig().getSecret());
@@ -295,11 +300,9 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     protected void assembleCommonTransferFields(InitiationContext context)
             throws MchMd5RequestValidationException {
         TransferInitiationRequest request = transferRequest(context);
-        if (request == null
-                || request.getConfig() == null
-                || request.getRecipient() == null) {
+        if (request == null) {
             throw new MchMd5RequestValidationException(
-                    "TRANSFER_REQUEST_INVALID");
+                    "MchMd5 Transfer request is missing");
         }
         context.setEndpoint(request.getConfig().getEndpoint());
         context.setSecret(request.getConfig().getSecret());
@@ -382,8 +385,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
 
     protected void parseInitiationResponse(InitiationContext context)
             throws MchMd5ProtocolException {
-        context.setResponseFields(parseJsonResponse(
-                context.getHttpResponse(), "INITIATION_RESPONSE_INVALID"));
+        context.setResponseFields(parseJsonResponse(context.getHttpResponse()));
     }
 
     protected void verifyInitiationResponse(InitiationContext context)
@@ -462,9 +464,13 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     protected void assembleMchBalanceQueryFields(QueryContext context)
             throws MchMd5RequestValidationException {
         MchBalanceQueryRequest request = mchBalanceQueryRequest(context);
-        if (request == null || request.getConfig() == null) {
+        if (request == null) {
             throw new MchMd5RequestValidationException(
-                    "MCH_BALANCE_QUERY_REQUEST_INVALID");
+                    "MchMd5 Mch Balance Query request is missing");
+        }
+        if (request.getConfig() == null) {
+            throw new MchMd5RequestValidationException(
+                    "MchMd5 Mch Balance Query config is missing");
         }
         context.setEndpoint(request.getConfig().getEndpoint());
         context.setSecret(request.getConfig().getSecret());
@@ -513,8 +519,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
 
     protected void parseQueryResponse(QueryContext context)
             throws MchMd5ProtocolException {
-        context.setResponseFields(parseJsonResponse(
-                context.getHttpResponse(), "QUERY_RESPONSE_INVALID"));
+        context.setResponseFields(parseJsonResponse(context.getHttpResponse()));
     }
 
     protected void verifyQueryResponse(QueryContext context)
@@ -968,7 +973,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             return completion(processCollectionCallback(context));
         } catch (MchMd5ProtocolException exception) {
             throw new InvalidPaymentCallbackException(
-                    "CALLBACK_PROTOCOL_INVALID", exception);
+                    exception.getMessage(), exception);
         }
     }
 
@@ -988,11 +993,19 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             return completion(processTransferCallback(context));
         } catch (MchMd5ProtocolException exception) {
             throw new InvalidPaymentCallbackException(
-                    "CALLBACK_PROTOCOL_INVALID", exception);
+                    exception.getMessage(), exception);
         }
     }
 
     private CallbackCompletion completion(PaymentSubTransactionResult result) {
+        if (result == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Payment Sub-Transaction Result is missing");
+        }
+        if (result.getStatus() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Payment Sub-Transaction Result Status is missing");
+        }
         return switch (result.getStatus()) {
             case APPLIED -> new CallbackCompletion(
                     ProviderCallbackLogResult.APPLIED,
@@ -1019,28 +1032,35 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
 
     private void requireSuccessfulHttpResponse(ProviderHttpResponse response)
             throws MchMd5ProtocolException {
-        if (response == null
-                || response.getBody() == null
-                || response.getStatusCode() < 200
+        if (response == null) {
+            throw new MchMd5ProtocolException(
+                    "MchMd5 Provider HTTP response is missing");
+        }
+        if (response.getBody() == null) {
+            throw new MchMd5ProtocolException(
+                    "MchMd5 Provider HTTP response body is missing");
+        }
+        if (response.getStatusCode() < 200
                 || response.getStatusCode() >= 300) {
             throw new MchMd5ProtocolException(
-                    "PROVIDER_HTTP_RESPONSE_INVALID");
+                    "MchMd5 Provider HTTP status is not successful");
         }
     }
 
     private LinkedHashMap<String, String> parseJsonResponse(
-            ProviderHttpResponse response,
-            String diagnostic) throws MchMd5ProtocolException {
+            ProviderHttpResponse response) throws MchMd5ProtocolException {
         requireSuccessfulHttpResponse(response);
         if (response.getBody().isEmpty()) {
-            throw new MchMd5ProtocolException(diagnostic);
+            throw new MchMd5ProtocolException(
+                    "MchMd5 Provider HTTP response body is empty");
         }
         try {
             Map<String, Object> raw = objectMapper.readerFor(JSON_MAP)
                     .with(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                     .readValue(response.getBody());
             if (raw == null) {
-                throw new MchMd5ProtocolException(diagnostic);
+                throw new MchMd5ProtocolException(
+                        "MchMd5 Provider response structure is invalid");
             }
             LinkedHashMap<String, String> fields = new LinkedHashMap<>();
             for (Map.Entry<String, Object> entry : raw.entrySet()) {
@@ -1052,14 +1072,17 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
                         || value instanceof Boolean) {
                     fields.put(entry.getKey(), value.toString());
                 } else {
-                    throw new MchMd5ProtocolException(diagnostic);
+                    throw new MchMd5ProtocolException(
+                            "MchMd5 Provider response structure is invalid");
                 }
             }
             return fields;
         } catch (MchMd5ProtocolException exception) {
             throw exception;
         } catch (IOException exception) {
-            throw new MchMd5ProtocolException(diagnostic, exception);
+            throw new MchMd5ProtocolException(
+                    "MchMd5 Provider response structure is invalid",
+                    exception);
         }
     }
 
@@ -1083,12 +1106,22 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     private CollectionInitiationResult requireCollectionSuccessResult(
             InitiationContext context) {
         requireInitiationAudit(context);
-        if (!(context.getResult() instanceof CollectionInitiationResult result)
-                || result.getCheckoutUrl() == null
-                || StringUtils.isBlank(result.getProviderTransactionNo())
-                || !isSafeCheckoutUrl(result.getCheckoutUrl())) {
+        if (!(context.getResult()
+                instanceof CollectionInitiationResult result)) {
             throw new PaymentChannelStrategyContractException(
-                    "Collection Initiation Result is incomplete");
+                    "Collection Initiation Result is missing");
+        }
+        if (result.getCheckoutUrl() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Collection Initiation Result Checkout URL is missing");
+        }
+        if (StringUtils.isBlank(result.getProviderTransactionNo())) {
+            throw new PaymentChannelStrategyContractException(
+                    "Collection Initiation Result Provider Transaction Number is missing");
+        }
+        if (!isSafeCheckoutUrl(result.getCheckoutUrl())) {
+            throw new PaymentChannelStrategyContractException(
+                    "Collection Initiation Result Checkout URL is invalid");
         }
         return result;
     }
@@ -1096,10 +1129,13 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     private TransferInitiationResult requireTransferSuccessResult(
             InitiationContext context) {
         requireInitiationAudit(context);
-        if (!(context.getResult() instanceof TransferInitiationResult result)
-                || StringUtils.isBlank(result.getProviderTransactionNo())) {
+        if (!(context.getResult() instanceof TransferInitiationResult result)) {
             throw new PaymentChannelStrategyContractException(
-                    "Transfer Initiation Result is incomplete");
+                    "Transfer Initiation Result is missing");
+        }
+        if (StringUtils.isBlank(result.getProviderTransactionNo())) {
+            throw new PaymentChannelStrategyContractException(
+                    "Transfer Initiation Result Provider Transaction Number is missing");
         }
         return result;
     }
@@ -1107,13 +1143,26 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     private CollectionOrderQueryResult requireCollectionQuerySuccessResult(
             QueryContext context) {
         requireOrderQueryAudit(context);
-        if (!(context.getResult() instanceof CollectionOrderQueryResult result)
-                || result.getStatus() == null
-                || StringUtils.isBlank(result.getProviderTransactionNo())
-                || result.getOriginalAmount() == null
-                || result.getPaidAmount() == null) {
+        if (!(context.getResult()
+                instanceof CollectionOrderQueryResult result)) {
             throw new PaymentChannelStrategyContractException(
-                    "Collection Order Query Result is incomplete");
+                    "Collection Order Query Result is missing");
+        }
+        if (result.getStatus() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Collection Order Query Result Status is missing");
+        }
+        if (StringUtils.isBlank(result.getProviderTransactionNo())) {
+            throw new PaymentChannelStrategyContractException(
+                    "Collection Order Query Result Provider Transaction Number is missing");
+        }
+        if (result.getOriginalAmount() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Collection Order Query Result Original Amount is missing");
+        }
+        if (result.getPaidAmount() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Collection Order Query Result Paid Amount is missing");
         }
         return result;
     }
@@ -1121,34 +1170,55 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     private TransferOrderQueryResult requireTransferQuerySuccessResult(
             QueryContext context) {
         requireOrderQueryAudit(context);
-        if (!(context.getResult() instanceof TransferOrderQueryResult result)
-                || result.getStatus() == null
-                || StringUtils.isBlank(result.getProviderTransactionNo())
-                || result.getTransferAmount() == null) {
+        if (!(context.getResult() instanceof TransferOrderQueryResult result)) {
             throw new PaymentChannelStrategyContractException(
-                    "Transfer Order Query Result is incomplete");
+                    "Transfer Order Query Result is missing");
+        }
+        if (result.getStatus() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Transfer Order Query Result Status is missing");
+        }
+        if (StringUtils.isBlank(result.getProviderTransactionNo())) {
+            throw new PaymentChannelStrategyContractException(
+                    "Transfer Order Query Result Provider Transaction Number is missing");
+        }
+        if (result.getTransferAmount() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Transfer Order Query Result Transfer Amount is missing");
         }
         return result;
     }
 
     private MchBalanceQueryResult requireMchBalanceQuerySuccessResult(
             QueryContext context) {
-        if (!(context.getResult() instanceof MchBalanceQueryResult result)
-                || result.getTotalAmount() == null
-                || result.getFrozenAmount() == null
-                || result.getAvailableAmount() == null) {
+        if (!(context.getResult() instanceof MchBalanceQueryResult result)) {
             throw new PaymentChannelStrategyContractException(
-                    "Mch Balance Query Result is incomplete");
+                    "Mch Balance Query Result is missing");
+        }
+        if (result.getTotalAmount() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Mch Balance Query Result Total Amount is missing");
+        }
+        if (result.getFrozenAmount() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Mch Balance Query Result Frozen Amount is missing");
+        }
+        if (result.getAvailableAmount() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Mch Balance Query Result Available Amount is missing");
         }
         return result;
     }
 
     private CallbackCompletion requireCallbackCompletion(
             CallbackContext context) {
-        if (context.getCompletion() == null
-                || context.getCompletion().getLogResult() == null) {
+        if (context.getCompletion() == null) {
             throw new PaymentChannelStrategyContractException(
                     "Callback Completion is missing");
+        }
+        if (context.getCompletion().getLogResult() == null) {
+            throw new PaymentChannelStrategyContractException(
+                    "Callback Completion Log Result is missing");
         }
         return context.getCompletion();
     }
@@ -1419,32 +1489,63 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     private void requireCollectionQueryRequest(
             CollectionOrderQueryRequest request)
             throws MchMd5RequestValidationException {
-        if (request == null
-                || request.getConfig() == null
-                || request.getAmount() == null
-                || request.getInitiatedAt() == null
-                || StringUtils.isAnyBlank(
-                request.getConfig().getMchId(),
-                request.getConfig().getSecret(),
-                request.getTransactionNo())) {
+        if (request == null) {
             throw new MchMd5RequestValidationException(
-                    "COLLECTION_QUERY_REQUEST_INVALID");
+                    "MchMd5 Collection Order Query request is missing");
         }
+        requireQueryFacts(
+                request.getConfig(),
+                request.getAmount(),
+                request.getInitiatedAt(),
+                request.getTransactionNo(),
+                "Collection Order Query");
     }
 
     private void requireTransferQueryRequest(
             TransferOrderQueryRequest request)
             throws MchMd5RequestValidationException {
-        if (request == null
-                || request.getConfig() == null
-                || request.getAmount() == null
-                || request.getInitiatedAt() == null
-                || StringUtils.isAnyBlank(
-                request.getConfig().getMchId(),
-                request.getConfig().getSecret(),
-                request.getTransactionNo())) {
+        if (request == null) {
             throw new MchMd5RequestValidationException(
-                    "TRANSFER_QUERY_REQUEST_INVALID");
+                    "MchMd5 Transfer Order Query request is missing");
+        }
+        requireQueryFacts(
+                request.getConfig(),
+                request.getAmount(),
+                request.getInitiatedAt(),
+                request.getTransactionNo(),
+                "Transfer Order Query");
+    }
+
+    private void requireQueryFacts(
+            PaymentQueryConfig config,
+            BigDecimal amount,
+            Instant initiatedAt,
+            String transactionNo,
+            String operation) throws MchMd5RequestValidationException {
+        if (config == null) {
+            throw new MchMd5RequestValidationException(
+                    "MchMd5 " + operation + " config is missing");
+        }
+        if (amount == null) {
+            throw new MchMd5RequestValidationException(
+                    "MchMd5 " + operation + " Amount is missing");
+        }
+        if (initiatedAt == null) {
+            throw new MchMd5RequestValidationException(
+                    "MchMd5 " + operation + " Initiated At is missing");
+        }
+        if (StringUtils.isBlank(config.getMchId())) {
+            throw new MchMd5RequestValidationException(
+                    "MchMd5 " + operation + " Merchant ID is missing");
+        }
+        if (StringUtils.isBlank(config.getSecret())) {
+            throw new MchMd5RequestValidationException(
+                    "MchMd5 " + operation + " Secret is missing");
+        }
+        if (StringUtils.isBlank(transactionNo)) {
+            throw new MchMd5RequestValidationException(
+                    "MchMd5 " + operation
+                            + " Payment Transaction Number is missing");
         }
     }
 
@@ -1568,9 +1669,15 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             Map<String, String> fields,
             String name,
             BigDecimal expected) throws MchMd5ProtocolException {
-        if (expected == null || decimal(fields, name).compareTo(expected) != 0) {
+        if (expected == null) {
             throw new MchMd5ProtocolException(
-                    "PROVIDER_AMOUNT_MISMATCH_" + name);
+                    "MchMd5 expected Amount is missing for Provider field "
+                            + name);
+        }
+        if (decimal(fields, name).compareTo(expected) != 0) {
+            throw new MchMd5ProtocolException(
+                    "MchMd5 Provider Amount does not match expected Amount for field "
+                            + name);
         }
     }
 

@@ -26,6 +26,7 @@ import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
 import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import com.gnilc.fission.payment.strategy.transfer.TransferChannelConfig;
+import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
@@ -303,9 +304,12 @@ public class WithdrawalTransferService {
             Long adminId) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
                 messages.get("system.withdrawal.notFound"));
-        Preconditions.checkArgument(paymentBankId != null && paymentBankId > 0
-                        && adminId != null && adminId > 0,
-                messages.get("system.withdrawal.recipient.invalid"));
+        Preconditions.checkArgument(paymentBankId != null && paymentBankId > 0,
+                messages.get(
+                        "system.withdrawal.recipient.paymentBank.required"));
+        if (adminId == null || adminId <= 0) {
+            throw new IllegalStateException("Current Admin User is missing");
+        }
         WithdrawalBo observed = withdrawalDao.selectById(withdrawalId);
         Preconditions.checkCondition(observed != null
                         && canReplaceRecipient(observed.getStatus()),
@@ -355,20 +359,34 @@ public class WithdrawalTransferService {
     @Transactional
     public PaymentSubTransactionResult applyProviderOutcome(
             VerifiedPaymentSubTransaction command) {
-        Preconditions.checkArgument(command != null
-                        && command.getOperation() == PaymentOperation.TRANSFER
-                        && command.getPaymentType() == null
-                        && command.getOutcome() != null
-                        && command.getAmount() != null
-                        && command.getSource() == PaymentCompletionSource.PROVIDER
-                        && command.getProviderTransactionNo() != null
-                        && !command.getProviderTransactionNo().isBlank()
-                        && command.getPaymentNo() != null
+        requireProviderOutcome(command != null,
+                "Transfer outcome command is missing");
+        requireProviderOutcome(
+                command.getOperation() == PaymentOperation.TRANSFER,
+                "Transfer outcome Payment Operation must be TRANSFER");
+        requireProviderOutcome(command.getPaymentType() == null,
+                "Transfer outcome Payment Type must be absent");
+        requireProviderOutcome(command.getOutcome() != null,
+                "Transfer outcome is missing");
+        requireProviderOutcome(command.getAmount() != null,
+                "Transfer outcome Amount is missing");
+        requireProviderOutcome(
+                command.getSource() == PaymentCompletionSource.PROVIDER,
+                "Transfer outcome Completion Source must be PROVIDER");
+        requireProviderOutcome(command.getProviderTransactionNo() != null
+                        && !command.getProviderTransactionNo().isBlank(),
+                "Transfer outcome Provider Transaction Number is missing");
+        requireProviderOutcome(command.getPaymentNo() != null
                         && !command.getPaymentNo().isBlank(),
-                messages.get(
-                        "system.payment.subTransaction.callback.invalid"));
+                "Transfer outcome Payment Number is missing");
         return applyFinalOutcome(
                 lockAttempt(command.getTransactionNo()), command);
+    }
+
+    private void requireProviderOutcome(boolean valid, String message) {
+        if (!valid) {
+            throw new PaymentChannelStrategyContractException(message);
+        }
     }
 
     @Transactional
@@ -382,7 +400,7 @@ public class WithdrawalTransferService {
                         && adminId != null && adminId > 0
                         && reason != null && !reason.isEmpty(),
                 messages.get(
-                        "system.payment.subTransaction.callback.invalid"));
+                        "system.withdrawal.transfer.reconciliation.invalid"));
         PaymentTransactionBo candidate = paymentTransactions.getActiveTransfer(
                 withdrawalId, false);
         if (candidate == null) {
@@ -420,17 +438,27 @@ public class WithdrawalTransferService {
         try {
             amount = TransferAmountRules.normalize(command.getAmount());
         } catch (IllegalArgumentException exception) {
-            throw new InvalidArgumentException(
-                    messages.get(
-                            "system.payment.subTransaction.callback.invalid"),
-                    exception);
+            throw invalidFinalOutcome(
+                    command, "Transfer outcome Amount is invalid", exception);
         }
-        Preconditions.checkArgument(transaction.getType()
-                        == PaymentTransactionType.WITHDRAWAL
-                        && transaction.getOperation() == PaymentOperation.TRANSFER
-                        && withdrawal.getId().equals(transaction.getRefId()),
-                messages.get(
-                        "system.payment.subTransaction.callback.invalid"));
+        if (transaction.getType() != PaymentTransactionType.WITHDRAWAL) {
+            throw invalidFinalOutcome(
+                    command,
+                    "Transfer outcome Payment Transaction Type must be WITHDRAWAL",
+                    null);
+        }
+        if (transaction.getOperation() != PaymentOperation.TRANSFER) {
+            throw invalidFinalOutcome(
+                    command,
+                    "Transfer outcome Payment Operation must be TRANSFER",
+                    null);
+        }
+        if (!withdrawal.getId().equals(transaction.getRefId())) {
+            throw invalidFinalOutcome(
+                    command,
+                    "Transfer outcome Payment Transaction does not belong to the Withdrawal",
+                    null);
+        }
         PaymentSubTransactionBo existing =
                 paymentSubTransactions.getFinalTransfer(
                         transaction.getTransactionNo());
@@ -451,10 +479,30 @@ public class WithdrawalTransferService {
             return paymentResult(
                     PaymentSubTransactionStatus.DUPLICATE, existing);
         }
-        Preconditions.checkArgument(amount.compareTo(transaction.getAmount()) == 0
-                        && amount.compareTo(withdrawal.getNetAmount()) == 0,
-                messages.get(
-                        "system.payment.subTransaction.callback.invalid"));
+        if (transaction.getAmount() == null) {
+            throw invalidFinalOutcome(
+                    command,
+                    "Transfer outcome Payment Transaction Amount is missing",
+                    null);
+        }
+        if (withdrawal.getNetAmount() == null) {
+            throw invalidFinalOutcome(
+                    command,
+                    "Transfer outcome Withdrawal Net Amount is missing",
+                    null);
+        }
+        if (amount.compareTo(transaction.getAmount()) != 0) {
+            throw invalidFinalOutcome(
+                    command,
+                    "Transfer outcome Amount does not match the Payment Transaction",
+                    null);
+        }
+        if (amount.compareTo(withdrawal.getNetAmount()) != 0) {
+            throw invalidFinalOutcome(
+                    command,
+                    "Transfer outcome Amount does not match the Withdrawal Net Amount",
+                    null);
+        }
         if (transaction.getStatus() != PaymentTransactionStatus.IN_PROGRESS
                 || !isActiveWithdrawal(withdrawal.getStatus())) {
             return paymentResult(PaymentSubTransactionStatus.CONFLICT, null);
@@ -504,6 +552,20 @@ public class WithdrawalTransferService {
         transaction.setCompletionReason(command.getReason());
         saveCompletedAttempt(transaction);
         return paymentResult(PaymentSubTransactionStatus.APPLIED, subTransaction);
+    }
+
+    private InvalidArgumentException invalidFinalOutcome(
+            VerifiedPaymentSubTransaction command,
+            String diagnostic,
+            Throwable cause) {
+        String messageKey = command.getSource() == PaymentCompletionSource.ADMIN
+                ? "system.withdrawal.transfer.reconciliation.invalid"
+                : "system.payment.subTransaction.callback.invalid";
+        IllegalStateException preciseCause = cause == null
+                ? new IllegalStateException(diagnostic)
+                : new IllegalStateException(diagnostic, cause);
+        return new InvalidArgumentException(
+                messages.get(messageKey), preciseCause);
     }
 
     private void saveCreatedAttempt(PaymentTransactionBo transaction) {

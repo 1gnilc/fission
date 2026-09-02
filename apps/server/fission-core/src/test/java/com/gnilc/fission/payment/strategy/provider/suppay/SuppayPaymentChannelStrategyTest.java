@@ -38,6 +38,7 @@ import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryExcep
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -684,6 +685,11 @@ class SuppayPaymentChannelStrategyTest {
 
         verifyNoInteractions(subTransactions);
         assertThat(response.getStatus()).isEqualTo(400);
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getMessage())
+                .isEqualTo("Suppay Callback HTTP method must be POST");
     }
 
     @Test
@@ -741,6 +747,108 @@ class SuppayPaymentChannelStrategyTest {
 
         assertThat(response.getStatus()).isEqualTo(409);
         assertThat(response.getContentAsString()).isEqualTo("failure");
+    }
+
+    @Test
+    void initiationRequestStructureRetainsPreciseCauses() {
+        assertThatThrownBy(() -> strategy.initiateCollection(null))
+                .isInstanceOf(PaymentInitiationNotSentException.class)
+                .hasMessage("INITIATION_REQUEST_INVALID")
+                .cause()
+                .hasMessage("Suppay Collection request is missing");
+        assertThatThrownBy(() -> strategy.initiateCollection(
+                new CollectionInitiationRequest(
+                        null,
+                        TRANSACTION_NO,
+                        BigDecimal.TEN,
+                        CLOCK.instant(),
+                        URI.create("https://merchant.test/callback"),
+                        URI.create("https://merchant.test/return"),
+                        "Deposit " + TRANSACTION_NO)))
+                .isInstanceOf(PaymentInitiationNotSentException.class)
+                .cause()
+                .hasMessage("Suppay Collection config is missing");
+        assertThatThrownBy(() -> strategy.initiateTransfer(null))
+                .isInstanceOf(PaymentInitiationNotSentException.class)
+                .cause()
+                .hasMessage("Suppay Transfer request is missing");
+    }
+
+    @Test
+    void balanceQueryDistinguishesProviderHttpResponseFacts()
+            throws Exception {
+        ProviderHttpResponse missingBody = ProviderHttpResponse.fromBytes(
+                200, null, "application/json");
+        ProviderHttpResponse failedStatus = ProviderHttpResponse.fromBytes(
+                503,
+                "unavailable".getBytes(StandardCharsets.UTF_8),
+                "text/plain");
+        when(httpClient.postForm(any(), any()))
+                .thenReturn(null, missingBody, failedStatus);
+
+        assertBalanceQueryFailure("Suppay Provider HTTP response is missing");
+        assertBalanceQueryFailure(
+                "Suppay Provider HTTP response body is missing");
+        assertBalanceQueryFailure(
+                "Suppay Provider HTTP status is not successful");
+    }
+
+    @Test
+    void callbackDistinguishesMissingExpectedAmountFromMismatch()
+            throws Exception {
+        CollectionCallbackContext missingExpected =
+                new CollectionCallbackContext(
+                        77L,
+                        new CollectionCallbackConfig(
+                                "test_mch_001", COLLECTION_SECRET),
+                        TRANSACTION_NO,
+                        null,
+                        "pt123456789");
+
+        strategy.handleCollectionCallback(
+                missingExpected,
+                formRequest(collectionCallbackFields()),
+                new MockHttpServletResponse());
+
+        ArgumentCaptor<ProviderCallbackLogBo> missingLog =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(missingLog.capture());
+        assertThat(missingLog.getValue().getMessage()).isEqualTo(
+                "Suppay expected Amount is missing for Provider field orderAmount");
+    }
+
+    @Test
+    void callbackAmountMismatchHasItsOwnDiagnostic() throws Exception {
+        CollectionCallbackContext mismatch = new CollectionCallbackContext(
+                77L,
+                new CollectionCallbackConfig(
+                        "test_mch_001", COLLECTION_SECRET),
+                TRANSACTION_NO,
+                new BigDecimal("101.00"),
+                "pt123456789");
+
+        strategy.handleCollectionCallback(
+                mismatch,
+                formRequest(collectionCallbackFields()),
+                new MockHttpServletResponse());
+
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogService).appendIndependent(log.capture());
+        assertThat(log.getValue().getMessage()).isEqualTo(
+                "Suppay Provider Amount does not match expected Amount for field orderAmount");
+    }
+
+    private void assertBalanceQueryFailure(String message) {
+        assertThatThrownBy(() -> strategy.queryMchBalance(
+                new MchBalanceQueryRequest(new PaymentQueryConfig(
+                        "test_mch_001",
+                        "2001",
+                        URI.create("https://provider.test/balance"),
+                        COLLECTION_SECRET))))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage(message);
     }
 
     private CollectionInitiationRequest collectionRequest() {

@@ -80,7 +80,7 @@ public class WithdrawalTransferInitiationExecutor {
                             exception);
                 }
                 transfers.recordDefinitelyNotSent(
-                        handle, exception.getMessage());
+                        handle, preciseDiagnostic(exception));
                 LOGGER.warn(
                         "Transfer initiation was not sent: transactionNo={}",
                         transactionNo);
@@ -99,7 +99,8 @@ public class WithdrawalTransferInitiationExecutor {
                                 "system.withdrawal.transfer.initiation.rejected"),
                         exception);
             } catch (PaymentInitiationUncertainException exception) {
-                transfers.recordUncertain(handle, exception.getMessage());
+                transfers.recordUncertain(
+                        handle, preciseDiagnostic(exception));
                 LOGGER.error(
                         "Transfer initiation result is uncertain: transactionNo={}",
                         transactionNo,
@@ -127,5 +128,15 @@ public class WithdrawalTransferInitiationExecutor {
         response.setTransactionNo(transactionNo);
         response.setProviderTransactionNo(result.getProviderTransactionNo());
         return response;
+    }
+
+    private String preciseDiagnostic(PaymentInitiationException exception) {
+        Throwable cause = exception.getCause();
+        if (cause != null
+                && cause.getMessage() != null
+                && !cause.getMessage().isBlank()) {
+            return cause.getMessage();
+        }
+        return exception.getMessage();
     }
 }

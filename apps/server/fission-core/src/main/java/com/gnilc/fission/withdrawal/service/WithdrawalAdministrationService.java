@@ -365,13 +365,22 @@ public class WithdrawalAdministrationService {
     }
 
     private void validateRecipient(WithdrawalRecipientDto dto) {
-        Preconditions.checkArgument(dto != null
-                        && dto.getPaymentBankId() != null
-                        && dto.getPaymentBankId() > 0
-                        && ClientBusinessStringRules.isCanonicalDisplayName(
-                        dto.getAccountHolder(), 100)
-                        && validProtocolValue(dto.getAccountNumber(), 191),
-                i18nMessageService.get("system.withdrawal.recipient.invalid"));
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get(
+                        "system.withdrawal.recipient.required"));
+        Preconditions.checkArgument(dto.getPaymentBankId() != null
+                        && dto.getPaymentBankId() > 0,
+                i18nMessageService.get(
+                        "system.withdrawal.recipient.paymentBank.required"));
+        Preconditions.checkArgument(
+                ClientBusinessStringRules.isCanonicalDisplayName(
+                        dto.getAccountHolder(), 100),
+                i18nMessageService.get(
+                        "system.withdrawal.recipient.accountHolder.invalid"));
+        Preconditions.checkArgument(
+                validProtocolValue(dto.getAccountNumber(), 191),
+                i18nMessageService.get(
+                        "system.withdrawal.recipient.accountNumber.invalid"));
         validateRequired(dto.getReason(),
                 i18nMessageService.get(
                         "system.withdrawal.recipient.reason.invalid"));
@@ -426,8 +435,9 @@ public class WithdrawalAdministrationService {
 
     private Long requireCurrentAdmin() {
         Long adminId = userContextService.getUserId();
-        Preconditions.checkCondition(adminId != null && adminId > 0,
-                i18nMessageService.get("system.withdrawal.state.changed"));
+        if (adminId == null || adminId <= 0) {
+            throw new IllegalStateException("Current Admin User is missing");
+        }
         return adminId;
     }
 

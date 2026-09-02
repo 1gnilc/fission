@@ -133,11 +133,53 @@ class PaymentBankServiceTest {
 
         assertThatThrownBy(() -> paymentBankService.create(dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Each Payment Provider requires one unique Bank Code.");
+                .hasMessage("Payment Provider is duplicated at mapping 2.");
 
         verify(paymentBankService, never()).save(any());
         verify(providerCodes, never()).save(
                 any(PaymentProviderBankCodeBo.class));
+    }
+
+    @Test
+    void createRejectsAMissingProviderMappingBeforeWriting() {
+        PaymentBankDto dto = bank("Access Bank", true);
+        dto.setProviderBankCodes(java.util.Collections.singletonList(null));
+
+        assertThatThrownBy(() -> paymentBankService.create(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Provider Bank Code mapping 1 is required.");
+
+        verify(paymentBankService, never()).save(any());
+        verify(providerCodes, never()).save(any(PaymentProviderBankCodeBo.class));
+    }
+
+    @Test
+    void createRejectsAMappingWithoutAProviderBeforeWriting() {
+        PaymentBankDto dto = bank(
+                "Access Bank", true,
+                providerCode(null, "NGR044"));
+
+        assertThatThrownBy(() -> paymentBankService.create(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Select a Payment Provider for mapping 1.");
+
+        verify(paymentBankService, never()).save(any());
+        verify(providerCodes, never()).save(any(PaymentProviderBankCodeBo.class));
+    }
+
+    @Test
+    void createRejectsAnInvalidProviderBankCodeWithoutEchoingIt() {
+        PaymentBankDto dto = bank(
+                "Access Bank", true,
+                providerCode(PaymentProvider.NEKPAY, " secret-bank-code "));
+
+        assertThatThrownBy(() -> paymentBankService.create(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Bank Code for mapping 1.")
+                .hasMessageNotContaining("secret-bank-code");
+
+        verify(paymentBankService, never()).save(any());
+        verify(providerCodes, never()).save(any(PaymentProviderBankCodeBo.class));
     }
 
     @Test
@@ -177,11 +219,55 @@ class PaymentBankServiceTest {
                 .hasMessage("Select a Payment Provider for the import.");
         assertThatThrownBy(() -> paymentBankService.importBanks(conflicting))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Payment Bank Import contains conflicting Bank Codes for PATRICKGOLD.");
+                .hasMessage("Payment Bank Import row 2 conflicts with another Bank Name mapping.")
+                .hasMessageNotContaining("PATRICKGOLD");
 
         verify(paymentBankService, never()).save(any());
         verify(providerCodes, never()).save(
                 any(PaymentProviderBankCodeBo.class));
+    }
+
+    @Test
+    void importRejectsAMissingRowBeforeWriting() {
+        PaymentBankImportDto dto = imported(PaymentProvider.NEKPAY);
+        dto.setBanks(java.util.Collections.singletonList(null));
+
+        assertThatThrownBy(() -> paymentBankService.importBanks(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Payment Bank Import row 1 is required.");
+
+        verify(paymentBankService, never()).save(any());
+        verify(providerCodes, never()).save(any(PaymentProviderBankCodeBo.class));
+    }
+
+    @Test
+    void importRejectsAnInvalidBankNameWithoutEchoingIt() {
+        PaymentBankImportDto dto = imported(
+                PaymentProvider.NEKPAY,
+                row(" secret-bank-name ", "044"));
+
+        assertThatThrownBy(() -> paymentBankService.importBanks(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Bank Name for import row 1.")
+                .hasMessageNotContaining("secret-bank-name");
+
+        verify(paymentBankService, never()).save(any());
+        verify(providerCodes, never()).save(any(PaymentProviderBankCodeBo.class));
+    }
+
+    @Test
+    void importRejectsAnInvalidBankCodeWithoutEchoingIt() {
+        PaymentBankImportDto dto = imported(
+                PaymentProvider.NEKPAY,
+                row("Access Bank", " secret-bank-code "));
+
+        assertThatThrownBy(() -> paymentBankService.importBanks(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Bank Code for import row 1.")
+                .hasMessageNotContaining("secret-bank-code");
+
+        verify(paymentBankService, never()).save(any());
+        verify(providerCodes, never()).save(any(PaymentProviderBankCodeBo.class));
     }
 
     @Test

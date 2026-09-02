@@ -29,6 +29,7 @@ import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Opt-in configuration for the common REST exception handling policy.
@@ -78,7 +79,12 @@ public class RestExceptionHandlingConfiguration {
                     .filter(value -> value != null && !value.isBlank())
                     .findFirst()
                     .orElse(i18nMessageService.get("validation.argument.invalid"));
-            log.warn("Request validation failed: {}", message);
+            String diagnostics = fieldErrors.stream()
+                    .map(error -> error.getField() + ":"
+                            + (error.getCode() == null
+                            ? "Unknown" : error.getCode()))
+                    .collect(Collectors.joining(", "));
+            log.warn("Request validation failed: {}", diagnostics);
             return R.error(ResponseCode.ARGUMENT_INVALID.getCode(), message, fieldErrors);
         }
 

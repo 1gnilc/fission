@@ -3,11 +3,15 @@ package com.gnilc.common.exception;
 import com.gnilc.common.i18n.I18nMessageService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -24,12 +28,14 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpHeaders.ACCEPT_LANGUAGE;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@ExtendWith(OutputCaptureExtension.class)
 class RestExceptionControllerAdviceControllerTest {
 
     private MockMvc mvc;
@@ -116,6 +122,28 @@ class RestExceptionControllerAdviceControllerTest {
     }
 
     @Test
+    void validationLogsEveryFieldAndCodeWithoutRejectedValuesOrMessages(
+            CapturedOutput output) throws Exception {
+        mvc.perform(post("/test/validated")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "",
+                                  "reference": "secret-rejected-reference-value"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2));
+
+        assertThat(output)
+                .contains("name:NotBlank")
+                .contains("reference:Size")
+                .doesNotContain("secret-rejected-reference-value")
+                .doesNotContain("Name is required.")
+                .doesNotContain("Reference is too long.");
+    }
+
+    @Test
     void unexpectedFailuresDoNotExposeImplementationDetails() throws Exception {
         mvc.perform(get("/test/runtime").header(ACCEPT_LANGUAGE, "en-US"))
                 .andExpect(status().isInternalServerError())
@@ -192,5 +220,8 @@ class RestExceptionControllerAdviceControllerTest {
     static class TestRequest {
         @NotBlank(message = "Name is required.")
         private String name;
+
+        @Size(max = 3, message = "Reference is too long.")
+        private String reference;
     }
 }

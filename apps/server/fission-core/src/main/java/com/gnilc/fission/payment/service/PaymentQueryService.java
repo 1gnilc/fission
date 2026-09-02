@@ -146,14 +146,28 @@ public class PaymentQueryService {
                 .getByTransactionNo(transactionNo, false);
         Preconditions.checkCondition(transaction != null,
                 i18nMessageService.get("system.payment.query.transaction.notFound"));
-        if (transaction.getType() != type
-                || transaction.getOperation() != operation
-                || transaction.getProvider() == null
-                || transaction.getPaymentChannelId() == null
-                || transaction.getAmount() == null
-                || transaction.getInitiatedAt() == null) {
+        if (transaction.getType() != type) {
             throw new IllegalStateException(
-                    "Payment Query Transaction Snapshot is invalid");
+                    "Payment Query Transaction Type does not match the requested query");
+        }
+        if (transaction.getOperation() != operation) {
+            throw new IllegalStateException(
+                    "Payment Query Payment Operation does not match the requested query");
+        }
+        if (transaction.getProvider() == null) {
+            throw new IllegalStateException(
+                    "Payment Query Payment Provider is missing");
+        }
+        if (transaction.getPaymentChannelId() == null) {
+            throw new IllegalStateException(
+                    "Payment Query Payment Channel ID is missing");
+        }
+        if (transaction.getAmount() == null) {
+            throw new IllegalStateException("Payment Query Amount is missing");
+        }
+        if (transaction.getInitiatedAt() == null) {
+            throw new IllegalStateException(
+                    "Payment Query Initiated At is missing");
         }
         // 订单事实来自不可变交易快照；Endpoint 和 Secret 在查询执行时读取当前通道。
         return transaction;

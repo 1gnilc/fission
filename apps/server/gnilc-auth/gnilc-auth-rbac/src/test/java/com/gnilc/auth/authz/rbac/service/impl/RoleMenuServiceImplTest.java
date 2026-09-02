@@ -124,6 +124,21 @@ class RoleMenuServiceImplTest {
         verify(roleMenus, never()).saveBatch(anyCollection());
     }
 
+    @Test
+    void saveRoleMenusDistinguishesANullSelectionBeforeReadingBindings() {
+        RoleMenuDto dto = assignment(
+                7L, java.util.Collections.singletonList(null));
+        when(roleService.getById(7L)).thenReturn(role(7L, false));
+
+        assertThatThrownBy(() -> roleMenus.saveRoleMenus(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("A menu must be selected.");
+
+        verify(roleMenus, never()).lambdaQuery();
+        verify(roleMenus, never()).saveBatch(anyCollection());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
     private RoleMenuDto assignment(Long roleId, List<Long> menuIds) {
         RoleMenuDto dto = new RoleMenuDto();
         dto.setRoleId(roleId);
