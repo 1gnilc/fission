@@ -34,6 +34,8 @@ import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalRecipientChangeLogBo;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -782,17 +784,20 @@ public class WithdrawalTransferService {
     }
 
     @Value
-    static class AttemptHandle {
+    @AllArgsConstructor(access = AccessLevel.PACKAGE)
+    public static class AttemptHandle {
         String transactionNo;
     }
 
     @Value
-    static class PreparedTransfer {
+    @AllArgsConstructor(access = AccessLevel.PACKAGE)
+    public static class PreparedTransfer {
         PaymentProvider provider;
         TransferInitiationRequest request;
     }
 
     @Value
+    @AllArgsConstructor(access = AccessLevel.PRIVATE)
     private static class LockedAttempt {
         WithdrawalBo withdrawal;
         PaymentTransactionBo transaction;
