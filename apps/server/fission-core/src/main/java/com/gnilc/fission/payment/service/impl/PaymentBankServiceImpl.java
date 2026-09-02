@@ -133,8 +133,7 @@ public class PaymentBankServiceImpl
                 Preconditions.checkArgument(
                         existing.getBankCode().equals(row.getBankCode()),
                         i18nMessageService.get(
-                                "system.payment.bank.import.symbol.conflict",
-                                symbol));
+                                "system.payment.bank.import.existingMapping.conflict"));
                 unchangedCount++;
                 continue;
             }
@@ -237,12 +236,27 @@ public class PaymentBankServiceImpl
             List<PaymentProviderBankCodeDto> values, Boolean enabled) {
         Map<PaymentProvider, String> result = new LinkedHashMap<>();
         if (values != null) {
-            for (PaymentProviderBankCodeDto value : values) {
-                Preconditions.checkArgument(value != null
-                                && value.getProvider() != null
-                                && isValidBankCode(value.getBankCode())
-                                && !result.containsKey(value.getProvider()),
-                        i18nMessageService.get("system.payment.bank.providerCodes.invalid"));
+            for (int index = 0; index < values.size(); index++) {
+                int position = index + 1;
+                PaymentProviderBankCodeDto value = values.get(index);
+                Preconditions.checkArgument(value != null,
+                        i18nMessageService.get(
+                                "system.payment.bank.providerCode.mapping.required",
+                                position));
+                Preconditions.checkArgument(value.getProvider() != null,
+                        i18nMessageService.get(
+                                "system.payment.bank.providerCode.provider.required",
+                                position));
+                Preconditions.checkArgument(
+                        isValidBankCode(value.getBankCode()),
+                        i18nMessageService.get(
+                                "system.payment.bank.providerCode.bankCode.invalid",
+                                position));
+                Preconditions.checkArgument(
+                        !result.containsKey(value.getProvider()),
+                        i18nMessageService.get(
+                                "system.payment.bank.providerCode.provider.duplicate",
+                                position));
                 result.put(value.getProvider(), value.getBankCode());
             }
         }
@@ -266,29 +280,31 @@ public class PaymentBankServiceImpl
                             || existing.getBankCode().equals(row.getBankCode()),
                     i18nMessageService.get(
                             "system.payment.bank.import.symbol.conflict",
-                            symbol));
+                            index + 1));
             String existingSymbol = symbolsByBankCode.putIfAbsent(
                     row.getBankCode(), symbol);
             Preconditions.checkArgument(existingSymbol == null
                             || existingSymbol.equals(symbol),
                     i18nMessageService.get(
                             "system.payment.bank.import.code.conflict",
-                            row.getBankCode()));
+                            index + 1));
         }
         return uniqueRows;
     }
 
     private void validateImportRow(PaymentBankImportRowDto row, int rowNumber) {
-        String bankCode = row == null || row.getBankCode() == null
-                || row.getBankCode().isEmpty()
-                ? "<missing>" : row.getBankCode();
-        Preconditions.checkArgument(row != null
-                        && isValidBankName(row.getName())
-                        && isValidBankCode(row.getBankCode()),
+        Preconditions.checkArgument(row != null,
                 i18nMessageService.get(
-                        "system.payment.bank.import.row.invalid",
-                        rowNumber,
-                        bankCode));
+                        "system.payment.bank.import.row.required",
+                        rowNumber));
+        Preconditions.checkArgument(isValidBankName(row.getName()),
+                i18nMessageService.get(
+                        "system.payment.bank.import.row.name.invalid",
+                        rowNumber));
+        Preconditions.checkArgument(isValidBankCode(row.getBankCode()),
+                i18nMessageService.get(
+                        "system.payment.bank.import.row.bankCode.invalid",
+                        rowNumber));
     }
 
     private boolean isValidBankName(String value) {
@@ -369,8 +385,7 @@ public class PaymentBankServiceImpl
         Preconditions.checkCondition(count == 0,
                 i18nMessageService.get(
                         "system.payment.bank.providerCode.exists",
-                        provider.getValue(),
-                        bankCode));
+                        provider.getValue()));
     }
 
     private void saveProviderBankCodes(

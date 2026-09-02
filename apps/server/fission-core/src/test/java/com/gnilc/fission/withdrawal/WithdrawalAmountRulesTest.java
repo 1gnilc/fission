@@ -41,4 +41,21 @@ class WithdrawalAmountRulesTest {
                 amount, new BigDecimal("30.05")))
                 .isEqualTo(new BigDecimal("301"));
     }
+
+    @Test
+    void feeCalculationDistinguishesAmountAndRateContractFailures() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> WithdrawalAmountRules.calculateFee(
+                        new BigDecimal("1000.01"), new BigDecimal("10")))
+                .withMessage(
+                        "Withdrawal Fee Amount must be a positive whole NGN amount");
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> WithdrawalAmountRules.calculateFee(
+                        new BigDecimal("1000"), null))
+                .withMessage("Withdrawal Fee Rate is missing");
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> WithdrawalAmountRules.calculateFee(
+                        new BigDecimal("1000"), new BigDecimal("-0.01")))
+                .withMessage("Withdrawal Fee Rate must not be negative");
+    }
 }

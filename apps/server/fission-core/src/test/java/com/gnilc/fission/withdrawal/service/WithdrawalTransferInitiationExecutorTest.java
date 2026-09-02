@@ -100,7 +100,9 @@ class WithdrawalTransferInitiationExecutorTest {
         WithdrawalTransferService.AttemptHandle handle = acquiredStart();
         when(strategy.initiateTransfer(null)).thenThrow(
                 new PaymentInitiationNotSentException(
-                        "TRANSFER_REQUEST_INVALID", null));
+                        "TRANSFER_REQUEST_INVALID",
+                        new IllegalArgumentException(
+                                "Transfer Secret is missing")));
 
         assertThatThrownBy(() -> executor.initiate(7L, 9L))
                 .isInstanceOf(IllegalConditionException.class)
@@ -108,7 +110,7 @@ class WithdrawalTransferInitiationExecutorTest {
                         + "Refresh to create a new transfer processing record.");
 
         verify(transfers).recordDefinitelyNotSent(
-                handle, "TRANSFER_REQUEST_INVALID");
+                handle, "Transfer Secret is missing");
         verify(lock).unlock();
     }
 

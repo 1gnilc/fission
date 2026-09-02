@@ -1,10 +1,14 @@
 package com.gnilc.fission.withdrawal.service;
 
 import com.gnilc.common.exception.IllegalConditionException;
+import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
+import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentBankService;
@@ -12,23 +16,31 @@ import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.service.PaymentSubTransactionService;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
+import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class WithdrawalTransferServiceTest {
@@ -38,6 +50,8 @@ class WithdrawalTransferServiceTest {
     private final WithdrawalDao withdrawalDao = mock(WithdrawalDao.class);
     private final PaymentTransactionService paymentTransactions =
             mock(PaymentTransactionService.class);
+    private final PaymentSubTransactionService paymentSubTransactions =
+            mock(PaymentSubTransactionService.class);
     private WithdrawalTransferService transfers;
 
     @BeforeEach
@@ -49,7 +63,7 @@ class WithdrawalTransferServiceTest {
                 withdrawalDao,
                 mock(PaymentBankService.class),
                 mock(PaymentChannelService.class),
-                mock(PaymentSubTransactionService.class),
+                paymentSubTransactions,
                 paymentTransactions,
                 mock(ProviderCallbackUrlFactory.class),
                 mock(WithdrawalReleaseService.class),
@@ -117,6 +131,153 @@ class WithdrawalTransferServiceTest {
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidProviderOutcomes")
+    void invalidProviderOutcomeIdentifiesTheFactBeforeLocking(
+            String scenario,
+            VerifiedPaymentSubTransaction command,
+            String message) {
+        assertThatThrownBy(() -> transfers.applyProviderOutcome(command))
+                .isInstanceOf(PaymentChannelStrategyContractException.class)
+                .hasMessage(message);
+
+        verifyNoInteractions(
+                withdrawalDao, paymentTransactions, paymentSubTransactions);
+    }
+
+    @Test
+    void reconciliationUsesWithdrawalLanguageForInvalidInput() {
+        assertThatThrownBy(() -> transfers.reconcileOutcome(
+                7L, null, 77L, "Provider portal confirmed"))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Select a Withdrawal and enter a confirmation reason.");
+
+        verifyNoInteractions(
+                withdrawalDao, paymentTransactions, paymentSubTransactions);
+    }
+
+    @Test
+    void missingCurrentAdminIsAnInternalRecipientContractFailure() {
+        assertThatThrownBy(() -> transfers.replaceRecipient(
+                7L,
+                22L,
+                "Ada After",
+                "0123456789",
+                "Provider portal confirmed",
+                null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Current Admin User is missing");
+
+        verifyNoInteractions(
+                withdrawalDao, paymentTransactions, paymentSubTransactions);
+    }
+
+    private static Stream<Arguments> invalidProviderOutcomes() {
+        return Stream.of(
+                Arguments.of(
+                        "missing command",
+                        null,
+                        "Transfer outcome command is missing"),
+                Arguments.of(
+                        "wrong operation",
+                        outcome(
+                                PaymentOperation.COLLECTION,
+                                null,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                new BigDecimal("100"),
+                                PaymentCompletionSource.PROVIDER,
+                                "PROVIDER-1",
+                                "PAY-1"),
+                        "Transfer outcome Payment Operation must be TRANSFER"),
+                Arguments.of(
+                        "Payment Type present",
+                        outcome(
+                                PaymentOperation.TRANSFER,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                new BigDecimal("100"),
+                                PaymentCompletionSource.PROVIDER,
+                                "PROVIDER-1",
+                                "PAY-1"),
+                        "Transfer outcome Payment Type must be absent"),
+                Arguments.of(
+                        "missing outcome",
+                        outcome(
+                                PaymentOperation.TRANSFER,
+                                null,
+                                null,
+                                new BigDecimal("100"),
+                                PaymentCompletionSource.PROVIDER,
+                                "PROVIDER-1",
+                                "PAY-1"),
+                        "Transfer outcome is missing"),
+                Arguments.of(
+                        "missing Amount",
+                        outcome(
+                                PaymentOperation.TRANSFER,
+                                null,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                null,
+                                PaymentCompletionSource.PROVIDER,
+                                "PROVIDER-1",
+                                "PAY-1"),
+                        "Transfer outcome Amount is missing"),
+                Arguments.of(
+                        "wrong Completion Source",
+                        outcome(
+                                PaymentOperation.TRANSFER,
+                                null,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                new BigDecimal("100"),
+                                PaymentCompletionSource.ADMIN,
+                                "PROVIDER-1",
+                                "PAY-1"),
+                        "Transfer outcome Completion Source must be PROVIDER"),
+                Arguments.of(
+                        "missing Provider Transaction Number",
+                        outcome(
+                                PaymentOperation.TRANSFER,
+                                null,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                new BigDecimal("100"),
+                                PaymentCompletionSource.PROVIDER,
+                                null,
+                                "PAY-1"),
+                        "Transfer outcome Provider Transaction Number is missing"),
+                Arguments.of(
+                        "missing Payment Number",
+                        outcome(
+                                PaymentOperation.TRANSFER,
+                                null,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                new BigDecimal("100"),
+                                PaymentCompletionSource.PROVIDER,
+                                "PROVIDER-1",
+                                null),
+                        "Transfer outcome Payment Number is missing"));
+    }
+
+    private static VerifiedPaymentSubTransaction outcome(
+            PaymentOperation operation,
+            PaymentSubTransactionType paymentType,
+            PaymentSubTransactionOutcome outcome,
+            BigDecimal amount,
+            PaymentCompletionSource source,
+            String providerTransactionNo,
+            String paymentNo) {
+        return new VerifiedPaymentSubTransaction(
+                operation,
+                TRANSACTION_NO,
+                paymentType,
+                outcome,
+                providerTransactionNo,
+                paymentNo,
+                amount,
+                source,
+                null,
+                null);
     }
 
     private PaymentTransactionBo activeAttempt() {

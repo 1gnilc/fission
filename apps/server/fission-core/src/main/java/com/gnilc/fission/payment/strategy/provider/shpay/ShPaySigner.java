@@ -13,8 +13,13 @@ import java.util.stream.Collectors;
 @Component
 public final class ShPaySigner {
     public String sign(Map<String, String> fields, String secret) {
-        if (fields == null || secret == null || secret.isEmpty()) {
-            throw new IllegalArgumentException("SHPay signing input is invalid");
+        if (fields == null) {
+            throw new IllegalArgumentException(
+                    "SHPay signing fields are missing");
+        }
+        if (secret == null || secret.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "SHPay signing Secret is missing");
         }
         String canonical = fields.entrySet().stream()
                 .filter(entry -> entry.getValue() != null

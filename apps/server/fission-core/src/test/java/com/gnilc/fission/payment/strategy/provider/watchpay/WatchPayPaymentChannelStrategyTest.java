@@ -24,6 +24,7 @@ import com.gnilc.fission.payment.strategy.transfer.TransferOrderStatus;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
 import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import org.junit.jupiter.api.BeforeEach;
@@ -123,7 +124,8 @@ class WatchPayPaymentChannelStrategyTest {
         assertThatThrownBy(() -> strategy.initiateTransfer(
                 transferRequest(new BigDecimal("10.00"))))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
-                .hasMessage("INITIATION_HTTP_RESPONSE_MISSING");
+                .hasMessage(
+                        "Provider initiation HTTP response body is missing");
     }
 
     @Test
@@ -138,7 +140,8 @@ class WatchPayPaymentChannelStrategyTest {
         assertThatThrownBy(() -> strategy.initiateTransfer(
                 transferRequest(new BigDecimal("10.00"))))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
-                .hasMessage("INITIATION_HTTP_RESPONSE_INVALID");
+                .hasMessage(
+                        "Provider initiation HTTP status is not successful");
 
         verify(initiationRecorder).recordResponse(
                 TRANSACTION_NO, response.getBody());
@@ -246,6 +249,147 @@ class WatchPayPaymentChannelStrategyTest {
                 .isInstanceOf(UnsupportedPaymentQueryException.class);
 
         verifyNoInteractions(httpClient, orderQueryRateLimiter);
+    }
+
+    @Test
+    void missingTransferRequestRetainsThePreciseAdapterCause() {
+        assertThatThrownBy(() -> strategy.initiateTransfer(null))
+                .isInstanceOf(PaymentInitiationNotSentException.class)
+                .hasMessage("INITIATION_REQUEST_INVALID")
+                .cause()
+                .hasMessage("MchMd5 Transfer request is missing");
+
+        verifyNoInteractions(httpClient, initiationRecorder);
+    }
+
+    @Test
+    void transferQueryDistinguishesMissingSnapshotFacts() {
+        PaymentQueryConfig config = transferQueryConfig(
+                "merchant-1", "secret");
+
+        assertThatThrownBy(() -> strategy.queryTransferOrder(
+                new TransferOrderQueryRequest(
+                        config,
+                        TRANSACTION_NO,
+                        null,
+                        INITIATED_AT,
+                        null)))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage("MchMd5 Transfer Order Query Amount is missing");
+        assertThatThrownBy(() -> strategy.queryTransferOrder(
+                new TransferOrderQueryRequest(
+                        config,
+                        TRANSACTION_NO,
+                        BigDecimal.TEN,
+                        null,
+                        null)))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage(
+                        "MchMd5 Transfer Order Query Initiated At is missing");
+        assertThatThrownBy(() -> strategy.queryTransferOrder(
+                new TransferOrderQueryRequest(
+                        transferQueryConfig(null, "secret"),
+                        TRANSACTION_NO,
+                        BigDecimal.TEN,
+                        INITIATED_AT,
+                        null)))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage(
+                        "MchMd5 Transfer Order Query Merchant ID is missing");
+        assertThatThrownBy(() -> strategy.queryTransferOrder(
+                new TransferOrderQueryRequest(
+                        transferQueryConfig("merchant-1", null),
+                        TRANSACTION_NO,
+                        BigDecimal.TEN,
+                        INITIATED_AT,
+                        null)))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage("MchMd5 Transfer Order Query Secret is missing");
+        assertThatThrownBy(() -> strategy.queryTransferOrder(
+                new TransferOrderQueryRequest(
+                        config,
+                        null,
+                        BigDecimal.TEN,
+                        INITIATED_AT,
+                        null)))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage(
+                        "MchMd5 Transfer Order Query Payment Transaction Number is missing");
+
+        verifyNoInteractions(httpClient);
+    }
+
+    @Test
+    void queryDistinguishesMissingResponseBodyAndHttpStatus() throws Exception {
+        ProviderHttpResponse missingBody = ProviderHttpResponse.fromBytes(
+                200, null, "application/json");
+        ProviderHttpResponse failedStatus = ProviderHttpResponse.fromBytes(
+                503,
+                "unavailable".getBytes(StandardCharsets.UTF_8),
+                "text/plain");
+        when(httpClient.postForm(any(), any()))
+                .thenReturn(null, missingBody, failedStatus);
+
+        assertThatThrownBy(() -> strategy.queryTransferOrder(validTransferQuery()))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage("MchMd5 Provider HTTP response is missing");
+        assertThatThrownBy(() -> strategy.queryTransferOrder(validTransferQuery()))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage("MchMd5 Provider HTTP response body is missing");
+        assertThatThrownBy(() -> strategy.queryTransferOrder(validTransferQuery()))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage("MchMd5 Provider HTTP status is not successful");
+    }
+
+    @Test
+    void queryAmountMismatchIsNotReportedAsAMissingExpectedAmount()
+            throws Exception {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("respCode", "SUCCESS");
+        fields.put("mchId", "merchant-1");
+        fields.put("mchTransferId", TRANSACTION_NO);
+        fields.put("transferAmount", "11");
+        fields.put("applyDate", "2026-08-18 01:02:03");
+        fields.put("tradeNo", "provider-1");
+        fields.put("tradeResult", "4");
+        fields.put("signType", "MD5");
+        fields.put("sign", signer.sign(fields, "secret"));
+        when(httpClient.postForm(any(), any())).thenReturn(response(fields));
+
+        assertThatThrownBy(() -> strategy.queryTransferOrder(
+                validTransferQuery()))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage(
+                        "MchMd5 Provider Amount does not match expected Amount for field transferAmount");
+    }
+
+    private TransferOrderQueryRequest validTransferQuery() {
+        return new TransferOrderQueryRequest(
+                transferQueryConfig("merchant-1", "secret"),
+                TRANSACTION_NO,
+                BigDecimal.TEN,
+                INITIATED_AT,
+                null);
+    }
+
+    private PaymentQueryConfig transferQueryConfig(
+            String mchId,
+            String secret) {
+        return new PaymentQueryConfig(
+                mchId,
+                "520",
+                URI.create(
+                        "https://query.example.test/custom-transfer-status"),
+                secret);
     }
 
     private TransferInitiationRequest transferRequest(BigDecimal amount) {

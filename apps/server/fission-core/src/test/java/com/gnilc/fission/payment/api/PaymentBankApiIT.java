@@ -46,7 +46,7 @@ class PaymentBankApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("code", equalTo(10001))
                 .body("message", equalTo(
-                        "Payment Bank Import row 2 (Bank Code: 011) is invalid."));
+                        "Enter a valid Bank Name for import row 2."));
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_payment_bank", Integer.class))
                 .isZero();
@@ -140,7 +140,7 @@ class PaymentBankApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("code", equalTo(10001))
                 .body("message", equalTo(
-                        "Payment Bank Import contains conflicting Bank Codes for PATRICKGOLD."));
+                        "Payment Bank Import row 2 conflicts with another Bank Name mapping."));
 
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_payment_bank", Integer.class))

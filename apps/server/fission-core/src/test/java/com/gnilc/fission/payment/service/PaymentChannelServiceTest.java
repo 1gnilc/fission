@@ -76,6 +76,30 @@ class PaymentChannelServiceTest {
     }
 
     @Test
+    void createDistinguishesAMissingCollectionSecret() {
+        PaymentChannelDto dto = channel(true);
+        dto.setCollectionSecret(null);
+
+        assertThatThrownBy(() -> channels.create(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Collection Secret.");
+
+        verify(channels, never()).save(any());
+    }
+
+    @Test
+    void createDistinguishesAMissingTransferSecret() {
+        PaymentChannelDto dto = channel(true);
+        dto.setTransferSecret(null);
+
+        assertThatThrownBy(() -> channels.create(dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Transfer Secret.");
+
+        verify(channels, never()).save(any());
+    }
+
+    @Test
     void shpayUsesMerchantAndAppWithoutAProviderChannelCode() {
         doAnswer(invocation -> {
             PaymentChannelBo channel = invocation.getArgument(0);
@@ -163,7 +187,7 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.create(dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Payment Channel configuration is invalid.");
+                .hasMessage("Enter a valid Collection Order Query Secret.");
 
         verify(channels, never()).save(any());
     }
@@ -175,7 +199,43 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.create(dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Payment Channel configuration is invalid.");
+                .hasMessage("Enter a valid Collection Order Query Endpoint.");
+
+        verify(channels, never()).save(any());
+    }
+
+    @Test
+    void createQualifiesTransferOrderQueryEndpointAndSecretFailures() {
+        PaymentChannelDto missingSecret = channel(true);
+        missingSecret.setTransferOrderQueryEndpoint(
+                "https://provider.test/query/transfer");
+        PaymentChannelDto missingEndpoint = channel(true);
+        missingEndpoint.setTransferOrderQuerySecret("transfer-query-secret");
+
+        assertThatThrownBy(() -> channels.create(missingSecret))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Transfer Order Query Secret.");
+        assertThatThrownBy(() -> channels.create(missingEndpoint))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Transfer Order Query Endpoint.");
+
+        verify(channels, never()).save(any());
+    }
+
+    @Test
+    void createQualifiesMchBalanceQueryEndpointAndSecretFailures() {
+        PaymentChannelDto missingSecret = channel(true);
+        missingSecret.setMchBalanceQueryEndpoint(
+                "https://provider.test/query/balance");
+        PaymentChannelDto missingEndpoint = channel(true);
+        missingEndpoint.setMchBalanceQuerySecret("balance-query-secret");
+
+        assertThatThrownBy(() -> channels.create(missingSecret))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Mch Balance Query Secret.");
+        assertThatThrownBy(() -> channels.create(missingEndpoint))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Enter a valid Mch Balance Query Endpoint.");
 
         verify(channels, never()).save(any());
     }
@@ -208,10 +268,10 @@ class PaymentChannelServiceTest {
 
         assertThatThrownBy(() -> channels.create(overlongEndpoint))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Payment Channel configuration is invalid.");
+                .hasMessage("Enter a valid Collection Order Query Endpoint.");
         assertThatThrownBy(() -> channels.create(overlongSecret))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Payment Channel configuration is invalid.");
+                .hasMessage("Enter a valid Collection Order Query Secret.");
 
         verify(channels, never()).save(any());
     }

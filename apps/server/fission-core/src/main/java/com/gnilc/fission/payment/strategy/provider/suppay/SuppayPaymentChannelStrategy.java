@@ -265,9 +265,13 @@ public final class SuppayPaymentChannelStrategy
             throws InvalidPaymentCallbackException {
         try {
             requirePost(request);
-            if (context == null || context.getConfig() == null) {
+            if (context == null) {
                 throw new SuppayProtocolException(
-                        "COLLECTION_CALLBACK_CONTEXT_INVALID");
+                        "Suppay Collection Callback context is missing");
+            }
+            if (context.getConfig() == null) {
+                throw new SuppayProtocolException(
+                        "Suppay Collection Callback config is missing");
             }
             requireNonBlank(
                     context.getConfig().getSecret(),
@@ -281,10 +285,13 @@ public final class SuppayPaymentChannelStrategy
             requireEqual(fields, "OrderNo", context.getTransactionNo());
             required(fields, "orderDate");
             BigDecimal amount = collectionCallbackAmount(fields);
-            if (context.getAmount() == null
-                    || amount.compareTo(context.getAmount()) != 0) {
+            if (context.getAmount() == null) {
                 throw new SuppayProtocolException(
-                        "PROVIDER_AMOUNT_MISMATCH_orderAmount");
+                        "Suppay expected Amount is missing for Provider field orderAmount");
+            }
+            if (amount.compareTo(context.getAmount()) != 0) {
+                throw new SuppayProtocolException(
+                        "Suppay Provider Amount does not match expected Amount for field orderAmount");
             }
             String providerTransactionNo = required(fields, "ptOrderNo");
             requireProviderTransactionNo(
@@ -303,7 +310,7 @@ public final class SuppayPaymentChannelStrategy
                     null));
         } catch (SuppayProtocolException exception) {
             throw new InvalidPaymentCallbackException(
-                    "CALLBACK_PROTOCOL_INVALID", exception);
+                    exception.getMessage(), exception);
         }
     }
 
@@ -314,9 +321,13 @@ public final class SuppayPaymentChannelStrategy
             throws InvalidPaymentCallbackException {
         try {
             requirePost(request);
-            if (context == null || context.getConfig() == null) {
+            if (context == null) {
                 throw new SuppayProtocolException(
-                        "TRANSFER_CALLBACK_CONTEXT_INVALID");
+                        "Suppay Transfer Callback context is missing");
+            }
+            if (context.getConfig() == null) {
+                throw new SuppayProtocolException(
+                        "Suppay Transfer Callback config is missing");
             }
             requireNonBlank(
                     context.getConfig().getSecret(),
@@ -331,10 +342,13 @@ public final class SuppayPaymentChannelStrategy
             requireEqual(fields, "OrderNo", context.getTransactionNo());
             required(fields, "orderDate");
             BigDecimal amount = decimal(fields, "amount");
-            if (context.getAmount() == null
-                    || amount.compareTo(context.getAmount()) != 0) {
+            if (context.getAmount() == null) {
                 throw new SuppayProtocolException(
-                        "PROVIDER_AMOUNT_MISMATCH_amount");
+                        "Suppay expected Amount is missing for Provider field amount");
+            }
+            if (amount.compareTo(context.getAmount()) != 0) {
+                throw new SuppayProtocolException(
+                        "Suppay Provider Amount does not match expected Amount for field amount");
             }
             String providerTransactionNo = required(fields, "ptOrderNo");
             requireProviderTransactionNo(
@@ -360,16 +374,19 @@ public final class SuppayPaymentChannelStrategy
                     null));
         } catch (SuppayProtocolException exception) {
             throw new InvalidPaymentCallbackException(
-                    "CALLBACK_PROTOCOL_INVALID", exception);
+                    exception.getMessage(), exception);
         }
     }
 
     private void requirePost(HttpServletRequest request)
             throws SuppayProtocolException {
-        if (request == null
-                || !"POST".equalsIgnoreCase(request.getMethod())) {
+        if (request == null) {
             throw new SuppayProtocolException(
-                    "CALLBACK_METHOD_UNSUPPORTED");
+                    "Suppay Callback request is missing");
+        }
+        if (!"POST".equalsIgnoreCase(request.getMethod())) {
+            throw new SuppayProtocolException(
+                    "Suppay Callback HTTP method must be POST");
         }
     }
 
@@ -393,8 +410,13 @@ public final class SuppayPaymentChannelStrategy
     private PreparedRequest prepareCollectionRequest(
             CollectionInitiationRequest request)
             throws SuppayProtocolException {
-        if (request == null || request.getConfig() == null) {
-            throw new SuppayProtocolException("COLLECTION_REQUEST_INVALID");
+        if (request == null) {
+            throw new SuppayProtocolException(
+                    "Suppay Collection request is missing");
+        }
+        if (request.getConfig() == null) {
+            throw new SuppayProtocolException(
+                    "Suppay Collection config is missing");
         }
         requireSafeEndpoint(request.getConfig().getEndpoint());
         requireNonBlank(request.getConfig().getMchId(), "MCH_ID_MISSING");
@@ -423,10 +445,9 @@ public final class SuppayPaymentChannelStrategy
     private PreparedRequest prepareTransferRequest(
             TransferInitiationRequest request)
             throws SuppayProtocolException {
-        if (request == null
-                || request.getConfig() == null
-                || request.getRecipient() == null) {
-            throw new SuppayProtocolException("TRANSFER_REQUEST_INVALID");
+        if (request == null) {
+            throw new SuppayProtocolException(
+                    "Suppay Transfer request is missing");
         }
         requireSafeEndpoint(request.getConfig().getEndpoint());
         requireNonBlank(request.getConfig().getMchId(), "MCH_ID_MISSING");
@@ -463,8 +484,13 @@ public final class SuppayPaymentChannelStrategy
 
     private PreparedQuery prepareBalanceQuery(MchBalanceQueryRequest request)
             throws SuppayProtocolException {
-        if (request == null || request.getConfig() == null) {
-            throw new SuppayProtocolException("BALANCE_QUERY_INVALID");
+        if (request == null) {
+            throw new SuppayProtocolException(
+                    "Suppay Mch Balance Query request is missing");
+        }
+        if (request.getConfig() == null) {
+            throw new SuppayProtocolException(
+                    "Suppay Mch Balance Query config is missing");
         }
         requireSafeEndpoint(request.getConfig().getEndpoint());
         requireNonBlank(request.getConfig().getMchId(), "MCH_ID_MISSING");
@@ -484,21 +510,34 @@ public final class SuppayPaymentChannelStrategy
 
     private void requireSuccessfulQueryResponse(ProviderHttpResponse response)
             throws SuppayProtocolException {
-        if (response == null
-                || response.getBody() == null
-                || response.getStatusCode() < 200
+        if (response == null) {
+            throw new SuppayProtocolException(
+                    "Suppay Provider HTTP response is missing");
+        }
+        if (response.getBody() == null) {
+            throw new SuppayProtocolException(
+                    "Suppay Provider HTTP response body is missing");
+        }
+        if (response.getStatusCode() < 200
                 || response.getStatusCode() >= 300) {
             throw new SuppayProtocolException(
-                    "PROVIDER_HTTP_RESPONSE_INVALID");
+                    "Suppay Provider HTTP status is not successful");
         }
     }
 
     private LinkedHashMap<String, String> parseJson(
             ProviderHttpResponse response) throws SuppayProtocolException {
-        if (response == null
-                || response.getBody() == null
-                || response.getBody().isEmpty()) {
-            throw new SuppayProtocolException("PROVIDER_RESPONSE_INVALID");
+        if (response == null) {
+            throw new SuppayProtocolException(
+                    "Suppay Provider HTTP response is missing");
+        }
+        if (response.getBody() == null) {
+            throw new SuppayProtocolException(
+                    "Suppay Provider HTTP response body is missing");
+        }
+        if (response.getBody().isEmpty()) {
+            throw new SuppayProtocolException(
+                    "Suppay Provider HTTP response body is empty");
         }
         try {
             Map<String, Object> raw = objectMapper.readerFor(JSON_MAP)
@@ -506,7 +545,7 @@ public final class SuppayPaymentChannelStrategy
                     .readValue(response.getBody());
             if (raw == null) {
                 throw new SuppayProtocolException(
-                        "PROVIDER_RESPONSE_INVALID");
+                        "Suppay Provider response JSON structure is invalid");
             }
             LinkedHashMap<String, String> fields = new LinkedHashMap<>();
             for (Map.Entry<String, Object> entry : raw.entrySet()) {
@@ -519,7 +558,7 @@ public final class SuppayPaymentChannelStrategy
                     fields.put(entry.getKey(), value.toString());
                 } else {
                     throw new SuppayProtocolException(
-                            "PROVIDER_RESPONSE_INVALID");
+                            "Suppay Provider response JSON structure is invalid");
                 }
             }
             return fields;
@@ -527,7 +566,8 @@ public final class SuppayPaymentChannelStrategy
             throw exception;
         } catch (IOException exception) {
             throw new SuppayProtocolException(
-                    "PROVIDER_RESPONSE_INVALID", exception);
+                    "Suppay Provider response JSON structure is invalid",
+                    exception);
         }
     }
 
@@ -673,9 +713,15 @@ public final class SuppayPaymentChannelStrategy
             throw new SuppayProtocolException(
                     "PROVIDER_AMOUNT_INVALID_" + name, exception);
         }
-        if (expected == null || actual.compareTo(expected) != 0) {
+        if (expected == null) {
             throw new SuppayProtocolException(
-                    "PROVIDER_AMOUNT_MISMATCH_" + name);
+                    "Suppay expected Amount is missing for Provider field "
+                            + name);
+        }
+        if (actual.compareTo(expected) != 0) {
+            throw new SuppayProtocolException(
+                    "Suppay Provider Amount does not match expected Amount for field "
+                            + name);
         }
     }
 

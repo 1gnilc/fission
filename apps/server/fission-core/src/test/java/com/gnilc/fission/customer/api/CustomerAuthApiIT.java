@@ -220,7 +220,7 @@ class CustomerAuthApiIT extends ApiTestSupport {
         register("44", "0207960018", "Strong#456", "123456", null)
                 .statusCode(200)
                 .body("code", equalTo(10001))
-                .body("error", equalTo("Phone number must contain digits only."));
+                .body("error", equalTo("Country Calling Code is not supported."));
         register("234", " 8051234567 ", "Strong#456", "123456", null)
                 .statusCode(200)
                 .body("code", equalTo(10001))

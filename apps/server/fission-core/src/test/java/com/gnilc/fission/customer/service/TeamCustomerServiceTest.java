@@ -3,6 +3,7 @@ package com.gnilc.fission.customer.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.exception.IllegalConditionException;
+import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.customer.dao.TeamCustomerDao;
@@ -145,6 +146,16 @@ class TeamCustomerServiceTest {
         verify(teamCustomerDao, never()).getOverviewCounts(any(), any(), any());
     }
 
+    @Test
+    void teamQueryDistinguishesMissingQueryInformation() {
+        assertThatThrownBy(() -> teamCustomerService.getTeamOverview(null))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Team query information is required.");
+
+        verify(customerContextService, never()).requireCurrentCustomer();
+        verify(teamCustomerDao, never()).getOverviewCounts(any(), any(), any());
+    }
+
     /** Team Customer 分页在输出边界完成隐私脱敏。 */
     @Test
     void getTeamCustomerPageMasksPrivateFieldsAndOmitsNonL1Qualification() {
@@ -235,6 +246,27 @@ class TeamCustomerServiceTest {
                 org.mockito.ArgumentMatchers.eq(1));
     }
 
+    @Test
+    void administrationTeamQueryDistinguishesCustomerSelectionAndLevel() {
+        CustomerTeamPageDto missingCustomer = new CustomerTeamPageDto();
+        missingCustomer.setLevel(1);
+        CustomerTeamPageDto invalidLevel = new CustomerTeamPageDto();
+        invalidLevel.setCustomerId(41L);
+        invalidLevel.setLevel(4);
+
+        assertThatThrownBy(() -> teamCustomerService.getCustomerTeamPage(
+                missingCustomer))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Select a valid Customer for the Team query.");
+        assertThatThrownBy(() -> teamCustomerService.getCustomerTeamPage(
+                invalidLevel))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Team level must be 1, 2, or 3.");
+
+        verify(customerContextService, never()).requireCustomer(any());
+        verify(teamCustomerDao, never()).getCustomerTeamPage(any(), any(), any());
+    }
+
     /** Customer Administration 列表使用一次批量查询返回每个 Customer 的 L1 注册人数。 */
     @Test
     void getDirectRegistrationCountsReturnsZeroForCustomersWithoutLevelOneMembers() {
@@ -276,13 +308,35 @@ class TeamCustomerServiceTest {
         }));
         assertThatThrownBy(() -> teamCustomerService.createRelationships(
                 List.of(11L, 11L), 21L))
-                .isInstanceOf(IllegalConditionException.class);
+                .isInstanceOf(IllegalConditionException.class)
+                .hasMessage("The Invitation Code belongs to an invalid referral chain.")
+                .hasRootCauseMessage("Referral ancestor Customer is duplicated")
+                .rootCause()
+                .hasMessageNotContaining("11")
+                .hasMessageNotContaining("21");
         assertThatThrownBy(() -> teamCustomerService.createRelationships(
                 List.of(11L, 21L), 21L))
-                .isInstanceOf(IllegalConditionException.class);
+                .isInstanceOf(IllegalConditionException.class)
+                .hasRootCauseMessage(
+                        "Referral Relationship cannot use the referred Customer as an ancestor");
         assertThatThrownBy(() -> teamCustomerService.createRelationships(
                 List.of(1L, 2L, 3L, 4L), 21L))
-                .isInstanceOf(RuntimeException.class);
+                .isInstanceOf(UnknownErrorException.class)
+                .hasMessage("Customer registration could not be completed.")
+                .hasRootCauseMessage(
+                        "Referral ancestor list exceeds the supported depth");
+        assertThatThrownBy(() -> teamCustomerService.createRelationships(
+                null, 21L))
+                .isInstanceOf(UnknownErrorException.class)
+                .hasRootCauseMessage("Referral ancestor list is missing");
+        assertThatThrownBy(() -> teamCustomerService.createRelationships(
+                List.of(11L), null))
+                .isInstanceOf(UnknownErrorException.class)
+                .hasRootCauseMessage("Referred Customer ID is missing");
+        assertThatThrownBy(() -> teamCustomerService.createRelationships(
+                java.util.Collections.singletonList(null), 21L))
+                .isInstanceOf(IllegalConditionException.class)
+                .hasRootCauseMessage("Referral ancestor Customer ID is missing");
     }
 
     /** 创建启用的当前 Customer 测试数据。 */

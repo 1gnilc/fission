@@ -25,6 +25,7 @@ import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
 import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
+import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.utils.DecimalRules;
 import com.gnilc.fission.utils.IdUtils;
 import org.springframework.stereotype.Service;
@@ -76,14 +77,6 @@ public class DepositAdministrationService {
     public void complete(String transactionNo, DepositCompletionDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.deposit.completion.required"));
-        PaymentTransactionBo transaction = paymentTransactionService.getByTransactionNo(
-                transactionNo, false);
-        DepositBo deposit = transaction == null
-                || transaction.getType() != PaymentTransactionType.DEPOSIT
-                ? null
-                : depositRecordService.getById(transaction.getRefId(), false);
-        Preconditions.checkCondition(deposit != null,
-                i18nMessageService.get("system.deposit.notFound"));
         BigDecimal amount;
         try {
             amount = DepositAmountRules.parseProviderAmount(dto.getAmount());
@@ -93,6 +86,25 @@ public class DepositAdministrationService {
                             "system.deposit.completion.amount.invalid"),
                     exception);
         }
+        String reason = dto.getReason();
+        Preconditions.checkArgument(reason != null
+                        && !reason.isEmpty()
+                        && reason.codePointCount(0, reason.length()) <= 500
+                        && !ClientBusinessStringRules.hasBoundaryWhitespace(
+                        reason),
+                i18nMessageService.get(
+                        "system.deposit.completion.reason.invalid"));
+        PaymentTransactionBo transaction = paymentTransactionService.getByTransactionNo(
+                transactionNo, false);
+        DepositBo deposit = transaction == null
+                || transaction.getType() != PaymentTransactionType.DEPOSIT
+                ? null
+                : depositRecordService.getById(transaction.getRefId(), false);
+        Preconditions.checkCondition(deposit != null,
+                i18nMessageService.get("system.deposit.notFound"));
+        Long adminId = userContextService.getUserId();
+        Preconditions.checkError(adminId != null && adminId > 0,
+                "Current Admin User is missing");
         PaymentSubTransactionResult result = subTransactions.apply(
                 new VerifiedPaymentSubTransaction(
                 PaymentOperation.COLLECTION,
@@ -103,8 +115,8 @@ public class DepositAdministrationService {
                 null,
                 amount,
                 PaymentCompletionSource.ADMIN,
-                userContextService.getUserId(),
-                dto.getReason()));
+                adminId,
+                reason));
         Preconditions.checkCondition(
                 result.getStatus() != PaymentSubTransactionStatus.CONFLICT,
                 i18nMessageService.get("system.deposit.state.conflict"));

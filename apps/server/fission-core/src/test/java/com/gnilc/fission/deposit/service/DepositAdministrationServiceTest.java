@@ -5,6 +5,7 @@ import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.context.UserContextService;
 import com.gnilc.fission.deposit.dao.DepositDao;
 import com.gnilc.fission.deposit.entity.dto.AdminDepositPageDto;
+import com.gnilc.fission.deposit.entity.dto.DepositCompletionDto;
 import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import org.junit.jupiter.api.Test;
@@ -18,14 +19,21 @@ import static org.mockito.Mockito.when;
 
 class DepositAdministrationServiceTest {
     private final DepositDao deposits = mock(DepositDao.class);
+    private final DepositRecordService depositRecords =
+            mock(DepositRecordService.class);
+    private final PaymentTransactionService transactions =
+            mock(PaymentTransactionService.class);
+    private final PaymentSubTransactionApplication subTransactions =
+            mock(PaymentSubTransactionApplication.class);
+    private final UserContextService userContext = mock(UserContextService.class);
     private final I18nMessageService messages = mock(I18nMessageService.class);
     private final DepositAdministrationService service =
             new DepositAdministrationService(
                     deposits,
-                    mock(DepositRecordService.class),
-                    mock(PaymentTransactionService.class),
-                    mock(PaymentSubTransactionApplication.class),
-                    mock(UserContextService.class),
+                    depositRecords,
+                    transactions,
+                    subTransactions,
+                    userContext,
                     messages);
 
     @Test
@@ -41,5 +49,48 @@ class DepositAdministrationServiceTest {
                 .hasMessage("Deposit start time cannot be after end time.");
 
         verifyNoInteractions(deposits);
+    }
+
+    @Test
+    void completionRejectsInvalidAmountBeforeReadingPaymentState() {
+        when(messages.get("system.deposit.completion.amount.invalid"))
+                .thenReturn("Admin completion amount is invalid.");
+        DepositCompletionDto command = completion("not-an-amount", "confirmed");
+
+        assertThatThrownBy(() -> service.complete("PT-1", command))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Admin completion amount is invalid.");
+
+        verifyNoInteractions(
+                deposits,
+                depositRecords,
+                transactions,
+                subTransactions,
+                userContext);
+    }
+
+    @Test
+    void completionRejectsInvalidReasonBeforeReadingPaymentState() {
+        when(messages.get("system.deposit.completion.reason.invalid"))
+                .thenReturn("Confirmation reason must contain 1 to 500 characters.");
+        DepositCompletionDto command = completion("10.00", " confirmed");
+
+        assertThatThrownBy(() -> service.complete("PT-1", command))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Confirmation reason must contain 1 to 500 characters.");
+
+        verifyNoInteractions(
+                deposits,
+                depositRecords,
+                transactions,
+                subTransactions,
+                userContext);
+    }
+
+    private DepositCompletionDto completion(String amount, String reason) {
+        DepositCompletionDto command = new DepositCompletionDto();
+        command.setAmount(amount);
+        command.setReason(reason);
+        return command;
     }
 }

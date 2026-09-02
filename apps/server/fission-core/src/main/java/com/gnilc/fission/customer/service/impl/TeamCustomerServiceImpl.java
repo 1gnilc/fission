@@ -3,6 +3,7 @@ package com.gnilc.fission.customer.service.impl;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
+import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
@@ -74,18 +75,34 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
     public void createRelationships(
             List<Long> ancestorCustomerIds,
             Long referredCustomerId) {
-        Preconditions.checkError(ancestorCustomerIds != null
-                        && ancestorCustomerIds.size() <= MAX_REFERRAL_LEVEL
-                        && referredCustomerId != null,
-                i18nMessageService.get("system.customer.registration.failed"));
+        if (ancestorCustomerIds == null) {
+            throw registrationContractFailure(
+                    "Referral ancestor list is missing");
+        }
+        if (ancestorCustomerIds.size() > MAX_REFERRAL_LEVEL) {
+            throw registrationContractFailure(
+                    "Referral ancestor list exceeds the supported depth");
+        }
+        if (referredCustomerId == null) {
+            throw registrationContractFailure(
+                    "Referred Customer ID is missing");
+        }
         Set<Long> uniqueAncestorIds = new HashSet<>();
         List<TeamCustomerBo> relationships = new ArrayList<>(ancestorCustomerIds.size());
         for (int index = 0; index < ancestorCustomerIds.size(); index++) {
             Long ancestorCustomerId = ancestorCustomerIds.get(index);
-            Preconditions.checkCondition(ancestorCustomerId != null
-                            && !ancestorCustomerId.equals(referredCustomerId)
-                            && uniqueAncestorIds.add(ancestorCustomerId),
-                    i18nMessageService.get("system.customer.referral.cycle"));
+            if (ancestorCustomerId == null) {
+                throw referralContractFailure(
+                        "Referral ancestor Customer ID is missing");
+            }
+            if (ancestorCustomerId.equals(referredCustomerId)) {
+                throw referralContractFailure(
+                        "Referral Relationship cannot use the referred Customer as an ancestor");
+            }
+            if (!uniqueAncestorIds.add(ancestorCustomerId)) {
+                throw referralContractFailure(
+                        "Referral ancestor Customer is duplicated");
+            }
             TeamCustomerBo relationship = new TeamCustomerBo();
             relationship.setCustomerId(ancestorCustomerId);
             relationship.setTeamCustomerId(referredCustomerId);
@@ -109,8 +126,9 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
     /** 查询当前 Customer 的 Team Overview。 */
     @Override
     public TeamOverviewVo getTeamOverview(TeamOverviewDto dto) {
-        Preconditions.checkArgument(dto != null
-                        && dto.getTimezoneOffsetMinutes() != null
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.customer.team.query.required"));
+        Preconditions.checkArgument(dto.getTimezoneOffsetMinutes() != null
                         && dto.getTimezoneOffsetMinutes() >= -720
                         && dto.getTimezoneOffsetMinutes() <= 840,
                 i18nMessageService.get("system.customer.team.timezone.invalid"));
@@ -149,8 +167,9 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
     /** 分页查询当前 Customer 指定层级的 Team Customers。 */
     @Override
     public PageResult<TeamCustomerVo> getTeamCustomerPage(TeamCustomerPageDto dto) {
-        Preconditions.checkArgument(dto != null
-                        && dto.getLevel() != null
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.customer.team.query.required"));
+        Preconditions.checkArgument(dto.getLevel() != null
                         && dto.getLevel() >= 1
                         && dto.getLevel() <= MAX_REFERRAL_LEVEL,
                 i18nMessageService.get("system.customer.team.level.invalid"));
@@ -172,10 +191,13 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
     /** 分页查询 Customer Administration 使用的完整 Team Customer 信息。 */
     @Override
     public PageResult<CustomerTeamVo> getCustomerTeamPage(CustomerTeamPageDto dto) {
-        Preconditions.checkArgument(dto != null
-                        && dto.getCustomerId() != null
-                        && dto.getCustomerId() > 0
-                        && dto.getLevel() != null
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.customer.team.query.required"));
+        Preconditions.checkArgument(dto.getCustomerId() != null
+                        && dto.getCustomerId() > 0,
+                i18nMessageService.get(
+                        "system.customer.team.customer.invalid"));
+        Preconditions.checkArgument(dto.getLevel() != null
                         && dto.getLevel() >= 1
                         && dto.getLevel() <= MAX_REFERRAL_LEVEL,
                 i18nMessageService.get("system.customer.team.level.invalid"));
@@ -191,8 +213,10 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
     /** 查询指定 Customer 某一层级的 Team Customer 数量。 */
     @Override
     public long getTeamCustomerCount(Long customerId, Integer level) {
-        Preconditions.checkArgument(customerId != null
-                        && level != null
+        Preconditions.checkArgument(customerId != null && customerId > 0,
+                i18nMessageService.get(
+                        "system.customer.team.customer.invalid"));
+        Preconditions.checkArgument(level != null
                         && level >= 1
                         && level <= MAX_REFERRAL_LEVEL,
                 i18nMessageService.get("system.customer.team.level.invalid"));
@@ -221,6 +245,20 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
     @Override
     public boolean qualifyDirect(Long customerId, Long teamCustomerId) {
         return teamCustomerDao.qualifyDirect(customerId, teamCustomerId) == 1;
+    }
+
+    private UnknownErrorException registrationContractFailure(
+            String diagnostic) {
+        return new UnknownErrorException(
+                i18nMessageService.get("system.customer.registration.failed"),
+                new IllegalStateException(diagnostic));
+    }
+
+    private IllegalConditionException referralContractFailure(
+            String diagnostic) {
+        return new IllegalConditionException(
+                i18nMessageService.get("system.customer.referral.cycle"),
+                new IllegalStateException(diagnostic));
     }
 
     private void applyTierProgress(

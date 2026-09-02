@@ -209,6 +209,22 @@ class CustomerServiceImplTest {
 
         assertThatThrownBy(() -> customers.register(registration))
                 .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Country Calling Code is not supported.");
+
+        verify(customers, never()).getCustomerByPhone(anyString(), anyString());
+        verify(userService, never()).createUser();
+    }
+
+    @Test
+    void registrationDistinguishesAnInvalidNationalPhone() {
+        CustomerRegistrationDto registration = new CustomerRegistrationDto();
+        registration.setDialCode("234");
+        registration.setPhone("0803-CUSTOMER");
+        registration.setPassword("Strong#456");
+        registration.setInvitationCode("123456");
+
+        assertThatThrownBy(() -> customers.register(registration))
+                .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Phone number must contain digits only.");
 
         verify(customers, never()).getCustomerByPhone(anyString(), anyString());
@@ -222,7 +238,7 @@ class CustomerServiceImplTest {
 
         assertThatThrownBy(() -> customers.getCustomerPage(query))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Phone number must contain digits only.");
+                .hasMessage("Country Calling Code is not supported.");
     }
 
     @Test

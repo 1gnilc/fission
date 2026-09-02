@@ -274,6 +274,84 @@ class PaymentQueryServiceTest {
         verify(channels, never()).updateAvailableBalance(any(), any());
     }
 
+    @Test
+    void mismatchedTransactionTypeIdentifiesTheSnapshotFact() {
+        PaymentTransactionBo transaction = collectionTransaction();
+        transaction.setType(PaymentTransactionType.WITHDRAWAL);
+
+        assertInvalidCollectionSnapshot(
+                transaction,
+                "Payment Query Transaction Type does not match the requested query");
+    }
+
+    @Test
+    void mismatchedPaymentOperationIdentifiesTheSnapshotFact() {
+        PaymentTransactionBo transaction = collectionTransaction();
+        transaction.setOperation(PaymentOperation.TRANSFER);
+
+        assertInvalidCollectionSnapshot(
+                transaction,
+                "Payment Query Payment Operation does not match the requested query");
+    }
+
+    @Test
+    void missingPaymentProviderIdentifiesTheSnapshotFact() {
+        PaymentTransactionBo transaction = collectionTransaction();
+        transaction.setProvider(null);
+
+        assertInvalidCollectionSnapshot(
+                transaction,
+                "Payment Query Payment Provider is missing");
+    }
+
+    @Test
+    void missingPaymentChannelIdIdentifiesTheSnapshotFact() {
+        PaymentTransactionBo transaction = collectionTransaction();
+        transaction.setPaymentChannelId(null);
+
+        assertInvalidCollectionSnapshot(
+                transaction,
+                "Payment Query Payment Channel ID is missing");
+    }
+
+    @Test
+    void missingAmountIdentifiesTheSnapshotFact() {
+        PaymentTransactionBo transaction = collectionTransaction();
+        transaction.setAmount(null);
+
+        assertInvalidCollectionSnapshot(
+                transaction,
+                "Payment Query Amount is missing");
+    }
+
+    @Test
+    void missingInitiatedAtIdentifiesTheSnapshotFact() {
+        PaymentTransactionBo transaction = collectionTransaction();
+        transaction.setInitiatedAt(null);
+
+        assertInvalidCollectionSnapshot(
+                transaction,
+                "Payment Query Initiated At is missing");
+    }
+
+    private void assertInvalidCollectionSnapshot(
+            PaymentTransactionBo transaction,
+            String message) {
+        when(transactions.getByTransactionNo("DEP-1", false))
+                .thenReturn(transaction);
+
+        assertThatThrownBy(() -> queries.queryCollectionOrder("DEP-1"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage(message);
+
+        verify(channels, never()).getForQuery(any());
+        try {
+            verify(strategy, never()).queryCollectionOrder(any());
+        } catch (Exception exception) {
+            throw new AssertionError(exception);
+        }
+    }
+
     private PaymentTransactionBo collectionTransaction() {
         PaymentTransactionBo transaction = new PaymentTransactionBo();
         transaction.setType(PaymentTransactionType.DEPOSIT);

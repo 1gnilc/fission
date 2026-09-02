@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class ShPaySignerTest {
     private final ShPaySigner signer = new ShPaySigner();
@@ -30,5 +31,19 @@ class ShPaySignerTest {
                 fields,
                 "SECRET",
                 "724b784bd7fc6f973e40a311c293abe5")).isTrue();
+    }
+
+    @Test
+    void signingDistinguishesMissingFieldsFromMissingSecret() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> signer.sign(null, "sensitive-secret"))
+                .withMessage("SHPay signing fields are missing")
+                .withMessageNotContaining("sensitive-secret");
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> signer.sign(Map.of("amount", "10"), null))
+                .withMessage("SHPay signing Secret is missing");
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> signer.sign(Map.of("amount", "10"), ""))
+                .withMessage("SHPay signing Secret is missing");
     }
 }

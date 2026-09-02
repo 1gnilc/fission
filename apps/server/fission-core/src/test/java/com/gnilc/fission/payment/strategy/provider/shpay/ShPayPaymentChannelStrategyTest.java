@@ -2,6 +2,7 @@ package com.gnilc.fission.payment.strategy.provider.shpay;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.fission.payment.entity.bo.ProviderCallbackLogBo;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
 import com.gnilc.fission.payment.http.PaymentProviderHttpClient;
@@ -31,9 +32,12 @@ import com.gnilc.fission.payment.strategy.transfer.TransferCallbackContext;
 import com.gnilc.fission.payment.strategy.transfer.TransferChannelConfig;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
+import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -398,6 +402,179 @@ class ShPayPaymentChannelStrategyTest {
         assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
         assertThat(command.getValue().getOutcome())
                 .isEqualTo(PaymentSubTransactionOutcome.SUCCEEDED);
+    }
+
+    @Test
+    void initiationRequestStructureRetainsPreciseCauses() {
+        assertThatThrownBy(() -> strategy.initiateCollection(null))
+                .isInstanceOf(PaymentInitiationNotSentException.class)
+                .hasMessage("SHPAY_COLLECTION_REQUEST_INVALID")
+                .cause()
+                .hasMessage("SHPay Collection request is missing");
+        assertThatThrownBy(() -> strategy.initiateCollection(
+                new CollectionInitiationRequest(
+                        null,
+                        TRANSACTION_NO,
+                        BigDecimal.TEN,
+                        NOW,
+                        URI.create("https://api.example.test/callback"),
+                        URI.create("https://mobile.example.test/return"),
+                        "Deposit " + TRANSACTION_NO)))
+                .isInstanceOf(PaymentInitiationNotSentException.class)
+                .cause()
+                .hasMessage("SHPay Collection config is missing");
+        assertThatThrownBy(() -> strategy.initiateTransfer(null))
+                .isInstanceOf(PaymentInitiationNotSentException.class)
+                .hasMessage("SHPAY_TRANSFER_REQUEST_INVALID")
+                .cause()
+                .hasMessage("SHPay Transfer request is missing");
+    }
+
+    @Test
+    void queryConfigDistinguishesEndpointAndSecret() {
+        assertThatThrownBy(() -> strategy.queryCollectionOrder(null))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage(
+                        "SHPay Collection Order Query request is missing");
+        assertThatThrownBy(() -> strategy.queryMchBalance(
+                new MchBalanceQueryRequest(null)))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage("SHPay Query config is missing");
+        assertThatThrownBy(() -> strategy.queryMchBalance(
+                new MchBalanceQueryRequest(new PaymentQueryConfig(
+                        "6292584686667904",
+                        "6293704266165152",
+                        null,
+                        null,
+                        SECRET))))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage("SHPay Query Endpoint is missing");
+        assertThatThrownBy(() -> strategy.queryMchBalance(
+                new MchBalanceQueryRequest(new PaymentQueryConfig(
+                        "6292584686667904",
+                        "6293704266165152",
+                        null,
+                        URI.create("https://provider.example.test/balance"),
+                        null))))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage("SHPay Query Secret is missing");
+    }
+
+    @Test
+    void queryResponseDistinguishesTransportFactsAndMalformedResult()
+            throws Exception {
+        ProviderHttpResponse missingBody = ProviderHttpResponse.fromBytes(
+                200, null, "application/json");
+        ProviderHttpResponse failedStatus = ProviderHttpResponse.fromBytes(
+                503,
+                "unavailable".getBytes(StandardCharsets.UTF_8),
+                "text/plain");
+        ProviderHttpResponse missingResult = response("""
+                {"success": true}
+                """);
+        when(httpClient.get(any())).thenReturn(
+                null, missingBody, failedStatus, missingResult);
+
+        assertBalanceQueryFailure("SHPay Provider HTTP response is missing");
+        assertBalanceQueryFailure(
+                "SHPay Provider HTTP response body is missing");
+        assertBalanceQueryFailure(
+                "SHPay Provider HTTP status is not successful");
+        assertBalanceQueryFailure(
+                "SHPay Provider response Result is missing");
+    }
+
+    @Test
+    void transferQueryDistinguishesMissingExpectedAmountFromMismatch()
+            throws Exception {
+        TransferOrderQueryRequest missingExpected =
+                new TransferOrderQueryRequest(
+                        queryConfig("transfer-query"),
+                        TRANSACTION_NO,
+                        null,
+                        NOW,
+                        "SHPAY-ORDER-1");
+
+        assertThatThrownBy(() -> strategy.queryTransferOrder(missingExpected))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage(
+                        "SHPay Transfer Order Query expected Amount is missing");
+        verify(httpClient, never()).get(any());
+
+        when(httpClient.get(any())).thenReturn(response("""
+                {
+                  "success": true,
+                  "result": {
+                    "transNo": "SHPAY-ORDER-1",
+                    "outTradeNo": "%s",
+                    "transStatus": "SUCCESS",
+                    "transAmt": "101"
+                  }
+                }
+                """.formatted(TRANSACTION_NO)));
+
+        assertThatThrownBy(() -> strategy.queryTransferOrder(
+                new TransferOrderQueryRequest(
+                        queryConfig("transfer-query"),
+                        TRANSACTION_NO,
+                        new BigDecimal("100"),
+                        NOW,
+                        "SHPAY-ORDER-1")))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage(
+                        "SHPay Transfer Order Query Provider Amount does not match expected Amount");
+    }
+
+    @Test
+    void callbackContextFailuresRemainPreciseInTheCallbackLog()
+            throws Exception {
+        Map<String, String> fields = callbackFields();
+        fields.put("transAmt", "40.00");
+        signCallback(fields);
+        MockHttpServletRequest request = jsonRequest(fields);
+        request.setMethod("GET");
+
+        strategy.handleCollectionCallback(
+                callbackContext(), request, new MockHttpServletResponse());
+
+        ArgumentCaptor<ProviderCallbackLogBo> log =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogs).appendIndependent(log.capture());
+        assertThat(log.getValue().getMessage())
+                .isEqualTo("SHPay Callback HTTP method must be POST");
+    }
+
+    @Test
+    void callbackDistinguishesMissingContextFromMissingConfig()
+            throws Exception {
+        Map<String, String> fields = callbackFields();
+        fields.put("transAmt", "40.00");
+        signCallback(fields);
+
+        strategy.handleCollectionCallback(
+                null,
+                jsonRequest(fields),
+                new MockHttpServletResponse());
+
+        ArgumentCaptor<ProviderCallbackLogBo> contextLog =
+                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(callbackLogs).appendIndependent(contextLog.capture());
+        assertThat(contextLog.getValue().getMessage())
+                .isEqualTo("SHPay Collection Callback context is missing");
+    }
+
+    private void assertBalanceQueryFailure(String message) {
+        assertThatThrownBy(() -> strategy.queryMchBalance(
+                new MchBalanceQueryRequest(queryConfig("balance"))))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .cause()
+                .hasMessage(message);
     }
 
     private CollectionInitiationRequest collectionRequest() {

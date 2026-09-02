@@ -17,8 +17,12 @@ import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.referral.service.ReferralSettlementService;
+import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.withdrawal.service.WithdrawalTransferService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -26,8 +30,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -414,6 +420,269 @@ class PaymentSubTransactionApplicationTest {
         verify(withdrawals).applyProviderOutcome(command);
         verify(transactions, never()).getByTransactionNo(any(), any(Boolean.class));
         verifyNoInteractions(subTransactions);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidCommands")
+    void invalidCommandIdentifiesTheFactBeforeAnyCollaboration(
+            String scenario,
+            VerifiedPaymentSubTransaction command,
+            String message) {
+        PaymentSubTransactionService subTransactions =
+                mock(PaymentSubTransactionService.class);
+        PaymentTransactionService transactions =
+                mock(PaymentTransactionService.class);
+        DepositRecordService deposits = mock(DepositRecordService.class);
+        CustomerService customers = mock(CustomerService.class);
+        CustomerBalanceMovementService movements =
+                mock(CustomerBalanceMovementService.class);
+        ReferralSettlementService referrals =
+                mock(ReferralSettlementService.class);
+        WithdrawalTransferService withdrawals =
+                mock(WithdrawalTransferService.class);
+        TransactionTemplate transactionTemplate = mock(TransactionTemplate.class);
+        PaymentSubTransactionApplication application =
+                new PaymentSubTransactionApplication(
+                        subTransactions,
+                        transactions,
+                        deposits,
+                        customers,
+                        movements,
+                        referrals,
+                        withdrawals,
+                        transactionTemplate,
+                        Clock.fixed(APPLIED_AT, ZoneOffset.UTC),
+                        mock(I18nMessageService.class));
+
+        assertThatThrownBy(() -> application.apply(command))
+                .isInstanceOf(PaymentChannelStrategyContractException.class)
+                .hasMessage(message)
+                .hasMessageNotContaining("provider-sensitive-value")
+                .hasMessageNotContaining("secret=do-not-log");
+
+        verifyNoInteractions(
+                subTransactions,
+                transactions,
+                deposits,
+                customers,
+                movements,
+                referrals,
+                withdrawals,
+                transactionTemplate);
+    }
+
+    private static Stream<Arguments> invalidCommands() {
+        return Stream.of(
+                Arguments.of(
+                        "missing command",
+                        null,
+                        "Payment Sub-Transaction command is missing"),
+                Arguments.of(
+                        "missing operation",
+                        command(
+                                null, PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "provider-sensitive-value", "PAY-1",
+                                new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Payment Sub-Transaction Payment Operation is missing"),
+                Arguments.of(
+                        "invalid transaction number",
+                        new VerifiedPaymentSubTransaction(
+                                PaymentOperation.COLLECTION,
+                                "invalid",
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "provider-sensitive-value",
+                                "PAY-1",
+                                new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER,
+                                null,
+                                null),
+                        "Payment Sub-Transaction Payment Transaction Number is invalid"),
+                Arguments.of(
+                        "missing outcome",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                null,
+                                "provider-sensitive-value", "PAY-1",
+                                new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Payment Sub-Transaction Outcome is missing"),
+                Arguments.of(
+                        "missing amount",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "provider-sensitive-value", "PAY-1",
+                                null,
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Payment Sub-Transaction Amount is invalid"),
+                Arguments.of(
+                        "non-positive amount",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "provider-sensitive-value", "PAY-1",
+                                BigDecimal.ZERO,
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Payment Sub-Transaction Amount is invalid"),
+                Arguments.of(
+                        "excessive amount scale",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "provider-sensitive-value", "PAY-1",
+                                new BigDecimal("1.0000001"),
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Payment Sub-Transaction Amount is invalid"),
+                Arguments.of(
+                        "missing source",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "provider-sensitive-value", "PAY-1",
+                                new BigDecimal("10"), null, null, null),
+                        "Payment Sub-Transaction Completion Source is missing"),
+                Arguments.of(
+                        "invalid Provider Transaction Number",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                " provider-sensitive-value", "PAY-1",
+                                new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Provider Transaction Number is invalid"),
+                Arguments.of(
+                        "invalid Payment Number",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "PROVIDER-1", " PAY-1",
+                                new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Payment Number is invalid"),
+                Arguments.of(
+                        "Provider source missing Provider Transaction Number",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                null, "PAY-1", new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Provider Transaction Number is missing"),
+                Arguments.of(
+                        "Provider source missing Payment Number",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "PROVIDER-1", null, new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Payment Number is missing"),
+                Arguments.of(
+                        "Provider source includes Admin User",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "PROVIDER-1", "PAY-1", new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER, 7L, null),
+                        "Provider completion Admin User ID must be absent"),
+                Arguments.of(
+                        "Provider source includes reason",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "PROVIDER-1", "PAY-1", new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER,
+                                null, "secret=do-not-log"),
+                        "Provider completion reason must be absent"),
+                Arguments.of(
+                        "Admin source missing Admin User",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                null, null, new BigDecimal("10"),
+                                PaymentCompletionSource.ADMIN, null, "confirmed"),
+                        "Admin completion Admin User ID is invalid"),
+                Arguments.of(
+                        "Admin source includes Payment Number",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                null, "PAY-1", new BigDecimal("10"),
+                                PaymentCompletionSource.ADMIN, 7L, "confirmed"),
+                        "Admin completion Payment Number must be absent"),
+                Arguments.of(
+                        "Admin source invalid reason",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                null, null, new BigDecimal("10"),
+                                PaymentCompletionSource.ADMIN, 7L, " confirmed"),
+                        "Admin completion reason is invalid"),
+                Arguments.of(
+                        "Collection source missing Payment Type",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                null,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                "PROVIDER-1", "PAY-1", new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Collection Payment Type is missing"),
+                Arguments.of(
+                        "Collection source has unsuccessful outcome",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.INITIAL,
+                                PaymentSubTransactionOutcome.FAILED,
+                                "PROVIDER-1", "PAY-1", new BigDecimal("10"),
+                                PaymentCompletionSource.PROVIDER, null, null),
+                        "Collection Payment Outcome must be SUCCEEDED"),
+                Arguments.of(
+                        "Admin Collection uses REPEAT",
+                        command(
+                                PaymentOperation.COLLECTION,
+                                PaymentSubTransactionType.REPEAT,
+                                PaymentSubTransactionOutcome.SUCCEEDED,
+                                null, null, new BigDecimal("10"),
+                                PaymentCompletionSource.ADMIN, 7L, "confirmed"),
+                        "Admin Collection Payment Type must be INITIAL"));
+    }
+
+    private static VerifiedPaymentSubTransaction command(
+            PaymentOperation operation,
+            PaymentSubTransactionType paymentType,
+            PaymentSubTransactionOutcome outcome,
+            String providerTransactionNo,
+            String paymentNo,
+            BigDecimal amount,
+            PaymentCompletionSource source,
+            Long adminId,
+            String reason) {
+        return new VerifiedPaymentSubTransaction(
+                operation,
+                TRANSACTION_NO,
+                paymentType,
+                outcome,
+                providerTransactionNo,
+                paymentNo,
+                amount,
+                source,
+                adminId,
+                reason);
     }
 
     private PaymentSubTransactionApplication application(

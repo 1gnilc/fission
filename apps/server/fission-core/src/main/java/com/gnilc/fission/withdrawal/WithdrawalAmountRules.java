@@ -33,10 +33,17 @@ public final class WithdrawalAmountRules {
     /** 按百分比计算手续费，并在扣减前四舍五入到整数元。 */
     public static BigDecimal calculateFee(
             BigDecimal amount, BigDecimal feeRate) {
-        if (!isPositiveInteger(amount)
-                || feeRate == null
-                || feeRate.signum() < 0) {
-            throw new IllegalArgumentException("Invalid Withdrawal fee input");
+        if (!isPositiveInteger(amount)) {
+            throw new IllegalArgumentException(
+                    "Withdrawal Fee Amount must be a positive whole NGN amount");
+        }
+        if (feeRate == null) {
+            throw new IllegalArgumentException(
+                    "Withdrawal Fee Rate is missing");
+        }
+        if (feeRate.signum() < 0) {
+            throw new IllegalArgumentException(
+                    "Withdrawal Fee Rate must not be negative");
         }
         return amount.multiply(feeRate)
                 .divide(ONE_HUNDRED, 0, RoundingMode.HALF_UP);

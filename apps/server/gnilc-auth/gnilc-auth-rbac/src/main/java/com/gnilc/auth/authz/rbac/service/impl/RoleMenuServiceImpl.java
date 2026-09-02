@@ -21,6 +21,7 @@ import org.springframework.util.CollectionUtils;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -80,6 +81,9 @@ public class RoleMenuServiceImpl extends ServiceImpl<RoleMenusDao, RoleMenuBo> i
         Preconditions.checkCondition(role != null, messages.get("rbac.role.notFound"));
         Preconditions.checkCondition(!Boolean.TRUE.equals(role.getBuiltIn()),
                 messages.get("rbac.role.builtIn.assignments"));
+        Preconditions.checkArgument(CollectionUtils.isEmpty(menuIds)
+                        || menuIds.stream().noneMatch(Objects::isNull),
+                messages.get("rbac.menu.selection.required"));
 
         Set<Long> oldSet = lambdaQuery()
                 .select(RoleMenuBo::getMenuId)

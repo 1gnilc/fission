@@ -185,13 +185,17 @@ class MenuServiceImplTest {
         embedded.setIframeSrc("/relative/docs");
 
         assertThatThrownBy(() -> menus.createMenu(embedded))
-                .isInstanceOf(InvalidArgumentException.class);
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage(
+                        "Embedded Page URL must be a complete http or https address.");
 
         MenuDto link = completeMenu(MenuType.LINK, 0L);
         link.setLink("javascript:alert(1)");
 
         assertThatThrownBy(() -> menus.createMenu(link))
-                .isInstanceOf(InvalidArgumentException.class);
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage(
+                        "External URL must be a complete http or https address.");
     }
 
     @ParameterizedTest(name = "preserves exact menu strings with {0} badge")

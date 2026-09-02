@@ -25,24 +25,29 @@ public class TransferInitiationRequest {
             URI callbackUrl,
             String description,
             TransferRecipient recipient) {
-        if (config == null
-                || !isAbsolute(config.getEndpoint())
-                || !isAbsolute(callbackUrl)
-                || recipient == null
-                || amount == null
-                || amount.signum() <= 0
-                || initiatedAt == null
-                || !hasProviderExecutionIdentity(config)
-                || isAnyBlank(
-                config.getMchId(),
-                config.getSecret(),
-                transactionNo,
-                description,
-                recipient.getProviderBankCode(),
-                recipient.getAccountHolder(),
-                recipient.getAccountNumber())) {
-            throw new IllegalArgumentException("Transfer request is invalid");
-        }
+        require(config != null, "Transfer config is missing");
+        require(isAbsolute(config.getEndpoint()),
+                "Transfer Endpoint is invalid");
+        require(isAbsolute(callbackUrl),
+                "Transfer Callback URL is invalid");
+        require(recipient != null, "Transfer Recipient is missing");
+        require(amount != null && amount.signum() > 0,
+                "Transfer Amount is invalid");
+        require(initiatedAt != null, "Transfer Initiated At is missing");
+        require(!isBlank(config.getMchId()),
+                "Transfer Merchant ID is missing");
+        require(!isBlank(config.getSecret()), "Transfer Secret is missing");
+        require(!isBlank(transactionNo),
+                "Payment Transaction Number is missing");
+        require(!isBlank(description), "Transfer Description is missing");
+        require(!isBlank(recipient.getProviderBankCode()),
+                "Provider Bank Code is missing");
+        require(!isBlank(recipient.getAccountHolder()),
+                "Account Holder is missing");
+        require(!isBlank(recipient.getAccountNumber()),
+                "Account Number is missing");
+        require(hasProviderExecutionIdentity(config),
+                "Transfer Provider execution identity is invalid");
         this.config = config;
         this.transactionNo = transactionNo;
         this.amount = amount;
@@ -56,21 +61,17 @@ public class TransferInitiationRequest {
         return value != null && value.isAbsolute() && value.getHost() != null;
     }
 
-    private static boolean isAnyBlank(String... values) {
-        for (String value : values) {
-            if (value == null || value.isBlank()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static boolean hasProviderExecutionIdentity(
             TransferChannelConfig config) {
-        boolean appId = config != null && !isBlank(config.getAppId());
-        boolean channelCode = config != null
-                && !isBlank(config.getProviderChannelCode());
+        boolean appId = !isBlank(config.getAppId());
+        boolean channelCode = !isBlank(config.getProviderChannelCode());
         return appId != channelCode;
+    }
+
+    private static void require(boolean valid, String message) {
+        if (!valid) {
+            throw new IllegalArgumentException(message);
+        }
     }
 
     private static boolean isBlank(String value) {

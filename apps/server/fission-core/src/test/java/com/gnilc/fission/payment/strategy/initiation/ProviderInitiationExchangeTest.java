@@ -95,7 +95,8 @@ class ProviderInitiationExchangeTest {
         assertThatThrownBy(() -> exchange.execute(
                 TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
-                .hasMessage("INITIATION_HTTP_RESPONSE_INVALID");
+                .hasMessage(
+                        "Provider initiation HTTP status is not successful");
 
         verify(recorder).recordResponse(
                 TRANSACTION_NO, response.getBody());
@@ -123,6 +124,24 @@ class ProviderInitiationExchangeTest {
     }
 
     @Test
+    void missingResponseIsDistinguishedFromAMissingBody() throws Exception {
+        PaymentProviderHttpClient httpClient =
+                mock(PaymentProviderHttpClient.class);
+        PaymentInitiationRecorder recorder =
+                mock(PaymentInitiationRecorder.class);
+        when(httpClient.postForm(ENDPOINT, REQUEST_DATA)).thenReturn(null);
+        ProviderInitiationExchange exchange =
+                new ProviderInitiationExchange(httpClient, recorder);
+
+        assertThatThrownBy(() -> exchange.execute(
+                TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
+                .isInstanceOf(PaymentInitiationUncertainException.class)
+                .hasMessage("Provider initiation HTTP response is missing");
+
+        verify(recorder, never()).recordResponse(anyString(), anyString());
+    }
+
+    @Test
     void missingResponseBodyIsUncertainAndCannotBeAudited() throws Exception {
         PaymentProviderHttpClient httpClient =
                 mock(PaymentProviderHttpClient.class);
@@ -137,7 +156,8 @@ class ProviderInitiationExchangeTest {
         assertThatThrownBy(() -> exchange.execute(
                 TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
-                .hasMessage("INITIATION_HTTP_RESPONSE_MISSING");
+                .hasMessage(
+                        "Provider initiation HTTP response body is missing");
 
         verify(recorder, never()).recordResponse(anyString(), anyString());
     }
