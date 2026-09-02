@@ -22,12 +22,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class ReferralTierControllerTest {
-    private final ReferralTierService tiers = mock(ReferralTierService.class);
+    private final ReferralTierService referralTierService = mock(ReferralTierService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new ReferralTierController(tiers))
+        mvc = MockMvcBuilders.standaloneSetup(new ReferralTierController(referralTierService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -38,7 +38,7 @@ class ReferralTierControllerTest {
         regular.setTier("REGULAR");
         regular.setThreshold(0L);
         regular.setRate("0.00");
-        when(tiers.getTierRules()).thenReturn(List.of(regular));
+        when(referralTierService.getTierRules()).thenReturn(List.of(regular));
 
         mvc.perform(post("/referral-tier/rules"))
                 .andExpect(status().isOk())
@@ -54,7 +54,7 @@ class ReferralTierControllerTest {
                                 """))
                 .andExpect(status().isOk());
 
-        verify(tiers).updateGroup(org.mockito.ArgumentMatchers.any());
+        verify(referralTierService).updateGroup(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -64,7 +64,7 @@ class ReferralTierControllerTest {
                 .andExpect(status().isBadRequest());
 
         doThrow(new InvalidArgumentException("Invalid referral tier group."))
-                .when(tiers).updateGroup(any());
+                .when(referralTierService).updateGroup(any());
         mvc.perform(post("/referral-tier/update")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk())

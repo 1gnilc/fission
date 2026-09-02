@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class WithdrawalOperationControllerTest {
-    private final WithdrawalAdministrationService operations =
+    private final WithdrawalAdministrationService withdrawalAdministrationService =
             mock(WithdrawalAdministrationService.class);
     private final PaymentQueryService paymentQueryService =
             mock(PaymentQueryService.class);
@@ -37,7 +37,7 @@ class WithdrawalOperationControllerTest {
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
                 new WithdrawalOperationController(
-                        operations, paymentQueryService))
+                        withdrawalAdministrationService, paymentQueryService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -48,16 +48,16 @@ class WithdrawalOperationControllerTest {
         row.setId(9L);
         AdminWithdrawalDetailVo detail = new AdminWithdrawalDetailVo();
         detail.setId(9L);
-        when(operations.getPage(any()))
+        when(withdrawalAdministrationService.getPage(any()))
                 .thenReturn(new PageResult<>(List.of(row), 1, 20, 1));
-        when(operations.getDetail(9L)).thenReturn(detail);
+        when(withdrawalAdministrationService.getDetail(9L)).thenReturn(detail);
         WithdrawalPendingCountVo pendingCount = new WithdrawalPendingCountVo();
         pendingCount.setCount(5L);
-        when(operations.getPendingCount()).thenReturn(pendingCount);
+        when(withdrawalAdministrationService.getPendingCount()).thenReturn(pendingCount);
         TransferInitiationVo initiation = new TransferInitiationVo();
         initiation.setTransactionNo("PT20260814010203004000000");
         initiation.setProviderTransactionNo("PROVIDER-1");
-        when(operations.initiateTransfer(
+        when(withdrawalAdministrationService.initiateTransfer(
                 org.mockito.ArgumentMatchers.eq(11L), any()))
                 .thenReturn(initiation);
 
@@ -96,25 +96,25 @@ class WithdrawalOperationControllerTest {
                         .content("{\"remark\":\"Bank reference 123\"}"))
                 .andExpect(status().isOk());
 
-        verify(operations).approve(9L);
-        verify(operations).getPendingCount();
-        verify(operations).reject(
+        verify(withdrawalAdministrationService).approve(9L);
+        verify(withdrawalAdministrationService).getPendingCount();
+        verify(withdrawalAdministrationService).reject(
                 org.mockito.ArgumentMatchers.eq(10L),
                 org.mockito.ArgumentMatchers.argThat(dto ->
                         "Identity mismatch".equals(dto.getReason())));
-        verify(operations).initiateTransfer(
+        verify(withdrawalAdministrationService).initiateTransfer(
                 org.mockito.ArgumentMatchers.eq(11L),
                 org.mockito.ArgumentMatchers.argThat(dto ->
                         Long.valueOf(3L).equals(dto.getPaymentChannelId())));
-        verify(operations).confirmTransferSucceeded(
+        verify(withdrawalAdministrationService).confirmTransferSucceeded(
                 org.mockito.ArgumentMatchers.eq(11L),
                 org.mockito.ArgumentMatchers.argThat(dto ->
                         "Provider portal confirmed".equals(dto.getReason())));
-        verify(operations).confirmTransferFailed(
+        verify(withdrawalAdministrationService).confirmTransferFailed(
                 org.mockito.ArgumentMatchers.eq(12L),
                 org.mockito.ArgumentMatchers.argThat(dto ->
                         "Provider portal failed".equals(dto.getReason())));
-        verify(operations).updateRemark(
+        verify(withdrawalAdministrationService).updateRemark(
                 org.mockito.ArgumentMatchers.eq(9L),
                 org.mockito.ArgumentMatchers.argThat(dto ->
                         "Bank reference 123".equals(dto.getRemark())));
@@ -128,7 +128,7 @@ class WithdrawalOperationControllerTest {
                 .andExpect(jsonPath("$.code").value(10001));
 
         doThrow(new InvalidArgumentException("Invalid withdrawal state."))
-                .when(operations).approve(9L);
+                .when(withdrawalAdministrationService).approve(9L);
         mvc.perform(post("/withdrawal-admin/approve/{id}", 9))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(10001))

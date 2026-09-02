@@ -144,8 +144,8 @@ describe('router setup', () => {
   it('synchronizes the localized page title', async () => {
     const app = createApp({});
     await initStores(app, { namespace: 'mobile-router-setup-test' });
-    const preferences = usePreferences();
-    preferences.setLocale('zh-CN');
+    const preferencesStore = usePreferences();
+    preferencesStore.setLocale('zh-CN');
     await setupI18n(app);
     await router.push('/');
     await setupRouter(app);
@@ -159,7 +159,7 @@ describe('router setup', () => {
     await nextTick();
     expect(document.title).toBe('我的 - Quality Integration Mobile');
 
-    preferences.setLocale('en-US');
+    preferencesStore.setLocale('en-US');
     await loadLocaleMessages('en-US');
     await nextTick();
     expect(document.title).toBe('My - Quality Integration Mobile');

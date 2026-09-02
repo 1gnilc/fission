@@ -19,14 +19,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class CollectionCallbackControllerTest {
     private static final String TRANSACTION_NO = "PT20260814010203004000000";
-    private final CollectionCallbackRouter callbacks =
+    private final CollectionCallbackRouter collectionCallbackRouter =
             mock(CollectionCallbackRouter.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                new CollectionCallbackController(callbacks)).build();
+                new CollectionCallbackController(collectionCallbackRouter)).build();
     }
 
     @Test
@@ -39,7 +39,7 @@ class CollectionCallbackControllerTest {
                         TRANSACTION_NO))
                 .andExpect(status().isOk());
 
-        verify(callbacks, times(2)).handle(
+        verify(collectionCallbackRouter, times(2)).handle(
                 eq(TRANSACTION_NO),
                 any(HttpServletRequest.class),
                 any(HttpServletResponse.class));

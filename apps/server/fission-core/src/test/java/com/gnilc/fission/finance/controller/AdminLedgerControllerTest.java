@@ -22,12 +22,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class AdminLedgerControllerTest {
-    private final CustomerLedgerQueryService queries = mock(CustomerLedgerQueryService.class);
+    private final CustomerLedgerQueryService customerLedgerQueryService = mock(CustomerLedgerQueryService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new AdminLedgerController(queries))
+        mvc = MockMvcBuilders.standaloneSetup(new AdminLedgerController(customerLedgerQueryService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -37,7 +37,7 @@ class AdminLedgerControllerTest {
         AdminLedgerVo row = new AdminLedgerVo();
         row.setId(9L);
         row.setRef("PAY-1");
-        when(queries.getAdminPage(any()))
+        when(customerLedgerQueryService.getAdminPage(any()))
                 .thenReturn(new PageResult<>(List.of(row), 1, 20, 1));
 
         mvc.perform(post("/customer-ledger-admin/page")
@@ -48,7 +48,7 @@ class AdminLedgerControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.list[0].ref").value("PAY-1"));
 
-        verify(queries).getAdminPage(org.mockito.ArgumentMatchers.argThat(dto ->
+        verify(customerLedgerQueryService).getAdminPage(org.mockito.ArgumentMatchers.argThat(dto ->
                 "234".equals(dto.getDialCode())
                         && "8012345678".equals(dto.getPhone())
                         && "PAY-1".equals(dto.getRef())));
@@ -61,7 +61,7 @@ class AdminLedgerControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10001));
 
-        when(queries.getAdminPage(any()))
+        when(customerLedgerQueryService.getAdminPage(any()))
                 .thenThrow(new InvalidArgumentException("Invalid ledger query."));
         mvc.perform(post("/customer-ledger-admin/page")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))

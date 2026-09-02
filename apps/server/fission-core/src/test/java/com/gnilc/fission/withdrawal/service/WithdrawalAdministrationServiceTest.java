@@ -56,7 +56,7 @@ class WithdrawalAdministrationServiceTest {
             mock(WithdrawalReleaseService.class);
     private final WithdrawalTransferInitiationExecutor transferInitiationExecutor =
             mock(WithdrawalTransferInitiationExecutor.class);
-    private final WithdrawalTransferService transfers =
+    private final WithdrawalTransferService withdrawalTransferService =
             mock(WithdrawalTransferService.class);
     private final PaymentTransactionService paymentTransactionService =
             mock(PaymentTransactionService.class);
@@ -65,19 +65,19 @@ class WithdrawalAdministrationServiceTest {
     private final PaymentChannelService paymentChannelService =
             mock(PaymentChannelService.class);
     private final UserContextService userContext = mock(UserContextService.class);
-    private WithdrawalAdministrationService operations;
+    private WithdrawalAdministrationService withdrawalAdministrationService;
 
     @BeforeEach
     void setUp() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        operations = new WithdrawalAdministrationService(
+        withdrawalAdministrationService = new WithdrawalAdministrationService(
                 withdrawalDao,
                 withdrawalRecordService,
                 release,
                 transferInitiationExecutor,
-                transfers,
+                withdrawalTransferService,
                 paymentTransactionService,
                 paymentBankService,
                 paymentChannelService,
@@ -97,7 +97,7 @@ class WithdrawalAdministrationServiceTest {
         when(withdrawalRecordService.countByStatuses(pendingStatuses))
                 .thenReturn(7L);
 
-        WithdrawalPendingCountVo result = operations.getPendingCount();
+        WithdrawalPendingCountVo result = withdrawalAdministrationService.getPendingCount();
 
         assertThat(result.getCount()).isEqualTo(7L);
         verify(withdrawalRecordService).countByStatuses(pendingStatuses);
@@ -118,7 +118,7 @@ class WithdrawalAdministrationServiceTest {
         WithdrawalRejectionDto dto = new WithdrawalRejectionDto();
         dto.setReason("Risk review");
 
-        operations.reject(9L, dto);
+        withdrawalAdministrationService.reject(9L, dto);
 
         verify(release).release(withdrawal);
         verify(withdrawalDao).transitionStatus(
@@ -135,7 +135,7 @@ class WithdrawalAdministrationServiceTest {
         AdminWithdrawalPageDto dto = new AdminWithdrawalPageDto();
         dto.setAmountMin(new BigDecimal("1000.01"));
 
-        assertThatThrownBy(() -> operations.getPage(dto))
+        assertThatThrownBy(() -> withdrawalAdministrationService.getPage(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Withdrawal amount must be inside the configured range.");
 
@@ -149,7 +149,7 @@ class WithdrawalAdministrationServiceTest {
         WithdrawalRejectionDto dto = new WithdrawalRejectionDto();
         dto.setReason("Risk review");
 
-        assertThatThrownBy(() -> operations.reject(9L, dto))
+        assertThatThrownBy(() -> withdrawalAdministrationService.reject(9L, dto))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Withdrawal state has changed.");
 
@@ -159,14 +159,14 @@ class WithdrawalAdministrationServiceTest {
     @Test
     void reconciliationDelegatesOneFinalOutcomeWithTheCurrentAdmin() {
         when(userContext.getUserId()).thenReturn(77L);
-        when(transfers.reconcileOutcome(
+        when(withdrawalTransferService.reconcileOutcome(
                 9L,
                 PaymentSubTransactionOutcome.SUCCEEDED,
                 77L,
                 "Provider portal confirmed")).thenReturn(
                 new PaymentSubTransactionResult(
                         PaymentSubTransactionStatus.APPLIED, 88L));
-        when(transfers.reconcileOutcome(
+        when(withdrawalTransferService.reconcileOutcome(
                 10L,
                 PaymentSubTransactionOutcome.FAILED,
                 77L,
@@ -176,15 +176,15 @@ class WithdrawalAdministrationServiceTest {
         TransferReconciliationDto dto = new TransferReconciliationDto();
         dto.setReason("Provider portal confirmed");
 
-        operations.confirmTransferSucceeded(9L, dto);
-        operations.confirmTransferFailed(10L, dto);
+        withdrawalAdministrationService.confirmTransferSucceeded(9L, dto);
+        withdrawalAdministrationService.confirmTransferFailed(10L, dto);
 
-        verify(transfers).reconcileOutcome(
+        verify(withdrawalTransferService).reconcileOutcome(
                 9L,
                 PaymentSubTransactionOutcome.SUCCEEDED,
                 77L,
                 "Provider portal confirmed");
-        verify(transfers).reconcileOutcome(
+        verify(withdrawalTransferService).reconcileOutcome(
                 10L,
                 PaymentSubTransactionOutcome.FAILED,
                 77L,
@@ -198,16 +198,16 @@ class WithdrawalAdministrationServiceTest {
         TransferReconciliationDto dto = new TransferReconciliationDto();
         dto.setReason("Provider portal confirmed");
 
-        operations.confirmTransferAcknowledged(9L, dto);
+        withdrawalAdministrationService.confirmTransferAcknowledged(9L, dto);
 
-        verify(transfers).acknowledge(9L);
+        verify(withdrawalTransferService).acknowledge(9L);
         verifyNoInteractions(paymentTransactionService);
     }
 
     @Test
     void repeatedAdminFinalOutcomeReturnsOrdinarySuccess() {
         when(userContext.getUserId()).thenReturn(77L);
-        when(transfers.reconcileOutcome(
+        when(withdrawalTransferService.reconcileOutcome(
                 9L,
                 PaymentSubTransactionOutcome.SUCCEEDED,
                 77L,
@@ -217,9 +217,9 @@ class WithdrawalAdministrationServiceTest {
         TransferReconciliationDto dto = new TransferReconciliationDto();
         dto.setReason("Provider portal confirmed");
 
-        operations.confirmTransferSucceeded(9L, dto);
+        withdrawalAdministrationService.confirmTransferSucceeded(9L, dto);
 
-        verify(transfers).reconcileOutcome(
+        verify(withdrawalTransferService).reconcileOutcome(
                 9L,
                 PaymentSubTransactionOutcome.SUCCEEDED,
                 77L,
@@ -231,9 +231,9 @@ class WithdrawalAdministrationServiceTest {
         WithdrawalTerminationDto dto = new WithdrawalTerminationDto();
         dto.setReason("No supported channel remains");
 
-        operations.terminateTransfer(9L, dto);
+        withdrawalAdministrationService.terminateTransfer(9L, dto);
 
-        verify(transfers).terminate(9L, "No supported channel remains");
+        verify(withdrawalTransferService).terminate(9L, "No supported channel remains");
         verifyNoInteractions(withdrawalDao, release, paymentTransactionService);
     }
 
@@ -243,30 +243,30 @@ class WithdrawalAdministrationServiceTest {
         WithdrawalTerminationDto dto = new WithdrawalTerminationDto();
         dto.setReason(reason);
 
-        operations.terminateTransfer(9L, dto);
+        withdrawalAdministrationService.terminateTransfer(9L, dto);
 
-        verify(transfers).terminate(9L, reason);
+        verify(withdrawalTransferService).terminate(9L, reason);
     }
 
     @Test
     void terminationRejectsWhitespaceAndSupplementaryOverlimitsBeforeWriting() {
         WithdrawalTerminationDto whitespace = new WithdrawalTerminationDto();
         whitespace.setReason(" ");
-        assertThatThrownBy(() -> operations.terminateTransfer(9L, whitespace))
+        assertThatThrownBy(() -> withdrawalAdministrationService.terminateTransfer(9L, whitespace))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Termination reason must contain 1 to 500 characters.");
 
         WithdrawalTerminationDto leadingWhitespace =
                 new WithdrawalTerminationDto();
         leadingWhitespace.setReason(" invalid");
-        assertThatThrownBy(() -> operations.terminateTransfer(
+        assertThatThrownBy(() -> withdrawalAdministrationService.terminateTransfer(
                 9L, leadingWhitespace))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Termination reason must contain 1 to 500 characters.");
 
         WithdrawalTerminationDto oversized = new WithdrawalTerminationDto();
         oversized.setReason("🚀".repeat(501));
-        assertThatThrownBy(() -> operations.terminateTransfer(9L, oversized))
+        assertThatThrownBy(() -> withdrawalAdministrationService.terminateTransfer(9L, oversized))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Termination reason must contain 1 to 500 characters.");
 
@@ -274,7 +274,7 @@ class WithdrawalAdministrationServiceTest {
                 withdrawalDao,
                 release,
                 paymentTransactionService,
-                transfers);
+                withdrawalTransferService);
     }
 
     @Test
@@ -306,7 +306,7 @@ class WithdrawalAdministrationServiceTest {
                 supportedHighFirst));
 
         List<TransferChannelOptionVo> channels =
-                operations.getTransferChannels(9L);
+                withdrawalAdministrationService.getTransferChannels(9L);
 
         assertThat(channels).extracting(TransferChannelOptionVo::getId)
                 .containsExactly(4L, 9L, 1L);
@@ -321,9 +321,9 @@ class WithdrawalAdministrationServiceTest {
         dto.setAccountNumber("9998887776");
         dto.setReason("Recipient corrected after bank verification");
 
-        operations.updateRecipient(9L, dto);
+        withdrawalAdministrationService.updateRecipient(9L, dto);
 
-        verify(transfers).replaceRecipient(
+        verify(withdrawalTransferService).replaceRecipient(
                 9L,
                 22L,
                 "Ada After",
@@ -346,9 +346,9 @@ class WithdrawalAdministrationServiceTest {
                 protocolValue,
                 reason);
 
-        operations.updateRecipient(9L, dto);
+        withdrawalAdministrationService.updateRecipient(9L, dto);
 
-        verify(transfers).replaceRecipient(
+        verify(withdrawalTransferService).replaceRecipient(
                 9L, 22L, displayName, protocolValue, reason, 77L);
     }
 
@@ -356,32 +356,32 @@ class WithdrawalAdministrationServiceTest {
     void recipientUpdateRejectsWhitespaceAndSupplementaryOverlimitsBeforeWriting() {
         WithdrawalRecipientDto missingPaymentBank = validRecipient();
         missingPaymentBank.setPaymentBankId(null);
-        assertThatThrownBy(() -> operations.updateRecipient(
+        assertThatThrownBy(() -> withdrawalAdministrationService.updateRecipient(
                 9L, missingPaymentBank))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Select a bank and enter a valid account holder and account number.");
 
         WithdrawalRecipientDto oversizedHolder = validRecipient();
         oversizedHolder.setAccountHolder("🚀".repeat(101));
-        assertThatThrownBy(() -> operations.updateRecipient(9L, oversizedHolder))
+        assertThatThrownBy(() -> withdrawalAdministrationService.updateRecipient(9L, oversizedHolder))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Select a bank and enter a valid account holder and account number.");
 
         WithdrawalRecipientDto whitespaceReason = validRecipient();
         whitespaceReason.setReason(" ");
-        assertThatThrownBy(() -> operations.updateRecipient(
+        assertThatThrownBy(() -> withdrawalAdministrationService.updateRecipient(
                 9L, whitespaceReason))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Change reason must contain 1 to 500 characters.");
 
         WithdrawalRecipientDto oversizedReason = validRecipient();
         oversizedReason.setReason("🚀".repeat(501));
-        assertThatThrownBy(() -> operations.updateRecipient(
+        assertThatThrownBy(() -> withdrawalAdministrationService.updateRecipient(
                 9L, oversizedReason))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Change reason must contain 1 to 500 characters.");
 
-        verifyNoInteractions(withdrawalDao, transfers);
+        verifyNoInteractions(withdrawalDao, withdrawalTransferService);
     }
 
     private WithdrawalBo withdrawal(WithdrawalStatus status) {

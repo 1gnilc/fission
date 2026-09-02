@@ -89,16 +89,16 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
     private final ApplicationEventPublisher eventPublisher;
     private final UserRoleService userRoleService;
     private final RolePermissionService rolePermissionService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public PermissionServiceImpl(ApplicationEventPublisher eventPublisher,
                                  UserRoleService userRoleService,
                                  RolePermissionService rolePermissionService,
-                                 I18nMessageService messages) {
+                                 I18nMessageService i18nMessageService) {
         this.eventPublisher = eventPublisher;
         this.userRoleService = userRoleService;
         this.rolePermissionService = rolePermissionService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 }
 
@@ -172,16 +172,16 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
     private final ApplicationEventPublisher eventPublisher;
     private final UserRoleService userRoleService;
     private final RolePermissionService rolePermissionService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public PermissionServiceImpl(ApplicationEventPublisher eventPublisher,
                                  UserRoleService userRoleService,
                                  RolePermissionService rolePermissionService,
-                                 I18nMessageService messages) {
+                                 I18nMessageService i18nMessageService) {
         this.eventPublisher = eventPublisher;
         this.userRoleService = userRoleService;
         this.rolePermissionService = rolePermissionService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional
@@ -224,12 +224,12 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
     @Override
     public void removePermission(Long id) {
         Preconditions.checkArgument(id != null,
-                messages.get("rbac.permission.selection.required"));
+                i18nMessageService.get("rbac.permission.selection.required"));
         PermissionBo bo = getById(id);
         Preconditions.checkCondition(bo != null,
-                messages.get("rbac.permission.notFound"));
+                i18nMessageService.get("rbac.permission.notFound"));
         Preconditions.checkCondition(!Boolean.TRUE.equals(bo.getBuiltIn()),
-                messages.get("rbac.permission.builtIn.delete"));
+                i18nMessageService.get("rbac.permission.builtIn.delete"));
         bo.setCode(bo.getCode() + "_del_" + id);
         updateById(bo);
         rolePermissionService.removeByPermissionId(id);
@@ -273,16 +273,16 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
 
     private PermissionBo validatePermission(PermissionDto dto, boolean update) {
         Preconditions.checkArgument(dto != null,
-                messages.get("rbac.permission.information.required"));
+                i18nMessageService.get("rbac.permission.information.required"));
         PermissionBo permission = null;
         if (update) {
             Preconditions.checkArgument(dto.getId() != null,
-                    messages.get("rbac.permission.selection.required"));
+                    i18nMessageService.get("rbac.permission.selection.required"));
             permission = getById(dto.getId());
             Preconditions.checkCondition(permission != null,
-                    messages.get("rbac.permission.notFound"));
+                    i18nMessageService.get("rbac.permission.notFound"));
             Preconditions.checkCondition(!Boolean.TRUE.equals(permission.getBuiltIn()),
-                    messages.get("rbac.permission.builtIn.modify"));
+                    i18nMessageService.get("rbac.permission.builtIn.modify"));
         }
 
         String code = dto.getCode();
@@ -291,22 +291,22 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
         String targetQualifier = dto.getTargetQualifier();
         String remark = dto.getRemark();
         Preconditions.checkArgument(StringUtils.isNotBlank(name),
-                messages.get("rbac.permission.name.required"));
+                i18nMessageService.get("rbac.permission.name.required"));
         Preconditions.checkArgument(StringUtils.isNotBlank(code),
-                messages.get("rbac.permission.code.required"));
+                i18nMessageService.get("rbac.permission.code.required"));
         Preconditions.checkArgument(StringUtils.isNotBlank(targetIdentifier),
-                messages.get("rbac.permission.targetIdentifier.required"));
+                i18nMessageService.get("rbac.permission.targetIdentifier.required"));
         Preconditions.checkArgument(code.codePointCount(0, code.length()) <= 255,
-                messages.get("rbac.permission.code.tooLong", 255));
+                i18nMessageService.get("rbac.permission.code.tooLong", 255));
         Preconditions.checkArgument(targetQualifier == null
                         || targetQualifier.codePointCount(0, targetQualifier.length()) <= 100,
-                messages.get("rbac.permission.targetQualifier.tooLong", 100));
+                i18nMessageService.get("rbac.permission.targetQualifier.tooLong", 100));
         Preconditions.checkArgument(remark == null
                         || remark.codePointCount(0, remark.length()) <= 500,
-                messages.get("rbac.permission.remark.tooLong", 500));
+                i18nMessageService.get("rbac.permission.remark.tooLong", 500));
         if (!update || !code.equals(permission.getCode())) {
             Preconditions.checkArgument(getPermissionByCode(code) == null,
-                    messages.get("rbac.permission.code.exists"));
+                    i18nMessageService.get("rbac.permission.code.exists"));
         }
         return permission;
     }
@@ -323,25 +323,25 @@ public class RolePermissionServiceImpl
     private final ApplicationEventPublisher eventPublisher;
     private final PermissionService permissionService;
     private final RoleService roleService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     @Transactional
     @Override
     public void saveRolePermissions(RolePermissionDto dto) {
         Preconditions.checkArgument(dto != null,
-                messages.get("rbac.assignment.rolePermission.required"));
+                i18nMessageService.get("rbac.assignment.rolePermission.required"));
         Long roleId = dto.getRoleId();
         List<Long> permissionIds = dto.getPermissionIds();
         Preconditions.checkArgument(roleId != null,
-                messages.get("rbac.role.selection.required"));
+                i18nMessageService.get("rbac.role.selection.required"));
         RoleBo role = roleService.getById(roleId);
         Preconditions.checkCondition(role != null,
-                messages.get("rbac.role.notFound"));
+                i18nMessageService.get("rbac.role.notFound"));
         Preconditions.checkCondition(!Boolean.TRUE.equals(role.getBuiltIn()),
-                messages.get("rbac.role.builtIn.assignments"));
+                i18nMessageService.get("rbac.role.builtIn.assignments"));
         Preconditions.checkCondition(CollectionUtils.isEmpty(permissionIds)
                         || permissionIds.stream().noneMatch(Objects::isNull),
-                messages.get("rbac.permission.notFound"));
+                i18nMessageService.get("rbac.permission.notFound"));
 
         Set<Long> newSet = CollectionUtils.isEmpty(permissionIds)
                 ? Set.of()
@@ -349,7 +349,7 @@ public class RolePermissionServiceImpl
         if (!newSet.isEmpty()) {
             List<PermissionBo> selected = permissionService.getPermissions(newSet.stream().toList());
             Preconditions.checkCondition(selected.size() == newSet.size(),
-                    messages.get("rbac.permission.notFound"));
+                    i18nMessageService.get("rbac.permission.notFound"));
         }
 
         Set<Long> oldSet = lambdaQuery()
@@ -582,13 +582,13 @@ class MenuMapperIT {
         initializers = RbacContainerContextInitializer.class)
 class RoleApiIT extends ApiTestSupport {
     @Autowired
-    private RoleService roles;
+    private RoleService roleService;
 
     @Test
     void roleHttpContractCreatesQueriesUpdatesAndRemoves() {
         post("/authz/role/create", createRequest)
                 .body("code", equalTo(0));
-        RoleBo role = roles.getRoleByCode("auditor");
+        RoleBo role = roleService.getRoleByCode("auditor");
 
         post("/authz/role/list", queryRequest)
                 .body("data[0].code", equalTo("auditor"));
@@ -619,7 +619,7 @@ class RoleApiIT extends ApiTestSupport {
 @ContextConfiguration(initializers = RedisContainerContextInitializer.class)
 class PermissionCacheRedisIT {
     @Autowired
-    private StringRedisTemplate redis;
+    private StringRedisTemplate stringRedisTemplate;
     @Autowired
     private RedisConnectionFactory connectionFactory;
 
@@ -639,10 +639,10 @@ class PermissionCacheRedisIT {
                 PermissionCacheResetCommand.userPermissions(77L);
         PermissionCacheResetExecutor receiverExecutor = mock(PermissionCacheResetExecutor.class);
         PermissionCacheRedisResetTransport receiver =
-                new PermissionCacheRedisResetTransport(redis, receiverExecutor);
+                new PermissionCacheRedisResetTransport(stringRedisTemplate, receiverExecutor);
         PermissionCacheRedisResetTransport publisher =
                 new PermissionCacheRedisResetTransport(
-                        redis, mock(PermissionCacheResetExecutor.class));
+                        stringRedisTemplate, mock(PermissionCacheResetExecutor.class));
         RedisMessageListenerContainer listener = new RedisMessageListenerContainer();
         listener.setConnectionFactory(connectionFactory);
         listener.addMessageListener(receiver,

@@ -17,13 +17,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class CustomerWithdrawalAccountControllerTest {
-    private final WithdrawalAccountService accounts = mock(WithdrawalAccountService.class);
+    private final WithdrawalAccountService withdrawalAccountService = mock(WithdrawalAccountService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                        new CustomerWithdrawalAccountController(accounts))
+                        new CustomerWithdrawalAccountController(withdrawalAccountService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -33,8 +33,8 @@ class CustomerWithdrawalAccountControllerTest {
         WithdrawalAccountVo account = new WithdrawalAccountVo();
         account.setId(9L);
         account.setAccountNumber("AB1234");
-        when(accounts.getForCustomer(7L)).thenReturn(account);
-        when(accounts.saveForCustomer(org.mockito.ArgumentMatchers.any())).thenReturn(account);
+        when(withdrawalAccountService.getForCustomer(7L)).thenReturn(account);
+        when(withdrawalAccountService.saveForCustomer(org.mockito.ArgumentMatchers.any())).thenReturn(account);
 
         mvc.perform(post("/customer/withdrawal-account/{customerId}", 7))
                 .andExpect(status().isOk())
@@ -48,7 +48,7 @@ class CustomerWithdrawalAccountControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(9));
 
-        verify(accounts).saveForCustomer(org.mockito.ArgumentMatchers.argThat(dto ->
+        verify(withdrawalAccountService).saveForCustomer(org.mockito.ArgumentMatchers.argThat(dto ->
                 Long.valueOf(7L).equals(dto.getCustomerId())
                         && Long.valueOf(44L).equals(dto.getPaymentBankId())));
     }

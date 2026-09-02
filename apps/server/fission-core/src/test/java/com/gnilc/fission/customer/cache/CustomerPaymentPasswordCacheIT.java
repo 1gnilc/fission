@@ -123,12 +123,12 @@ class CustomerPaymentPasswordCacheIT {
     /** 支付密码写入仅在提交后二次清理，回滚时不执行提交后清理。 */
     @Test
     void paymentPasswordWriteClearsRefilledStateAfterCommitButNotRollback() {
-        TransactionTemplate transactions = new TransactionTemplate(transactionManager);
+        TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
         String failureKey = failureKey();
         String lockKey = lockKey();
 
         setPaymentPasswordState(failureKey, lockKey);
-        transactions.executeWithoutResult(status -> {
+        transactionTemplate.executeWithoutResult(status -> {
             paymentPasswordService.resetPaymentPassword(reset(customerId));
             setPaymentPasswordState(failureKey, lockKey);
         });
@@ -141,7 +141,7 @@ class CustomerPaymentPasswordCacheIT {
                 new BCryptPasswordEncoder().encode("123456"),
                 customerId);
         setPaymentPasswordState(failureKey, lockKey);
-        transactions.executeWithoutResult(status -> {
+        transactionTemplate.executeWithoutResult(status -> {
             paymentPasswordService.resetPaymentPassword(reset(customerId));
             setPaymentPasswordState(failureKey, lockKey);
             status.setRollbackOnly();

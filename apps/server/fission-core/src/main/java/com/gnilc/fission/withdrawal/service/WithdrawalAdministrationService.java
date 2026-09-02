@@ -61,7 +61,7 @@ public class WithdrawalAdministrationService {
     private final WithdrawalRecordService withdrawalRecordService;
     private final WithdrawalReleaseService withdrawalReleaseService;
     private final WithdrawalTransferInitiationExecutor transferInitiationExecutor;
-    private final WithdrawalTransferService withdrawalTransfers;
+    private final WithdrawalTransferService withdrawalTransferService;
     private final PaymentTransactionService paymentTransactionService;
     private final PaymentBankService paymentBankService;
     private final PaymentChannelService paymentChannelService;
@@ -74,7 +74,7 @@ public class WithdrawalAdministrationService {
             WithdrawalRecordService withdrawalRecordService,
             WithdrawalReleaseService withdrawalReleaseService,
             WithdrawalTransferInitiationExecutor transferInitiationExecutor,
-            WithdrawalTransferService withdrawalTransfers,
+            WithdrawalTransferService withdrawalTransferService,
             PaymentTransactionService paymentTransactionService,
             PaymentBankService paymentBankService,
             PaymentChannelService paymentChannelService,
@@ -85,7 +85,7 @@ public class WithdrawalAdministrationService {
         this.withdrawalRecordService = withdrawalRecordService;
         this.withdrawalReleaseService = withdrawalReleaseService;
         this.transferInitiationExecutor = transferInitiationExecutor;
-        this.withdrawalTransfers = withdrawalTransfers;
+        this.withdrawalTransferService = withdrawalTransferService;
         this.paymentTransactionService = paymentTransactionService;
         this.paymentBankService = paymentBankService;
         this.paymentChannelService = paymentChannelService;
@@ -196,7 +196,7 @@ public class WithdrawalAdministrationService {
             Long id, TransferReconciliationDto dto) {
         requireCurrentAdmin();
         validateReconciliation(dto);
-        withdrawalTransfers.acknowledge(id);
+        withdrawalTransferService.acknowledge(id);
     }
 
     @Transactional(propagation = Propagation.NEVER)
@@ -218,7 +218,7 @@ public class WithdrawalAdministrationService {
             TransferReconciliationDto dto,
             PaymentSubTransactionOutcome outcome) {
         String reason = validateReconciliation(dto);
-        PaymentSubTransactionResult result = withdrawalTransfers.reconcileOutcome(
+        PaymentSubTransactionResult result = withdrawalTransferService.reconcileOutcome(
                 withdrawalId,
                 outcome,
                 requireCurrentAdmin(),
@@ -234,13 +234,13 @@ public class WithdrawalAdministrationService {
     public void terminateTransfer(Long id, WithdrawalTerminationDto dto) {
         String reason = validateRequired(dto == null ? null : dto.getReason(),
                 i18nMessageService.get("system.withdrawal.termination.reason.invalid"));
-        withdrawalTransfers.terminate(id, reason);
+        withdrawalTransferService.terminate(id, reason);
     }
 
     @Transactional(propagation = Propagation.NEVER)
     public void updateRecipient(Long id, WithdrawalRecipientDto dto) {
         validateRecipient(dto);
-        withdrawalTransfers.replaceRecipient(
+        withdrawalTransferService.replaceRecipient(
                 id,
                 dto.getPaymentBankId(),
                 dto.getAccountHolder(),

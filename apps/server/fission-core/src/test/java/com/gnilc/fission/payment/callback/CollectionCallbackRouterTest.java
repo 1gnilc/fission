@@ -26,23 +26,23 @@ import static org.mockito.Mockito.when;
 class CollectionCallbackRouterTest {
     private static final String TRANSACTION_NO = "PT20260814010203004000000";
 
-    private final PaymentTransactionService transactions =
+    private final PaymentTransactionService paymentTransactionService =
             mock(PaymentTransactionService.class);
-    private final PaymentChannelStrategyRegistry strategies =
+    private final PaymentChannelStrategyRegistry paymentChannelStrategyRegistry =
             mock(PaymentChannelStrategyRegistry.class);
-    private final ProviderCallbackFailureResponder failures =
+    private final ProviderCallbackFailureResponder providerCallbackFailureResponder =
             mock(ProviderCallbackFailureResponder.class);
     private final PaymentChannelStrategy strategy =
             mock(PaymentChannelStrategy.class);
     private final CollectionCallbackRouter router = new CollectionCallbackRouter(
-            new ProviderCallbackRouteResolver(transactions, strategies), failures);
+            new ProviderCallbackRouteResolver(paymentTransactionService, paymentChannelStrategyRegistry), providerCallbackFailureResponder);
 
     @Test
     void resolvesACollectionSnapshotWithoutInitiationOnlyConfiguration() {
         PaymentTransactionBo transaction = transaction(PaymentOperation.COLLECTION);
-        when(transactions.getByTransactionNo(TRANSACTION_NO, false))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, false))
                 .thenReturn(transaction);
-        when(strategies.require(PaymentProvider.NEKPAY)).thenReturn(strategy);
+        when(paymentChannelStrategyRegistry.require(PaymentProvider.NEKPAY)).thenReturn(strategy);
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -60,7 +60,7 @@ class CollectionCallbackRouterTest {
                 .isEqualTo("provider-1");
         assertThat(context.getValue().getConfig().getMchId()).isEqualTo("merchant-1");
         assertThat(context.getValue().getConfig().getSecret()).isEqualTo("secret-1");
-        verify(failures, never()).write(
+        verify(providerCallbackFailureResponder, never()).write(
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyInt(),
@@ -69,30 +69,30 @@ class CollectionCallbackRouterTest {
 
     @Test
     void rejectsATransferSnapshotAtTheCollectionRouter() {
-        when(transactions.getByTransactionNo(TRANSACTION_NO, false))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, false))
                 .thenReturn(transaction(PaymentOperation.TRANSFER));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         router.handle(TRANSACTION_NO, new MockHttpServletRequest(), response);
 
-        verify(failures).write(
+        verify(providerCallbackFailureResponder).write(
                 PaymentOperation.COLLECTION, TRANSACTION_NO, 404, response);
-        verify(strategies, never()).require(
+        verify(paymentChannelStrategyRegistry, never()).require(
                 org.mockito.ArgumentMatchers.any());
     }
 
     @Test
     void answersStrategyResolutionFailureBeforeInvokingStrategy() {
         PaymentTransactionBo transaction = transaction(PaymentOperation.COLLECTION);
-        when(transactions.getByTransactionNo(TRANSACTION_NO, false))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, false))
                 .thenReturn(transaction);
-        when(strategies.require(PaymentProvider.NEKPAY))
+        when(paymentChannelStrategyRegistry.require(PaymentProvider.NEKPAY))
                 .thenThrow(new IllegalArgumentException("unsupported provider"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         router.handle(TRANSACTION_NO, new MockHttpServletRequest(), response);
 
-        verify(failures).write(
+        verify(providerCallbackFailureResponder).write(
                 PaymentOperation.COLLECTION, TRANSACTION_NO, 500, response);
         verify(strategy, never()).handleCollectionCallback(
                 org.mockito.ArgumentMatchers.any(),
@@ -103,9 +103,9 @@ class CollectionCallbackRouterTest {
     @Test
     void doesNotCatchOrRewriteAStrategyFailure() {
         PaymentTransactionBo transaction = transaction(PaymentOperation.COLLECTION);
-        when(transactions.getByTransactionNo(TRANSACTION_NO, false))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, false))
                 .thenReturn(transaction);
-        when(strategies.require(PaymentProvider.NEKPAY)).thenReturn(strategy);
+        when(paymentChannelStrategyRegistry.require(PaymentProvider.NEKPAY)).thenReturn(strategy);
         RuntimeException failure = new IllegalStateException("strategy failure");
         doThrow(failure).when(strategy).handleCollectionCallback(
                 org.mockito.ArgumentMatchers.any(),
@@ -117,7 +117,7 @@ class CollectionCallbackRouterTest {
                 new MockHttpServletRequest(),
                 new MockHttpServletResponse()))
                 .isSameAs(failure);
-        verify(failures, never()).write(
+        verify(providerCallbackFailureResponder, never()).write(
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyInt(),

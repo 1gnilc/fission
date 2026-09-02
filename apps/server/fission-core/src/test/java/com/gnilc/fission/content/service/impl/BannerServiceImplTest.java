@@ -26,13 +26,13 @@ class BannerServiceImplTest {
     @BeforeEach
     void setUp() {
         imageService = mock(ImageService.class);
-        I18nMessageService messages = mock(I18nMessageService.class);
-        when(messages.get("system.content.banner.sort.invalid"))
+        I18nMessageService i18nMessageService = mock(I18nMessageService.class);
+        when(i18nMessageService.get("system.content.banner.sort.invalid"))
                 .thenReturn("Banner display order must be a non-negative integer.");
         service = spy(new BannerServiceImpl(
                 imageService,
                 mock(TransactionScopedContentLock.class),
-                messages));
+                i18nMessageService));
     }
 
     @Test

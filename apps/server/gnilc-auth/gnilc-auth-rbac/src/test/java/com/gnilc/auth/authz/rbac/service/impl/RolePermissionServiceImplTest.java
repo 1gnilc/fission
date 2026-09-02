@@ -20,59 +20,59 @@ import static org.mockito.Mockito.when;
 class RolePermissionServiceImplTest extends RbacMessageTestSupport {
     @Test
     void saveRolePermissionsRejectsMissingAssignmentWithTheDefaultLocale() {
-        RolePermissionServiceImpl rolePermissions = new RolePermissionServiceImpl(
+        RolePermissionServiceImpl rolePermissionService = new RolePermissionServiceImpl(
                 mock(ApplicationEventPublisher.class),
                 mock(PermissionService.class),
                 mock(RoleService.class),
                 messages());
 
-        assertThatThrownBy(() -> rolePermissions.saveRolePermissions(null))
+        assertThatThrownBy(() -> rolePermissionService.saveRolePermissions(null))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Role permission assignment information is required.");
     }
 
     @Test
     void saveRolePermissionsRejectsBuiltInRolesBeforeReadingBindings() {
-        RoleService roles = mock(RoleService.class);
-        RolePermissionServiceImpl rolePermissions = new RolePermissionServiceImpl(
+        RoleService roleService = mock(RoleService.class);
+        RolePermissionServiceImpl rolePermissionService = new RolePermissionServiceImpl(
                 mock(ApplicationEventPublisher.class),
                 mock(PermissionService.class),
-                roles,
+                roleService,
                 messages());
         RoleBo builtIn = new RoleBo();
         builtIn.setId(7L);
         builtIn.setBuiltIn(true);
-        when(roles.getById(7L)).thenReturn(builtIn);
+        when(roleService.getById(7L)).thenReturn(builtIn);
         RolePermissionDto dto = new RolePermissionDto();
         dto.setRoleId(7L);
 
-        assertThatThrownBy(() -> rolePermissions.saveRolePermissions(dto))
+        assertThatThrownBy(() -> rolePermissionService.saveRolePermissions(dto))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Built-in role permissions and menus cannot be modified.");
-        verify(roles).getById(7L);
-        verify(roles, never()).updateById(builtIn);
+        verify(roleService).getById(7L);
+        verify(roleService, never()).updateById(builtIn);
     }
 
     @Test
     void saveRolePermissionsRejectsPermissionsThatNoLongerExist() {
-        PermissionService permissions = mock(PermissionService.class);
-        RoleService roles = mock(RoleService.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = mock(RoleService.class);
         RoleBo role = new RoleBo();
         role.setBuiltIn(false);
-        when(roles.getById(7L)).thenReturn(role);
+        when(roleService.getById(7L)).thenReturn(role);
         PermissionBo existing = new PermissionBo();
         existing.setId(11L);
-        when(permissions.getPermissions(anyList())).thenReturn(java.util.List.of(existing));
-        RolePermissionServiceImpl rolePermissions = new RolePermissionServiceImpl(
+        when(permissionService.getPermissions(anyList())).thenReturn(java.util.List.of(existing));
+        RolePermissionServiceImpl rolePermissionService = new RolePermissionServiceImpl(
                 mock(ApplicationEventPublisher.class),
-                permissions,
-                roles,
+                permissionService,
+                roleService,
                 messages());
         RolePermissionDto dto = new RolePermissionDto();
         dto.setRoleId(7L);
         dto.setPermissionIds(java.util.List.of(11L, 12L));
 
-        assertThatThrownBy(() -> rolePermissions.saveRolePermissions(dto))
+        assertThatThrownBy(() -> rolePermissionService.saveRolePermissions(dto))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The permission no longer exists. Refresh and try again.");
     }

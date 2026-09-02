@@ -32,14 +32,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class RoleServiceImplTest extends RbacMessageTestSupport {
     @Test
     void createRoleRejectsMissingInformationWithTheDefaultLocale() {
-        RoleServiceImpl roles = new RoleServiceImpl(
+        RoleServiceImpl roleService = new RoleServiceImpl(
                 mock(ApplicationEventPublisher.class),
                 mock(UserRoleService.class),
                 mock(RolePermissionService.class),
                 mock(RoleMenuService.class),
                 messages());
 
-        assertThatThrownBy(() -> roles.createRole(null))
+        assertThatThrownBy(() -> roleService.createRole(null))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Role information is required.");
     }
@@ -132,30 +132,30 @@ class RoleServiceImplTest extends RbacMessageTestSupport {
 
     @Test
     void removeRoleClearsAllRelationships() {
-        UserRoleService userRoles = mock(UserRoleService.class);
-        RolePermissionService rolePermissions = mock(RolePermissionService.class);
-        RoleMenuService roleMenus = mock(RoleMenuService.class);
-        RoleServiceImpl roles = spy(new RoleServiceImpl(
+        UserRoleService userRoleService = mock(UserRoleService.class);
+        RolePermissionService rolePermissionService = mock(RolePermissionService.class);
+        RoleMenuService roleMenuService = mock(RoleMenuService.class);
+        RoleServiceImpl roleService = spy(new RoleServiceImpl(
                 mock(ApplicationEventPublisher.class),
-                userRoles,
-                rolePermissions,
-                roleMenus,
+                userRoleService,
+                rolePermissionService,
+                roleMenuService,
                 messages()));
         RoleBo role = new RoleBo();
         role.setId(7L);
         String originalCode = "\uD83D\uDE00".repeat(255);
         role.setCode(originalCode);
         role.setBuiltIn(false);
-        doReturn(role).when(roles).getById(7L);
-        doReturn(true).when(roles).updateById(role);
-        doReturn(true).when(roles).removeById(7L);
+        doReturn(role).when(roleService).getById(7L);
+        doReturn(true).when(roleService).updateById(role);
+        doReturn(true).when(roleService).removeById(7L);
 
-        roles.removeRole(7L);
+        roleService.removeRole(7L);
 
-        verify(rolePermissions).removeByRoleId(7L);
-        verify(roleMenus).removeByRoleId(7L);
-        verify(userRoles).removeByRoleId(7L);
-        verify(roles).removeById(7L);
+        verify(rolePermissionService).removeByRoleId(7L);
+        verify(roleMenuService).removeByRoleId(7L);
+        verify(userRoleService).removeByRoleId(7L);
+        verify(roleService).removeById(7L);
         assertThat(role.getCode()).isEqualTo(originalCode + "_del_7");
     }
 

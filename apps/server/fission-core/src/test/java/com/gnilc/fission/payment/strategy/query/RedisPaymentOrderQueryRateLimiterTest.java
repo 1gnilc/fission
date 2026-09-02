@@ -16,18 +16,18 @@ import static org.mockito.Mockito.when;
 class RedisPaymentOrderQueryRateLimiterTest {
     private final StringRedisTemplate redisTemplate =
             mock(StringRedisTemplate.class);
-    private final ValueOperations<String, String> values = values();
+    private final ValueOperations<String, String> valueOperations = valueOperations();
     private final RedisPaymentOrderQueryRateLimiter rateLimiter =
             new RedisPaymentOrderQueryRateLimiter(redisTemplate);
 
     @BeforeEach
     void setUp() {
-        when(redisTemplate.opsForValue()).thenReturn(values);
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
     }
 
     @Test
     void firstQueryAtomicallyOccupiesTheFiveMinuteWindow() {
-        when(values.setIfAbsent(
+        when(valueOperations.setIfAbsent(
                 "payment:order-query:PT-1",
                 "1",
                 Duration.ofMinutes(5))).thenReturn(true);
@@ -40,7 +40,7 @@ class RedisPaymentOrderQueryRateLimiterTest {
 
     @Test
     void occupiedWindowReturnsTheRemainingDuration() {
-        when(values.setIfAbsent(
+        when(valueOperations.setIfAbsent(
                 "payment:order-query:PT-1",
                 "1",
                 Duration.ofMinutes(5))).thenReturn(false);
@@ -58,7 +58,7 @@ class RedisPaymentOrderQueryRateLimiterTest {
     void redisFailurePropagatesAsASystemError() {
         IllegalStateException failure = new IllegalStateException(
                 "Redis unavailable");
-        when(values.setIfAbsent(
+        when(valueOperations.setIfAbsent(
                 "payment:order-query:PT-1",
                 "1",
                 Duration.ofMinutes(5))).thenThrow(failure);
@@ -68,7 +68,7 @@ class RedisPaymentOrderQueryRateLimiterTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static ValueOperations<String, String> values() {
+    private static ValueOperations<String, String> valueOperations() {
         return mock(ValueOperations.class);
     }
 }

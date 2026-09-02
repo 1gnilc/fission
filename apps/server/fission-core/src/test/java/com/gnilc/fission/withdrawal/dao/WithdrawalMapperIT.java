@@ -37,10 +37,10 @@ class WithdrawalMapperIT {
             WithdrawalStatus.TRANSFERRING,
             WithdrawalStatus.TRANSFER_RETRY_PENDING);
 
-    @Autowired private CustomerDao customers;
-    @Autowired private WithdrawalAccountDao withdrawalAccounts;
-    @Autowired private WithdrawalDao withdrawals;
-    @Autowired private WithdrawalRecordService withdrawalRecords;
+    @Autowired private CustomerDao customerDao;
+    @Autowired private WithdrawalAccountDao withdrawalAccountDao;
+    @Autowired private WithdrawalDao withdrawalDao;
+    @Autowired private WithdrawalRecordService withdrawalRecordService;
     @Autowired private JdbcTemplate jdbc;
 
     @Test
@@ -58,38 +58,38 @@ class WithdrawalMapperIT {
         query.setAppliedFrom(Instant.parse("2026-08-14T11:00:00Z"));
         query.setAppliedTo(Instant.parse("2026-08-14T11:00:01Z"));
 
-        IPage<AdminWithdrawalVo> page = withdrawals.selectAdminPage(Page.of(1, 20), query);
+        IPage<AdminWithdrawalVo> page = withdrawalDao.selectAdminPage(Page.of(1, 20), query);
         assertThat(page.getRecords()).singleElement().satisfies(row -> {
             assertThat(row.getId()).isEqualTo(withdrawalId);
             assertThat(row.getPaymentBankId()).isPositive();
             assertThat(row.getAccountNumber()).isEqualTo("1000000002");
             assertThat(row.getNetAmount()).isEqualByComparingTo("990");
         });
-        assertThat(withdrawals.selectByIdForUpdate(withdrawalId).getStatus())
+        assertThat(withdrawalDao.selectByIdForUpdate(withdrawalId).getStatus())
                 .isEqualTo(WithdrawalStatus.PENDING);
         Instant reviewed = Instant.parse("2026-08-14T11:05:00Z");
-        assertThat(withdrawals.transitionStatus(
+        assertThat(withdrawalDao.transitionStatus(
                 withdrawalId,
                 WithdrawalStatus.PENDING,
                 WithdrawalStatus.APPROVED,
                 reviewed,
                 null,
                 null)).isEqualTo(1);
-        assertThat(withdrawals.transitionStatus(
+        assertThat(withdrawalDao.transitionStatus(
                 withdrawalId,
                 WithdrawalStatus.PENDING,
                 WithdrawalStatus.REJECTED,
                 reviewed,
                 null,
                 "too late")).isZero();
-        assertThat(withdrawals.updateRemark(withdrawalId, "Reviewed")).isEqualTo(1);
+        assertThat(withdrawalDao.updateRemark(withdrawalId, "Reviewed")).isEqualTo(1);
 
-        AdminWithdrawalDetailVo detail = withdrawals.selectAdminDetail(withdrawalId);
+        AdminWithdrawalDetailVo detail = withdrawalDao.selectAdminDetail(withdrawalId);
         assertThat(detail.getStatus()).isEqualTo(WithdrawalStatus.APPROVED);
         assertThat(detail.getReviewTime()).isEqualTo(reviewed);
         assertThat(detail.getRemark()).isEqualTo("Reviewed");
         assertThat(detail.getTerminationReason()).isNull();
-        assertThat(withdrawalAccounts.selectById(accountId).getAccountHolder())
+        assertThat(withdrawalAccountDao.selectById(accountId).getAccountHolder())
                 .isEqualTo("Mapper Customer");
     }
 
@@ -111,7 +111,7 @@ class WithdrawalMapperIT {
         query.setAppliedFrom(Instant.parse("2026-08-14T11:00:00Z"));
         query.setAppliedTo(Instant.parse("2026-08-14T11:00:00Z"));
 
-        IPage<AdminWithdrawalVo> page = withdrawals.selectAdminPage(
+        IPage<AdminWithdrawalVo> page = withdrawalDao.selectAdminPage(
                 Page.of(1, 20), query);
 
         assertThat(page.getRecords()).singleElement()
@@ -127,14 +127,14 @@ class WithdrawalMapperIT {
             insertWithdrawal(customer, status);
         }
 
-        long count = withdrawalRecords.countByStatuses(PENDING_WORK_STATUSES);
+        long count = withdrawalRecordService.countByStatuses(PENDING_WORK_STATUSES);
 
         assertThat(count).isEqualTo(5L);
     }
 
     @Test
     void pendingCountIsZeroWhenNoPendingWithdrawalExists() {
-        assertThat(withdrawalRecords.countByStatuses(PENDING_WORK_STATUSES))
+        assertThat(withdrawalRecordService.countByStatuses(PENDING_WORK_STATUSES))
                 .isZero();
     }
 
@@ -148,7 +148,7 @@ class WithdrawalMapperIT {
         customer.setStatus(true);
         customer.setInvitationCode("510002");
         customer.setRegIp("127.0.0.1");
-        assertThat(customers.insert(customer)).isEqualTo(1);
+        assertThat(customerDao.insert(customer)).isEqualTo(1);
         return customer;
     }
 

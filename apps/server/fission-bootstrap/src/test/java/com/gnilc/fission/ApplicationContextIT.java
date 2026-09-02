@@ -42,7 +42,7 @@ class ApplicationContextIT {
     @Autowired
     private JdbcTemplate jdbc;
     @Autowired
-    private RequestMappingHandlerMapping requestMappings;
+    private RequestMappingHandlerMapping requestMappingHandlerMapping;
 
     @Test
     void productionAutoConfigurationsComposeTheCompleteApplication() {
@@ -58,7 +58,7 @@ class ApplicationContextIT {
     @Test
     void deploymentSqlRegistersEveryApplicationEndpointPermission() {
         Set<String> endpointPermissions = new TreeSet<>();
-        requestMappings.getHandlerMethods().forEach((mapping, handler) -> {
+        requestMappingHandlerMapping.getHandlerMethods().forEach((mapping, handler) -> {
             if (!handler.getBeanType().getPackageName().startsWith("com.gnilc.")) {
                 return;
             }

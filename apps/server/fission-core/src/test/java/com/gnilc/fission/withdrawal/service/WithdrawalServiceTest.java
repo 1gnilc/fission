@@ -53,14 +53,14 @@ class WithdrawalServiceTest {
     private final WithdrawalRecordService withdrawalRecordService =
             mock(WithdrawalRecordService.class);
     private final CustomerService customerService = mock(CustomerService.class);
-    private final CustomerPaymentPasswordService paymentPasswords =
+    private final CustomerPaymentPasswordService customerPaymentPasswordService =
             mock(CustomerPaymentPasswordService.class);
-    private final WithdrawalAccountService accounts = mock(WithdrawalAccountService.class);
-    private final PaymentBankService banks = mock(PaymentBankService.class);
-    private final WithdrawalAmountOptionService amountOptions =
+    private final WithdrawalAccountService withdrawalAccountService = mock(WithdrawalAccountService.class);
+    private final PaymentBankService paymentBankService = mock(PaymentBankService.class);
+    private final WithdrawalAmountOptionService withdrawalAmountOptionService =
             mock(WithdrawalAmountOptionService.class);
-    private final SettingService settings = mock(SettingService.class);
-    private final CustomerBalanceMovementService balanceMovements =
+    private final SettingService settingService = mock(SettingService.class);
+    private final CustomerBalanceMovementService customerBalanceMovementService =
             mock(CustomerBalanceMovementService.class);
     private final I18nMessageService i18nMessageService =
             mock(I18nMessageService.class);
@@ -74,13 +74,13 @@ class WithdrawalServiceTest {
         withdrawalService = new WithdrawalService(
                 customerContextService,
                 customerService,
-                paymentPasswords,
-                accounts,
-                banks,
-                amountOptions,
-                settings,
+                customerPaymentPasswordService,
+                withdrawalAccountService,
+                paymentBankService,
+                withdrawalAmountOptionService,
+                settingService,
                 withdrawalRecordService,
-                balanceMovements,
+                customerBalanceMovementService,
                 Clock.fixed(Instant.parse("2026-08-16T10:00:00Z"), ZoneId.of("UTC")),
                 i18nMessageService);
         CustomerBo customer = new CustomerBo();
@@ -146,13 +146,13 @@ class WithdrawalServiceTest {
                 .hasMessage("Please become a VIP before withdrawing.");
 
         verifyNoInteractions(
-                accounts,
-                paymentPasswords,
-                banks,
-                amountOptions,
-                settings,
+                withdrawalAccountService,
+                customerPaymentPasswordService,
+                paymentBankService,
+                withdrawalAmountOptionService,
+                settingService,
                 withdrawalRecordService,
-                balanceMovements);
+                customerBalanceMovementService);
     }
 
     @Test
@@ -168,18 +168,18 @@ class WithdrawalServiceTest {
         account.setPaymentBankId(44L);
         account.setAccountHolder("Amina Bello");
         account.setAccountNumber("AB1234");
-        when(accounts.getByCustomerId(7L)).thenReturn(account);
-        when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
+        when(withdrawalAccountService.getByCustomerId(7L)).thenReturn(account);
+        when(customerPaymentPasswordService.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(com.gnilc.fission.customer.entity.enums.PasswordVerifyResult.CORRECT);
         com.gnilc.fission.payment.entity.bo.PaymentBankBo bank =
                 new com.gnilc.fission.payment.entity.bo.PaymentBankBo();
         bank.setId(44L);
         bank.setName("Example Bank");
-        when(banks.getEnabled(44L)).thenReturn(bank);
+        when(paymentBankService.getEnabled(44L)).thenReturn(bank);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
         option.setAmount(new BigDecimal("3000"));
-        when(amountOptions.getByAmount(new BigDecimal("3000"))).thenReturn(option);
-        when(settings.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
+        when(withdrawalAmountOptionService.getByAmount(new BigDecimal("3000"))).thenReturn(option);
+        when(settingService.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
                 BigDecimal.ZERO.setScale(2),
                 new BigDecimal("1000.00"),
                 new BigDecimal("5000.00"),
@@ -200,7 +200,7 @@ class WithdrawalServiceTest {
                 .hasMessage("Withdrawal applications are not accepted at this time.");
 
         verify(withdrawalRecordService, never()).save(any(WithdrawalBo.class));
-        verifyNoInteractions(balanceMovements);
+        verifyNoInteractions(customerBalanceMovementService);
     }
 
     @Test
@@ -216,18 +216,18 @@ class WithdrawalServiceTest {
         account.setPaymentBankId(44L);
         account.setAccountHolder("Amina Bello");
         account.setAccountNumber("AB1234");
-        when(accounts.getByCustomerId(7L)).thenReturn(account);
-        when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
+        when(withdrawalAccountService.getByCustomerId(7L)).thenReturn(account);
+        when(customerPaymentPasswordService.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(com.gnilc.fission.customer.entity.enums.PasswordVerifyResult.CORRECT);
         com.gnilc.fission.payment.entity.bo.PaymentBankBo bank =
                 new com.gnilc.fission.payment.entity.bo.PaymentBankBo();
         bank.setId(44L);
         bank.setName("Example Bank");
-        when(banks.getEnabled(44L)).thenReturn(bank);
+        when(paymentBankService.getEnabled(44L)).thenReturn(bank);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
         option.setAmount(new BigDecimal("30001"));
-        when(amountOptions.getByAmount(new BigDecimal("30001"))).thenReturn(option);
-        when(settings.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
+        when(withdrawalAmountOptionService.getByAmount(new BigDecimal("30001"))).thenReturn(option);
+        when(settingService.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
                 new BigDecimal("1.00"),
                 new BigDecimal("1000"),
                 new BigDecimal("50000"),
@@ -262,7 +262,7 @@ class WithdrawalServiceTest {
                                 withdrawal.getPaymentBankId())
                                 && "Example Bank".equals(
                                 withdrawal.getBankName())));
-        verify(balanceMovements).apply(
+        verify(customerBalanceMovementService).apply(
                 7L,
                 LedgerType.WITHDRAWAL_HOLD,
                 new BigDecimal("30001"),

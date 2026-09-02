@@ -39,23 +39,23 @@ class CustomerPaymentPasswordServiceTest {
     private static final long USER_ID = 84L;
 
     private CustomerDao customerDao;
-    private CustomerLoginPasswordService passwords;
+    private CustomerLoginPasswordService customerLoginPasswordService;
     private CustomerContextService customerContextService;
     private StringRedisTemplate redisTemplate;
-    private CustomerPaymentPasswordService paymentPasswords;
+    private CustomerPaymentPasswordService customerPaymentPasswordService;
 
     @BeforeEach
     void setUp() {
         customerDao = mock(CustomerDao.class);
-        passwords = mock(CustomerLoginPasswordService.class);
+        customerLoginPasswordService = mock(CustomerLoginPasswordService.class);
         customerContextService = mock(CustomerContextService.class);
         redisTemplate = mock(StringRedisTemplate.class);
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        paymentPasswords = new CustomerPaymentPasswordService(
+        customerPaymentPasswordService = new CustomerPaymentPasswordService(
                 customerDao,
-                passwords,
+                customerLoginPasswordService,
                 customerContextService,
                 redisTemplate,
                 new I18nMessageService(source, "en-US"));
@@ -72,10 +72,10 @@ class CustomerPaymentPasswordServiceTest {
         CustomerBo customer = enabledCustomer();
         customer.setPaymentPassword(" ");
         when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
-        when(passwords.encode("654321")).thenReturn("fresh-bcrypt-hash");
+        when(customerLoginPasswordService.encode("654321")).thenReturn("fresh-bcrypt-hash");
         when(customerDao.update(isNull(), any())).thenReturn(1);
 
-        paymentPasswords.changePaymentPassword(change(null, "654321"));
+        customerPaymentPasswordService.changePaymentPassword(change(null, "654321"));
 
         ArgumentCaptor<Wrapper<CustomerBo>> update = wrapperCaptor();
         verify(customerDao).update(isNull(), update.capture());
@@ -83,14 +83,14 @@ class CustomerPaymentPasswordServiceTest {
         assertThat(wrapper.getSqlSegment()).contains("id");
         assertThat(wrapper.getParamNameValuePairs().values())
                 .contains("fresh-bcrypt-hash", CUSTOMER_ID);
-        verify(passwords, never()).matches(any(), any());
+        verify(customerLoginPasswordService, never()).matches(any(), any());
         verify(redisTemplate).delete(List.of(failureKey(), lockKey()));
     }
 
     @Test
     void changeRejectsInvalidNewPasswordBeforeLoadingCustomer() {
         for (String password : new String[]{null, "", "12345", "1234567", "１２３４５６"}) {
-            assertThatThrownBy(() -> paymentPasswords.changePaymentPassword(
+            assertThatThrownBy(() -> customerPaymentPasswordService.changePaymentPassword(
                     change(null, password)))
                     .isInstanceOf(InvalidArgumentException.class)
                     .hasMessage("Payment password must contain exactly six digits.");
@@ -106,12 +106,12 @@ class CustomerPaymentPasswordServiceTest {
         customer.setPaymentPassword("stored-hash");
         when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
 
-        assertThatThrownBy(() -> paymentPasswords.changePaymentPassword(
+        assertThatThrownBy(() -> customerPaymentPasswordService.changePaymentPassword(
                 change(null, "654321")))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Current payment password is required.");
 
-        verify(passwords, never()).matches(any(), any());
+        verify(customerLoginPasswordService, never()).matches(any(), any());
         verify(customerDao, never()).update(isNull(), any());
     }
 
@@ -121,17 +121,17 @@ class CustomerPaymentPasswordServiceTest {
         customer.setPaymentPassword("stored-hash");
         when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
         when(redisTemplate.hasKey(lockKey())).thenReturn(true, false);
-        when(passwords.matches("123456", "stored-hash")).thenReturn(false);
+        when(customerLoginPasswordService.matches("123456", "stored-hash")).thenReturn(false);
         when(redisTemplate.execute(
                 org.mockito.ArgumentMatchers.<DefaultRedisScript<Long>>any(),
                 anyList(), any(), any()))
                 .thenReturn(1L);
 
-        assertThatThrownBy(() -> paymentPasswords.changePaymentPassword(
+        assertThatThrownBy(() -> customerPaymentPasswordService.changePaymentPassword(
                 change("123456", "654321")))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Payment password is locked. Try again in 30 minutes.");
-        assertThatThrownBy(() -> paymentPasswords.changePaymentPassword(
+        assertThatThrownBy(() -> customerPaymentPasswordService.changePaymentPassword(
                 change("123456", "654321")))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Current payment password is incorrect.");
@@ -145,12 +145,12 @@ class CustomerPaymentPasswordServiceTest {
         customer.setPaymentPassword("stored-hash");
         when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(customer);
         when(redisTemplate.hasKey(lockKey())).thenReturn(false);
-        when(passwords.matches("123456", "stored-hash")).thenReturn(true);
+        when(customerLoginPasswordService.matches("123456", "stored-hash")).thenReturn(true);
         when(redisTemplate.execute(
                 org.mockito.ArgumentMatchers.<DefaultRedisScript<Long>>any(), anyList()))
                 .thenReturn(1L);
 
-        assertThat(paymentPasswords.verifyPaymentPassword(CUSTOMER_ID, "123456"))
+        assertThat(customerPaymentPasswordService.verifyPaymentPassword(CUSTOMER_ID, "123456"))
                 .isEqualTo(PasswordVerifyResult.CORRECT);
     }
 
@@ -161,12 +161,12 @@ class CustomerPaymentPasswordServiceTest {
         when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(customer);
         when(redisTemplate.hasKey(lockKey())).thenReturn(true);
 
-        assertThat(paymentPasswords.verifyPaymentPassword(CUSTOMER_ID, "123456"))
+        assertThat(customerPaymentPasswordService.verifyPaymentPassword(CUSTOMER_ID, "123456"))
                 .isEqualTo(PasswordVerifyResult.LOCKED);
-        verify(passwords, never()).matches(any(), any());
+        verify(customerLoginPasswordService, never()).matches(any(), any());
 
         customer.setPaymentPassword(null);
-        assertThat(paymentPasswords.verifyPaymentPassword(CUSTOMER_ID, "123456"))
+        assertThat(customerPaymentPasswordService.verifyPaymentPassword(CUSTOMER_ID, "123456"))
                 .isEqualTo(PasswordVerifyResult.INCORRECT);
     }
 
@@ -176,13 +176,13 @@ class CustomerPaymentPasswordServiceTest {
         customer.setPaymentPassword("stored-hash");
         when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(customer);
         when(redisTemplate.hasKey(lockKey())).thenReturn(null);
-        when(passwords.matches("000000", "stored-hash")).thenReturn(false);
+        when(customerLoginPasswordService.matches("000000", "stored-hash")).thenReturn(false);
         when(redisTemplate.execute(
                 org.mockito.ArgumentMatchers.<DefaultRedisScript<Long>>any(),
                 anyList(), any(), any()))
                 .thenReturn(null);
 
-        assertThat(paymentPasswords.verifyPaymentPassword(CUSTOMER_ID, "000000"))
+        assertThat(customerPaymentPasswordService.verifyPaymentPassword(CUSTOMER_ID, "000000"))
                 .isEqualTo(PasswordVerifyResult.INCORRECT);
     }
 
@@ -192,11 +192,11 @@ class CustomerPaymentPasswordServiceTest {
                 .thenThrow(new IllegalConditionException("The Customer no longer exists."))
                 .thenThrow(new IllegalConditionException("This Customer account is disabled."));
 
-        assertThatThrownBy(() -> paymentPasswords.changePaymentPassword(
+        assertThatThrownBy(() -> customerPaymentPasswordService.changePaymentPassword(
                 change(null, "654321")))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The Customer no longer exists.");
-        assertThatThrownBy(() -> paymentPasswords.changePaymentPassword(
+        assertThatThrownBy(() -> customerPaymentPasswordService.changePaymentPassword(
                 change(null, "654321")))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("This Customer account is disabled.");
@@ -209,7 +209,7 @@ class CustomerPaymentPasswordServiceTest {
         when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(enabledCustomer());
         when(customerDao.update(isNull(), any())).thenReturn(1);
 
-        paymentPasswords.resetPaymentPassword(reset(CUSTOMER_ID));
+        customerPaymentPasswordService.resetPaymentPassword(reset(CUSTOMER_ID));
 
         ArgumentCaptor<Wrapper<CustomerBo>> update = wrapperCaptor();
         verify(customerDao).update(isNull(), update.capture());
@@ -229,10 +229,10 @@ class CustomerPaymentPasswordServiceTest {
                 .thenReturn(enabledCustomer());
         when(customerDao.update(isNull(), any())).thenReturn(0);
 
-        assertThatThrownBy(() -> paymentPasswords.resetPaymentPassword(reset(CUSTOMER_ID)))
+        assertThatThrownBy(() -> customerPaymentPasswordService.resetPaymentPassword(reset(CUSTOMER_ID)))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The Customer no longer exists.");
-        assertThatThrownBy(() -> paymentPasswords.resetPaymentPassword(reset(CUSTOMER_ID)))
+        assertThatThrownBy(() -> customerPaymentPasswordService.resetPaymentPassword(reset(CUSTOMER_ID)))
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("Customer payment password could not be reset.");
 

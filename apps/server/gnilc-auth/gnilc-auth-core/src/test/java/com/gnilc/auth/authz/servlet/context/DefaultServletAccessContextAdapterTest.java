@@ -20,10 +20,10 @@ class DefaultServletAccessContextAdapterTest {
         request.setUserPrincipal(DefaultAccessPrincipal.of("42", Map.of("tenant", "north")));
         ServletRequestContext source =
                 new ServletRequestContext(request, new MockHttpServletResponse(), (req, res) -> { });
-        DefaultServletAccessIdentityResolver identities = new DefaultServletAccessIdentityResolver(
+        DefaultServletAccessIdentityResolver defaultServletAccessIdentityResolver = new DefaultServletAccessIdentityResolver(
                 List.of(new DefaultServletAccessIdentityResolverHandler()));
         DefaultServletAccessContextAdapter adapter = new DefaultServletAccessContextAdapter(
-                identities, new DefaultServletAccessTargetResolver());
+                defaultServletAccessIdentityResolver, new DefaultServletAccessTargetResolver());
 
         AccessContext context = adapter.adapt(source);
 

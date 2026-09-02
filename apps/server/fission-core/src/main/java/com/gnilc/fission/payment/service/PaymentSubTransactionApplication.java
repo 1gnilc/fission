@@ -36,38 +36,38 @@ import java.util.Objects;
 /** Applies one verified Payment Sub-Transaction exactly once. */
 @Service
 public class PaymentSubTransactionApplication {
-    private final PaymentSubTransactionService subTransactions;
-    private final PaymentTransactionService transactions;
-    private final DepositRecordService deposits;
-    private final CustomerService customers;
-    private final CustomerBalanceMovementService balanceMovements;
-    private final ReferralSettlementService referrals;
-    private final WithdrawalTransferService withdrawalTransfers;
+    private final PaymentSubTransactionService paymentSubTransactionService;
+    private final PaymentTransactionService paymentTransactionService;
+    private final DepositRecordService depositRecordService;
+    private final CustomerService customerService;
+    private final CustomerBalanceMovementService customerBalanceMovementService;
+    private final ReferralSettlementService referralSettlementService;
+    private final WithdrawalTransferService withdrawalTransferService;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public PaymentSubTransactionApplication(
-            PaymentSubTransactionService subTransactions,
-            PaymentTransactionService transactions,
-            DepositRecordService deposits,
-            CustomerService customers,
-            CustomerBalanceMovementService balanceMovements,
-            ReferralSettlementService referrals,
-            @Lazy WithdrawalTransferService withdrawalTransfers,
+            PaymentSubTransactionService paymentSubTransactionService,
+            PaymentTransactionService paymentTransactionService,
+            DepositRecordService depositRecordService,
+            CustomerService customerService,
+            CustomerBalanceMovementService customerBalanceMovementService,
+            ReferralSettlementService referralSettlementService,
+            @Lazy WithdrawalTransferService withdrawalTransferService,
             TransactionTemplate transactionTemplate,
             Clock clock,
-            I18nMessageService messages) {
-        this.subTransactions = subTransactions;
-        this.transactions = transactions;
-        this.deposits = deposits;
-        this.customers = customers;
-        this.balanceMovements = balanceMovements;
-        this.referrals = referrals;
-        this.withdrawalTransfers = withdrawalTransfers;
+            I18nMessageService i18nMessageService) {
+        this.paymentSubTransactionService = paymentSubTransactionService;
+        this.paymentTransactionService = paymentTransactionService;
+        this.depositRecordService = depositRecordService;
+        this.customerService = customerService;
+        this.customerBalanceMovementService = customerBalanceMovementService;
+        this.referralSettlementService = referralSettlementService;
+        this.withdrawalTransferService = withdrawalTransferService;
         this.transactionTemplate = transactionTemplate;
         this.clock = clock;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional(propagation = Propagation.NEVER)
@@ -75,7 +75,7 @@ public class PaymentSubTransactionApplication {
             VerifiedPaymentSubTransaction command) {
         validate(command);
         if (command.getOperation() == PaymentOperation.TRANSFER) {
-            return withdrawalTransfers.applyProviderOutcome(command);
+            return withdrawalTransferService.applyProviderOutcome(command);
         }
         return Objects.requireNonNull(transactionTemplate.execute(
                 ignored -> applyCollection(command)));
@@ -83,28 +83,28 @@ public class PaymentSubTransactionApplication {
 
     private PaymentSubTransactionResult applyCollection(
             VerifiedPaymentSubTransaction command) {
-        PaymentTransactionBo transaction = transactions.getByTransactionNo(
+        PaymentTransactionBo transaction = paymentTransactionService.getByTransactionNo(
                 command.getTransactionNo(), true);
         Preconditions.checkCondition(transaction != null
                         && transaction.getOperation() == command.getOperation(),
-                messages.get("system.payment.subTransaction.transaction.notFound"));
+                i18nMessageService.get("system.payment.subTransaction.transaction.notFound"));
         Preconditions.checkArgument(transaction.getType()
                         == PaymentTransactionType.DEPOSIT
                         && command.getPaymentType() != null
                         && command.getOutcome()
                         == PaymentSubTransactionOutcome.SUCCEEDED,
-                messages.get("system.payment.subTransaction.callback.invalid"));
+                i18nMessageService.get("system.payment.subTransaction.callback.invalid"));
         if (command.getPaymentType() == PaymentSubTransactionType.REPEAT) {
             Preconditions.checkArgument(command.getPaymentNo() != null
                             && !command.getPaymentNo().isBlank(),
-                    messages.get("system.payment.subTransaction.callback.invalid"));
+                    i18nMessageService.get("system.payment.subTransaction.callback.invalid"));
         }
         requireProviderTransactionNoMatches(
                 transaction, command.getProviderTransactionNo());
         PaymentSubTransactionBo existing = command.getPaymentType()
                 == PaymentSubTransactionType.INITIAL
-                ? subTransactions.getInitial(command.getTransactionNo())
-                : subTransactions.getByPaymentNo(
+                ? paymentSubTransactionService.getInitial(command.getTransactionNo())
+                : paymentSubTransactionService.getByPaymentNo(
                         command.getTransactionNo(), command.getPaymentNo());
         if (existing != null) {
             if (!same(transaction, existing, command)) {
@@ -112,15 +112,15 @@ public class PaymentSubTransactionApplication {
             }
             if (applyProviderTransactionNo(
                     transaction, command.getProviderTransactionNo())) {
-                Preconditions.checkError(transactions.updateById(transaction),
-                        messages.get("system.payment.subTransaction.save.failed"));
+                Preconditions.checkError(paymentTransactionService.updateById(transaction),
+                        i18nMessageService.get("system.payment.subTransaction.save.failed"));
             }
             return result(PaymentSubTransactionStatus.DUPLICATE, existing);
         }
 
-        DepositBo deposit = deposits.getById(transaction.getRefId(), true);
+        DepositBo deposit = depositRecordService.getById(transaction.getRefId(), true);
         Preconditions.checkCondition(deposit != null,
-                messages.get("system.payment.subTransaction.transaction.notFound"));
+                i18nMessageService.get("system.payment.subTransaction.transaction.notFound"));
         BigDecimal beforePaid = FinancialAmountRules.normalizeStorage(
                 deposit.getPaidAmount() == null
                         ? BigDecimal.ZERO : deposit.getPaidAmount());
@@ -139,23 +139,23 @@ public class PaymentSubTransactionApplication {
         boolean providerTransactionNoChanged = applyProviderTransactionNo(
                 transaction, command.getProviderTransactionNo());
         PaymentSubTransactionBo subTransaction = toBo(command, amount);
-        Preconditions.checkError(subTransactions.insert(subTransaction),
-                messages.get("system.payment.subTransaction.save.failed"));
+        Preconditions.checkError(paymentSubTransactionService.insert(subTransaction),
+                i18nMessageService.get("system.payment.subTransaction.save.failed"));
 
         Long customerId = deposit.getCustomerId();
         String depositReference = deposit.getId().toString();
-        balanceMovements.apply(
+        customerBalanceMovementService.apply(
                 customerId, LedgerType.DEPOSIT, amount, depositReference);
-        Preconditions.checkError(customers.increaseDepositTotal(customerId, amount),
-                messages.get("system.payment.subTransaction.balance.update.failed"));
+        Preconditions.checkError(customerService.increaseDepositTotal(customerId, amount),
+                i18nMessageService.get("system.payment.subTransaction.balance.update.failed"));
         if (giftDue) {
-            balanceMovements.apply(
+            customerBalanceMovementService.apply(
                     customerId, LedgerType.DEPOSIT_GIFT, gift, depositReference);
         }
-        CustomerBo customer = customers.getCustomer(customerId);
+        CustomerBo customer = customerService.getCustomer(customerId);
         Preconditions.checkError(customer != null,
-                messages.get("system.payment.subTransaction.customer.notFound"));
-        referrals.settle(customer, amount, depositReference);
+                i18nMessageService.get("system.payment.subTransaction.customer.notFound"));
+        referralSettlementService.settle(customer, amount, depositReference);
 
         deposit.setPaidAmount(afterPaid);
         if (command.getPaymentType() == PaymentSubTransactionType.INITIAL) {
@@ -167,14 +167,14 @@ public class PaymentSubTransactionApplication {
             transaction.setCompletionAdminId(command.getAdminId());
             transaction.setCompletionReason(command.getReason());
             transaction.setCompletionTime(appliedAt);
-            Preconditions.checkError(transactions.updateById(transaction),
-                    messages.get("system.payment.subTransaction.save.failed"));
+            Preconditions.checkError(paymentTransactionService.updateById(transaction),
+                    i18nMessageService.get("system.payment.subTransaction.save.failed"));
         } else if (providerTransactionNoChanged) {
-            Preconditions.checkError(transactions.updateById(transaction),
-                    messages.get("system.payment.subTransaction.save.failed"));
+            Preconditions.checkError(paymentTransactionService.updateById(transaction),
+                    i18nMessageService.get("system.payment.subTransaction.save.failed"));
         }
-        Preconditions.checkError(deposits.updateById(deposit),
-                messages.get("system.payment.subTransaction.save.failed"));
+        Preconditions.checkError(depositRecordService.updateById(deposit),
+                i18nMessageService.get("system.payment.subTransaction.save.failed"));
         return result(PaymentSubTransactionStatus.APPLIED, subTransaction);
     }
 
@@ -189,11 +189,11 @@ public class PaymentSubTransactionApplication {
                         && FinancialAmountRules.hasAtMostStorageScale(
                                 command.getAmount())
                         && command.getSource() != null,
-                messages.get("system.payment.subTransaction.callback.invalid"));
+                i18nMessageService.get("system.payment.subTransaction.callback.invalid"));
         Preconditions.checkArgument(validProviderValue(command.getPaymentNo())
                         && validProviderValue(
                                 command.getProviderTransactionNo()),
-                messages.get("system.payment.subTransaction.callback.invalid"));
+                i18nMessageService.get("system.payment.subTransaction.callback.invalid"));
         if (command.getSource() == PaymentCompletionSource.ADMIN) {
             String reason = command.getReason();
             Preconditions.checkArgument(command.getAdminId() != null
@@ -203,7 +203,7 @@ public class PaymentSubTransactionApplication {
                             && !reason.isEmpty()
                             && reason.codePointCount(0, reason.length()) <= 500
                             && !ClientBusinessStringRules.hasBoundaryWhitespace(reason),
-                    messages.get("system.payment.subTransaction.callback.invalid"));
+                    i18nMessageService.get("system.payment.subTransaction.callback.invalid"));
         } else {
             Preconditions.checkArgument(command.getAdminId() == null
                             && command.getReason() == null
@@ -211,7 +211,7 @@ public class PaymentSubTransactionApplication {
                             && !command.getProviderTransactionNo().isBlank()
                             && command.getPaymentNo() != null
                             && !command.getPaymentNo().isBlank(),
-                    messages.get("system.payment.subTransaction.callback.invalid"));
+                    i18nMessageService.get("system.payment.subTransaction.callback.invalid"));
         }
     }
 
@@ -269,7 +269,7 @@ public class PaymentSubTransactionApplication {
                         || transaction.getProviderTransactionNo() == null
                         || transaction.getProviderTransactionNo().equals(
                         providerTransactionNo),
-                messages.get("system.payment.subTransaction.callback.invalid"));
+                i18nMessageService.get("system.payment.subTransaction.callback.invalid"));
     }
 
     private boolean applyProviderTransactionNo(
@@ -281,7 +281,7 @@ public class PaymentSubTransactionApplication {
         Preconditions.checkArgument(transaction.getProviderTransactionNo() == null
                         || transaction.getProviderTransactionNo().equals(
                         providerTransactionNo),
-                messages.get("system.payment.subTransaction.callback.invalid"));
+                i18nMessageService.get("system.payment.subTransaction.callback.invalid"));
         if (transaction.getProviderTransactionNo() == null) {
             transaction.setProviderTransactionNo(providerTransactionNo);
             return true;

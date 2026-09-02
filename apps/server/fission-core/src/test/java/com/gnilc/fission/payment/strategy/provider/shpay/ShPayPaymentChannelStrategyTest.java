@@ -68,9 +68,9 @@ class ShPayPaymentChannelStrategyTest {
             mock(PaymentProviderHttpClient.class);
     private final PaymentOrderQueryRateLimiter rateLimiter =
             mock(PaymentOrderQueryRateLimiter.class);
-    private final PaymentSubTransactionApplication subTransactions =
+    private final PaymentSubTransactionApplication paymentSubTransactionApplication =
             mock(PaymentSubTransactionApplication.class);
-    private final ProviderCallbackLogService callbackLogs =
+    private final ProviderCallbackLogService providerCallbackLogService =
             mock(ProviderCallbackLogService.class);
     private final ShPaySigner signer = new ShPaySigner();
     private ShPayPaymentChannelStrategy strategy;
@@ -79,7 +79,7 @@ class ShPayPaymentChannelStrategyTest {
     void setUp() {
         when(rateLimiter.acquire(any())).thenReturn(
                 QueryRateLimitDecision.allowed());
-        when(callbackLogs.appendIndependent(any())).thenReturn(true);
+        when(providerCallbackLogService.appendIndependent(any())).thenReturn(true);
         strategy = new ShPayPaymentChannelStrategy(
                 new ProviderInitiationExchange(
                         httpClient, mock(PaymentInitiationRecorder.class)),
@@ -87,10 +87,10 @@ class ShPayPaymentChannelStrategyTest {
                 rateLimiter,
                 signer,
                 objectMapper,
-                subTransactions,
+                paymentSubTransactionApplication,
                 new ProviderCallbackExecutor(
                         objectMapper,
-                        callbackLogs,
+                        providerCallbackLogService,
                         new CallbackResponseWriter(),
                         Clock.fixed(NOW, ZoneOffset.UTC)),
                 Clock.fixed(NOW, ZoneOffset.UTC));
@@ -294,7 +294,7 @@ class ShPayPaymentChannelStrategyTest {
     @Test
     void initialCollectionAcceptsTheDocumentedCallbackSignatureAndUsesReference()
             throws Exception {
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
         Map<String, String> fields = callbackFields();
         fields.put("transAmt", "40.1234");
         signCallback(fields);
@@ -305,7 +305,7 @@ class ShPayPaymentChannelStrategyTest {
 
         ArgumentCaptor<VerifiedPaymentSubTransaction> command =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
-        verify(subTransactions).apply(command.capture());
+        verify(paymentSubTransactionApplication).apply(command.capture());
         assertThat(command.getValue().getPaymentType())
                 .isEqualTo(PaymentSubTransactionType.INITIAL);
         assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
@@ -327,7 +327,7 @@ class ShPayPaymentChannelStrategyTest {
         strategy.handleCollectionCallback(
                 callbackContext(), jsonRequest(fields), response);
 
-        verify(subTransactions, never()).apply(any());
+        verify(paymentSubTransactionApplication, never()).apply(any());
         assertThat(response.getStatus()).isEqualTo(400);
         assertThat(response.getContentAsString()).isEqualTo("FAIL");
     }
@@ -335,7 +335,7 @@ class ShPayPaymentChannelStrategyTest {
     @Test
     void repeatCollectionUsesPaymentAmountAndTheSameReferenceRule()
             throws Exception {
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
         Map<String, String> fields = callbackFields();
         fields.put("paymentAmount", "60.0001");
         signCallback(fields);
@@ -347,7 +347,7 @@ class ShPayPaymentChannelStrategyTest {
 
         ArgumentCaptor<VerifiedPaymentSubTransaction> command =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
-        verify(subTransactions).apply(command.capture());
+        verify(paymentSubTransactionApplication).apply(command.capture());
         assertThat(command.getValue().getPaymentType())
                 .isEqualTo(PaymentSubTransactionType.REPEAT);
         assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
@@ -366,14 +366,14 @@ class ShPayPaymentChannelStrategyTest {
         strategy.handleCollectionCallback(
                 callbackContext(), jsonRequest(fields), response);
 
-        verify(subTransactions, never()).apply(any());
+        verify(paymentSubTransactionApplication, never()).apply(any());
         assertThat(response.getStatus()).isEqualTo(400);
         assertThat(response.getContentAsString()).isEqualTo("FAIL");
     }
 
     @Test
     void transferUsesReferenceAsItsPaymentNumber() throws Exception {
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
         Map<String, String> fields = callbackFields();
         fields.put("event", "PAYOUT");
         fields.put("transAmt", "100");
@@ -393,7 +393,7 @@ class ShPayPaymentChannelStrategyTest {
 
         ArgumentCaptor<VerifiedPaymentSubTransaction> command =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
-        verify(subTransactions).apply(command.capture());
+        verify(paymentSubTransactionApplication).apply(command.capture());
         assertThat(command.getValue().getPaymentType()).isNull();
         assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
         assertThat(command.getValue().getOutcome())

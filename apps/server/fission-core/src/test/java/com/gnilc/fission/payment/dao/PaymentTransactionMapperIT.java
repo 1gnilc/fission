@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class PaymentTransactionMapperIT {
     @Autowired
-    private PaymentTransactionDao paymentTransactions;
+    private PaymentTransactionDao paymentTransactionDao;
 
     @Test
     void adminPageCombinesExactFiltersAndIncludesTheEndInstant() {
@@ -44,8 +44,8 @@ class PaymentTransactionMapperIT {
                 "NEKPAY-88",
                 boundary,
                 PaymentProvider.NEKPAY);
-        paymentTransactions.insert(match);
-        paymentTransactions.insert(differentProvider);
+        paymentTransactionDao.insert(match);
+        paymentTransactionDao.insert(differentProvider);
 
         PaymentTransactionPageDto query = new PaymentTransactionPageDto();
         query.setTransactionNo(match.getTransactionNo());
@@ -56,7 +56,7 @@ class PaymentTransactionMapperIT {
         query.setInitiatedFrom(boundary);
         query.setInitiatedTo(boundary);
 
-        IPage<PaymentTransactionVo> page = paymentTransactions.selectAdminPage(
+        IPage<PaymentTransactionVo> page = paymentTransactionDao.selectAdminPage(
                 Page.of(1, 20), query);
 
         assertThat(page.getRecords()).singleElement().satisfies(row -> {

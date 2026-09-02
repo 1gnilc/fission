@@ -48,18 +48,18 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
     private final RoleMenuService roleMenuService;
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public MenuServiceImpl(MenuDao menuDao,
                            RoleMenuService roleMenuService,
                            ApplicationEventPublisher eventPublisher,
                            ObjectMapper objectMapper,
-                           I18nMessageService messages) {
+                           I18nMessageService i18nMessageService) {
         this.menuDao = menuDao;
         this.roleMenuService = roleMenuService;
         this.eventPublisher = eventPublisher;
         this.objectMapper = objectMapper;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -91,7 +91,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
     @Override
     @Transactional
     public void createMenu(MenuDto dto) {
-        Preconditions.checkArgument(dto != null, messages.get("rbac.menu.information.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("rbac.menu.information.required"));
         MenuBo bo = new MenuBo();
         BeanUtils.copyProperties(dto, bo);
         bo.setBuiltIn(Boolean.FALSE);
@@ -106,16 +106,16 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
     @Override
     @Transactional
     public void updateMenu(MenuDto dto) {
-        Preconditions.checkArgument(dto != null, messages.get("rbac.menu.information.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("rbac.menu.information.required"));
         Long menuId = dto.getId();
-        Preconditions.checkArgument(menuId != null, messages.get("rbac.menu.selection.required"));
+        Preconditions.checkArgument(menuId != null, i18nMessageService.get("rbac.menu.selection.required"));
         MenuBo menu = getById(menuId);
-        Preconditions.checkArgument(menu != null, messages.get("rbac.menu.notFound"));
+        Preconditions.checkArgument(menu != null, i18nMessageService.get("rbac.menu.notFound"));
         Preconditions.checkCondition(!Boolean.TRUE.equals(menu.getBuiltIn()),
-                messages.get("rbac.menu.builtIn.modify"));
-        Preconditions.checkArgument(dto.getType() != null, messages.get("rbac.menu.type.required"));
+                i18nMessageService.get("rbac.menu.builtIn.modify"));
+        Preconditions.checkArgument(dto.getType() != null, i18nMessageService.get("rbac.menu.type.required"));
         Preconditions.checkCondition(Objects.equals(dto.getType(), menu.getType()),
-                messages.get("rbac.menu.type.immutable"));
+                i18nMessageService.get("rbac.menu.type.immutable"));
         BeanUtils.copyProperties(dto, menu);
         validateMenu(menu);
         updateById(menu);
@@ -125,16 +125,16 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
     @Transactional
     @Override
     public void removeMenu(Long id) {
-        Preconditions.checkArgument(id != null, messages.get("rbac.menu.selection.required"));
+        Preconditions.checkArgument(id != null, i18nMessageService.get("rbac.menu.selection.required"));
         MenuBo bo = getById(id);
-        Preconditions.checkArgument(bo != null, messages.get("rbac.menu.notFound"));
+        Preconditions.checkArgument(bo != null, i18nMessageService.get("rbac.menu.notFound"));
         Preconditions.checkCondition(!Boolean.TRUE.equals(bo.getBuiltIn()),
-                messages.get("rbac.menu.builtIn.delete"));
+                i18nMessageService.get("rbac.menu.builtIn.delete"));
         List<Long> menuIds = getSubtreeIds(id);
         List<MenuBo> subtree = getMenus(menuIds);
         Preconditions.checkCondition(subtree.stream()
                         .noneMatch(menu -> Boolean.TRUE.equals(menu.getBuiltIn())),
-                messages.get("rbac.menu.builtIn.descendant.delete"));
+                i18nMessageService.get("rbac.menu.builtIn.descendant.delete"));
         subtree.forEach(menu -> {
             String suffix = "_del_" + menu.getId();
             menu.setName(menu.getName() + suffix);
@@ -195,12 +195,12 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
                 continue;
             }
             if (hierarchy.isEmpty()) {
-                throw new InvalidArgumentException(messages.get("rbac.menu.selected.notFound"));
+                throw new InvalidArgumentException(i18nMessageService.get("rbac.menu.selected.notFound"));
             }
             if (menu == null) {
-                throw new InvalidArgumentException(messages.get("rbac.menu.selectedHierarchy.incomplete"));
+                throw new InvalidArgumentException(i18nMessageService.get("rbac.menu.selectedHierarchy.incomplete"));
             }
-            throw new InvalidArgumentException(messages.get("rbac.menu.selectedHierarchy.invalid"));
+            throw new InvalidArgumentException(i18nMessageService.get("rbac.menu.selectedHierarchy.invalid"));
         }
 
         return result.values().stream()
@@ -278,76 +278,76 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
         String accessCode = bo.getAccessCode();
         String iframeSrc = bo.getIframeSrc();
         String link = bo.getLink();
-        Preconditions.checkArgument(type != null, messages.get("rbac.menu.type.required"));
-        Preconditions.checkArgument(pid != null, messages.get("rbac.menu.parent.selection.required"));
+        Preconditions.checkArgument(type != null, i18nMessageService.get("rbac.menu.type.required"));
+        Preconditions.checkArgument(pid != null, i18nMessageService.get("rbac.menu.parent.selection.required"));
         validateParent(menuId, pid, type);
-        Preconditions.checkArgument(StringUtils.isNotBlank(name), messages.get("rbac.menu.name.required"));
-        Preconditions.checkArgument(StringUtils.isNotBlank(title), messages.get("rbac.menu.title.required"));
+        Preconditions.checkArgument(StringUtils.isNotBlank(name), i18nMessageService.get("rbac.menu.name.required"));
+        Preconditions.checkArgument(StringUtils.isNotBlank(title), i18nMessageService.get("rbac.menu.title.required"));
         Preconditions.checkArgument(name.codePointCount(0, name.length()) <= 255,
-                messages.get("rbac.menu.name.tooLong", 255));
+                i18nMessageService.get("rbac.menu.name.tooLong", 255));
         Preconditions.checkArgument(title.codePointCount(0, title.length()) <= 255,
-                messages.get("rbac.menu.title.tooLong", 255));
+                i18nMessageService.get("rbac.menu.title.tooLong", 255));
         Preconditions.checkArgument(accessCode == null || accessCode.codePointCount(0, accessCode.length()) <= 255,
-                messages.get("rbac.menu.accessCode.tooLong", 255));
+                i18nMessageService.get("rbac.menu.accessCode.tooLong", 255));
         Preconditions.checkArgument(path == null || path.codePointCount(0, path.length()) <= 500,
-                messages.get("rbac.menu.path.tooLong", 500));
+                i18nMessageService.get("rbac.menu.path.tooLong", 500));
         Preconditions.checkArgument(component == null || component.codePointCount(0, component.length()) <= 255,
-                messages.get("rbac.menu.component.tooLong", 255));
+                i18nMessageService.get("rbac.menu.component.tooLong", 255));
         Preconditions.checkArgument(bo.getRedirect() == null
                         || bo.getRedirect().codePointCount(0, bo.getRedirect().length()) <= 500,
-                messages.get("rbac.menu.redirect.tooLong", 500));
+                i18nMessageService.get("rbac.menu.redirect.tooLong", 500));
         Preconditions.checkArgument(bo.getActivePath() == null
                         || bo.getActivePath().codePointCount(0, bo.getActivePath().length()) <= 500,
-                messages.get("rbac.menu.activePath.tooLong", 500));
+                i18nMessageService.get("rbac.menu.activePath.tooLong", 500));
         Preconditions.checkArgument(bo.getBadge() == null
                         || bo.getBadge().codePointCount(0, bo.getBadge().length()) <= 100,
-                messages.get("rbac.menu.badge.tooLong", 100));
+                i18nMessageService.get("rbac.menu.badge.tooLong", 100));
         Preconditions.checkArgument(bo.getBadgeType() == null
                         || bo.getBadgeType().codePointCount(0, bo.getBadgeType().length()) <= 16,
-                messages.get("rbac.menu.badgeType.tooLong", 16));
+                i18nMessageService.get("rbac.menu.badgeType.tooLong", 16));
         Preconditions.checkArgument(bo.getBadgeVariants() == null
                         || bo.getBadgeVariants().codePointCount(0, bo.getBadgeVariants().length()) <= 32,
-                messages.get("rbac.menu.badgeVariants.tooLong", 32));
+                i18nMessageService.get("rbac.menu.badgeVariants.tooLong", 32));
         Preconditions.checkArgument(bo.getIcon() == null
                         || bo.getIcon().codePointCount(0, bo.getIcon().length()) <= 255,
-                messages.get("rbac.menu.icon.tooLong", 255));
+                i18nMessageService.get("rbac.menu.icon.tooLong", 255));
         Preconditions.checkArgument(iframeSrc == null || iframeSrc.codePointCount(0, iframeSrc.length()) <= 500,
-                messages.get("rbac.menu.iframeSrc.tooLong", 500));
+                i18nMessageService.get("rbac.menu.iframeSrc.tooLong", 500));
         Preconditions.checkArgument(link == null || link.codePointCount(0, link.length()) <= 500,
-                messages.get("rbac.menu.link.tooLong", 500));
+                i18nMessageService.get("rbac.menu.link.tooLong", 500));
         switch (type) {
             case CATALOG ->
-                    Preconditions.checkArgument(StringUtils.isNotBlank(path), messages.get("rbac.menu.path.required"));
+                    Preconditions.checkArgument(StringUtils.isNotBlank(path), i18nMessageService.get("rbac.menu.path.required"));
             case MENU -> {
-                Preconditions.checkArgument(StringUtils.isNotBlank(path), messages.get("rbac.menu.path.required"));
+                Preconditions.checkArgument(StringUtils.isNotBlank(path), i18nMessageService.get("rbac.menu.path.required"));
                 Preconditions.checkArgument(StringUtils.isNotBlank(component),
-                        messages.get("rbac.menu.component.required"));
+                        i18nMessageService.get("rbac.menu.component.required"));
             }
             case BUTTON -> Preconditions.checkArgument(StringUtils.isNotBlank(accessCode),
-                    messages.get("rbac.menu.accessCode.required"));
+                    i18nMessageService.get("rbac.menu.accessCode.required"));
             case EMBEDDED -> {
-                Preconditions.checkArgument(StringUtils.isNotBlank(path), messages.get("rbac.menu.path.required"));
+                Preconditions.checkArgument(StringUtils.isNotBlank(path), i18nMessageService.get("rbac.menu.path.required"));
                 Preconditions.checkArgument(StringUtils.isNotBlank(iframeSrc),
-                        messages.get("rbac.menu.iframeSrc.required"));
+                        i18nMessageService.get("rbac.menu.iframeSrc.required"));
                 Preconditions.checkArgument(HttpUrlUtils.isValid(iframeSrc),
-                        messages.get("rbac.menu.url.invalid"));
+                        i18nMessageService.get("rbac.menu.url.invalid"));
             }
             case LINK -> {
-                Preconditions.checkArgument(StringUtils.isNotBlank(path), messages.get("rbac.menu.path.required"));
-                Preconditions.checkArgument(StringUtils.isNotBlank(link), messages.get("rbac.menu.link.required"));
+                Preconditions.checkArgument(StringUtils.isNotBlank(path), i18nMessageService.get("rbac.menu.path.required"));
+                Preconditions.checkArgument(StringUtils.isNotBlank(link), i18nMessageService.get("rbac.menu.link.required"));
                 Preconditions.checkArgument(HttpUrlUtils.isValid(link),
-                        messages.get("rbac.menu.url.invalid"));
+                        i18nMessageService.get("rbac.menu.url.invalid"));
             }
         }
         MenuBo nameBo = getMenuByName(name);
         Preconditions.checkArgument(nameBo == null || Objects.equals(nameBo.getId(), menuId),
-                messages.get("rbac.menu.name.exists"));
+                i18nMessageService.get("rbac.menu.name.exists"));
         MenuBo pathBo = getMenuByPath(path);
         Preconditions.checkArgument(pathBo == null || Objects.equals(pathBo.getId(), menuId),
-                messages.get("rbac.menu.path.exists"));
+                i18nMessageService.get("rbac.menu.path.exists"));
         MenuBo accessBo = getMenuByAccessCode(accessCode);
         Preconditions.checkArgument(accessBo == null || Objects.equals(accessBo.getId(), menuId),
-                messages.get("rbac.menu.accessCode.exists"));
+                i18nMessageService.get("rbac.menu.accessCode.exists"));
     }
 
     /**
@@ -356,27 +356,27 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
     private void validateParent(Long menuId, Long pid, MenuType childType) {
         if (Objects.equals(pid, MenuConstant.ROOT_PARENT_ID)) {
             Preconditions.checkArgument(childType != MenuType.BUTTON,
-                    messages.get("rbac.menu.root.button.unsupported"));
+                    i18nMessageService.get("rbac.menu.root.button.unsupported"));
             return;
         }
         MenuBo parent = getById(pid);
         Preconditions.checkArgument(parent != null,
-                messages.get("rbac.menu.parent.notFound"));
+                i18nMessageService.get("rbac.menu.parent.notFound"));
         Preconditions.checkArgument(allowsChild(parent.getType(), childType),
-                messages.get("rbac.menu.parent.type.invalid"));
+                i18nMessageService.get("rbac.menu.parent.type.invalid"));
         Set<Long> visited = new HashSet<>();
         // 从候选父节点回溯到根节点；途中遇到当前菜单即表示会形成父子环。
         while (true) {
             Preconditions.checkArgument(visited.add(parent.getId()),
-                    messages.get("rbac.menu.parentHierarchy.invalid"));
+                    i18nMessageService.get("rbac.menu.parentHierarchy.invalid"));
             Preconditions.checkArgument(!Objects.equals(parent.getId(), menuId),
-                    messages.get("rbac.menu.parent.cycle"));
+                    i18nMessageService.get("rbac.menu.parent.cycle"));
             if (Objects.equals(parent.getPid(), MenuConstant.ROOT_PARENT_ID)) {
                 return;
             }
             parent = getById(parent.getPid());
             Preconditions.checkArgument(parent != null,
-                    messages.get("rbac.menu.parentHierarchy.incomplete"));
+                    i18nMessageService.get("rbac.menu.parentHierarchy.incomplete"));
         }
     }
 

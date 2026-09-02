@@ -52,7 +52,7 @@ class RoleMenuServiceImplTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
-    private RoleMenuServiceImpl roleMenus;
+    private RoleMenuServiceImpl roleMenuService;
 
     @BeforeEach
     void setUp() {
@@ -64,14 +64,14 @@ class RoleMenuServiceImplTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/rbac/messages");
         source.setDefaultEncoding("UTF-8");
-        roleMenus = spy(new RoleMenuServiceImpl(
+        roleMenuService = spy(new RoleMenuServiceImpl(
                 menuService,
                 roleService,
                 eventPublisher,
                 new I18nMessageService(source, "en-US")));
         lenient().doAnswer(invocation -> new LambdaQueryChainWrapper<>(
                 roleMenusDao, Wrappers.lambdaQuery(RoleMenuBo.class)))
-                .when(roleMenus).lambdaQuery();
+                .when(roleMenuService).lambdaQuery();
     }
 
     @Test
@@ -81,13 +81,13 @@ class RoleMenuServiceImplTest {
         when(roleMenusDao.selectList(any())).thenReturn(List.of());
         when(menuService.getMenusWithAncestors(Set.of(30L), true))
                 .thenReturn(List.of(menu(20L), menu(30L)));
-        doReturn(true).when(roleMenus).saveBatch(anyCollection());
+        doReturn(true).when(roleMenuService).saveBatch(anyCollection());
 
-        roleMenus.saveRoleMenus(dto);
+        roleMenuService.saveRoleMenus(dto);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Collection<RoleMenuBo>> saved = ArgumentCaptor.forClass(Collection.class);
-        verify(roleMenus).saveBatch(saved.capture());
+        verify(roleMenuService).saveBatch(saved.capture());
         assertThat(saved.getValue()).extracting(RoleMenuBo::getMenuId)
                 .containsExactlyInAnyOrder(20L, 30L);
         assertThat(saved.getValue()).extracting(RoleMenuBo::getRoleId)
@@ -105,10 +105,10 @@ class RoleMenuServiceImplTest {
         when(menuService.getMenusWithAncestors(Set.of(Long.MAX_VALUE), true))
                 .thenThrow(new InvalidArgumentException("The selected menu is invalid."));
 
-        assertThatThrownBy(() -> roleMenus.saveRoleMenus(dto))
+        assertThatThrownBy(() -> roleMenuService.saveRoleMenus(dto))
                 .isInstanceOf(InvalidArgumentException.class);
-        verify(roleMenus, never()).lambdaUpdate();
-        verify(roleMenus, never()).saveBatch(anyCollection());
+        verify(roleMenuService, never()).lambdaUpdate();
+        verify(roleMenuService, never()).saveBatch(anyCollection());
         verify(roleMenusDao).selectList(any());
     }
 
@@ -117,11 +117,11 @@ class RoleMenuServiceImplTest {
         RoleMenuDto dto = assignment(7L, List.of(30L));
         when(roleService.getById(7L)).thenReturn(role(7L, true));
 
-        assertThatThrownBy(() -> roleMenus.saveRoleMenus(dto))
+        assertThatThrownBy(() -> roleMenuService.saveRoleMenus(dto))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Built-in role permissions and menus cannot be modified.");
-        verify(roleMenus, never()).lambdaQuery();
-        verify(roleMenus, never()).saveBatch(anyCollection());
+        verify(roleMenuService, never()).lambdaQuery();
+        verify(roleMenuService, never()).saveBatch(anyCollection());
     }
 
     private RoleMenuDto assignment(Long roleId, List<Long> menuIds) {

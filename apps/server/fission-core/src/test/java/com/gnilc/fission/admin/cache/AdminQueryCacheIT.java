@@ -36,9 +36,9 @@ class AdminQueryCacheIT {
     private static final String USERNAME = "admin-query-cache";
 
     @Autowired
-    private AdminService admins;
+    private AdminService adminService;
     @Autowired
-    private RoleService roles;
+    private RoleService roleService;
     @Autowired
     private StringRedisTemplate redis;
     @Autowired
@@ -60,8 +60,8 @@ class AdminQueryCacheIT {
         create.setNickname("Cached Before");
         create.setStatus(true);
         create.setRoleCodes(List.of("admin"));
-        admins.createAdmin(create);
-        AdminBo stored = admins.getAdminByUsername(USERNAME);
+        adminService.createAdmin(create);
+        AdminBo stored = adminService.getAdminByUsername(USERNAME);
         adminId = stored.getId();
         userId = stored.getUserId();
         authenticate(userId);
@@ -76,9 +76,9 @@ class AdminQueryCacheIT {
 
     @Test
     void fourQueriesFillRedisAndProfileUpdateInvalidatesOnlyUserInfo() {
-        AdminVo first = admins.getUserInfo();
-        admins.getMenuAccessCodes(userId);
-        admins.getMenuRoutes();
+        AdminVo first = adminService.getUserInfo();
+        adminService.getMenuAccessCodes(userId);
+        adminService.getMenuRoutes();
 
         assertThat(first.getNickname()).isEqualTo("Cached Before");
         assertThat(redis.hasKey(AdminCacheService.userInfoKey(userId))).isTrue();
@@ -87,28 +87,28 @@ class AdminQueryCacheIT {
         assertThat(redis.hasKey(AdminCacheService.menuRoutesKey(userId))).isTrue();
 
         jdbc.update("update sys_admin set nickname = 'Bypassed Event' where id = ?", adminId);
-        assertThat(admins.getUserInfo().getNickname()).isEqualTo("Cached Before");
+        assertThat(adminService.getUserInfo().getNickname()).isEqualTo("Cached Before");
 
         AdminDto profile = new AdminDto();
         profile.setNickname("Updated Through Service");
-        admins.updateProfile(profile);
+        adminService.updateProfile(profile);
 
         assertThat(redis.hasKey(AdminCacheService.userInfoKey(userId))).isFalse();
         assertThat(redis.hasKey(AdminCacheService.roleCodesKey(userId))).isTrue();
         assertThat(redis.hasKey(AdminCacheService.menuAccessCodesKey(userId))).isTrue();
         assertThat(redis.hasKey(AdminCacheService.menuRoutesKey(userId))).isTrue();
-        assertThat(admins.getUserInfo().getNickname()).isEqualTo("Updated Through Service");
+        assertThat(adminService.getUserInfo().getNickname()).isEqualTo("Updated Through Service");
     }
 
     private void ensureAdminRole() {
-        RoleBo existing = roles.getRoleByCode("admin");
+        RoleBo existing = roleService.getRoleByCode("admin");
         if (existing != null) {
             return;
         }
         RoleDto role = new RoleDto();
         role.setCode("admin");
         role.setName("Administrator");
-        roles.createRole(role);
+        roleService.createRole(role);
     }
 
     private void authenticate(Long authenticatedUserId) {

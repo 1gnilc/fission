@@ -25,8 +25,8 @@ import static org.mockito.Mockito.verify;
 
 class UserRoleServiceImplTest extends RbacMessageTestSupport {
     private final UserRoleDao dao = mock(UserRoleDao.class);
-    private final RequiredRolePolicy requiredRoles = (userId, roleId) -> userId == 7L && roleId == 11L;
-    private UserRoleServiceImpl userRoles;
+    private final RequiredRolePolicy requiredRolePolicy = (userId, roleId) -> userId == 7L && roleId == 11L;
+    private UserRoleServiceImpl userRoleService;
 
     @BeforeEach
     void setUp() {
@@ -35,28 +35,28 @@ class UserRoleServiceImplTest extends RbacMessageTestSupport {
                     new MapperBuilderAssistant(new MybatisConfiguration(), "user-role-service-test"),
                     UserRoleBo.class);
         }
-        userRoles = org.mockito.Mockito.spy(new UserRoleServiceImpl(
+        userRoleService = org.mockito.Mockito.spy(new UserRoleServiceImpl(
                 mock(ApplicationEventPublisher.class),
-                List.of(requiredRoles),
+                List.of(requiredRolePolicy),
                 messages()));
-        ReflectionTestUtils.setField(userRoles, "baseMapper", dao);
+        ReflectionTestUtils.setField(userRoleService, "baseMapper", dao);
     }
 
     @Test
     void updateUserRoleRejectsMissingAssignmentWithTheDefaultLocale() {
-        assertThatThrownBy(() -> userRoles.updateUserRole(null))
+        assertThatThrownBy(() -> userRoleService.updateUserRole(null))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("User role assignment information is required.");
     }
 
     @Test
     void updateUserRoleRejectsRemovingARequiredRoleBeforeWriting() {
-        doReturn(List.of(11L, 12L)).when(userRoles).getRoleIds(7L);
+        doReturn(List.of(11L, 12L)).when(userRoleService).getRoleIds(7L);
         UserRoleDto dto = new UserRoleDto();
         dto.setUserId(7L);
         dto.setRoleIds(List.of(12L));
 
-        assertThatThrownBy(() -> userRoles.updateUserRole(dto))
+        assertThatThrownBy(() -> userRoleService.updateUserRole(dto))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The required baseline role cannot be removed.");
 
@@ -66,12 +66,12 @@ class UserRoleServiceImplTest extends RbacMessageTestSupport {
 
     @Test
     void unbindRoleRejectsARequiredRoleButAllowsOtherRoles() {
-        assertThatThrownBy(() -> userRoles.unbindRole(7L, 11L))
+        assertThatThrownBy(() -> userRoleService.unbindRole(7L, 11L))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The required baseline role cannot be removed.");
         verify(dao, never()).delete(any());
 
-        userRoles.unbindRole(7L, 12L);
+        userRoleService.unbindRole(7L, 12L);
 
         verify(dao).delete(any());
     }

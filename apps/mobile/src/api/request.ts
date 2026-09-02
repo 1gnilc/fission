@@ -49,9 +49,9 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
   client.addRequestInterceptor({
     fulfilled: async (config) => {
       const auth = useAuthStore();
-      const preferences = usePreferences();
+      const preferencesStore = usePreferences();
       config.headers.Authorization = formatToken(auth.accessToken);
-      config.headers['Accept-Language'] = preferences.locale;
+      config.headers['Accept-Language'] = preferencesStore.locale;
       return config;
     },
   });

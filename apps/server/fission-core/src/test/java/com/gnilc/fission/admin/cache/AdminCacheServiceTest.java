@@ -29,7 +29,7 @@ class AdminCacheServiceTest {
     @Mock
     private StringRedisTemplate redis;
     @Mock
-    private ValueOperations<String, String> values;
+    private ValueOperations<String, String> valueOperations;
 
     private AdminCacheService cache;
 
@@ -54,38 +54,38 @@ class AdminCacheServiceTest {
 
     @Test
     void secondRedisCheckUsesValueFilledWhileWaitingForTheLocalLock() {
-        when(redis.opsForValue()).thenReturn(values);
+        when(redis.opsForValue()).thenReturn(valueOperations);
         String key = AdminCacheService.roleCodesKey(41L);
-        when(values.get(key)).thenReturn(null, "[\"admin\"]");
+        when(valueOperations.get(key)).thenReturn(null, "[\"admin\"]");
         @SuppressWarnings("unchecked")
         Supplier<List<String>> loader = mock(Supplier.class);
 
         assertThat(cache.getRoleCodes(41L, loader)).containsExactly("admin");
 
-        verify(values, never()).set(any(), any(), any(Duration.class));
+        verify(valueOperations, never()).set(any(), any(), any(Duration.class));
         verifyNoInteractions(loader);
     }
 
     @Test
     void nullUserInfoIsNotCachedButEmptyListsAreCached() {
-        when(redis.opsForValue()).thenReturn(values);
+        when(redis.opsForValue()).thenReturn(valueOperations);
         String userInfoKey = AdminCacheService.userInfoKey(42L);
         String roleCodesKey = AdminCacheService.roleCodesKey(42L);
-        when(values.get(userInfoKey)).thenReturn(null);
-        when(values.get(roleCodesKey)).thenReturn(null);
+        when(valueOperations.get(userInfoKey)).thenReturn(null);
+        when(valueOperations.get(roleCodesKey)).thenReturn(null);
 
         assertThat(cache.getUserInfo(42L, () -> null)).isNull();
         assertThat(cache.getRoleCodes(42L, List::of)).isEmpty();
 
-        verify(values, never()).set(userInfoKey, "null", Duration.ofMinutes(30));
-        verify(values).set(roleCodesKey, "[]", Duration.ofMinutes(30));
+        verify(valueOperations, never()).set(userInfoKey, "null", Duration.ofMinutes(30));
+        verify(valueOperations).set(roleCodesKey, "[]", Duration.ofMinutes(30));
     }
 
     @Test
     void loaderFailureReleasesTheStripedLock() {
-        when(redis.opsForValue()).thenReturn(values);
+        when(redis.opsForValue()).thenReturn(valueOperations);
         String key = AdminCacheService.roleCodesKey(43L);
-        when(values.get(key)).thenReturn(null);
+        when(valueOperations.get(key)).thenReturn(null);
 
         assertThatThrownBy(() -> cache.getRoleCodes(43L, () -> {
             throw new IllegalStateException("database unavailable");
@@ -94,14 +94,14 @@ class AdminCacheServiceTest {
 
         assertThat(cache.getRoleCodes(43L, () -> List.of("admin")))
                 .containsExactly("admin");
-        verify(values).set(key, "[\"admin\"]", Duration.ofMinutes(30));
+        verify(valueOperations).set(key, "[\"admin\"]", Duration.ofMinutes(30));
     }
 
     @Test
     void malformedJsonFailsWithoutFallingBackToTheLoader() {
-        when(redis.opsForValue()).thenReturn(values);
+        when(redis.opsForValue()).thenReturn(valueOperations);
         String key = AdminCacheService.userInfoKey(44L);
-        when(values.get(key)).thenReturn("not-json");
+        when(valueOperations.get(key)).thenReturn("not-json");
         @SuppressWarnings("unchecked")
         Supplier<AdminVo> loader = mock(Supplier.class);
 

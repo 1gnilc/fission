@@ -24,14 +24,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class DepositOperationControllerTest {
     private static final String TRANSACTION_NO = "PT20260814010203004000000";
-    private final DepositAdministrationService deposits = mock(DepositAdministrationService.class);
-    private final PaymentQueryService queries = mock(PaymentQueryService.class);
+    private final DepositAdministrationService depositAdministrationService = mock(DepositAdministrationService.class);
+    private final PaymentQueryService paymentQueryService = mock(PaymentQueryService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                        new DepositOperationController(deposits, queries))
+                        new DepositOperationController(depositAdministrationService, paymentQueryService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -40,12 +40,12 @@ class DepositOperationControllerTest {
     void adminDepositRoutesReturnTheirOwnContracts() throws Exception {
         AdminDepositVo row = new AdminDepositVo();
         row.setTransactionNo(TRANSACTION_NO);
-        when(deposits.getPage(any()))
+        when(depositAdministrationService.getPage(any()))
                 .thenReturn(new PageResult<>(List.of(row), 1, 10, 1));
         AdminDepositDetailVo detail = new AdminDepositDetailVo();
         detail.setTransactionNo(TRANSACTION_NO);
         detail.setPaymentTransactionId(9L);
-        when(deposits.getDetail(TRANSACTION_NO)).thenReturn(detail);
+        when(depositAdministrationService.getDetail(TRANSACTION_NO)).thenReturn(detail);
         mvc.perform(post("/deposit-admin/page")
                         .contentType("application/json").content("{}"))
                 .andExpect(status().isOk())
@@ -62,7 +62,7 @@ class DepositOperationControllerTest {
                         .content("{\"amount\":\"100.123456\","
                                 + "\"reason\":\"Bank confirmation\"}"))
                 .andExpect(status().isOk());
-        verify(deposits).complete(
+        verify(depositAdministrationService).complete(
                 org.mockito.ArgumentMatchers.eq(TRANSACTION_NO), any());
     }
 
@@ -73,7 +73,7 @@ class DepositOperationControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10001));
 
-        when(deposits.getDetail(TRANSACTION_NO))
+        when(depositAdministrationService.getDetail(TRANSACTION_NO))
                 .thenThrow(new InvalidArgumentException("Unknown deposit."));
         mvc.perform(post("/deposit-admin/info/{transactionNo}", TRANSACTION_NO))
                 .andExpect(status().isOk())

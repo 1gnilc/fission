@@ -29,34 +29,34 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DynamicI18nMessageServiceIT {
 
     @Autowired
-    private DynamicI18nMessageService messages;
+    private DynamicI18nMessageService dynamicI18nMessageService;
     @Autowired
     private JdbcTemplate jdbc;
 
     @Test
     void savePreservesExactValuesAndUsesOnlyNullToRemoveOptionalLocales() {
-        messages.saveMessage(save("default", "test.workflow.title",
+        dynamicI18nMessageService.saveMessage(save("default", "test.workflow.title",
                 value("zh-CN", "  流程  "), value("en-US", "  Workflow  ")));
 
-        assertThat(messages.getMessageValues("test.workflow.title").getValues())
+        assertThat(dynamicI18nMessageService.getMessageValues("test.workflow.title").getValues())
                 .extracting(value -> value.getLocale() + ":" + value.getValue())
                 .containsExactly("zh-CN:  流程  ", "en-US:  Workflow  ");
 
-        messages.saveMessage(save("admin", "test.workflow.title",
+        dynamicI18nMessageService.saveMessage(save("admin", "test.workflow.title",
                 value("zh-CN", ""), value("en-US", "  Workflow updated  ")));
-        assertThat(messages.getMessageValues("test.workflow.title").getValues())
+        assertThat(dynamicI18nMessageService.getMessageValues("test.workflow.title").getValues())
                 .extracting(value -> value.getLocale() + ":" + value.getValue())
                 .containsExactly("zh-CN:", "en-US:  Workflow updated  ");
 
-        messages.saveMessage(save("admin", "test.workflow.title",
+        dynamicI18nMessageService.saveMessage(save("admin", "test.workflow.title",
                 value("zh-CN", " "), value("en-US", "  Workflow updated  ")));
-        assertThat(messages.getMessageValues("test.workflow.title").getValues())
+        assertThat(dynamicI18nMessageService.getMessageValues("test.workflow.title").getValues())
                 .extracting(value -> value.getLocale() + ":" + value.getValue())
                 .containsExactly("zh-CN: ", "en-US:  Workflow updated  ");
 
-        messages.saveMessage(save("admin", "test.workflow.title",
+        dynamicI18nMessageService.saveMessage(save("admin", "test.workflow.title",
                 value("zh-CN", null), value("en-US", "  Workflow updated  ")));
-        assertThat(messages.getMessageValues("test.workflow.title")).satisfies(message -> {
+        assertThat(dynamicI18nMessageService.getMessageValues("test.workflow.title")).satisfies(message -> {
             assertThat(message.getCategory()).isEqualTo("admin");
             assertThat(message.getValues())
                 .extracting(value -> value.getLocale() + ":" + value.getValue())
@@ -67,8 +67,8 @@ class DynamicI18nMessageServiceIT {
                  WHERE message_key = 'test.workflow.title'
                 """, String.class)).containsExactly("admin");
 
-        messages.removeMessage("test.workflow.title");
-        messages.removeMessage("test.workflow.title");
+        dynamicI18nMessageService.removeMessage("test.workflow.title");
+        dynamicI18nMessageService.removeMessage("test.workflow.title");
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM sys_i18n
                  WHERE message_key = 'test.workflow.title'
@@ -77,12 +77,12 @@ class DynamicI18nMessageServiceIT {
 
     @Test
     void bundleAndGroupedPageReturnCompleteNestedMessages() {
-        messages.saveMessage(save("admin", "test.page.title",
+        dynamicI18nMessageService.saveMessage(save("admin", "test.page.title",
                 value("zh-CN", "页面"), value("en-US", "Page")));
-        messages.saveMessage(save("admin", "test.page.subtitle",
+        dynamicI18nMessageService.saveMessage(save("admin", "test.page.subtitle",
                 value("zh-CN", "副标题"), value("en-US", "Special subtitle")));
 
-        Map<String, Object> bundle = messages.getMessageBundle("admin");
+        Map<String, Object> bundle = dynamicI18nMessageService.getMessageBundle("admin");
         @SuppressWarnings("unchecked")
         Map<String, Object> zhCn = (Map<String, Object>) bundle.get("zh-CN");
         @SuppressWarnings("unchecked")
@@ -98,7 +98,7 @@ class DynamicI18nMessageServiceIT {
         query.setValue("Special");
         query.setCurrentPage(1L);
         query.setPageSize(1L);
-        var result = messages.getMessagePage(query);
+        var result = dynamicI18nMessageService.getMessagePage(query);
 
         assertThat(result.getTotalCount()).isEqualTo(1);
         assertThat(result.getList()).singleElement().satisfies(item -> {
@@ -109,16 +109,16 @@ class DynamicI18nMessageServiceIT {
 
     @Test
     void saveRejectsLeafAndObjectPathConflicts() {
-        messages.saveMessage(save("default", "test.conflict",
+        dynamicI18nMessageService.saveMessage(save("default", "test.conflict",
                 value("zh-CN", "冲突"), value("en-US", "Conflict")));
 
-        assertThatThrownBy(() -> messages.saveMessage(save(
+        assertThatThrownBy(() -> dynamicI18nMessageService.saveMessage(save(
                 "admin", "test.conflict.child", value("en-US", "Conflict child"))))
                 .isInstanceOf(IllegalConditionException.class);
 
-        messages.saveMessage(save("default", "test.reverse.child",
+        dynamicI18nMessageService.saveMessage(save("default", "test.reverse.child",
                 value("en-US", "Reverse child")));
-        assertThatThrownBy(() -> messages.saveMessage(save(
+        assertThatThrownBy(() -> dynamicI18nMessageService.saveMessage(save(
                 "admin", "test.reverse", value("en-US", "Reverse parent"))))
                 .isInstanceOf(IllegalConditionException.class);
     }
@@ -127,17 +127,17 @@ class DynamicI18nMessageServiceIT {
     void saveUsesTheExactKeyAndValueMaximumBoundaries() {
         String maximumKey = "k".repeat(191);
         String maximumValue = "v".repeat(4000);
-        messages.saveMessage(save("default", maximumKey,
+        dynamicI18nMessageService.saveMessage(save("default", maximumKey,
                 value("en-US", maximumValue)));
 
-        assertThat(messages.getMessageValues(maximumKey)).satisfies(message -> {
+        assertThat(dynamicI18nMessageService.getMessageValues(maximumKey)).satisfies(message -> {
             assertThat(message.getMessageKey()).hasSize(191);
             assertThat(message.getValues())
                     .singleElement()
                     .extracting(value -> value.getValue().length())
                     .isEqualTo(4000);
         });
-        assertThatThrownBy(() -> messages.saveMessage(save(
+        assertThatThrownBy(() -> dynamicI18nMessageService.saveMessage(save(
                 "default", "test.value.oversized", value("en-US", "v".repeat(4001)))))
                 .isInstanceOf(InvalidArgumentException.class);
     }

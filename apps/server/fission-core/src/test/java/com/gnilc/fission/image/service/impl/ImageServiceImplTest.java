@@ -50,7 +50,7 @@ class ImageServiceImplTest {
     @Mock
     private S3Service s3Service;
 
-    private ImageServiceImpl images;
+    private ImageServiceImpl imageService;
 
     @BeforeEach
     void setUp() {
@@ -67,11 +67,11 @@ class ImageServiceImplTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        I18nMessageService messages = new I18nMessageService(source, "en-US");
-        images = spy(new ImageServiceImpl(
+        I18nMessageService i18nMessageService = new I18nMessageService(source, "en-US");
+        imageService = spy(new ImageServiceImpl(
                 s3Service,
                 properties,
-                messages,
+                i18nMessageService,
                 Clock.fixed(NOW, ZoneOffset.UTC)));
     }
 
@@ -82,9 +82,9 @@ class ImageServiceImplTest {
                 uploadUrl,
                 Map.of("Content-Type", "image/webp"),
                 NOW.plus(Duration.ofMinutes(10))));
-        doReturn(true).when(images).save(any(ImageBo.class));
+        doReturn(true).when(imageService).save(any(ImageBo.class));
 
-        ImagePresignVo result = images.presign("image/webp", MAX_SIZE);
+        ImagePresignVo result = imageService.presign("image/webp", MAX_SIZE);
 
         assertThat(result.getObjectKey())
                 .matches("images/2026/08/05/[0-9a-f-]{36}\\.webp");
@@ -94,7 +94,7 @@ class ImageServiceImplTest {
         assertThat(result.getExpiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(10)));
 
         ArgumentCaptor<ImageBo> image = ArgumentCaptor.forClass(ImageBo.class);
-        verify(images).save(image.capture());
+        verify(imageService).save(image.capture());
         assertThat(image.getValue().getStatus()).isEqualTo(ImageStatus.PENDING);
         assertThat(image.getValue().getContentLength()).isEqualTo(MAX_SIZE);
         assertThat(image.getValue().getExpiresAt()).isEqualTo(NOW.plus(Duration.ofHours(24)));
@@ -107,13 +107,13 @@ class ImageServiceImplTest {
 
     @Test
     void presignRejectsUnsupportedOrOversizedFilesBeforeStorage() {
-        assertThatThrownBy(() -> images.presign("image/svg+xml", 1024L))
+        assertThatThrownBy(() -> imageService.presign("image/svg+xml", 1024L))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Only JPEG, PNG, and WebP images are supported.");
-        assertThatThrownBy(() -> images.presign("image/png", MAX_SIZE + 1))
+        assertThatThrownBy(() -> imageService.presign("image/png", MAX_SIZE + 1))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Image size must not exceed 3 MiB.");
-        assertThatThrownBy(() -> images.presign(" IMAGE/PNG ", 1024L))
+        assertThatThrownBy(() -> imageService.presign(" IMAGE/PNG ", 1024L))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Only JPEG, PNG, and WebP images are supported.");
         verify(s3Service, never()).presignUpload(any());
@@ -122,9 +122,9 @@ class ImageServiceImplTest {
     @Test
     void finalizeLooksUpSubmittedObjectKeysWithoutChangingThem() {
         String objectKey = " images/customer.webp ";
-        doReturn(null).when(images).getByObjectKey(objectKey);
+        doReturn(null).when(imageService).getByObjectKey(objectKey);
 
-        assertThatThrownBy(() -> images.finalize(objectKey))
+        assertThatThrownBy(() -> imageService.finalize(objectKey))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The image no longer exists. Refresh and try again.");
 
@@ -136,18 +136,18 @@ class ImageServiceImplTest {
         ImageBo pending = pending("images/2026/08/05/photo.png", "image/png", 2048L);
         when(s3Service.getObjectMetadata(pending.getObjectKey()))
                 .thenReturn(new S3ObjectMetadata("image/png", 2048L));
-        doReturn(pending).when(images).getByObjectKey(pending.getObjectKey());
-        doReturn(true).when(images).updateById(pending);
+        doReturn(pending).when(imageService).getByObjectKey(pending.getObjectKey());
+        doReturn(true).when(imageService).updateById(pending);
 
-        ImageVo first = images.finalize(pending.getObjectKey());
+        ImageVo first = imageService.finalize(pending.getObjectKey());
 
         assertThat(pending.getStatus()).isEqualTo(ImageStatus.READY);
         assertThat(pending.getExpiresAt()).isNull();
         assertThat(first.getUrl()).isEqualTo(
                 "https://images.example.test/images/2026/08/05/photo.png");
 
-        doReturn(pending).when(images).getByObjectKey(pending.getObjectKey());
-        ImageVo second = images.finalize(pending.getObjectKey());
+        doReturn(pending).when(imageService).getByObjectKey(pending.getObjectKey());
+        ImageVo second = imageService.finalize(pending.getObjectKey());
         assertThat(second).isEqualTo(first);
         verify(s3Service).getObjectMetadata(pending.getObjectKey());
     }
@@ -155,15 +155,15 @@ class ImageServiceImplTest {
     @Test
     void finalizeDeletesObjectWhenStoredMetadataExceedsLimit() {
         ImageBo pending = pending("images/2026/08/05/photo.jpg", "image/jpeg", 1024L);
-        doReturn(pending).when(images).getByObjectKey(pending.getObjectKey());
+        doReturn(pending).when(imageService).getByObjectKey(pending.getObjectKey());
         when(s3Service.getObjectMetadata(pending.getObjectKey()))
                 .thenReturn(new S3ObjectMetadata("image/jpeg", MAX_SIZE + 1));
 
-        assertThatThrownBy(() -> images.finalize(pending.getObjectKey()))
+        assertThatThrownBy(() -> imageService.finalize(pending.getObjectKey()))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Stored image metadata does not match the upload request.");
         verify(s3Service).deleteObject(pending.getObjectKey());
-        verify(images, never()).updateById(pending);
+        verify(imageService, never()).updateById(pending);
     }
 
     private static ImageBo pending(String objectKey, String contentType, long contentLength) {

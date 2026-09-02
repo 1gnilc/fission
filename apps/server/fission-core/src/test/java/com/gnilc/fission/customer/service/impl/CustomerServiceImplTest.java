@@ -79,12 +79,12 @@ class CustomerServiceImplTest {
     private static final long USER_ID = 84L;
     private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
 
-    private final CustomerSessionManager customerSessions = mock(CustomerSessionManager.class);
+    private final CustomerSessionManager customerSessionManager = mock(CustomerSessionManager.class);
     private final RoleService roleService = mock(RoleService.class);
     private final UserService userService = mock(UserService.class);
     private final TeamCustomerService teamCustomerService = mock(TeamCustomerService.class);
     private final SettingService settingService = mock(SettingService.class);
-    private final CustomerBalanceMovementService balanceMovements =
+    private final CustomerBalanceMovementService customerBalanceMovementService =
             mock(CustomerBalanceMovementService.class);
     private final CustomerDao customerDao = mock(CustomerDao.class);
     private final CustomerPresenceService presenceService = mock(CustomerPresenceService.class);
@@ -92,7 +92,7 @@ class CustomerServiceImplTest {
     private final Ip2LocationService ip2LocationService = mock(Ip2LocationService.class);
     private final CustomerContextService customerContextService = mock(CustomerContextService.class);
     private final Validator validator = mock(Validator.class);
-    private CustomerServiceImpl customers;
+    private CustomerServiceImpl customerService;
 
     @BeforeEach
     void setUp() {
@@ -100,24 +100,24 @@ class CustomerServiceImplTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        I18nMessageService messages = new I18nMessageService(source, "en-US");
-        customers = org.mockito.Mockito.spy(new CustomerServiceImpl(
-                customerSessions,
-                new CustomerLoginPasswordService(messages, new BCryptPasswordEncoder()),
+        I18nMessageService i18nMessageService = new I18nMessageService(source, "en-US");
+        customerService = org.mockito.Mockito.spy(new CustomerServiceImpl(
+                customerSessionManager,
+                new CustomerLoginPasswordService(i18nMessageService, new BCryptPasswordEncoder()),
                 roleService,
                 userService,
                 teamCustomerService,
                 settingService,
-                balanceMovements,
+                customerBalanceMovementService,
                 customerDao,
                 presenceService,
                 imageService,
                 ip2LocationService,
                 customerContextService,
                 validator,
-                messages));
+                i18nMessageService));
         when(validator.validateValue(any(), anyString(), any())).thenReturn(Set.of());
-        doReturn(null).when(customers).getCustomerByPhone(anyString(), anyString());
+        doReturn(null).when(customerService).getCustomerByPhone(anyString(), anyString());
         when(settingService.get(SettingKeys.REG_GIFT_AMOUNT))
                 .thenReturn(BigDecimal.ZERO.setScale(2));
         when(ip2LocationService.getLocation()).thenReturn(
@@ -132,56 +132,56 @@ class CustomerServiceImplTest {
     @Test
     void loginCreatesAnIndependentCustomerSessionForValidPhoneCredentials() {
         CustomerBo customer = customer();
-        doReturn(customer).when(customers)
+        doReturn(customer).when(customerService)
                 .getCustomerByPhone("234", "8031234567");
-        when(customerSessions.createSession(USER_ID))
+        when(customerSessionManager.createSession(USER_ID))
                 .thenReturn(SessionTokenPair.of("access", "refresh"));
 
-        CustomerTokenVo token = customers.login(login("234", "8031234567", "Strong#123"));
+        CustomerTokenVo token = customerService.login(login("234", "8031234567", "Strong#123"));
 
         assertThat(token.getAccessToken()).isEqualTo("access");
         assertThat(token.getRefreshToken()).isEqualTo("refresh");
-        verify(customerSessions).createSession(USER_ID);
+        verify(customerSessionManager).createSession(USER_ID);
     }
 
     @Test
     void loginRejectsNonDigitPhonesBeforeQueryingCustomers() {
-        assertThatThrownBy(() -> customers.login(
+        assertThatThrownBy(() -> customerService.login(
                 login("234", "0803-CUSTOMER", "Strong#123")))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect phone number or password.");
-        assertThatThrownBy(() -> customers.login(
+        assertThatThrownBy(() -> customerService.login(
                 login("44", "2025550123", "Strong#123")))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect phone number or password.");
 
-        verify(customers, never()).getCustomerByPhone(anyString(), anyString());
+        verify(customerService, never()).getCustomerByPhone(anyString(), anyString());
     }
 
     @Test
     void loginUsesOneCredentialErrorAndASeparateDisabledCustomerError() {
-        assertThatThrownBy(() -> customers.login(login("44", "123", "Strong#123")))
+        assertThatThrownBy(() -> customerService.login(login("44", "123", "Strong#123")))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect phone number or password.");
-        assertThatThrownBy(() -> customers.login(login(null, "2025550123", "Strong#123")))
+        assertThatThrownBy(() -> customerService.login(login(null, "2025550123", "Strong#123")))
                 .isInstanceOf(AuthenticationFailedException.class);
-        assertThatThrownBy(() -> customers.login(login("234", "+2348031234567", "Strong#123")))
+        assertThatThrownBy(() -> customerService.login(login("234", "+2348031234567", "Strong#123")))
                 .isInstanceOf(AuthenticationFailedException.class);
-        assertThatThrownBy(() -> customers.login(login("1", "123", "Strong#123")))
+        assertThatThrownBy(() -> customerService.login(login("1", "123", "Strong#123")))
                 .isInstanceOf(AuthenticationFailedException.class);
 
         CustomerBo customer = customer();
-        doReturn(customer).when(customers)
+        doReturn(customer).when(customerService)
                 .getCustomerByPhone("234", "8031234567");
-        assertThatThrownBy(() -> customers.login(login("234", "8031234567", "wrong")))
+        assertThatThrownBy(() -> customerService.login(login("234", "8031234567", "wrong")))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect phone number or password.");
 
         customer.setStatus(false);
-        assertThatThrownBy(() -> customers.login(login("234", "8031234567", "Strong#123")))
+        assertThatThrownBy(() -> customerService.login(login("234", "8031234567", "Strong#123")))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("This Customer account is disabled.");
-        verify(customerSessions, never()).createSession(any());
+        verify(customerSessionManager, never()).createSession(any());
     }
 
     @Test
@@ -192,7 +192,7 @@ class CustomerServiceImplTest {
         registration.setPassword("password");
         registration.setInvitationCode("123456");
 
-        assertThatThrownBy(() -> customers.register(registration))
+        assertThatThrownBy(() -> customerService.register(registration))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessageContaining("8 to 64 characters");
         verify(userService, never()).createUser();
@@ -207,11 +207,11 @@ class CustomerServiceImplTest {
         registration.setPassword("Strong#456");
         registration.setInvitationCode("123456");
 
-        assertThatThrownBy(() -> customers.register(registration))
+        assertThatThrownBy(() -> customerService.register(registration))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Phone number must contain digits only.");
 
-        verify(customers, never()).getCustomerByPhone(anyString(), anyString());
+        verify(customerService, never()).getCustomerByPhone(anyString(), anyString());
         verify(userService, never()).createUser();
     }
 
@@ -220,7 +220,7 @@ class CustomerServiceImplTest {
         CustomerPageDto query = new CustomerPageDto();
         query.setDialCode("44");
 
-        assertThatThrownBy(() -> customers.getCustomerPage(query))
+        assertThatThrownBy(() -> customerService.getCustomerPage(query))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Phone number must contain digits only.");
     }
@@ -239,7 +239,7 @@ class CustomerServiceImplTest {
         @SuppressWarnings("unchecked")
         LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
                 LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
-        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerService).lambdaQuery();
         doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
         doReturn(page).when(customerQuery).page(any());
         when(presenceService.isOnline(CUSTOMER_ID)).thenReturn(true);
@@ -248,7 +248,7 @@ class CustomerServiceImplTest {
         query.setCurrentPage(1L);
         query.setPageSize(20L);
 
-        PageResult<CustomerSummaryVo> result = customers.getCustomerPage(query);
+        PageResult<CustomerSummaryVo> result = customerService.getCustomerPage(query);
 
         assertThat(result.getList()).singleElement().satisfies(summary -> {
             assertThat(summary.getQualifiedCount()).isEqualTo(3L);
@@ -281,7 +281,7 @@ class CustomerServiceImplTest {
         @SuppressWarnings("unchecked")
         LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
                 LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
-        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerService).lambdaQuery();
         doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
         doReturn(page).when(customerQuery).page(any());
         when(settingService.getNormalRegistrationCountryCodes()).thenReturn(List.of("NG"));
@@ -291,7 +291,7 @@ class CustomerServiceImplTest {
         query.setCurrentPage(1L);
         query.setPageSize(20L);
 
-        PageResult<CustomerSummaryVo> result = customers.getCustomerPage(query);
+        PageResult<CustomerSummaryVo> result = customerService.getCustomerPage(query);
 
         assertThat(result.getList())
                 .extracting(CustomerSummaryVo::getCountryAbnormal)
@@ -308,7 +308,7 @@ class CustomerServiceImplTest {
         @SuppressWarnings("unchecked")
         LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
                 LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
-        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerService).lambdaQuery();
         doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
         doReturn(page).when(customerQuery).page(any());
         when(settingService.getNormalRegistrationCountryCodes()).thenReturn(List.of());
@@ -318,7 +318,7 @@ class CustomerServiceImplTest {
         query.setCurrentPage(1L);
         query.setPageSize(20L);
 
-        PageResult<CustomerSummaryVo> result = customers.getCustomerPage(query);
+        PageResult<CustomerSummaryVo> result = customerService.getCustomerPage(query);
 
         assertThat(result.getList())
                 .extracting(
@@ -339,7 +339,7 @@ class CustomerServiceImplTest {
         @SuppressWarnings("unchecked")
         LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
                 LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
-        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerService).lambdaQuery();
         doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
         doReturn(page).when(customerQuery).page(any());
         when(settingService.getNormalRegistrationCountryCodes()).thenReturn(List.of());
@@ -347,7 +347,7 @@ class CustomerServiceImplTest {
         query.setCurrentPage(1L);
         query.setPageSize(20L);
 
-        PageResult<CustomerSummaryVo> result = customers.getCustomerPage(query);
+        PageResult<CustomerSummaryVo> result = customerService.getCustomerPage(query);
 
         assertThat(result.getList()).singleElement()
                 .extracting(CustomerSummaryVo::getCountryAbnormal)
@@ -363,7 +363,7 @@ class CustomerServiceImplTest {
         when(teamCustomerService.getTeamCustomerCount(CUSTOMER_ID, 2)).thenReturn(5L);
         when(teamCustomerService.getTeamCustomerCount(CUSTOMER_ID, 3)).thenReturn(3L);
 
-        CustomerDetailVo result = customers.getCustomerInfo(CUSTOMER_ID);
+        CustomerDetailVo result = customerService.getCustomerInfo(CUSTOMER_ID);
 
         assertThat(result.getRealCustomer()).isFalse();
         assertThat(result.getDirectRegistrationCount()).isEqualTo(8L);
@@ -378,7 +378,7 @@ class CustomerServiceImplTest {
         @SuppressWarnings("unchecked")
         LambdaQueryChainWrapper<CustomerBo> customerQuery = mock(
                 LambdaQueryChainWrapper.class, Answers.RETURNS_SELF);
-        doReturn(customerQuery).when(customers).lambdaQuery();
+        doReturn(customerQuery).when(customerService).lambdaQuery();
         doReturn(customerQuery).when(customerQuery).orderByDesc(any(SFunction.class));
         doReturn(page).when(customerQuery).page(any());
         CustomerPageDto query = new CustomerPageDto();
@@ -386,7 +386,7 @@ class CustomerServiceImplTest {
         query.setPageSize(20L);
         query.setRealCustomer(false);
 
-        customers.getCustomerPage(query);
+        customerService.getCustomerPage(query);
 
         verify(customerQuery).eq(
                 org.mockito.ArgumentMatchers.eq(true),
@@ -405,7 +405,7 @@ class CustomerServiceImplTest {
         when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(customer);
         LambdaUpdateChainWrapper<CustomerBo> update = mock(
                 LambdaUpdateChainWrapper.class, Answers.RETURNS_SELF);
-        doReturn(update).when(customers).lambdaUpdate();
+        doReturn(update).when(customerService).lambdaUpdate();
         doReturn(update).when(update).set(any(SFunction.class), nullable(Object.class));
         doReturn(update).when(update).eq(any(SFunction.class), any());
         when(update.update()).thenReturn(true);
@@ -413,7 +413,7 @@ class CustomerServiceImplTest {
         dto.setCustomerId(CUSTOMER_ID);
         dto.setRealCustomer(false);
 
-        customers.updateRealCustomer(dto);
+        customerService.updateRealCustomer(dto);
 
         verify(update).set(argThat(field -> {
             CustomerBo probe = new CustomerBo();
@@ -434,7 +434,7 @@ class CustomerServiceImplTest {
         when(customerContextService.requireCustomer(CUSTOMER_ID)).thenReturn(customer);
         LambdaUpdateChainWrapper<CustomerBo> update = mock(
                 LambdaUpdateChainWrapper.class, Answers.RETURNS_SELF);
-        doReturn(update).when(customers).lambdaUpdate();
+        doReturn(update).when(customerService).lambdaUpdate();
         doReturn(update).when(update).set(any(SFunction.class), nullable(Object.class));
         doReturn(update).when(update).eq(any(SFunction.class), any());
         when(update.update()).thenReturn(true);
@@ -442,14 +442,14 @@ class CustomerServiceImplTest {
         dto.setCustomerId(CUSTOMER_ID);
         dto.setDailyEarningRateOverride("12.5000");
 
-        customers.updateDailyEarningRateOverride(dto);
+        customerService.updateDailyEarningRateOverride(dto);
 
         verify(update).set(any(SFunction.class), argThat(value ->
                 value instanceof BigDecimal decimal
                         && decimal.compareTo(new BigDecimal("12.50")) == 0));
         customer.setDailyEarningRateOverride(new BigDecimal("12.50"));
         dto.setDailyEarningRateOverride(null);
-        customers.updateDailyEarningRateOverride(dto);
+        customerService.updateDailyEarningRateOverride(dto);
         verify(update).set(any(SFunction.class), isNull());
         verify(update, times(2)).update();
     }
@@ -462,13 +462,13 @@ class CustomerServiceImplTest {
         dto.setCustomerId(CUSTOMER_ID);
 
         dto.setDailyEarningRateOverride("0.00");
-        assertThatThrownBy(() -> customers.updateDailyEarningRateOverride(dto))
+        assertThatThrownBy(() -> customerService.updateDailyEarningRateOverride(dto))
                 .isInstanceOf(InvalidArgumentException.class);
         dto.setDailyEarningRateOverride("100.01");
-        assertThatThrownBy(() -> customers.updateDailyEarningRateOverride(dto))
+        assertThatThrownBy(() -> customerService.updateDailyEarningRateOverride(dto))
                 .isInstanceOf(InvalidArgumentException.class);
 
-        verify(customers, never()).lambdaUpdate();
+        verify(customerService, never()).lambdaUpdate();
     }
 
     @Test
@@ -491,12 +491,12 @@ class CustomerServiceImplTest {
     void registrationRetriesAnInvitationCodeCollisionBeforeCreatingTeamCustomers() {
         CustomerBo referrer = customer();
         referrer.setReferrerId(null);
-        doReturn(null).when(customers)
+        doReturn(null).when(customerService)
                 .getCustomerByPhone("234", "8051234567");
-        doReturn(referrer).when(customers).getCustomerByInvitationCode("123456");
+        doReturn(referrer).when(customerService).getCustomerByInvitationCode("123456");
         doThrow(new DuplicateKeyException("invitation collision"))
                 .doReturn(true)
-                .when(customers).save(any(CustomerBo.class));
+                .when(customerService).save(any(CustomerBo.class));
         when(userService.createUser()).thenReturn(99L);
         when(userService.bindRole(99L, "customer")).thenReturn(true);
         when(ip2LocationService.getLocation()).thenReturn(
@@ -507,27 +507,27 @@ class CustomerServiceImplTest {
         registration.setPassword("Strong#456");
         registration.setInvitationCode("123456");
 
-        customers.register(registration);
+        customerService.register(registration);
 
         ArgumentCaptor<CustomerBo> savedCustomer = ArgumentCaptor.forClass(CustomerBo.class);
-        verify(customers, times(2)).save(savedCustomer.capture());
+        verify(customerService, times(2)).save(savedCustomer.capture());
         assertThat(savedCustomer.getAllValues())
                 .allSatisfy(value -> assertThat(value.getRealCustomer()).isTrue());
         verify(userService).bindRole(99L, "customer");
         verify(teamCustomerService).createRelationships(
                 org.mockito.ArgumentMatchers.eq(List.of(CUSTOMER_ID)), any());
-        verifyNoInteractions(balanceMovements, customerDao);
+        verifyNoInteractions(customerBalanceMovementService, customerDao);
     }
 
     @Test
     void registrationCreditsTheConfiguredGiftInsideTheRegistrationWorkflow() {
         CustomerBo referrer = customer();
         referrer.setReferrerId(null);
-        doReturn(referrer).when(customers).getCustomerByInvitationCode("123456");
+        doReturn(referrer).when(customerService).getCustomerByInvitationCode("123456");
         doAnswer(invocation -> {
             invocation.<CustomerBo>getArgument(0).setId(99L);
             return true;
-        }).when(customers).save(any(CustomerBo.class));
+        }).when(customerService).save(any(CustomerBo.class));
         when(userService.createUser()).thenReturn(99L);
         when(userService.bindRole(99L, "customer")).thenReturn(true);
         when(settingService.get(SettingKeys.REG_GIFT_AMOUNT))
@@ -538,10 +538,10 @@ class CustomerServiceImplTest {
         registration.setPassword("Strong#456");
         registration.setInvitationCode("123456");
 
-        customers.register(registration);
+        customerService.register(registration);
 
         verify(settingService).get(SettingKeys.REG_GIFT_AMOUNT);
-        verify(balanceMovements).apply(
+        verify(customerBalanceMovementService).apply(
                 99L,
                 LedgerType.REGISTRATION_GIFT,
                 new BigDecimal("25.000000"),
@@ -550,9 +550,9 @@ class CustomerServiceImplTest {
 
     @Test
     void adminBalanceAdditionRequestsACompanyRewardMovement() {
-        customers.addBalance(balanceAdjustment("25.50000"));
+        customerService.addBalance(balanceAdjustment("25.50000"));
 
-        verify(balanceMovements).apply(
+        verify(customerBalanceMovementService).apply(
                 org.mockito.ArgumentMatchers.eq(CUSTOMER_ID),
                 org.mockito.ArgumentMatchers.eq(LedgerType.COMPANY_REWARD),
                 org.mockito.ArgumentMatchers.eq(new BigDecimal("25.500000")),
@@ -563,9 +563,9 @@ class CustomerServiceImplTest {
     void adminBalanceAdjustmentAcceptsSeventeenIntegerDigits() {
         BigDecimal maximumAmount = new BigDecimal("99999999999999999.990000");
 
-        customers.addBalance(balanceAdjustment("99999999999999999.99"));
+        customerService.addBalance(balanceAdjustment("99999999999999999.99"));
 
-        verify(balanceMovements).apply(
+        verify(customerBalanceMovementService).apply(
                 org.mockito.ArgumentMatchers.eq(CUSTOMER_ID),
                 org.mockito.ArgumentMatchers.eq(LedgerType.COMPANY_REWARD),
                 org.mockito.ArgumentMatchers.eq(maximumAmount),
@@ -574,9 +574,9 @@ class CustomerServiceImplTest {
 
     @Test
     void adminBalanceDeductionRequestsAPenaltyMovement() {
-        customers.deductBalance(balanceAdjustment("25.50"));
+        customerService.deductBalance(balanceAdjustment("25.50"));
 
-        verify(balanceMovements).apply(
+        verify(customerBalanceMovementService).apply(
                 org.mockito.ArgumentMatchers.eq(CUSTOMER_ID),
                 org.mockito.ArgumentMatchers.eq(LedgerType.PENALTY),
                 org.mockito.ArgumentMatchers.eq(new BigDecimal("25.500000")),
@@ -585,28 +585,28 @@ class CustomerServiceImplTest {
 
     @Test
     void adminBalanceAdjustmentsRejectInvalidAmountsBeforeLockingTheCustomer() {
-        assertThatThrownBy(() -> customers.addBalance(balanceAdjustment("0.00")))
+        assertThatThrownBy(() -> customerService.addBalance(balanceAdjustment("0.00")))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter a positive balance amount with at most 17 integer digits and at most two decimal places.");
-        assertThatThrownBy(() -> customers.deductBalance(balanceAdjustment("1.001")))
+        assertThatThrownBy(() -> customerService.deductBalance(balanceAdjustment("1.001")))
                 .isInstanceOf(InvalidArgumentException.class);
         assertThatThrownBy(() ->
-                customers.addBalance(balanceAdjustment("999999999999999999.99")))
+                customerService.addBalance(balanceAdjustment("999999999999999999.99")))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter a positive balance amount with at most 17 integer digits and at most two decimal places.");
 
-        verifyNoInteractions(balanceMovements);
+        verifyNoInteractions(customerBalanceMovementService);
     }
 
     @Test
     void registrationStopsAfterFiveInvitationCodeCollisions() {
         CustomerBo referrer = customer();
         referrer.setReferrerId(null);
-        doReturn(null).when(customers)
+        doReturn(null).when(customerService)
                 .getCustomerByPhone("234", "8051234567");
-        doReturn(referrer).when(customers).getCustomerByInvitationCode("123456");
+        doReturn(referrer).when(customerService).getCustomerByInvitationCode("123456");
         doThrow(new DuplicateKeyException("invitation collision"))
-                .when(customers).save(any(CustomerBo.class));
+                .when(customerService).save(any(CustomerBo.class));
         when(userService.createUser()).thenReturn(99L);
         CustomerRegistrationDto registration = new CustomerRegistrationDto();
         registration.setDialCode("234");
@@ -614,47 +614,47 @@ class CustomerServiceImplTest {
         registration.setPassword("Strong#456");
         registration.setInvitationCode("123456");
 
-        assertThatThrownBy(() -> customers.register(registration))
+        assertThatThrownBy(() -> customerService.register(registration))
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("Customer registration could not be completed.");
 
-        verify(customers, times(5)).save(any(CustomerBo.class));
+        verify(customerService, times(5)).save(any(CustomerBo.class));
         verify(userService, never()).bindRole(any(), any());
         verify(teamCustomerService, never()).createRelationships(any(), any());
     }
 
     @Test
     void refreshAndLogoutDelegateToTheCustomerSessionManager() {
-        when(customerSessions.resolveRefreshUserId("refresh")).thenReturn(USER_ID);
-        doReturn(customer()).when(customers).getCustomerByUserId(USER_ID);
-        when(customerSessions.refreshSession("refresh"))
+        when(customerSessionManager.resolveRefreshUserId("refresh")).thenReturn(USER_ID);
+        doReturn(customer()).when(customerService).getCustomerByUserId(USER_ID);
+        when(customerSessionManager.refreshSession("refresh"))
                 .thenReturn(SessionTokenPair.of("new-access", "refresh"));
-        when(customerSessions.logout("refresh")).thenReturn(true);
+        when(customerSessionManager.logout("refresh")).thenReturn(true);
 
-        CustomerTokenVo token = customers.refresh("refresh");
+        CustomerTokenVo token = customerService.refresh("refresh");
 
         assertThat(token.getAccessToken()).isEqualTo("new-access");
         assertThat(token.getRefreshToken()).isEqualTo("refresh");
-        customers.logout("refresh");
-        verify(customerSessions).logout("refresh");
+        customerService.logout("refresh");
+        verify(customerSessionManager).logout("refresh");
     }
 
     @Test
     void refreshAndLogoutRejectMissingOrInvalidRefreshTokens() {
-        when(customerSessions.resolveRefreshUserId("invalid")).thenReturn(null);
-        when(customerSessions.refreshSession("invalid")).thenReturn(null);
-        when(customerSessions.logout("invalid")).thenReturn(false);
+        when(customerSessionManager.resolveRefreshUserId("invalid")).thenReturn(null);
+        when(customerSessionManager.refreshSession("invalid")).thenReturn(null);
+        when(customerSessionManager.logout("invalid")).thenReturn(false);
 
-        assertThatThrownBy(() -> customers.refresh(" "))
+        assertThatThrownBy(() -> customerService.refresh(" "))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Your login has expired. Please sign in again.");
-        assertThatThrownBy(() -> customers.refresh("invalid"))
+        assertThatThrownBy(() -> customerService.refresh("invalid"))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Your login has expired. Please sign in again.");
-        assertThatThrownBy(() -> customers.logout(null))
+        assertThatThrownBy(() -> customerService.logout(null))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Unauthorized.");
-        assertThatThrownBy(() -> customers.logout("invalid"))
+        assertThatThrownBy(() -> customerService.logout("invalid"))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Unauthorized.");
     }
@@ -672,7 +672,7 @@ class CustomerServiceImplTest {
         extra.setCode("member");
         when(roleService.getRoles(USER_ID)).thenReturn(List.of(baseline, extra));
 
-        CustomerInfoVo info = customers.getUserInfo();
+        CustomerInfoVo info = customerService.getUserInfo();
 
         assertThat(info.getId()).isNull();
         assertThat(info.getUserId()).isNull();

@@ -20,23 +20,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
 @Transactional
 class AdminMapperIT {
-    @Autowired private AdminDao admins;
+    @Autowired private AdminDao adminDao;
     @Autowired private JdbcTemplate jdbc;
 
     @Test
     void adminMappingUsesUniqueIndexesAutoFillAndLogicalDelete() {
         AdminBo admin = admin("mapper-user", 9001L);
-        admins.insert(admin);
+        adminDao.insert(admin);
 
         assertThat(admin.getId()).isNotNull();
         assertThat(admin.getCreateTime()).isNotNull();
-        assertThat(admins.selectById(admin.getId()).getHomePath()).isEqualTo("/workspace");
-        assertThatThrownBy(() -> admins.insert(admin("mapper-user", 9002L)))
+        assertThat(adminDao.selectById(admin.getId()).getHomePath()).isEqualTo("/workspace");
+        assertThatThrownBy(() -> adminDao.insert(admin("mapper-user", 9002L)))
                 .isInstanceOf(DuplicateKeyException.class);
 
-        admins.deleteById(admin.getId());
+        adminDao.deleteById(admin.getId());
 
-        assertThat(admins.selectById(admin.getId())).isNull();
+        assertThat(adminDao.selectById(admin.getId())).isNull();
         assertThat(jdbc.queryForObject(
                 "select del from sys_admin where id = ?", Integer.class, admin.getId())).isEqualTo(1);
     }

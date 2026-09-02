@@ -43,7 +43,7 @@ class I18nMessageControllerTest {
         ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
         messageSource.setBasenames("i18n/common/messages", "i18n/system/messages");
         messageSource.setDefaultEncoding("UTF-8");
-        I18nMessageService messages = new I18nMessageService(messageSource, "zh-CN");
+        I18nMessageService i18nMessageService = new I18nMessageService(messageSource, "zh-CN");
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.setValidationMessageSource(messageSource);
         validator.afterPropertiesSet();
@@ -51,7 +51,7 @@ class I18nMessageControllerTest {
                 new RestExceptionHandlingConfiguration();
         mvc = MockMvcBuilders.standaloneSetup(new I18nMessageController(service))
                 .setControllerAdvice(
-                        new RestExceptionHandlingConfiguration.RestExceptionControllerAdvice(messages))
+                        new RestExceptionHandlingConfiguration.RestExceptionControllerAdvice(i18nMessageService))
                 .setLocaleResolver(exceptionHandling.localeResolver("zh-CN"))
                 .setMessageConverters(new MappingJackson2HttpMessageConverter())
                 .setValidator(validator)

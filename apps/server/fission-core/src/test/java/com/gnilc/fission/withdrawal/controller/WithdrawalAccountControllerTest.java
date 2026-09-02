@@ -19,12 +19,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class WithdrawalAccountControllerTest {
-    private final WithdrawalAccountService accounts = mock(WithdrawalAccountService.class);
+    private final WithdrawalAccountService withdrawalAccountService = mock(WithdrawalAccountService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new WithdrawalAccountController(accounts))
+        mvc = MockMvcBuilders.standaloneSetup(new WithdrawalAccountController(withdrawalAccountService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -34,7 +34,7 @@ class WithdrawalAccountControllerTest {
         WithdrawalAccountVo account = new WithdrawalAccountVo();
         account.setId(9L);
         account.setAccountNumber("AB1234");
-        when(accounts.getCurrent()).thenReturn(account);
+        when(withdrawalAccountService.getCurrent()).thenReturn(account);
 
         mvc.perform(post("/withdrawal-account/query"))
                 .andExpect(status().isOk())
@@ -47,7 +47,7 @@ class WithdrawalAccountControllerTest {
                 """))
                 .andExpect(status().isOk());
 
-        verify(accounts).bindCurrent(org.mockito.ArgumentMatchers.argThat(dto ->
+        verify(withdrawalAccountService).bindCurrent(org.mockito.ArgumentMatchers.argThat(dto ->
                 "123456".equals(dto.getPaymentPassword())
                         && Long.valueOf(44L).equals(dto.getPaymentBankId())));
     }
@@ -63,7 +63,7 @@ class WithdrawalAccountControllerTest {
     @Test
     void businessInvalidMutationUsesTheErrorEnvelope() throws Exception {
         doThrow(new InvalidArgumentException("Invalid account."))
-                .when(accounts).bindCurrent(org.mockito.ArgumentMatchers.any());
+                .when(withdrawalAccountService).bindCurrent(org.mockito.ArgumentMatchers.any());
 
         mvc.perform(post("/withdrawal-account/bind")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))

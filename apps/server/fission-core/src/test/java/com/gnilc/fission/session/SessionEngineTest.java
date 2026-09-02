@@ -14,14 +14,14 @@ class SessionEngineTest {
     private final SessionPolicy policy = new SessionPolicy(
             "customer", "customer", Duration.ofDays(7), Duration.ofDays(30));
     private final SessionRedisStore store = mock(SessionRedisStore.class);
-    private final SessionEngine sessions = new SessionEngine(policy, store);
+    private final SessionEngine sessionEngine = new SessionEngine(policy, store);
 
     @Test
     void createAndValidateSessionUseTheConfiguredNamespace() {
-        SessionTokenPair pair = sessions.createSession(5L);
+        SessionTokenPair pair = sessionEngine.createSession(5L);
         when(store.hasAccessToken(policy, 5L, pair.getAccessToken())).thenReturn(true);
 
-        assertThat(sessions.validateAccessToken(pair.getAccessToken())).isEqualTo(5L);
+        assertThat(sessionEngine.validateAccessToken(pair.getAccessToken())).isEqualTo(5L);
         verify(store).saveSession(policy, 5L, pair.getAccessToken(), pair.getRefreshToken());
     }
 
@@ -39,7 +39,7 @@ class SessionEngineTest {
                 org.mockito.ArgumentMatchers.eq(oldAccess),
                 anyString())).thenReturn(true);
 
-        SessionTokenPair pair = sessions.refreshSession(refresh);
+        SessionTokenPair pair = sessionEngine.refreshSession(refresh);
 
         assertThat(pair.getRefreshToken()).isEqualTo(refresh);
         assertThat(pair.getAccessToken()).isNotEqualTo(oldAccess);
@@ -48,14 +48,14 @@ class SessionEngineTest {
 
     @Test
     void failedRefreshAndForeignTokensAreRejected() {
-        assertThat(sessions.validateAccessToken("sys_admin.8.value")).isNull();
-        assertThat(sessions.refreshSession("sys_admin.8.value")).isNull();
+        assertThat(sessionEngine.validateAccessToken("sys_admin.8.value")).isNull();
+        assertThat(sessionEngine.refreshSession("sys_admin.8.value")).isNull();
 
         SessionTokenCodec codec = new SessionTokenCodec("customer");
         String refresh = codec.issue(8L);
         when(store.hasRefreshToken(policy, 8L, refresh)).thenReturn(true);
         when(store.getPairedAccessToken(policy, 8L, refresh)).thenReturn("old");
-        assertThat(sessions.refreshSession(refresh)).isNull();
+        assertThat(sessionEngine.refreshSession(refresh)).isNull();
     }
 
     @Test
@@ -64,10 +64,10 @@ class SessionEngineTest {
         String refresh = codec.issue(9L);
         when(store.deleteSession(policy, 9L, refresh)).thenReturn(true);
 
-        assertThat(sessions.logout(refresh)).isTrue();
+        assertThat(sessionEngine.logout(refresh)).isTrue();
 
         verify(store).deleteSession(policy, 9L, refresh);
-        sessions.cleanupUserSessions(9L);
+        sessionEngine.cleanupUserSessions(9L);
         verify(store).deleteUserSessions(policy, 9L);
     }
 }

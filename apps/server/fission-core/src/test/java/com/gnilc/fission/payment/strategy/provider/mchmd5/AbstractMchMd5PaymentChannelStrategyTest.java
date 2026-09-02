@@ -48,7 +48,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
         ProviderCallbackLogService callbackLogService =
                 mock(ProviderCallbackLogService.class);
         when(callbackLogService.appendIndependent(any())).thenReturn(true);
-        PaymentSubTransactionApplication subTransactions =
+        PaymentSubTransactionApplication paymentSubTransactionApplication =
                 mock(PaymentSubTransactionApplication.class);
         MchMd5Signer signer = new MchMd5Signer();
         TakeoverStrategy strategy = new TakeoverStrategy(
@@ -58,7 +58,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 mock(PaymentOrderQueryRateLimiter.class),
                 signer,
                 new ObjectMapper(),
-                subTransactions,
+                paymentSubTransactionApplication,
                 new ProviderCallbackExecutor(
                         new ObjectMapper(),
                         callbackLogService,
@@ -84,7 +84,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 request,
                 response);
 
-        verifyNoInteractions(subTransactions);
+        verifyNoInteractions(paymentSubTransactionApplication);
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(response.getContentAsString()).isEqualTo("success");
         ArgumentCaptor<ProviderCallbackLogBo> log =
@@ -103,7 +103,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 PaymentOrderQueryRateLimiter orderQueryRateLimiter,
                 MchMd5Signer signer,
                 ObjectMapper objectMapper,
-                PaymentSubTransactionApplication subTransactions,
+                PaymentSubTransactionApplication paymentSubTransactionApplication,
                 ProviderCallbackExecutor callbackExecutor,
                 Clock clock) {
             super(
@@ -112,7 +112,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                     orderQueryRateLimiter,
                     signer,
                     objectMapper,
-                    subTransactions,
+                    paymentSubTransactionApplication,
                     callbackExecutor,
                     clock);
         }

@@ -34,18 +34,18 @@ public class RoleServiceImpl extends ServiceImpl<RoleDao, RoleBo> implements Rol
     private final UserRoleService userRoleService;
     private final RolePermissionService rolePermissionService;
     private final RoleMenuService roleMenuService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public RoleServiceImpl(ApplicationEventPublisher eventPublisher,
                            UserRoleService userRoleService,
                            @Lazy RolePermissionService rolePermissionService,
                            @Lazy RoleMenuService roleMenuService,
-                           I18nMessageService messages) {
+                           I18nMessageService i18nMessageService) {
         this.eventPublisher = eventPublisher;
         this.userRoleService = userRoleService;
         this.rolePermissionService = rolePermissionService;
         this.roleMenuService = roleMenuService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -136,10 +136,10 @@ public class RoleServiceImpl extends ServiceImpl<RoleDao, RoleBo> implements Rol
     @Transactional
     @Override
     public void removeRole(Long id) {
-        Preconditions.checkArgument(id != null, messages.get("rbac.role.selection.required"));
+        Preconditions.checkArgument(id != null, i18nMessageService.get("rbac.role.selection.required"));
         RoleBo bo = getById(id);
-        Preconditions.checkCondition(bo != null, messages.get("rbac.role.notFound"));
-        Preconditions.checkCondition(!Boolean.TRUE.equals(bo.getBuiltIn()), messages.get("rbac.role.builtIn.delete"));
+        Preconditions.checkCondition(bo != null, i18nMessageService.get("rbac.role.notFound"));
+        Preconditions.checkCondition(!Boolean.TRUE.equals(bo.getBuiltIn()), i18nMessageService.get("rbac.role.builtIn.delete"));
         bo.setCode(bo.getCode() + "_del_" + id);
         updateById(bo);
         rolePermissionService.removeByRoleId(id);
@@ -164,28 +164,28 @@ public class RoleServiceImpl extends ServiceImpl<RoleDao, RoleBo> implements Rol
     }
 
     private RoleBo validateRole(RoleDto dto, boolean update) {
-        Preconditions.checkArgument(dto != null, messages.get("rbac.role.information.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("rbac.role.information.required"));
         RoleBo role = null;
         if (update) {
-            Preconditions.checkArgument(dto.getId() != null, messages.get("rbac.role.selection.required"));
+            Preconditions.checkArgument(dto.getId() != null, i18nMessageService.get("rbac.role.selection.required"));
             role = getById(dto.getId());
-            Preconditions.checkCondition(role != null, messages.get("rbac.role.notFound"));
+            Preconditions.checkCondition(role != null, i18nMessageService.get("rbac.role.notFound"));
             Preconditions.checkCondition(!Boolean.TRUE.equals(role.getBuiltIn()),
-                    messages.get("rbac.role.builtIn.modify"));
+                    i18nMessageService.get("rbac.role.builtIn.modify"));
         }
         String code = dto.getCode();
         String name = dto.getName();
         String remark = dto.getRemark();
-        Preconditions.checkArgument(StringUtils.isNotBlank(code), messages.get("rbac.role.code.required"));
-        Preconditions.checkArgument(StringUtils.isNotBlank(name), messages.get("rbac.role.name.required"));
+        Preconditions.checkArgument(StringUtils.isNotBlank(code), i18nMessageService.get("rbac.role.code.required"));
+        Preconditions.checkArgument(StringUtils.isNotBlank(name), i18nMessageService.get("rbac.role.name.required"));
         Preconditions.checkArgument(code.codePointCount(0, code.length()) <= 255,
-                messages.get("rbac.role.code.tooLong", 255));
+                i18nMessageService.get("rbac.role.code.tooLong", 255));
         Preconditions.checkArgument(name.codePointCount(0, name.length()) <= 255,
-                messages.get("rbac.role.name.tooLong", 255));
+                i18nMessageService.get("rbac.role.name.tooLong", 255));
         Preconditions.checkArgument(remark == null || remark.codePointCount(0, remark.length()) <= 500,
-                messages.get("rbac.role.remark.tooLong", 500));
+                i18nMessageService.get("rbac.role.remark.tooLong", 500));
         if (!update || !code.equals(role.getCode())) {
-            Preconditions.checkArgument(getRoleByCode(code) == null, messages.get("rbac.role.code.exists"));
+            Preconditions.checkArgument(getRoleByCode(code) == null, i18nMessageService.get("rbac.role.code.exists"));
         }
         return role;
     }

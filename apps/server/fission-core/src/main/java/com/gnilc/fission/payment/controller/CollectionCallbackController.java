@@ -11,10 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/provider-callback/collection")
 public class CollectionCallbackController {
-    private final CollectionCallbackRouter callbacks;
+    private final CollectionCallbackRouter collectionCallbackRouter;
 
-    public CollectionCallbackController(CollectionCallbackRouter callbacks) {
-        this.callbacks = callbacks;
+    public CollectionCallbackController(CollectionCallbackRouter collectionCallbackRouter) {
+        this.collectionCallbackRouter = collectionCallbackRouter;
     }
 
     @RequestMapping(
@@ -24,6 +24,6 @@ public class CollectionCallbackController {
             @PathVariable("transactionNo") String transactionNo,
             HttpServletRequest request,
             HttpServletResponse response) {
-        callbacks.handle(transactionNo, request, response);
+        collectionCallbackRouter.handle(transactionNo, request, response);
     }
 }

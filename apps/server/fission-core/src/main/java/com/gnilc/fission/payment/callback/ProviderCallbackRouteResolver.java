@@ -19,13 +19,13 @@ final class ProviderCallbackRouteResolver {
             ProviderCallbackRouteResolver.class);
 
     private final PaymentTransactionService paymentTransactionService;
-    private final PaymentChannelStrategyRegistry strategies;
+    private final PaymentChannelStrategyRegistry paymentChannelStrategyRegistry;
 
     ProviderCallbackRouteResolver(
             PaymentTransactionService paymentTransactionService,
-            PaymentChannelStrategyRegistry strategies) {
+            PaymentChannelStrategyRegistry paymentChannelStrategyRegistry) {
         this.paymentTransactionService = paymentTransactionService;
-        this.strategies = strategies;
+        this.paymentChannelStrategyRegistry = paymentChannelStrategyRegistry;
     }
 
     Resolution resolve(
@@ -60,7 +60,7 @@ final class ProviderCallbackRouteResolver {
         try {
             return Resolution.resolved(
                     transaction,
-                    strategies.require(transaction.getProvider()));
+                    paymentChannelStrategyRegistry.require(transaction.getProvider()));
         } catch (RuntimeException exception) {
             LOGGER.error(
                     "Provider callback Strategy resolution failed: operation={}, transactionNo={}, provider={}, exception={}, reason={}",

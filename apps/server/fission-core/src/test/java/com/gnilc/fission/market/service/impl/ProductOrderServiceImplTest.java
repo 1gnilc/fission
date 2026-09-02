@@ -58,7 +58,7 @@ class ProductOrderServiceImplTest {
     private CustomerContextService customerContextService;
     private CustomerPaymentPasswordService paymentPasswordService;
     private CustomerService customerService;
-    private CustomerBalanceMovementService balanceMovements;
+    private CustomerBalanceMovementService customerBalanceMovementService;
     private SettingService settingService;
     private TransactionTemplate transactionTemplate;
     private ProductOrderServiceImpl service;
@@ -71,7 +71,7 @@ class ProductOrderServiceImplTest {
         customerContextService = mock(CustomerContextService.class);
         paymentPasswordService = mock(CustomerPaymentPasswordService.class);
         customerService = mock(CustomerService.class);
-        balanceMovements = mock(CustomerBalanceMovementService.class);
+        customerBalanceMovementService = mock(CustomerBalanceMovementService.class);
         settingService = mock(SettingService.class);
         transactionTemplate = mock(TransactionTemplate.class);
         service = spy(new ProductOrderServiceImpl(
@@ -80,7 +80,7 @@ class ProductOrderServiceImplTest {
                 customerContextService,
                 paymentPasswordService,
                 customerService,
-                balanceMovements,
+                customerBalanceMovementService,
                 settingService,
                 transactionTemplate,
                 messages(),
@@ -129,7 +129,7 @@ class ProductOrderServiceImplTest {
 
         service.purchase(dto);
 
-        verify(balanceMovements).apply(
+        verify(customerBalanceMovementService).apply(
                 7L,
                 LedgerType.PRODUCT_PURCHASE,
                 new BigDecimal("100.00"),
@@ -163,7 +163,7 @@ class ProductOrderServiceImplTest {
 
         service.transferOut(dto);
 
-        verify(balanceMovements).apply(
+        verify(customerBalanceMovementService).apply(
                 7L,
                 LedgerType.PRODUCT_EARNING_TRANSFER,
                 new BigDecimal("10.00"),

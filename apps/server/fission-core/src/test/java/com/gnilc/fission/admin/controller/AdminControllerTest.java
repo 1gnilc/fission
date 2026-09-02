@@ -43,11 +43,11 @@ class AdminControllerTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        I18nMessageService messages = new I18nMessageService(source, "en-US");
+        I18nMessageService i18nMessageService = new I18nMessageService(source, "en-US");
         mvc = MockMvcBuilders.standaloneSetup(
                 new AdminController(service))
                 .setControllerAdvice(
-                        new RestExceptionHandlingConfiguration.RestExceptionControllerAdvice(messages),
+                        new RestExceptionHandlingConfiguration.RestExceptionControllerAdvice(i18nMessageService),
                         new ObjectKeyToUrlProcessor(imageService))
                 .build();
     }

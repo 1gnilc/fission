@@ -19,34 +19,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class MenuMapperIT {
     @Autowired
-    private MenuDao menus;
+    private MenuDao menuDao;
 
     @Test
     void subtreeQueryIncludesLogicallyDeletedBranchesWhenRequested() {
         MenuBo root = menu("Root", "/root", 0L);
-        menus.insert(root);
+        menuDao.insert(root);
         MenuBo deletedBridge = menu("DeletedBridge", "/root/bridge", root.getId());
-        menus.insert(deletedBridge);
+        menuDao.insert(deletedBridge);
         MenuBo activeLeaf = menu("ActiveLeaf", "/root/bridge/leaf", deletedBridge.getId());
-        menus.insert(activeLeaf);
-        menus.deleteById(deletedBridge.getId());
+        menuDao.insert(activeLeaf);
+        menuDao.deleteById(deletedBridge.getId());
 
-        assertThat(menus.getSubtreeIds(root.getId(), true))
+        assertThat(menuDao.getSubtreeIds(root.getId(), true))
                 .containsExactlyInAnyOrder(root.getId(), deletedBridge.getId(), activeLeaf.getId());
-        assertThat(menus.getSubtreeIds(Long.MAX_VALUE, true)).isEmpty();
+        assertThat(menuDao.getSubtreeIds(Long.MAX_VALUE, true)).isEmpty();
     }
 
     @Test
     void subtreeQueryExcludesLogicallyDeletedBranchesWhenNotRequested() {
         MenuBo root = menu("Root", "/root", 0L);
-        menus.insert(root);
+        menuDao.insert(root);
         MenuBo deletedBridge = menu("DeletedBridge", "/root/bridge", root.getId());
-        menus.insert(deletedBridge);
+        menuDao.insert(deletedBridge);
         MenuBo activeLeaf = menu("ActiveLeaf", "/root/bridge/leaf", deletedBridge.getId());
-        menus.insert(activeLeaf);
-        menus.deleteById(deletedBridge.getId());
+        menuDao.insert(activeLeaf);
+        menuDao.deleteById(deletedBridge.getId());
 
-        assertThat(menus.getSubtreeIds(root.getId(), false))
+        assertThat(menuDao.getSubtreeIds(root.getId(), false))
                 .containsExactly(root.getId());
     }
 

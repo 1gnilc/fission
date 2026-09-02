@@ -11,10 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/provider-callback/transfer")
 public class TransferCallbackController {
-    private final TransferCallbackRouter callbacks;
+    private final TransferCallbackRouter transferCallbackRouter;
 
-    public TransferCallbackController(TransferCallbackRouter callbacks) {
-        this.callbacks = callbacks;
+    public TransferCallbackController(TransferCallbackRouter transferCallbackRouter) {
+        this.transferCallbackRouter = transferCallbackRouter;
     }
 
     @RequestMapping(
@@ -24,6 +24,6 @@ public class TransferCallbackController {
             @PathVariable("transactionNo") String transactionNo,
             HttpServletRequest request,
             HttpServletResponse response) {
-        callbacks.handle(transactionNo, request, response);
+        transferCallbackRouter.handle(transactionNo, request, response);
     }
 }

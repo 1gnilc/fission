@@ -55,8 +55,8 @@ class AnnouncementServiceImplTest {
         recipientService = mock(AnnouncementRecipientService.class);
         customerService = mock(CustomerService.class);
         variantValidator = mock(ContentVariantValidator.class);
-        I18nMessageService messages = mock(I18nMessageService.class);
-        when(messages.get(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        I18nMessageService i18nMessageService = mock(I18nMessageService.class);
+        when(i18nMessageService.get(any())).thenAnswer(invocation -> invocation.getArgument(0));
         service = spy(new AnnouncementServiceImpl(
                 announcementVariantDao,
                 recipientService,
@@ -65,7 +65,7 @@ class AnnouncementServiceImplTest {
                 variantValidator,
                 mock(ContentLocaleResolver.class),
                 mock(ContentBodyHtmlProcessor.class),
-                messages));
+                i18nMessageService));
     }
 
     @Test

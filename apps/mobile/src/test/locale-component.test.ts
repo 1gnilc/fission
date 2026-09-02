@@ -12,8 +12,8 @@ describe('locale selector', () => {
   it('hides Chinese from the picker while preserving and switching the active locale', async () => {
     const app = createApp({});
     await initStores(app, { namespace: 'mobile-locale-component-test' });
-    const preferences = usePreferences();
-    preferences.setLocale('zh-CN');
+    const preferencesStore = usePreferences();
+    preferencesStore.setLocale('zh-CN');
     const i18n = await setupI18n(app);
     const wrapper = mount(Locale, { global: { plugins: [i18n] } });
 
@@ -29,7 +29,7 @@ describe('locale selector', () => {
     sheet.vm.$emit('select', { name: 'Yorùbá', value: 'yo-NG' });
     await flushPromises();
 
-    expect(preferences.locale).toBe('yo-NG');
+    expect(preferencesStore.locale).toBe('yo-NG');
     await vi.waitFor(() => {
       expect($t('my.title')).toBe('Tèmi');
       expect(sheet.props('show')).toBe(false);

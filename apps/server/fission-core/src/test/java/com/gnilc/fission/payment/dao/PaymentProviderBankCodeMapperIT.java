@@ -20,9 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class PaymentProviderBankCodeMapperIT {
     @Autowired
-    private PaymentBankDao paymentBanks;
+    private PaymentBankDao paymentBankDao;
     @Autowired
-    private PaymentProviderBankCodeDao providerBankCodes;
+    private PaymentProviderBankCodeDao paymentProviderBankCodeDao;
 
     @Test
     void persistsTheProviderSpecificRoutingCode() {
@@ -30,17 +30,17 @@ class PaymentProviderBankCodeMapperIT {
         bank.setName("Access Bank");
         bank.setSymbol("ACCESSBANK");
         bank.setEnabled(Boolean.TRUE);
-        paymentBanks.insert(bank);
+        paymentBankDao.insert(bank);
         PaymentProviderBankCodeBo providerCode =
                 new PaymentProviderBankCodeBo();
         providerCode.setPaymentBankId(bank.getId());
         providerCode.setProvider(PaymentProvider.SUPPAY);
         providerCode.setBankCode("044");
 
-        providerBankCodes.insert(providerCode);
+        paymentProviderBankCodeDao.insert(providerCode);
 
         PaymentProviderBankCodeBo created =
-                providerBankCodes.selectById(providerCode.getId());
+                paymentProviderBankCodeDao.selectById(providerCode.getId());
         assertThat(created.getPaymentBankId()).isEqualTo(bank.getId());
         assertThat(created.getProvider()).isEqualTo(PaymentProvider.SUPPAY);
         assertThat(created.getBankCode()).isEqualTo("044");

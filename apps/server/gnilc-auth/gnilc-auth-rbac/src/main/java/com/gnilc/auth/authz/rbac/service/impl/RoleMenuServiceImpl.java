@@ -30,16 +30,16 @@ public class RoleMenuServiceImpl extends ServiceImpl<RoleMenusDao, RoleMenuBo> i
     private final MenuService menuService;
     private final RoleService roleService;
     private final ApplicationEventPublisher eventPublisher;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public RoleMenuServiceImpl(@Lazy MenuService menuService,
                                RoleService roleService,
                                ApplicationEventPublisher eventPublisher,
-                               I18nMessageService messages) {
+                               I18nMessageService i18nMessageService) {
         this.menuService = menuService;
         this.roleService = roleService;
         this.eventPublisher = eventPublisher;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
@@ -72,14 +72,14 @@ public class RoleMenuServiceImpl extends ServiceImpl<RoleMenusDao, RoleMenuBo> i
     @Transactional
     @Override
     public void saveRoleMenus(RoleMenuDto dto) {
-        Preconditions.checkArgument(dto != null, messages.get("rbac.assignment.roleMenu.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("rbac.assignment.roleMenu.required"));
         Long roleId = dto.getRoleId();
         List<Long> menuIds = dto.getMenuIds();
-        Preconditions.checkArgument(roleId != null, messages.get("rbac.role.selection.required"));
+        Preconditions.checkArgument(roleId != null, i18nMessageService.get("rbac.role.selection.required"));
         RoleBo role = roleService.getById(roleId);
-        Preconditions.checkCondition(role != null, messages.get("rbac.role.notFound"));
+        Preconditions.checkCondition(role != null, i18nMessageService.get("rbac.role.notFound"));
         Preconditions.checkCondition(!Boolean.TRUE.equals(role.getBuiltIn()),
-                messages.get("rbac.role.builtIn.assignments"));
+                i18nMessageService.get("rbac.role.builtIn.assignments"));
 
         Set<Long> oldSet = lambdaQuery()
                 .select(RoleMenuBo::getMenuId)

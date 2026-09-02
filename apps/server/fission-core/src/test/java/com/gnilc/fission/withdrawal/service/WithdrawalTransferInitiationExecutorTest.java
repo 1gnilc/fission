@@ -26,7 +26,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class WithdrawalTransferInitiationExecutorTest {
-    private final WithdrawalTransferService transfers =
+    private final WithdrawalTransferService withdrawalTransferService =
             mock(WithdrawalTransferService.class);
     private final WithdrawalTransferInitiationLock initiationLock =
             mock(WithdrawalTransferInitiationLock.class);
@@ -42,7 +42,7 @@ class WithdrawalTransferInitiationExecutorTest {
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
         executor = new WithdrawalTransferInitiationExecutor(
-                transfers,
+                withdrawalTransferService,
                 initiationLock,
                 new PaymentChannelStrategyRegistry(List.of(strategy)),
                 new I18nMessageService(source, "en-US"));
@@ -51,7 +51,7 @@ class WithdrawalTransferInitiationExecutorTest {
     @Test
     void redisFailurePropagatesWithoutCallingTheProvider() throws Exception {
         WithdrawalTransferService.AttemptHandle handle = handle();
-        when(transfers.resumeAttempt(7L)).thenReturn(handle);
+        when(withdrawalTransferService.resumeAttempt(7L)).thenReturn(handle);
         when(initiationLock.get(handle.getTransactionNo()))
                 .thenThrow(new IllegalStateException("Redis unavailable"));
 
@@ -60,13 +60,13 @@ class WithdrawalTransferInitiationExecutorTest {
                 .hasMessage("Redis unavailable");
 
         verify(strategy, never()).initiateTransfer(any());
-        verify(transfers, never()).prepareInvocation(any());
+        verify(withdrawalTransferService, never()).prepareInvocation(any());
     }
 
     @Test
     void concurrentInvocationDoesNotWaitOrCallTheProvider() throws Exception {
         WithdrawalTransferService.AttemptHandle handle = handle();
-        when(transfers.resumeAttempt(7L)).thenReturn(handle);
+        when(withdrawalTransferService.resumeAttempt(7L)).thenReturn(handle);
         when(initiationLock.get(handle.getTransactionNo())).thenReturn(lock);
         when(lock.tryLock()).thenReturn(false);
 
@@ -91,7 +91,7 @@ class WithdrawalTransferInitiationExecutorTest {
         assertThat(response.getProviderTransactionNo()).isEqualTo("NP-1");
         verify(lock).tryLock();
         verify(lock).unlock();
-        verify(transfers).recordAccepted(handle, result);
+        verify(withdrawalTransferService).recordAccepted(handle, result);
     }
 
     @Test
@@ -107,7 +107,7 @@ class WithdrawalTransferInitiationExecutorTest {
                 .hasMessage("The transfer request was not sent. "
                         + "Refresh to create a new transfer processing record.");
 
-        verify(transfers).recordDefinitelyNotSent(
+        verify(withdrawalTransferService).recordDefinitelyNotSent(
                 handle, "TRANSFER_REQUEST_INVALID");
         verify(lock).unlock();
     }
@@ -125,7 +125,7 @@ class WithdrawalTransferInitiationExecutorTest {
                 .hasMessage("The payment channel rejected the transfer. "
                         + "Refresh to create a new transfer processing record.");
 
-        verify(transfers).recordRejected(handle, "Insufficient balance");
+        verify(withdrawalTransferService).recordRejected(handle, "Insufficient balance");
     }
 
     @Test
@@ -142,9 +142,9 @@ class WithdrawalTransferInitiationExecutorTest {
                         + "channel. Wait for a Callback, query the order, "
                         + "reconcile it, or retry the current transfer processing record.");
 
-        verify(transfers).recordUncertain(
+        verify(withdrawalTransferService).recordUncertain(
                 handle, "INITIATION_TRANSPORT_FAILURE");
-        verify(transfers, never()).recordRejected(any(), any());
+        verify(withdrawalTransferService, never()).recordRejected(any(), any());
     }
 
     @Test
@@ -159,8 +159,8 @@ class WithdrawalTransferInitiationExecutorTest {
                 .isInstanceOf(PaymentChannelStrategyContractException.class)
                 .hasMessage("NotSent occurred while retrying an uncertain Attempt");
 
-        verify(transfers, never()).recordDefinitelyNotSent(any(), any());
-        verify(transfers, never()).recordUncertain(any(), any());
+        verify(withdrawalTransferService, never()).recordDefinitelyNotSent(any(), any());
+        verify(withdrawalTransferService, never()).recordUncertain(any(), any());
     }
 
     @Test
@@ -173,21 +173,21 @@ class WithdrawalTransferInitiationExecutorTest {
 
         assertThatThrownBy(() -> executor.retry(7L)).isSameAs(failure);
 
-        verify(transfers, never()).recordAccepted(any(), any());
-        verify(transfers, never()).recordRejected(any(), any());
-        verify(transfers, never()).recordUncertain(any(), any());
+        verify(withdrawalTransferService, never()).recordAccepted(any(), any());
+        verify(withdrawalTransferService, never()).recordRejected(any(), any());
+        verify(withdrawalTransferService, never()).recordUncertain(any(), any());
     }
 
     private WithdrawalTransferService.AttemptHandle acquiredStart() {
         WithdrawalTransferService.AttemptHandle handle = handle();
-        when(transfers.createAttempt(7L, 9L)).thenReturn(handle);
+        when(withdrawalTransferService.createAttempt(7L, 9L)).thenReturn(handle);
         arrangeAcquired(handle);
         return handle;
     }
 
     private WithdrawalTransferService.AttemptHandle acquiredRetry() {
         WithdrawalTransferService.AttemptHandle handle = handle();
-        when(transfers.resumeAttempt(7L)).thenReturn(handle);
+        when(withdrawalTransferService.resumeAttempt(7L)).thenReturn(handle);
         arrangeAcquired(handle);
         return handle;
     }
@@ -196,7 +196,7 @@ class WithdrawalTransferInitiationExecutorTest {
         when(initiationLock.get(handle.getTransactionNo())).thenReturn(lock);
         when(lock.tryLock()).thenReturn(true);
         when(lock.isHeldByCurrentThread()).thenReturn(true);
-        when(transfers.prepareInvocation(handle)).thenReturn(
+        when(withdrawalTransferService.prepareInvocation(handle)).thenReturn(
                 new WithdrawalTransferService.PreparedTransfer(
                         PaymentProvider.NEKPAY, null));
     }

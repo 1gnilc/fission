@@ -58,11 +58,11 @@ class PaymentTransactionServiceImplTest {
 
     @Test
     void pageRejectsAReversedInitiatedRangeBeforeDatabaseAccess() {
-        I18nMessageService messages = mock(I18nMessageService.class);
-        when(messages.get("system.payment.transaction.time.range.invalid"))
+        I18nMessageService i18nMessageService = mock(I18nMessageService.class);
+        when(i18nMessageService.get("system.payment.transaction.time.range.invalid"))
                 .thenReturn("Payment transaction start time cannot be after end time.");
         PaymentTransactionServiceImpl service =
-                new PaymentTransactionServiceImpl(messages);
+                new PaymentTransactionServiceImpl(i18nMessageService);
         ReflectionTestUtils.setField(service, "baseMapper", paymentTransactionDao);
         PaymentTransactionPageDto query = new PaymentTransactionPageDto();
         query.setInitiatedFrom(Instant.parse("2026-08-28T02:00:00Z"));

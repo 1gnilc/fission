@@ -42,9 +42,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class PaymentBankServiceTest {
-    private final PaymentProviderBankCodeService providerCodes =
+    private final PaymentProviderBankCodeService paymentProviderBankCodeService =
             mock(PaymentProviderBankCodeService.class);
-    private final PaymentBankDao paymentBanks = mock(PaymentBankDao.class);
+    private final PaymentBankDao paymentBankDao = mock(PaymentBankDao.class);
     private PaymentBankServiceImpl paymentBankService;
 
     @BeforeEach
@@ -53,12 +53,12 @@ class PaymentBankServiceTest {
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
         paymentBankService = org.mockito.Mockito.spy(new PaymentBankServiceImpl(
-                providerCodes, new I18nMessageService(source, "en-US")));
+                paymentProviderBankCodeService, new I18nMessageService(source, "en-US")));
         ReflectionTestUtils.setField(
-                paymentBankService, "baseMapper", paymentBanks);
+                paymentBankService, "baseMapper", paymentBankDao);
         doReturn(0L).when(paymentBankService).count(any());
-        when(providerCodes.count(any())).thenReturn(0L);
-        when(providerCodes.save(any(PaymentProviderBankCodeBo.class)))
+        when(paymentProviderBankCodeService.count(any())).thenReturn(0L);
+        when(paymentProviderBankCodeService.save(any(PaymentProviderBankCodeBo.class)))
                 .thenReturn(true);
     }
 
@@ -83,7 +83,7 @@ class PaymentBankServiceTest {
                                 && Boolean.TRUE.equals(saved.getEnabled())));
         ArgumentCaptor<PaymentProviderBankCodeBo> mapping =
                 ArgumentCaptor.forClass(PaymentProviderBankCodeBo.class);
-        verify(providerCodes, org.mockito.Mockito.times(2))
+        verify(paymentProviderBankCodeService, org.mockito.Mockito.times(2))
                 .save(mapping.capture());
         assertThat(mapping.getAllValues())
                 .extracting(PaymentProviderBankCodeBo::getPaymentBankId,
@@ -105,7 +105,7 @@ class PaymentBankServiceTest {
                 .hasMessage("An enabled Payment Bank requires a Provider Bank Code.");
 
         verify(paymentBankService, never()).save(any());
-        verify(providerCodes, never()).save(
+        verify(paymentProviderBankCodeService, never()).save(
                 any(PaymentProviderBankCodeBo.class));
     }
 
@@ -120,7 +120,7 @@ class PaymentBankServiceTest {
         assertThat(paymentBankService.create(bank("Future Bank", false)))
                 .isEqualTo(9L);
 
-        verify(providerCodes, never()).save(
+        verify(paymentProviderBankCodeService, never()).save(
                 any(PaymentProviderBankCodeBo.class));
     }
 
@@ -136,7 +136,7 @@ class PaymentBankServiceTest {
                 .hasMessage("Each Payment Provider requires one unique Bank Code.");
 
         verify(paymentBankService, never()).save(any());
-        verify(providerCodes, never()).save(
+        verify(paymentProviderBankCodeService, never()).save(
                 any(PaymentProviderBankCodeBo.class));
     }
 
@@ -146,7 +146,7 @@ class PaymentBankServiceTest {
         arrangeExisting(current);
         doReturn(true).when(paymentBankService)
                 .updateById(any(PaymentBankBo.class));
-        when(providerCodes.remove(any())).thenReturn(true);
+        when(paymentProviderBankCodeService.remove(any())).thenReturn(true);
         PaymentBankDto dto = bank(
                 "Patrick   Gold", true,
                 providerCode(PaymentProvider.SUPPAY, "044"));
@@ -156,8 +156,8 @@ class PaymentBankServiceTest {
         assertThat(current.getName()).isEqualTo("Patrick   Gold");
         assertThat(current.getSymbol()).isEqualTo("PATRICKGOLD");
         assertThat(current.getEnabled()).isTrue();
-        verify(providerCodes).remove(any());
-        verify(providerCodes).save(
+        verify(paymentProviderBankCodeService).remove(any());
+        verify(paymentProviderBankCodeService).save(
                 org.mockito.ArgumentMatchers.<PaymentProviderBankCodeBo>argThat(saved ->
                         Long.valueOf(9L).equals(saved.getPaymentBankId())
                                 && saved.getProvider() == PaymentProvider.SUPPAY
@@ -180,7 +180,7 @@ class PaymentBankServiceTest {
                 .hasMessage("Payment Bank Import contains conflicting Bank Codes for PATRICKGOLD.");
 
         verify(paymentBankService, never()).save(any());
-        verify(providerCodes, never()).save(
+        verify(paymentProviderBankCodeService, never()).save(
                 any(PaymentProviderBankCodeBo.class));
     }
 
@@ -189,7 +189,7 @@ class PaymentBankServiceTest {
         PaymentBankBo bank = persistedBank();
         Page<PaymentBankBo> bankPage = new Page<>(2, 1, 3);
         bankPage.setRecords(List.of(bank));
-        when(providerCodes.list(
+        when(paymentProviderBankCodeService.list(
                 org.mockito.ArgumentMatchers
                         .<Wrapper<PaymentProviderBankCodeBo>>any()))
                 .thenReturn(List.of(persistedProviderCode(
@@ -198,7 +198,7 @@ class PaymentBankServiceTest {
         dto.setCurrentPage(2L);
         dto.setPageSize(1L);
         dto.setName(" Access ");
-        when(paymentBanks.selectAdminPage(any(), eq(dto)))
+        when(paymentBankDao.selectAdminPage(any(), eq(dto)))
                 .thenReturn(bankPage);
 
         PageResult<PaymentBankVo> result = paymentBankService.getPage(dto);
@@ -215,8 +215,8 @@ class PaymentBankServiceTest {
                         assertThat(code.getBankCode()).isEqualTo("NGR044");
                     });
         });
-        verify(paymentBanks).selectAdminPage(any(), eq(dto));
-        verify(providerCodes).list(
+        verify(paymentBankDao).selectAdminPage(any(), eq(dto));
+        verify(paymentProviderBankCodeService).list(
                 org.mockito.ArgumentMatchers
                         .<Wrapper<PaymentProviderBankCodeBo>>any());
     }
@@ -249,7 +249,7 @@ class PaymentBankServiceTest {
         verify(query).eq(any(SFunction.class), eq(true));
         verify(query).like(eq(true), any(SFunction.class), eq("Access"));
         verify(query, times(2)).orderByAsc(any(SFunction.class));
-        verify(providerCodes, never()).list(
+        verify(paymentProviderBankCodeService, never()).list(
                 org.mockito.ArgumentMatchers
                         .<Wrapper<PaymentProviderBankCodeBo>>any());
     }
@@ -258,7 +258,7 @@ class PaymentBankServiceTest {
     void requireRoutingReturnsProviderCodesForTheBankIdentity() {
         PaymentBankBo current = persistedBank();
         doReturn(current).when(paymentBankService).getById(9L);
-        when(providerCodes.list(
+        when(paymentProviderBankCodeService.list(
                 org.mockito.ArgumentMatchers.<Wrapper<PaymentProviderBankCodeBo>>any()))
                 .thenReturn(List.of(
                 persistedProviderCode(9L, PaymentProvider.NEKPAY, "NGR044"),

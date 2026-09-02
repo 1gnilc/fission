@@ -27,46 +27,46 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class WithdrawalAccountServiceImplTest {
-    private final PaymentBankService banks = mock(PaymentBankService.class);
+    private final PaymentBankService paymentBankService = mock(PaymentBankService.class);
     private final CustomerContextService customerContext = mock(CustomerContextService.class);
-    private final CustomerPaymentPasswordService paymentPasswords =
+    private final CustomerPaymentPasswordService customerPaymentPasswordService =
             mock(CustomerPaymentPasswordService.class);
     private LambdaQueryChainWrapper<WithdrawalAccountBo> accountQuery;
-    private WithdrawalAccountServiceImpl accounts;
+    private WithdrawalAccountServiceImpl withdrawalAccountService;
 
     @BeforeEach
     void setUp() {
-        accounts = spy(new WithdrawalAccountServiceImpl(
-                banks,
+        withdrawalAccountService = spy(new WithdrawalAccountServiceImpl(
+                paymentBankService,
                 customerContext,
-                paymentPasswords,
+                customerPaymentPasswordService,
                 mock(I18nMessageService.class)));
         accountQuery = mock(LambdaQueryChainWrapper.class,
                 org.mockito.Answers.RETURNS_SELF);
         doReturn(accountQuery).when(accountQuery).eq(
                 any(com.baomidou.mybatisplus.core.toolkit.support.SFunction.class), any());
-        doReturn(accountQuery).when(accounts).lambdaQuery();
+        doReturn(accountQuery).when(withdrawalAccountService).lambdaQuery();
     }
 
     @Test
     void customerBindCreatesTheOnlyAccountAfterPaymentPasswordVerification() {
         CustomerBo customer = customer(7L);
         when(customerContext.requireCurrentCustomer()).thenReturn(customer);
-        when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
+        when(customerPaymentPasswordService.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(PasswordVerifyResult.CORRECT);
-        when(banks.getEnabled(44L)).thenReturn(bank(44L));
+        when(paymentBankService.getEnabled(44L)).thenReturn(bank(44L));
         when(accountQuery.one()).thenReturn(null);
         doAnswer(invocation -> {
             WithdrawalAccountBo account = invocation.getArgument(0);
             account.setId(9L);
             return true;
-        }).when(accounts).save(any(WithdrawalAccountBo.class));
+        }).when(withdrawalAccountService).save(any(WithdrawalAccountBo.class));
 
-        accounts.bindCurrent(dto("123456"));
+        withdrawalAccountService.bindCurrent(dto("123456"));
 
-        verify(accounts).save(any(WithdrawalAccountBo.class));
-        verify(accounts, never()).updateById(any(WithdrawalAccountBo.class));
-        verify(paymentPasswords).verifyPaymentPassword(7L, "123456");
+        verify(withdrawalAccountService).save(any(WithdrawalAccountBo.class));
+        verify(withdrawalAccountService, never()).updateById(any(WithdrawalAccountBo.class));
+        verify(customerPaymentPasswordService).verifyPaymentPassword(7L, "123456");
     }
 
     @Test
@@ -76,39 +76,39 @@ class WithdrawalAccountServiceImplTest {
         existing.setId(9L);
         existing.setCustomerId(7L);
         when(customerContext.requireCurrentCustomer()).thenReturn(customer);
-        when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
+        when(customerPaymentPasswordService.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(PasswordVerifyResult.CORRECT);
-        when(banks.getEnabled(44L)).thenReturn(bank(44L));
+        when(paymentBankService.getEnabled(44L)).thenReturn(bank(44L));
         when(accountQuery.one()).thenReturn(existing);
-        assertThatThrownBy(() -> accounts.bindCurrent(dto("123456")))
+        assertThatThrownBy(() -> withdrawalAccountService.bindCurrent(dto("123456")))
                 .isInstanceOf(IllegalConditionException.class);
 
-        verify(accounts, never()).save(any(WithdrawalAccountBo.class));
-        verify(accounts, never()).updateById(any(WithdrawalAccountBo.class));
-        verify(paymentPasswords, never()).verifyPaymentPassword(any(), any());
+        verify(withdrawalAccountService, never()).save(any(WithdrawalAccountBo.class));
+        verify(withdrawalAccountService, never()).updateById(any(WithdrawalAccountBo.class));
+        verify(customerPaymentPasswordService, never()).verifyPaymentPassword(any(), any());
     }
 
     @Test
     void adminSaveUsesTheSameResourceWithoutCustomerPasswordVerification() {
         CustomerBo customer = customer(7L);
         when(customerContext.requireCustomer(7L)).thenReturn(customer);
-        when(banks.getEnabled(44L)).thenReturn(bank(44L));
-        when(banks.getById(44L)).thenReturn(bank(44L));
+        when(paymentBankService.getEnabled(44L)).thenReturn(bank(44L));
+        when(paymentBankService.getById(44L)).thenReturn(bank(44L));
         when(accountQuery.one()).thenReturn(null);
         doAnswer(invocation -> {
             WithdrawalAccountBo account = invocation.getArgument(0);
             account.setId(9L);
             return true;
-        }).when(accounts).save(any(WithdrawalAccountBo.class));
+        }).when(withdrawalAccountService).save(any(WithdrawalAccountBo.class));
         CustomerWithdrawalAccountDto dto = new CustomerWithdrawalAccountDto();
         dto.setCustomerId(7L);
         dto.setPaymentBankId(44L);
         dto.setAccountHolder("Amina Bello");
         dto.setAccountNumber("AB1234");
 
-        assertThat(accounts.saveForCustomer(dto).getId()).isEqualTo(9L);
+        assertThat(withdrawalAccountService.saveForCustomer(dto).getId()).isEqualTo(9L);
 
-        verify(paymentPasswords, never()).verifyPaymentPassword(any(), any());
+        verify(customerPaymentPasswordService, never()).verifyPaymentPassword(any(), any());
     }
 
     private WithdrawalAccountDto dto(String paymentPassword) {

@@ -22,23 +22,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class I18nMessageMapperIT {
 
     @Autowired
-    private I18nMessageDao messages;
+    private I18nMessageDao i18nMessageDao;
     @Autowired
     private JdbcTemplate jdbc;
 
     @Test
     void mappingUsesCaseSensitiveUniqueKeyAutoFillAndPhysicalDelete() {
         I18nMessageBo lower = message("admin", "test.mapper.title", "zh-CN", "标题");
-        messages.insert(lower);
-        messages.insert(message("admin", "test.Mapper.title", "zh-CN", "大写标题"));
+        i18nMessageDao.insert(lower);
+        i18nMessageDao.insert(message("admin", "test.Mapper.title", "zh-CN", "大写标题"));
 
         assertThat(lower.getId()).isNotNull();
         assertThat(lower.getCreateTime()).isNotNull();
-        assertThatThrownBy(() -> messages.insert(message(
+        assertThatThrownBy(() -> i18nMessageDao.insert(message(
                 "default", "test.mapper.title", "zh-CN", "重复")))
                 .isInstanceOf(DuplicateKeyException.class);
 
-        messages.deleteById(lower.getId());
+        i18nMessageDao.deleteById(lower.getId());
 
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM sys_i18n WHERE id = ?", Integer.class, lower.getId()))

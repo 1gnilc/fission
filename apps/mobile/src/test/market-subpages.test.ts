@@ -123,15 +123,20 @@ describe('market subpages', () => {
     mocks.getProductOrderPage
       .mockResolvedValueOnce(page(ORDERS.slice(0, 1), 1, 2))
       .mockResolvedValueOnce(page(ORDERS.slice(1), 2, 2));
-    const orders = await mountView(ProductOrdersView, '/market/product-orders');
+    const productOrdersWrapper = await mountView(
+      ProductOrdersView,
+      '/market/product-orders',
+    );
     await vi.waitFor(() => {
-      expect(orders.findAll('.product-orders-page__order')).toHaveLength(2);
+      expect(
+        productOrdersWrapper.findAll('.product-orders-page__order'),
+      ).toHaveLength(2);
     });
     expect(mocks.getProductOrderPage).toHaveBeenNthCalledWith(2, {
       currentPage: 2,
       pageSize: 100,
     });
-    orders.unmount();
+    productOrdersWrapper.unmount();
 
     mocks.getProductLedgerEntryPage
       .mockResolvedValueOnce(page(LEDGER.slice(0, 1), 1, 2))

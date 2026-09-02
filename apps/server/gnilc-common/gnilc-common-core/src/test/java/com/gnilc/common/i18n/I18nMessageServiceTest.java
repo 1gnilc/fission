@@ -14,14 +14,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class I18nMessageServiceTest {
 
-    private I18nMessageService messages;
+    private I18nMessageService i18nMessageService;
 
     @BeforeEach
     void setUp() {
         StaticMessageSource messageSource = new StaticMessageSource();
         messageSource.addMessage("greeting", Locale.SIMPLIFIED_CHINESE, "你好，{0}");
         messageSource.addMessage("greeting", Locale.US, "Hello, {0}");
-        messages = new I18nMessageService(messageSource, "zh-CN");
+        i18nMessageService = new I18nMessageService(messageSource, "zh-CN");
     }
 
     @AfterEach
@@ -33,8 +33,8 @@ class I18nMessageServiceTest {
     void resolvesCurrentAndExplicitSupportedLocalesWithArguments() {
         LocaleContextHolder.setLocale(Locale.US);
 
-        assertThat(messages.get("greeting", "Alice")).isEqualTo("Hello, Alice");
-        assertThat(messages.get("greeting", Locale.SIMPLIFIED_CHINESE, "小明"))
+        assertThat(i18nMessageService.get("greeting", "Alice")).isEqualTo("Hello, Alice");
+        assertThat(i18nMessageService.get("greeting", Locale.SIMPLIFIED_CHINESE, "小明"))
                 .isEqualTo("你好，小明");
     }
 
@@ -42,9 +42,9 @@ class I18nMessageServiceTest {
     void fallsBackToConfiguredLocaleAndReturnsMissingCode() {
         LocaleContextHolder.setLocale(Locale.FRANCE);
 
-        assertThat(messages.get("greeting", "Alice")).isEqualTo("你好，Alice");
-        assertThat(messages.get("missing.key")).isEqualTo("missing.key");
-        assertThat(messages.getOrDefault("missing.key", "Fallback"))
+        assertThat(i18nMessageService.get("greeting", "Alice")).isEqualTo("你好，Alice");
+        assertThat(i18nMessageService.get("missing.key")).isEqualTo("missing.key");
+        assertThat(i18nMessageService.getOrDefault("missing.key", "Fallback"))
                 .isEqualTo("Fallback");
     }
 
@@ -52,7 +52,7 @@ class I18nMessageServiceTest {
     void fallsBackWhenARequestedLocaleIsOnlyAUnsupportedVariant() {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("en-US-POSIX"));
 
-        assertThat(messages.get("greeting", "Alice")).isEqualTo("你好，Alice");
+        assertThat(i18nMessageService.get("greeting", "Alice")).isEqualTo("你好，Alice");
     }
 
     @Test
@@ -60,16 +60,16 @@ class I18nMessageServiceTest {
         StaticMessageSource messageSource = new StaticMessageSource();
         messageSource.addMessage("greeting", Locale.SIMPLIFIED_CHINESE, "你好");
         messageSource.addMessage("greeting", Locale.US, "Hello");
-        I18nMessageService messagesWithInvalidDefault =
+        I18nMessageService i18nMessageServiceWithInvalidDefault =
                 new I18nMessageService(messageSource, "unsupported");
 
-        assertThat(messagesWithInvalidDefault.get("greeting", Locale.FRANCE))
+        assertThat(i18nMessageServiceWithInvalidDefault.get("greeting", Locale.FRANCE))
                 .isEqualTo("Hello");
     }
 
     @Test
     void rejectsBlankMessageCode() {
-        assertThatThrownBy(() -> messages.get(" "))
+        assertThatThrownBy(() -> i18nMessageService.get(" "))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Internationalization code must not be blank.");
     }
@@ -85,12 +85,12 @@ class I18nMessageServiceTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/common/messages");
         source.setDefaultEncoding("UTF-8");
-        I18nMessageService bundleMessages = new I18nMessageService(source, "en-US");
+        I18nMessageService bundleI18nMessageService = new I18nMessageService(source, "en-US");
 
-        assertThat(bundleMessages.get(
+        assertThat(bundleI18nMessageService.get(
                 "validation.argument.invalid", Locale.forLanguageTag("ha-NG")))
                 .isEqualTo("Buƙatun ya ƙunshi filayen da ba daidai ba.");
-        assertThat(bundleMessages.get(
+        assertThat(bundleI18nMessageService.get(
                 "validation.argument.invalid", Locale.forLanguageTag("yo-NG")))
                 .isEqualTo("Ibeere naa ni awọn aaye ti ko wulo.");
     }

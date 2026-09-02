@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class ProductOrderMapperIT {
     @Autowired
-    private ProductOrderDao orders;
+    private ProductOrderDao productOrderDao;
     @Autowired
     private JdbcTemplate jdbc;
 
@@ -71,34 +71,34 @@ class ProductOrderMapperIT {
         order.setEarnedAmount(new BigDecimal("0.00"));
         order.setEarningBalance(new BigDecimal("0.00"));
         order.setLastEarning(new BigDecimal("0.00"));
-        orders.insert(order);
+        productOrderDao.insert(order);
 
-        assertThat(orders.selectActiveOrder(
+        assertThat(productOrderDao.selectActiveOrder(
                 customerId, productId, Instant.parse("2026-08-15T00:00:00Z")).getId())
                 .isEqualTo(order.getId());
-        assertThat(orders.selectActiveOrder(
+        assertThat(productOrderDao.selectActiveOrder(
                 customerId, productId, Instant.parse("2026-08-16T00:00:00Z")))
                 .isNull();
 
         LocalDate workDate = LocalDate.parse("2026-08-15");
-        assertThat(orders.addEarning(order.getId(), workDate, new BigDecimal("1.00")))
+        assertThat(productOrderDao.addEarning(order.getId(), workDate, new BigDecimal("1.00")))
                 .isEqualTo(1);
-        assertThat(orders.addEarning(order.getId(), workDate, new BigDecimal("1.00")))
+        assertThat(productOrderDao.addEarning(order.getId(), workDate, new BigDecimal("1.00")))
                 .isZero();
-        assertThat(orders.addEarning(
+        assertThat(productOrderDao.addEarning(
                 order.getId(), workDate.minusDays(1), new BigDecimal("1.00")))
                 .isZero();
-        assertThat(orders.decreaseEarningBalance(
+        assertThat(productOrderDao.decreaseEarningBalance(
                 order.getId(), customerId + 1, new BigDecimal("0.40")))
                 .isZero();
-        assertThat(orders.decreaseEarningBalance(
+        assertThat(productOrderDao.decreaseEarningBalance(
                 order.getId(), customerId, new BigDecimal("1.01")))
                 .isZero();
-        assertThat(orders.decreaseEarningBalance(
+        assertThat(productOrderDao.decreaseEarningBalance(
                 order.getId(), customerId, new BigDecimal("0.40")))
                 .isEqualTo(1);
 
-        ProductOrderBo updated = orders.selectById(order.getId());
+        ProductOrderBo updated = productOrderDao.selectById(order.getId());
         assertThat(updated.getCompletedDays()).isEqualTo(1);
         assertThat(updated.getEarnedAmount()).isEqualByComparingTo("1.00");
         assertThat(updated.getEarningBalance()).isEqualByComparingTo("0.60");

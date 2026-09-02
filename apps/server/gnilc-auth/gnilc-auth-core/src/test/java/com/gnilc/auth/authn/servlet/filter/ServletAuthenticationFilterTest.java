@@ -27,7 +27,7 @@ class ServletAuthenticationFilterTest {
     void successfulHandlerAddsPrincipalAndStopsHandlerChain() throws Exception {
         ServletAuthenticationHandler unsupported = mock(ServletAuthenticationHandler.class);
         ServletAuthenticationHandler supported = mock(ServletAuthenticationHandler.class);
-        ServletAuthenticationFailureHandler failures = mock(ServletAuthenticationFailureHandler.class);
+        ServletAuthenticationFailureHandler servletAuthenticationFailureHandler = mock(ServletAuthenticationFailureHandler.class);
         FilterChain chain = mock(FilterChain.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -42,40 +42,40 @@ class ServletAuthenticationFilterTest {
             return null;
         }).when(chain).doFilter(any(), any());
 
-        new ServletAuthenticationFilter(List.of(unsupported, supported), failures)
+        new ServletAuthenticationFilter(List.of(unsupported, supported), servletAuthenticationFailureHandler)
                 .doFilter(request, response, chain);
 
         assertThat(observedPrincipal.get().getName()).isEqualTo("7");
-        verify(failures, never()).handle(any(), any());
+        verify(servletAuthenticationFailureHandler, never()).handle(any(), any());
     }
 
     @Test
     void unsupportedCredentialsContinueAsAnonymous() throws Exception {
         ServletAuthenticationHandler handler = mock(ServletAuthenticationHandler.class);
-        ServletAuthenticationFailureHandler failures = mock(ServletAuthenticationFailureHandler.class);
+        ServletAuthenticationFailureHandler servletAuthenticationFailureHandler = mock(ServletAuthenticationFailureHandler.class);
         FilterChain chain = mock(FilterChain.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
         when(handler.supports(any())).thenReturn(false);
 
-        new ServletAuthenticationFilter(List.of(handler), failures).doFilter(request, response, chain);
+        new ServletAuthenticationFilter(List.of(handler), servletAuthenticationFailureHandler).doFilter(request, response, chain);
 
         verify(chain).doFilter(request, response);
-        verify(failures, never()).handle(any(), any());
+        verify(servletAuthenticationFailureHandler, never()).handle(any(), any());
     }
 
     @Test
     void failedOrExceptionalAuthenticationStopsTheChain() throws Exception {
         ServletAuthenticationHandler failed = mock(ServletAuthenticationHandler.class);
-        ServletAuthenticationFailureHandler failures = mock(ServletAuthenticationFailureHandler.class);
+        ServletAuthenticationFailureHandler servletAuthenticationFailureHandler = mock(ServletAuthenticationFailureHandler.class);
         FilterChain chain = mock(FilterChain.class);
         when(failed.supports(any())).thenReturn(true);
         when(failed.authenticate(any())).thenThrow(new IllegalStateException("backend unavailable"));
 
-        new ServletAuthenticationFilter(List.of(failed), failures)
+        new ServletAuthenticationFilter(List.of(failed), servletAuthenticationFailureHandler)
                 .doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
 
-        verify(failures).handle(any(ServletAuthenticationContext.class),
+        verify(servletAuthenticationFailureHandler).handle(any(ServletAuthenticationContext.class),
                 org.mockito.ArgumentMatchers.argThat(result ->
                         !result.isAuthenticated()
                                 && result.getReason() == null
@@ -85,9 +85,9 @@ class ServletAuthenticationFilterTest {
 
     @Test
     void constructorRequiresHandlersAndFailureHandler() {
-        ServletAuthenticationFailureHandler failures = mock(ServletAuthenticationFailureHandler.class);
+        ServletAuthenticationFailureHandler servletAuthenticationFailureHandler = mock(ServletAuthenticationFailureHandler.class);
 
-        assertThatThrownBy(() -> new ServletAuthenticationFilter(List.of(), failures))
+        assertThatThrownBy(() -> new ServletAuthenticationFilter(List.of(), servletAuthenticationFailureHandler))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ServletAuthenticationFilter(
                 List.of(mock(ServletAuthenticationHandler.class)), null))

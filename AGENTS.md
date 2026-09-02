@@ -56,7 +56,7 @@
 - Name classes, methods, variables, and components after their responsibility or behavior, not an incidental implementation detail.
 - Use clear verbs for operations, such as `validate`, `create`, `remove`, and `resolve`.
 - Avoid redundant type words in names when the parameter or return type already communicates them.
-- Name injected dependencies by their precise role: retain `Dao`, `Mapper`, `Client`, or `Store` suffixes for concrete adapters; reserve plural aliases for actual collections, multiplexers, or established unambiguous domain capabilities. A deep module dependency may use a concise domain capability name when it does not conceal a concrete adapter.
+- Name each injected dependency after its precise singular role, normally using the dependency type's lower-camel name: `CustomerService customerService`, `CustomerLedgerDao customerLedgerDao`, and `I18nMessageService i18nMessageService`. Retain suffixes such as `Dao`, `Mapper`, `Client`, `Store`, `Registry`, `Router`, `Factory`, `Manager`, and `Service` when they distinguish what the single object does. Use plural resource aliases only when the injected value itself is an actual collection or an explicit multiplexer; operating on many domain records does not make one dependency plural.
 - Prefer stable domain or protocol terms over vendor, framework, or infrastructure brand names in project-owned public interfaces.
 - Use abbreviations only when the repository already uses the same canonical form.
 

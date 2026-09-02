@@ -74,23 +74,23 @@ class AdminServiceTest {
     @Mock
     private AdminDao adminDao;
     @Mock
-    private AdminSessionManager sessions;
+    private AdminSessionManager adminSessionManager;
     @Mock
     private AdminCacheService cacheService;
     @Mock
-    private RoleService roles;
+    private RoleService roleService;
     @Mock
-    private MenuService menus;
+    private MenuService menuService;
     @Mock
-    private RoleMenuService roleMenus;
+    private RoleMenuService roleMenuService;
     @Mock
-    private UserService users;
+    private UserService userService;
     @Mock
-    private UserRoleService userRoles;
+    private UserRoleService userRoleService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
-    private AdminServiceImpl admins;
+    private AdminServiceImpl adminService;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
@@ -104,18 +104,18 @@ class AdminServiceTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasenames("i18n/rbac/messages", "i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        I18nMessageService messages = new I18nMessageService(source, "en-US");
-        admins = spy(new AdminServiceImpl(
-                sessions,
+        I18nMessageService i18nMessageService = new I18nMessageService(source, "en-US");
+        adminService = spy(new AdminServiceImpl(
+                adminSessionManager,
                 cacheService,
-                roles,
-                menus,
-                roleMenus,
-                users,
-                userRoles,
+                roleService,
+                menuService,
+                roleMenuService,
+                userService,
+                userRoleService,
                 eventPublisher,
-                new UserContextService(messages),
-                messages));
+                new UserContextService(i18nMessageService),
+                i18nMessageService));
         lenient().when(cacheService.getUserInfo(any(), any()))
                 .thenAnswer(invocation -> ((Supplier<AdminVo>) invocation.getArgument(1)).get());
         lenient().when(cacheService.getRoleCodes(any(), any()))
@@ -138,37 +138,37 @@ class AdminServiceTest {
     @Test
     void loginCreatesAnAdminSessionForValidCredentials() {
         AdminBo admin = currentAdmin();
-        doReturn(admin).when(admins).getAdminByUsername("admin");
-        when(sessions.createSession(USER_ID)).thenReturn(SessionTokenPair.of("access", "refresh"));
+        doReturn(admin).when(adminService).getAdminByUsername("admin");
+        when(adminSessionManager.createSession(USER_ID)).thenReturn(SessionTokenPair.of("access", "refresh"));
 
-        var token = admins.login("admin", "Initial#123");
+        var token = adminService.login("admin", "Initial#123");
 
         assertThat(token.getAccessToken()).isEqualTo("access");
         assertThat(token.getRefreshToken()).isEqualTo("refresh");
-        verify(sessions).createSession(USER_ID);
+        verify(adminSessionManager).createSession(USER_ID);
     }
 
     @Test
     void loginRejectsInvalidCredentialsAndDisabledAdmins() {
-        assertThatThrownBy(() -> admins.login(null, "Initial#123"))
+        assertThatThrownBy(() -> adminService.login(null, "Initial#123"))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect username or password.");
-        assertThatThrownBy(() -> admins.login("admin", " "))
+        assertThatThrownBy(() -> adminService.login("admin", " "))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect username or password.");
 
         AdminBo admin = currentAdmin();
         admin.setStatus(false);
-        doReturn(admin).when(admins).getAdminByUsername("admin");
-        assertThatThrownBy(() -> admins.login("admin", "Initial#123"))
+        doReturn(admin).when(adminService).getAdminByUsername("admin");
+        assertThatThrownBy(() -> adminService.login("admin", "Initial#123"))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect username or password.");
 
         admin.setStatus(true);
-        assertThatThrownBy(() -> admins.login("admin", "wrong"))
+        assertThatThrownBy(() -> adminService.login("admin", "wrong"))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect username or password.");
-        verify(sessions, never()).createSession(any());
+        verify(adminSessionManager, never()).createSession(any());
     }
 
     @Test
@@ -177,9 +177,9 @@ class AdminServiceTest {
         AdminVo cached = new AdminVo();
         cached.setAvatar(objectKey);
         doReturn(cached).when(cacheService).getUserInfo(any(), any());
-        doReturn(List.of("admin")).when(admins).getRoleCodes(USER_ID);
+        doReturn(List.of("admin")).when(adminService).getRoleCodes(USER_ID);
 
-        AdminVo result = admins.getUserInfo();
+        AdminVo result = adminService.getUserInfo();
 
         assertThat(result.getAvatar()).isEqualTo(objectKey);
         assertThat(result.getAvatarUrl()).isNull();
@@ -188,38 +188,38 @@ class AdminServiceTest {
 
     @Test
     void refreshAndLogoutDelegateToTheAdminSessionManager() {
-        when(sessions.refreshSession("refresh"))
+        when(adminSessionManager.refreshSession("refresh"))
                 .thenReturn(SessionTokenPair.of("new-access", "refresh"));
-        when(sessions.logout("refresh")).thenReturn(true);
+        when(adminSessionManager.logout("refresh")).thenReturn(true);
 
-        var token = admins.refresh("refresh");
+        var token = adminService.refresh("refresh");
 
         assertThat(token.getAccessToken()).isEqualTo("new-access");
         assertThat(token.getRefreshToken()).isEqualTo("refresh");
-        admins.logout("refresh");
-        verify(sessions).logout("refresh");
+        adminService.logout("refresh");
+        verify(adminSessionManager).logout("refresh");
     }
 
     @Test
     void refreshRejectsMissingAndInvalidRefreshTokens() {
-        when(sessions.refreshSession("invalid")).thenReturn(null);
+        when(adminSessionManager.refreshSession("invalid")).thenReturn(null);
 
-        assertThatThrownBy(() -> admins.refresh(" "))
+        assertThatThrownBy(() -> adminService.refresh(" "))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Your login has expired. Please sign in again.");
-        assertThatThrownBy(() -> admins.refresh("invalid"))
+        assertThatThrownBy(() -> adminService.refresh("invalid"))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Your login has expired. Please sign in again.");
     }
 
     @Test
     void logoutRejectsMissingAndInvalidRefreshTokens() {
-        when(sessions.logout("invalid")).thenReturn(false);
+        when(adminSessionManager.logout("invalid")).thenReturn(false);
 
-        assertThatThrownBy(() -> admins.logout(null))
+        assertThatThrownBy(() -> adminService.logout(null))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Unauthorized.");
-        assertThatThrownBy(() -> admins.logout("invalid"))
+        assertThatThrownBy(() -> adminService.logout("invalid"))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Unauthorized.");
     }
@@ -239,7 +239,7 @@ class AdminServiceTest {
         profile.setHomePath("/other");
         profile.setStatus(false);
 
-        admins.updateProfile(profile);
+        adminService.updateProfile(profile);
 
         ArgumentCaptor<Wrapper<AdminBo>> update = wrapperCaptor();
         verify(adminDao).update(isNull(), update.capture());
@@ -262,19 +262,19 @@ class AdminServiceTest {
         AdminDto profile = new AdminDto();
         profile.setNickname("n".repeat(256));
 
-        assertThatThrownBy(() -> admins.updateProfile(profile))
+        assertThatThrownBy(() -> adminService.updateProfile(profile))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Nickname must be at most 255 characters.");
 
         profile.setNickname("Admin");
         profile.setAvatar("a".repeat(501));
-        assertThatThrownBy(() -> admins.updateProfile(profile))
+        assertThatThrownBy(() -> adminService.updateProfile(profile))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Avatar object key must be at most 500 characters.");
 
         profile.setAvatar(null);
         profile.setDesc("d".repeat(501));
-        assertThatThrownBy(() -> admins.updateProfile(profile))
+        assertThatThrownBy(() -> adminService.updateProfile(profile))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Description must be at most 500 characters.");
         verify(adminDao, never()).update(isNull(), any());
@@ -285,7 +285,7 @@ class AdminServiceTest {
         AdminDto profile = new AdminDto();
         profile.setNickname(" Updated Admin ");
 
-        assertThatThrownBy(() -> admins.updateProfile(profile))
+        assertThatThrownBy(() -> adminService.updateProfile(profile))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Nickname format is invalid.");
 
@@ -302,7 +302,7 @@ class AdminServiceTest {
         profile.setNickname("Admin");
         profile.setAvatar("https://images.example.test/avatar.png");
 
-        admins.updateProfile(profile);
+        adminService.updateProfile(profile);
 
         ArgumentCaptor<Wrapper<AdminBo>> update = wrapperCaptor();
         verify(adminDao).update(isNull(), update.capture());
@@ -316,7 +316,7 @@ class AdminServiceTest {
         AdminDto profile = new AdminDto();
         profile.setNickname("n".repeat(256));
 
-        assertThatThrownBy(() -> admins.updateProfile(profile))
+        assertThatThrownBy(() -> adminService.updateProfile(profile))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("昵称长度不能超过 255 个字符。");
     }
@@ -328,14 +328,14 @@ class AdminServiceTest {
         when(adminDao.selectOne(any())).thenReturn(currentAdmin());
         when(adminDao.update(isNull(), any())).thenReturn(1);
 
-        admins.updatePassword("Initial#123", "Changed#456");
+        adminService.updatePassword("Initial#123", "Changed#456");
 
         ArgumentCaptor<Wrapper<AdminBo>> update = wrapperCaptor();
         verify(adminDao).update(isNull(), update.capture());
         assertThat(asLambdaUpdate(update.getValue()).getParamNameValuePairs().values())
                 .anyMatch(value -> value instanceof String passwordHash
                         && PASSWORD_ENCODER.matches("Changed#456", passwordHash));
-        verify(sessions).cleanupUserSessions(USER_ID);
+        verify(adminSessionManager).cleanupUserSessions(USER_ID);
         verifyNoInteractions(eventPublisher);
     }
 
@@ -344,42 +344,42 @@ class AdminServiceTest {
         stubQueryChain();
         when(adminDao.selectOne(any())).thenReturn(currentAdmin());
 
-        assertThatThrownBy(() -> admins.updatePassword("Wrong#123", "Changed#456"))
+        assertThatThrownBy(() -> adminService.updatePassword("Wrong#123", "Changed#456"))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Current password is incorrect.");
         verify(adminDao, never()).update(isNull(), any());
-        verify(sessions, never()).cleanupUserSessions(any());
+        verify(adminSessionManager, never()).cleanupUserSessions(any());
     }
 
     @Test
     void getMenuRoutesUsesTheCurrentUserRoleMenuBindings() {
         MenuRouteVo route = new MenuRouteVo();
         route.setName("Dashboard");
-        when(userRoles.getRoleIds(USER_ID)).thenReturn(List.of(21L));
-        when(roleMenus.getMenuIds(List.of(21L))).thenReturn(List.of(31L));
-        when(menus.getMenuRoutes(List.of(31L))).thenReturn(List.of(route));
+        when(userRoleService.getRoleIds(USER_ID)).thenReturn(List.of(21L));
+        when(roleMenuService.getMenuIds(List.of(21L))).thenReturn(List.of(31L));
+        when(menuService.getMenuRoutes(List.of(31L))).thenReturn(List.of(route));
 
-        assertThat(admins.getMenuRoutes()).containsExactly(route);
+        assertThat(adminService.getMenuRoutes()).containsExactly(route);
         verify(cacheService).getMenuRoutes(any(), any());
-        verify(userRoles).getRoleIds(USER_ID);
-        verify(roleMenus).getMenuIds(List.of(21L));
-        verify(menus).getMenuRoutes(List.of(31L));
+        verify(userRoleService).getRoleIds(USER_ID);
+        verify(roleMenuService).getMenuIds(List.of(21L));
+        verify(menuService).getMenuRoutes(List.of(31L));
     }
 
     @Test
     void updateAdminRejectsDisablingTheCurrentAdministrator() {
         AdminBo current = currentAdmin();
-        doReturn(current).when(admins).getAdmin(ADMIN_ID);
+        doReturn(current).when(adminService).getAdmin(ADMIN_ID);
         AdminDto update = new AdminDto();
         update.setId(ADMIN_ID);
         update.setUsername("admin");
         update.setNickname("Administrator");
         update.setStatus(false);
 
-        assertThatThrownBy(() -> admins.updateAdmin(update))
+        assertThatThrownBy(() -> adminService.updateAdmin(update))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The current administrator cannot disable itself.");
-        verify(admins, never()).updateById(any());
+        verify(adminService, never()).updateById(any());
     }
 
     @ParameterizedTest(name = "status {0} -> {1}, revoke sessions: {2}")
@@ -391,18 +391,18 @@ class AdminServiceTest {
         AdminBo target = currentAdmin();
         target.setUserId(USER_ID + 1);
         target.setStatus(currentStatus);
-        doReturn(target).when(admins).getAdmin(ADMIN_ID);
-        doReturn(true).when(admins).updateById(any());
+        doReturn(target).when(adminService).getAdmin(ADMIN_ID);
+        doReturn(true).when(adminService).updateById(any());
         AdminDto update = new AdminDto();
         update.setId(ADMIN_ID);
         update.setStatus(submittedStatus);
 
-        admins.updateAdmin(update);
+        adminService.updateAdmin(update);
 
         if (shouldRevokeSessions) {
-            verify(sessions).cleanupUserSessions(USER_ID + 1);
+            verify(adminSessionManager).cleanupUserSessions(USER_ID + 1);
         } else {
-            verify(sessions, never()).cleanupUserSessions(any());
+            verify(adminSessionManager, never()).cleanupUserSessions(any());
         }
         verify(eventPublisher).publishEvent(new AdminEvent(AdminEvent.Action.UPDATE, USER_ID + 1));
     }
@@ -414,22 +414,22 @@ class AdminServiceTest {
         create.setPassword("Strong#123");
         create.setNickname("   ");
 
-        assertThatThrownBy(() -> admins.createAdmin(create))
+        assertThatThrownBy(() -> adminService.createAdmin(create))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Nickname format is invalid.");
-        verify(users, never()).createUser();
+        verify(userService, never()).createUser();
     }
 
     @Test
     void removeAdminRejectsDeletingTheCurrentAdministrator() {
         AdminBo current = currentAdmin();
-        doReturn(current).when(admins).getById(ADMIN_ID);
+        doReturn(current).when(adminService).getById(ADMIN_ID);
 
-        assertThatThrownBy(() -> admins.removeAdmin(ADMIN_ID))
+        assertThatThrownBy(() -> adminService.removeAdmin(ADMIN_ID))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The current administrator cannot delete itself.");
-        verify(sessions, never()).cleanupUserSessions(any());
-        verify(admins, never()).removeById(ADMIN_ID);
+        verify(adminSessionManager, never()).cleanupUserSessions(any());
+        verify(adminService, never()).removeById(ADMIN_ID);
     }
 
     @Test
@@ -438,15 +438,15 @@ class AdminServiceTest {
         target.setUserId(USER_ID + 1);
         String originalUsername = "\uD83D\uDE00".repeat(255);
         target.setUsername(originalUsername);
-        doReturn(target).when(admins).getById(ADMIN_ID);
-        doReturn(true).when(admins).updateById(target);
-        doReturn(true).when(admins).removeById(ADMIN_ID);
+        doReturn(target).when(adminService).getById(ADMIN_ID);
+        doReturn(true).when(adminService).updateById(target);
+        doReturn(true).when(adminService).removeById(ADMIN_ID);
 
-        admins.removeAdmin(ADMIN_ID);
+        adminService.removeAdmin(ADMIN_ID);
 
         assertThat(target.getUsername()).isEqualTo(originalUsername + "_del_41");
-        verify(admins).updateById(target);
-        verify(admins).removeById(ADMIN_ID);
+        verify(adminService).updateById(target);
+        verify(adminService).removeById(ADMIN_ID);
     }
 
     private static Stream<Arguments> statusTransitions() {
@@ -465,13 +465,13 @@ class AdminServiceTest {
     private void stubQueryChain() {
         doAnswer(invocation -> new LambdaQueryChainWrapper<>(
                 adminDao, Wrappers.lambdaQuery(AdminBo.class)))
-                .when(admins).lambdaQuery();
+                .when(adminService).lambdaQuery();
     }
 
     private void stubUpdateChain() {
         doAnswer(invocation -> new LambdaUpdateChainWrapper<>(
                 adminDao, Wrappers.lambdaUpdate(AdminBo.class)))
-                .when(admins).lambdaUpdate();
+                .when(adminService).lambdaUpdate();
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

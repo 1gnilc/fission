@@ -57,7 +57,7 @@ class MenuServiceImplTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
-    private MenuServiceImpl menus;
+    private MenuServiceImpl menuService;
 
     @BeforeEach
     void setUp() {
@@ -70,7 +70,7 @@ class MenuServiceImplTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/rbac/messages");
         source.setDefaultEncoding("UTF-8");
-        menus = spy(new MenuServiceImpl(
+        menuService = spy(new MenuServiceImpl(
                 menuDao,
                 roleMenuService,
                 eventPublisher,
@@ -78,12 +78,12 @@ class MenuServiceImplTest {
                 new I18nMessageService(source, "en-US")));
         lenient().doAnswer(invocation -> new LambdaQueryChainWrapper<>(
                 menuDao, Wrappers.lambdaQuery(MenuBo.class)))
-                .when(menus).lambdaQuery();
+                .when(menuService).lambdaQuery();
         lenient().when(menuDao.selectList(any())).thenReturn(List.of());
         lenient().doAnswer(invocation -> {
             ((MenuBo) invocation.getArgument(0)).setId(99L);
             return true;
-        }).when(menus).save(any(MenuBo.class));
+        }).when(menuService).save(any(MenuBo.class));
     }
 
     @AfterEach
@@ -106,9 +106,9 @@ class MenuServiceImplTest {
         MenuBo disabled = menu(6L, 0L, MenuType.MENU, "Disabled", "/disabled", 4);
         disabled.setComponent("/disabled/index");
         disabled.setStatus(false);
-        doReturn(List.of(root, page, button, embedded, link, disabled)).when(menus).list();
+        doReturn(List.of(root, page, button, embedded, link, disabled)).when(menuService).list();
 
-        List<MenuRouteVo> routes = menus.getMenuRoutes(List.of(3L, 4L, 5L, 6L, Long.MAX_VALUE));
+        List<MenuRouteVo> routes = menuService.getMenuRoutes(List.of(3L, 4L, 5L, 6L, Long.MAX_VALUE));
 
         assertThat(routes).extracting(MenuRouteVo::getName)
                 .containsExactly("Tools", "Docs", "Repository");
@@ -122,28 +122,28 @@ class MenuServiceImplTest {
         assertThat(routes.get(1).getMeta().getIframeSrc()).isEqualTo("https://example.test/docs");
         assertThat(routes.get(2).getComponent()).isEqualTo("IFrameView");
         assertThat(routes.get(2).getMeta().getLink()).isEqualTo("https://example.test/repository");
-        verify(menus).list();
+        verify(menuService).list();
     }
 
     @Test
     void getMenuRoutesPrunesCatalogsWithoutNavigableDescendants() {
         MenuBo emptyCatalog = menu(1L, 0L, MenuType.CATALOG, "Empty", "/empty", 1);
-        doReturn(List.of(emptyCatalog)).when(menus).list();
+        doReturn(List.of(emptyCatalog)).when(menuService).list();
 
-        assertThat(menus.getMenuRoutes(List.of(1L))).isEmpty();
+        assertThat(menuService.getMenuRoutes(List.of(1L))).isEmpty();
     }
 
     @Test
     void updateMenuRejectsChangingTheCreationTimeType() {
         MenuBo existing = menu(1L, 0L, MenuType.CATALOG, "Tools", "/tools", 1);
-        doReturn(existing).when(menus).getById(1L);
+        doReturn(existing).when(menuService).getById(1L);
         MenuDto update = completeMenu(MenuType.MENU, 0L);
         update.setId(1L);
         update.setComponent("/tools/index");
 
-        assertThatThrownBy(() -> menus.updateMenu(update))
+        assertThatThrownBy(() -> menuService.updateMenu(update))
                 .isInstanceOf(IllegalConditionException.class);
-        verify(menus, never()).updateById(any(MenuBo.class));
+        verify(menuService, never()).updateById(any(MenuBo.class));
         verifyNoInteractions(eventPublisher);
     }
 
@@ -151,14 +151,14 @@ class MenuServiceImplTest {
     void updateMenuRejectsAnIncompleteFullUpdate() {
         MenuBo existing = menu(1L, 0L, MenuType.MENU, "Reports", "/reports", 1);
         existing.setComponent("/reports/index");
-        doReturn(existing).when(menus).getById(1L);
+        doReturn(existing).when(menuService).getById(1L);
         MenuDto update = completeMenu(MenuType.MENU, 0L);
         update.setId(1L);
 
-        assertThatThrownBy(() -> menus.updateMenu(update))
+        assertThatThrownBy(() -> menuService.updateMenu(update))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Page component is required.");
-        verify(menus, never()).updateById(any(MenuBo.class));
+        verify(menuService, never()).updateById(any(MenuBo.class));
         verifyNoInteractions(eventPublisher);
     }
 
@@ -167,15 +167,15 @@ class MenuServiceImplTest {
         MenuDto rootButton = completeMenu(MenuType.BUTTON, 0L);
         rootButton.setAccessCode("shared:read");
 
-        assertThatThrownBy(() -> menus.createMenu(rootButton))
+        assertThatThrownBy(() -> menuService.createMenu(rootButton))
                 .isInstanceOf(InvalidArgumentException.class);
 
         MenuBo page = menu(1L, 0L, MenuType.MENU, "Page", "/page", 1);
         page.setComponent("/page/index");
-        doReturn(page).when(menus).getById(1L);
+        doReturn(page).when(menuService).getById(1L);
         MenuDto nestedCatalog = completeMenu(MenuType.CATALOG, 1L);
 
-        assertThatThrownBy(() -> menus.createMenu(nestedCatalog))
+        assertThatThrownBy(() -> menuService.createMenu(nestedCatalog))
                 .isInstanceOf(InvalidArgumentException.class);
     }
 
@@ -184,13 +184,13 @@ class MenuServiceImplTest {
         MenuDto embedded = completeMenu(MenuType.EMBEDDED, 0L);
         embedded.setIframeSrc("/relative/docs");
 
-        assertThatThrownBy(() -> menus.createMenu(embedded))
+        assertThatThrownBy(() -> menuService.createMenu(embedded))
                 .isInstanceOf(InvalidArgumentException.class);
 
         MenuDto link = completeMenu(MenuType.LINK, 0L);
         link.setLink("javascript:alert(1)");
 
-        assertThatThrownBy(() -> menus.createMenu(link))
+        assertThatThrownBy(() -> menuService.createMenu(link))
                 .isInstanceOf(InvalidArgumentException.class);
     }
 
@@ -205,10 +205,10 @@ class MenuServiceImplTest {
         dto.setPath("  /exact  ");
         dto.setBadge(badge);
 
-        menus.createMenu(dto);
+        menuService.createMenu(dto);
 
         ArgumentCaptor<MenuBo> savedMenu = ArgumentCaptor.forClass(MenuBo.class);
-        verify(menus).save(savedMenu.capture());
+        verify(menuService).save(savedMenu.capture());
         assertThat(savedMenu.getValue()).satisfies(saved -> {
             assertThat(saved.getName()).isEqualTo("  ExactCatalog  ");
             assertThat(saved.getTitle()).isEqualTo("  menu.exact.title  ");
@@ -220,8 +220,8 @@ class MenuServiceImplTest {
     @Test
     void updateMenuPreservesExactStrings() {
         MenuBo existing = menu(1L, 0L, MenuType.CATALOG, "Existing", "/existing", 1);
-        doReturn(existing).when(menus).getById(1L);
-        doReturn(true).when(menus).updateById(any(MenuBo.class));
+        doReturn(existing).when(menuService).getById(1L);
+        doReturn(true).when(menuService).updateById(any(MenuBo.class));
         MenuDto update = validMenu(MenuType.CATALOG);
         update.setId(1L);
         update.setName("  UpdatedCatalog  ");
@@ -229,10 +229,10 @@ class MenuServiceImplTest {
         update.setPath("  /updated  ");
         update.setBadge("   ");
 
-        menus.updateMenu(update);
+        menuService.updateMenu(update);
 
         ArgumentCaptor<MenuBo> updatedMenu = ArgumentCaptor.forClass(MenuBo.class);
-        verify(menus).updateById(updatedMenu.capture());
+        verify(menuService).updateById(updatedMenu.capture());
         assertThat(updatedMenu.getValue()).satisfies(updated -> {
             assertThat(updated.getName()).isEqualTo("  UpdatedCatalog  ");
             assertThat(updated.getTitle()).isEqualTo("  menu.updated.title  ");
@@ -253,9 +253,9 @@ class MenuServiceImplTest {
         prepareParent(dto);
         setField(dto, field, boundaryValue(field, maximum, character));
 
-        menus.createMenu(dto);
+        menuService.createMenu(dto);
 
-        verify(menus).save(any(MenuBo.class));
+        verify(menuService).save(any(MenuBo.class));
         verify(eventPublisher).publishEvent(new MenuEvent(MenuEvent.Action.CREATE, 99L));
     }
 
@@ -271,7 +271,7 @@ class MenuServiceImplTest {
         prepareParent(dto);
         setField(dto, field, boundaryValue(field, maximum + 1, character));
 
-        assertThatThrownBy(() -> menus.createMenu(dto))
+        assertThatThrownBy(() -> menuService.createMenu(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage(message);
         verifyNoMenuWrite();
@@ -287,7 +287,7 @@ class MenuServiceImplTest {
         prepareParent(dto);
         setField(dto, field, "   ");
 
-        assertThatThrownBy(() -> menus.createMenu(dto))
+        assertThatThrownBy(() -> menuService.createMenu(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage(message);
         verifyNoMenuWrite();
@@ -296,21 +296,21 @@ class MenuServiceImplTest {
     @Test
     void getMenusWithAncestorsRejectsAnInvalidSelectionBeforeReturningAClosure() {
         doReturn(List.of(menu(1L, 0L, MenuType.CATALOG, "Root", "/root", 1)))
-                .when(menus).list();
+                .when(menuService).list();
 
-        assertThatThrownBy(() -> menus.getMenusWithAncestors(Set.of(Long.MAX_VALUE), true))
+        assertThatThrownBy(() -> menuService.getMenusWithAncestors(Set.of(Long.MAX_VALUE), true))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("A selected menu no longer exists. Refresh and try again.");
-        verify(menus).list();
+        verify(menuService).list();
     }
 
     @Test
     void getMenusWithAncestorsUsesTheRequestLocaleForValidationErrors() {
         LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE);
         doReturn(List.of(menu(1L, 0L, MenuType.CATALOG, "Root", "/root", 1)))
-                .when(menus).list();
+                .when(menuService).list();
 
-        assertThatThrownBy(() -> menus.getMenusWithAncestors(Set.of(Long.MAX_VALUE), true))
+        assertThatThrownBy(() -> menuService.getMenusWithAncestors(Set.of(Long.MAX_VALUE), true))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("所选菜单已不存在，请刷新后重试。");
     }
@@ -319,17 +319,17 @@ class MenuServiceImplTest {
     void removeMenuUsesTheCompleteSubtreeForBindingCleanupAndLogicalDeletion() {
         MenuBo root = menu(1L, 0L, MenuType.CATALOG, "Root", "/root", 1);
         List<Long> subtreeIds = List.of(1L, 2L, 3L);
-        doReturn(root).when(menus).getById(1L);
+        doReturn(root).when(menuService).getById(1L);
         when(menuDao.getSubtreeIds(1L, true)).thenReturn(subtreeIds);
-        doReturn(List.of(root)).when(menus).getMenus(subtreeIds);
-        doReturn(true).when(menus).updateById(any(MenuBo.class));
-        doReturn(true).when(menus).removeByIds(subtreeIds);
+        doReturn(List.of(root)).when(menuService).getMenus(subtreeIds);
+        doReturn(true).when(menuService).updateById(any(MenuBo.class));
+        doReturn(true).when(menuService).removeByIds(subtreeIds);
 
-        menus.removeMenu(1L);
+        menuService.removeMenu(1L);
 
         verify(menuDao).getSubtreeIds(1L, true);
         verify(roleMenuService).removeByMenuIds(subtreeIds);
-        verify(menus).removeByIds(subtreeIds);
+        verify(menuService).removeByIds(subtreeIds);
         verify(eventPublisher).publishEvent(new MenuEvent(MenuEvent.Action.DELETE, 1L));
         assertThat(root.getName()).isEqualTo("Root_del_1");
         assertThat(root.getPath()).isEqualTo("/root_del_1");
@@ -341,16 +341,16 @@ class MenuServiceImplTest {
         MenuBo builtInChild = menu(2L, 1L, MenuType.MENU, "Protected", "/protected", 1);
         builtInChild.setBuiltIn(true);
         List<Long> subtreeIds = List.of(1L, 2L);
-        doReturn(root).when(menus).getById(1L);
+        doReturn(root).when(menuService).getById(1L);
         when(menuDao.getSubtreeIds(1L, true)).thenReturn(subtreeIds);
-        doReturn(List.of(root, builtInChild)).when(menus).getMenus(subtreeIds);
+        doReturn(List.of(root, builtInChild)).when(menuService).getMenus(subtreeIds);
 
-        assertThatThrownBy(() -> menus.removeMenu(1L))
+        assertThatThrownBy(() -> menuService.removeMenu(1L))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("This menu contains built-in menus and cannot be deleted.");
-        verify(menus, never()).updateById(any(MenuBo.class));
+        verify(menuService, never()).updateById(any(MenuBo.class));
         verify(roleMenuService, never()).removeByMenuIds(anyList());
-        verify(menus, never()).removeByIds(anyList());
+        verify(menuService, never()).removeByIds(anyList());
         verifyNoInteractions(eventPublisher);
     }
 
@@ -358,14 +358,14 @@ class MenuServiceImplTest {
     void updateAndRemoveRejectBuiltInMenus() {
         MenuBo builtIn = menu(1L, 0L, MenuType.CATALOG, "System", "/system", 1);
         builtIn.setBuiltIn(true);
-        doReturn(builtIn).when(menus).getById(1L);
+        doReturn(builtIn).when(menuService).getById(1L);
         MenuDto update = new MenuDto();
         update.setId(1L);
 
-        assertThatThrownBy(() -> menus.updateMenu(update))
+        assertThatThrownBy(() -> menuService.updateMenu(update))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Built-in menus cannot be modified.");
-        assertThatThrownBy(() -> menus.removeMenu(1L))
+        assertThatThrownBy(() -> menuService.removeMenu(1L))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Built-in menus cannot be deleted.");
     }
@@ -414,12 +414,12 @@ class MenuServiceImplTest {
             return;
         }
         doReturn(menu(10L, 0L, MenuType.CATALOG, "Parent", "/parent", 1))
-                .when(menus).getById(10L);
+                .when(menuService).getById(10L);
     }
 
     private void verifyNoMenuWrite() {
-        verify(menus, never()).save(any(MenuBo.class));
-        verify(menus, never()).updateById(any(MenuBo.class));
+        verify(menuService, never()).save(any(MenuBo.class));
+        verify(menuService, never()).updateById(any(MenuBo.class));
         verifyNoInteractions(eventPublisher);
     }
 

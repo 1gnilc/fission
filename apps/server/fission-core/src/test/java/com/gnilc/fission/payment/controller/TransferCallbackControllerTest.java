@@ -19,14 +19,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class TransferCallbackControllerTest {
     private static final String TRANSACTION_NO = "PT20260814010203004000000";
-    private final TransferCallbackRouter callbacks =
+    private final TransferCallbackRouter transferCallbackRouter =
             mock(TransferCallbackRouter.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                new TransferCallbackController(callbacks)).build();
+                new TransferCallbackController(transferCallbackRouter)).build();
     }
 
     @Test
@@ -39,7 +39,7 @@ class TransferCallbackControllerTest {
                         TRANSACTION_NO))
                 .andExpect(status().isOk());
 
-        verify(callbacks, times(2)).handle(
+        verify(transferCallbackRouter, times(2)).handle(
                 eq(TRANSACTION_NO),
                 any(HttpServletRequest.class),
                 any(HttpServletResponse.class));

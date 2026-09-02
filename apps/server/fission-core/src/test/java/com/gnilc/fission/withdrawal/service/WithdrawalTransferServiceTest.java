@@ -36,21 +36,21 @@ class WithdrawalTransferServiceTest {
             "PT20260831010203000000047";
 
     private final WithdrawalDao withdrawalDao = mock(WithdrawalDao.class);
-    private final PaymentTransactionService paymentTransactions =
+    private final PaymentTransactionService paymentTransactionService =
             mock(PaymentTransactionService.class);
-    private WithdrawalTransferService transfers;
+    private WithdrawalTransferService withdrawalTransferService;
 
     @BeforeEach
     void setUp() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        transfers = new WithdrawalTransferService(
+        withdrawalTransferService = new WithdrawalTransferService(
                 withdrawalDao,
                 mock(PaymentBankService.class),
                 mock(PaymentChannelService.class),
                 mock(PaymentSubTransactionService.class),
-                paymentTransactions,
+                paymentTransactionService,
                 mock(ProviderCallbackUrlFactory.class),
                 mock(WithdrawalReleaseService.class),
                 mock(WithdrawalRecordService.class),
@@ -67,10 +67,10 @@ class WithdrawalTransferServiceTest {
         PaymentTransactionBo transaction = activeAttempt();
         transaction.setErrorMsg("old diagnostic");
         WithdrawalBo withdrawal = initiatingWithdrawal();
-        when(paymentTransactions.getByTransactionNo(TRANSACTION_NO, true))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
         when(withdrawalDao.selectByIdForUpdate(7L)).thenReturn(withdrawal);
-        when(paymentTransactions.updateById(transaction)).thenReturn(true);
+        when(paymentTransactionService.updateById(transaction)).thenReturn(true);
         when(withdrawalDao.transitionStatus(
                 7L,
                 WithdrawalStatus.TRANSFER_INITIATING,
@@ -79,14 +79,14 @@ class WithdrawalTransferServiceTest {
                 null,
                 null)).thenReturn(1);
 
-        transfers.recordAccepted(
+        withdrawalTransferService.recordAccepted(
                 new WithdrawalTransferService.AttemptHandle(TRANSACTION_NO),
                 new TransferInitiationResult("PROVIDER-47"));
 
         assertThat(transaction.getProviderTransactionNo())
                 .isEqualTo("PROVIDER-47");
         assertThat(transaction.getErrorMsg()).isNull();
-        verify(paymentTransactions).updateById(transaction);
+        verify(paymentTransactionService).updateById(transaction);
         verify(withdrawalDao).transitionStatus(
                 7L,
                 WithdrawalStatus.TRANSFER_INITIATING,
@@ -99,17 +99,17 @@ class WithdrawalTransferServiceTest {
     @Test
     void missingWithdrawalRejectsTheResultWithoutAnyWrite() {
         PaymentTransactionBo transaction = activeAttempt();
-        when(paymentTransactions.getByTransactionNo(TRANSACTION_NO, true))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
         when(withdrawalDao.selectByIdForUpdate(7L)).thenReturn(null);
 
-        assertThatThrownBy(() -> transfers.recordAccepted(
+        assertThatThrownBy(() -> withdrawalTransferService.recordAccepted(
                 new WithdrawalTransferService.AttemptHandle(TRANSACTION_NO),
                 new TransferInitiationResult("PROVIDER-47")))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Withdrawal was not found.");
 
-        verify(paymentTransactions, never()).updateById(transaction);
+        verify(paymentTransactionService, never()).updateById(transaction);
         verify(withdrawalDao, never()).transitionStatus(
                 org.mockito.ArgumentMatchers.anyLong(),
                 org.mockito.ArgumentMatchers.any(),

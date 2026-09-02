@@ -36,10 +36,10 @@ import static org.hamcrest.Matchers.equalTo;
         classes = RbacTestApplication.class,
         initializers = RbacContainerContextInitializer.class)
 class RbacAssignmentApiIT extends ApiTestSupport {
-    @Autowired private RoleService roles;
-    @Autowired private PermissionService permissions;
-    @Autowired private MenuService menus;
-    @Autowired private UserService users;
+    @Autowired private RoleService roleService;
+    @Autowired private PermissionService permissionService;
+    @Autowired private MenuService menuService;
+    @Autowired private UserService userService;
 
     @Test
     void assignmentApisDeduplicateReplaceClearAndPreserveBindingsAfterInvalidInput() {
@@ -48,7 +48,7 @@ class RbacAssignmentApiIT extends ApiTestSupport {
         MenuBo catalog = createMenu("Reports", "/reports", MenuType.CATALOG, 0L, null);
         MenuBo button = createMenu("ReportsExport", null, MenuType.BUTTON,
                 catalog.getId(), "reports:export");
-        Long userId = users.createUser();
+        Long userId = userService.createUser();
 
         post("/authz/user-role/update",
                 Map.of("userId", userId, "roleIds", List.of(role.getId(), role.getId())))
@@ -103,8 +103,8 @@ class RbacAssignmentApiIT extends ApiTestSupport {
         RoleDto dto = new RoleDto();
         dto.setCode("reporter");
         dto.setName("Reporter");
-        roles.createRole(dto);
-        return roles.getRoleByCode(dto.getCode());
+        roleService.createRole(dto);
+        return roleService.getRoleByCode(dto.getCode());
     }
 
     private PermissionBo createPermission() {
@@ -113,8 +113,8 @@ class RbacAssignmentApiIT extends ApiTestSupport {
         dto.setName("Read reports");
         dto.setTargetIdentifier("/reports/**");
         dto.setPublicAccess(false);
-        permissions.createPermission(dto);
-        return permissions.getPermissionByCode(dto.getCode());
+        permissionService.createPermission(dto);
+        return permissionService.getPermissionByCode(dto.getCode());
     }
 
     private MenuBo createMenu(String name, String path, MenuType type,
@@ -128,9 +128,9 @@ class RbacAssignmentApiIT extends ApiTestSupport {
         dto.setAccessCode(accessCode);
         dto.setStatus(true);
         dto.setOrder(1);
-        menus.createMenu(dto);
+        menuService.createMenu(dto);
         return accessCode == null
-                ? menus.getMenuByPath(path)
-                : menus.getMenuByAccessCode(accessCode);
+                ? menuService.getMenuByPath(path)
+                : menuService.getMenuByAccessCode(accessCode);
     }
 }

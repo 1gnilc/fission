@@ -17,20 +17,20 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class DepositAdministrationServiceTest {
-    private final DepositDao deposits = mock(DepositDao.class);
-    private final I18nMessageService messages = mock(I18nMessageService.class);
+    private final DepositDao depositDao = mock(DepositDao.class);
+    private final I18nMessageService i18nMessageService = mock(I18nMessageService.class);
     private final DepositAdministrationService service =
             new DepositAdministrationService(
-                    deposits,
+                    depositDao,
                     mock(DepositRecordService.class),
                     mock(PaymentTransactionService.class),
                     mock(PaymentSubTransactionApplication.class),
                     mock(UserContextService.class),
-                    messages);
+                    i18nMessageService);
 
     @Test
     void pageRejectsAReversedTimeRangeBeforeDatabaseAccess() {
-        when(messages.get("system.deposit.time.range.invalid"))
+        when(i18nMessageService.get("system.deposit.time.range.invalid"))
                 .thenReturn("Deposit start time cannot be after end time.");
         AdminDepositPageDto query = new AdminDepositPageDto();
         query.setCreatedFrom(Instant.parse("2026-08-28T02:00:00Z"));
@@ -40,6 +40,6 @@ class DepositAdministrationServiceTest {
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Deposit start time cannot be after end time.");
 
-        verifyNoInteractions(deposits);
+        verifyNoInteractions(depositDao);
     }
 }

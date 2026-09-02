@@ -30,7 +30,7 @@ class StatisticsMapperIT {
     private static final Instant TO = Instant.parse("2026-08-28T23:59:59.999999Z");
 
     @Autowired
-    private StatisticsDao statistics;
+    private StatisticsDao statisticsDao;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -69,9 +69,9 @@ class StatisticsMapperIT {
         insertEarning(excluded, "STAT-EARN-X", "99.00",
                 "2026-08-28 06:00:00.000000", "2026-08-28");
 
-        StatisticsOverviewBo overview = statistics.selectOverview(FROM, TO);
-        StatisticsRangeSummaryBo range = statistics.selectRangeSummary(FROM, TO);
-        List<StatisticsTrendPointBo> trend = statistics.selectTrend(List.of(
+        StatisticsOverviewBo overview = statisticsDao.selectOverview(FROM, TO);
+        StatisticsRangeSummaryBo range = statisticsDao.selectRangeSummary(FROM, TO);
+        List<StatisticsTrendPointBo> trend = statisticsDao.selectTrend(List.of(
                 new StatisticsBucketBoundary(
                         0, FROM, FROM,
                         Instant.parse("2026-08-28T12:00:00Z"), false),
@@ -91,7 +91,7 @@ class StatisticsMapperIT {
         assertThat(overview.getTodayActiveCustomerCount()).isEqualTo(2L);
         assertThat(overview.getTodayWorkEarningAmount()).isEqualByComparingTo("7.50");
         assertThat(overview.getTotalWorkEarningAmount()).isEqualByComparingTo("10.50");
-        assertThat(statistics.selectOnlineCustomerIds()).containsExactly(firstToday);
+        assertThat(statisticsDao.selectOnlineCustomerIds()).containsExactly(firstToday);
 
         assertThat(range.getNewCustomerCount()).isEqualTo(1L);
         assertThat(range.getDepositCustomerCount()).isEqualTo(2L);
@@ -123,8 +123,8 @@ class StatisticsMapperIT {
         Instant from = Instant.parse("2026-08-28T10:30:00Z");
         Instant to = Instant.parse("2026-08-28T10:45:00Z");
 
-        StatisticsRangeSummaryBo range = statistics.selectRangeSummary(from, to);
-        List<StatisticsTrendPointBo> trend = statistics.selectTrend(List.of(
+        StatisticsRangeSummaryBo range = statisticsDao.selectRangeSummary(from, to);
+        List<StatisticsTrendPointBo> trend = statisticsDao.selectTrend(List.of(
                 new StatisticsBucketBoundary(0,
                         Instant.parse("2026-08-28T10:00:00Z"),
                         from, to, true)));

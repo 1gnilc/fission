@@ -93,7 +93,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     private final UserService userService;
     private final TeamCustomerService teamCustomerService;
     private final SettingService settingService;
-    private final CustomerBalanceMovementService balanceMovements;
+    private final CustomerBalanceMovementService customerBalanceMovementService;
     private final CustomerDao customerDao;
     private final CustomerPresenceService customerPresenceService;
     private final ImageService imageService;
@@ -110,7 +110,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             UserService userService,
             TeamCustomerService teamCustomerService,
             SettingService settingService,
-            CustomerBalanceMovementService balanceMovements,
+            CustomerBalanceMovementService customerBalanceMovementService,
             CustomerDao customerDao,
             CustomerPresenceService customerPresenceService,
             ImageService imageService,
@@ -124,7 +124,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         this.userService = userService;
         this.teamCustomerService = teamCustomerService;
         this.settingService = settingService;
-        this.balanceMovements = balanceMovements;
+        this.customerBalanceMovementService = customerBalanceMovementService;
         this.customerDao = customerDao;
         this.customerPresenceService = customerPresenceService;
         this.imageService = imageService;
@@ -667,7 +667,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     /** 记录注册赠送余额和对应 Customer Balance Ledger Entry。 */
     private void creditRegistrationGift(Long customerId, BigDecimal amount) {
         BigDecimal formattedAmount = formatAmount(amount);
-        balanceMovements.apply(
+        customerBalanceMovementService.apply(
                 customerId,
                 LedgerType.REGISTRATION_GIFT,
                 formattedAmount,
@@ -679,7 +679,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         Long customerId = dto == null ? null : dto.getCustomerId();
         validateCustomerId(customerId);
         BigDecimal amount = formatPositiveAdjustmentAmount(dto.getAmount());
-        balanceMovements.apply(
+        customerBalanceMovementService.apply(
                 customerId,
                 type,
                 amount,

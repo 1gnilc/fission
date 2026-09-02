@@ -25,8 +25,8 @@ class CustomerSessionCacheIT {
     private static final Duration ACCESS_TTL = Duration.ofDays(7);
     private static final Duration REFRESH_TTL = Duration.ofDays(30);
 
-    @Autowired private AdminSessionManager adminSessions;
-    @Autowired private CustomerSessionManager customerSessions;
+    @Autowired private AdminSessionManager adminSessionManager;
+    @Autowired private CustomerSessionManager customerSessionManager;
     @Autowired private StringRedisTemplate redis;
     @Autowired private RedisConnectionFactory connectionFactory;
 
@@ -42,7 +42,7 @@ class CustomerSessionCacheIT {
 
     @Test
     void sessionLifecyclePersistsTtlRefreshesAndRevokesTokensInRedis8() {
-        SessionTokenPair first = customerSessions.createSession(33L);
+        SessionTokenPair first = customerSessionManager.createSession(33L);
         String accessKey = accessKey(33L, first.getAccessToken());
         String refreshKey = refreshKey(33L, first.getRefreshToken());
 
@@ -54,12 +54,12 @@ class CustomerSessionCacheIT {
         assertTtlNear(refreshKey, REFRESH_TTL);
         Long refreshTtlBefore = redis.getExpire(refreshKey, TimeUnit.SECONDS);
 
-        SessionTokenPair refreshed = customerSessions.refreshSession(first.getRefreshToken());
+        SessionTokenPair refreshed = customerSessionManager.refreshSession(first.getRefreshToken());
 
         assertThat(refreshed).isNotNull();
         assertThat(refreshed.getAccessToken()).isNotEqualTo(first.getAccessToken());
         assertThat(refreshed.getRefreshToken()).isEqualTo(first.getRefreshToken());
-        assertThat(customerSessions.validateAccessToken(first.getAccessToken())).isNull();
+        assertThat(customerSessionManager.validateAccessToken(first.getAccessToken())).isNull();
         assertThat(redis.hasKey(accessKey)).isFalse();
         assertThat(redis.opsForValue().get(accessKey(33L, refreshed.getAccessToken())))
                 .isEqualTo(first.getRefreshToken());
@@ -67,21 +67,21 @@ class CustomerSessionCacheIT {
         assertThat(redis.getExpire(refreshKey, TimeUnit.SECONDS))
                 .isBetween(refreshTtlBefore - 2, refreshTtlBefore);
 
-        assertThat(customerSessions.logout(refreshed.getRefreshToken())).isTrue();
-        assertThat(customerSessions.validateAccessToken(refreshed.getAccessToken())).isNull();
+        assertThat(customerSessionManager.logout(refreshed.getRefreshToken())).isTrue();
+        assertThat(customerSessionManager.validateAccessToken(refreshed.getAccessToken())).isNull();
         assertThat(redis.hasKey(accessKey(33L, refreshed.getAccessToken()))).isFalse();
         assertThat(redis.hasKey(refreshKey)).isFalse();
     }
 
     @Test
     void customerAndAdminSessionsUseSeparateTokenAndRedisNamespaces() {
-        SessionTokenPair customer = customerSessions.createSession(41L);
-        SessionTokenPair admin = adminSessions.createSession(41L);
+        SessionTokenPair customer = customerSessionManager.createSession(41L);
+        SessionTokenPair admin = adminSessionManager.createSession(41L);
 
-        assertThat(customerSessions.validateAccessToken(customer.getAccessToken())).isEqualTo(41L);
-        assertThat(customerSessions.validateAccessToken(admin.getAccessToken())).isNull();
-        assertThat(adminSessions.validateAccessToken(admin.getAccessToken())).isEqualTo(41L);
-        assertThat(adminSessions.validateAccessToken(customer.getAccessToken())).isNull();
+        assertThat(customerSessionManager.validateAccessToken(customer.getAccessToken())).isEqualTo(41L);
+        assertThat(customerSessionManager.validateAccessToken(admin.getAccessToken())).isNull();
+        assertThat(adminSessionManager.validateAccessToken(admin.getAccessToken())).isEqualTo(41L);
+        assertThat(adminSessionManager.validateAccessToken(customer.getAccessToken())).isNull();
         assertThat(redis.hasKey(accessKey(41L, customer.getAccessToken()))).isTrue();
         assertThat(redis.hasKey("sys:admin:at:41:" + admin.getAccessToken())).isTrue();
     }

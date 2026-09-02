@@ -66,8 +66,8 @@ public class DepositService {
     private final DepositRecordService depositRecordService;
     private final PaymentTransactionService paymentTransactionService;
     private final SettingService settingService;
-    private final PaymentChannelStrategyRegistry strategies;
-    private final ProviderCallbackUrlFactory callbackUrls;
+    private final PaymentChannelStrategyRegistry paymentChannelStrategyRegistry;
+    private final ProviderCallbackUrlFactory providerCallbackUrlFactory;
     private final Clock clock;
     private final I18nMessageService i18nMessageService;
 
@@ -79,8 +79,8 @@ public class DepositService {
             DepositRecordService depositRecordService,
             PaymentTransactionService paymentTransactionService,
             SettingService settingService,
-            PaymentChannelStrategyRegistry strategies,
-            ProviderCallbackUrlFactory callbackUrls,
+            PaymentChannelStrategyRegistry paymentChannelStrategyRegistry,
+            ProviderCallbackUrlFactory providerCallbackUrlFactory,
             Clock clock,
             I18nMessageService i18nMessageService) {
         this.customerContextService = customerContextService;
@@ -90,8 +90,8 @@ public class DepositService {
         this.depositRecordService = depositRecordService;
         this.paymentTransactionService = paymentTransactionService;
         this.settingService = settingService;
-        this.strategies = strategies;
-        this.callbackUrls = callbackUrls;
+        this.paymentChannelStrategyRegistry = paymentChannelStrategyRegistry;
+        this.providerCallbackUrlFactory = providerCallbackUrlFactory;
         this.clock = clock;
         this.i18nMessageService = i18nMessageService;
     }
@@ -118,7 +118,7 @@ public class DepositService {
         DepositRecords records = persistNewRecords(deposit, channel, redirectUrl);
 
         try {
-            PaymentChannelStrategy strategy = strategies.require(
+            PaymentChannelStrategy strategy = paymentChannelStrategyRegistry.require(
                     channel.getProvider());
             CollectionInitiationResult initiated = strategy.initiateCollection(
                     initiationRequest(records.getTransaction()));
@@ -280,7 +280,7 @@ public class DepositService {
         transaction.setAmount(amount);
         transaction.setInitiatedAt(clock.instant().truncatedTo(ChronoUnit.SECONDS));
         transaction.setCollectionRedirectUrl(redirectUrl.toString());
-        transaction.setCallbackUrl(callbackUrls.create(
+        transaction.setCallbackUrl(providerCallbackUrlFactory.create(
                 PaymentOperation.COLLECTION, transactionNo).toString());
         transaction.setPaymentChannelId(channel.getId());
         transaction.setChannelTitle(channel.getTitle());

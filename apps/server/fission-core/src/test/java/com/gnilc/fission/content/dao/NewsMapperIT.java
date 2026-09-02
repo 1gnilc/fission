@@ -24,33 +24,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class NewsMapperIT {
     @Autowired
-    private NewsDao news;
+    private NewsDao newsDao;
     @Autowired
-    private NewsVariantDao variants;
+    private NewsVariantDao newsVariantDao;
 
     @Test
     void customQueriesFilterLocalizedTitlesAndAtomicallyIncrementEnabledViews() {
-        NewsBo matching = news("images/matching.png", true, "2026-08-01T10:15:30Z");
-        NewsBo other = news("images/other.png", false, "2026-08-02T10:15:30Z");
-        news.insert(matching);
-        news.insert(other);
-        variants.insert(variant(matching.getId(), "Exact localized title"));
-        variants.insert(variant(other.getId(), "Other title"));
+        NewsBo matching = newsRecord("images/matching.png", true, "2026-08-01T10:15:30Z");
+        NewsBo other = newsRecord("images/other.png", false, "2026-08-02T10:15:30Z");
+        newsDao.insert(matching);
+        newsDao.insert(other);
+        newsVariantDao.insert(variant(matching.getId(), "Exact localized title"));
+        newsVariantDao.insert(variant(other.getId(), "Other title"));
         NewsPageDto query = new NewsPageDto();
         query.setTitle("localized");
 
-        var page = news.selectAdminPage(new Page<>(1, 20), query);
+        var page = newsDao.selectAdminPage(new Page<>(1, 20), query);
 
         assertThat(page.getRecords()).extracting(NewsBo::getId)
                 .containsExactly(matching.getId());
-        assertThat(news.incrementEnabledViewCount(matching.getId())).isEqualTo(1);
-        assertThat(news.selectLastIncrementedViewCount()).isEqualTo(1L);
-        assertThat(news.incrementEnabledViewCount(matching.getId())).isEqualTo(1);
-        assertThat(news.selectLastIncrementedViewCount()).isEqualTo(2L);
-        assertThat(news.incrementEnabledViewCount(other.getId())).isZero();
+        assertThat(newsDao.incrementEnabledViewCount(matching.getId())).isEqualTo(1);
+        assertThat(newsDao.selectLastIncrementedViewCount()).isEqualTo(1L);
+        assertThat(newsDao.incrementEnabledViewCount(matching.getId())).isEqualTo(1);
+        assertThat(newsDao.selectLastIncrementedViewCount()).isEqualTo(2L);
+        assertThat(newsDao.incrementEnabledViewCount(other.getId())).isZero();
     }
 
-    private NewsBo news(String objectKey, boolean enabled, String publicationTime) {
+    private NewsBo newsRecord(String objectKey, boolean enabled, String publicationTime) {
         NewsBo result = new NewsBo();
         result.setCoverImageObjectKey(objectKey);
         result.setEnabled(enabled);

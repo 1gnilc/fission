@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class RequiredRoleAssignmentIT {
     @Autowired private BaselineDataSeeder baseline;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private UserRoleService userRoles;
+    @Autowired private UserRoleService userRoleService;
 
     @BeforeEach
     void restoreBaseline() {
@@ -49,17 +49,17 @@ class RequiredRoleAssignmentIT {
         Long adminRoleId = roleId("admin");
         Long customerRoleId = roleId("customer");
 
-        assertThatThrownBy(() -> userRoles.unbindRole(adminUserId, adminRoleId))
+        assertThatThrownBy(() -> userRoleService.unbindRole(adminUserId, adminRoleId))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The required baseline role cannot be removed.");
-        assertThatThrownBy(() -> userRoles.unbindRole(customerUserId, customerRoleId))
+        assertThatThrownBy(() -> userRoleService.unbindRole(customerUserId, customerRoleId))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The required baseline role cannot be removed.");
 
         UserRoleDto assignment = new UserRoleDto();
         assignment.setUserId(customerUserId);
         assignment.setRoleIds(List.of());
-        assertThatThrownBy(() -> userRoles.updateUserRole(assignment))
+        assertThatThrownBy(() -> userRoleService.updateUserRole(assignment))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The required baseline role cannot be removed.");
     }

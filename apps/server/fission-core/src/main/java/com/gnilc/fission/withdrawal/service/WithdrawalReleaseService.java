@@ -9,15 +9,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WithdrawalReleaseService {
-    private final CustomerBalanceMovementService balanceMovements;
+    private final CustomerBalanceMovementService customerBalanceMovementService;
 
-    public WithdrawalReleaseService(CustomerBalanceMovementService balanceMovements) {
-        this.balanceMovements = balanceMovements;
+    public WithdrawalReleaseService(CustomerBalanceMovementService customerBalanceMovementService) {
+        this.customerBalanceMovementService = customerBalanceMovementService;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void release(WithdrawalBo withdrawal) {
-        balanceMovements.apply(
+        customerBalanceMovementService.apply(
                 withdrawal.getCustomerId(),
                 LedgerType.WITHDRAWAL_RELEASE,
                 withdrawal.getAmount(),

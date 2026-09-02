@@ -45,11 +45,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
 class CustomerBalanceMovementServiceIT {
-    @Autowired private CustomerBalanceMovementService movements;
-    @Autowired private CustomerLedgerQueryService ledgerQueries;
-    @Autowired private CustomerService customers;
+    @Autowired private CustomerBalanceMovementService customerBalanceMovementService;
+    @Autowired private CustomerLedgerQueryService customerLedgerQueryService;
+    @Autowired private CustomerService customerService;
     @Autowired private CustomerDao customerDao;
-    @Autowired private TransactionTemplate transactions;
+    @Autowired private TransactionTemplate transactionTemplate;
     @Autowired private JdbcTemplate jdbc;
 
     private final List<Long> createdCustomerIds = new ArrayList<>();
@@ -66,13 +66,13 @@ class CustomerBalanceMovementServiceIT {
     void companyRewardAtomicallyIncreasesBalanceAndAppendsLedgerEvidence() {
         CustomerBo customer = insertCustomer("8052000001", "520001", "100.000000");
 
-        transactions.executeWithoutResult(ignored -> movements.apply(
+        transactionTemplate.executeWithoutResult(ignored -> customerBalanceMovementService.apply(
                 customer.getId(),
                 LedgerType.COMPANY_REWARD,
                 new BigDecimal("25.50"),
                 "ADMIN-REWARD-520001"));
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("125.500000");
         PageResult<AdminLedgerVo> ledger = findLedger(
                 customer, "ADMIN-REWARD-520001");
@@ -90,13 +90,13 @@ class CustomerBalanceMovementServiceIT {
     void penaltyAtomicallyDecreasesBalanceAndAppendsLedgerEvidence() {
         CustomerBo customer = insertCustomer("8052000002", "520002", "100.000000");
 
-        transactions.executeWithoutResult(ignored -> movements.apply(
+        transactionTemplate.executeWithoutResult(ignored -> customerBalanceMovementService.apply(
                 customer.getId(),
                 LedgerType.PENALTY,
                 new BigDecimal("25.50"),
                 "ADMIN-PENALTY-520002"));
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("74.500000");
         PageResult<AdminLedgerVo> ledger = findLedger(
                 customer, "ADMIN-PENALTY-520002");
@@ -122,7 +122,7 @@ class CustomerBalanceMovementServiceIT {
                 "100.000000");
         String reference = "DIRECTION-" + type;
 
-        transactions.executeWithoutResult(ignored -> movements.apply(
+        transactionTemplate.executeWithoutResult(ignored -> customerBalanceMovementService.apply(
                 customer.getId(), type, BigDecimal.ONE, reference));
 
         PageResult<AdminLedgerVo> ledger = findLedger(customer, reference);
@@ -147,7 +147,7 @@ class CustomerBalanceMovementServiceIT {
                 END
                 """);
         try {
-            assertThatThrownBy(() -> transactions.executeWithoutResult(ignored -> movements.apply(
+            assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(ignored -> customerBalanceMovementService.apply(
                     customer.getId(),
                     LedgerType.COMPANY_REWARD,
                     new BigDecimal("25.50"),
@@ -158,7 +158,7 @@ class CustomerBalanceMovementServiceIT {
             jdbc.execute("DROP TRIGGER reject_movement_ledger");
         }
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("100.000000");
         assertThat(findLedger(customer, reference).getList()).isEmpty();
     }
@@ -168,14 +168,14 @@ class CustomerBalanceMovementServiceIT {
         CustomerBo customer = insertCustomer("8052000004", "520004", "100.000000");
         String reference = "NO-TRANSACTION-520004";
 
-        assertThatThrownBy(() -> movements.apply(
+        assertThatThrownBy(() -> customerBalanceMovementService.apply(
                 customer.getId(),
                 LedgerType.COMPANY_REWARD,
                 BigDecimal.ONE,
                 reference))
                 .isInstanceOf(IllegalTransactionStateException.class);
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("100.000000");
         assertThat(findLedger(customer, reference).getList()).isEmpty();
     }
@@ -190,8 +190,8 @@ class CustomerBalanceMovementServiceIT {
             List<Future<?>> futures = new ArrayList<>();
             for (int index = 0; index < movementCount; index++) {
                 int movementIndex = index;
-                futures.add(executor.submit(() -> transactions.executeWithoutResult(
-                        ignored -> movements.apply(
+                futures.add(executor.submit(() -> transactionTemplate.executeWithoutResult(
+                        ignored -> customerBalanceMovementService.apply(
                                 customer.getId(),
                                 LedgerType.COMPANY_REWARD,
                                 BigDecimal.ONE,
@@ -204,7 +204,7 @@ class CustomerBalanceMovementServiceIT {
             executor.shutdownNow();
         }
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("112.000000");
         List<AdminLedgerVo> entries = findLedger(customer, null).getList().stream()
                 .sorted(Comparator.comparing(AdminLedgerVo::getId))
@@ -229,8 +229,8 @@ class CustomerBalanceMovementServiceIT {
         CountDownLatch secondMovementApplied = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
-            Future<?> first = executor.submit(() -> transactions.executeWithoutResult(ignored -> {
-                movements.apply(
+            Future<?> first = executor.submit(() -> transactionTemplate.executeWithoutResult(ignored -> {
+                customerBalanceMovementService.apply(
                         firstCustomer.getId(),
                         LedgerType.COMPANY_REWARD,
                         BigDecimal.ONE,
@@ -240,8 +240,8 @@ class CustomerBalanceMovementServiceIT {
             }));
             Future<?> second = executor.submit(() -> {
                 await(firstMovementApplied);
-                transactions.executeWithoutResult(ignored -> {
-                    movements.apply(
+                transactionTemplate.executeWithoutResult(ignored -> {
+                    customerBalanceMovementService.apply(
                             secondCustomer.getId(),
                             LedgerType.COMPANY_REWARD,
                             BigDecimal.ONE,
@@ -255,9 +255,9 @@ class CustomerBalanceMovementServiceIT {
             executor.shutdownNow();
         }
 
-        assertThat(customers.getCustomer(firstCustomer.getId()).getBalance())
+        assertThat(customerService.getCustomer(firstCustomer.getId()).getBalance())
                 .isEqualByComparingTo("101.000000");
-        assertThat(customers.getCustomer(secondCustomer.getId()).getBalance())
+        assertThat(customerService.getCustomer(secondCustomer.getId()).getBalance())
                 .isEqualByComparingTo("201.000000");
     }
 
@@ -269,11 +269,11 @@ class CustomerBalanceMovementServiceIT {
             String reference) {
         CustomerBo customer = insertCustomer("8052000008", "520008", "100.000000");
 
-        assertThatThrownBy(() -> transactions.executeWithoutResult(ignored -> movements.apply(
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(ignored -> customerBalanceMovementService.apply(
                 customer.getId(), type, amount, reference)))
                 .isInstanceOf(InvalidArgumentException.class);
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("100.000000");
         assertThat(findLedger(customer, null).getList()).isEmpty();
     }
@@ -286,7 +286,7 @@ class CustomerBalanceMovementServiceIT {
         CustomerBo customer = insertCustomer("8052000009", "520009", "100.000000");
         String reference = "INSUFFICIENT-" + type;
 
-        assertThatThrownBy(() -> transactions.executeWithoutResult(ignored -> movements.apply(
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(ignored -> customerBalanceMovementService.apply(
                 customer.getId(),
                 type,
                 new BigDecimal("100.000001"),
@@ -294,7 +294,7 @@ class CustomerBalanceMovementServiceIT {
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage(expectedMessage);
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("100.000000");
         assertThat(findLedger(customer, reference).getList()).isEmpty();
     }
@@ -305,7 +305,7 @@ class CustomerBalanceMovementServiceIT {
                 "8052000010", "520010", "99999999999999999.999999");
         String reference = "OVERFLOW-520010";
 
-        assertThatThrownBy(() -> transactions.executeWithoutResult(ignored -> movements.apply(
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(ignored -> customerBalanceMovementService.apply(
                 customer.getId(),
                 LedgerType.COMPANY_REWARD,
                 new BigDecimal("0.000001"),
@@ -313,7 +313,7 @@ class CustomerBalanceMovementServiceIT {
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The Customer balance limit would be exceeded.");
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("99999999999999999.999999");
         assertThat(findLedger(customer, reference).getList()).isEmpty();
     }
@@ -322,20 +322,20 @@ class CustomerBalanceMovementServiceIT {
     void sequentialMovementsInOneTransactionUseTheLatestSnapshot() {
         CustomerBo customer = insertCustomer("8052000011", "520011", "100.000000");
 
-        transactions.executeWithoutResult(ignored -> {
-            movements.apply(
+        transactionTemplate.executeWithoutResult(ignored -> {
+            customerBalanceMovementService.apply(
                     customer.getId(),
                     LedgerType.COMPANY_REWARD,
                     new BigDecimal("10.00"),
                     "SEQUENTIAL-INCOME-520011");
-            movements.apply(
+            customerBalanceMovementService.apply(
                     customer.getId(),
                     LedgerType.PENALTY,
                     new BigDecimal("3.00"),
                     "SEQUENTIAL-EXPENSE-520011");
         });
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("107.000000");
         List<AdminLedgerVo> entries = findLedger(customer, null).getList().stream()
                 .sorted(Comparator.comparing(AdminLedgerVo::getId))
@@ -351,7 +351,7 @@ class CustomerBalanceMovementServiceIT {
     void missingCustomerIsRejectedWithoutLedgerEvidence() {
         String reference = "MISSING-CUSTOMER-520012";
 
-        assertThatThrownBy(() -> transactions.executeWithoutResult(ignored -> movements.apply(
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(ignored -> customerBalanceMovementService.apply(
                 Long.MAX_VALUE,
                 LedgerType.COMPANY_REWARD,
                 BigDecimal.ONE,
@@ -367,7 +367,7 @@ class CustomerBalanceMovementServiceIT {
         CustomerBo customer = insertCustomer("8052000012", "520012", "-1.000000");
         String reference = "INVALID-STORED-BALANCE-520012";
 
-        assertThatThrownBy(() -> transactions.executeWithoutResult(ignored -> movements.apply(
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(ignored -> customerBalanceMovementService.apply(
                 customer.getId(),
                 LedgerType.COMPANY_REWARD,
                 BigDecimal.ONE,
@@ -375,7 +375,7 @@ class CustomerBalanceMovementServiceIT {
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("The Customer balance is invalid.");
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("-1.000000");
         assertThat(findLedger(customer, reference).getList()).isEmpty();
     }
@@ -385,8 +385,8 @@ class CustomerBalanceMovementServiceIT {
         CustomerBo customer = insertCustomer("8052000013", "520013", "100.000000");
         String reference = "OUTER-ROLLBACK-520013";
 
-        assertThatThrownBy(() -> transactions.executeWithoutResult(ignored -> {
-            movements.apply(
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(ignored -> {
+            customerBalanceMovementService.apply(
                     customer.getId(),
                     LedgerType.COMPANY_REWARD,
                     BigDecimal.ONE,
@@ -395,7 +395,7 @@ class CustomerBalanceMovementServiceIT {
         })).isInstanceOf(IllegalStateException.class)
                 .hasMessage("later workflow failure");
 
-        assertThat(customers.getCustomer(customer.getId()).getBalance())
+        assertThat(customerService.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("100.000000");
         assertThat(findLedger(customer, reference).getList()).isEmpty();
     }
@@ -472,14 +472,14 @@ class CustomerBalanceMovementServiceIT {
         query.setDialCode(customer.getDialCode());
         query.setPhone(customer.getPhone());
         query.setRef(reference);
-        return ledgerQueries.getAdminPage(query);
+        return customerLedgerQueryService.getAdminPage(query);
     }
 
     private PageResult<AdminLedgerVo> findLedger(String reference) {
         AdminLedgerPageDto query = new AdminLedgerPageDto();
         query.setPageSize(50L);
         query.setRef(reference);
-        return ledgerQueries.getAdminPage(query);
+        return customerLedgerQueryService.getAdminPage(query);
     }
 
     private static void await(CountDownLatch latch) {

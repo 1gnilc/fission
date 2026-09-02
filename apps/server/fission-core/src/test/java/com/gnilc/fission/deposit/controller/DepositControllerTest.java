@@ -27,12 +27,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class DepositControllerTest {
     private final DepositCatalogService catalog = mock(DepositCatalogService.class);
-    private final DepositService deposits = mock(DepositService.class);
+    private final DepositService depositService = mock(DepositService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new DepositController(catalog, deposits))
+        mvc = MockMvcBuilders.standaloneSetup(new DepositController(catalog, depositService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -67,7 +67,7 @@ class DepositControllerTest {
         result.setTransactionNo("PT20260814010203004000000");
         result.setStatus(DepositStatus.PENDING);
         result.setCheckoutUrl("https://provider.test/pay/7");
-        when(deposits.initiate(any())).thenReturn(result);
+        when(depositService.initiate(any())).thenReturn(result);
 
         mvc.perform(post("/deposit/initiate")
                         .contentType("application/json")
@@ -82,7 +82,7 @@ class DepositControllerTest {
                 .andExpect(jsonPath("$.data.checkoutUrl")
                         .value("https://provider.test/pay/7"));
 
-        verify(deposits).initiate(org.mockito.ArgumentMatchers.argThat(dto ->
+        verify(depositService).initiate(org.mockito.ArgumentMatchers.argThat(dto ->
                 "3000.00".equals(dto.getAmount())
                         && dto.getPaymentChannelId() == 9L
                         && dto.getRedirectUrl().startsWith("https://mobile.example.test")));
@@ -95,11 +95,11 @@ class DepositControllerTest {
         item.setPrincipal(new BigDecimal("3000.000000"));
         item.setStatus(DepositStatus.PENDING);
         item.setCanContinue(true);
-        when(deposits.getPage(any())).thenReturn(new PageResult<>(List.of(item), 1, 10, 1));
-        when(deposits.getDetail(item.getTransactionNo())).thenReturn(item);
+        when(depositService.getPage(any())).thenReturn(new PageResult<>(List.of(item), 1, 10, 1));
+        when(depositService.getDetail(item.getTransactionNo())).thenReturn(item);
         DepositContinueVo continueResult = new DepositContinueVo();
         continueResult.setCheckoutUrl("https://provider.test/pay/7");
-        when(deposits.continuePayment(item.getTransactionNo())).thenReturn(continueResult);
+        when(depositService.continuePayment(item.getTransactionNo())).thenReturn(continueResult);
 
         mvc.perform(post("/deposit/page")
                         .contentType("application/json")
@@ -125,7 +125,7 @@ class DepositControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10001));
 
-        when(deposits.initiate(any()))
+        when(depositService.initiate(any()))
                 .thenThrow(new InvalidArgumentException("Invalid deposit."));
         mvc.perform(post("/deposit/initiate")
                         .contentType("application/json").content("{}"))

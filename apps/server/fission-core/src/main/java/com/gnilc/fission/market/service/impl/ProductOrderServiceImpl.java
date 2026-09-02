@@ -66,7 +66,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
     private final CustomerContextService customerContextService;
     private final CustomerPaymentPasswordService paymentPasswordService;
     private final CustomerService customerService;
-    private final CustomerBalanceMovementService balanceMovements;
+    private final CustomerBalanceMovementService customerBalanceMovementService;
     private final SettingService settingService;
     private final TransactionTemplate transactionTemplate;
     private final I18nMessageService i18nMessageService;
@@ -78,7 +78,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
             CustomerContextService customerContextService,
             CustomerPaymentPasswordService paymentPasswordService,
             CustomerService customerService,
-            CustomerBalanceMovementService balanceMovements,
+            CustomerBalanceMovementService customerBalanceMovementService,
             SettingService settingService,
             TransactionTemplate transactionTemplate,
             I18nMessageService i18nMessageService,
@@ -89,7 +89,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         this.customerContextService = customerContextService;
         this.paymentPasswordService = paymentPasswordService;
         this.customerService = customerService;
-        this.balanceMovements = balanceMovements;
+        this.customerBalanceMovementService = customerBalanceMovementService;
         this.settingService = settingService;
         this.transactionTemplate = transactionTemplate;
         this.i18nMessageService = i18nMessageService;
@@ -254,7 +254,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         ProductLedgerBo productLedger = productLedger(
                 order, product, ProductLedgerType.TRANSFER_IN, product.getAmount(), null);
         productLedgerService.save(productLedger);
-        balanceMovements.apply(
+        customerBalanceMovementService.apply(
                 customer.getId(),
                 LedgerType.PRODUCT_PURCHASE,
                 product.getAmount(),
@@ -311,7 +311,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         ProductLedgerBo productLedger = productLedger(
                 order, product, ProductLedgerType.TRANSFER_OUT, dto.getAmount(), null);
         productLedgerService.save(productLedger);
-        balanceMovements.apply(
+        customerBalanceMovementService.apply(
                 customer.getId(),
                 LedgerType.PRODUCT_EARNING_TRANSFER,
                 dto.getAmount(),

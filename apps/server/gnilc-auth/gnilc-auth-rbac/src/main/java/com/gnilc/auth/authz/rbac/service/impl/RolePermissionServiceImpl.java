@@ -32,21 +32,21 @@ public class RolePermissionServiceImpl extends ServiceImpl<RolePermissionDao, Ro
     private final ApplicationEventPublisher eventPublisher;
     private final PermissionService permissionService;
     private final RoleService roleService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public RolePermissionServiceImpl(ApplicationEventPublisher eventPublisher,
                                      @Lazy PermissionService permissionService,
                                      RoleService roleService,
-                                     I18nMessageService messages) {
+                                     I18nMessageService i18nMessageService) {
         this.eventPublisher = eventPublisher;
         this.permissionService = permissionService;
         this.roleService = roleService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Override
     public List<Long> getPermissionIds(Long roleId) {
-        Preconditions.checkArgument(roleId != null, messages.get("rbac.role.selection.required"));
+        Preconditions.checkArgument(roleId != null, i18nMessageService.get("rbac.role.selection.required"));
         return lambdaQuery()
                 .select(RolePermissionBo::getPermissionId)
                 .eq(RolePermissionBo::getRoleId, roleId)
@@ -76,23 +76,23 @@ public class RolePermissionServiceImpl extends ServiceImpl<RolePermissionDao, Ro
     @Transactional
     @Override
     public void saveRolePermissions(RolePermissionDto dto) {
-        Preconditions.checkArgument(dto != null, messages.get("rbac.assignment.rolePermission.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("rbac.assignment.rolePermission.required"));
         Long roleId = dto.getRoleId();
         List<Long> permissionIds = dto.getPermissionIds();
-        Preconditions.checkArgument(roleId != null, messages.get("rbac.role.selection.required"));
+        Preconditions.checkArgument(roleId != null, i18nMessageService.get("rbac.role.selection.required"));
         RoleBo role = roleService.getById(roleId);
-        Preconditions.checkCondition(role != null, messages.get("rbac.role.notFound"));
+        Preconditions.checkCondition(role != null, i18nMessageService.get("rbac.role.notFound"));
         Preconditions.checkCondition(!Boolean.TRUE.equals(role.getBuiltIn()),
-                messages.get("rbac.role.builtIn.assignments"));
+                i18nMessageService.get("rbac.role.builtIn.assignments"));
 
         Preconditions.checkCondition(CollectionUtils.isEmpty(permissionIds)
                         || permissionIds.stream().noneMatch(Objects::isNull),
-                messages.get("rbac.permission.notFound"));
+                i18nMessageService.get("rbac.permission.notFound"));
         Set<Long> newSet = CollectionUtils.isEmpty(permissionIds) ? Set.of() : Sets.newHashSet(permissionIds);
         if (!newSet.isEmpty()) {
             List<PermissionBo> selectedPermissions = permissionService.getPermissions(newSet.stream().toList());
             Preconditions.checkCondition(selectedPermissions.size() == newSet.size(),
-                    messages.get("rbac.permission.notFound"));
+                    i18nMessageService.get("rbac.permission.notFound"));
         }
 
         Set<Long> oldSet = lambdaQuery()

@@ -23,19 +23,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class PaymentBankMapperIT {
     @Autowired
-    private PaymentBankDao paymentBanks;
+    private PaymentBankDao paymentBankDao;
     @Autowired
-    private PaymentProviderBankCodeDao providerBankCodes;
+    private PaymentProviderBankCodeDao paymentProviderBankCodeDao;
 
     @Test
     void adminPageCombinesNameSymbolProviderAndBankCodeFilters() {
         PaymentBankBo match = bank("Access Bank", "ACCESSBANK");
         PaymentBankBo other = bank("Access Bank Premium", "ACCESSBANKPREMIUM");
-        paymentBanks.insert(match);
-        paymentBanks.insert(other);
-        providerBankCodes.insert(providerCode(
+        paymentBankDao.insert(match);
+        paymentBankDao.insert(other);
+        paymentProviderBankCodeDao.insert(providerCode(
                 match.getId(), PaymentProvider.NEKPAY, "NGR044"));
-        providerBankCodes.insert(providerCode(
+        paymentProviderBankCodeDao.insert(providerCode(
                 other.getId(), PaymentProvider.SUPPAY, "044"));
         PaymentBankPageDto query = new PaymentBankPageDto();
         query.setName("Access Bank");
@@ -43,7 +43,7 @@ class PaymentBankMapperIT {
         query.setProvider(PaymentProvider.NEKPAY);
         query.setBankCode("NGR044");
 
-        IPage<PaymentBankBo> page = paymentBanks.selectAdminPage(
+        IPage<PaymentBankBo> page = paymentBankDao.selectAdminPage(
                 Page.of(1, 20), query);
 
         assertThat(page.getRecords()).singleElement()

@@ -46,10 +46,10 @@ class WithdrawalTransferServiceIT {
     private static final AtomicLong CASE_SEQUENCE =
             new AtomicLong(Math.floorMod(System.nanoTime(), 100_000L));
 
-    @Autowired private WithdrawalTransferService transfers;
+    @Autowired private WithdrawalTransferService withdrawalTransferService;
     @Autowired private WithdrawalTransferInitiationExecutor initiationExecutor;
-    @Autowired private PaymentSubTransactionApplication paymentResults;
-    @Autowired private TransactionTemplate transactions;
+    @Autowired private PaymentSubTransactionApplication paymentSubTransactionApplication;
+    @Autowired private TransactionTemplate transactionTemplate;
     @Autowired private JdbcTemplate jdbc;
 
     private Long customerId;
@@ -144,22 +144,22 @@ class WithdrawalTransferServiceIT {
 
     @Test
     void providerAndPaymentRoutersRejectCallerOwnedTransactions() {
-        assertThatThrownBy(() -> transactions.executeWithoutResult(
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(
                 ignored -> initiationExecutor.retry(Long.MAX_VALUE)))
                 .isInstanceOf(IllegalTransactionStateException.class);
-        assertThatThrownBy(() -> transactions.executeWithoutResult(
-                ignored -> paymentResults.apply(null)))
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(
+                ignored -> paymentSubTransactionApplication.apply(null)))
                 .isInstanceOf(IllegalTransactionStateException.class);
     }
 
     @Test
     void repeatedStartWithAnActiveAttemptUsesTheSharedStateChangedResult() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        transfers.createAttempt(
+        withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
 
-        assertThatThrownBy(() -> transfers.createAttempt(
+        assertThatThrownBy(() -> withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId()))
                 .isInstanceOf(IllegalConditionException.class)
@@ -176,10 +176,10 @@ class WithdrawalTransferServiceIT {
     @Test
     void uncertainRetryReusesTheAttemptAndItsFrozenSnapshot() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle first = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle first = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordUncertain(
+        withdrawalTransferService.recordUncertain(
                 first,
                 "timeout account=1234567890 secret=provider-secret");
         String frozenBankCode = jdbc.queryForObject("""
@@ -200,9 +200,9 @@ class WithdrawalTransferServiceIT {
                 """, paymentChannelId);
 
         WithdrawalTransferService.AttemptHandle resumed =
-                transfers.resumeAttempt(withdrawalId);
+                withdrawalTransferService.resumeAttempt(withdrawalId);
         WithdrawalTransferService.PreparedTransfer prepared =
-                transfers.prepareInvocation(resumed);
+                withdrawalTransferService.prepareInvocation(resumed);
 
         assertThat(resumed.getTransactionNo()).isEqualTo(first.getTransactionNo());
         assertThat(prepared.getRequest().getTransactionNo())
@@ -226,14 +226,14 @@ class WithdrawalTransferServiceIT {
     @Test
     void acceptedInitiationMovesTheWithdrawalToTransferringOnce() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordUncertain(handle, "temporary timeout");
+        withdrawalTransferService.recordUncertain(handle, "temporary timeout");
 
-        transfers.recordAccepted(
+        withdrawalTransferService.recordAccepted(
                 handle, new TransferInitiationResult("PROVIDER-ISSUE-47"));
-        transfers.recordAccepted(
+        withdrawalTransferService.recordAccepted(
                 handle, new TransferInitiationResult("PROVIDER-ISSUE-47"));
 
         assertThat(jdbc.queryForMap("""
@@ -255,12 +255,12 @@ class WithdrawalTransferServiceIT {
     void rejectedInitiationEndsTheAttemptAndPermitsASequentialAttempt() {
         TransferCase transferCase = insertApprovedWithdrawal();
         WithdrawalTransferService.AttemptHandle rejected =
-                transfers.createAttempt(
+                withdrawalTransferService.createAttempt(
                         transferCase.getWithdrawalId(),
                         transferCase.getPaymentChannelId());
 
-        transfers.recordRejected(rejected, "Provider rejected the transfer");
-        WithdrawalTransferService.AttemptHandle next = transfers.createAttempt(
+        withdrawalTransferService.recordRejected(rejected, "Provider rejected the transfer");
+        WithdrawalTransferService.AttemptHandle next = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
 
@@ -286,11 +286,11 @@ class WithdrawalTransferServiceIT {
     @Test
     void definitelyNotSentEndsTheInitialAttempt() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
 
-        transfers.recordDefinitelyNotSent(handle, "Request was not sent");
+        withdrawalTransferService.recordDefinitelyNotSent(handle, "Request was not sent");
 
         assertThat(jdbc.queryForObject("""
                 SELECT status FROM nv_payment_transaction
@@ -310,7 +310,7 @@ class WithdrawalTransferServiceIT {
                 "DELETE FROM nv_payment_provider_bank_code WHERE payment_bank_id = ?",
                 paymentBankId);
 
-        assertThatThrownBy(() -> transfers.createAttempt(
+        assertThatThrownBy(() -> withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId()))
                 .isInstanceOf(IllegalConditionException.class);
@@ -340,7 +340,7 @@ class WithdrawalTransferServiceIT {
                 END
                 """);
         try {
-            assertThatThrownBy(() -> transfers.createAttempt(
+            assertThatThrownBy(() -> withdrawalTransferService.createAttempt(
                     transferCase.getWithdrawalId(),
                     transferCase.getPaymentChannelId()))
                     .isInstanceOf(RuntimeException.class);
@@ -361,12 +361,12 @@ class WithdrawalTransferServiceIT {
     @Test
     void transferAcknowledgementIsAppliedOnceAndRepeatedAsOrdinarySuccess() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        transfers.createAttempt(
+        withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
 
-        transfers.acknowledge(transferCase.getWithdrawalId());
-        transfers.acknowledge(transferCase.getWithdrawalId());
+        withdrawalTransferService.acknowledge(transferCase.getWithdrawalId());
+        withdrawalTransferService.acknowledge(transferCase.getWithdrawalId());
 
         assertThat(jdbc.queryForObject(
                 "SELECT status FROM nv_withdrawal WHERE id = ?",
@@ -383,13 +383,13 @@ class WithdrawalTransferServiceIT {
     @Test
     void terminationReleasesTheHoldOnceAndKeepsTheFirstReason() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordRejected(handle, "Provider rejected the transfer");
+        withdrawalTransferService.recordRejected(handle, "Provider rejected the transfer");
 
-        transfers.terminate(withdrawalId, "Stop after verified failures");
-        transfers.terminate(withdrawalId, "Stop after verified failures");
+        withdrawalTransferService.terminate(withdrawalId, "Stop after verified failures");
+        withdrawalTransferService.terminate(withdrawalId, "Stop after verified failures");
 
         assertThat(jdbc.queryForObject("""
                 SELECT balance FROM nv_customer WHERE id = ?
@@ -410,7 +410,7 @@ class WithdrawalTransferServiceIT {
                 .containsEntry(
                         "termination_reason", "Stop after verified failures");
 
-        assertThatThrownBy(() -> transfers.terminate(
+        assertThatThrownBy(() -> withdrawalTransferService.terminate(
                 withdrawalId, "A different later reason"))
                 .isInstanceOf(IllegalConditionException.class);
         assertThat(jdbc.queryForObject("""
@@ -422,20 +422,20 @@ class WithdrawalTransferServiceIT {
     @Test
     void everyAcceptedRecipientChangeAppendsEvidenceIncludingEqualValues() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordRejected(handle, "Provider rejected the transfer");
+        withdrawalTransferService.recordRejected(handle, "Provider rejected the transfer");
         Long replacementBankId = insertReplacementBank();
 
-        transfers.replaceRecipient(
+        withdrawalTransferService.replaceRecipient(
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
                 "2000000047",
                 "Use the verified recipient",
                 77L);
-        transfers.replaceRecipient(
+        withdrawalTransferService.replaceRecipient(
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
@@ -484,7 +484,7 @@ class WithdrawalTransferServiceIT {
         insertApprovedWithdrawal();
         Long replacementBankId = insertReplacementBank();
 
-        transfers.replaceRecipient(
+        withdrawalTransferService.replaceRecipient(
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
@@ -508,12 +508,12 @@ class WithdrawalTransferServiceIT {
     @Test
     void activeAttemptPreventsRecipientReplacement() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        transfers.createAttempt(
+        withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
         Long replacementBankId = insertReplacementBank();
 
-        assertThatThrownBy(() -> transfers.replaceRecipient(
+        assertThatThrownBy(() -> withdrawalTransferService.replaceRecipient(
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
@@ -533,10 +533,10 @@ class WithdrawalTransferServiceIT {
     @Test
     void successfulFinalOutcomeAppliesAllFinancialFactsOnce() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordAccepted(
+        withdrawalTransferService.recordAccepted(
                 handle, new TransferInitiationResult("PROVIDER-ORDER-47"));
         VerifiedPaymentSubTransaction outcome = providerOutcome(
                 handle,
@@ -545,9 +545,9 @@ class WithdrawalTransferServiceIT {
                 PaymentSubTransactionOutcome.SUCCEEDED);
 
         PaymentSubTransactionResult first =
-                transfers.applyProviderOutcome(outcome);
+                withdrawalTransferService.applyProviderOutcome(outcome);
         PaymentSubTransactionResult repeated =
-                transfers.applyProviderOutcome(outcome);
+                withdrawalTransferService.applyProviderOutcome(outcome);
 
         assertThat(first.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.APPLIED);
@@ -582,7 +582,7 @@ class WithdrawalTransferServiceIT {
     @Test
     void conflictingFinalFactsPreserveTheFirstAcceptedOutcome() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
         VerifiedPaymentSubTransaction accepted = providerOutcome(
@@ -590,7 +590,7 @@ class WithdrawalTransferServiceIT {
                 "PROVIDER-ORDER-47",
                 "PROVIDER-PAYMENT-47",
                 PaymentSubTransactionOutcome.SUCCEEDED);
-        transfers.applyProviderOutcome(accepted);
+        withdrawalTransferService.applyProviderOutcome(accepted);
 
         List<VerifiedPaymentSubTransaction> conflicts = List.of(
                 providerOutcome(
@@ -616,7 +616,7 @@ class WithdrawalTransferServiceIT {
                         "899.000000"));
 
         for (VerifiedPaymentSubTransaction conflict : conflicts) {
-            assertThat(transfers.applyProviderOutcome(conflict).getStatus())
+            assertThat(withdrawalTransferService.applyProviderOutcome(conflict).getStatus())
                     .isEqualTo(PaymentSubTransactionStatus.CONFLICT);
         }
         assertThat(jdbc.queryForMap("""
@@ -643,22 +643,22 @@ class WithdrawalTransferServiceIT {
     @Test
     void adminFinalOutcomeIsIdempotentAndProviderConfirmationKeepsItsAudit() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
 
-        PaymentSubTransactionResult first = transfers.reconcileOutcome(
+        PaymentSubTransactionResult first = withdrawalTransferService.reconcileOutcome(
                 withdrawalId,
                 PaymentSubTransactionOutcome.SUCCEEDED,
                 77L,
                 "Verified in the Provider portal");
-        PaymentSubTransactionResult repeated = transfers.reconcileOutcome(
+        PaymentSubTransactionResult repeated = withdrawalTransferService.reconcileOutcome(
                 withdrawalId,
                 PaymentSubTransactionOutcome.SUCCEEDED,
                 77L,
                 "Verified in the Provider portal");
         PaymentSubTransactionResult providerConfirmation =
-                transfers.applyProviderOutcome(providerOutcome(
+                withdrawalTransferService.applyProviderOutcome(providerOutcome(
                         handle,
                         "PROVIDER-ORDER-47",
                         "PROVIDER-PAYMENT-47",
@@ -698,17 +698,17 @@ class WithdrawalTransferServiceIT {
     @Test
     void failedFinalOutcomeKeepsTheHoldAndPermitsTheNextAttempt() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle failed = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle failed = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
 
-        PaymentSubTransactionResult result = transfers.applyProviderOutcome(
+        PaymentSubTransactionResult result = withdrawalTransferService.applyProviderOutcome(
                 providerOutcome(
                         failed,
                         "PROVIDER-ORDER-FAILED",
                         "PROVIDER-PAYMENT-FAILED",
                         PaymentSubTransactionOutcome.FAILED));
-        WithdrawalTransferService.AttemptHandle next = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle next = withdrawalTransferService.createAttempt(
                 withdrawalId, paymentChannelId);
 
         assertThat(result.getStatus())
@@ -737,18 +737,18 @@ class WithdrawalTransferServiceIT {
     @Test
     void lateAcceptedResultCannotMoveAFinalWithdrawalBackward() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.applyProviderOutcome(providerOutcome(
+        withdrawalTransferService.applyProviderOutcome(providerOutcome(
                 handle,
                 "PROVIDER-ORDER-47",
                 "PROVIDER-PAYMENT-47",
                 PaymentSubTransactionOutcome.SUCCEEDED));
 
-        transfers.recordAccepted(
+        withdrawalTransferService.recordAccepted(
                 handle, new TransferInitiationResult("PROVIDER-ORDER-47"));
-        assertThatThrownBy(() -> transfers.recordAccepted(
+        assertThatThrownBy(() -> withdrawalTransferService.recordAccepted(
                 handle, new TransferInitiationResult("DIFFERENT-PROVIDER-ORDER")))
                 .isInstanceOf(InvalidArgumentException.class);
 
@@ -774,7 +774,7 @@ class WithdrawalTransferServiceIT {
     @Test
     void laterSuccessWriteFailureRollsBackTheWholeFinalOutcome() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
         jdbc.execute("""
@@ -789,7 +789,7 @@ class WithdrawalTransferServiceIT {
                 END
                 """);
         try {
-            assertThatThrownBy(() -> transfers.applyProviderOutcome(
+            assertThatThrownBy(() -> withdrawalTransferService.applyProviderOutcome(
                     providerOutcome(
                             handle,
                             "PROVIDER-ORDER-47",
@@ -825,10 +825,10 @@ class WithdrawalTransferServiceIT {
     @Test
     void terminationFailureRollsBackTheBalanceReleaseAndLedgerEvidence() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordRejected(handle, "Provider rejected the transfer");
+        withdrawalTransferService.recordRejected(handle, "Provider rejected the transfer");
         jdbc.execute("""
                 CREATE TRIGGER issue47_reject_termination
                 BEFORE UPDATE ON nv_withdrawal
@@ -841,7 +841,7 @@ class WithdrawalTransferServiceIT {
                 END
                 """);
         try {
-            assertThatThrownBy(() -> transfers.terminate(
+            assertThatThrownBy(() -> withdrawalTransferService.terminate(
                     withdrawalId, "Stop after verified failures"))
                     .isInstanceOf(RuntimeException.class);
         } finally {
@@ -867,10 +867,10 @@ class WithdrawalTransferServiceIT {
     @Test
     void recipientEvidenceFailureRollsBackTheRecipientUpdate() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordRejected(handle, "Provider rejected the transfer");
+        withdrawalTransferService.recordRejected(handle, "Provider rejected the transfer");
         Long replacementBankId = insertReplacementBank();
         jdbc.execute("""
                 CREATE TRIGGER issue47_reject_recipient_log
@@ -880,7 +880,7 @@ class WithdrawalTransferServiceIT {
                     SET MESSAGE_TEXT = 'forced recipient log failure'
                 """);
         try {
-            assertThatThrownBy(() -> transfers.replaceRecipient(
+            assertThatThrownBy(() -> withdrawalTransferService.replaceRecipient(
                     withdrawalId,
                     replacementBankId,
                     "Replacement Holder",
@@ -908,10 +908,10 @@ class WithdrawalTransferServiceIT {
     @Test
     void recipientUpdateFailureDoesNotAppendEvidence() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordRejected(handle, "Provider rejected the transfer");
+        withdrawalTransferService.recordRejected(handle, "Provider rejected the transfer");
         Long replacementBankId = insertReplacementBank();
         jdbc.execute("""
                 CREATE TRIGGER issue47_reject_recipient_update
@@ -925,7 +925,7 @@ class WithdrawalTransferServiceIT {
                 END
                 """);
         try {
-            assertThatThrownBy(() -> transfers.replaceRecipient(
+            assertThatThrownBy(() -> withdrawalTransferService.replaceRecipient(
                     withdrawalId,
                     replacementBankId,
                     "Replacement Holder",
@@ -950,7 +950,7 @@ class WithdrawalTransferServiceIT {
     void synchronousAcceptanceAndFinalCallbackUseOneCompatibleLockOrder()
             throws Exception {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
         CountDownLatch ready = new CountDownLatch(2);
@@ -960,14 +960,14 @@ class WithdrawalTransferServiceIT {
             Future<?> synchronous = executor.submit(() -> {
                 ready.countDown();
                 await(start);
-                transfers.recordAccepted(
+                withdrawalTransferService.recordAccepted(
                         handle,
                         new TransferInitiationResult("PROVIDER-ORDER-47"));
             });
             Future<PaymentSubTransactionResult> callback = executor.submit(() -> {
                 ready.countDown();
                 await(start);
-                return transfers.applyProviderOutcome(providerOutcome(
+                return withdrawalTransferService.applyProviderOutcome(providerOutcome(
                         handle,
                         "PROVIDER-ORDER-47",
                         "PROVIDER-PAYMENT-47",
@@ -993,10 +993,10 @@ class WithdrawalTransferServiceIT {
     void terminationAndLateCallbackCompleteWithoutALockCycle()
             throws Exception {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordRejected(handle, "Provider rejected the transfer");
+        withdrawalTransferService.recordRejected(handle, "Provider rejected the transfer");
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(2);
@@ -1004,13 +1004,13 @@ class WithdrawalTransferServiceIT {
             Future<?> termination = executor.submit(() -> {
                 ready.countDown();
                 await(start);
-                transfers.terminate(
+                withdrawalTransferService.terminate(
                         withdrawalId, "Stop after verified failures");
             });
             Future<PaymentSubTransactionResult> callback = executor.submit(() -> {
                 ready.countDown();
                 await(start);
-                return transfers.applyProviderOutcome(providerOutcome(
+                return withdrawalTransferService.applyProviderOutcome(providerOutcome(
                         handle,
                         "PROVIDER-ORDER-LATE",
                         "PROVIDER-PAYMENT-LATE",
@@ -1036,10 +1036,10 @@ class WithdrawalTransferServiceIT {
     void retryPendingRecipientChangeAndLateCallbackCompleteWithoutALockCycle()
             throws Exception {
         TransferCase transferCase = insertApprovedWithdrawal();
-        WithdrawalTransferService.AttemptHandle handle = transfers.createAttempt(
+        WithdrawalTransferService.AttemptHandle handle = withdrawalTransferService.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
-        transfers.recordRejected(handle, "Provider rejected the transfer");
+        withdrawalTransferService.recordRejected(handle, "Provider rejected the transfer");
         Long replacementBankId = insertReplacementBank();
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
@@ -1048,7 +1048,7 @@ class WithdrawalTransferServiceIT {
             Future<?> recipientChange = executor.submit(() -> {
                 ready.countDown();
                 await(start);
-                transfers.replaceRecipient(
+                withdrawalTransferService.replaceRecipient(
                         withdrawalId,
                         replacementBankId,
                         "Replacement Holder",
@@ -1059,7 +1059,7 @@ class WithdrawalTransferServiceIT {
             Future<PaymentSubTransactionResult> callback = executor.submit(() -> {
                 ready.countDown();
                 await(start);
-                return transfers.applyProviderOutcome(providerOutcome(
+                return withdrawalTransferService.applyProviderOutcome(providerOutcome(
                         handle,
                         "PROVIDER-ORDER-LATE",
                         "PROVIDER-PAYMENT-LATE",
@@ -1086,7 +1086,7 @@ class WithdrawalTransferServiceIT {
         ready.countDown();
         await(start);
         try {
-            transfers.createAttempt(
+            withdrawalTransferService.createAttempt(
                     transferCase.getWithdrawalId(),
                     transferCase.getPaymentChannelId());
             return true;

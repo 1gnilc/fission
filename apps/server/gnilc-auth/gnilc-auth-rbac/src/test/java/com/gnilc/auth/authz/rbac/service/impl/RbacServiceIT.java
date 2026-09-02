@@ -48,13 +48,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ContextConfiguration(initializers = RbacContainerContextInitializer.class)
 @Transactional
 class RbacServiceIT {
-    @Autowired private RoleService roles;
-    @Autowired private PermissionService permissions;
-    @Autowired private UserService users;
-    @Autowired private UserRoleService userRoles;
-    @Autowired private RolePermissionService rolePermissions;
-    @Autowired private MenuService menus;
-    @Autowired private RoleMenuService roleMenus;
+    @Autowired private RoleService roleService;
+    @Autowired private PermissionService permissionService;
+    @Autowired private UserService userService;
+    @Autowired private UserRoleService userRoleService;
+    @Autowired private RolePermissionService rolePermissionService;
+    @Autowired private MenuService menuService;
+    @Autowired private RoleMenuService roleMenuService;
     @Autowired private DatabasePermissionCacheLoader cacheLoader;
     @Autowired private JdbcTemplate jdbc;
 
@@ -62,39 +62,39 @@ class RbacServiceIT {
     void roleLifecycleEnforcesUniqueCodesAndProtectsBuiltInRoles() {
         RoleDto create = role("support", "Support");
         create.setRemark("Temporary remark");
-        roles.createRole(create);
-        RoleBo role = roles.getRoleByCode("support");
+        roleService.createRole(create);
+        RoleBo role = roleService.getRoleByCode("support");
 
         assertThat(role).isNotNull();
         assertThat(role.getBuiltIn()).isFalse();
-        assertThatThrownBy(() -> roles.createRole(role("support", "Duplicate")))
+        assertThatThrownBy(() -> roleService.createRole(role("support", "Duplicate")))
                 .isInstanceOf(InvalidArgumentException.class);
 
         RoleDto update = role("support-v2", "Support v2");
         update.setId(role.getId());
-        roles.updateRole(update);
-        assertThat(roles.getRoleByCode("support-v2").getName()).isEqualTo("Support v2");
-        assertThat(roles.getRoleByCode("support-v2").getRemark()).isNull();
+        roleService.updateRole(update);
+        assertThat(roleService.getRoleByCode("support-v2").getName()).isEqualTo("Support v2");
+        assertThat(roleService.getRoleByCode("support-v2").getRemark()).isNull();
 
         RoleBo builtInRole = new RoleBo();
         builtInRole.setCode("built-in");
         builtInRole.setName("Built in");
         builtInRole.setBuiltIn(true);
-        roles.save(builtInRole);
+        roleService.save(builtInRole);
         assertThatThrownBy(() -> {
             RoleDto builtIn = role("built-in", "changed");
             builtIn.setId(builtInRole.getId());
-            roles.updateRole(builtIn);
+            roleService.updateRole(builtIn);
         }).isInstanceOf(IllegalConditionException.class);
 
-        roles.removeRole(role.getId());
-        assertThat(roles.getById(role.getId())).isNull();
+        roleService.removeRole(role.getId());
+        assertThat(roleService.getById(role.getId())).isNull();
         assertThat(jdbc.queryForObject(
                 "select code from az_role where id = ?", String.class, role.getId()))
                 .isEqualTo("support-v2_del_" + role.getId());
 
-        roles.createRole(role("support-v2", "Replacement support"));
-        assertThat(roles.getRoleByCode("support-v2").getId()).isNotEqualTo(role.getId());
+        roleService.createRole(role("support-v2", "Replacement support"));
+        assertThat(roleService.getRoleByCode("support-v2").getId()).isNotEqualTo(role.getId());
     }
 
     @Test
@@ -102,54 +102,54 @@ class RbacServiceIT {
         PermissionDto create = permission("invoice:read", "Read invoices", "/invoices/**", false);
         create.setTargetQualifier("GET");
         create.setRemark("Temporary remark");
-        permissions.createPermission(create);
-        PermissionBo stored = permissions.getPermissionByCode("invoice:read");
+        permissionService.createPermission(create);
+        PermissionBo stored = permissionService.getPermissionByCode("invoice:read");
 
         PermissionQueryDto query = new PermissionQueryDto();
         query.setTargetIdentifier("invoice");
-        assertThat(permissions.getPermissions(query))
+        assertThat(permissionService.getPermissions(query))
                 .extracting(com.gnilc.auth.authz.rbac.entity.vo.PermissionVo::getCode)
                 .contains("invoice:read");
 
         PermissionDto update = permission("invoice:view", "View invoices", "/invoices/**", true);
         update.setId(stored.getId());
-        permissions.updatePermission(update);
-        assertThat(permissions.getPermissionByCode("invoice:view").getPublicAccess()).isTrue();
-        assertThat(permissions.getPermissionByCode("invoice:view").getTargetQualifier()).isNull();
-        assertThat(permissions.getPermissionByCode("invoice:view").getRemark()).isNull();
+        permissionService.updatePermission(update);
+        assertThat(permissionService.getPermissionByCode("invoice:view").getPublicAccess()).isTrue();
+        assertThat(permissionService.getPermissionByCode("invoice:view").getTargetQualifier()).isNull();
+        assertThat(permissionService.getPermissionByCode("invoice:view").getRemark()).isNull();
 
-        permissions.removePermission(stored.getId());
-        assertThat(permissions.getById(stored.getId())).isNull();
+        permissionService.removePermission(stored.getId());
+        assertThat(permissionService.getById(stored.getId())).isNull();
         assertThat(jdbc.queryForObject(
                 "select code from az_permission where id = ?", String.class, stored.getId()))
                 .isEqualTo("invoice:view_del_" + stored.getId());
 
-        permissions.createPermission(permission(
+        permissionService.createPermission(permission(
                 "invoice:view", "Replacement invoice view", "/invoices/**", false));
-        assertThat(permissions.getPermissionByCode("invoice:view").getId())
+        assertThat(permissionService.getPermissionByCode("invoice:view").getId())
                 .isNotEqualTo(stored.getId());
     }
 
     @Test
     void relationshipServicesReplaceBindingsAndExposeUserReadModels() {
-        roles.createRole(role("analyst", "Analyst"));
-        RoleBo analyst = roles.getRoleByCode("analyst");
-        permissions.createPermission(permission("report:read", "Read reports", "/reports/**", false));
-        PermissionBo report = permissions.getPermissionByCode("report:read");
-        Long userId = users.createUser();
+        roleService.createRole(role("analyst", "Analyst"));
+        RoleBo analyst = roleService.getRoleByCode("analyst");
+        permissionService.createPermission(permission("report:read", "Read reports", "/reports/**", false));
+        PermissionBo report = permissionService.getPermissionByCode("report:read");
+        Long userId = userService.createUser();
 
         UserRoleDto userRole = new UserRoleDto();
         userRole.setUserId(userId);
         userRole.setRoleIds(List.of(analyst.getId(), analyst.getId()));
-        userRoles.updateUserRole(userRole);
+        userRoleService.updateUserRole(userRole);
         RolePermissionDto rolePermission = new RolePermissionDto();
         rolePermission.setRoleId(analyst.getId());
         rolePermission.setPermissionIds(List.of(report.getId()));
-        rolePermissions.saveRolePermissions(rolePermission);
+        rolePermissionService.saveRolePermissions(rolePermission);
 
-        assertThat(users.checkRole(userId, "analyst")).isTrue();
-        assertThat(users.getRoles(userId)).extracting(RoleBo::getCode).containsExactly("analyst");
-        assertThat(users.getPermissions(userId)).extracting(PermissionBo::getCode)
+        assertThat(userService.checkRole(userId, "analyst")).isTrue();
+        assertThat(userService.getRoles(userId)).extracting(RoleBo::getCode).containsExactly("analyst");
+        assertThat(userService.getPermissions(userId)).extracting(PermissionBo::getCode)
                 .containsExactly("report:read");
 
         assertThat(cacheLoader.loadUserPermissions(userId))
@@ -159,8 +159,8 @@ class RbacServiceIT {
                         "/reports/**", null, "report:read"));
 
         userRole.setRoleIds(List.of());
-        userRoles.updateUserRole(userRole);
-        assertThat(users.getRoles(userId)).isEmpty();
+        userRoleService.updateUserRole(userRole);
+        assertThat(userService.getRoles(userId)).isEmpty();
     }
 
     @Test
@@ -168,7 +168,7 @@ class RbacServiceIT {
         PermissionDto permission = permission(
                 "report:create", "Create reports", "/reports", false);
         permission.setTargetQualifier("POST");
-        permissions.createPermission(permission);
+        permissionService.createPermission(permission);
 
         assertThat(cacheLoader.loadTargetPermissions())
                 .contains(new TargetPermission(
@@ -177,86 +177,86 @@ class RbacServiceIT {
 
     @Test
     void roleRemovalClearsAllBindingsAndUserGrants() {
-        roles.createRole(role("temporary-operator", "Temporary operator"));
-        RoleBo role = roles.getRoleByCode("temporary-operator");
-        permissions.createPermission(permission(
+        roleService.createRole(role("temporary-operator", "Temporary operator"));
+        RoleBo role = roleService.getRoleByCode("temporary-operator");
+        permissionService.createPermission(permission(
                 "temporary:operate", "Temporary operation", "/temporary/**", false));
-        PermissionBo permission = permissions.getPermissionByCode("temporary:operate");
+        PermissionBo permission = permissionService.getPermissionByCode("temporary:operate");
         MenuDto menuDto = menu("temporary", "Temporary", "/temporary", MenuType.CATALOG, 0L, 10);
-        menus.createMenu(menuDto);
-        MenuBo menu = menus.getMenuByPath("/temporary");
-        Long userId = users.createUser();
+        menuService.createMenu(menuDto);
+        MenuBo menu = menuService.getMenuByPath("/temporary");
+        Long userId = userService.createUser();
 
         UserRoleDto userRole = new UserRoleDto();
         userRole.setUserId(userId);
         userRole.setRoleIds(List.of(role.getId()));
-        userRoles.updateUserRole(userRole);
+        userRoleService.updateUserRole(userRole);
         RolePermissionDto rolePermission = new RolePermissionDto();
         rolePermission.setRoleId(role.getId());
         rolePermission.setPermissionIds(List.of(permission.getId()));
-        rolePermissions.saveRolePermissions(rolePermission);
+        rolePermissionService.saveRolePermissions(rolePermission);
         RoleMenuDto roleMenu = new RoleMenuDto();
         roleMenu.setRoleId(role.getId());
         roleMenu.setMenuIds(List.of(menu.getId()));
-        roleMenus.saveRoleMenus(roleMenu);
+        roleMenuService.saveRoleMenus(roleMenu);
 
-        roles.removeRole(role.getId());
+        roleService.removeRole(role.getId());
 
-        assertThat(userRoles.getRoleIds(userId)).isEmpty();
-        assertThat(rolePermissions.getPermissionIds(role.getId())).isEmpty();
-        assertThat(roleMenus.getMenuIds(role.getId())).isEmpty();
-        assertThat(users.getPermissions(userId)).isEmpty();
-        assertThat(users.getMenus(userId)).isEmpty();
+        assertThat(userRoleService.getRoleIds(userId)).isEmpty();
+        assertThat(rolePermissionService.getPermissionIds(role.getId())).isEmpty();
+        assertThat(roleMenuService.getMenuIds(role.getId())).isEmpty();
+        assertThat(userService.getPermissions(userId)).isEmpty();
+        assertThat(userService.getMenus(userId)).isEmpty();
     }
 
     @Test
     void permissionRemovalClearsRoleBindingsAndUserGrants() {
-        roles.createRole(role("permission-owner", "Permission owner"));
-        RoleBo role = roles.getRoleByCode("permission-owner");
-        permissions.createPermission(permission(
+        roleService.createRole(role("permission-owner", "Permission owner"));
+        RoleBo role = roleService.getRoleByCode("permission-owner");
+        permissionService.createPermission(permission(
                 "temporary:read", "Read temporary data", "/temporary/**", false));
-        PermissionBo permission = permissions.getPermissionByCode("temporary:read");
-        Long userId = users.createUser();
+        PermissionBo permission = permissionService.getPermissionByCode("temporary:read");
+        Long userId = userService.createUser();
         UserRoleDto userRole = new UserRoleDto();
         userRole.setUserId(userId);
         userRole.setRoleIds(List.of(role.getId()));
-        userRoles.updateUserRole(userRole);
+        userRoleService.updateUserRole(userRole);
         RolePermissionDto rolePermission = new RolePermissionDto();
         rolePermission.setRoleId(role.getId());
         rolePermission.setPermissionIds(List.of(permission.getId()));
-        rolePermissions.saveRolePermissions(rolePermission);
+        rolePermissionService.saveRolePermissions(rolePermission);
 
-        permissions.removePermission(permission.getId());
+        permissionService.removePermission(permission.getId());
 
-        assertThat(rolePermissions.getPermissionIds(role.getId())).isEmpty();
-        assertThat(users.getPermissions(userId)).isEmpty();
+        assertThat(rolePermissionService.getPermissionIds(role.getId())).isEmpty();
+        assertThat(userService.getPermissions(userId)).isEmpty();
     }
 
     @Test
     void relationshipServicesHidePhysicalDuplicatesAndStillReplaceSets() {
-        roles.createRole(role("duplicate-relations", "Duplicate relations"));
-        RoleBo role = roles.getRoleByCode("duplicate-relations");
-        permissions.createPermission(permission(
+        roleService.createRole(role("duplicate-relations", "Duplicate relations"));
+        RoleBo role = roleService.getRoleByCode("duplicate-relations");
+        permissionService.createPermission(permission(
                 "duplicates:read", "Read duplicates", "/duplicates/**", false));
-        PermissionBo permission = permissions.getPermissionByCode("duplicates:read");
+        PermissionBo permission = permissionService.getPermissionByCode("duplicates:read");
         MenuDto menuDto = menu("duplicates", "Duplicates", "/duplicates", MenuType.MENU, 0L, 10);
         menuDto.setComponent("views/duplicates");
-        menus.createMenu(menuDto);
-        MenuBo menu = menus.getMenuByPath("/duplicates");
-        Long userId = users.createUser();
+        menuService.createMenu(menuDto);
+        MenuBo menu = menuService.getMenuByPath("/duplicates");
+        Long userId = userService.createUser();
 
         UserRoleDto userRole = new UserRoleDto();
         userRole.setUserId(userId);
         userRole.setRoleIds(List.of(role.getId()));
-        userRoles.updateUserRole(userRole);
+        userRoleService.updateUserRole(userRole);
         RolePermissionDto rolePermission = new RolePermissionDto();
         rolePermission.setRoleId(role.getId());
         rolePermission.setPermissionIds(List.of(permission.getId()));
-        rolePermissions.saveRolePermissions(rolePermission);
+        rolePermissionService.saveRolePermissions(rolePermission);
         RoleMenuDto roleMenu = new RoleMenuDto();
         roleMenu.setRoleId(role.getId());
         roleMenu.setMenuIds(List.of(menu.getId()));
-        roleMenus.saveRoleMenus(roleMenu);
+        roleMenuService.saveRoleMenus(roleMenu);
 
         jdbc.update("""
                 insert into az_user_role (del, create_time, user_id, role_id)
@@ -274,47 +274,47 @@ class RbacServiceIT {
         assertThat(activeRelationCount("az_user_role", "user_id", userId)).isEqualTo(2);
         assertThat(activeRelationCount("az_role_permission", "role_id", role.getId())).isEqualTo(2);
         assertThat(activeRelationCount("az_role_menu", "role_id", role.getId())).isEqualTo(2);
-        assertThat(userRoles.getRoleIds(userId)).containsExactly(role.getId());
-        assertThat(userRoles.getUserIds(role.getId())).containsExactly(userId);
-        assertThat(rolePermissions.getPermissionIds(role.getId())).containsExactly(permission.getId());
-        assertThat(rolePermissions.getRoleIds(permission.getId())).containsExactly(role.getId());
-        assertThat(roleMenus.getMenuIds(role.getId())).containsExactly(menu.getId());
-        assertThat(users.getRoles(userId)).extracting(RoleBo::getCode)
+        assertThat(userRoleService.getRoleIds(userId)).containsExactly(role.getId());
+        assertThat(userRoleService.getUserIds(role.getId())).containsExactly(userId);
+        assertThat(rolePermissionService.getPermissionIds(role.getId())).containsExactly(permission.getId());
+        assertThat(rolePermissionService.getRoleIds(permission.getId())).containsExactly(role.getId());
+        assertThat(roleMenuService.getMenuIds(role.getId())).containsExactly(menu.getId());
+        assertThat(userService.getRoles(userId)).extracting(RoleBo::getCode)
                 .containsExactly("duplicate-relations");
-        assertThat(users.getPermissions(userId)).extracting(PermissionBo::getCode)
+        assertThat(userService.getPermissions(userId)).extracting(PermissionBo::getCode)
                 .containsExactly("duplicates:read");
-        assertThat(users.getMenus(userId)).extracting(MenuBo::getName)
+        assertThat(userService.getMenus(userId)).extracting(MenuBo::getName)
                 .containsExactly("duplicates");
 
-        userRoles.updateUserRole(userRole);
-        rolePermissions.saveRolePermissions(rolePermission);
-        roleMenus.saveRoleMenus(roleMenu);
+        userRoleService.updateUserRole(userRole);
+        rolePermissionService.saveRolePermissions(rolePermission);
+        roleMenuService.saveRoleMenus(roleMenu);
         assertThat(activeRelationCount("az_user_role", "user_id", userId)).isEqualTo(2);
         assertThat(activeRelationCount("az_role_permission", "role_id", role.getId())).isEqualTo(2);
         assertThat(activeRelationCount("az_role_menu", "role_id", role.getId())).isEqualTo(2);
-        assertThat(userRoles.getRoleIds(userId)).containsExactly(role.getId());
-        assertThat(rolePermissions.getPermissionIds(role.getId())).containsExactly(permission.getId());
-        assertThat(roleMenus.getMenuIds(role.getId())).containsExactly(menu.getId());
+        assertThat(userRoleService.getRoleIds(userId)).containsExactly(role.getId());
+        assertThat(rolePermissionService.getPermissionIds(role.getId())).containsExactly(permission.getId());
+        assertThat(roleMenuService.getMenuIds(role.getId())).containsExactly(menu.getId());
 
         userRole.setRoleIds(List.of());
-        userRoles.updateUserRole(userRole);
+        userRoleService.updateUserRole(userRole);
         rolePermission.setPermissionIds(List.of());
-        rolePermissions.saveRolePermissions(rolePermission);
+        rolePermissionService.saveRolePermissions(rolePermission);
         roleMenu.setMenuIds(List.of());
-        roleMenus.saveRoleMenus(roleMenu);
-        assertThat(userRoles.getRoleIds(userId)).isEmpty();
-        assertThat(rolePermissions.getPermissionIds(role.getId())).isEmpty();
-        assertThat(roleMenus.getMenuIds(role.getId())).isEmpty();
+        roleMenuService.saveRoleMenus(roleMenu);
+        assertThat(userRoleService.getRoleIds(userId)).isEmpty();
+        assertThat(rolePermissionService.getPermissionIds(role.getId())).isEmpty();
+        assertThat(roleMenuService.getMenuIds(role.getId())).isEmpty();
 
         userRole.setRoleIds(List.of(role.getId()));
-        userRoles.updateUserRole(userRole);
+        userRoleService.updateUserRole(userRole);
         rolePermission.setPermissionIds(List.of(permission.getId()));
-        rolePermissions.saveRolePermissions(rolePermission);
+        rolePermissionService.saveRolePermissions(rolePermission);
         roleMenu.setMenuIds(List.of(menu.getId()));
-        roleMenus.saveRoleMenus(roleMenu);
-        assertThat(userRoles.getRoleIds(userId)).containsExactly(role.getId());
-        assertThat(rolePermissions.getPermissionIds(role.getId())).containsExactly(permission.getId());
-        assertThat(roleMenus.getMenuIds(role.getId())).containsExactly(menu.getId());
+        roleMenuService.saveRoleMenus(roleMenu);
+        assertThat(userRoleService.getRoleIds(userId)).containsExactly(role.getId());
+        assertThat(rolePermissionService.getPermissionIds(role.getId())).containsExactly(permission.getId());
+        assertThat(roleMenuService.getMenuIds(role.getId())).containsExactly(menu.getId());
     }
 
     @ParameterizedTest(name = "{0} parent -> {2}, accepted: {3}")
@@ -328,10 +328,10 @@ class RbacServiceIT {
         MenuDto child = validMenu("matrix-child", childType, parentId);
 
         if (accepted) {
-            menus.createMenu(child);
+            menuService.createMenu(child);
             assertThat(findMenu(child)).isNotNull();
         } else {
-            assertThatThrownBy(() -> menus.createMenu(child))
+            assertThatThrownBy(() -> menuService.createMenu(child))
                     .isInstanceOf(InvalidArgumentException.class);
         }
     }
@@ -351,12 +351,12 @@ class RbacServiceIT {
         }
 
         if (accepted) {
-            menus.createMenu(menu);
-            MenuBo stored = menus.getMenuByPath(menu.getPath());
+            menuService.createMenu(menu);
+            MenuBo stored = menuService.getMenuByPath(menu.getPath());
             assertThat(type == MenuType.EMBEDDED ? stored.getIframeSrc() : stored.getLink())
                     .hasSize(500);
         } else {
-            assertThatThrownBy(() -> menus.createMenu(menu))
+            assertThatThrownBy(() -> menuService.createMenu(menu))
                     .isInstanceOf(InvalidArgumentException.class);
         }
     }
@@ -364,50 +364,50 @@ class RbacServiceIT {
     @Test
     void menuTreeAndRoleMenuBindingsPreserveHierarchyAndOrder() {
         MenuDto root = menu("workspace", "Workspace", "/workspace", MenuType.CATALOG, 0L, 20);
-        menus.createMenu(root);
-        MenuBo rootBo = menus.getMenuByPath("/workspace");
+        menuService.createMenu(root);
+        MenuBo rootBo = menuService.getMenuByPath("/workspace");
         MenuDto child = menu("dashboard", "Dashboard", "/dashboard", MenuType.MENU, rootBo.getId(), 5);
         child.setComponent("views/dashboard");
-        menus.createMenu(child);
+        menuService.createMenu(child);
         MenuDto button = menu("dashboard-edit", "Edit", null, MenuType.BUTTON, rootBo.getId(), 1);
         button.setAccessCode("dashboard:edit");
-        menus.createMenu(button);
+        menuService.createMenu(button);
 
-        assertThat(menus.getMenuTree()).filteredOn(vo -> "workspace".equals(vo.getName()))
+        assertThat(menuService.getMenuTree()).filteredOn(vo -> "workspace".equals(vo.getName()))
                 .singleElement()
                 .satisfies(vo -> assertThat(vo.getChildren())
                         .extracting(com.gnilc.auth.authz.rbac.entity.vo.MenuVo::getName)
                         .containsExactly("dashboard-edit", "dashboard"));
 
-        roles.createRole(role("editor", "Editor"));
-        RoleBo editor = roles.getRoleByCode("editor");
+        roleService.createRole(role("editor", "Editor"));
+        RoleBo editor = roleService.getRoleByCode("editor");
         RoleMenuDto binding = new RoleMenuDto();
         binding.setRoleId(editor.getId());
-        Long buttonId = menus.getMenuByAccessCode("dashboard:edit").getId();
+        Long buttonId = menuService.getMenuByAccessCode("dashboard:edit").getId();
         binding.setMenuIds(List.of(buttonId));
-        roleMenus.saveRoleMenus(binding);
+        roleMenuService.saveRoleMenus(binding);
 
-        assertThat(roleMenus.getMenuIds(editor.getId()))
+        assertThat(roleMenuService.getMenuIds(editor.getId()))
                 .containsExactlyInAnyOrder(rootBo.getId(), buttonId);
     }
 
     @Test
     void roleMenuBindingsRejectMissingMenusWithoutReplacingTheExistingSet() {
         MenuDto menu = menu("reports", "Reports", "/reports", MenuType.CATALOG, 0L, 10);
-        menus.createMenu(menu);
-        Long menuId = menus.getMenuByPath("/reports").getId();
-        roles.createRole(role("reporter", "Reporter"));
-        Long roleId = roles.getRoleByCode("reporter").getId();
+        menuService.createMenu(menu);
+        Long menuId = menuService.getMenuByPath("/reports").getId();
+        roleService.createRole(role("reporter", "Reporter"));
+        Long roleId = roleService.getRoleByCode("reporter").getId();
         RoleMenuDto binding = new RoleMenuDto();
         binding.setRoleId(roleId);
         binding.setMenuIds(List.of(menuId));
-        roleMenus.saveRoleMenus(binding);
+        roleMenuService.saveRoleMenus(binding);
 
         binding.setMenuIds(List.of(Long.MAX_VALUE));
 
-        assertThatThrownBy(() -> roleMenus.saveRoleMenus(binding))
+        assertThatThrownBy(() -> roleMenuService.saveRoleMenus(binding))
                 .isInstanceOf(InvalidArgumentException.class);
-        assertThat(roleMenus.getMenuIds(roleId)).containsExactly(menuId);
+        assertThat(roleMenuService.getMenuIds(roleId)).containsExactly(menuId);
     }
 
     @Test
@@ -415,60 +415,60 @@ class RbacServiceIT {
         MenuDto disabled = menu("archived-reports", "Archived reports", "/archived-reports",
                 MenuType.CATALOG, 0L, 10);
         disabled.setStatus(false);
-        menus.createMenu(disabled);
-        Long disabledMenuId = menus.getMenuByPath("/archived-reports").getId();
-        roles.createRole(role("archivist", "Archivist"));
-        Long roleId = roles.getRoleByCode("archivist").getId();
+        menuService.createMenu(disabled);
+        Long disabledMenuId = menuService.getMenuByPath("/archived-reports").getId();
+        roleService.createRole(role("archivist", "Archivist"));
+        Long roleId = roleService.getRoleByCode("archivist").getId();
         RoleMenuDto binding = new RoleMenuDto();
         binding.setRoleId(roleId);
         binding.setMenuIds(List.of(disabledMenuId));
 
-        roleMenus.saveRoleMenus(binding);
+        roleMenuService.saveRoleMenus(binding);
 
-        assertThat(roleMenus.getMenuIds(roleId)).containsExactly(disabledMenuId);
+        assertThat(roleMenuService.getMenuIds(roleId)).containsExactly(disabledMenuId);
     }
 
     @Test
     void roleMenuBindingsRejectDeletedMenusWithoutReplacingTheExistingSet() {
         MenuDto existing = menu("current-reports", "Current reports", "/current-reports",
                 MenuType.CATALOG, 0L, 10);
-        menus.createMenu(existing);
-        Long existingMenuId = menus.getMenuByPath("/current-reports").getId();
+        menuService.createMenu(existing);
+        Long existingMenuId = menuService.getMenuByPath("/current-reports").getId();
         MenuDto deleted = menu("deleted-reports", "Deleted reports", "/deleted-reports",
                 MenuType.CATALOG, 0L, 20);
-        menus.createMenu(deleted);
-        Long deletedMenuId = menus.getMenuByPath("/deleted-reports").getId();
-        roles.createRole(role("report-owner", "Report owner"));
-        Long roleId = roles.getRoleByCode("report-owner").getId();
+        menuService.createMenu(deleted);
+        Long deletedMenuId = menuService.getMenuByPath("/deleted-reports").getId();
+        roleService.createRole(role("report-owner", "Report owner"));
+        Long roleId = roleService.getRoleByCode("report-owner").getId();
         RoleMenuDto binding = new RoleMenuDto();
         binding.setRoleId(roleId);
         binding.setMenuIds(List.of(existingMenuId));
-        roleMenus.saveRoleMenus(binding);
+        roleMenuService.saveRoleMenus(binding);
         jdbc.update("update az_menu set del = 1 where id = ?", deletedMenuId);
 
         binding.setMenuIds(List.of(deletedMenuId));
 
-        assertThatThrownBy(() -> roleMenus.saveRoleMenus(binding))
+        assertThatThrownBy(() -> roleMenuService.saveRoleMenus(binding))
                 .isInstanceOf(InvalidArgumentException.class);
-        assertThat(roleMenus.getMenuIds(roleId)).containsExactly(existingMenuId);
+        assertThat(roleMenuService.getMenuIds(roleId)).containsExactly(existingMenuId);
     }
 
     @Test
     void menuUpdateRejectsMovingAParentBelowItsDescendant() {
         MenuDto root = menu("settings", "Settings", "/settings", MenuType.CATALOG, 0L, 10);
-        menus.createMenu(root);
-        MenuBo rootBo = menus.getMenuByPath("/settings");
+        menuService.createMenu(root);
+        MenuBo rootBo = menuService.getMenuByPath("/settings");
         MenuDto child = menu("users", "Users", "/settings/users", MenuType.MENU, rootBo.getId(), 10);
         child.setComponent("/settings/users/index");
-        menus.createMenu(child);
+        menuService.createMenu(child);
 
         MenuDto update = new MenuDto();
         update.setId(rootBo.getId());
-        update.setPid(menus.getMenuByPath("/settings/users").getId());
+        update.setPid(menuService.getMenuByPath("/settings/users").getId());
 
-        assertThatThrownBy(() -> menus.updateMenu(update))
+        assertThatThrownBy(() -> menuService.updateMenu(update))
                 .isInstanceOf(InvalidArgumentException.class);
-        assertThat(menus.getById(rootBo.getId()).getPid()).isZero();
+        assertThat(menuService.getById(rootBo.getId()).getPid()).isZero();
     }
 
     @Test
@@ -479,8 +479,8 @@ class RbacServiceIT {
         create.setAffixTab(true);
         create.setAffixTabOrder(3);
         create.setMaxNumOfOpenTab(2);
-        menus.createMenu(create);
-        MenuBo stored = menus.getMenuByPath("/reports");
+        menuService.createMenu(create);
+        MenuBo stored = menuService.getMenuByPath("/reports");
 
         MenuDto update = menu("Reports", "Reports", "/reports", MenuType.MENU, 0L, 10);
         update.setId(stored.getId());
@@ -488,9 +488,9 @@ class RbacServiceIT {
         update.setPath(" /reports ");
         update.setComponent(" /reports/index ");
         update.setAffixTab(false);
-        menus.updateMenu(update);
+        menuService.updateMenu(update);
 
-        MenuBo updated = menus.getById(stored.getId());
+        MenuBo updated = menuService.getById(stored.getId());
         assertThat(updated.getName()).isEqualTo(" Reports ");
         assertThat(updated.getPath()).isEqualTo(" /reports ");
         assertThat(updated.getComponent()).isEqualTo(" /reports/index ");
@@ -502,30 +502,30 @@ class RbacServiceIT {
     @Test
     void menuRemovalDeletesTheWholeSubtreeAndItsRoleBindings() {
         MenuDto root = menu("operations", "Operations", "/operations", MenuType.CATALOG, 0L, 10);
-        menus.createMenu(root);
-        MenuBo rootBo = menus.getMenuByPath("/operations");
+        menuService.createMenu(root);
+        MenuBo rootBo = menuService.getMenuByPath("/operations");
         MenuDto child = menu("jobs", "Jobs", "/operations/jobs", MenuType.MENU, rootBo.getId(), 10);
         child.setComponent("/operations/jobs/index");
-        menus.createMenu(child);
-        MenuBo childBo = menus.getMenuByPath("/operations/jobs");
+        menuService.createMenu(child);
+        MenuBo childBo = menuService.getMenuByPath("/operations/jobs");
         MenuDto button = menu("jobs-run", "Run jobs", null, MenuType.BUTTON, childBo.getId(), 10);
         button.setAccessCode("jobs:run");
-        menus.createMenu(button);
-        Long buttonId = menus.getMenuByAccessCode("jobs:run").getId();
-        roles.createRole(role("operator", "Operator"));
-        Long roleId = roles.getRoleByCode("operator").getId();
+        menuService.createMenu(button);
+        Long buttonId = menuService.getMenuByAccessCode("jobs:run").getId();
+        roleService.createRole(role("operator", "Operator"));
+        Long roleId = roleService.getRoleByCode("operator").getId();
         RoleMenuDto binding = new RoleMenuDto();
         binding.setRoleId(roleId);
         binding.setMenuIds(List.of(buttonId));
-        roleMenus.saveRoleMenus(binding);
+        roleMenuService.saveRoleMenus(binding);
         jdbc.update("update az_menu set del = 1 where id = ?", childBo.getId());
 
-        menus.removeMenu(rootBo.getId());
+        menuService.removeMenu(rootBo.getId());
 
-        assertThat(menus.getById(rootBo.getId())).isNull();
-        assertThat(menus.getById(childBo.getId())).isNull();
-        assertThat(menus.getById(buttonId)).isNull();
-        assertThat(roleMenus.getMenuIds(roleId)).isEmpty();
+        assertThat(menuService.getById(rootBo.getId())).isNull();
+        assertThat(menuService.getById(childBo.getId())).isNull();
+        assertThat(menuService.getById(buttonId)).isNull();
+        assertThat(roleMenuService.getMenuIds(roleId)).isEmpty();
         assertThat(jdbc.queryForObject("""
                 select count(*) from az_menu
                 where id in (?, ?, ?) and del = 1
@@ -535,40 +535,40 @@ class RbacServiceIT {
     @Test
     void menuRoutesKeepReachableEnabledNavigationAndMapVbenComponents() {
         MenuDto tools = menu("Tools", "Tools", "/tools", MenuType.CATALOG, 0L, 10);
-        menus.createMenu(tools);
-        Long toolsId = menus.getMenuByPath("/tools").getId();
+        menuService.createMenu(tools);
+        Long toolsId = menuService.getMenuByPath("/tools").getId();
         MenuDto audit = menu("Audit", "Audit", "audit", MenuType.MENU, toolsId, 1);
         audit.setComponent("/tools/audit/index");
         audit.setQuery("{\"tab\":\"recent\"}");
-        menus.createMenu(audit);
-        Long auditId = menus.getMenuByPath("audit").getId();
+        menuService.createMenu(audit);
+        Long auditId = menuService.getMenuByPath("audit").getId();
         MenuDto button = menu("AuditExport", "Export", null, MenuType.BUTTON, auditId, 1);
         button.setAccessCode("audit:export");
-        menus.createMenu(button);
-        Long buttonId = menus.getMenuByAccessCode("audit:export").getId();
+        menuService.createMenu(button);
+        Long buttonId = menuService.getMenuByAccessCode("audit:export").getId();
 
         MenuDto embedded = menu("Documentation", "Documentation", "/docs", MenuType.EMBEDDED, 0L, 20);
         embedded.setIframeSrc("https://example.test/docs");
-        menus.createMenu(embedded);
-        Long embeddedId = menus.getMenuByPath("/docs").getId();
+        menuService.createMenu(embedded);
+        Long embeddedId = menuService.getMenuByPath("/docs").getId();
         MenuDto link = menu("Repository", "Repository", "/repository", MenuType.LINK, 0L, 30);
         link.setLink("https://example.test/repository");
-        menus.createMenu(link);
-        Long linkId = menus.getMenuByPath("/repository").getId();
+        menuService.createMenu(link);
+        Long linkId = menuService.getMenuByPath("/repository").getId();
         MenuDto empty = menu("Empty", "Empty", "/empty", MenuType.CATALOG, 0L, 40);
-        menus.createMenu(empty);
-        Long emptyId = menus.getMenuByPath("/empty").getId();
+        menuService.createMenu(empty);
+        Long emptyId = menuService.getMenuByPath("/empty").getId();
 
         MenuDto disabled = menu("Disabled", "Disabled", "/disabled", MenuType.CATALOG, 0L, 50);
         disabled.setStatus(false);
-        menus.createMenu(disabled);
-        Long disabledId = menus.getMenuByPath("/disabled").getId();
+        menuService.createMenu(disabled);
+        Long disabledId = menuService.getMenuByPath("/disabled").getId();
         MenuDto hiddenChild = menu("HiddenChild", "Hidden child", "child", MenuType.MENU, disabledId, 1);
         hiddenChild.setComponent("/disabled/child/index");
-        menus.createMenu(hiddenChild);
-        Long hiddenChildId = menus.getMenuByPath("child").getId();
+        menuService.createMenu(hiddenChild);
+        Long hiddenChildId = menuService.getMenuByPath("child").getId();
 
-        List<MenuRouteVo> routes = menus.getMenuRoutes(List.of(
+        List<MenuRouteVo> routes = menuService.getMenuRoutes(List.of(
                 auditId, buttonId, embeddedId, linkId, emptyId, hiddenChildId, Long.MAX_VALUE));
 
         assertThat(routes).extracting(MenuRouteVo::getName)
@@ -590,21 +590,21 @@ class RbacServiceIT {
         MenuDto link = menu("Support", "Support", null, MenuType.LINK, 0L, 10);
         link.setLink("https://example.test/support");
 
-        assertThatThrownBy(() -> menus.createMenu(link))
+        assertThatThrownBy(() -> menuService.createMenu(link))
                 .isInstanceOf(InvalidArgumentException.class);
 
         link.setPath("/support");
-        menus.createMenu(link);
+        menuService.createMenu(link);
 
-        assertThat(menus.getMenuByPath("/support"))
+        assertThat(menuService.getMenuByPath("/support"))
                 .extracting(MenuBo::getLink)
                 .isEqualTo("https://example.test/support");
     }
 
     @Test
     void publicPermissionLoaderReturnsOnlyPublicEntries() {
-        permissions.createPermission(permission("public:health", "Health", "/health", true));
-        permissions.createPermission(permission("private:health", "Private health", "/private-health", false));
+        permissionService.createPermission(permission("public:health", "Health", "/health", true));
+        permissionService.createPermission(permission("private:health", "Private health", "/private-health", false));
 
         assertThat(cacheLoader.loadPublicAccessPermissions())
                 .contains(new Permission("public:health"))
@@ -646,11 +646,11 @@ class RbacServiceIT {
         long parentPid = 0L;
         if (parentType == MenuType.BUTTON) {
             MenuDto container = validMenu("matrix-container", MenuType.CATALOG, 0L);
-            menus.createMenu(container);
-            parentPid = menus.getMenuByPath(container.getPath()).getId();
+            menuService.createMenu(container);
+            parentPid = menuService.getMenuByPath(container.getPath()).getId();
         }
         MenuDto parent = validMenu("matrix-parent", parentType, parentPid);
-        menus.createMenu(parent);
+        menuService.createMenu(parent);
         return findMenu(parent).getId();
     }
 
@@ -675,8 +675,8 @@ class RbacServiceIT {
 
     private MenuBo findMenu(MenuDto dto) {
         return dto.getType() == MenuType.BUTTON
-                ? menus.getMenuByAccessCode(dto.getAccessCode())
-                : menus.getMenuByPath(dto.getPath());
+                ? menuService.getMenuByAccessCode(dto.getAccessCode())
+                : menuService.getMenuByPath(dto.getPath());
     }
 
     private static Stream<Arguments> menuParentChildCases() {

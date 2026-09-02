@@ -31,17 +31,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class WithdrawalAmountOptionServiceTest {
-    private final SettingService settings = mock(SettingService.class);
-    private WithdrawalAmountOptionServiceImpl amountOptions;
+    private final SettingService settingService = mock(SettingService.class);
+    private WithdrawalAmountOptionServiceImpl withdrawalAmountOptionService;
 
     @BeforeEach
     void setUp() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        amountOptions = spy(new WithdrawalAmountOptionServiceImpl(
-                settings, new I18nMessageService(source, "en-US")));
-        when(settings.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
+        withdrawalAmountOptionService = spy(new WithdrawalAmountOptionServiceImpl(
+                settingService, new I18nMessageService(source, "en-US")));
+        when(settingService.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
                 new BigDecimal("1.00"),
                 new BigDecimal("1000.00"),
                 new BigDecimal("5000.00"),
@@ -51,7 +51,7 @@ class WithdrawalAmountOptionServiceTest {
                         LocalTime.of(9, 0),
                         LocalTime.of(12, 0),
                         ZoneId.of("Africa/Lagos"))));
-        doReturn(0L).when(amountOptions).count(any());
+        doReturn(0L).when(withdrawalAmountOptionService).count(any());
     }
 
     @Test
@@ -60,21 +60,21 @@ class WithdrawalAmountOptionServiceTest {
             WithdrawalAmountOptionBo option = invocation.getArgument(0);
             option.setId(7L);
             return true;
-        }).when(amountOptions).save(any(WithdrawalAmountOptionBo.class));
+        }).when(withdrawalAmountOptionService).save(any(WithdrawalAmountOptionBo.class));
         WithdrawalAmountOptionDto dto = new WithdrawalAmountOptionDto();
         dto.setAmount("3000.00");
 
-        assertThat(amountOptions.create(dto)).isEqualTo(7L);
-        verify(amountOptions).save(org.mockito.ArgumentMatchers.argThat(option ->
+        assertThat(withdrawalAmountOptionService.create(dto)).isEqualTo(7L);
+        verify(withdrawalAmountOptionService).save(org.mockito.ArgumentMatchers.argThat(option ->
                 new BigDecimal("3000").equals(option.getAmount())));
 
         dto.setAmount("3000.00000");
-        assertThat(amountOptions.create(dto)).isEqualTo(7L);
+        assertThat(withdrawalAmountOptionService.create(dto)).isEqualTo(7L);
         dto.setAmount("3000.01");
-        assertThatThrownBy(() -> amountOptions.create(dto))
+        assertThatThrownBy(() -> withdrawalAmountOptionService.create(dto))
                 .isInstanceOf(InvalidArgumentException.class);
         dto.setAmount("6000.00");
-        assertThatThrownBy(() -> amountOptions.create(dto))
+        assertThatThrownBy(() -> withdrawalAmountOptionService.create(dto))
                 .isInstanceOf(InvalidArgumentException.class);
     }
 
@@ -82,18 +82,18 @@ class WithdrawalAmountOptionServiceTest {
     void listAndRemovalUseAscendingPhysicalResources() {
         WithdrawalAmountOptionBo low = option(1L, "1000.00");
         WithdrawalAmountOptionBo high = option(2L, "3000.00");
-        doReturn(List.of(low, high)).when(amountOptions).list(any(Wrapper.class));
-        doReturn(low).when(amountOptions).getById(1L);
-        doReturn(true).when(amountOptions).removeById(1L);
+        doReturn(List.of(low, high)).when(withdrawalAmountOptionService).list(any(Wrapper.class));
+        doReturn(low).when(withdrawalAmountOptionService).getById(1L);
+        doReturn(true).when(withdrawalAmountOptionService).removeById(1L);
 
-        assertThat(amountOptions.getList())
+        assertThat(withdrawalAmountOptionService.getList())
                 .extracting(value -> value.getAmount())
                 .containsExactly(
                         new BigDecimal("1000.00"),
                         new BigDecimal("3000.00"));
-        amountOptions.remove(1L);
+        withdrawalAmountOptionService.remove(1L);
 
-        verify(amountOptions).removeById(1L);
+        verify(withdrawalAmountOptionService).removeById(1L);
     }
 
     private WithdrawalAmountOptionBo option(Long id, String amount) {

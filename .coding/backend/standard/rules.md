@@ -208,13 +208,13 @@
 
 **规范**：
 
-- 必须通过注入的 `I18nMessageService` 调用 `messages.get("rbac.<resource>.<reason>", args...)` 获取消息。
+- 必须通过注入的 `I18nMessageService` 调用 `i18nMessageService.get("rbac.<resource>.<reason>", args...)` 获取消息。
 - 请求对象缺失、选择 ID 缺失、字段必填、长度和唯一性错误必须使用 `Preconditions.checkArgument`。
 - 内置资源禁止变更和关系分配状态错误必须使用 `Preconditions.checkCondition`。
 - 新消息键必须在 `i18n/rbac/messages.properties` 中定义。
 - 禁止在新增或修改的 RBAC 管理校验中写死客户端消息。
 
-**验收**：搜索新增或修改的 `Preconditions` 调用；消息参数全部来自 `messages.get`，每个键在默认 RBAC 消息文件中存在。
+**验收**：搜索新增或修改的 `Preconditions` 调用；消息参数全部来自 `i18nMessageService.get`，每个键在默认 RBAC 消息文件中存在。
 
 **完整案例**：`C03`、`C08`。
 

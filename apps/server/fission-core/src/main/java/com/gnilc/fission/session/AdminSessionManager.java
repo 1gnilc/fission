@@ -14,44 +14,44 @@ public class AdminSessionManager implements SessionManager {
     private static final SessionPolicy POLICY = new SessionPolicy(
             "sys_admin", "sys:admin", Duration.ofDays(7), Duration.ofDays(30));
 
-    private final SessionEngine sessions;
+    private final SessionEngine sessionEngine;
 
     @Autowired
     public AdminSessionManager(StringRedisTemplate redis) {
         this(new SessionEngine(POLICY, new SessionRedisStore(redis)));
     }
 
-    AdminSessionManager(SessionEngine sessions) {
-        this.sessions = sessions;
+    AdminSessionManager(SessionEngine sessionEngine) {
+        this.sessionEngine = sessionEngine;
     }
 
     @Override
     public boolean supportsAccessToken(String token) {
-        return sessions.supportsAccessToken(token);
+        return sessionEngine.supportsAccessToken(token);
     }
 
     @Override
     public SessionTokenPair createSession(Long userId) {
-        return sessions.createSession(userId);
+        return sessionEngine.createSession(userId);
     }
 
     @Override
     public Long validateAccessToken(String accessToken) {
-        return sessions.validateAccessToken(accessToken);
+        return sessionEngine.validateAccessToken(accessToken);
     }
 
     @Override
     public SessionTokenPair refreshSession(String refreshToken) {
-        return sessions.refreshSession(refreshToken);
+        return sessionEngine.refreshSession(refreshToken);
     }
 
     @Override
     public boolean logout(String refreshToken) {
-        return sessions.logout(refreshToken);
+        return sessionEngine.logout(refreshToken);
     }
 
     @Override
     public void cleanupUserSessions(Long userId) {
-        sessions.cleanupUserSessions(userId);
+        sessionEngine.cleanupUserSessions(userId);
     }
 }

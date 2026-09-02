@@ -44,7 +44,7 @@ class CustomerAuthApiIT extends ApiTestSupport {
     @Autowired
     private PermissionCacheService permissionCache;
     @Autowired
-    private UserRoleService userRoles;
+    private UserRoleService userRoleService;
 
     @Test
     void registrationAndSessionLifecycleUsePhoneIdentityAcrossTheRealStack() {
@@ -447,7 +447,7 @@ class CustomerAuthApiIT extends ApiTestSupport {
     void explicitGlobalRbacGrantAppliesToTheCustomerPrincipal() {
         Long userId = customerUserId();
         Long adminRoleId = roleId("admin");
-        userRoles.bindRole(userId, adminRoleId);
+        userRoleService.bindRole(userId, adminRoleId);
         permissionCache.resetAll();
         TokenPair pair = loginCustomer("234", "8031234567", "Strong#123");
 

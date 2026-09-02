@@ -21,20 +21,20 @@ class DepositRecoveryServiceTest {
         Instant cutoff = now.minus(Duration.ofMinutes(40));
         PaymentTransactionBo deposit = new PaymentTransactionBo();
         deposit.setTransactionNo("PT20260818030000000000000");
-        PaymentTransactionService transactions =
+        PaymentTransactionService paymentTransactionService =
                 mock(PaymentTransactionService.class);
         DepositPersistenceService persistence =
                 mock(DepositPersistenceService.class);
-        when(transactions.getStaleInProgressDeposits(cutoff))
+        when(paymentTransactionService.getStaleInProgressDeposits(cutoff))
                 .thenReturn(List.of(deposit));
         DepositRecoveryService recovery = new DepositRecoveryService(
-                transactions,
+                paymentTransactionService,
                 persistence,
                 Clock.fixed(now, ZoneOffset.UTC));
 
         recovery.recover();
 
-        verify(transactions).getStaleInProgressDeposits(cutoff);
+        verify(paymentTransactionService).getStaleInProgressDeposits(cutoff);
         verify(persistence).closeStale(deposit.getTransactionNo(), cutoff);
     }
 }

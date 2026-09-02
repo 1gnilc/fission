@@ -49,14 +49,14 @@ class SettingServiceTest {
     private final SettingLogDao settingLogDao = mock(SettingLogDao.class);
     private final AdminService adminService = mock(AdminService.class);
     private final UserContextService userContextService = mock(UserContextService.class);
-    private SettingService settings;
+    private SettingService settingService;
 
     @BeforeEach
     void setUp() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        settings = new SettingService(
+        settingService = new SettingService(
                 settingDao,
                 settingLogDao,
                 adminService,
@@ -78,7 +78,7 @@ class SettingServiceTest {
         RegSettingDto dto = new RegSettingDto();
         dto.setRegGiftAmount("12.5000");
 
-        settings.updateRegSetting(dto);
+        settingService.updateRegSetting(dto);
 
         assertThat(current.getValue()).isEqualTo("12.50");
         verify(settingLogDao).insert(any(SettingLogBo.class));
@@ -91,7 +91,7 @@ class SettingServiceTest {
         RegSettingDto dto = new RegSettingDto();
         dto.setRegGiftAmount("12.50");
 
-        settings.updateRegSetting(dto);
+        settingService.updateRegSetting(dto);
 
         verify(settingDao, never()).updateById(any(SettingBo.class));
         verify(settingLogDao, never()).insert(any(SettingLogBo.class));
@@ -105,7 +105,7 @@ class SettingServiceTest {
         when(settingDao.selectById(SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName()))
                 .thenReturn(null);
 
-        RegSettingVo result = settings.getRegSetting();
+        RegSettingVo result = settingService.getRegSetting();
 
         assertThat(result.getRegGiftAmount()).isEqualByComparingTo("25.00");
         assertThat(result.getNormalRegistrationCountryCodes()).isEmpty();
@@ -129,7 +129,7 @@ class SettingServiceTest {
         dto.setRegGiftAmount("25.00");
         dto.setNormalRegistrationCountryCodes(List.of("ng", "US", "Ng"));
 
-        settings.updateRegSetting(dto);
+        settingService.updateRegSetting(dto);
 
         verify(settingDao).insert(argThat((SettingBo setting) ->
                 SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName()
@@ -149,7 +149,7 @@ class SettingServiceTest {
         dto.setRegGiftAmount("25.00");
         dto.setNormalRegistrationCountryCodes(List.of("NGA"));
 
-        assertThatThrownBy(() -> settings.updateRegSetting(dto))
+        assertThatThrownBy(() -> settingService.updateRegSetting(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter unique two-letter country or region codes.");
 
@@ -161,24 +161,24 @@ class SettingServiceTest {
         when(settingDao.selectById(SettingKeys.REG_GIFT_AMOUNT.getName()))
                 .thenReturn(setting("not-an-amount"));
 
-        assertThatThrownBy(() -> settings.get(SettingKeys.REG_GIFT_AMOUNT))
+        assertThatThrownBy(() -> settingService.get(SettingKeys.REG_GIFT_AMOUNT))
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("The configured Setting value is invalid.");
 
         when(settingDao.selectById(SettingKeys.REG_GIFT_AMOUNT.getName()))
                 .thenReturn(setting("12.5"));
-        assertThatThrownBy(() -> settings.get(SettingKeys.REG_GIFT_AMOUNT))
+        assertThatThrownBy(() -> settingService.get(SettingKeys.REG_GIFT_AMOUNT))
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("The configured Setting value is invalid.");
 
         RegSettingDto dto = new RegSettingDto();
         dto.setRegGiftAmount("1.001");
-        assertThatThrownBy(() -> settings.updateRegSetting(dto))
+        assertThatThrownBy(() -> settingService.updateRegSetting(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter a valid amount with at most two decimal places.");
 
         dto.setRegGiftAmount(" 12.50 ");
-        assertThatThrownBy(() -> settings.updateRegSetting(dto))
+        assertThatThrownBy(() -> settingService.updateRegSetting(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter a valid amount with at most two decimal places.");
     }
@@ -188,7 +188,7 @@ class SettingServiceTest {
         when(settingDao.selectById(SettingKeys.REG_GIFT_AMOUNT.getName()))
                 .thenReturn(null);
 
-        assertThatThrownBy(() -> settings.get(SettingKeys.REG_GIFT_AMOUNT))
+        assertThatThrownBy(() -> settingService.get(SettingKeys.REG_GIFT_AMOUNT))
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("The configured Setting is missing.");
     }
@@ -206,7 +206,7 @@ class SettingServiceTest {
         PaymentSettingDto dto = new PaymentSettingDto();
         dto.setRedirectOrigins("https://mobile.example.com,http://localhost:6088");
 
-        settings.updatePaymentSetting(dto);
+        settingService.updatePaymentSetting(dto);
 
         ArgumentCaptor<SettingBo> settingCaptor = ArgumentCaptor.forClass(SettingBo.class);
         verify(settingDao).insert(settingCaptor.capture());
@@ -225,7 +225,7 @@ class SettingServiceTest {
         when(settingDao.selectById(SettingKeys.PAYMENT_REDIRECT_ORIGINS.getName()))
                 .thenReturn(null);
 
-        assertThat(settings.getPaymentSetting().getRedirectOrigins()).isNull();
+        assertThat(settingService.getPaymentSetting().getRedirectOrigins()).isNull();
     }
 
     @Test
@@ -247,7 +247,7 @@ class SettingServiceTest {
         dto.setLevel2Rate("2.00");
         dto.setLevel3Rate("1.50");
 
-        settings.updateReferralLevelSetting(dto);
+        settingService.updateReferralLevelSetting(dto);
 
         assertThat(l1.getValue()).isEqualTo("11.00");
         assertThat(l2.getValue()).isEqualTo("2.00");
@@ -275,7 +275,7 @@ class SettingServiceTest {
         dto.setLevel2Rate("25.1");
         dto.setLevel3Rate("25.110000");
 
-        settings.updateReferralLevelSetting(dto);
+        settingService.updateReferralLevelSetting(dto);
 
         assertThat(l1.getValue()).isEqualTo("25.00");
         assertThat(l2.getValue()).isEqualTo("25.10");
@@ -294,7 +294,7 @@ class SettingServiceTest {
         WithdrawalSettingDto dto = withdrawalSetting();
         dto.setMaxAmount("4000.00");
 
-        settings.updateWithdrawalSetting(dto);
+        settingService.updateWithdrawalSetting(dto);
 
         verify(settingDao).updateById(argThat((SettingBo setting) ->
                 "WITHDRAWAL_MAX_AMOUNT".equals(setting.getName())
@@ -316,7 +316,7 @@ class SettingServiceTest {
                 .thenReturn(setting(SettingKeys.SUPPORT_HOURS.getName(),
                         " Mon–Fri 09:00–18:00 "));
 
-        var result = settings.getCustomerSupportSettings();
+        var result = settingService.getCustomerSupportSettings();
 
         assertThat(result.getTelegramSupportLink())
                 .isEqualTo("https://t.me/SupportCaseSensitive");
@@ -352,7 +352,7 @@ class SettingServiceTest {
         dto.setTelegramBotLink("https://t.me/QualitySupportBot");
         dto.setSupportHours(" Mon–Fri 09:00–18:00 ");
 
-        settings.updateCustomerSupportSettings(dto);
+        settingService.updateCustomerSupportSettings(dto);
 
         verify(settingDao).insert(argThat((SettingBo setting) ->
                 SettingKeys.TELEGRAM_SUPPORT_LINK.getName().equals(setting.getName())
@@ -371,7 +371,7 @@ class SettingServiceTest {
         dto.setTelegramSupportLink("https://example.com/support");
         dto.setSupportHours("Always open");
 
-        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+        assertThatThrownBy(() -> settingService.updateCustomerSupportSettings(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Telegram links must use HTTPS on t.me with a destination path "
                         + "and no credentials or custom port.");
@@ -385,7 +385,7 @@ class SettingServiceTest {
         dto.setTelegramBotLink("https://example.com/support-bot");
         dto.setSupportHours("Always open");
 
-        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+        assertThatThrownBy(() -> settingService.updateCustomerSupportSettings(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Telegram links must use HTTPS on t.me with a destination path "
                         + "and no credentials or custom port.");
@@ -397,7 +397,7 @@ class SettingServiceTest {
     void customerSupportUpdateRejectsWhitespaceOnlySupportHoursWithoutWriting() {
         CustomerSupportSettingsDto dto = customerSupportSettings(null, null, " \t\n ");
 
-        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+        assertThatThrownBy(() -> settingService.updateCustomerSupportSettings(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Support Hours must be a non-empty display string.");
 
@@ -420,7 +420,7 @@ class SettingServiceTest {
         dto.setFeeRate("1.50");
         dto.setSubmissionEnd("18:30");
 
-        settings.updateWithdrawalSetting(dto);
+        settingService.updateWithdrawalSetting(dto);
 
         verify(settingDao, org.mockito.Mockito.times(2)).updateById(any(SettingBo.class));
         verify(settingLogDao, org.mockito.Mockito.times(2)).insert(any(SettingLogBo.class));
@@ -440,7 +440,7 @@ class SettingServiceTest {
         dto.setMinAmount("25.000000");
         dto.setMaxAmount("1000000.00");
 
-        settings.updateWithdrawalSetting(dto);
+        settingService.updateWithdrawalSetting(dto);
 
         verify(settingDao).updateById(argThat((SettingBo setting) ->
                 "WITHDRAWAL_FEE_RATE".equals(setting.getName())
@@ -455,7 +455,7 @@ class SettingServiceTest {
         WithdrawalSettingDto dto = withdrawalSetting();
         dto.setMinAmount("1000.01");
 
-        assertThatThrownBy(() -> settings.updateWithdrawalSetting(dto))
+        assertThatThrownBy(() -> settingService.updateWithdrawalSetting(dto))
                 .isInstanceOf(InvalidArgumentException.class);
 
         verify(settingDao, never()).selectByNameForUpdate(any());
@@ -478,7 +478,7 @@ class SettingServiceTest {
         dto.setAllowedWeekdays(EnumSet.noneOf(DayOfWeek.class));
         dto.setTimeZone("America/New_York");
 
-        settings.updateWorkSetting(dto);
+        settingService.updateWorkSetting(dto);
 
         verify(settingDao, times(2)).updateById(any(SettingBo.class));
         verify(settingLogDao, times(2)).insert(any(SettingLogBo.class));
@@ -495,7 +495,7 @@ class SettingServiceTest {
         });
         CustomerSupportSettingsDto dto = customerSupportSettings(null, null, supportHours);
 
-        assertThatCode(() -> settings.updateCustomerSupportSettings(dto))
+        assertThatCode(() -> settingService.updateCustomerSupportSettings(dto))
                 .doesNotThrowAnyException();
 
         verify(settingDao, never()).insert(any(SettingBo.class));
@@ -510,7 +510,7 @@ class SettingServiceTest {
                 null,
                 "😀".repeat(4001));
 
-        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+        assertThatThrownBy(() -> settingService.updateCustomerSupportSettings(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Support Hours must be a non-empty display string.");
 
@@ -537,7 +537,7 @@ class SettingServiceTest {
                 null,
                 "Always open");
 
-        assertThatCode(() -> settings.updateCustomerSupportSettings(dto))
+        assertThatCode(() -> settingService.updateCustomerSupportSettings(dto))
                 .doesNotThrowAnyException();
 
         verify(settingDao, never()).insert(any(SettingBo.class));
@@ -552,7 +552,7 @@ class SettingServiceTest {
                 null,
                 "Always open");
 
-        assertThatThrownBy(() -> settings.updateCustomerSupportSettings(dto))
+        assertThatThrownBy(() -> settingService.updateCustomerSupportSettings(dto))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Telegram links must use HTTPS on t.me with a destination path "
                         + "and no credentials or custom port.");
@@ -568,20 +568,20 @@ class SettingServiceTest {
     void settingLogQueryRejectsUnknownNamesAndReversedClosedRanges() {
         SettingLogPageDto unknown = new SettingLogPageDto();
         unknown.setName("UNKNOWN");
-        assertThatThrownBy(() -> settings.getSettingLogPage(unknown))
+        assertThatThrownBy(() -> settingService.getSettingLogPage(unknown))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("The Setting name is not supported.");
 
         SettingLogPageDto padded = new SettingLogPageDto();
         padded.setName(" REG_GIFT_AMOUNT ");
-        assertThatThrownBy(() -> settings.getSettingLogPage(padded))
+        assertThatThrownBy(() -> settingService.getSettingLogPage(padded))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("The Setting name is not supported.");
 
         SettingLogPageDto invalidRange = new SettingLogPageDto();
         invalidRange.setCreateTimeFrom(Instant.parse("2026-08-11T10:00:00Z"));
         invalidRange.setCreateTimeTo(Instant.parse("2026-08-11T09:59:59Z"));
-        assertThatThrownBy(() -> settings.getSettingLogPage(invalidRange))
+        assertThatThrownBy(() -> settingService.getSettingLogPage(invalidRange))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Start time must not be after end time.");
 
@@ -593,7 +593,7 @@ class SettingServiceTest {
         when(settingLogDao.selectPage(any(IPage.class), any(Wrapper.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThat(settings.getSettingLogPage(valid).getList()).isEmpty();
+        assertThat(settingService.getSettingLogPage(valid).getList()).isEmpty();
         verify(settingLogDao).selectPage(any(IPage.class), any(Wrapper.class));
     }
 
@@ -607,7 +607,7 @@ class SettingServiceTest {
         when(settingLogDao.selectPage(any(IPage.class), any(Wrapper.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThat(settings.getSettingLogPage(query).getList()).isEmpty();
+        assertThat(settingService.getSettingLogPage(query).getList()).isEmpty();
 
         verify(settingLogDao).selectPage(any(IPage.class), any(Wrapper.class));
     }

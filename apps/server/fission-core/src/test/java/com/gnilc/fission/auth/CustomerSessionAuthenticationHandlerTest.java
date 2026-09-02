@@ -18,15 +18,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class CustomerSessionAuthenticationHandlerTest {
-    private final CustomerSessionManager sessions = mock(CustomerSessionManager.class);
-    private final CustomerService customers = mock(CustomerService.class);
+    private final CustomerSessionManager customerSessionManager = mock(CustomerSessionManager.class);
+    private final CustomerService customerService = mock(CustomerService.class);
     private final CustomerSessionAuthenticationHandler handler =
             new CustomerSessionAuthenticationHandler(
-                    sessions, customers, messages(), AuthLocaleTestSupport.localeResolver());
+                    customerSessionManager, customerService, messages(), AuthLocaleTestSupport.localeResolver());
 
     @Test
     void supportsOnlyCustomerSessionTokens() {
-        when(sessions.supportsAccessToken("customer.7.value")).thenReturn(true);
+        when(customerSessionManager.supportsAccessToken("customer.7.value")).thenReturn(true);
 
         assertThat(handler.supports(context("Bearer customer.7.value"))).isTrue();
         assertThat(handler.supports(context("Bearer sys_admin.7.value"))).isFalse();
@@ -36,10 +36,10 @@ class CustomerSessionAuthenticationHandlerTest {
     @Test
     void validCustomerTokenCreatesTheGlobalRbacPrincipal() {
         MockHttpServletRequest request = request("Bearer customer.7.valid");
-        when(sessions.validateAccessToken("customer.7.valid")).thenReturn(84L);
+        when(customerSessionManager.validateAccessToken("customer.7.valid")).thenReturn(84L);
         CustomerBo customer = new CustomerBo();
         customer.setStatus(true);
-        when(customers.getCustomerByUserId(84L)).thenReturn(customer);
+        when(customerService.getCustomerByUserId(84L)).thenReturn(customer);
 
         AuthenticationResult result = handler.authenticate(context(request));
 
@@ -52,7 +52,7 @@ class CustomerSessionAuthenticationHandlerTest {
         MockHttpServletRequest request = request("Bearer customer.7.invalid");
         request.addHeader("Accept-Language", "zh-CN");
         request.addPreferredLocale(Locale.SIMPLIFIED_CHINESE);
-        when(sessions.validateAccessToken("customer.7.invalid")).thenReturn(null);
+        when(customerSessionManager.validateAccessToken("customer.7.invalid")).thenReturn(null);
 
         AuthenticationResult result = handler.authenticate(context(request));
 
@@ -62,16 +62,16 @@ class CustomerSessionAuthenticationHandlerTest {
 
     @Test
     void disabledCustomerTokenIsRejectedAndAllSessionsAreRevoked() {
-        when(sessions.validateAccessToken("customer.7.valid")).thenReturn(84L);
+        when(customerSessionManager.validateAccessToken("customer.7.valid")).thenReturn(84L);
         CustomerBo customer = new CustomerBo();
         customer.setStatus(false);
-        when(customers.getCustomerByUserId(84L)).thenReturn(customer);
+        when(customerService.getCustomerByUserId(84L)).thenReturn(customer);
 
         AuthenticationResult result = handler.authenticate(
                 context("Bearer customer.7.valid"));
 
         assertThat(result.isAuthenticated()).isFalse();
-        org.mockito.Mockito.verify(sessions).cleanupUserSessions(84L);
+        org.mockito.Mockito.verify(customerSessionManager).cleanupUserSessions(84L);
     }
 
     private ServletAuthenticationContext context(String authorization) {

@@ -19,13 +19,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class CustomerReferralTierAdministrationControllerTest {
-    private final ReferralTierService tiers = mock(ReferralTierService.class);
+    private final ReferralTierService referralTierService = mock(ReferralTierService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                new CustomerReferralTierAdministrationController(tiers))
+                new CustomerReferralTierAdministrationController(referralTierService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -39,11 +39,11 @@ class CustomerReferralTierAdministrationControllerTest {
         mvc.perform(post("/customer-referral-tier/automatic/{customerId}", 41))
                 .andExpect(status().isOk());
 
-        verify(tiers).setCustomerTier(
+        verify(referralTierService).setCustomerTier(
                 org.mockito.ArgumentMatchers.eq(41L),
                 org.mockito.ArgumentMatchers.argThat(dto ->
                         "GOLD".equals(dto.getTier())));
-        verify(tiers).enableAutomaticTier(41L);
+        verify(referralTierService).enableAutomaticTier(41L);
     }
 
     @Test
@@ -53,7 +53,7 @@ class CustomerReferralTierAdministrationControllerTest {
                 .andExpect(status().isBadRequest());
 
         doThrow(new InvalidArgumentException("Invalid referral tier."))
-                .when(tiers).setCustomerTier(eq(41L), any());
+                .when(referralTierService).setCustomerTier(eq(41L), any());
         mvc.perform(post("/customer-referral-tier/update/{customerId}", 41)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tier\":\"INVALID\"}"))

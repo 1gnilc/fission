@@ -25,12 +25,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class WithdrawalControllerTest {
-    private final WithdrawalService withdrawals = mock(WithdrawalService.class);
+    private final WithdrawalService withdrawalService = mock(WithdrawalService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new WithdrawalController(withdrawals))
+        mvc = MockMvcBuilders.standaloneSetup(new WithdrawalController(withdrawalService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -41,11 +41,11 @@ class WithdrawalControllerTest {
         config.setFeeRate("1.00");
         WithdrawalVo withdrawal = new WithdrawalVo();
         withdrawal.setId(9L);
-        when(withdrawals.getConfig()).thenReturn(config);
-        when(withdrawals.submit(any())).thenReturn(withdrawal);
-        when(withdrawals.getPage(any()))
+        when(withdrawalService.getConfig()).thenReturn(config);
+        when(withdrawalService.submit(any())).thenReturn(withdrawal);
+        when(withdrawalService.getPage(any()))
                 .thenReturn(new PageResult<>(List.of(withdrawal), 1, 10, 1));
-        when(withdrawals.getDetail(9L)).thenReturn(withdrawal);
+        when(withdrawalService.getDetail(9L)).thenReturn(withdrawal);
 
         mvc.perform(post("/withdrawal/config"))
                 .andExpect(status().isOk())
@@ -67,10 +67,10 @@ class WithdrawalControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(9));
 
-        verify(withdrawals).submit(org.mockito.ArgumentMatchers.argThat(dto ->
+        verify(withdrawalService).submit(org.mockito.ArgumentMatchers.argThat(dto ->
                 "3000.00".equals(dto.getAmount())
                         && "123456".equals(dto.getPaymentPassword())));
-        verify(withdrawals).getPage(org.mockito.ArgumentMatchers.argThat(dto ->
+        verify(withdrawalService).getPage(org.mockito.ArgumentMatchers.argThat(dto ->
                 Set.of(
                         WithdrawalStatus.PENDING,
                         WithdrawalStatus.APPROVED,
@@ -85,7 +85,7 @@ class WithdrawalControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10001));
 
-        when(withdrawals.submit(any()))
+        when(withdrawalService.submit(any()))
                 .thenThrow(new InvalidArgumentException("Invalid withdrawal."));
         mvc.perform(post("/withdrawal/submit")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))

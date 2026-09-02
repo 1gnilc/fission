@@ -43,7 +43,7 @@ public class WithdrawalService {
     private final WithdrawalAmountOptionService withdrawalAmountOptionService;
     private final SettingService settingService;
     private final WithdrawalRecordService withdrawalRecordService;
-    private final CustomerBalanceMovementService balanceMovements;
+    private final CustomerBalanceMovementService customerBalanceMovementService;
     private final Clock clock;
     private final I18nMessageService i18nMessageService;
 
@@ -56,7 +56,7 @@ public class WithdrawalService {
             WithdrawalAmountOptionService withdrawalAmountOptionService,
             SettingService settingService,
             WithdrawalRecordService withdrawalRecordService,
-            CustomerBalanceMovementService balanceMovements,
+            CustomerBalanceMovementService customerBalanceMovementService,
             Clock clock,
             I18nMessageService i18nMessageService) {
         this.customerContextService = customerContextService;
@@ -67,7 +67,7 @@ public class WithdrawalService {
         this.withdrawalAmountOptionService = withdrawalAmountOptionService;
         this.settingService = settingService;
         this.withdrawalRecordService = withdrawalRecordService;
-        this.balanceMovements = balanceMovements;
+        this.customerBalanceMovementService = customerBalanceMovementService;
         this.clock = clock;
         this.i18nMessageService = i18nMessageService;
     }
@@ -125,7 +125,7 @@ public class WithdrawalService {
         withdrawal.setStatus(WithdrawalStatus.PENDING);
         Preconditions.checkError(withdrawalRecordService.save(withdrawal),
                 i18nMessageService.get("system.withdrawal.create.failed"));
-        balanceMovements.apply(
+        customerBalanceMovementService.apply(
                 customer.getId(),
                 LedgerType.WITHDRAWAL_HOLD,
                 amount,

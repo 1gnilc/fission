@@ -16,13 +16,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ReferralSettlementServiceTest {
-    private final SettingService settings = mock(SettingService.class);
-    private final ReferralTierService tiers = mock(ReferralTierService.class);
+    private final SettingService settingService = mock(SettingService.class);
+    private final ReferralTierService referralTierService = mock(ReferralTierService.class);
     private final ReferralQualificationService qualification =
             mock(ReferralQualificationService.class);
-    private final ReferralRewardService rewards = mock(ReferralRewardService.class);
+    private final ReferralRewardService referralRewardService = mock(ReferralRewardService.class);
     private final ReferralSettlementService settlement = new ReferralSettlementService(
-            settings, tiers, qualification, rewards);
+            settingService, referralTierService, qualification, referralRewardService);
 
     @Test
     void settleReadsOneConfigurationSetBeforeQualificationAndRewards() {
@@ -34,19 +34,19 @@ class ReferralSettlementServiceTest {
                 new BigDecimal("2.00"),
                 new BigDecimal("1.00"));
         List<ReferralTierBo> managedTiers = List.of(new ReferralTierBo());
-        when(settings.getReferralLevelRates()).thenReturn(rates);
-        when(tiers.getManagedTiers()).thenReturn(managedTiers);
+        when(settingService.getReferralLevelRates()).thenReturn(rates);
+        when(referralTierService.getManagedTiers()).thenReturn(managedTiers);
 
         settlement.settle(depositor, principal, "PT20260814010203004000000");
 
         verify(qualification).qualify(depositor, managedTiers);
-        verify(rewards).reward(
+        verify(referralRewardService).reward(
                 41L, principal, "PT20260814010203004000000", rates, managedTiers);
     }
 
     @Test
     void settleStopsBeforeSideEffectsWhenConfigurationCannotBeRead() {
-        when(settings.getReferralLevelRates()).thenThrow(new IllegalStateException("unavailable"));
+        when(settingService.getReferralLevelRates()).thenThrow(new IllegalStateException("unavailable"));
 
         assertThatThrownBy(() -> settlement.settle(
                 new CustomerBo(),
@@ -57,7 +57,7 @@ class ReferralSettlementServiceTest {
         verify(qualification, never()).qualify(
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyList());
-        verify(rewards, never()).reward(
+        verify(referralRewardService, never()).reward(
                 org.mockito.ArgumentMatchers.anyLong(),
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyString(),

@@ -26,12 +26,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class SettingControllerTest {
-    private final SettingService settings = mock(SettingService.class);
+    private final SettingService settingService = mock(SettingService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new SettingController(settings))
+        mvc = MockMvcBuilders.standaloneSetup(new SettingController(settingService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -48,10 +48,10 @@ class SettingControllerTest {
         withdrawal.setSubmissionStart("09:00");
         withdrawal.setSubmissionEnd("18:30");
         withdrawal.setSubmissionTimeZone("Africa/Lagos");
-        when(settings.getWithdrawalSetting()).thenReturn(withdrawal);
+        when(settingService.getWithdrawalSetting()).thenReturn(withdrawal);
         ReferralLevelSettingVo referral = new ReferralLevelSettingVo();
         referral.setLevel1Rate("10.00");
-        when(settings.getReferralLevelSetting()).thenReturn(referral);
+        when(settingService.getReferralLevelSetting()).thenReturn(referral);
 
         mvc.perform(post("/setting/withdrawal"))
                 .andExpect(status().isOk())
@@ -70,7 +70,7 @@ class SettingControllerTest {
                                 """))
                 .andExpect(status().isOk());
 
-        verify(settings).updateWithdrawalSetting(
+        verify(settingService).updateWithdrawalSetting(
                 org.mockito.ArgumentMatchers.argThat(value ->
                         "18:30".equals(value.getSubmissionEnd())));
     }
@@ -80,7 +80,7 @@ class SettingControllerTest {
         WorkSettingVo work = new WorkSettingVo();
         work.setAllowedWeekdays(EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.SATURDAY));
         work.setTimeZone("Africa/Lagos");
-        when(settings.getWorkSetting()).thenReturn(work);
+        when(settingService.getWorkSetting()).thenReturn(work);
 
         mvc.perform(post("/setting/work"))
                 .andExpect(status().isOk())
@@ -94,7 +94,7 @@ class SettingControllerTest {
                                 """))
                 .andExpect(status().isOk());
 
-        verify(settings).updateWorkSetting(org.mockito.ArgumentMatchers.argThat(value ->
+        verify(settingService).updateWorkSetting(org.mockito.ArgumentMatchers.argThat(value ->
                 "America/New_York".equals(value.getTimeZone())
                         && value.getAllowedWeekdays().equals(EnumSet.of(
                         DayOfWeek.MONDAY, DayOfWeek.SATURDAY))));
@@ -107,7 +107,7 @@ class SettingControllerTest {
                 .andExpect(status().isBadRequest());
 
         doThrow(new InvalidArgumentException("Invalid withdrawal setting."))
-                .when(settings).updateWithdrawalSetting(any());
+                .when(settingService).updateWithdrawalSetting(any());
         mvc.perform(post("/setting/withdrawal/update")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk())

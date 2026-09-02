@@ -22,11 +22,11 @@ class SessionManagerTest {
     @Test
     void customerSessionRevocationRunsOnlyAfterTheOwningTransactionCommits() {
         SessionEngine engine = mock(SessionEngine.class);
-        CustomerSessionManager sessions = new CustomerSessionManager(engine);
+        CustomerSessionManager customerSessionManager = new CustomerSessionManager(engine);
         TransactionSynchronizationManager.initSynchronization();
         TransactionSynchronizationManager.setActualTransactionActive(true);
         try {
-            sessions.cleanupUserSessionsAfterCommit(42L);
+            customerSessionManager.cleanupUserSessionsAfterCommit(42L);
 
             verify(engine, never()).cleanupUserSessions(42L);
             for (TransactionSynchronization synchronization
@@ -43,13 +43,13 @@ class SessionManagerTest {
     @Test
     void postCommitRevocationFailureDoesNotReportTheCommittedWriteAsRolledBack() {
         SessionEngine engine = mock(SessionEngine.class);
-        CustomerSessionManager sessions = new CustomerSessionManager(engine);
+        CustomerSessionManager customerSessionManager = new CustomerSessionManager(engine);
         doThrow(new IllegalStateException("Redis unavailable"))
                 .when(engine).cleanupUserSessions(42L);
         TransactionSynchronizationManager.initSynchronization();
         TransactionSynchronizationManager.setActualTransactionActive(true);
         try {
-            sessions.cleanupUserSessionsAfterCommit(42L);
+            customerSessionManager.cleanupUserSessionsAfterCommit(42L);
             TransactionSynchronization synchronization =
                     TransactionSynchronizationManager.getSynchronizations().get(0);
 

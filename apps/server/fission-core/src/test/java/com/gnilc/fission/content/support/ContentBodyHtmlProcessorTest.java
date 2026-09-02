@@ -20,9 +20,9 @@ class ContentBodyHtmlProcessorTest {
     @BeforeEach
     void setUp() {
         imageService = mock(ImageService.class);
-        I18nMessageService messages = mock(I18nMessageService.class);
-        when(messages.get(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        processor = new ContentBodyHtmlProcessor(imageService, messages);
+        I18nMessageService i18nMessageService = mock(I18nMessageService.class);
+        when(i18nMessageService.get(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        processor = new ContentBodyHtmlProcessor(imageService, i18nMessageService);
     }
 
     @Test

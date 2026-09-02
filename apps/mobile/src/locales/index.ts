@@ -138,9 +138,9 @@ function setI18nLanguage(locale: AppLocale) {
 }
 
 async function setupI18n(app: App, options: LocaleSetupOptions = {}) {
-  const preferences = usePreferences();
+  const preferencesStore = usePreferences();
   await coreSetup(app, {
-    defaultLocale: preferences.locale,
+    defaultLocale: preferencesStore.locale,
     loadMessages,
     missingWarn: !import.meta.env.PROD,
     ...options,

@@ -78,7 +78,7 @@ class NekPayPaymentChannelStrategyTest {
             mock(PaymentInitiationRecorder.class);
     private final PaymentOrderQueryRateLimiter orderQueryRateLimiter =
             mock(PaymentOrderQueryRateLimiter.class);
-    private final PaymentSubTransactionApplication subTransactions =
+    private final PaymentSubTransactionApplication paymentSubTransactionApplication =
             mock(PaymentSubTransactionApplication.class);
     private final ProviderCallbackLogService callbackLogService =
             mock(ProviderCallbackLogService.class);
@@ -98,7 +98,7 @@ class NekPayPaymentChannelStrategyTest {
                 orderQueryRateLimiter,
                 signer,
                 objectMapper,
-                subTransactions,
+                paymentSubTransactionApplication,
                 new ProviderCallbackExecutor(
                         objectMapper,
                         callbackLogService,
@@ -274,7 +274,7 @@ class NekPayPaymentChannelStrategyTest {
         fields.put("sign", signer.sign(fields, SECRET));
         MockHttpServletRequest request = formRequest(fields);
         MockHttpServletResponse response = new MockHttpServletResponse();
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
 
         strategy.handleTransferCallback(
                 new TransferCallbackContext(
@@ -288,7 +288,7 @@ class NekPayPaymentChannelStrategyTest {
 
         ArgumentCaptor<VerifiedPaymentSubTransaction> callback =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
-        verify(subTransactions).apply(callback.capture());
+        verify(paymentSubTransactionApplication).apply(callback.capture());
         assertThat(callback.getValue().getOutcome())
                 .isEqualTo(PaymentSubTransactionOutcome.FAILED);
         assertThat(response.getStatus()).isEqualTo(200);
@@ -316,7 +316,7 @@ class NekPayPaymentChannelStrategyTest {
 
         assertThat(response.getStatus()).isEqualTo(400);
         assertThat(response.getContentAsString()).isEqualTo("failure");
-        verify(subTransactions, never()).apply(any());
+        verify(paymentSubTransactionApplication, never()).apply(any());
         ArgumentCaptor<ProviderCallbackLogBo> log =
                 ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
         verify(callbackLogService).appendIndependent(log.capture());
@@ -329,7 +329,7 @@ class NekPayPaymentChannelStrategyTest {
     @Test
     void callbackProcessorFailureDoesNotEscapeAndReturnsServerError()
             throws Exception {
-        when(subTransactions.apply(any()))
+        when(paymentSubTransactionApplication.apply(any()))
                 .thenThrow(new IllegalStateException("database unavailable"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -350,7 +350,7 @@ class NekPayPaymentChannelStrategyTest {
     @Test
     void callbackLogFailureReturnsServerErrorWithoutSecondAppend()
             throws Exception {
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
         when(callbackLogService.appendIndependent(any())).thenReturn(false);
         MockHttpServletResponse response = new MockHttpServletResponse();
 

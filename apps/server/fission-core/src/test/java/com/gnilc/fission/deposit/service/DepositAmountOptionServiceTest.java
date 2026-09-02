@@ -22,16 +22,16 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 class DepositAmountOptionServiceTest {
-    private DepositAmountOptionServiceImpl amountOptions;
+    private DepositAmountOptionServiceImpl depositAmountOptionService;
 
     @BeforeEach
     void setUp() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        amountOptions = spy(new DepositAmountOptionServiceImpl(
+        depositAmountOptionService = spy(new DepositAmountOptionServiceImpl(
                 new I18nMessageService(source, "en-US")));
-        doReturn(0L).when(amountOptions).count(any());
+        doReturn(0L).when(depositAmountOptionService).count(any());
     }
 
     @Test
@@ -40,15 +40,15 @@ class DepositAmountOptionServiceTest {
             DepositAmountOptionBo option = invocation.getArgument(0);
             option.setId(7L);
             return true;
-        }).when(amountOptions).save(any(DepositAmountOptionBo.class));
+        }).when(depositAmountOptionService).save(any(DepositAmountOptionBo.class));
         DepositAmountOptionDto dto = new DepositAmountOptionDto();
         dto.setAmount("3000.00");
         dto.setGift("200.00");
 
-        Long id = amountOptions.create(dto);
+        Long id = depositAmountOptionService.create(dto);
 
         assertThat(id).isEqualTo(7L);
-        verify(amountOptions).save(org.mockito.ArgumentMatchers.argThat(option ->
+        verify(depositAmountOptionService).save(org.mockito.ArgumentMatchers.argThat(option ->
                 new BigDecimal("3000.000000").equals(option.getAmount())
                         && new BigDecimal("200.000000").equals(option.getGift())));
     }
@@ -59,18 +59,18 @@ class DepositAmountOptionServiceTest {
             DepositAmountOptionBo option = invocation.getArgument(0);
             option.setId(7L);
             return true;
-        }).when(amountOptions).save(any(DepositAmountOptionBo.class));
+        }).when(depositAmountOptionService).save(any(DepositAmountOptionBo.class));
         DepositAmountOptionDto dto = new DepositAmountOptionDto();
         dto.setAmount("12.12000");
         dto.setGift("0.01000");
 
-        assertThat(amountOptions.create(dto)).isEqualTo(7L);
-        verify(amountOptions).save(org.mockito.ArgumentMatchers.argThat(option ->
+        assertThat(depositAmountOptionService.create(dto)).isEqualTo(7L);
+        verify(depositAmountOptionService).save(org.mockito.ArgumentMatchers.argThat(option ->
                 new BigDecimal("12.120000").equals(option.getAmount())
                         && new BigDecimal("0.010000").equals(option.getGift())));
 
         dto.setAmount("12.12100");
-        assertThatThrownBy(() -> amountOptions.create(dto))
+        assertThatThrownBy(() -> depositAmountOptionService.create(dto))
                 .isInstanceOf(InvalidArgumentException.class);
     }
 
@@ -79,13 +79,13 @@ class DepositAmountOptionServiceTest {
         DepositAmountOptionDto zero = new DepositAmountOptionDto();
         zero.setAmount("0.00");
         zero.setGift("0.00");
-        assertThatThrownBy(() -> amountOptions.create(zero))
+        assertThatThrownBy(() -> depositAmountOptionService.create(zero))
                 .isInstanceOf(InvalidArgumentException.class);
 
         DepositAmountOptionDto negativeGift = new DepositAmountOptionDto();
         negativeGift.setAmount("1000.00");
         negativeGift.setGift("-0.01");
-        assertThatThrownBy(() -> amountOptions.create(negativeGift))
+        assertThatThrownBy(() -> depositAmountOptionService.create(negativeGift))
                 .isInstanceOf(InvalidArgumentException.class);
     }
 
@@ -93,15 +93,15 @@ class DepositAmountOptionServiceTest {
     void listAscendingAndRemovalUseThePhysicalResourceIdentity() {
         DepositAmountOptionBo high = option(2L, "3000.00");
         DepositAmountOptionBo low = option(1L, "1000.00");
-        doReturn(List.of(low, high)).when(amountOptions).list(any(Wrapper.class));
-        doReturn(low).when(amountOptions).getById(1L);
-        doReturn(true).when(amountOptions).removeById(1L);
+        doReturn(List.of(low, high)).when(depositAmountOptionService).list(any(Wrapper.class));
+        doReturn(low).when(depositAmountOptionService).getById(1L);
+        doReturn(true).when(depositAmountOptionService).removeById(1L);
 
-        assertThat(amountOptions.listAscending())
+        assertThat(depositAmountOptionService.listAscending())
                 .extracting(DepositAmountOptionBo::getAmount)
                 .containsExactly(new BigDecimal("1000.00"), new BigDecimal("3000.00"));
-        amountOptions.remove(1L);
-        verify(amountOptions).removeById(1L);
+        depositAmountOptionService.remove(1L);
+        verify(depositAmountOptionService).removeById(1L);
     }
 
     private DepositAmountOptionBo option(Long id, String amount) {

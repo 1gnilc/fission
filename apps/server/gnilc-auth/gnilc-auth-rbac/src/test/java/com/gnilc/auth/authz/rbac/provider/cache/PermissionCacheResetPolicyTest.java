@@ -14,12 +14,12 @@ import static org.mockito.Mockito.when;
 class PermissionCacheResetPolicyTest {
     @Test
     void mapsPermissionAndRoleChangesToAffectedCaches() {
-        RolePermissionService rolePermissions = mock(RolePermissionService.class);
-        UserRoleService userRoles = mock(UserRoleService.class);
-        when(rolePermissions.getRoleIds(11L)).thenReturn(List.of(2L, 3L));
-        when(userRoles.getUserIds(List.of(2L, 3L))).thenReturn(List.of(7L, 7L, 8L));
-        when(userRoles.getUserIds(2L)).thenReturn(List.of(7L));
-        PermissionCacheResetPolicy policy = new PermissionCacheResetPolicy(rolePermissions, userRoles);
+        RolePermissionService rolePermissionService = mock(RolePermissionService.class);
+        UserRoleService userRoleService = mock(UserRoleService.class);
+        when(rolePermissionService.getRoleIds(11L)).thenReturn(List.of(2L, 3L));
+        when(userRoleService.getUserIds(List.of(2L, 3L))).thenReturn(List.of(7L, 7L, 8L));
+        when(userRoleService.getUserIds(2L)).thenReturn(List.of(7L));
+        PermissionCacheResetPolicy policy = new PermissionCacheResetPolicy(rolePermissionService, userRoleService);
 
         assertThat(policy.commandsFor(AuthorizationEvent.of(
                 AuthorizationEvent.Type.PERMISSION, AuthorizationEvent.Action.UPDATE, 11L)))

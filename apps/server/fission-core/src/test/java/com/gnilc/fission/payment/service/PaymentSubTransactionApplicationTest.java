@@ -44,46 +44,46 @@ class PaymentSubTransactionApplicationTest {
 
     @Test
     void initialCollectionCreditsTheActualAmountAndCompletesTheParent() {
-        PaymentSubTransactionService subTransactions =
+        PaymentSubTransactionService paymentSubTransactionService =
                 mock(PaymentSubTransactionService.class);
-        PaymentTransactionService transactions =
+        PaymentTransactionService paymentTransactionService =
                 mock(PaymentTransactionService.class);
-        DepositRecordService deposits = mock(DepositRecordService.class);
-        CustomerService customers = mock(CustomerService.class);
-        CustomerBalanceMovementService movements =
+        DepositRecordService depositRecordService = mock(DepositRecordService.class);
+        CustomerService customerService = mock(CustomerService.class);
+        CustomerBalanceMovementService customerBalanceMovementService =
                 mock(CustomerBalanceMovementService.class);
-        ReferralSettlementService referrals =
+        ReferralSettlementService referralSettlementService =
                 mock(ReferralSettlementService.class);
-        WithdrawalTransferService withdrawals =
+        WithdrawalTransferService withdrawalTransferService =
                 mock(WithdrawalTransferService.class);
-        I18nMessageService messages = mock(I18nMessageService.class);
+        I18nMessageService i18nMessageService = mock(I18nMessageService.class);
         PaymentSubTransactionApplication application =
                 new PaymentSubTransactionApplication(
-                        subTransactions,
-                        transactions,
-                        deposits,
-                        customers,
-                        movements,
-                        referrals,
-                        withdrawals,
+                        paymentSubTransactionService,
+                        paymentTransactionService,
+                        depositRecordService,
+                        customerService,
+                        customerBalanceMovementService,
+                        referralSettlementService,
+                        withdrawalTransferService,
                         immediateTransactions(),
                         Clock.fixed(APPLIED_AT, ZoneOffset.UTC),
-                        messages);
+                        i18nMessageService);
 
         PaymentTransactionBo transaction = collectionTransaction();
         DepositBo deposit = deposit("100.000000", "5.000000", "0.000000");
         CustomerBo customer = new CustomerBo();
         customer.setId(30L);
-        when(transactions.getByTransactionNo(TRANSACTION_NO, true))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
-        when(subTransactions.getInitial(TRANSACTION_NO)).thenReturn(null);
-        when(deposits.getById(20L, true)).thenReturn(deposit);
-        when(customers.getCustomer(30L)).thenReturn(customer);
-        when(subTransactions.insert(any())).thenReturn(true);
-        when(customers.increaseDepositTotal(
+        when(paymentSubTransactionService.getInitial(TRANSACTION_NO)).thenReturn(null);
+        when(depositRecordService.getById(20L, true)).thenReturn(deposit);
+        when(customerService.getCustomer(30L)).thenReturn(customer);
+        when(paymentSubTransactionService.insert(any())).thenReturn(true);
+        when(customerService.increaseDepositTotal(
                 30L, new BigDecimal("40.000000"))).thenReturn(true);
-        when(transactions.updateById(transaction)).thenReturn(true);
-        when(deposits.updateById(deposit)).thenReturn(true);
+        when(paymentTransactionService.updateById(transaction)).thenReturn(true);
+        when(depositRecordService.updateById(deposit)).thenReturn(true);
 
         PaymentSubTransactionResult result = application.apply(
                 new VerifiedPaymentSubTransaction(
@@ -105,39 +105,39 @@ class PaymentSubTransactionApplicationTest {
         assertThat(deposit.getPaidTime()).isEqualTo(APPLIED_AT);
         assertThat(transaction.getStatus())
                 .isEqualTo(PaymentTransactionStatus.COMPLETED);
-        verify(movements).apply(
+        verify(customerBalanceMovementService).apply(
                 30L,
                 LedgerType.DEPOSIT,
                 new BigDecimal("40.000000"),
                 "20");
-        verify(customers).increaseDepositTotal(
+        verify(customerService).increaseDepositTotal(
                 30L, new BigDecimal("40.000000"));
-        verify(referrals).settle(
+        verify(referralSettlementService).settle(
                 customer, new BigDecimal("40.000000"), "20");
     }
 
     @Test
     void repeatCollectionCrossesTheTargetAndAwardsGiftOnce() {
-        PaymentSubTransactionService subTransactions =
+        PaymentSubTransactionService paymentSubTransactionService =
                 mock(PaymentSubTransactionService.class);
-        PaymentTransactionService transactions =
+        PaymentTransactionService paymentTransactionService =
                 mock(PaymentTransactionService.class);
-        DepositRecordService deposits = mock(DepositRecordService.class);
-        CustomerService customers = mock(CustomerService.class);
-        CustomerBalanceMovementService movements =
+        DepositRecordService depositRecordService = mock(DepositRecordService.class);
+        CustomerService customerService = mock(CustomerService.class);
+        CustomerBalanceMovementService customerBalanceMovementService =
                 mock(CustomerBalanceMovementService.class);
-        ReferralSettlementService referrals =
+        ReferralSettlementService referralSettlementService =
                 mock(ReferralSettlementService.class);
-        WithdrawalTransferService withdrawals =
+        WithdrawalTransferService withdrawalTransferService =
                 mock(WithdrawalTransferService.class);
         PaymentSubTransactionApplication application = application(
-                subTransactions,
-                transactions,
-                deposits,
-                customers,
-                movements,
-                referrals,
-                withdrawals);
+                paymentSubTransactionService,
+                paymentTransactionService,
+                depositRecordService,
+                customerService,
+                customerBalanceMovementService,
+                referralSettlementService,
+                withdrawalTransferService);
 
         PaymentTransactionBo transaction = collectionTransaction();
         transaction.setStatus(PaymentTransactionStatus.COMPLETED);
@@ -146,16 +146,16 @@ class PaymentSubTransactionApplicationTest {
         deposit.setStatus(DepositStatus.PAID);
         CustomerBo customer = new CustomerBo();
         customer.setId(30L);
-        when(transactions.getByTransactionNo(TRANSACTION_NO, true))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
-        when(subTransactions.getByPaymentNo(
+        when(paymentSubTransactionService.getByPaymentNo(
                 TRANSACTION_NO, "REPEAT-PAYMENT-1")).thenReturn(null);
-        when(deposits.getById(20L, true)).thenReturn(deposit);
-        when(customers.getCustomer(30L)).thenReturn(customer);
-        when(subTransactions.insert(any())).thenReturn(true);
-        when(customers.increaseDepositTotal(
+        when(depositRecordService.getById(20L, true)).thenReturn(deposit);
+        when(customerService.getCustomer(30L)).thenReturn(customer);
+        when(paymentSubTransactionService.insert(any())).thenReturn(true);
+        when(customerService.increaseDepositTotal(
                 30L, new BigDecimal("60.000000"))).thenReturn(true);
-        when(deposits.updateById(deposit)).thenReturn(true);
+        when(depositRecordService.updateById(deposit)).thenReturn(true);
 
         PaymentSubTransactionResult result = application.apply(
                 providerCollection(
@@ -166,54 +166,54 @@ class PaymentSubTransactionApplicationTest {
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.APPLIED);
         assertThat(deposit.getPaidAmount()).isEqualByComparingTo("100.000000");
-        org.mockito.InOrder movementOrder = inOrder(movements);
-        movementOrder.verify(movements).apply(
+        org.mockito.InOrder movementOrder = inOrder(customerBalanceMovementService);
+        movementOrder.verify(customerBalanceMovementService).apply(
                 30L, LedgerType.DEPOSIT, new BigDecimal("60.000000"), "20");
-        movementOrder.verify(movements).apply(
+        movementOrder.verify(customerBalanceMovementService).apply(
                 30L, LedgerType.DEPOSIT_GIFT, new BigDecimal("5.000000"), "20");
-        verify(customers).increaseDepositTotal(
+        verify(customerService).increaseDepositTotal(
                 30L, new BigDecimal("60.000000"));
-        verify(transactions, never()).updateById(transaction);
+        verify(paymentTransactionService, never()).updateById(transaction);
     }
 
     @Test
     void repeatCollectionBeforeInitialPersistsTheProviderOrderWithoutCompletingParent() {
-        PaymentSubTransactionService subTransactions =
+        PaymentSubTransactionService paymentSubTransactionService =
                 mock(PaymentSubTransactionService.class);
-        PaymentTransactionService transactions =
+        PaymentTransactionService paymentTransactionService =
                 mock(PaymentTransactionService.class);
-        DepositRecordService deposits = mock(DepositRecordService.class);
-        CustomerService customers = mock(CustomerService.class);
-        CustomerBalanceMovementService movements =
+        DepositRecordService depositRecordService = mock(DepositRecordService.class);
+        CustomerService customerService = mock(CustomerService.class);
+        CustomerBalanceMovementService customerBalanceMovementService =
                 mock(CustomerBalanceMovementService.class);
-        ReferralSettlementService referrals =
+        ReferralSettlementService referralSettlementService =
                 mock(ReferralSettlementService.class);
-        WithdrawalTransferService withdrawals =
+        WithdrawalTransferService withdrawalTransferService =
                 mock(WithdrawalTransferService.class);
         PaymentSubTransactionApplication application = application(
-                subTransactions,
-                transactions,
-                deposits,
-                customers,
-                movements,
-                referrals,
-                withdrawals);
+                paymentSubTransactionService,
+                paymentTransactionService,
+                depositRecordService,
+                customerService,
+                customerBalanceMovementService,
+                referralSettlementService,
+                withdrawalTransferService);
 
         PaymentTransactionBo transaction = collectionTransaction();
         DepositBo deposit = deposit("100.000000", "5.000000", "0.000000");
         CustomerBo customer = new CustomerBo();
         customer.setId(30L);
-        when(transactions.getByTransactionNo(TRANSACTION_NO, true))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
-        when(subTransactions.getByPaymentNo(
+        when(paymentSubTransactionService.getByPaymentNo(
                 TRANSACTION_NO, "REPEAT-PAYMENT-1")).thenReturn(null);
-        when(deposits.getById(20L, true)).thenReturn(deposit);
-        when(customers.getCustomer(30L)).thenReturn(customer);
-        when(subTransactions.insert(any())).thenReturn(true);
-        when(customers.increaseDepositTotal(
+        when(depositRecordService.getById(20L, true)).thenReturn(deposit);
+        when(customerService.getCustomer(30L)).thenReturn(customer);
+        when(paymentSubTransactionService.insert(any())).thenReturn(true);
+        when(customerService.increaseDepositTotal(
                 30L, new BigDecimal("40.000000"))).thenReturn(true);
-        when(transactions.updateById(transaction)).thenReturn(true);
-        when(deposits.updateById(deposit)).thenReturn(true);
+        when(paymentTransactionService.updateById(transaction)).thenReturn(true);
+        when(depositRecordService.updateById(deposit)).thenReturn(true);
 
         PaymentSubTransactionResult result = application.apply(
                 providerCollection(
@@ -229,35 +229,35 @@ class PaymentSubTransactionApplicationTest {
                 .isEqualTo(PaymentTransactionStatus.IN_PROGRESS);
         assertThat(deposit.getStatus()).isEqualTo(DepositStatus.PENDING);
         assertThat(deposit.getPaidAmount()).isEqualByComparingTo("40.000000");
-        verify(movements).apply(
+        verify(customerBalanceMovementService).apply(
                 30L, LedgerType.DEPOSIT, new BigDecimal("40.000000"), "20");
-        verify(customers).increaseDepositTotal(
+        verify(customerService).increaseDepositTotal(
                 30L, new BigDecimal("40.000000"));
-        verify(transactions).updateById(transaction);
+        verify(paymentTransactionService).updateById(transaction);
     }
 
     @Test
     void callbackRetryUsesTheSubTransactionIdentityAndHasNoEffects() {
-        PaymentSubTransactionService subTransactions =
+        PaymentSubTransactionService paymentSubTransactionService =
                 mock(PaymentSubTransactionService.class);
-        PaymentTransactionService transactions =
+        PaymentTransactionService paymentTransactionService =
                 mock(PaymentTransactionService.class);
-        DepositRecordService deposits = mock(DepositRecordService.class);
-        CustomerService customers = mock(CustomerService.class);
-        CustomerBalanceMovementService movements =
+        DepositRecordService depositRecordService = mock(DepositRecordService.class);
+        CustomerService customerService = mock(CustomerService.class);
+        CustomerBalanceMovementService customerBalanceMovementService =
                 mock(CustomerBalanceMovementService.class);
-        ReferralSettlementService referrals =
+        ReferralSettlementService referralSettlementService =
                 mock(ReferralSettlementService.class);
-        WithdrawalTransferService withdrawals =
+        WithdrawalTransferService withdrawalTransferService =
                 mock(WithdrawalTransferService.class);
         PaymentSubTransactionApplication application = application(
-                subTransactions,
-                transactions,
-                deposits,
-                customers,
-                movements,
-                referrals,
-                withdrawals);
+                paymentSubTransactionService,
+                paymentTransactionService,
+                depositRecordService,
+                customerService,
+                customerBalanceMovementService,
+                referralSettlementService,
+                withdrawalTransferService);
 
         PaymentTransactionBo transaction = collectionTransaction();
         transaction.setStatus(PaymentTransactionStatus.COMPLETED);
@@ -268,9 +268,9 @@ class PaymentSubTransactionApplicationTest {
         existing.setOutcome(PaymentSubTransactionOutcome.SUCCEEDED);
         existing.setPaymentNo("REPEAT-PAYMENT-1");
         existing.setAmount(new BigDecimal("60.000000"));
-        when(transactions.getByTransactionNo(TRANSACTION_NO, true))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
-        when(subTransactions.getByPaymentNo(
+        when(paymentSubTransactionService.getByPaymentNo(
                 TRANSACTION_NO, "REPEAT-PAYMENT-1")).thenReturn(existing);
 
         PaymentSubTransactionResult result = application.apply(
@@ -281,22 +281,22 @@ class PaymentSubTransactionApplicationTest {
 
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.DUPLICATE);
-        verify(subTransactions, never()).insert(any());
-        verify(deposits, never()).getById(any(), any(Boolean.class));
-        verify(movements, never()).apply(any(), any(), any(), any());
+        verify(paymentSubTransactionService, never()).insert(any());
+        verify(depositRecordService, never()).getById(any(), any(Boolean.class));
+        verify(customerBalanceMovementService, never()).apply(any(), any(), any(), any());
     }
 
     @Test
     void providerRetryOfAnAdminInitialCapturesTheProviderOrderAsDuplicate() {
-        PaymentSubTransactionService subTransactions =
+        PaymentSubTransactionService paymentSubTransactionService =
                 mock(PaymentSubTransactionService.class);
-        PaymentTransactionService transactions =
+        PaymentTransactionService paymentTransactionService =
                 mock(PaymentTransactionService.class);
-        DepositRecordService deposits = mock(DepositRecordService.class);
+        DepositRecordService depositRecordService = mock(DepositRecordService.class);
         PaymentSubTransactionApplication application = application(
-                subTransactions,
-                transactions,
-                deposits,
+                paymentSubTransactionService,
+                paymentTransactionService,
+                depositRecordService,
                 mock(CustomerService.class),
                 mock(CustomerBalanceMovementService.class),
                 mock(ReferralSettlementService.class),
@@ -311,10 +311,10 @@ class PaymentSubTransactionApplicationTest {
         existing.setPaymentType(PaymentSubTransactionType.INITIAL);
         existing.setOutcome(PaymentSubTransactionOutcome.SUCCEEDED);
         existing.setAmount(new BigDecimal("40.000000"));
-        when(transactions.getByTransactionNo(TRANSACTION_NO, true))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
-        when(subTransactions.getInitial(TRANSACTION_NO)).thenReturn(existing);
-        when(transactions.updateById(transaction)).thenReturn(true);
+        when(paymentSubTransactionService.getInitial(TRANSACTION_NO)).thenReturn(existing);
+        when(paymentTransactionService.updateById(transaction)).thenReturn(true);
 
         PaymentSubTransactionResult result = application.apply(
                 providerCollection(
@@ -327,21 +327,21 @@ class PaymentSubTransactionApplicationTest {
         assertThat(result.getSubTransactionId()).isEqualTo(88L);
         assertThat(transaction.getProviderTransactionNo())
                 .isEqualTo("PROVIDER-ORDER-1");
-        verify(transactions).updateById(transaction);
-        verify(deposits, never()).getById(any(), any(Boolean.class));
+        verify(paymentTransactionService).updateById(transaction);
+        verify(depositRecordService, never()).getById(any(), any(Boolean.class));
     }
 
     @Test
     void aDifferentProviderPaymentNumberForTheInitialIdentityConflicts() {
-        PaymentSubTransactionService subTransactions =
+        PaymentSubTransactionService paymentSubTransactionService =
                 mock(PaymentSubTransactionService.class);
-        PaymentTransactionService transactions =
+        PaymentTransactionService paymentTransactionService =
                 mock(PaymentTransactionService.class);
-        DepositRecordService deposits = mock(DepositRecordService.class);
+        DepositRecordService depositRecordService = mock(DepositRecordService.class);
         PaymentSubTransactionApplication application = application(
-                subTransactions,
-                transactions,
-                deposits,
+                paymentSubTransactionService,
+                paymentTransactionService,
+                depositRecordService,
                 mock(CustomerService.class),
                 mock(CustomerBalanceMovementService.class),
                 mock(ReferralSettlementService.class),
@@ -358,9 +358,9 @@ class PaymentSubTransactionApplicationTest {
         existing.setOutcome(PaymentSubTransactionOutcome.SUCCEEDED);
         existing.setPaymentNo("PROVIDER-PAYMENT-1");
         existing.setAmount(new BigDecimal("40.000000"));
-        when(transactions.getByTransactionNo(TRANSACTION_NO, true))
+        when(paymentTransactionService.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
-        when(subTransactions.getInitial(TRANSACTION_NO)).thenReturn(existing);
+        when(paymentSubTransactionService.getInitial(TRANSACTION_NO)).thenReturn(existing);
 
         PaymentSubTransactionResult result = application.apply(
                 providerCollection(
@@ -371,26 +371,26 @@ class PaymentSubTransactionApplicationTest {
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.CONFLICT);
         assertThat(result.getSubTransactionId()).isEqualTo(88L);
-        verify(transactions, never()).updateById(transaction);
-        verify(deposits, never()).getById(any(), any(Boolean.class));
+        verify(paymentTransactionService, never()).updateById(transaction);
+        verify(depositRecordService, never()).getById(any(), any(Boolean.class));
     }
 
     @Test
     void transferRoutesBeforeAnyOuterTransactionRowLock() {
-        PaymentSubTransactionService subTransactions =
+        PaymentSubTransactionService paymentSubTransactionService =
                 mock(PaymentSubTransactionService.class);
-        PaymentTransactionService transactions =
+        PaymentTransactionService paymentTransactionService =
                 mock(PaymentTransactionService.class);
-        WithdrawalTransferService withdrawals =
+        WithdrawalTransferService withdrawalTransferService =
                 mock(WithdrawalTransferService.class);
         PaymentSubTransactionApplication application = application(
-                subTransactions,
-                transactions,
+                paymentSubTransactionService,
+                paymentTransactionService,
                 mock(DepositRecordService.class),
                 mock(CustomerService.class),
                 mock(CustomerBalanceMovementService.class),
                 mock(ReferralSettlementService.class),
-                withdrawals);
+                withdrawalTransferService);
 
         VerifiedPaymentSubTransaction command =
                 new VerifiedPaymentSubTransaction(
@@ -406,32 +406,32 @@ class PaymentSubTransactionApplicationTest {
                         null);
         PaymentSubTransactionResult expected = new PaymentSubTransactionResult(
                 PaymentSubTransactionStatus.DUPLICATE, 88L);
-        when(withdrawals.applyProviderOutcome(command)).thenReturn(expected);
+        when(withdrawalTransferService.applyProviderOutcome(command)).thenReturn(expected);
 
         PaymentSubTransactionResult result = application.apply(command);
 
         assertThat(result).isSameAs(expected);
-        verify(withdrawals).applyProviderOutcome(command);
-        verify(transactions, never()).getByTransactionNo(any(), any(Boolean.class));
-        verifyNoInteractions(subTransactions);
+        verify(withdrawalTransferService).applyProviderOutcome(command);
+        verify(paymentTransactionService, never()).getByTransactionNo(any(), any(Boolean.class));
+        verifyNoInteractions(paymentSubTransactionService);
     }
 
     private PaymentSubTransactionApplication application(
-            PaymentSubTransactionService subTransactions,
-            PaymentTransactionService transactions,
-            DepositRecordService deposits,
-            CustomerService customers,
-            CustomerBalanceMovementService movements,
-            ReferralSettlementService referrals,
-            WithdrawalTransferService withdrawals) {
+            PaymentSubTransactionService paymentSubTransactionService,
+            PaymentTransactionService paymentTransactionService,
+            DepositRecordService depositRecordService,
+            CustomerService customerService,
+            CustomerBalanceMovementService customerBalanceMovementService,
+            ReferralSettlementService referralSettlementService,
+            WithdrawalTransferService withdrawalTransferService) {
         return new PaymentSubTransactionApplication(
-                subTransactions,
-                transactions,
-                deposits,
-                customers,
-                movements,
-                referrals,
-                withdrawals,
+                paymentSubTransactionService,
+                paymentTransactionService,
+                depositRecordService,
+                customerService,
+                customerBalanceMovementService,
+                referralSettlementService,
+                withdrawalTransferService,
                 immediateTransactions(),
                 Clock.fixed(APPLIED_AT, ZoneOffset.UTC),
                 mock(I18nMessageService.class));

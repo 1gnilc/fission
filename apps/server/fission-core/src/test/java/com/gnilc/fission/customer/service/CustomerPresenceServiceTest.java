@@ -31,12 +31,12 @@ class CustomerPresenceServiceTest {
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
     private final Ip2LocationService ip2LocationService = mock(Ip2LocationService.class);
     private final CustomerDao customerDao = mock(CustomerDao.class);
-    private final CustomerActivityHourDao activityHours = mock(CustomerActivityHourDao.class);
+    private final CustomerActivityHourDao customerActivityHourDao = mock(CustomerActivityHourDao.class);
     private final CustomerPresenceService presence = new CustomerPresenceService(
             redis,
             ip2LocationService,
             customerDao,
-            activityHours,
+            customerActivityHourDao,
             Clock.fixed(NOW, ZoneOffset.UTC),
             mock(I18nMessageService.class));
 
@@ -50,7 +50,7 @@ class CustomerPresenceServiceTest {
 
         presence.touch(customer);
 
-        verify(activityHours).insertIgnore(41L, Instant.parse("2026-08-28T03:00:00Z"));
+        verify(customerActivityHourDao).insertIgnore(41L, Instant.parse("2026-08-28T03:00:00Z"));
         verify(ip2LocationService, never()).getLocation();
         verify(customerDao, never()).updateActiveNetwork(
                 any(), any(), any(), any(), any());

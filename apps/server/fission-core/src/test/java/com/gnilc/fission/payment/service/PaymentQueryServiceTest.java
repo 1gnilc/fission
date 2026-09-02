@@ -41,16 +41,16 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class PaymentQueryServiceTest {
-    private final PaymentTransactionService transactions =
+    private final PaymentTransactionService paymentTransactionService =
             mock(PaymentTransactionService.class);
-    private final PaymentChannelService channels =
+    private final PaymentChannelService paymentChannelService =
             mock(PaymentChannelService.class);
     private final PaymentChannelStrategy strategy =
             mock(PaymentChannelStrategy.class);
     private final Clock clock = Clock.fixed(
             Instant.parse("2026-08-20T01:02:03Z"), ZoneOffset.UTC);
 
-    private PaymentQueryService queries;
+    private PaymentQueryService paymentQueryService;
 
     @BeforeEach
     void setUp() {
@@ -58,13 +58,13 @@ class PaymentQueryServiceTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        queries = new PaymentQueryService(
-                transactions,
-                channels,
+        paymentQueryService = new PaymentQueryService(
+                paymentTransactionService,
+                paymentChannelService,
                 new PaymentChannelStrategyRegistry(java.util.List.of(strategy)),
                 new I18nMessageService(source, "en-US"),
                 clock);
-        when(channels.getForQuery(9L)).thenReturn(channel());
+        when(paymentChannelService.getForQuery(9L)).thenReturn(channel());
     }
 
     @Test
@@ -76,9 +76,9 @@ class PaymentQueryServiceTest {
         channel.setCollectionOrderQueryEndpoint(
                 "https://provider.test/current/query/collection");
         channel.setCollectionOrderQuerySecret("current-query-secret");
-        when(transactions.getByTransactionNo("DEP-1", false))
+        when(paymentTransactionService.getByTransactionNo("DEP-1", false))
                 .thenReturn(transaction);
-        when(channels.getForQuery(9L)).thenReturn(channel);
+        when(paymentChannelService.getForQuery(9L)).thenReturn(channel);
         when(strategy.queryCollectionOrder(any(CollectionOrderQueryRequest.class)))
                 .thenReturn(new CollectionOrderQueryResult(
                         CollectionOrderStatus.SUCCEEDED,
@@ -86,7 +86,7 @@ class PaymentQueryServiceTest {
                         new BigDecimal("100.00"),
                         new BigDecimal("100.00")));
 
-        var result = queries.queryCollectionOrder("DEP-1");
+        var result = paymentQueryService.queryCollectionOrder("DEP-1");
 
         assertThat(result.getStatus()).isEqualTo(CollectionOrderStatus.SUCCEEDED);
         assertThat(result.getProviderTransactionNo()).isEqualTo("PROVIDER-1");
@@ -99,7 +99,7 @@ class PaymentQueryServiceTest {
                 "https://provider.test/current/query/collection");
         assertThat(request.getValue().getConfig().getSecret())
                 .isEqualTo("current-query-secret");
-        verify(channels, never()).updateAvailableBalance(any(), any());
+        verify(paymentChannelService, never()).updateAvailableBalance(any(), any());
     }
 
     @Test
@@ -111,16 +111,16 @@ class PaymentQueryServiceTest {
         channel.setTransferOrderQueryEndpoint(
                 "https://provider.test/current/query/transfer");
         channel.setTransferOrderQuerySecret("current-query-secret");
-        when(transactions.getByTransactionNo("TRF-1", false))
+        when(paymentTransactionService.getByTransactionNo("TRF-1", false))
                 .thenReturn(transaction);
-        when(channels.getForQuery(9L)).thenReturn(channel);
+        when(paymentChannelService.getForQuery(9L)).thenReturn(channel);
         when(strategy.queryTransferOrder(any(TransferOrderQueryRequest.class)))
                 .thenReturn(new TransferOrderQueryResult(
                         TransferOrderStatus.PROCESSING,
                         "PROVIDER-2",
                         new BigDecimal("80.00")));
 
-        var result = queries.queryTransferOrder("TRF-1");
+        var result = paymentQueryService.queryTransferOrder("TRF-1");
 
         assertThat(result.getStatus()).isEqualTo(TransferOrderStatus.PROCESSING);
         ArgumentCaptor<TransferOrderQueryRequest> request =
@@ -139,13 +139,13 @@ class PaymentQueryServiceTest {
         PaymentChannelBo channel = channel();
         channel.setCollectionOrderQueryEndpoint(null);
         channel.setCollectionOrderQuerySecret(null);
-        when(transactions.getByTransactionNo("DEP-1", false))
+        when(paymentTransactionService.getByTransactionNo("DEP-1", false))
                 .thenReturn(collectionTransaction());
-        when(channels.getForQuery(9L)).thenReturn(channel);
+        when(paymentChannelService.getForQuery(9L)).thenReturn(channel);
         when(strategy.queryCollectionOrder(any(CollectionOrderQueryRequest.class)))
                 .thenThrow(new UnsupportedPaymentQueryException());
 
-        assertThatThrownBy(() -> queries.queryCollectionOrder("DEP-1"))
+        assertThatThrownBy(() -> paymentQueryService.queryCollectionOrder("DEP-1"))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage(
                         "The payment channel does not support deposit order queries.");
@@ -153,13 +153,13 @@ class PaymentQueryServiceTest {
 
     @Test
     void rateLimitIncludesTheRoundedUpRetryDelay() throws Exception {
-        when(transactions.getByTransactionNo("DEP-1", false))
+        when(paymentTransactionService.getByTransactionNo("DEP-1", false))
                 .thenReturn(collectionTransaction());
         when(strategy.queryCollectionOrder(any(CollectionOrderQueryRequest.class)))
                 .thenThrow(new PaymentOrderQueryRateLimitedException(
                         Duration.ofMillis(1201)));
 
-        assertThatThrownBy(() -> queries.queryCollectionOrder("DEP-1"))
+        assertThatThrownBy(() -> paymentQueryService.queryCollectionOrder("DEP-1"))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Query again in 2 seconds.");
     }
@@ -171,18 +171,18 @@ class PaymentQueryServiceTest {
         channel.setMchBalanceQueryEndpoint(
                 "https://provider.test/current/query/balance");
         channel.setMchBalanceQuerySecret("current-balance-secret");
-        when(channels.getForQuery(9L)).thenReturn(channel);
+        when(paymentChannelService.getForQuery(9L)).thenReturn(channel);
         when(strategy.queryMchBalance(any(MchBalanceQueryRequest.class)))
                 .thenReturn(new MchBalanceQueryResult(
                         new BigDecimal("200.00"),
                         new BigDecimal("50.00"),
                         new BigDecimal("150.00")));
 
-        var result = queries.queryMchBalance(9L);
+        var result = paymentQueryService.queryMchBalance(9L);
 
         assertThat(result.getAvailableAmount()).isEqualByComparingTo("150.00");
         assertThat(result.getQueriedAt()).isEqualTo(clock.instant());
-        verify(channels).updateAvailableBalance(
+        verify(paymentChannelService).updateAvailableBalance(
                 9L, new BigDecimal("150.00"));
         ArgumentCaptor<MchBalanceQueryRequest> request =
                 ArgumentCaptor.forClass(MchBalanceQueryRequest.class);
@@ -205,45 +205,45 @@ class PaymentQueryServiceTest {
                         null,
                         new BigDecimal("150.00")));
 
-        var result = queries.queryMchBalance(9L);
+        var result = paymentQueryService.queryMchBalance(9L);
 
         assertThat(result.getTotalAmount()).isNull();
         assertThat(result.getFrozenAmount()).isNull();
         assertThat(result.getAvailableAmount()).isEqualByComparingTo("150.00");
-        verify(channels).updateAvailableBalance(
+        verify(paymentChannelService).updateAvailableBalance(
                 9L, new BigDecimal("150.00"));
     }
 
     @Test
     void queryFailureDoesNotUpdateTheStoredBalance() throws Exception {
-        when(channels.getForQuery(9L)).thenReturn(channel());
+        when(paymentChannelService.getForQuery(9L)).thenReturn(channel());
         when(strategy.queryMchBalance(any(MchBalanceQueryRequest.class)))
                 .thenThrow(new PaymentQueryExecutionException(
                         "PROVIDER_RESPONSE_UNTRUSTED", null));
 
-        assertThatThrownBy(() -> queries.queryMchBalance(9L))
+        assertThatThrownBy(() -> paymentQueryService.queryMchBalance(9L))
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("Merchant balance query failed.");
-        verify(channels, never()).updateAvailableBalance(any(), any());
+        verify(paymentChannelService, never()).updateAvailableBalance(any(), any());
     }
 
     @Test
     void eachQueryOperationReportsItsOwnUnsupportedAndFailureMessages()
             throws Exception {
-        when(transactions.getByTransactionNo("DEP-1", false))
+        when(paymentTransactionService.getByTransactionNo("DEP-1", false))
                 .thenReturn(collectionTransaction());
         when(strategy.queryCollectionOrder(any(CollectionOrderQueryRequest.class)))
                 .thenThrow(new PaymentQueryExecutionException(
                         "PROVIDER_RESPONSE_UNTRUSTED", null));
-        assertThatThrownBy(() -> queries.queryCollectionOrder("DEP-1"))
+        assertThatThrownBy(() -> paymentQueryService.queryCollectionOrder("DEP-1"))
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("Deposit order query failed.");
 
-        when(transactions.getByTransactionNo("TRF-1", false))
+        when(paymentTransactionService.getByTransactionNo("TRF-1", false))
                 .thenReturn(transferTransaction());
         when(strategy.queryTransferOrder(any(TransferOrderQueryRequest.class)))
                 .thenThrow(new UnsupportedPaymentQueryException());
-        assertThatThrownBy(() -> queries.queryTransferOrder("TRF-1"))
+        assertThatThrownBy(() -> paymentQueryService.queryTransferOrder("TRF-1"))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage(
                         "The payment channel does not support withdrawal order queries.");
@@ -251,13 +251,13 @@ class PaymentQueryServiceTest {
         when(strategy.queryTransferOrder(any(TransferOrderQueryRequest.class)))
                 .thenThrow(new PaymentQueryExecutionException(
                         "PROVIDER_RESPONSE_UNTRUSTED", null));
-        assertThatThrownBy(() -> queries.queryTransferOrder("TRF-1"))
+        assertThatThrownBy(() -> paymentQueryService.queryTransferOrder("TRF-1"))
                 .isInstanceOf(UnknownErrorException.class)
                 .hasMessage("Withdrawal order query failed.");
 
         when(strategy.queryMchBalance(any(MchBalanceQueryRequest.class)))
                 .thenThrow(new UnsupportedPaymentQueryException());
-        assertThatThrownBy(() -> queries.queryMchBalance(9L))
+        assertThatThrownBy(() -> paymentQueryService.queryMchBalance(9L))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage(
                         "The payment channel does not support merchant balance queries.");
@@ -265,13 +265,13 @@ class PaymentQueryServiceTest {
 
     @Test
     void infrastructureFailurePropagatesWithoutBusinessFallback() throws Exception {
-        when(channels.getForQuery(9L)).thenReturn(channel());
+        when(paymentChannelService.getForQuery(9L)).thenReturn(channel());
         IllegalStateException failure = new IllegalStateException("Redis unavailable");
         when(strategy.queryMchBalance(any(MchBalanceQueryRequest.class)))
                 .thenThrow(failure);
 
-        assertThatThrownBy(() -> queries.queryMchBalance(9L)).isSameAs(failure);
-        verify(channels, never()).updateAvailableBalance(any(), any());
+        assertThatThrownBy(() -> paymentQueryService.queryMchBalance(9L)).isSameAs(failure);
+        verify(paymentChannelService, never()).updateAvailableBalance(any(), any());
     }
 
     private PaymentTransactionBo collectionTransaction() {

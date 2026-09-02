@@ -49,12 +49,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
 @Transactional
 class AdminServiceIT {
-    @Autowired private AdminService admins;
+    @Autowired private AdminService adminService;
     @Autowired private AdminCacheService adminCache;
-    @Autowired private RoleService roles;
+    @Autowired private RoleService roleService;
     @Autowired private RedisConnectionFactory redis;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private AdminSessionManager sessions;
+    @Autowired private AdminSessionManager adminSessionManager;
 
     @BeforeEach
     void cleanRedisBeforeTest() {
@@ -76,39 +76,39 @@ class AdminServiceIT {
     void createLoginPageAndRemoveAdminRemainConsistentWithRbacUser() {
         ensureRole("operator");
         AdminDto create = admin("alice", "Strong#123", List.of("operator"));
-        admins.createAdmin(create);
-        AdminBo stored = admins.getAdminByUsername("alice");
+        adminService.createAdmin(create);
+        AdminBo stored = adminService.getAdminByUsername("alice");
 
         assertThat(stored.getUserId()).isNotNull();
         assertThat(new BCryptPasswordEncoder().matches("Strong#123", stored.getPassword())).isTrue();
-        assertThat(admins.getRoleCodes(stored.getUserId()))
+        assertThat(adminService.getRoleCodes(stored.getUserId()))
                 .containsExactlyInAnyOrder("admin", "operator");
 
-        AdminTokenVo token = admins.login("alice", "Strong#123");
+        AdminTokenVo token = adminService.login("alice", "Strong#123");
         assertThat(token).isNotNull();
         assertThat(token.getAccessToken()).startsWith("sys_admin." + stored.getUserId() + ".");
-        admins.createAdmin(admin("other-admin", "Strong#123", null));
-        AdminTokenVo otherToken = admins.login("other-admin", "Strong#123");
+        adminService.createAdmin(admin("other-admin", "Strong#123", null));
+        AdminTokenVo otherToken = adminService.login("other-admin", "Strong#123");
 
         AdminPageDto query = new AdminPageDto();
         query.setUsername("alice");
-        assertThat(admins.getAdminPage(query).getList())
+        assertThat(adminService.getAdminPage(query).getList())
                 .extracting(com.gnilc.fission.admin.entity.vo.AdminVo::getUsername)
                 .containsExactly("alice");
 
-        authenticateAs(admins.getAdminByUsername("other-admin").getUserId());
-        admins.removeAdmin(stored.getId());
-        assertThat(admins.getAdmin(stored.getId())).isNull();
-        assertThatThrownBy(() -> admins.login("alice", "Strong#123"))
+        authenticateAs(adminService.getAdminByUsername("other-admin").getUserId());
+        adminService.removeAdmin(stored.getId());
+        assertThat(adminService.getAdmin(stored.getId())).isNull();
+        assertThatThrownBy(() -> adminService.login("alice", "Strong#123"))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect username or password.");
-        assertThat(sessions.validateAccessToken(token.getAccessToken())).isNull();
-        assertThatThrownBy(() -> admins.refresh(token.getRefreshToken()))
+        assertThat(adminSessionManager.validateAccessToken(token.getAccessToken())).isNull();
+        assertThatThrownBy(() -> adminService.refresh(token.getRefreshToken()))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Your login has expired. Please sign in again.");
-        assertThat(sessions.validateAccessToken(otherToken.getAccessToken()))
-                .isEqualTo(admins.getAdminByUsername("other-admin").getUserId());
-        assertThat(admins.refresh(otherToken.getRefreshToken())).isNotNull();
+        assertThat(adminSessionManager.validateAccessToken(otherToken.getAccessToken()))
+                .isEqualTo(adminService.getAdminByUsername("other-admin").getUserId());
+        assertThat(adminService.refresh(otherToken.getRefreshToken())).isNotNull();
         assertThat(jdbc.queryForObject(
                 "select username from sys_admin where id = ?", String.class, stored.getId()))
                 .isEqualTo("alice_del_" + stored.getId());
@@ -121,19 +121,19 @@ class AdminServiceIT {
                  where user_id = ? and del = 0
                 """, Integer.class, stored.getUserId())).isZero();
 
-        admins.createAdmin(admin("alice", "Replacement#123", List.of("operator")));
-        assertThat(admins.getAdminByUsername("alice").getId()).isNotEqualTo(stored.getId());
+        adminService.createAdmin(admin("alice", "Replacement#123", List.of("operator")));
+        assertThat(adminService.getAdminByUsername("alice").getId()).isNotEqualTo(stored.getId());
     }
 
     @Test
     void updateCanReplaceRolesChangePasswordAndDisableSessions() {
         ensureRole("reviewer");
-        admins.createAdmin(admin("bob", "Initial#123", List.of()));
-        AdminBo bob = admins.getAdminByUsername("bob");
-        AdminTokenVo firstBobSession = admins.login("bob", "Initial#123");
-        AdminTokenVo secondBobSession = admins.login("bob", "Initial#123");
-        admins.createAdmin(admin("still-enabled", "Initial#123", List.of()));
-        AdminTokenVo enabledSession = admins.login("still-enabled", "Initial#123");
+        adminService.createAdmin(admin("bob", "Initial#123", List.of()));
+        AdminBo bob = adminService.getAdminByUsername("bob");
+        AdminTokenVo firstBobSession = adminService.login("bob", "Initial#123");
+        AdminTokenVo secondBobSession = adminService.login("bob", "Initial#123");
+        adminService.createAdmin(admin("still-enabled", "Initial#123", List.of()));
+        AdminTokenVo enabledSession = adminService.login("still-enabled", "Initial#123");
 
         AdminDto update = new AdminDto();
         update.setId(bob.getId());
@@ -141,46 +141,46 @@ class AdminServiceIT {
         update.setNickname("Robert");
         update.setStatus(false);
         update.setRoleCodes(List.of("reviewer"));
-        authenticateAs(admins.getAdminByUsername("still-enabled").getUserId());
-        admins.updateAdmin(update);
+        authenticateAs(adminService.getAdminByUsername("still-enabled").getUserId());
+        adminService.updateAdmin(update);
 
-        assertThat(admins.getAdmin(bob.getId()).getNickname()).isEqualTo("Robert");
-        assertThat(admins.getRoleCodes(bob.getUserId()))
+        assertThat(adminService.getAdmin(bob.getId()).getNickname()).isEqualTo("Robert");
+        assertThat(adminService.getRoleCodes(bob.getUserId()))
                 .containsExactlyInAnyOrder("admin", "reviewer");
-        assertThatThrownBy(() -> admins.login("bob", "Changed#456"))
+        assertThatThrownBy(() -> adminService.login("bob", "Changed#456"))
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Incorrect username or password.");
-        assertThat(sessions.validateAccessToken(firstBobSession.getAccessToken())).isNull();
-        assertThat(sessions.validateAccessToken(secondBobSession.getAccessToken())).isNull();
-        assertThatThrownBy(() -> admins.refresh(firstBobSession.getRefreshToken()))
+        assertThat(adminSessionManager.validateAccessToken(firstBobSession.getAccessToken())).isNull();
+        assertThat(adminSessionManager.validateAccessToken(secondBobSession.getAccessToken())).isNull();
+        assertThatThrownBy(() -> adminService.refresh(firstBobSession.getRefreshToken()))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Your login has expired. Please sign in again.");
-        assertThatThrownBy(() -> admins.refresh(secondBobSession.getRefreshToken()))
+        assertThatThrownBy(() -> adminService.refresh(secondBobSession.getRefreshToken()))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Your login has expired. Please sign in again.");
-        assertThat(sessions.validateAccessToken(enabledSession.getAccessToken()))
-                .isEqualTo(admins.getAdminByUsername("still-enabled").getUserId());
-        assertThat(admins.refresh(enabledSession.getRefreshToken())).isNotNull();
+        assertThat(adminSessionManager.validateAccessToken(enabledSession.getAccessToken()))
+                .isEqualTo(adminService.getAdminByUsername("still-enabled").getUserId());
+        assertThat(adminService.refresh(enabledSession.getRefreshToken())).isNotNull();
     }
 
     @Test
     void updateRejectsBlankPasswordAndKeepsPasswordWhenNull() {
-        admins.createAdmin(admin("password-kept", "Initial#123", List.of()));
-        AdminBo stored = admins.getAdminByUsername("password-kept");
+        adminService.createAdmin(admin("password-kept", "Initial#123", List.of()));
+        AdminBo stored = adminService.getAdminByUsername("password-kept");
 
         AdminDto blankPassword = new AdminDto();
         blankPassword.setId(stored.getId());
         blankPassword.setPassword("  ");
-        assertThatThrownBy(() -> admins.updateAdmin(blankPassword))
+        assertThatThrownBy(() -> adminService.updateAdmin(blankPassword))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessageContaining("Password must be 8 to 32 characters");
-        assertThat(admins.login("password-kept", "Initial#123")).isNotNull();
+        assertThat(adminService.login("password-kept", "Initial#123")).isNotNull();
 
         AdminDto nullPassword = new AdminDto();
         nullPassword.setId(stored.getId());
         nullPassword.setPassword(null);
-        admins.updateAdmin(nullPassword);
-        assertThat(admins.login("password-kept", "Initial#123")).isNotNull();
+        adminService.updateAdmin(nullPassword);
+        assertThat(adminService.login("password-kept", "Initial#123")).isNotNull();
     }
 
     @Test
@@ -188,14 +188,14 @@ class AdminServiceIT {
         AdminDto create = admin("profile-clear", "Initial#123", List.of());
         create.setAvatar("images/2026/08/05/79f91166-e852-4a9d-a419-dabfb427cb8c.png");
         create.setDesc("Temporary description");
-        admins.createAdmin(create);
-        AdminBo stored = admins.getAdminByUsername("profile-clear");
+        adminService.createAdmin(create);
+        AdminBo stored = adminService.getAdminByUsername("profile-clear");
 
         AdminDto omitted = new AdminDto();
         omitted.setId(stored.getId());
         omitted.setNickname("Profile unchanged");
-        admins.updateAdmin(omitted);
-        assertThat(admins.getAdmin(stored.getId())).satisfies(admin -> {
+        adminService.updateAdmin(omitted);
+        assertThat(adminService.getAdmin(stored.getId())).satisfies(admin -> {
             assertThat(admin.getAvatar()).isEqualTo(
                     "images/2026/08/05/79f91166-e852-4a9d-a419-dabfb427cb8c.png");
             assertThat(admin.getDescription()).isEqualTo("Temporary description");
@@ -205,9 +205,9 @@ class AdminServiceIT {
         update.setId(stored.getId());
         update.setAvatar(null);
         update.setDesc(null);
-        admins.updateAdmin(update);
+        adminService.updateAdmin(update);
 
-        AdminBo updated = admins.getAdmin(stored.getId());
+        AdminBo updated = adminService.getAdmin(stored.getId());
         assertThat(updated.getAvatar()).isNull();
         assertThat(updated.getDescription()).isNull();
     }
@@ -215,61 +215,61 @@ class AdminServiceIT {
     @Test
     void roleReplacementSupportsEmptyListAndRejectsUnknownRole() {
         ensureRole("operator");
-        admins.createAdmin(admin("carol", "Strong#123", List.of("operator")));
-        AdminBo carol = admins.getAdminByUsername("carol");
+        adminService.createAdmin(admin("carol", "Strong#123", List.of("operator")));
+        AdminBo carol = adminService.getAdminByUsername("carol");
 
         AdminDto profileOnly = new AdminDto();
         profileOnly.setId(carol.getId());
         profileOnly.setNickname("Carol Updated");
-        admins.updateAdmin(profileOnly);
-        assertThat(admins.getRoleCodes(carol.getUserId()))
+        adminService.updateAdmin(profileOnly);
+        assertThat(adminService.getRoleCodes(carol.getUserId()))
                 .containsExactlyInAnyOrder("admin", "operator");
 
         AdminRoleDto clear = new AdminRoleDto();
         clear.setId(carol.getId());
         clear.setRoleCodes(List.of());
-        admins.saveAdminRoles(clear);
+        adminService.saveAdminRoles(clear);
         // The class-level test transaction reaches BEFORE_COMMIT only after this assertion.
         adminCache.removeRoleCodes(carol.getUserId());
-        assertThat(admins.getRoleCodes(carol.getUserId())).containsExactly("admin");
+        assertThat(adminService.getRoleCodes(carol.getUserId())).containsExactly("admin");
 
         clear.setRoleCodes(List.of("operator"));
-        admins.saveAdminRoles(clear);
+        adminService.saveAdminRoles(clear);
         adminCache.removeRoleCodes(carol.getUserId());
-        assertThat(admins.getRoleCodes(carol.getUserId()))
+        assertThat(adminService.getRoleCodes(carol.getUserId()))
                 .containsExactlyInAnyOrder("admin", "operator");
 
         AdminDto clearThroughUpdate = new AdminDto();
         clearThroughUpdate.setId(carol.getId());
         clearThroughUpdate.setRoleCodes(List.of());
-        admins.updateAdmin(clearThroughUpdate);
+        adminService.updateAdmin(clearThroughUpdate);
         adminCache.removeRoleCodes(carol.getUserId());
-        assertThat(admins.getRoleCodes(carol.getUserId())).containsExactly("admin");
+        assertThat(adminService.getRoleCodes(carol.getUserId())).containsExactly("admin");
 
         clear.setRoleCodes(List.of("missing"));
-        assertThatThrownBy(() -> admins.saveAdminRoles(clear))
+        assertThatThrownBy(() -> adminService.saveAdminRoles(clear))
                 .isInstanceOf(IllegalConditionException.class);
     }
 
     @Test
     void createRejectsDuplicateUsernames() {
-        admins.createAdmin(admin("unique", "Strong#123", null));
-        assertThatThrownBy(() -> admins.createAdmin(admin("unique", "Another#123", null)))
+        adminService.createAdmin(admin("unique", "Strong#123", null));
+        assertThatThrownBy(() -> adminService.createAdmin(admin("unique", "Another#123", null)))
                 .isInstanceOf(InvalidArgumentException.class);
     }
 
     @ParameterizedTest(name = "accepts {0}")
     @MethodSource("validPasswordBoundaries")
     void createAcceptsPasswordLengthBoundaries(String username, String password) {
-        admins.createAdmin(admin(username, password, null));
+        adminService.createAdmin(admin(username, password, null));
 
-        assertThat(admins.login(username, password)).isNotNull();
+        assertThat(adminService.login(username, password)).isNotNull();
     }
 
     @ParameterizedTest(name = "rejects {0}")
     @MethodSource("invalidPasswordBoundaries")
     void createRejectsEveryPasswordComplexityBoundary(String caseName, String password) {
-        assertThatThrownBy(() -> admins.createAdmin(admin("invalid-" + caseName, password, null)))
+        assertThatThrownBy(() -> adminService.createAdmin(admin("invalid-" + caseName, password, null)))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessageContaining("Password must be 8 to 32 characters");
     }
@@ -278,13 +278,13 @@ class AdminServiceIT {
     void createDefaultsMissingHomePathAndRejectsBlankHomePath() {
         AdminDto missing = admin("home-missing", "Strong#123", List.of());
         missing.setHomePath(null);
-        admins.createAdmin(missing);
-        assertThat(admins.getAdminByUsername("home-missing").getHomePath())
+        adminService.createAdmin(missing);
+        assertThat(adminService.getAdminByUsername("home-missing").getHomePath())
                 .isEqualTo("/dashboard");
 
         AdminDto blank = admin("home-blank", "Strong#123", List.of());
         blank.setHomePath("  ");
-        assertThatThrownBy(() -> admins.createAdmin(blank))
+        assertThatThrownBy(() -> adminService.createAdmin(blank))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Home path format is invalid.");
     }
@@ -296,18 +296,18 @@ class AdminServiceIT {
         first.setNickname("Team Alpha");
         first.setAvatar("images/2026/08/05/458c36d8-f4c3-4270-87f2-55518b553efd.png");
         first.setDesc("First operator");
-        admins.createAdmin(first);
-        AdminBo firstStored = admins.getAdminByUsername("page-one");
+        adminService.createAdmin(first);
+        AdminBo firstStored = adminService.getAdminByUsername("page-one");
 
         AdminDto second = admin("page-two", "Strong#123", List.of("operator"));
         second.setNickname("Team Beta");
-        admins.createAdmin(second);
+        adminService.createAdmin(second);
         AdminDto disabled = admin("page-disabled", "Strong#123", List.of("operator"));
         disabled.setNickname("Team Disabled");
         disabled.setStatus(false);
-        admins.createAdmin(disabled);
+        adminService.createAdmin(disabled);
 
-        Long operatorRoleId = roles.getRoleByCode("operator").getId();
+        Long operatorRoleId = roleService.getRoleByCode("operator").getId();
         jdbc.update("""
                 insert into az_user_role (del, create_time, user_id, role_id)
                 values (0, now(), ?, ?)
@@ -316,7 +316,7 @@ class AdminServiceIT {
         AdminPageDto query = new AdminPageDto();
         query.setNickname("Team");
         query.setStatus(true);
-        List<AdminVo> page = admins.getAdminPage(query).getList();
+        List<AdminVo> page = adminService.getAdminPage(query).getList();
 
         assertThat(page).extracting(AdminVo::getUsername)
                 .containsExactly("page-two", "page-one");
@@ -361,13 +361,13 @@ class AdminServiceIT {
     }
 
     private void ensureRole(String code) {
-        if (roles.getRoleByCode(code) != null) {
+        if (roleService.getRoleByCode(code) != null) {
             return;
         }
         RoleDto dto = new RoleDto();
         dto.setCode(code);
         dto.setName(code);
-        roles.createRole(dto);
+        roleService.createRole(dto);
     }
 
     private void authenticateAs(Long userId) {

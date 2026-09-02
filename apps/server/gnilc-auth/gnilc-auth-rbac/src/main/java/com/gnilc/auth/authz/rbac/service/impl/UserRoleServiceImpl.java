@@ -25,23 +25,23 @@ public class UserRoleServiceImpl extends ServiceImpl<UserRoleDao, UserRoleBo> im
 
     private final ApplicationEventPublisher eventPublisher;
     private final List<RequiredRolePolicy> requiredRolePolicies;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public UserRoleServiceImpl(ApplicationEventPublisher eventPublisher,
                                List<RequiredRolePolicy> requiredRolePolicies,
-                               I18nMessageService messages) {
+                               I18nMessageService i18nMessageService) {
         this.eventPublisher = eventPublisher;
         this.requiredRolePolicies = requiredRolePolicies;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional
     @Override
     public void updateUserRole(UserRoleDto dto) {
-        Preconditions.checkArgument(dto != null, messages.get("rbac.assignment.userRole.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("rbac.assignment.userRole.required"));
         Long userId = dto.getUserId();
         List<Long> roleIds = dto.getRoleIds();
-        Preconditions.checkArgument(userId != null, messages.get("rbac.user.selection.required"));
+        Preconditions.checkArgument(userId != null, i18nMessageService.get("rbac.user.selection.required"));
         Set<Long> oldSet = Set.copyOf(getRoleIds(userId));
         Set<Long> newSet = CollectionUtils.isEmpty(roleIds) ? Set.of() : Sets.newHashSet(roleIds);
 
@@ -176,6 +176,6 @@ public class UserRoleServiceImpl extends ServiceImpl<UserRoleDao, UserRoleBo> im
     private void ensureRemovable(Long userId, Set<Long> roleIds) {
         boolean required = roleIds.stream().anyMatch(roleId -> requiredRolePolicies.stream()
                 .anyMatch(policy -> policy.isRequired(userId, roleId)));
-        Preconditions.checkCondition(!required, messages.get("rbac.assignment.requiredRole.remove"));
+        Preconditions.checkCondition(!required, i18nMessageService.get("rbac.assignment.requiredRole.remove"));
     }
 }

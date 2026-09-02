@@ -17,12 +17,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class ReferralLevelControllerTest {
-    private final SettingService settings = mock(SettingService.class);
+    private final SettingService settingService = mock(SettingService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new ReferralLevelController(settings))
+        mvc = MockMvcBuilders.standaloneSetup(new ReferralLevelController(settingService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -31,18 +31,18 @@ class ReferralLevelControllerTest {
     void customerRatesReturnOnlyTheReferralLevelSettingContract() throws Exception {
         ReferralLevelSettingVo rates = new ReferralLevelSettingVo();
         rates.setLevel1Rate("10.00");
-        when(settings.getReferralLevelSetting()).thenReturn(rates);
+        when(settingService.getReferralLevelSetting()).thenReturn(rates);
 
         mvc.perform(post("/referral-level/rates"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.level1Rate").value("10.00"));
 
-        verify(settings).getReferralLevelSetting();
+        verify(settingService).getReferralLevelSetting();
     }
 
     @Test
     void businessInvalidRequestUsesTheErrorEnvelope() throws Exception {
-        when(settings.getReferralLevelSetting())
+        when(settingService.getReferralLevelSetting())
                 .thenThrow(new InvalidArgumentException("Referral rates unavailable."));
 
         mvc.perform(post("/referral-level/rates"))

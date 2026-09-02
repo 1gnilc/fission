@@ -32,7 +32,7 @@ public final class NekPayPaymentChannelStrategy
             PaymentOrderQueryRateLimiter orderQueryRateLimiter,
             MchMd5Signer signer,
             ObjectMapper objectMapper,
-            PaymentSubTransactionApplication subTransactions,
+            PaymentSubTransactionApplication paymentSubTransactionApplication,
             ProviderCallbackExecutor callbackExecutor,
             Clock clock) {
         super(
@@ -41,7 +41,7 @@ public final class NekPayPaymentChannelStrategy
                 orderQueryRateLimiter,
                 signer,
                 objectMapper,
-                subTransactions,
+                paymentSubTransactionApplication,
                 callbackExecutor,
                 clock);
     }

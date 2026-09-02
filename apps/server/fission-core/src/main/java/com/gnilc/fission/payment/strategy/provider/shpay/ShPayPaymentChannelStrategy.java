@@ -87,7 +87,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
     private final PaymentOrderQueryRateLimiter orderQueryRateLimiter;
     private final ShPaySigner signer;
     private final ObjectMapper objectMapper;
-    private final PaymentSubTransactionApplication subTransactions;
+    private final PaymentSubTransactionApplication paymentSubTransactionApplication;
     private final ProviderCallbackExecutor callbackExecutor;
     private final Clock clock;
 
@@ -97,7 +97,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             PaymentOrderQueryRateLimiter orderQueryRateLimiter,
             ShPaySigner signer,
             ObjectMapper objectMapper,
-            PaymentSubTransactionApplication subTransactions,
+            PaymentSubTransactionApplication paymentSubTransactionApplication,
             ProviderCallbackExecutor callbackExecutor,
             Clock clock) {
         this.initiationExchange = initiationExchange;
@@ -105,7 +105,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         this.orderQueryRateLimiter = orderQueryRateLimiter;
         this.signer = signer;
         this.objectMapper = objectMapper;
-        this.subTransactions = subTransactions;
+        this.paymentSubTransactionApplication = paymentSubTransactionApplication;
         this.callbackExecutor = callbackExecutor;
         this.clock = clock;
     }
@@ -350,7 +350,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         if (initial == repeat) {
             throw invalid("COLLECTION_PAYMENT_AMOUNT_FIELDS_INVALID", null);
         }
-        PaymentSubTransactionResult result = subTransactions.apply(
+        PaymentSubTransactionResult result = paymentSubTransactionApplication.apply(
                 new VerifiedPaymentSubTransaction(
                         PaymentOperation.COLLECTION,
                         context.getTransactionNo(),
@@ -393,7 +393,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         if (!DecimalRules.isPositiveInteger(amount)) {
             throw invalid("TRANSFER_CALLBACK_AMOUNT_NOT_INTEGER", null);
         }
-        PaymentSubTransactionResult result = subTransactions.apply(
+        PaymentSubTransactionResult result = paymentSubTransactionApplication.apply(
                 new VerifiedPaymentSubTransaction(
                         PaymentOperation.TRANSFER,
                         context.getTransactionNo(),

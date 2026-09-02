@@ -50,71 +50,71 @@ import java.util.Objects;
 @Service
 public class WithdrawalTransferService {
     private final WithdrawalDao withdrawalDao;
-    private final PaymentBankService paymentBanks;
-    private final PaymentChannelService paymentChannels;
-    private final PaymentSubTransactionService paymentSubTransactions;
-    private final PaymentTransactionService paymentTransactions;
-    private final ProviderCallbackUrlFactory callbackUrls;
+    private final PaymentBankService paymentBankService;
+    private final PaymentChannelService paymentChannelService;
+    private final PaymentSubTransactionService paymentSubTransactionService;
+    private final PaymentTransactionService paymentTransactionService;
+    private final ProviderCallbackUrlFactory providerCallbackUrlFactory;
     private final WithdrawalReleaseService withdrawalRelease;
-    private final WithdrawalRecordService withdrawalRecords;
-    private final WithdrawalRecipientChangeLogService recipientChangeLogs;
-    private final CustomerService customers;
+    private final WithdrawalRecordService withdrawalRecordService;
+    private final WithdrawalRecipientChangeLogService withdrawalRecipientChangeLogService;
+    private final CustomerService customerService;
     private final Clock clock;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public WithdrawalTransferService(
             WithdrawalDao withdrawalDao,
-            PaymentBankService paymentBanks,
-            PaymentChannelService paymentChannels,
-            PaymentSubTransactionService paymentSubTransactions,
-            PaymentTransactionService paymentTransactions,
-            ProviderCallbackUrlFactory callbackUrls,
+            PaymentBankService paymentBankService,
+            PaymentChannelService paymentChannelService,
+            PaymentSubTransactionService paymentSubTransactionService,
+            PaymentTransactionService paymentTransactionService,
+            ProviderCallbackUrlFactory providerCallbackUrlFactory,
             WithdrawalReleaseService withdrawalRelease,
-            WithdrawalRecordService withdrawalRecords,
-            WithdrawalRecipientChangeLogService recipientChangeLogs,
-            CustomerService customers,
+            WithdrawalRecordService withdrawalRecordService,
+            WithdrawalRecipientChangeLogService withdrawalRecipientChangeLogService,
+            CustomerService customerService,
             Clock clock,
-            I18nMessageService messages) {
+            I18nMessageService i18nMessageService) {
         this.withdrawalDao = withdrawalDao;
-        this.paymentBanks = paymentBanks;
-        this.paymentChannels = paymentChannels;
-        this.paymentSubTransactions = paymentSubTransactions;
-        this.paymentTransactions = paymentTransactions;
-        this.callbackUrls = callbackUrls;
+        this.paymentBankService = paymentBankService;
+        this.paymentChannelService = paymentChannelService;
+        this.paymentSubTransactionService = paymentSubTransactionService;
+        this.paymentTransactionService = paymentTransactionService;
+        this.providerCallbackUrlFactory = providerCallbackUrlFactory;
         this.withdrawalRelease = withdrawalRelease;
-        this.withdrawalRecords = withdrawalRecords;
-        this.recipientChangeLogs = recipientChangeLogs;
-        this.customers = customers;
+        this.withdrawalRecordService = withdrawalRecordService;
+        this.withdrawalRecipientChangeLogService = withdrawalRecipientChangeLogService;
+        this.customerService = customerService;
         this.clock = clock;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional
     public AttemptHandle createAttempt(
             Long withdrawalId, Long paymentChannelId) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
-                messages.get("system.withdrawal.notFound"));
+                i18nMessageService.get("system.withdrawal.notFound"));
         Preconditions.checkArgument(paymentChannelId != null
                         && paymentChannelId > 0,
-                messages.get(
+                i18nMessageService.get(
                         "system.withdrawal.transfer.channel.unavailable"));
         WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(withdrawalId);
         Preconditions.checkCondition(withdrawal != null
                         && isAttemptCreationStatus(withdrawal.getStatus()),
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         Preconditions.checkCondition(
-                paymentTransactions.getActiveTransfer(withdrawalId, false) == null,
-                messages.get("system.withdrawal.state.changed"));
+                paymentTransactionService.getActiveTransfer(withdrawalId, false) == null,
+                i18nMessageService.get("system.withdrawal.state.changed"));
         requireLatestAttemptPermitsCreation(withdrawal);
 
-        PaymentChannelBo channel = paymentChannels.getEnabled(paymentChannelId);
+        PaymentChannelBo channel = paymentChannelService.getEnabled(paymentChannelId);
         Preconditions.checkCondition(channel != null,
-                messages.get(
+                i18nMessageService.get(
                         "system.withdrawal.transfer.channel.unavailable"));
-        PaymentBankRouting routing = paymentBanks.requireRouting(
+        PaymentBankRouting routing = paymentBankService.requireRouting(
                 withdrawal.getPaymentBankId());
         Preconditions.checkCondition(routing.supports(channel.getProvider()),
-                messages.get(
+                i18nMessageService.get(
                         "system.withdrawal.transfer.channel.unavailable"));
         PaymentTransactionBo transaction = buildTransaction(
                 withdrawal,
@@ -129,34 +129,34 @@ public class WithdrawalTransferService {
                         null,
                         null,
                         null) == 1,
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         return new AttemptHandle(transaction.getTransactionNo());
     }
 
     @Transactional(readOnly = true)
     public AttemptHandle resumeAttempt(Long withdrawalId) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
-                messages.get("system.withdrawal.notFound"));
-        PaymentTransactionBo transaction = paymentTransactions.getActiveTransfer(
+                i18nMessageService.get("system.withdrawal.notFound"));
+        PaymentTransactionBo transaction = paymentTransactionService.getActiveTransfer(
                 withdrawalId, false);
         WithdrawalBo withdrawal = withdrawalDao.selectById(withdrawalId);
         Preconditions.checkCondition(isInitiating(withdrawal, transaction)
                         && withdrawalId.equals(transaction.getRefId()),
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         return new AttemptHandle(transaction.getTransactionNo());
     }
 
     @Transactional(readOnly = true)
     public PreparedTransfer prepareInvocation(AttemptHandle handle) {
         String transactionNo = requireTransactionNo(handle);
-        PaymentTransactionBo transaction = paymentTransactions
+        PaymentTransactionBo transaction = paymentTransactionService
                 .getByTransactionNo(transactionNo, false);
         WithdrawalBo withdrawal = transaction == null
                 || transaction.getType() != PaymentTransactionType.WITHDRAWAL
                 ? null
                 : withdrawalDao.selectById(transaction.getRefId());
         Preconditions.checkCondition(isInitiating(withdrawal, transaction),
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         return new PreparedTransfer(
                 transaction.getProvider(),
                 requireInvocationRequest(withdrawal, transaction));
@@ -167,7 +167,7 @@ public class WithdrawalTransferService {
         LockedAttempt attempt = lockAttempt(handle);
         Preconditions.checkCondition(isInitiating(
                         attempt.getWithdrawal(), attempt.getTransaction()),
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         attempt.getTransaction().setErrorMsg(PaymentErrorSanitizer.sanitize(
                 errorMessage, "Transfer initiation result is uncertain."));
         saveInitiationFact(attempt.getTransaction());
@@ -178,7 +178,7 @@ public class WithdrawalTransferService {
             AttemptHandle handle,
             TransferInitiationResult result) {
         Preconditions.checkArgument(result != null,
-                messages.get("system.withdrawal.transfer.result.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
         LockedAttempt attempt = lockAttempt(handle);
         if (isInitiating(attempt.getWithdrawal(), attempt.getTransaction())) {
             applyProviderTransactionNo(
@@ -192,7 +192,7 @@ public class WithdrawalTransferService {
                             null,
                             null,
                             null) == 1,
-                    messages.get("system.withdrawal.state.changed"));
+                    i18nMessageService.get("system.withdrawal.state.changed"));
             return;
         }
         if (isAcknowledged(
@@ -204,14 +204,14 @@ public class WithdrawalTransferService {
             return;
         }
         PaymentSubTransactionBo finalResult =
-                paymentSubTransactions.getFinalTransfer(
+                paymentSubTransactionService.getFinalTransfer(
                         attempt.getTransaction().getTransactionNo());
         Preconditions.checkCondition(finalResult != null
                         && (attempt.getTransaction().getStatus()
                         == PaymentTransactionStatus.COMPLETED
                         || attempt.getTransaction().getStatus()
                         == PaymentTransactionStatus.FAILED),
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         if (applyProviderTransactionNo(
                 attempt.getTransaction(), result.getProviderTransactionNo())) {
             saveInitiationFact(attempt.getTransaction());
@@ -233,11 +233,11 @@ public class WithdrawalTransferService {
     @Transactional
     public void acknowledge(Long withdrawalId) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
-                messages.get("system.withdrawal.notFound"));
-        PaymentTransactionBo candidate = paymentTransactions.getActiveTransfer(
+                i18nMessageService.get("system.withdrawal.notFound"));
+        PaymentTransactionBo candidate = paymentTransactionService.getActiveTransfer(
                 withdrawalId, false);
         Preconditions.checkCondition(candidate != null,
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         LockedAttempt attempt = lockAttempt(candidate.getTransactionNo());
         Preconditions.checkCondition(withdrawalId.equals(
                         attempt.getWithdrawal().getId())
@@ -247,7 +247,7 @@ public class WithdrawalTransferService {
                         == WithdrawalStatus.TRANSFER_INITIATING
                         || attempt.getWithdrawal().getStatus()
                         == WithdrawalStatus.TRANSFERRING),
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         if (attempt.getWithdrawal().getStatus()
                 == WithdrawalStatus.TRANSFER_INITIATING) {
             Preconditions.checkCondition(withdrawalDao.transitionStatus(
@@ -257,40 +257,40 @@ public class WithdrawalTransferService {
                             null,
                             null,
                             null) == 1,
-                    messages.get("system.withdrawal.state.changed"));
+                    i18nMessageService.get("system.withdrawal.state.changed"));
         }
     }
 
     @Transactional
     public void terminate(Long withdrawalId, String reason) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
-                messages.get("system.withdrawal.notFound"));
+                i18nMessageService.get("system.withdrawal.notFound"));
         Preconditions.checkArgument(reason != null && !reason.isEmpty(),
-                messages.get(
+                i18nMessageService.get(
                         "system.withdrawal.termination.reason.invalid"));
-        PaymentTransactionBo candidate = paymentTransactions.getLatestTransfer(
+        PaymentTransactionBo candidate = paymentTransactionService.getLatestTransfer(
                 withdrawalId, false);
         Preconditions.checkCondition(candidate != null,
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         LockedAttempt attempt = lockAttempt(candidate.getTransactionNo());
         WithdrawalBo withdrawal = attempt.getWithdrawal();
         Preconditions.checkCondition(withdrawalId.equals(withdrawal.getId())
                         && attempt.getTransaction().getStatus()
                         == PaymentTransactionStatus.FAILED,
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         if (withdrawal.getStatus() == WithdrawalStatus.TRANSFER_FAILED) {
             Preconditions.checkCondition(reason.equals(
                             withdrawal.getTerminationReason()),
-                    messages.get("system.withdrawal.state.changed"));
+                    i18nMessageService.get("system.withdrawal.state.changed"));
             return;
         }
         Preconditions.checkCondition(withdrawal.getStatus()
                         == WithdrawalStatus.TRANSFER_RETRY_PENDING,
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         withdrawalRelease.release(withdrawal);
         Preconditions.checkCondition(withdrawalDao.terminate(
                         withdrawalId, reason) == 1,
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
     @Transactional
@@ -302,27 +302,27 @@ public class WithdrawalTransferService {
             String reason,
             Long adminId) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
-                messages.get("system.withdrawal.notFound"));
+                i18nMessageService.get("system.withdrawal.notFound"));
         Preconditions.checkArgument(paymentBankId != null && paymentBankId > 0
                         && adminId != null && adminId > 0,
-                messages.get("system.withdrawal.recipient.invalid"));
+                i18nMessageService.get("system.withdrawal.recipient.invalid"));
         WithdrawalBo observed = withdrawalDao.selectById(withdrawalId);
         Preconditions.checkCondition(observed != null
                         && canReplaceRecipient(observed.getStatus()),
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         WithdrawalBo withdrawal;
         if (observed.getStatus() == WithdrawalStatus.TRANSFER_RETRY_PENDING) {
-            PaymentTransactionBo latest = paymentTransactions.getLatestTransfer(
+            PaymentTransactionBo latest = paymentTransactionService.getLatestTransfer(
                     withdrawalId, false);
             Preconditions.checkCondition(latest != null,
-                    messages.get("system.withdrawal.state.changed"));
+                    i18nMessageService.get("system.withdrawal.state.changed"));
             LockedAttempt attempt = lockAttempt(latest.getTransactionNo());
             withdrawal = attempt.getWithdrawal();
             Preconditions.checkCondition(attempt.getTransaction().getStatus()
                             == PaymentTransactionStatus.FAILED
                             && withdrawal.getStatus()
                             == WithdrawalStatus.TRANSFER_RETRY_PENDING,
-                    messages.get("system.withdrawal.state.changed"));
+                    i18nMessageService.get("system.withdrawal.state.changed"));
         } else {
             withdrawal = withdrawalDao.selectByIdForUpdate(withdrawalId);
             Preconditions.checkCondition(withdrawal != null
@@ -330,13 +330,13 @@ public class WithdrawalTransferService {
                             && (withdrawal.getStatus() == WithdrawalStatus.PENDING
                             || withdrawal.getStatus()
                             == WithdrawalStatus.APPROVED)
-                            && paymentTransactions.getLatestTransfer(
+                            && paymentTransactionService.getLatestTransfer(
                             withdrawalId, false) == null,
-                    messages.get("system.withdrawal.state.changed"));
+                    i18nMessageService.get("system.withdrawal.state.changed"));
         }
-        PaymentBankBo bank = paymentBanks.getEnabled(paymentBankId);
+        PaymentBankBo bank = paymentBankService.getEnabled(paymentBankId);
         Preconditions.checkCondition(bank != null,
-                messages.get("system.payment.bank.unavailable"));
+                i18nMessageService.get("system.payment.bank.unavailable"));
         WithdrawalRecipientChangeLogBo change = recipientChange(
                 withdrawal,
                 bank,
@@ -365,7 +365,7 @@ public class WithdrawalTransferService {
                         && !command.getProviderTransactionNo().isBlank()
                         && command.getPaymentNo() != null
                         && !command.getPaymentNo().isBlank(),
-                messages.get(
+                i18nMessageService.get(
                         "system.payment.subTransaction.callback.invalid"));
         return applyFinalOutcome(
                 lockAttempt(command.getTransactionNo()), command);
@@ -381,20 +381,20 @@ public class WithdrawalTransferService {
                         && outcome != null
                         && adminId != null && adminId > 0
                         && reason != null && !reason.isEmpty(),
-                messages.get(
+                i18nMessageService.get(
                         "system.payment.subTransaction.callback.invalid"));
-        PaymentTransactionBo candidate = paymentTransactions.getActiveTransfer(
+        PaymentTransactionBo candidate = paymentTransactionService.getActiveTransfer(
                 withdrawalId, false);
         if (candidate == null) {
-            candidate = paymentTransactions.getLatestTransfer(
+            candidate = paymentTransactionService.getLatestTransfer(
                     withdrawalId, false);
         }
         Preconditions.checkCondition(candidate != null,
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         LockedAttempt attempt = lockAttempt(candidate.getTransactionNo());
         Preconditions.checkCondition(withdrawalId.equals(
                         attempt.getWithdrawal().getId()),
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         PaymentTransactionBo transaction = attempt.getTransaction();
         return applyFinalOutcome(
                 attempt,
@@ -421,7 +421,7 @@ public class WithdrawalTransferService {
             amount = TransferAmountRules.normalize(command.getAmount());
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
-                    messages.get(
+                    i18nMessageService.get(
                             "system.payment.subTransaction.callback.invalid"),
                     exception);
         }
@@ -429,10 +429,10 @@ public class WithdrawalTransferService {
                         == PaymentTransactionType.WITHDRAWAL
                         && transaction.getOperation() == PaymentOperation.TRANSFER
                         && withdrawal.getId().equals(transaction.getRefId()),
-                messages.get(
+                i18nMessageService.get(
                         "system.payment.subTransaction.callback.invalid"));
         PaymentSubTransactionBo existing =
-                paymentSubTransactions.getFinalTransfer(
+                paymentSubTransactionService.getFinalTransfer(
                         transaction.getTransactionNo());
         if (!providerTransactionNoMatches(
                 transaction, command.getProviderTransactionNo())) {
@@ -453,7 +453,7 @@ public class WithdrawalTransferService {
         }
         Preconditions.checkArgument(amount.compareTo(transaction.getAmount()) == 0
                         && amount.compareTo(withdrawal.getNetAmount()) == 0,
-                messages.get(
+                i18nMessageService.get(
                         "system.payment.subTransaction.callback.invalid"));
         if (transaction.getStatus() != PaymentTransactionStatus.IN_PROGRESS
                 || !isActiveWithdrawal(withdrawal.getStatus())) {
@@ -482,10 +482,10 @@ public class WithdrawalTransferService {
                             null,
                             completedAt,
                             null) == 1,
-                    messages.get("system.withdrawal.state.changed"));
-            Preconditions.checkError(customers.increaseWithdrawTotal(
+                    i18nMessageService.get("system.withdrawal.state.changed"));
+            Preconditions.checkError(customerService.increaseWithdrawTotal(
                             withdrawal.getCustomerId(), withdrawal.getAmount()),
-                    messages.get("system.withdrawal.total.update.failed"));
+                    i18nMessageService.get("system.withdrawal.total.update.failed"));
             transaction.setStatus(PaymentTransactionStatus.COMPLETED);
         } else {
             Preconditions.checkCondition(withdrawalDao.transitionStatus(
@@ -495,7 +495,7 @@ public class WithdrawalTransferService {
                             null,
                             null,
                             null) == 1,
-                    messages.get("system.withdrawal.state.changed"));
+                    i18nMessageService.get("system.withdrawal.state.changed"));
             transaction.setStatus(PaymentTransactionStatus.FAILED);
         }
         transaction.setCompletionSource(command.getSource());
@@ -507,40 +507,40 @@ public class WithdrawalTransferService {
     }
 
     private void saveCreatedAttempt(PaymentTransactionBo transaction) {
-        Preconditions.checkError(paymentTransactions.save(transaction),
-                messages.get("system.withdrawal.transfer.claim.failed"));
+        Preconditions.checkError(paymentTransactionService.save(transaction),
+                i18nMessageService.get("system.withdrawal.transfer.claim.failed"));
     }
 
     private void saveInitiationFact(PaymentTransactionBo transaction) {
-        Preconditions.checkError(paymentTransactions.updateById(transaction),
-                messages.get("system.withdrawal.transfer.result.failed"));
+        Preconditions.checkError(paymentTransactionService.updateById(transaction),
+                i18nMessageService.get("system.withdrawal.transfer.result.failed"));
     }
 
     private void replaceRecipientSnapshot(WithdrawalBo withdrawal) {
-        Preconditions.checkError(withdrawalRecords.updateById(withdrawal),
-                messages.get("system.withdrawal.recipient.update.failed"));
+        Preconditions.checkError(withdrawalRecordService.updateById(withdrawal),
+                i18nMessageService.get("system.withdrawal.recipient.update.failed"));
     }
 
     private void appendRecipientEvidence(
             WithdrawalRecipientChangeLogBo change) {
-        Preconditions.checkError(recipientChangeLogs.save(change),
-                messages.get("system.withdrawal.recipient.update.failed"));
+        Preconditions.checkError(withdrawalRecipientChangeLogService.save(change),
+                i18nMessageService.get("system.withdrawal.recipient.update.failed"));
     }
 
     private void saveProviderConfirmation(PaymentTransactionBo transaction) {
-        Preconditions.checkError(paymentTransactions.updateById(transaction),
-                messages.get("system.payment.subTransaction.save.failed"));
+        Preconditions.checkError(paymentTransactionService.updateById(transaction),
+                i18nMessageService.get("system.payment.subTransaction.save.failed"));
     }
 
     private void insertFinalOutcome(
             PaymentSubTransactionBo subTransaction) {
-        Preconditions.checkError(paymentSubTransactions.insert(subTransaction),
-                messages.get("system.payment.subTransaction.save.failed"));
+        Preconditions.checkError(paymentSubTransactionService.insert(subTransaction),
+                i18nMessageService.get("system.payment.subTransaction.save.failed"));
     }
 
     private void saveCompletedAttempt(PaymentTransactionBo transaction) {
-        Preconditions.checkError(paymentTransactions.updateById(transaction),
-                messages.get("system.withdrawal.transfer.complete.failed"));
+        Preconditions.checkError(paymentTransactionService.updateById(transaction),
+                i18nMessageService.get("system.withdrawal.transfer.complete.failed"));
     }
 
     private boolean isActiveWithdrawal(WithdrawalStatus status) {
@@ -618,7 +618,7 @@ public class WithdrawalTransferService {
         LockedAttempt attempt = lockAttempt(handle);
         Preconditions.checkCondition(isInitiating(
                         attempt.getWithdrawal(), attempt.getTransaction()),
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
         attempt.getTransaction().setStatus(PaymentTransactionStatus.FAILED);
         attempt.getTransaction().setErrorMsg(PaymentErrorSanitizer.sanitize(
                 errorMessage, "Transfer initiation failed."));
@@ -630,7 +630,7 @@ public class WithdrawalTransferService {
                         null,
                         null,
                         null) == 1,
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
     private boolean isAttemptCreationStatus(WithdrawalStatus status) {
@@ -664,14 +664,14 @@ public class WithdrawalTransferService {
             String providerTransactionNo) {
         Preconditions.checkArgument(providerTransactionNo != null
                         && !providerTransactionNo.isBlank(),
-                messages.get("system.withdrawal.transfer.result.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
         if (transaction.getProviderTransactionNo() == null) {
             transaction.setProviderTransactionNo(providerTransactionNo);
             return true;
         }
         Preconditions.checkArgument(transaction.getProviderTransactionNo().equals(
                         providerTransactionNo),
-                messages.get("system.withdrawal.transfer.result.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
         return false;
     }
 
@@ -682,19 +682,19 @@ public class WithdrawalTransferService {
 
     private LockedAttempt lockAttempt(String transactionNo) {
         Preconditions.checkArgument(IdUtils.isValidTransactionNo(transactionNo),
-                messages.get("system.withdrawal.transfer.result.invalid"));
-        PaymentTransactionBo transaction = paymentTransactions
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
+        PaymentTransactionBo transaction = paymentTransactionService
                 .getByTransactionNo(transactionNo, true);
         WithdrawalBo withdrawal = transaction == null
                 || transaction.getType() != PaymentTransactionType.WITHDRAWAL
                 ? null
                 : withdrawalDao.selectByIdForUpdate(transaction.getRefId());
         Preconditions.checkCondition(withdrawal != null,
-                messages.get("system.withdrawal.notFound"));
+                i18nMessageService.get("system.withdrawal.notFound"));
         Preconditions.checkCondition(transaction.getOperation()
                         == PaymentOperation.TRANSFER
                         && withdrawal.getId().equals(transaction.getRefId()),
-                messages.get("system.withdrawal.transfer.result.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
         return new LockedAttempt(withdrawal, transaction);
     }
 
@@ -702,19 +702,19 @@ public class WithdrawalTransferService {
         Preconditions.checkArgument(handle != null
                         && IdUtils.isValidTransactionNo(
                         handle.getTransactionNo()),
-                messages.get("system.withdrawal.transfer.result.invalid"));
+                i18nMessageService.get("system.withdrawal.transfer.result.invalid"));
         return handle.getTransactionNo();
     }
 
     private void requireLatestAttemptPermitsCreation(WithdrawalBo withdrawal) {
-        PaymentTransactionBo latest = paymentTransactions.getLatestTransfer(
+        PaymentTransactionBo latest = paymentTransactionService.getLatestTransfer(
                 withdrawal.getId(), false);
         boolean valid = withdrawal.getStatus() == WithdrawalStatus.APPROVED
                 ? latest == null
                 : latest != null
                 && latest.getStatus() == PaymentTransactionStatus.FAILED;
         Preconditions.checkCondition(valid,
-                messages.get("system.withdrawal.state.changed"));
+                i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
     private PaymentTransactionBo buildTransaction(
@@ -731,7 +731,7 @@ public class WithdrawalTransferService {
         transaction.setAmount(withdrawal.getNetAmount());
         transaction.setInitiatedAt(
                 clock.instant().truncatedTo(ChronoUnit.SECONDS));
-        transaction.setCallbackUrl(callbackUrls.create(
+        transaction.setCallbackUrl(providerCallbackUrlFactory.create(
                 PaymentOperation.TRANSFER, transactionNo).toString());
         transaction.setPaymentChannelId(channel.getId());
         transaction.setChannelTitle(channel.getTitle());
@@ -750,11 +750,11 @@ public class WithdrawalTransferService {
             PaymentTransactionBo transaction) {
         String collectionSecret = null;
         if (transaction.getProvider() == PaymentProvider.SUPPAY) {
-            PaymentChannelBo channel = paymentChannels.getById(
+            PaymentChannelBo channel = paymentChannelService.getById(
                     transaction.getPaymentChannelId());
             Preconditions.checkCondition(channel != null
                             && channel.getProvider() == PaymentProvider.SUPPAY,
-                    messages.get(
+                    i18nMessageService.get(
                             "system.withdrawal.transfer.channel.unavailable"));
             collectionSecret = channel.getCollectionSecret();
         }
@@ -778,7 +778,7 @@ public class WithdrawalTransferService {
                             withdrawal.getAccountNumber()));
         } catch (RuntimeException exception) {
             throw new InvalidArgumentException(
-                    messages.get("system.withdrawal.transfer.result.invalid"),
+                    i18nMessageService.get("system.withdrawal.transfer.result.invalid"),
                     exception);
         }
     }

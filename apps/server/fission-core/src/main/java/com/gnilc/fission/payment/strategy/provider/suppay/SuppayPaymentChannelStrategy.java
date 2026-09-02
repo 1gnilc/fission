@@ -79,7 +79,7 @@ public final class SuppayPaymentChannelStrategy
     private final PaymentProviderHttpClient httpClient;
     private final MchMd5Signer signer;
     private final ObjectMapper objectMapper;
-    private final PaymentSubTransactionApplication subTransactions;
+    private final PaymentSubTransactionApplication paymentSubTransactionApplication;
     private final ProviderCallbackExecutor callbackExecutor;
     private final Clock clock;
 
@@ -88,14 +88,14 @@ public final class SuppayPaymentChannelStrategy
             PaymentProviderHttpClient httpClient,
             MchMd5Signer signer,
             ObjectMapper objectMapper,
-            PaymentSubTransactionApplication subTransactions,
+            PaymentSubTransactionApplication paymentSubTransactionApplication,
             ProviderCallbackExecutor callbackExecutor,
             Clock clock) {
         this.initiationExchange = initiationExchange;
         this.httpClient = httpClient;
         this.signer = signer;
         this.objectMapper = objectMapper;
-        this.subTransactions = subTransactions;
+        this.paymentSubTransactionApplication = paymentSubTransactionApplication;
         this.callbackExecutor = callbackExecutor;
         this.clock = clock;
     }
@@ -290,7 +290,7 @@ public final class SuppayPaymentChannelStrategy
             requireProviderTransactionNo(
                     context.getProviderTransactionNo(),
                     providerTransactionNo);
-            return subTransactions.apply(new VerifiedPaymentSubTransaction(
+            return paymentSubTransactionApplication.apply(new VerifiedPaymentSubTransaction(
                     PaymentOperation.COLLECTION,
                     context.getTransactionNo(),
                     PaymentSubTransactionType.INITIAL,
@@ -347,7 +347,7 @@ public final class SuppayPaymentChannelStrategy
                 default -> throw new SuppayProtocolException(
                         "TRANSFER_CALLBACK_OUTCOME_INVALID");
             };
-            return subTransactions.apply(new VerifiedPaymentSubTransaction(
+            return paymentSubTransactionApplication.apply(new VerifiedPaymentSubTransaction(
                     PaymentOperation.TRANSFER,
                     context.getTransactionNo(),
                     null,

@@ -22,13 +22,13 @@ public class ReferralRewardService {
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100.00");
 
     private final CustomerService customerService;
-    private final CustomerBalanceMovementService balanceMovements;
+    private final CustomerBalanceMovementService customerBalanceMovementService;
 
     public ReferralRewardService(
             CustomerService customerService,
-            CustomerBalanceMovementService balanceMovements) {
+            CustomerBalanceMovementService customerBalanceMovementService) {
         this.customerService = customerService;
-        this.balanceMovements = balanceMovements;
+        this.customerBalanceMovementService = customerBalanceMovementService;
     }
 
     @Transactional
@@ -69,6 +69,6 @@ public class ReferralRewardService {
         if (amount.signum() == 0) {
             return;
         }
-        balanceMovements.apply(customerId, type, amount, depositReference);
+        customerBalanceMovementService.apply(customerId, type, amount, depositReference);
     }
 }

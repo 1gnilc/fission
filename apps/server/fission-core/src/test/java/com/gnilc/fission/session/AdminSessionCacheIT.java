@@ -31,7 +31,7 @@ class AdminSessionCacheIT {
     private static final Duration ACCESS_TTL = Duration.ofDays(7);
     private static final Duration REFRESH_TTL = Duration.ofDays(30);
 
-    @Autowired private AdminSessionManager sessions;
+    @Autowired private AdminSessionManager adminSessionManager;
     @Autowired private StringRedisTemplate redis;
     @Autowired private RedisConnectionFactory connectionFactory;
 
@@ -51,22 +51,22 @@ class AdminSessionCacheIT {
 
     @Test
     void sessionLifecyclePersistsTtlRefreshesAndRevokesTokensInRedis8() {
-        SessionTokenPair first = sessions.createSession(33L);
+        SessionTokenPair first = adminSessionManager.createSession(33L);
         String firstAccessKey = accessKey(33L, first.getAccessToken());
         String refreshKey = refreshKey(33L, first.getRefreshToken());
 
-        assertThat(sessions.validateAccessToken(first.getAccessToken())).isEqualTo(33L);
+        assertThat(adminSessionManager.validateAccessToken(first.getAccessToken())).isEqualTo(33L);
         assertThat(redis.opsForValue().get(firstAccessKey)).isEqualTo(first.getRefreshToken());
         assertThat(redis.opsForValue().get(refreshKey)).isEqualTo(first.getAccessToken());
         assertTtlNear(firstAccessKey, ACCESS_TTL);
         assertTtlNear(refreshKey, REFRESH_TTL);
         Long refreshTtlBefore = redis.getExpire(refreshKey, TimeUnit.SECONDS);
 
-        SessionTokenPair refreshed = sessions.refreshSession(first.getRefreshToken());
+        SessionTokenPair refreshed = adminSessionManager.refreshSession(first.getRefreshToken());
         assertThat(refreshed.getAccessToken()).isNotEqualTo(first.getAccessToken());
         assertThat(refreshed.getRefreshToken()).isEqualTo(first.getRefreshToken());
-        assertThat(sessions.validateAccessToken(first.getAccessToken())).isNull();
-        assertThat(sessions.validateAccessToken(refreshed.getAccessToken())).isEqualTo(33L);
+        assertThat(adminSessionManager.validateAccessToken(first.getAccessToken())).isNull();
+        assertThat(adminSessionManager.validateAccessToken(refreshed.getAccessToken())).isEqualTo(33L);
         assertThat(redis.hasKey(firstAccessKey)).isFalse();
         assertThat(redis.opsForValue().get(accessKey(33L, refreshed.getAccessToken())))
                 .isEqualTo(first.getRefreshToken());
@@ -74,15 +74,15 @@ class AdminSessionCacheIT {
         assertThat(redis.getExpire(refreshKey, TimeUnit.SECONDS))
                 .isBetween(refreshTtlBefore - 2, refreshTtlBefore);
 
-        assertThat(sessions.logout(refreshed.getRefreshToken())).isTrue();
-        assertThat(sessions.validateAccessToken(refreshed.getAccessToken())).isNull();
-        assertThat(sessions.refreshSession(refreshed.getRefreshToken())).isNull();
+        assertThat(adminSessionManager.logout(refreshed.getRefreshToken())).isTrue();
+        assertThat(adminSessionManager.validateAccessToken(refreshed.getAccessToken())).isNull();
+        assertThat(adminSessionManager.refreshSession(refreshed.getRefreshToken())).isNull();
     }
 
     @Test
     void concurrentRefreshLeavesOnlyOneValidNewAccessToken() {
         int requestCount = 16;
-        SessionTokenPair session = sessions.createSession(43L);
+        SessionTokenPair session = adminSessionManager.createSession(43L);
         ExecutorService executor = Executors.newFixedThreadPool(requestCount);
         CountDownLatch ready = new CountDownLatch(requestCount);
         CountDownLatch start = new CountDownLatch(1);
@@ -94,7 +94,7 @@ class AdminSessionCacheIT {
                     ready.countDown();
                     await(ready);
                     await(start);
-                    return sessions.refreshSession(session.getRefreshToken());
+                    return adminSessionManager.refreshSession(session.getRefreshToken());
                 }, executor));
             }
             start.countDown();
@@ -104,14 +104,14 @@ class AdminSessionCacheIT {
                     .filter(java.util.Objects::nonNull)
                     .toList();
             List<SessionTokenPair> validRefreshes = successfulRefreshes.stream()
-                    .filter(refreshed -> sessions.validateAccessToken(refreshed.getAccessToken()) != null)
+                    .filter(refreshed -> adminSessionManager.validateAccessToken(refreshed.getAccessToken()) != null)
                     .toList();
 
             assertThat(successfulRefreshes).isNotEmpty();
-            assertThat(sessions.validateAccessToken(session.getAccessToken())).isNull();
+            assertThat(adminSessionManager.validateAccessToken(session.getAccessToken())).isNull();
             assertThat(validRefreshes).singleElement().satisfies(refreshed -> {
                 assertThat(refreshed.getRefreshToken()).isEqualTo(session.getRefreshToken());
-                assertThat(sessions.validateAccessToken(refreshed.getAccessToken())).isEqualTo(43L);
+                assertThat(adminSessionManager.validateAccessToken(refreshed.getAccessToken())).isEqualTo(43L);
                 assertThat(redis.opsForValue().get(refreshKey(43L, session.getRefreshToken())))
                         .isEqualTo(refreshed.getAccessToken());
                 assertThat(redis.keys(accessPattern(43L)))
@@ -127,7 +127,7 @@ class AdminSessionCacheIT {
         int sessionCount = 64;
         List<SessionTokenPair> initialSessions = new ArrayList<>();
         for (int i = 0; i < sessionCount; i++) {
-            initialSessions.add(sessions.createSession(44L));
+            initialSessions.add(adminSessionManager.createSession(44L));
         }
         ExecutorService executor = Executors.newFixedThreadPool(sessionCount * 2);
         CountDownLatch ready = new CountDownLatch(sessionCount * 2);
@@ -141,13 +141,13 @@ class AdminSessionCacheIT {
                     ready.countDown();
                     await(ready);
                     await(start);
-                    return sessions.refreshSession(session.getRefreshToken());
+                    return adminSessionManager.refreshSession(session.getRefreshToken());
                 }, executor));
                 logouts.add(CompletableFuture.supplyAsync(() -> {
                     ready.countDown();
                     await(ready);
                     await(start);
-                    return sessions.logout(session.getRefreshToken());
+                    return adminSessionManager.logout(session.getRefreshToken());
                 }, executor));
             }
             start.countDown();
@@ -158,9 +158,9 @@ class AdminSessionCacheIT {
                     .toList();
             assertThat(logouts).allSatisfy(future -> assertThat(future.join()).isTrue());
             assertThat(initialSessions).allSatisfy(session ->
-                    assertThat(sessions.validateAccessToken(session.getAccessToken())).isNull());
+                    assertThat(adminSessionManager.validateAccessToken(session.getAccessToken())).isNull());
             assertThat(refreshedSessions).allSatisfy(session ->
-                    assertThat(sessions.validateAccessToken(session.getAccessToken())).isNull());
+                    assertThat(adminSessionManager.validateAccessToken(session.getAccessToken())).isNull());
         } finally {
             executor.shutdownNow();
         }
@@ -168,13 +168,13 @@ class AdminSessionCacheIT {
 
     @Test
     void cleanupUserSessionsLeavesOtherUsersUntouched() {
-        SessionTokenPair user = sessions.createSession(40L);
-        SessionTokenPair other = sessions.createSession(41L);
+        SessionTokenPair user = adminSessionManager.createSession(40L);
+        SessionTokenPair other = adminSessionManager.createSession(41L);
 
-        sessions.cleanupUserSessions(40L);
+        adminSessionManager.cleanupUserSessions(40L);
 
-        assertThat(sessions.validateAccessToken(user.getAccessToken())).isNull();
-        assertThat(sessions.validateAccessToken(other.getAccessToken())).isEqualTo(41L);
+        assertThat(adminSessionManager.validateAccessToken(user.getAccessToken())).isNull();
+        assertThat(adminSessionManager.validateAccessToken(other.getAccessToken())).isEqualTo(41L);
         assertThat(redis.hasKey(refreshKey(41L, other.getRefreshToken()))).isTrue();
         assertThat(redis.keys("sys:admin:*:40:*")).isEmpty();
     }

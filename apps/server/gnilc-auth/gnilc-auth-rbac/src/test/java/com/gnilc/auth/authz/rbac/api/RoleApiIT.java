@@ -28,7 +28,7 @@ import static org.hamcrest.Matchers.equalTo;
 class RoleApiIT extends ApiTestSupport {
 
     @Autowired
-    private RoleService roles;
+    private RoleService roleService;
 
     @Test
     void roleHttpContractCreatesQueriesUpdatesAndRemoves() {
@@ -37,7 +37,7 @@ class RoleApiIT extends ApiTestSupport {
                 "name", "Auditor",
                 "remark", "Read-only audit role"))
                 .body("code", equalTo(0));
-        RoleBo role = roles.getRoleByCode("auditor");
+        RoleBo role = roleService.getRoleByCode("auditor");
 
         post("/authz/role/list", Map.of("code", "auditor"))
                 .body("data[0].code", equalTo("auditor"))
@@ -67,7 +67,7 @@ class RoleApiIT extends ApiTestSupport {
                 "code", "r".repeat(256),
                 "name", "Oversized role"))
                 .body("code", equalTo(10001));
-        assertThat(roles.getRoleByCode("r".repeat(256))).isNull();
+        assertThat(roleService.getRoleByCode("r".repeat(256))).isNull();
 
         String roleCode = "r".repeat(255);
         Map<String, Object> request = Map.of(
@@ -75,7 +75,7 @@ class RoleApiIT extends ApiTestSupport {
                 "name", "\uD83D\uDE00".repeat(255),
                 "remark", "m".repeat(500));
         post("/authz/role/create", request).body("code", equalTo(0));
-        post("/authz/role/remove/" + roles.getRoleByCode(roleCode).getId(), Map.of())
+        post("/authz/role/remove/" + roleService.getRoleByCode(roleCode).getId(), Map.of())
                 .body("code", equalTo(0));
         post("/authz/role/create", request).body("code", equalTo(0));
     }

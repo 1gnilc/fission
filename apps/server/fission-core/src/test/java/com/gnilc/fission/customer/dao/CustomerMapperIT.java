@@ -23,26 +23,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
 @Transactional
 class CustomerMapperIT {
-    @Autowired private CustomerDao customers;
+    @Autowired private CustomerDao customerDao;
     @Autowired private JdbcTemplate jdbc;
 
     @Test
     void customerMappingUsesUniqueIndexesAutoFillAndLogicalDelete() {
         CustomerBo customer = customer("2025550123", "123456", 9001L);
-        customers.insert(customer);
+        customerDao.insert(customer);
 
         assertThat(customer.getId()).isNotNull();
         assertThat(customer.getCreateTime()).isNotNull();
-        assertThat(customers.selectById(customer.getId()).getNickname()).isEqualTo("2025550123");
-        assertThat(customers.selectById(Long.MAX_VALUE)).isNull();
-        assertThatThrownBy(() -> customers.insert(customer("2025550123", "654321", 9002L)))
+        assertThat(customerDao.selectById(customer.getId()).getNickname()).isEqualTo("2025550123");
+        assertThat(customerDao.selectById(Long.MAX_VALUE)).isNull();
+        assertThatThrownBy(() -> customerDao.insert(customer("2025550123", "654321", 9002L)))
                 .isInstanceOf(DuplicateKeyException.class);
-        assertThatThrownBy(() -> customers.insert(customer("2125550123", "123456", 9003L)))
+        assertThatThrownBy(() -> customerDao.insert(customer("2125550123", "123456", 9003L)))
                 .isInstanceOf(DuplicateKeyException.class);
 
-        customers.deleteById(customer.getId());
+        customerDao.deleteById(customer.getId());
 
-        assertThat(customers.selectById(customer.getId())).isNull();
+        assertThat(customerDao.selectById(customer.getId())).isNull();
         assertThat(jdbc.queryForObject(
                 "select del from nv_customer where id = ?", Integer.class, customer.getId())).isEqualTo(1);
     }
@@ -52,25 +52,25 @@ class CustomerMapperIT {
         CustomerBo customer = customer("2025550125", "123458", 9005L);
         customer.setBalance(new BigDecimal("5.00"));
         customer.setAutoTier(true);
-        customers.insert(customer);
+        customerDao.insert(customer);
 
-        assertThat(customers.increaseDepositTotal(
+        assertThat(customerDao.increaseDepositTotal(
                 customer.getId(), new BigDecimal("10.00")))
                 .isEqualTo(1);
-        assertThat(customers.increaseDepositTotal(customer.getId(), BigDecimal.ZERO))
+        assertThat(customerDao.increaseDepositTotal(customer.getId(), BigDecimal.ZERO))
                 .isZero();
-        assertThat(customers.markEverDeposited(customer.getId())).isEqualTo(1);
-        assertThat(customers.markEverDeposited(customer.getId())).isZero();
-        assertThat(customers.incrementQualifiedCount(customer.getId())).isEqualTo(1);
-        assertThat(customers.updateAutomaticTier(customer.getId(), "REGULAR", "GOLD"))
+        assertThat(customerDao.markEverDeposited(customer.getId())).isEqualTo(1);
+        assertThat(customerDao.markEverDeposited(customer.getId())).isZero();
+        assertThat(customerDao.incrementQualifiedCount(customer.getId())).isEqualTo(1);
+        assertThat(customerDao.updateAutomaticTier(customer.getId(), "REGULAR", "GOLD"))
                 .isEqualTo(1);
-        assertThat(customers.updateAutomaticTier(customer.getId(), "REGULAR", "PLATINUM"))
+        assertThat(customerDao.updateAutomaticTier(customer.getId(), "REGULAR", "PLATINUM"))
                 .isZero();
-        assertThat(customers.increaseWithdrawTotal(
+        assertThat(customerDao.increaseWithdrawTotal(
                 customer.getId(), new BigDecimal("4.50"))).isEqualTo(1);
-        assertThat(customers.increaseWithdrawTotal(customer.getId(), BigDecimal.ZERO)).isZero();
+        assertThat(customerDao.increaseWithdrawTotal(customer.getId(), BigDecimal.ZERO)).isZero();
 
-        CustomerBo stored = customers.selectById(customer.getId());
+        CustomerBo stored = customerDao.selectById(customer.getId());
         assertThat(stored.getBalance()).isEqualByComparingTo("5.00");
         assertThat(stored.getDepositTotal()).isEqualByComparingTo("10.00");
         assertThat(stored.getEverDeposited()).isTrue();
@@ -84,9 +84,9 @@ class CustomerMapperIT {
         CustomerBo root = customer("2025550126", "123459", 9006L);
         CustomerBo parent = customer("2025550127", "123460", 9007L);
         CustomerBo member = customer("2025550128", "123461", 9008L);
-        customers.insert(root);
-        customers.insert(parent);
-        customers.insert(member);
+        customerDao.insert(root);
+        customerDao.insert(parent);
+        customerDao.insert(member);
         jdbc.update("""
                 INSERT INTO nv_team_customer (
                     create_time, customer_id, team_customer_id, level, qualified
@@ -95,7 +95,7 @@ class CustomerMapperIT {
                     (UTC_TIMESTAMP(6), ?, ?, 1, 0)
                 """, root.getId(), member.getId(), parent.getId(), member.getId());
 
-        List<CustomerBo> ancestors = customers.selectReferralAncestors(member.getId());
+        List<CustomerBo> ancestors = customerDao.selectReferralAncestors(member.getId());
 
         assertThat(ancestors).extracting(CustomerBo::getId)
                 .containsExactly(parent.getId(), root.getId());

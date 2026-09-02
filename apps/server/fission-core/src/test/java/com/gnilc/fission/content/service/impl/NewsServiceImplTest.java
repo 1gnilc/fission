@@ -27,18 +27,18 @@ class NewsServiceImplTest {
 
     @Test
     void adminPageRejectsAPublicationRangeWhoseStartIsAfterItsEnd() {
-        I18nMessageService messages = mock(I18nMessageService.class);
+        I18nMessageService i18nMessageService = mock(I18nMessageService.class);
         NewsServiceImpl service = new NewsServiceImpl(
                 mock(NewsVariantDao.class),
                 mock(ImageService.class),
                 mock(ContentVariantValidator.class),
                 mock(ContentLocaleResolver.class),
                 mock(ContentBodyHtmlProcessor.class),
-                messages);
+                i18nMessageService);
         NewsPageDto query = new NewsPageDto();
         query.setPublicationTimeFrom(Instant.parse("2026-08-14T12:00:01Z"));
         query.setPublicationTimeTo(Instant.parse("2026-08-14T12:00:00Z"));
-        when(messages.get("system.content.news.publicationTime.range.invalid"))
+        when(i18nMessageService.get("system.content.news.publicationTime.range.invalid"))
                 .thenReturn("publication range invalid");
 
         assertThatThrownBy(() -> service.getNewsPage(query))
@@ -48,9 +48,9 @@ class NewsServiceImplTest {
 
     @Test
     void removingNewsPhysicallyRemovesItsOwnedVariants() {
-        NewsVariantDao variants = mock(NewsVariantDao.class);
+        NewsVariantDao newsVariantDao = mock(NewsVariantDao.class);
         NewsServiceImpl service = spy(new NewsServiceImpl(
-                variants,
+                newsVariantDao,
                 mock(ImageService.class),
                 mock(ContentVariantValidator.class),
                 mock(ContentLocaleResolver.class),
@@ -63,27 +63,27 @@ class NewsServiceImplTest {
 
         service.removeNews(7L);
 
-        verify(variants).delete(any());
+        verify(newsVariantDao).delete(any());
         verify(service).removeById(7L);
     }
 
     @Test
     void removingMissingNewsDoesNotRemoveVariantsOrParent() {
-        NewsVariantDao variants = mock(NewsVariantDao.class);
-        I18nMessageService messages = mock(I18nMessageService.class);
+        NewsVariantDao newsVariantDao = mock(NewsVariantDao.class);
+        I18nMessageService i18nMessageService = mock(I18nMessageService.class);
         NewsServiceImpl service = spy(new NewsServiceImpl(
-                variants,
+                newsVariantDao,
                 mock(ImageService.class),
                 mock(ContentVariantValidator.class),
                 mock(ContentLocaleResolver.class),
                 mock(ContentBodyHtmlProcessor.class),
-                messages));
+                i18nMessageService));
         doReturn(null).when(service).getById(7L);
 
         assertThatThrownBy(() -> service.removeNews(7L))
                 .isInstanceOf(IllegalConditionException.class);
 
-        verify(variants, never()).delete(any());
+        verify(newsVariantDao, never()).delete(any());
         verify(service, never()).removeById(7L);
     }
 }

@@ -22,10 +22,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class CustomerActivityHourMapperIT {
     @Autowired
-    private CustomerActivityHourDao activityHours;
+    private CustomerActivityHourDao customerActivityHourDao;
 
     @Autowired
-    private CustomerDao customers;
+    private CustomerDao customerDao;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -42,13 +42,13 @@ class CustomerActivityHourMapperIT {
         customer.setRealCustomer(true);
         customer.setInvitationCode("991001");
         customer.setRegIp("127.0.0.1");
-        assertThat(customers.insert(customer)).isEqualTo(1);
+        assertThat(customerDao.insert(customer)).isEqualTo(1);
         Long customerId = customer.getId();
         Instant hour = Instant.parse("2026-08-28T03:00:00Z");
 
-        assertThat(activityHours.insertIgnore(customerId, hour)).isEqualTo(1);
-        assertThat(activityHours.insertIgnore(customerId, hour)).isZero();
-        assertThat(activityHours.insertIgnore(
+        assertThat(customerActivityHourDao.insertIgnore(customerId, hour)).isEqualTo(1);
+        assertThat(customerActivityHourDao.insertIgnore(customerId, hour)).isZero();
+        assertThat(customerActivityHourDao.insertIgnore(
                 customerId, Instant.parse("2026-08-28T04:00:00Z"))).isEqualTo(1);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM nv_customer_activity_hour

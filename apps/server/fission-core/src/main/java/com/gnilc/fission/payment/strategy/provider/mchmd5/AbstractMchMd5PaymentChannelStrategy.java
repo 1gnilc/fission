@@ -98,7 +98,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     private final PaymentOrderQueryRateLimiter orderQueryRateLimiter;
     private final MchMd5Signer signer;
     private final ObjectMapper objectMapper;
-    private final PaymentSubTransactionApplication subTransactions;
+    private final PaymentSubTransactionApplication paymentSubTransactionApplication;
     private final ProviderCallbackExecutor callbackExecutor;
     private final Clock clock;
 
@@ -108,7 +108,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             PaymentOrderQueryRateLimiter orderQueryRateLimiter,
             MchMd5Signer signer,
             ObjectMapper objectMapper,
-            PaymentSubTransactionApplication subTransactions,
+            PaymentSubTransactionApplication paymentSubTransactionApplication,
             ProviderCallbackExecutor callbackExecutor,
             Clock clock) {
         this.initiationExchange = initiationExchange;
@@ -116,7 +116,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         this.orderQueryRateLimiter = orderQueryRateLimiter;
         this.signer = signer;
         this.objectMapper = objectMapper;
-        this.subTransactions = subTransactions;
+        this.paymentSubTransactionApplication = paymentSubTransactionApplication;
         this.callbackExecutor = callbackExecutor;
         this.clock = clock;
     }
@@ -652,7 +652,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
                 collectionCallbackContext(context);
         Map<String, String> fields = context.getCallbackFields();
         String providerTransactionNo = required(fields, "orderNo");
-        return subTransactions.apply(new VerifiedPaymentSubTransaction(
+        return paymentSubTransactionApplication.apply(new VerifiedPaymentSubTransaction(
                 PaymentOperation.COLLECTION,
                 operationContext.getTransactionNo(),
                 PaymentSubTransactionType.INITIAL,
@@ -671,7 +671,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
                 transferCallbackContext(context);
         Map<String, String> fields = context.getCallbackFields();
         String providerTransactionNo = required(fields, "tradeNo");
-        return subTransactions.apply(new VerifiedPaymentSubTransaction(
+        return paymentSubTransactionApplication.apply(new VerifiedPaymentSubTransaction(
                 PaymentOperation.TRANSFER,
                 operationContext.getTransactionNo(),
                 null,

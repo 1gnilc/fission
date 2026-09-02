@@ -22,14 +22,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class PaymentChannelControllerTest {
-    private final PaymentChannelService channels = mock(PaymentChannelService.class);
-    private final PaymentQueryService queries = mock(PaymentQueryService.class);
+    private final PaymentChannelService paymentChannelService = mock(PaymentChannelService.class);
+    private final PaymentQueryService paymentQueryService = mock(PaymentQueryService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                        new PaymentChannelController(channels, queries))
+                        new PaymentChannelController(paymentChannelService, paymentQueryService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -47,9 +47,9 @@ class PaymentChannelControllerTest {
         channel.setMchBalanceQueryEndpoint(
                 "https://provider.example.test/query/balance");
         channel.setPriority(7);
-        when(channels.getList()).thenReturn(List.of(channel));
-        when(channels.getDetail(7L)).thenReturn(channel);
-        when(channels.create(any())).thenReturn(8L);
+        when(paymentChannelService.getList()).thenReturn(List.of(channel));
+        when(paymentChannelService.getDetail(7L)).thenReturn(channel);
+        when(paymentChannelService.create(any())).thenReturn(8L);
         String body = """
                 {"title":"NekPay Nigeria","provider":"nekpay",\
                 "providerChannelCode":"520","mchId":"merchant-test",\
@@ -93,13 +93,13 @@ class PaymentChannelControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
 
-        verify(channels).create(org.mockito.ArgumentMatchers.argThat(dto ->
+        verify(paymentChannelService).create(org.mockito.ArgumentMatchers.argThat(dto ->
                 dto.getPriority().equals(8)
                         && "https://provider.example.test/query/collection"
                         .equals(dto.getCollectionOrderQueryEndpoint())
                         && "synthetic-collection-query-secret"
                         .equals(dto.getCollectionOrderQuerySecret())));
-        verify(channels).update(
+        verify(paymentChannelService).update(
                 org.mockito.ArgumentMatchers.eq(7L),
                 org.mockito.ArgumentMatchers.argThat(dto ->
                         dto.getPriority().equals(8)

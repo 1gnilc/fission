@@ -26,9 +26,9 @@ class ReferralTierServiceTest {
     @Test
     void updatesOnlyTheFixedStrictlyIncreasingManagedTierGroup() {
         ReferralTierDao dao = mock(ReferralTierDao.class);
-        CustomerService customers = mock(CustomerService.class);
+        CustomerService customerService = mock(CustomerService.class);
         ReferralTierService service = new ReferralTierServiceImpl(
-                dao, customers, mock(I18nMessageService.class));
+                dao, customerService, mock(I18nMessageService.class));
         List<ReferralTierBo> current = List.of(
                 tier(1L, "GOLD", 3L, "13.00", 1),
                 tier(2L, "PLATINUM", 10L, "16.00", 2),
@@ -69,26 +69,26 @@ class ReferralTierServiceTest {
     @Test
     void adminEnablesAutomaticTierAndAppliesTheHighestCurrentQualification() {
         ReferralTierDao dao = mock(ReferralTierDao.class);
-        CustomerService customers = mock(CustomerService.class);
+        CustomerService customerService = mock(CustomerService.class);
         ReferralTierService service = new ReferralTierServiceImpl(
-                dao, customers, mock(I18nMessageService.class));
+                dao, customerService, mock(I18nMessageService.class));
         CustomerBo customer = new CustomerBo();
         customer.setId(7L);
         customer.setQualifiedCount(12L);
         customer.setReferralTier(TeamCustomerConstant.REFERRAL_TIER_REGULAR);
         customer.setAutoTier(false);
-        when(customers.getCustomer(7L, true)).thenReturn(customer);
+        when(customerService.getCustomer(7L, true)).thenReturn(customer);
         when(dao.selectManaged()).thenReturn(List.of(
                 tier(1L, "GOLD", 3L, "13.00", 1),
                 tier(2L, "PLATINUM", 10L, "16.00", 2),
                 tier(3L, "DIAMOND", 20L, "20.00", 3)));
-        when(customers.updateById(customer)).thenReturn(true);
+        when(customerService.updateById(customer)).thenReturn(true);
 
         service.enableAutomaticTier(7L);
 
         assertThat(customer.getAutoTier()).isTrue();
         assertThat(customer.getReferralTier()).isEqualTo("PLATINUM");
-        verify(customers).updateById(customer);
+        verify(customerService).updateById(customer);
     }
 
     private ReferralTierGroupDto group(ReferralTierItemDto... items) {

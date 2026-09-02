@@ -28,13 +28,13 @@ class AdminCacheEventListenerTest {
     @Mock
     private AdminCacheService cache;
     @Mock
-    private UserRoleService userRoles;
+    private UserRoleService userRoleService;
 
     private AdminCacheEventListener listener;
 
     @BeforeEach
     void setUp() {
-        listener = new AdminCacheEventListener(cache, userRoles);
+        listener = new AdminCacheEventListener(cache, userRoleService);
     }
 
     @AfterEach
@@ -58,8 +58,8 @@ class AdminCacheEventListenerTest {
 
     @Test
     void authorizationEventsUseTheConfirmedPreciseResetMapping() {
-        when(userRoles.getUserIds(7L)).thenReturn(List.of(41L, 42L, 41L));
-        when(userRoles.getUserIds(8L)).thenReturn(List.of(43L));
+        when(userRoleService.getUserIds(7L)).thenReturn(List.of(41L, 42L, 41L));
+        when(userRoleService.getUserIds(8L)).thenReturn(List.of(43L));
 
         listener.handleAuthorization(AuthorizationEvent.of(
                 AuthorizationEvent.Type.ROLE, AuthorizationEvent.Action.UPDATE, 7L));
@@ -84,7 +84,7 @@ class AdminCacheEventListenerTest {
         listener.handleAuthorization(AuthorizationEvent.of(
                 AuthorizationEvent.Type.ROLE_PERMISSION, AuthorizationEvent.Action.REPLACE, 8L));
 
-        verifyNoInteractions(cache, userRoles);
+        verifyNoInteractions(cache, userRoleService);
     }
 
     @Test

@@ -23,12 +23,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class CustomerLedgerControllerTest {
-    private final CustomerLedgerQueryService queries = mock(CustomerLedgerQueryService.class);
+    private final CustomerLedgerQueryService customerLedgerQueryService = mock(CustomerLedgerQueryService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new CustomerLedgerController(queries))
+        mvc = MockMvcBuilders.standaloneSetup(new CustomerLedgerController(customerLedgerQueryService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -37,7 +37,7 @@ class CustomerLedgerControllerTest {
     void customerPageAcceptsOnlyTheCustomerFilterContract() throws Exception {
         CustomerLedgerVo row = new CustomerLedgerVo();
         row.setAmount(new BigDecimal("10.000000"));
-        when(queries.getCustomerPage(any()))
+        when(customerLedgerQueryService.getCustomerPage(any()))
                 .thenReturn(new PageResult<>(List.of(row), 1, 10, 1));
 
         mvc.perform(post("/customer-ledger/page")
@@ -46,7 +46,7 @@ class CustomerLedgerControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.list[0].amount").value("10.00"));
 
-        verify(queries).getCustomerPage(org.mockito.ArgumentMatchers.argThat(dto ->
+        verify(customerLedgerQueryService).getCustomerPage(org.mockito.ArgumentMatchers.argThat(dto ->
                 dto.getDirection().name().equals("INCOME")
                         && dto.getType().name().equals("DEPOSIT")));
     }
@@ -58,7 +58,7 @@ class CustomerLedgerControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10001));
 
-        when(queries.getCustomerPage(any()))
+        when(customerLedgerQueryService.getCustomerPage(any()))
                 .thenThrow(new InvalidArgumentException("Invalid ledger query."));
         mvc.perform(post("/customer-ledger/page")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))

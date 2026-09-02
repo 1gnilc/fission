@@ -27,16 +27,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class DepositMapperIT {
     @Autowired
-    private CustomerDao customers;
+    private CustomerDao customerDao;
     @Autowired
-    private DepositDao deposits;
+    private DepositDao depositDao;
     @Autowired
     private JdbcTemplate jdbc;
 
     @Test
     void adminPageIncludesCreateAndPaidEndInstants() {
         CustomerBo customer = customer();
-        customers.insert(customer);
+        customerDao.insert(customer);
         jdbc.update("""
                 INSERT INTO nv_deposit (
                     create_time, customer_id, principal, gift,
@@ -72,7 +72,7 @@ class DepositMapperIT {
         query.setPaidFrom(boundary);
         query.setPaidTo(boundary);
 
-        IPage<AdminDepositVo> page = deposits.selectAdminPage(
+        IPage<AdminDepositVo> page = depositDao.selectAdminPage(
                 Page.of(1, 20), query);
 
         assertThat(page.getRecords()).singleElement().satisfies(row -> {

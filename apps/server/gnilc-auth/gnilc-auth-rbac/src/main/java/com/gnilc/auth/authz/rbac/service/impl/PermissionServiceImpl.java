@@ -27,16 +27,16 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
     private final ApplicationEventPublisher eventPublisher;
     private final UserRoleService userRoleService;
     private final RolePermissionService rolePermissionService;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public PermissionServiceImpl(ApplicationEventPublisher eventPublisher,
                                  UserRoleService userRoleService,
                                  RolePermissionService rolePermissionService,
-                                 I18nMessageService messages) {
+                                 I18nMessageService i18nMessageService) {
         this.eventPublisher = eventPublisher;
         this.userRoleService = userRoleService;
         this.rolePermissionService = rolePermissionService;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional
@@ -93,11 +93,11 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
     @Transactional
     @Override
     public void removePermission(Long id) {
-        Preconditions.checkArgument(id != null, messages.get("rbac.permission.selection.required"));
+        Preconditions.checkArgument(id != null, i18nMessageService.get("rbac.permission.selection.required"));
         PermissionBo bo = getById(id);
-        Preconditions.checkCondition(bo != null, messages.get("rbac.permission.notFound"));
+        Preconditions.checkCondition(bo != null, i18nMessageService.get("rbac.permission.notFound"));
         Preconditions.checkCondition(!Boolean.TRUE.equals(bo.getBuiltIn()),
-                messages.get("rbac.permission.builtIn.delete"));
+                i18nMessageService.get("rbac.permission.builtIn.delete"));
         bo.setCode(bo.getCode() + "_del_" + id);
         updateById(bo);
         rolePermissionService.removeByPermissionId(id);
@@ -164,39 +164,39 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
     }
 
     private PermissionBo validatePermission(PermissionDto dto, boolean update) {
-        Preconditions.checkArgument(dto != null, messages.get("rbac.permission.information.required"));
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("rbac.permission.information.required"));
         PermissionBo permission = null;
         if (update) {
             Preconditions.checkArgument(dto.getId() != null,
-                    messages.get("rbac.permission.selection.required"));
+                    i18nMessageService.get("rbac.permission.selection.required"));
             permission = getById(dto.getId());
-            Preconditions.checkCondition(permission != null, messages.get("rbac.permission.notFound"));
+            Preconditions.checkCondition(permission != null, i18nMessageService.get("rbac.permission.notFound"));
             Preconditions.checkCondition(!Boolean.TRUE.equals(permission.getBuiltIn()),
-                    messages.get("rbac.permission.builtIn.modify"));
+                    i18nMessageService.get("rbac.permission.builtIn.modify"));
         }
         String code = dto.getCode();
         String name = dto.getName();
         String targetIdentifier = dto.getTargetIdentifier();
         String targetQualifier = dto.getTargetQualifier();
         String remark = dto.getRemark();
-        Preconditions.checkArgument(StringUtils.isNotBlank(name), messages.get("rbac.permission.name.required"));
-        Preconditions.checkArgument(StringUtils.isNotBlank(code), messages.get("rbac.permission.code.required"));
+        Preconditions.checkArgument(StringUtils.isNotBlank(name), i18nMessageService.get("rbac.permission.name.required"));
+        Preconditions.checkArgument(StringUtils.isNotBlank(code), i18nMessageService.get("rbac.permission.code.required"));
         Preconditions.checkArgument(StringUtils.isNotBlank(targetIdentifier),
-                messages.get("rbac.permission.targetIdentifier.required"));
+                i18nMessageService.get("rbac.permission.targetIdentifier.required"));
         Preconditions.checkArgument(code.codePointCount(0, code.length()) <= 255,
-                messages.get("rbac.permission.code.tooLong", 255));
+                i18nMessageService.get("rbac.permission.code.tooLong", 255));
         Preconditions.checkArgument(name.codePointCount(0, name.length()) <= 255,
-                messages.get("rbac.permission.name.tooLong", 255));
+                i18nMessageService.get("rbac.permission.name.tooLong", 255));
         Preconditions.checkArgument(targetIdentifier.codePointCount(0, targetIdentifier.length()) <= 500,
-                messages.get("rbac.permission.targetIdentifier.tooLong", 500));
+                i18nMessageService.get("rbac.permission.targetIdentifier.tooLong", 500));
         Preconditions.checkArgument(targetQualifier == null
                         || targetQualifier.codePointCount(0, targetQualifier.length()) <= 100,
-                messages.get("rbac.permission.targetQualifier.tooLong", 100));
+                i18nMessageService.get("rbac.permission.targetQualifier.tooLong", 100));
         Preconditions.checkArgument(remark == null || remark.codePointCount(0, remark.length()) <= 500,
-                messages.get("rbac.permission.remark.tooLong", 500));
+                i18nMessageService.get("rbac.permission.remark.tooLong", 500));
         if (!update || !code.equals(permission.getCode())) {
             Preconditions.checkArgument(getPermissionByCode(code) == null,
-                    messages.get("rbac.permission.code.exists"));
+                    i18nMessageService.get("rbac.permission.code.exists"));
         }
         return permission;
     }

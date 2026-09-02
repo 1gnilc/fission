@@ -24,20 +24,20 @@ public class WithdrawalTransferInitiationExecutor {
     private static final Logger LOGGER = LoggerFactory.getLogger(
             WithdrawalTransferInitiationExecutor.class);
 
-    private final WithdrawalTransferService transfers;
+    private final WithdrawalTransferService withdrawalTransferService;
     private final WithdrawalTransferInitiationLock initiationLock;
     private final PaymentChannelStrategyRegistry strategyRegistry;
-    private final I18nMessageService messages;
+    private final I18nMessageService i18nMessageService;
 
     public WithdrawalTransferInitiationExecutor(
-            WithdrawalTransferService transfers,
+            WithdrawalTransferService withdrawalTransferService,
             WithdrawalTransferInitiationLock initiationLock,
             PaymentChannelStrategyRegistry strategyRegistry,
-            I18nMessageService messages) {
-        this.transfers = transfers;
+            I18nMessageService i18nMessageService) {
+        this.withdrawalTransferService = withdrawalTransferService;
         this.initiationLock = initiationLock;
         this.strategyRegistry = strategyRegistry;
-        this.messages = messages;
+        this.i18nMessageService = i18nMessageService;
     }
 
     @Transactional(propagation = Propagation.NEVER)
@@ -45,13 +45,13 @@ public class WithdrawalTransferInitiationExecutor {
             Long withdrawalId,
             Long paymentChannelId) {
         return invoke(
-                transfers.createAttempt(withdrawalId, paymentChannelId),
+                withdrawalTransferService.createAttempt(withdrawalId, paymentChannelId),
                 true);
     }
 
     @Transactional(propagation = Propagation.NEVER)
     public TransferInitiationVo retry(Long withdrawalId) {
-        return invoke(transfers.resumeAttempt(withdrawalId), false);
+        return invoke(withdrawalTransferService.resumeAttempt(withdrawalId), false);
     }
 
     private TransferInitiationVo invoke(
@@ -61,17 +61,17 @@ public class WithdrawalTransferInitiationExecutor {
         RLock lock = initiationLock.get(transactionNo);
         boolean acquired = lock.tryLock();
         Preconditions.checkCondition(acquired,
-                messages.get(
+                i18nMessageService.get(
                         "system.withdrawal.transfer.initiation.inProgress"));
         try {
             WithdrawalTransferService.PreparedTransfer prepared =
-                    transfers.prepareInvocation(handle);
+                    withdrawalTransferService.prepareInvocation(handle);
             PaymentChannelStrategy strategy = strategyRegistry.require(
                     prepared.getProvider());
             try {
                 TransferInitiationResult result = strategy.initiateTransfer(
                         prepared.getRequest());
-                transfers.recordAccepted(handle, result);
+                withdrawalTransferService.recordAccepted(handle, result);
                 return response(transactionNo, result);
             } catch (PaymentInitiationNotSentException exception) {
                 if (!firstInvocation) {
@@ -79,33 +79,33 @@ public class WithdrawalTransferInitiationExecutor {
                             "NotSent occurred while retrying an uncertain Attempt",
                             exception);
                 }
-                transfers.recordDefinitelyNotSent(
+                withdrawalTransferService.recordDefinitelyNotSent(
                         handle, exception.getMessage());
                 LOGGER.warn(
                         "Transfer initiation was not sent: transactionNo={}",
                         transactionNo);
                 throw new IllegalConditionException(
-                        messages.get(
+                        i18nMessageService.get(
                                 "system.withdrawal.transfer.initiation.notSent"),
                         exception);
             } catch (PaymentInitiationRejectedException exception) {
-                transfers.recordRejected(
+                withdrawalTransferService.recordRejected(
                         handle, exception.getSanitizedProviderReason());
                 LOGGER.warn(
                         "Transfer initiation was rejected: transactionNo={}",
                         transactionNo);
                 throw new IllegalConditionException(
-                        messages.get(
+                        i18nMessageService.get(
                                 "system.withdrawal.transfer.initiation.rejected"),
                         exception);
             } catch (PaymentInitiationUncertainException exception) {
-                transfers.recordUncertain(handle, exception.getMessage());
+                withdrawalTransferService.recordUncertain(handle, exception.getMessage());
                 LOGGER.error(
                         "Transfer initiation result is uncertain: transactionNo={}",
                         transactionNo,
                         exception);
                 throw new IllegalConditionException(
-                        messages.get(
+                        i18nMessageService.get(
                                 "system.withdrawal.transfer.initiation.uncertain"),
                         exception);
             } catch (PaymentInitiationException exception) {

@@ -31,33 +31,33 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ContextConfiguration(initializers = RbacContainerContextInitializer.class)
 @Transactional
 class RbacMapperIT {
-    @Autowired private RoleDao roles;
-    @Autowired private PermissionDao permissions;
-    @Autowired private MenuDao menus;
-    @Autowired private UserDao users;
-    @Autowired private UserRoleDao userRoles;
-    @Autowired private RolePermissionDao rolePermissions;
-    @Autowired private RoleMenusDao roleMenus;
+    @Autowired private RoleDao roleDao;
+    @Autowired private PermissionDao permissionDao;
+    @Autowired private MenuDao menuDao;
+    @Autowired private UserDao userDao;
+    @Autowired private UserRoleDao userRoleDao;
+    @Autowired private RolePermissionDao rolePermissionDao;
+    @Autowired private RoleMenusDao roleMenusDao;
     @Autowired private JdbcTemplate jdbc;
 
     @Test
     void roleMappingUsesAutoFillUniqueIndexPaginationAndLogicalDelete() {
         RoleBo first = role("auditor", "Auditor");
         RoleBo second = role("operator", "Operator");
-        roles.insert(first);
-        roles.insert(second);
+        roleDao.insert(first);
+        roleDao.insert(second);
 
         assertThat(first.getId()).isNotNull();
         assertThat(first.getCreateTime()).isNotNull();
-        IPage<RoleBo> page = roles.selectPage(Page.of(1, 1), null);
+        IPage<RoleBo> page = roleDao.selectPage(Page.of(1, 1), null);
         assertThat(page.getTotal()).isGreaterThanOrEqualTo(2);
         assertThat(page.getRecords()).hasSize(1);
-        assertThatThrownBy(() -> roles.insert(role("auditor", "Duplicate")))
+        assertThatThrownBy(() -> roleDao.insert(role("auditor", "Duplicate")))
                 .isInstanceOf(DuplicateKeyException.class);
 
-        roles.deleteById(first.getId());
+        roleDao.deleteById(first.getId());
 
-        assertThat(roles.selectById(first.getId())).isNull();
+        assertThat(roleDao.selectById(first.getId())).isNull();
         assertThat(jdbc.queryForObject(
                 "select del from az_role where id = ?", Integer.class, first.getId())).isEqualTo(1);
     }
@@ -68,7 +68,7 @@ class RbacMapperIT {
         RoleBo role = role("utc-auditor", "UTC Auditor");
         role.setCreateTime(instant);
 
-        roles.insert(role);
+        roleDao.insert(role);
 
         assertThat(jdbc.queryForObject("select @@session.time_zone", String.class))
                 .isEqualTo("+00:00");
@@ -77,46 +77,46 @@ class RbacMapperIT {
                 String.class,
                 role.getId()))
                 .isEqualTo("2026-07-27 10:30:00.123456");
-        assertThat(roles.selectById(role.getId()).getCreateTime())
+        assertThat(roleDao.selectById(role.getId()).getCreateTime())
                 .isEqualTo(instant);
     }
 
     @Test
     void everyRbacMapperPersistsItsProductionTableMapping() {
         RoleBo role = role("manager", "Manager");
-        roles.insert(role);
+        roleDao.insert(role);
         PermissionBo permission = new PermissionBo();
         permission.setCode("report:read");
         permission.setName("Read reports");
         permission.setTargetIdentifier("/reports/**");
         permission.setTargetQualifier("GET");
         permission.setPublicAccess(false);
-        permissions.insert(permission);
+        permissionDao.insert(permission);
         MenuBo menu = menu("reports", "/reports", 0L, MenuType.MENU, 10);
-        menus.insert(menu);
+        menuDao.insert(menu);
         UserBo user = new UserBo();
-        users.insert(user);
+        userDao.insert(user);
 
         UserRoleBo userRole = new UserRoleBo();
         userRole.setUserId(user.getId());
         userRole.setRoleId(role.getId());
-        userRoles.insert(userRole);
+        userRoleDao.insert(userRole);
         RolePermissionBo rolePermission = new RolePermissionBo();
         rolePermission.setRoleId(role.getId());
         rolePermission.setPermissionId(permission.getId());
-        rolePermissions.insert(rolePermission);
+        rolePermissionDao.insert(rolePermission);
         RoleMenuBo roleMenu = new RoleMenuBo();
         roleMenu.setRoleId(role.getId());
         roleMenu.setMenuId(menu.getId());
-        roleMenus.insert(roleMenu);
+        roleMenusDao.insert(roleMenu);
 
-        assertThat(permissions.selectById(permission.getId()).getTargetQualifier()).isEqualTo("GET");
-        assertThat(menus.selectById(menu.getId()).getType()).isEqualTo(MenuType.MENU);
-        assertThat(users.selectById(user.getId())).isNotNull();
-        assertThat(userRoles.selectById(userRole.getId()).getRoleId()).isEqualTo(role.getId());
-        assertThat(rolePermissions.selectById(rolePermission.getId()).getPermissionId())
+        assertThat(permissionDao.selectById(permission.getId()).getTargetQualifier()).isEqualTo("GET");
+        assertThat(menuDao.selectById(menu.getId()).getType()).isEqualTo(MenuType.MENU);
+        assertThat(userDao.selectById(user.getId())).isNotNull();
+        assertThat(userRoleDao.selectById(userRole.getId()).getRoleId()).isEqualTo(role.getId());
+        assertThat(rolePermissionDao.selectById(rolePermission.getId()).getPermissionId())
                 .isEqualTo(permission.getId());
-        assertThat(roleMenus.selectById(roleMenu.getId()).getMenuId()).isEqualTo(menu.getId());
+        assertThat(roleMenusDao.selectById(roleMenu.getId()).getMenuId()).isEqualTo(menu.getId());
     }
 
     @Test
@@ -128,7 +128,7 @@ class RbacMapperIT {
         permission.setTargetQualifier("POST");
         permission.setPublicAccess(false);
         permission.setBuiltIn(true);
-        permissions.insert(permission);
+        permissionDao.insert(permission);
 
         MenuBo menu = menu("report-settings", "/reports/settings", 0L, MenuType.MENU, 20);
         menu.setBuiltIn(true);
@@ -142,7 +142,7 @@ class RbacMapperIT {
         menu.setIframeSrc("https://example.test/reports");
         menu.setLink("https://example.test");
         menu.setQuery("{\"tab\":\"settings\"}");
-        menus.insert(menu);
+        menuDao.insert(menu);
 
         menu.setAccessCode(null);
         menu.setPath(null);
@@ -156,10 +156,10 @@ class RbacMapperIT {
         menu.setIframeSrc(null);
         menu.setLink(null);
         menu.setQuery(null);
-        menus.updateById(menu);
+        menuDao.updateById(menu);
 
-        assertThat(permissions.selectById(permission.getId()).getBuiltIn()).isTrue();
-        assertThat(menus.selectById(menu.getId()))
+        assertThat(permissionDao.selectById(permission.getId()).getBuiltIn()).isTrue();
+        assertThat(menuDao.selectById(menu.getId()))
                 .returns(true, MenuBo::getBuiltIn)
                 .returns(null, MenuBo::getAccessCode)
                 .returns(null, MenuBo::getPath)

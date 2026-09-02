@@ -37,7 +37,7 @@ public class DepositAdministrationService {
     private final DepositDao depositDao;
     private final DepositRecordService depositRecordService;
     private final PaymentTransactionService paymentTransactionService;
-    private final PaymentSubTransactionApplication subTransactions;
+    private final PaymentSubTransactionApplication paymentSubTransactionApplication;
     private final UserContextService userContextService;
     private final I18nMessageService i18nMessageService;
 
@@ -45,13 +45,13 @@ public class DepositAdministrationService {
             DepositDao depositDao,
             DepositRecordService depositRecordService,
             PaymentTransactionService paymentTransactionService,
-            PaymentSubTransactionApplication subTransactions,
+            PaymentSubTransactionApplication paymentSubTransactionApplication,
             UserContextService userContextService,
             I18nMessageService i18nMessageService) {
         this.depositDao = depositDao;
         this.depositRecordService = depositRecordService;
         this.paymentTransactionService = paymentTransactionService;
-        this.subTransactions = subTransactions;
+        this.paymentSubTransactionApplication = paymentSubTransactionApplication;
         this.userContextService = userContextService;
         this.i18nMessageService = i18nMessageService;
     }
@@ -93,7 +93,7 @@ public class DepositAdministrationService {
                             "system.deposit.completion.amount.invalid"),
                     exception);
         }
-        PaymentSubTransactionResult result = subTransactions.apply(
+        PaymentSubTransactionResult result = paymentSubTransactionApplication.apply(
                 new VerifiedPaymentSubTransaction(
                 PaymentOperation.COLLECTION,
                 transactionNo,

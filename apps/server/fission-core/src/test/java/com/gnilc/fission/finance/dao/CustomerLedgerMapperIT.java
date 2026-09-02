@@ -28,8 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
 @Transactional
 class CustomerLedgerMapperIT {
-    @Autowired private CustomerDao customers;
-    @Autowired private CustomerLedgerDao ledgers;
+    @Autowired private CustomerDao customerDao;
+    @Autowired private CustomerLedgerDao customerLedgerDao;
     @Autowired private JdbcTemplate jdbc;
 
     @Test
@@ -48,12 +48,12 @@ class CustomerLedgerMapperIT {
         query.setCreatedFrom(Instant.parse("2026-08-14T12:00:00Z"));
         query.setCreatedTo(Instant.parse("2026-08-14T12:00:01Z"));
 
-        IPage<AdminLedgerVo> page = ledgers.selectAdminPage(Page.of(1, 20), query);
+        IPage<AdminLedgerVo> page = customerLedgerDao.selectAdminPage(Page.of(1, 20), query);
 
         assertThat(page.getRecords()).extracting(AdminLedgerVo::getRef)
                 .containsExactly("MAPPER-LEDGER-NEW", "MAPPER-LEDGER-OLD");
         query.setRef("MAPPER-LEDGER-OLD");
-        assertThat(ledgers.selectAdminPage(Page.of(1, 20), query).getRecords())
+        assertThat(customerLedgerDao.selectAdminPage(Page.of(1, 20), query).getRecords())
                 .singleElement()
                 .extracting(AdminLedgerVo::getAmount)
                 .isEqualTo(new BigDecimal("10.000000"));
@@ -69,7 +69,7 @@ class CustomerLedgerMapperIT {
         customer.setStatus(true);
         customer.setInvitationCode("510003");
         customer.setRegIp("127.0.0.1");
-        assertThat(customers.insert(customer)).isEqualTo(1);
+        assertThat(customerDao.insert(customer)).isEqualTo(1);
         return customer;
     }
 

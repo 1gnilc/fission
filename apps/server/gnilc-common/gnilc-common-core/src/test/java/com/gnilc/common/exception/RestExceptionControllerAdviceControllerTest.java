@@ -39,12 +39,12 @@ class RestExceptionControllerAdviceControllerTest {
         ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
         messageSource.setBasenames("i18n/common/messages");
         messageSource.setDefaultEncoding("UTF-8");
-        I18nMessageService messages = new I18nMessageService(messageSource, "zh-CN");
+        I18nMessageService i18nMessageService = new I18nMessageService(messageSource, "zh-CN");
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.setValidationMessageSource(messageSource);
         validator.afterPropertiesSet();
         mvc = MockMvcBuilders.standaloneSetup(new ThrowingController())
-                .setControllerAdvice(new RestExceptionHandlingConfiguration.RestExceptionControllerAdvice(messages))
+                .setControllerAdvice(new RestExceptionHandlingConfiguration.RestExceptionControllerAdvice(i18nMessageService))
                 .setMessageConverters(new MappingJackson2HttpMessageConverter())
                 .setValidator(validator)
                 .build();

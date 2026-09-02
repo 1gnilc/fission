@@ -15,9 +15,9 @@ describe('mobile preferences', () => {
     );
 
     await initStores(createApp(TestRoot), { namespace });
-    const preferences = usePreferences();
+    const preferencesStore = usePreferences();
 
-    expect(preferences.locale).toBe('en-US');
+    expect(preferencesStore.locale).toBe('en-US');
   });
 
   it('uses the runtime locale when the cached locale is empty', async () => {
@@ -29,9 +29,9 @@ describe('mobile preferences', () => {
     );
 
     await initStores(createApp(TestRoot), { namespace });
-    const preferences = usePreferences();
+    const preferencesStore = usePreferences();
 
-    expect(preferences.locale).toBe('en-US');
+    expect(preferencesStore.locale).toBe('en-US');
   });
 
   it('uses the default locale when the runtime locale is unsupported', async () => {
@@ -56,9 +56,9 @@ describe('mobile preferences', () => {
     const namespace = 'mobile-preferences-persist-test';
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['zh-CN']);
     await initStores(createApp(TestRoot), { namespace });
-    const preferences = usePreferences();
+    const preferencesStore = usePreferences();
 
-    preferences.setLocale('zh-CN');
+    preferencesStore.setLocale('zh-CN');
 
     await vi.waitFor(() => {
       const stored = localStorage.getItem(`${namespace}-preferences`);

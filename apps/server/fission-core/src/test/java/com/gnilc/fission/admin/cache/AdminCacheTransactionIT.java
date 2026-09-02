@@ -44,7 +44,7 @@ class AdminCacheTransactionIT {
     private static final long USER_ID = 98_001L;
 
     @Autowired
-    private AdminService admins;
+    private AdminService adminService;
     @Autowired
     private AdminCacheService cache;
     @Autowired
@@ -54,11 +54,11 @@ class AdminCacheTransactionIT {
     @Autowired
     private UserContextService userContextService;
 
-    private TransactionTemplate transactions;
+    private TransactionTemplate transactionTemplate;
 
     @BeforeEach
     void setUp() {
-        transactions = new TransactionTemplate(transactionManager);
+        transactionTemplate = new TransactionTemplate(transactionManager);
         reset(cache);
         deleteAdmin();
         jdbc.update("""
@@ -82,7 +82,7 @@ class AdminCacheTransactionIT {
                 .when(cache).removeUserInfo(USER_ID);
         AdminDto profile = profile("After");
 
-        assertThatThrownBy(() -> transactions.executeWithoutResult(status -> admins.updateProfile(profile)))
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> adminService.updateProfile(profile)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("redis deletion failed");
 
@@ -93,8 +93,8 @@ class AdminCacheTransactionIT {
 
     @Test
     void rolledBackTransactionDoesNotDeleteOrScheduleCacheEntries() {
-        transactions.executeWithoutResult(status -> {
-            admins.updateProfile(profile("After"));
+        transactionTemplate.executeWithoutResult(status -> {
+            adminService.updateProfile(profile("After"));
             status.setRollbackOnly();
         });
 

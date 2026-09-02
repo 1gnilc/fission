@@ -13,17 +13,17 @@ import static org.mockito.Mockito.verify;
 class WithdrawalReleaseServiceTest {
     @Test
     void releaseRequestsOneMovementForTheCompleteWithdrawalHold() {
-        CustomerBalanceMovementService movements =
+        CustomerBalanceMovementService customerBalanceMovementService =
                 mock(CustomerBalanceMovementService.class);
-        WithdrawalReleaseService releases = new WithdrawalReleaseService(movements);
+        WithdrawalReleaseService withdrawalReleaseService = new WithdrawalReleaseService(customerBalanceMovementService);
         WithdrawalBo withdrawal = new WithdrawalBo();
         withdrawal.setId(41L);
         withdrawal.setCustomerId(84L);
         withdrawal.setAmount(new BigDecimal("100.000000"));
 
-        releases.release(withdrawal);
+        withdrawalReleaseService.release(withdrawal);
 
-        verify(movements).apply(
+        verify(customerBalanceMovementService).apply(
                 84L,
                 LedgerType.WITHDRAWAL_RELEASE,
                 new BigDecimal("100.000000"),

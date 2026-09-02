@@ -82,7 +82,7 @@ class SuppayPaymentChannelStrategyTest {
     private final PaymentInitiationRecorder initiationRecorder =
             mock(PaymentInitiationRecorder.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final PaymentSubTransactionApplication subTransactions =
+    private final PaymentSubTransactionApplication paymentSubTransactionApplication =
             mock(PaymentSubTransactionApplication.class);
     private final ProviderCallbackLogService callbackLogService =
             mock(ProviderCallbackLogService.class);
@@ -97,7 +97,7 @@ class SuppayPaymentChannelStrategyTest {
                 httpClient,
                 new MchMd5Signer(),
                 objectMapper,
-                subTransactions,
+                paymentSubTransactionApplication,
                 new ProviderCallbackExecutor(
                         objectMapper,
                         callbackLogService,
@@ -336,7 +336,7 @@ class SuppayPaymentChannelStrategyTest {
         fields.put("sign", "edc3f951bf45c282087cb6a72ad2e6d5");
         MockHttpServletRequest request = formRequest(fields);
         MockHttpServletResponse response = new MockHttpServletResponse();
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
 
         strategy.handleCollectionCallback(
                 new CollectionCallbackContext(
@@ -351,7 +351,7 @@ class SuppayPaymentChannelStrategyTest {
 
         ArgumentCaptor<VerifiedPaymentSubTransaction> callback =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
-        verify(subTransactions).apply(callback.capture());
+        verify(paymentSubTransactionApplication).apply(callback.capture());
         assertThat(callback.getValue().getTransactionNo())
                 .isEqualTo(TRANSACTION_NO);
         assertThat(callback.getValue().getProviderTransactionNo())
@@ -373,7 +373,7 @@ class SuppayPaymentChannelStrategyTest {
         fields.put("orderAmount", "3,000.00");
         sign(fields, COLLECTION_SECRET);
         MockHttpServletResponse response = new MockHttpServletResponse();
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
 
         strategy.handleCollectionCallback(
                 new CollectionCallbackContext(
@@ -388,7 +388,7 @@ class SuppayPaymentChannelStrategyTest {
 
         ArgumentCaptor<VerifiedPaymentSubTransaction> callback =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
-        verify(subTransactions).apply(callback.capture());
+        verify(paymentSubTransactionApplication).apply(callback.capture());
         assertThat(callback.getValue().getAmount())
                 .isEqualByComparingTo("3000.00");
         assertThat(response.getStatus()).isEqualTo(200);
@@ -414,7 +414,7 @@ class SuppayPaymentChannelStrategyTest {
                 formRequest(fields),
                 response);
 
-        verifyNoInteractions(subTransactions);
+        verifyNoInteractions(paymentSubTransactionApplication);
         assertThat(response.getStatus()).isEqualTo(400);
         assertThat(response.getContentAsString()).isEqualTo("failure");
     }
@@ -434,7 +434,7 @@ class SuppayPaymentChannelStrategyTest {
         fields.put("sign", "5485351118b14646910fe1b2b788938f");
         MockHttpServletRequest request = formRequest(fields);
         MockHttpServletResponse response = new MockHttpServletResponse();
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
 
         strategy.handleTransferCallback(
                 new TransferCallbackContext(
@@ -449,7 +449,7 @@ class SuppayPaymentChannelStrategyTest {
 
         ArgumentCaptor<VerifiedPaymentSubTransaction> callback =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
-        verify(subTransactions).apply(callback.capture());
+        verify(paymentSubTransactionApplication).apply(callback.capture());
         assertThat(callback.getValue().getTransactionNo())
                 .isEqualTo("test123456");
         assertThat(callback.getValue().getProviderTransactionNo())
@@ -477,7 +477,7 @@ class SuppayPaymentChannelStrategyTest {
                 formRequest(fields),
                 response);
 
-        verifyNoInteractions(subTransactions);
+        verifyNoInteractions(paymentSubTransactionApplication);
         assertThat(response.getStatus()).isEqualTo(400);
         assertThat(response.getContentAsString()).isEqualTo("failure");
     }
@@ -615,7 +615,7 @@ class SuppayPaymentChannelStrategyTest {
     void uppercaseCallbackSignatureIsAccepted() throws Exception {
         Map<String, String> fields = collectionCallbackFields();
         fields.put("sign", fields.get("sign").toUpperCase());
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         strategy.handleCollectionCallback(
@@ -623,7 +623,7 @@ class SuppayPaymentChannelStrategyTest {
                 formRequest(fields),
                 response);
 
-        verify(subTransactions).apply(any());
+        verify(paymentSubTransactionApplication).apply(any());
         assertThat(response.getStatus()).isEqualTo(200);
     }
 
@@ -633,7 +633,7 @@ class SuppayPaymentChannelStrategyTest {
         fields.put("tradeResult", "2");
         fields.put("message", "bank rejected");
         signTransferCallback(fields);
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         strategy.handleTransferCallback(
@@ -643,7 +643,7 @@ class SuppayPaymentChannelStrategyTest {
 
         ArgumentCaptor<VerifiedPaymentSubTransaction> callback =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
-        verify(subTransactions).apply(callback.capture());
+        verify(paymentSubTransactionApplication).apply(callback.capture());
         assertThat(callback.getValue().getOutcome())
                 .isEqualTo(PaymentSubTransactionOutcome.FAILED);
         assertThat(response.getStatus()).isEqualTo(200);
@@ -662,7 +662,7 @@ class SuppayPaymentChannelStrategyTest {
         strategy.handleCollectionCallback(
                 collectionCallbackContext(), request, response);
 
-        verifyNoInteractions(subTransactions);
+        verifyNoInteractions(paymentSubTransactionApplication);
         assertThat(response.getStatus()).isEqualTo(400);
         assertThat(response.getContentAsString()).isEqualTo("failure");
         ArgumentCaptor<ProviderCallbackLogBo> log =
@@ -682,7 +682,7 @@ class SuppayPaymentChannelStrategyTest {
         strategy.handleCollectionCallback(
                 collectionCallbackContext(), request, response);
 
-        verifyNoInteractions(subTransactions);
+        verifyNoInteractions(paymentSubTransactionApplication);
         assertThat(response.getStatus()).isEqualTo(400);
     }
 
@@ -693,12 +693,12 @@ class SuppayPaymentChannelStrategyTest {
         request.setMethod("POST");
         collectionCallbackFields().forEach(request::addParameter);
         MockHttpServletResponse response = new MockHttpServletResponse();
-        when(subTransactions.apply(any())).thenReturn(applied());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(applied());
 
         strategy.handleCollectionCallback(
                 collectionCallbackContext(), request, response);
 
-        verify(subTransactions).apply(any());
+        verify(paymentSubTransactionApplication).apply(any());
         assertThat(response.getStatus()).isEqualTo(200);
     }
 
@@ -724,14 +724,14 @@ class SuppayPaymentChannelStrategyTest {
                 formRequest(collectionCallbackFields()),
                 response);
 
-        verifyNoInteractions(subTransactions);
+        verifyNoInteractions(paymentSubTransactionApplication);
         assertThat(response.getStatus()).isEqualTo(400);
     }
 
     @Test
     void callbackOutcomeConflictUsesFailureAcknowledgement()
             throws Exception {
-        when(subTransactions.apply(any())).thenReturn(conflict());
+        when(paymentSubTransactionApplication.apply(any())).thenReturn(conflict());
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         strategy.handleCollectionCallback(

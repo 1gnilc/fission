@@ -22,31 +22,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class ImageMapperIT {
     @Autowired
-    private ImageDao images;
+    private ImageDao imageDao;
     @Autowired
     private JdbcTemplate jdbc;
 
     @Test
     void imageMappingSupportsLogicalAndPhysicalDelete() {
         ImageBo logical = image("images/2026/08/05/11111111-1111-1111-1111-111111111111.png");
-        images.insert(logical);
+        imageDao.insert(logical);
 
         assertThat(logical.getId()).isNotNull();
         assertThat(logical.getCreateTime()).isNotNull();
-        assertThat(images.selectById(logical.getId()).getStatus()).isEqualTo(ImageStatus.PENDING);
+        assertThat(imageDao.selectById(logical.getId()).getStatus()).isEqualTo(ImageStatus.PENDING);
 
-        images.deleteById(logical.getId());
+        imageDao.deleteById(logical.getId());
 
-        assertThat(images.selectById(logical.getId())).isNull();
+        assertThat(imageDao.selectById(logical.getId())).isNull();
         assertThat(jdbc.queryForObject(
                 "select del from sys_image where id = ?", Integer.class, logical.getId()))
                 .isEqualTo(1);
 
         ImageBo physical = image("images/2026/08/05/22222222-2222-2222-2222-222222222222.webp");
-        images.insert(physical);
+        imageDao.insert(physical);
 
-        assertThat(images.hardDeleteById(physical.getId())).isEqualTo(1);
-        assertThat(images.hardDeleteById(Long.MAX_VALUE)).isZero();
+        assertThat(imageDao.hardDeleteById(physical.getId())).isEqualTo(1);
+        assertThat(imageDao.hardDeleteById(Long.MAX_VALUE)).isZero();
         assertThat(jdbc.queryForObject(
                 "select count(*) from sys_image where id = ?", Integer.class, physical.getId()))
                 .isZero();

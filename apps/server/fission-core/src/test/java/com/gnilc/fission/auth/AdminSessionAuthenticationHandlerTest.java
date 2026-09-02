@@ -17,15 +17,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class AdminSessionAuthenticationHandlerTest {
-    private final AdminSessionManager sessions = mock(AdminSessionManager.class);
+    private final AdminSessionManager adminSessionManager = mock(AdminSessionManager.class);
     private final AdminSessionAuthenticationHandler handler =
-            new AdminSessionAuthenticationHandler(sessions, messages(), AuthLocaleTestSupport.localeResolver());
+            new AdminSessionAuthenticationHandler(adminSessionManager, messages(), AuthLocaleTestSupport.localeResolver());
 
     @Test
     void bearerTokenSupportIsNamespacedBySessionManager() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer token");
-        when(sessions.supportsAccessToken("token")).thenReturn(true);
+        when(adminSessionManager.supportsAccessToken("token")).thenReturn(true);
 
         assertThat(handler.supports(context(request))).isTrue();
 
@@ -38,7 +38,7 @@ class AdminSessionAuthenticationHandlerTest {
     void validBearerTokenCreatesPrincipalAndInvalidTokenFails() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer valid");
-        when(sessions.validateAccessToken("valid")).thenReturn(12L);
+        when(adminSessionManager.validateAccessToken("valid")).thenReturn(12L);
 
         AuthenticationResult valid = handler.authenticate(context(request));
 
@@ -49,7 +49,7 @@ class AdminSessionAuthenticationHandlerTest {
         request.addHeader("Accept-Language", "zh-CN");
         request.addPreferredLocale(Locale.SIMPLIFIED_CHINESE);
         request.addHeader("Authorization", "Bearer invalid");
-        when(sessions.validateAccessToken("invalid")).thenReturn(null);
+        when(adminSessionManager.validateAccessToken("invalid")).thenReturn(null);
         AuthenticationResult invalid = handler.authenticate(context(request));
         assertThat(invalid.isAuthenticated()).isFalse();
         assertThat(invalid.getReason()).isEqualTo("访问令牌无效或已过期。");
@@ -61,7 +61,7 @@ class AdminSessionAuthenticationHandlerTest {
         request.addHeader("Accept-Language", "fr-FR, zh-CN;q=0.9");
         request.setPreferredLocales(List.of(Locale.FRANCE, Locale.SIMPLIFIED_CHINESE));
         request.addHeader("Authorization", "Bearer invalid");
-        when(sessions.validateAccessToken("invalid")).thenReturn(null);
+        when(adminSessionManager.validateAccessToken("invalid")).thenReturn(null);
 
         AuthenticationResult invalid = handler.authenticate(context(request));
 

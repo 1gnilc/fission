@@ -62,11 +62,11 @@ class PermissionCacheTransactionIT {
     @Autowired private PermissionCacheService cacheService;
     @Autowired private PermissionCacheRedisResetTransport redisResetTransport;
 
-    private TransactionTemplate transactions;
+    private TransactionTemplate transactionTemplate;
 
     @BeforeEach
     void setUp() {
-        transactions = new TransactionTemplate(transactionManager);
+        transactionTemplate = new TransactionTemplate(transactionManager);
         cleanCommittedRelations();
         clearInvocations(cacheService, redisResetTransport);
     }
@@ -84,7 +84,7 @@ class PermissionCacheTransactionIT {
         seedUserRole(userId, roleId);
         seedRolePermission(roleId, 7301L);
 
-        transactions.executeWithoutResult(status -> {
+        transactionTemplate.executeWithoutResult(status -> {
             rolePermissionService.saveRolePermissions(replacement(roleId, 7302L, 7303L, 7303L));
 
             assertThat(permissionIds(roleId)).containsExactlyInAnyOrder(7302L, 7303L);
@@ -103,7 +103,7 @@ class PermissionCacheTransactionIT {
         seedUserRole(userId, roleId);
         seedRolePermission(roleId, 7304L);
 
-        transactions.executeWithoutResult(status -> {
+        transactionTemplate.executeWithoutResult(status -> {
             rolePermissionService.saveRolePermissions(replacement(roleId, 7305L));
             assertThat(permissionIds(roleId)).containsExactly(7305L);
             verifyNoInteractions(cacheService, redisResetTransport);
@@ -121,7 +121,7 @@ class PermissionCacheTransactionIT {
         seedUserRole(userId, roleId);
         seedRolePermission(roleId, 7306L);
 
-        transactions.executeWithoutResult(status -> {
+        transactionTemplate.executeWithoutResult(status -> {
             rolePermissionService.removeByPermissionId(7306L);
 
             assertThat(permissionIds(roleId)).isEmpty();
@@ -139,7 +139,7 @@ class PermissionCacheTransactionIT {
         long userId = 7201L;
         seedUserRole(userId, roleId);
 
-        transactions.executeWithoutResult(status -> {
+        transactionTemplate.executeWithoutResult(status -> {
             userRoleService.removeByRoleId(roleId);
 
             assertThat(userRoleDao.selectList(new LambdaQueryWrapper<UserRoleBo>()
@@ -153,7 +153,7 @@ class PermissionCacheTransactionIT {
     }
 
     private void seedUserRole(long userId, long roleId) {
-        transactions.executeWithoutResult(status -> {
+        transactionTemplate.executeWithoutResult(status -> {
             UserRoleBo relation = new UserRoleBo();
             relation.setUserId(userId);
             relation.setRoleId(roleId);
@@ -162,7 +162,7 @@ class PermissionCacheTransactionIT {
     }
 
     private void seedRolePermission(long roleId, long permissionId) {
-        transactions.executeWithoutResult(status -> {
+        transactionTemplate.executeWithoutResult(status -> {
             RolePermissionBo relation = new RolePermissionBo();
             relation.setRoleId(roleId);
             relation.setPermissionId(permissionId);

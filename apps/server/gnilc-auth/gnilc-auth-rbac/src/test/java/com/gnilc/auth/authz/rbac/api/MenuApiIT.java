@@ -29,13 +29,13 @@ import static org.hamcrest.Matchers.hasItem;
 class MenuApiIT extends ApiTestSupport {
 
     @Autowired
-    private MenuService menus;
+    private MenuService menuService;
 
     @Test
     void menuHttpContractCreatesQueriesUpdatesRemovesAndRecreates() {
         post("/authz/menu/create", request("AuditCatalog", "/audit", "Audit"))
                 .body("code", equalTo(0));
-        MenuBo menu = menus.getMenuByPath("/audit");
+        MenuBo menu = menuService.getMenuByPath("/audit");
         post("/authz/menu/tree", Map.of())
                 .body("data.name", hasItem("AuditCatalog"));
 
@@ -51,10 +51,10 @@ class MenuApiIT extends ApiTestSupport {
         post("/authz/menu/create", request(
                 "AuditCatalogUpdated", "/audit-updated", "Audit Recreated"))
                 .body("code", equalTo(0));
-        MenuBo recreated = menus.getMenuByPath("/audit-updated");
+        MenuBo recreated = menuService.getMenuByPath("/audit-updated");
         assertThat(recreated).isNotNull();
         post("/authz/menu/remove/" + recreated.getId(), Map.of()).body("code", equalTo(0));
-        assertThat(menus.getMenuByPath("/audit-updated")).isNull();
+        assertThat(menuService.getMenuByPath("/audit-updated")).isNull();
     }
 
     @Test
@@ -62,14 +62,14 @@ class MenuApiIT extends ApiTestSupport {
         post("/authz/menu/create", request(
                 "m".repeat(256), "/oversized", "Oversized menu"))
                 .body("code", equalTo(10001));
-        assertThat(menus.getMenuByPath("/oversized")).isNull();
+        assertThat(menuService.getMenuByPath("/oversized")).isNull();
 
         Map<String, Object> request = request(
                 "\uD83D\uDE00".repeat(255),
                 "/" + "x".repeat(499),
                 "\uD83D\uDE00".repeat(255));
         post("/authz/menu/create", request).body("code", equalTo(0));
-        MenuBo menu = menus.getMenuByPath("/" + "x".repeat(499));
+        MenuBo menu = menuService.getMenuByPath("/" + "x".repeat(499));
         post("/authz/menu/remove/" + menu.getId(), Map.of()).body("code", equalTo(0));
         post("/authz/menu/create", request).body("code", equalTo(0));
     }

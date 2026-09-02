@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class PaymentChannelMapperIT {
     @Autowired
-    private PaymentChannelDao paymentChannels;
+    private PaymentChannelDao paymentChannelDao;
     @Autowired
     private PaymentChannelService paymentChannelService;
 
@@ -31,18 +31,18 @@ class PaymentChannelMapperIT {
         channel.setCollectionOrderQueryEndpoint(
                 "https://provider.test/query/collection");
         channel.setCollectionOrderQuerySecret("collection-query-secret");
-        paymentChannels.insert(channel);
+        paymentChannelDao.insert(channel);
 
-        PaymentChannelBo created = paymentChannels.selectById(channel.getId());
+        PaymentChannelBo created = paymentChannelDao.selectById(channel.getId());
         assertThat(created.getPriority()).isZero();
         assertThat(created.getCollectionOrderQueryEndpoint())
                 .isEqualTo("https://provider.test/query/collection");
 
         created.setCollectionOrderQueryEndpoint(null);
         created.setCollectionOrderQuerySecret(null);
-        paymentChannels.updateById(created);
+        paymentChannelDao.updateById(created);
 
-        PaymentChannelBo cleared = paymentChannels.selectById(channel.getId());
+        PaymentChannelBo cleared = paymentChannelDao.selectById(channel.getId());
         assertThat(cleared.getCollectionOrderQueryEndpoint()).isNull();
         assertThat(cleared.getCollectionOrderQuerySecret()).isNull();
     }
@@ -53,10 +53,10 @@ class PaymentChannelMapperIT {
         PaymentChannelBo highFirst = channel("502", "High First", 8, true);
         PaymentChannelBo highSecond = channel("503", "High Second", 8, true);
         PaymentChannelBo disabledTop = channel("504", "Disabled Top", 99, false);
-        paymentChannels.insert(low);
-        paymentChannels.insert(highFirst);
-        paymentChannels.insert(highSecond);
-        paymentChannels.insert(disabledTop);
+        paymentChannelDao.insert(low);
+        paymentChannelDao.insert(highFirst);
+        paymentChannelDao.insert(highSecond);
+        paymentChannelDao.insert(disabledTop);
 
         assertThat(paymentChannelService.getList())
                 .extracting(PaymentChannelVo::getId)

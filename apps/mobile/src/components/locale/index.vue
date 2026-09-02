@@ -15,22 +15,26 @@ type LocaleAction = ActionSheetAction & { value: AppLocale };
 defineOptions({ name: 'Locale' });
 
 const { t } = useI18n();
-const preferences = usePreferences();
+const preferencesStore = usePreferences();
 const show = ref(false);
-const current = computed(() => getLocaleItem(preferences.locale));
+const current = computed(() => getLocaleItem(preferencesStore.locale));
 const actions = computed<LocaleAction[]>(() =>
   LOCALE_ITEMS.filter((item) => item.locale !== 'zh-CN').map((item) => ({
     color:
-      item.locale === preferences.locale ? 'var(--color-primary)' : undefined,
+      item.locale === preferencesStore.locale
+        ? 'var(--color-primary)'
+        : undefined,
     name: item.name,
     subname:
-      item.locale === preferences.locale ? t('language.current') : undefined,
+      item.locale === preferencesStore.locale
+        ? t('language.current')
+        : undefined,
     value: item.locale,
   })),
 );
 
 async function select(action: LocaleAction) {
-  preferences.setLocale(action.value);
+  preferencesStore.setLocale(action.value);
   await loadLocaleMessages(action.value);
   show.value = false;
 }

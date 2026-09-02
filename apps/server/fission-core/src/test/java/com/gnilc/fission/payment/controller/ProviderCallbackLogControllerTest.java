@@ -23,14 +23,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class ProviderCallbackLogControllerTest {
-    private final ProviderCallbackLogService logs =
+    private final ProviderCallbackLogService providerCallbackLogService =
             mock(ProviderCallbackLogService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                        new ProviderCallbackLogController(logs))
+                        new ProviderCallbackLogController(providerCallbackLogService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -40,12 +40,12 @@ class ProviderCallbackLogControllerTest {
         ProviderCallbackLogVo row = new ProviderCallbackLogVo();
         row.setId(9L);
         row.setResult(ProviderCallbackLogResult.INVALID);
-        when(logs.getPage(any()))
+        when(providerCallbackLogService.getPage(any()))
                 .thenReturn(new PageResult<>(List.of(row), 1, 20, 1));
         ProviderCallbackPayloadVo payload = new ProviderCallbackPayloadVo();
         payload.setId(9L);
         payload.setPayload("sign=callback-signature");
-        when(logs.getPayload(9L)).thenReturn(payload);
+        when(providerCallbackLogService.getPayload(9L)).thenReturn(payload);
 
         mvc.perform(post("/provider-callback-log/page")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))

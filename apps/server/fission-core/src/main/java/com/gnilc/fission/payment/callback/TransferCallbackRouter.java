@@ -10,24 +10,24 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class TransferCallbackRouter {
-    private final ProviderCallbackRouteResolver routes;
-    private final ProviderCallbackFailureResponder failures;
+    private final ProviderCallbackRouteResolver providerCallbackRouteResolver;
+    private final ProviderCallbackFailureResponder providerCallbackFailureResponder;
 
     TransferCallbackRouter(
-            ProviderCallbackRouteResolver routes,
-            ProviderCallbackFailureResponder failures) {
-        this.routes = routes;
-        this.failures = failures;
+            ProviderCallbackRouteResolver providerCallbackRouteResolver,
+            ProviderCallbackFailureResponder providerCallbackFailureResponder) {
+        this.providerCallbackRouteResolver = providerCallbackRouteResolver;
+        this.providerCallbackFailureResponder = providerCallbackFailureResponder;
     }
 
     public void handle(
             String transactionNo,
             HttpServletRequest request,
             HttpServletResponse response) {
-        ProviderCallbackRouteResolver.Resolution resolution = routes.resolve(
+        ProviderCallbackRouteResolver.Resolution resolution = providerCallbackRouteResolver.resolve(
                 transactionNo, PaymentOperation.TRANSFER);
         if (resolution.rejected()) {
-            failures.write(
+            providerCallbackFailureResponder.write(
                     PaymentOperation.TRANSFER,
                     transactionNo,
                     resolution.getRejectionStatus(),

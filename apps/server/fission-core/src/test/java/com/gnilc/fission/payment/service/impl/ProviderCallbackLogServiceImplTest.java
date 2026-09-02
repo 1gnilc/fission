@@ -27,16 +27,16 @@ class ProviderCallbackLogServiceImplTest {
     private static final String TRANSACTION_NO =
             "PT20260826010203000000001";
 
-    private final I18nMessageService messages =
+    private final I18nMessageService i18nMessageService =
             mock(I18nMessageService.class);
-    private final PaymentSubTransactionService subTransactions =
+    private final PaymentSubTransactionService paymentSubTransactionService =
             mock(PaymentSubTransactionService.class);
-    private ProviderCallbackLogServiceImpl callbackLogs;
+    private ProviderCallbackLogServiceImpl providerCallbackLogService;
 
     @BeforeEach
     void setUp() {
-        callbackLogs = spy(new ProviderCallbackLogServiceImpl(
-                messages, subTransactions));
+        providerCallbackLogService = spy(new ProviderCallbackLogServiceImpl(
+                i18nMessageService, paymentSubTransactionService));
     }
 
     @Test
@@ -54,7 +54,7 @@ class ProviderCallbackLogServiceImplTest {
         @SuppressWarnings("unchecked")
         LambdaQueryChainWrapper<ProviderCallbackLogBo> query = mock(
                 LambdaQueryChainWrapper.class, RETURNS_SELF);
-        doReturn(query).when(callbackLogs).lambdaQuery();
+        doReturn(query).when(providerCallbackLogService).lambdaQuery();
         doReturn(query).when(query).eq(any(SFunction.class), any());
         doReturn(query).when(query).orderByDesc(any(SFunction.class));
         doReturn(page).when(query).page(any());
@@ -63,7 +63,7 @@ class ProviderCallbackLogServiceImplTest {
         dto.setCurrentPage(1L);
         dto.setPageSize(20L);
 
-        PageResult<ProviderCallbackLogVo> result = callbackLogs.getPage(dto);
+        PageResult<ProviderCallbackLogVo> result = providerCallbackLogService.getPage(dto);
 
         assertThat(result.getList()).singleElement().satisfies(row -> {
             assertThat(row.getId()).isEqualTo(9L);
@@ -75,6 +75,6 @@ class ProviderCallbackLogServiceImplTest {
             assertThat(row.getResult())
                     .isEqualTo(ProviderCallbackLogResult.INVALID);
         });
-        verifyNoInteractions(subTransactions);
+        verifyNoInteractions(paymentSubTransactionService);
     }
 }

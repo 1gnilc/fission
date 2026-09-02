@@ -32,20 +32,20 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class PermissionServiceImplTest extends RbacMessageTestSupport {
     @Test
     void createPermissionRejectsMissingInformationWithTheDefaultLocale() {
-        PermissionServiceImpl permissions = new PermissionServiceImpl(
+        PermissionServiceImpl permissionService = new PermissionServiceImpl(
                 mock(ApplicationEventPublisher.class),
                 mock(UserRoleService.class),
                 mock(RolePermissionService.class),
                 messages());
 
-        assertThatThrownBy(() -> permissions.createPermission(null))
+        assertThatThrownBy(() -> permissionService.createPermission(null))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Permission information is required.");
     }
 
     @Test
     void updateAndRemoveRejectBuiltInPermissions() {
-        PermissionServiceImpl permissions = spy(new PermissionServiceImpl(
+        PermissionServiceImpl permissionService = spy(new PermissionServiceImpl(
                 mock(ApplicationEventPublisher.class),
                 mock(UserRoleService.class),
                 mock(RolePermissionService.class),
@@ -53,14 +53,14 @@ class PermissionServiceImplTest extends RbacMessageTestSupport {
         PermissionBo builtIn = new PermissionBo();
         builtIn.setId(1L);
         builtIn.setBuiltIn(true);
-        doReturn(builtIn).when(permissions).getById(1L);
+        doReturn(builtIn).when(permissionService).getById(1L);
         PermissionDto update = new PermissionDto();
         update.setId(1L);
 
-        assertThatThrownBy(() -> permissions.updatePermission(update))
+        assertThatThrownBy(() -> permissionService.updatePermission(update))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Built-in permissions cannot be modified.");
-        assertThatThrownBy(() -> permissions.removePermission(1L))
+        assertThatThrownBy(() -> permissionService.removePermission(1L))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Built-in permissions cannot be deleted.");
     }
@@ -148,25 +148,25 @@ class PermissionServiceImplTest extends RbacMessageTestSupport {
 
     @Test
     void removePermissionClearsRoleBindings() {
-        RolePermissionService rolePermissions = mock(RolePermissionService.class);
-        PermissionServiceImpl permissions = spy(new PermissionServiceImpl(
+        RolePermissionService rolePermissionService = mock(RolePermissionService.class);
+        PermissionServiceImpl permissionService = spy(new PermissionServiceImpl(
                 mock(ApplicationEventPublisher.class),
                 mock(UserRoleService.class),
-                rolePermissions,
+                rolePermissionService,
                 messages()));
         PermissionBo permission = new PermissionBo();
         permission.setId(2L);
         String originalCode = "\uD83D\uDE00".repeat(255);
         permission.setCode(originalCode);
         permission.setBuiltIn(false);
-        doReturn(permission).when(permissions).getById(2L);
-        doReturn(true).when(permissions).updateById(permission);
-        doReturn(true).when(permissions).removeById(2L);
+        doReturn(permission).when(permissionService).getById(2L);
+        doReturn(true).when(permissionService).updateById(permission);
+        doReturn(true).when(permissionService).removeById(2L);
 
-        permissions.removePermission(2L);
+        permissionService.removePermission(2L);
 
-        verify(rolePermissions).removeByPermissionId(2L);
-        verify(permissions).removeById(2L);
+        verify(rolePermissionService).removeByPermissionId(2L);
+        verify(permissionService).removeById(2L);
         assertThat(permission.getCode()).isEqualTo(originalCode + "_del_2");
     }
 

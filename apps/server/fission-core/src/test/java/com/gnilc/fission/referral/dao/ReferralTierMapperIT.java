@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
 @Transactional
 class ReferralTierMapperIT {
-    @Autowired private ReferralTierDao referralTiers;
+    @Autowired private ReferralTierDao referralTierDao;
     @Autowired private JdbcTemplate jdbc;
 
     @Test
@@ -33,10 +33,10 @@ class ReferralTierMapperIT {
                     (UTC_TIMESTAMP(6), 'PLATINUM', 10, 16.00, 2)
                 """);
 
-        assertThat(referralTiers.selectManaged())
+        assertThat(referralTierDao.selectManaged())
                 .extracting(ReferralTierBo::getTier)
                 .containsExactly("GOLD", "PLATINUM", "DIAMOND");
-        assertThat(referralTiers.selectManagedForUpdate())
+        assertThat(referralTierDao.selectManagedForUpdate())
                 .extracting(ReferralTierBo::getSortOrder)
                 .containsExactly(1, 2, 3);
     }

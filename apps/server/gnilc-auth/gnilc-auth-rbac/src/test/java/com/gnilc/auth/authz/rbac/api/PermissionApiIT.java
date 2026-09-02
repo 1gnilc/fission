@@ -28,14 +28,14 @@ import static org.hamcrest.Matchers.equalTo;
 class PermissionApiIT extends ApiTestSupport {
 
     @Autowired
-    private PermissionService permissions;
+    private PermissionService permissionService;
 
     @Test
     void permissionHttpContractCreatesQueriesUpdatesAndRemoves() {
         post("/authz/permission/create", request(
                 "audit:read", "Read audit records", "/audit/**"))
                 .body("code", equalTo(0));
-        PermissionBo permission = permissions.getPermissionByCode("audit:read");
+        PermissionBo permission = permissionService.getPermissionByCode("audit:read");
 
         post("/authz/permission/list", Map.of("code", "audit:read"))
                 .body("data[0].targetIdentifier", equalTo("/audit/**"));
@@ -66,7 +66,7 @@ class PermissionApiIT extends ApiTestSupport {
                 "Oversized permission",
                 "/" + "p".repeat(500)))
                 .body("code", equalTo(10001));
-        assertThat(permissions.getPermissionByCode("oversized:permission")).isNull();
+        assertThat(permissionService.getPermissionByCode("oversized:permission")).isNull();
 
         String code = "p".repeat(255);
         Map<String, Object> request = Map.of(
@@ -77,7 +77,7 @@ class PermissionApiIT extends ApiTestSupport {
                 "remark", "m".repeat(500),
                 "publicAccess", false);
         post("/authz/permission/create", request).body("code", equalTo(0));
-        post("/authz/permission/remove/" + permissions.getPermissionByCode(code).getId(), Map.of())
+        post("/authz/permission/remove/" + permissionService.getPermissionByCode(code).getId(), Map.of())
                 .body("code", equalTo(0));
         post("/authz/permission/create", request).body("code", equalTo(0));
     }

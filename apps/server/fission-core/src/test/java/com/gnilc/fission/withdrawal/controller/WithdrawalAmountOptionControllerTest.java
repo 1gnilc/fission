@@ -21,14 +21,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class WithdrawalAmountOptionControllerTest {
-    private final WithdrawalAmountOptionService options =
+    private final WithdrawalAmountOptionService withdrawalAmountOptionService =
             mock(WithdrawalAmountOptionService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                new WithdrawalAmountOptionController(options))
+                new WithdrawalAmountOptionController(withdrawalAmountOptionService))
                 .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
@@ -38,7 +38,7 @@ class WithdrawalAmountOptionControllerTest {
         WithdrawalAmountOptionVo option = new WithdrawalAmountOptionVo();
         option.setId(7L);
         option.setAmount(new BigDecimal("3000.000000"));
-        when(options.getList()).thenReturn(List.of(option));
+        when(withdrawalAmountOptionService.getList()).thenReturn(List.of(option));
 
         mvc.perform(post("/withdrawal-amount-option/list"))
                 .andExpect(status().isOk())
@@ -48,7 +48,7 @@ class WithdrawalAmountOptionControllerTest {
                         .content("{\"amount\":\"5000.00\"}"))
                 .andExpect(status().isOk());
 
-        verify(options).create(org.mockito.ArgumentMatchers.argThat(value ->
+        verify(withdrawalAmountOptionService).create(org.mockito.ArgumentMatchers.argThat(value ->
                 "5000.00".equals(value.getAmount())));
     }
 
@@ -59,7 +59,7 @@ class WithdrawalAmountOptionControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10001));
 
-        when(options.create(org.mockito.ArgumentMatchers.any()))
+        when(withdrawalAmountOptionService.create(org.mockito.ArgumentMatchers.any()))
                 .thenThrow(new InvalidArgumentException("Invalid amount option."));
         mvc.perform(post("/withdrawal-amount-option/create")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
