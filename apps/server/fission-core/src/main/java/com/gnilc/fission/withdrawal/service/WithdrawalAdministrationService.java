@@ -6,26 +6,19 @@ import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.context.UserContextService;
-import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
-import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
-import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
-import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
-import com.gnilc.fission.payment.service.PaymentBankService;
+import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.service.PaymentBankRouting;
+import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.payment.service.PaymentChannelService;
-import com.gnilc.fission.payment.service.PaymentTransactionService;
-import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
-import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
-import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
+import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.utils.DecimalRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
-import com.gnilc.fission.withdrawal.WithdrawalTransferStateRules;
-import com.gnilc.fission.withdrawal.entity.bo.WithdrawalRecipientChangeLogBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.dto.AdminWithdrawalPageDto;
 import com.gnilc.fission.withdrawal.entity.dto.TransferInitiationDto;
@@ -43,6 +36,7 @@ import com.gnilc.fission.withdrawal.entity.vo.TransferInitiationVo;
 import com.gnilc.fission.withdrawal.entity.vo.WithdrawalPendingCountVo;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -66,10 +60,8 @@ public class WithdrawalAdministrationService {
     private final WithdrawalDao withdrawalDao;
     private final WithdrawalRecordService withdrawalRecordService;
     private final WithdrawalReleaseService withdrawalReleaseService;
-    private final WithdrawalTransferService withdrawalTransferService;
-    private final WithdrawalCompletionService withdrawalCompletionService;
-    private final PaymentSubTransactionApplication subTransactions;
-    private final WithdrawalRecipientChangeLogService withdrawalRecipientChangeLogService;
+    private final WithdrawalTransferInitiationExecutor transferInitiationExecutor;
+    private final WithdrawalTransferService withdrawalTransfers;
     private final PaymentTransactionService paymentTransactionService;
     private final PaymentBankService paymentBankService;
     private final PaymentChannelService paymentChannelService;
@@ -81,10 +73,8 @@ public class WithdrawalAdministrationService {
             WithdrawalDao withdrawalDao,
             WithdrawalRecordService withdrawalRecordService,
             WithdrawalReleaseService withdrawalReleaseService,
-            WithdrawalTransferService withdrawalTransferService,
-            WithdrawalCompletionService withdrawalCompletionService,
-            PaymentSubTransactionApplication subTransactions,
-            WithdrawalRecipientChangeLogService withdrawalRecipientChangeLogService,
+            WithdrawalTransferInitiationExecutor transferInitiationExecutor,
+            WithdrawalTransferService withdrawalTransfers,
             PaymentTransactionService paymentTransactionService,
             PaymentBankService paymentBankService,
             PaymentChannelService paymentChannelService,
@@ -94,10 +84,8 @@ public class WithdrawalAdministrationService {
         this.withdrawalDao = withdrawalDao;
         this.withdrawalRecordService = withdrawalRecordService;
         this.withdrawalReleaseService = withdrawalReleaseService;
-        this.withdrawalTransferService = withdrawalTransferService;
-        this.withdrawalCompletionService = withdrawalCompletionService;
-        this.subTransactions = subTransactions;
-        this.withdrawalRecipientChangeLogService = withdrawalRecipientChangeLogService;
+        this.transferInitiationExecutor = transferInitiationExecutor;
+        this.withdrawalTransfers = withdrawalTransfers;
         this.paymentTransactionService = paymentTransactionService;
         this.paymentBankService = paymentBankService;
         this.paymentChannelService = paymentChannelService;
@@ -189,30 +177,36 @@ public class WithdrawalAdministrationService {
                 i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
+    @Transactional(propagation = Propagation.NEVER)
     public TransferInitiationVo initiateTransfer(
             Long id, TransferInitiationDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.withdrawal.transfer.channel.unavailable"));
-        return withdrawalTransferService.initiate(
+        return transferInitiationExecutor.initiate(
                 id, dto.getPaymentChannelId());
     }
 
+    @Transactional(propagation = Propagation.NEVER)
     public TransferInitiationVo retryTransfer(Long id) {
-        return withdrawalTransferService.retry(id);
+        return transferInitiationExecutor.retry(id);
     }
 
+    @Transactional(propagation = Propagation.NEVER)
     public void confirmTransferAcknowledged(
             Long id, TransferReconciliationDto dto) {
-        withdrawalCompletionService.confirmAcknowledged(
-                id, userContextService.getUserId(), reconciliationReason(dto));
+        requireCurrentAdmin();
+        validateReconciliation(dto);
+        withdrawalTransfers.acknowledge(id);
     }
 
+    @Transactional(propagation = Propagation.NEVER)
     public void confirmTransferSucceeded(
             Long id, TransferReconciliationDto dto) {
         applyAdminTransfer(
                 id, dto, PaymentSubTransactionOutcome.SUCCEEDED);
     }
 
+    @Transactional(propagation = Propagation.NEVER)
     public void confirmTransferFailed(
             Long id, TransferReconciliationDto dto) {
         applyAdminTransfer(
@@ -223,93 +217,36 @@ public class WithdrawalAdministrationService {
             Long withdrawalId,
             TransferReconciliationDto dto,
             PaymentSubTransactionOutcome outcome) {
-        String reason = reconciliationReason(dto);
-        PaymentTransactionBo transaction = paymentTransactionService
-                .getActiveTransfer(withdrawalId, false);
-        Preconditions.checkCondition(transaction != null,
-                i18nMessageService.get("system.withdrawal.transfer.attempt.inconsistent"));
-        PaymentSubTransactionResult result = subTransactions.apply(
-                new VerifiedPaymentSubTransaction(
-                PaymentOperation.TRANSFER,
-                transaction.getTransactionNo(),
-                null,
+        String reason = validateReconciliation(dto);
+        PaymentSubTransactionResult result = withdrawalTransfers.reconcileOutcome(
+                withdrawalId,
                 outcome,
-                transaction.getProviderTransactionNo(),
-                null,
-                transaction.getAmount(),
-                PaymentCompletionSource.ADMIN,
-                userContextService.getUserId(),
-                reason));
+                requireCurrentAdmin(),
+                reason);
         Preconditions.checkCondition(
-                result.getStatus() == PaymentSubTransactionStatus.APPLIED,
+                result.getStatus() == PaymentSubTransactionStatus.APPLIED
+                        || result.getStatus()
+                        == PaymentSubTransactionStatus.DUPLICATE,
                 i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NEVER)
     public void terminateTransfer(Long id, WithdrawalTerminationDto dto) {
         String reason = validateRequired(dto == null ? null : dto.getReason(),
                 i18nMessageService.get("system.withdrawal.termination.reason.invalid"));
-        WithdrawalBo withdrawal = requireStatus(
-                id, WithdrawalStatus.TRANSFER_RETRY_PENDING);
-        Preconditions.checkCondition(paymentTransactionService.getActiveTransfer(
-                        id, true) == null,
-                i18nMessageService.get("system.withdrawal.transfer.attempt.inconsistent"));
-        PaymentTransactionBo latest =
-                paymentTransactionService.getLatestTransfer(id, true);
-        Preconditions.checkCondition(latest != null
-                        && latest.getStatus() == PaymentTransactionStatus.FAILED,
-                i18nMessageService.get("system.withdrawal.transfer.attempt.inconsistent"));
-        withdrawalReleaseService.release(withdrawal);
-        Preconditions.checkCondition(withdrawalDao.terminate(id, reason) == 1,
-                i18nMessageService.get("system.withdrawal.state.changed"));
+        withdrawalTransfers.terminate(id, reason);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NEVER)
     public void updateRecipient(Long id, WithdrawalRecipientDto dto) {
         validateRecipient(dto);
-        WithdrawalBo withdrawal = withdrawalDao.selectByIdForUpdate(id);
-        Preconditions.checkCondition(withdrawal != null
-                        && canEditRecipient(withdrawal.getStatus()),
-                i18nMessageService.get("system.withdrawal.state.changed"));
-        WithdrawalTransferStateRules.requireValid(
-                withdrawal.getId(),
-                withdrawal.getStatus(),
-                withdrawal.getTerminationReason(),
-                paymentTransactionService.getTransferHistory(withdrawal.getId()));
-        Preconditions.checkCondition(paymentTransactionService.getActiveTransfer(
-                        id, true) == null,
-                i18nMessageService.get("system.withdrawal.state.changed"));
-        Long adminId = userContextService.getUserId();
-        Preconditions.checkCondition(adminId != null && adminId > 0,
-                i18nMessageService.get("system.withdrawal.state.changed"));
-        PaymentBankBo bank = paymentBankService.getEnabled(dto.getPaymentBankId());
-        Preconditions.checkCondition(bank != null,
-                i18nMessageService.get("system.payment.bank.unavailable"));
-
-        WithdrawalRecipientChangeLogBo change =
-                new WithdrawalRecipientChangeLogBo();
-        change.setCreateTime(clock.instant());
-        change.setWithdrawalId(withdrawal.getId());
-        change.setCustomerId(withdrawal.getCustomerId());
-        change.setAdminId(adminId);
-        change.setReason(dto.getReason());
-        change.setBeforePaymentBankId(withdrawal.getPaymentBankId());
-        change.setBeforeBankName(withdrawal.getBankName());
-        change.setBeforeAccountHolder(withdrawal.getAccountHolder());
-        change.setBeforeAccountNumber(withdrawal.getAccountNumber());
-        change.setAfterPaymentBankId(bank.getId());
-        change.setAfterBankName(bank.getName());
-        change.setAfterAccountHolder(dto.getAccountHolder());
-        change.setAfterAccountNumber(dto.getAccountNumber());
-        Preconditions.checkError(withdrawalRecipientChangeLogService.save(change),
-                i18nMessageService.get("system.withdrawal.recipient.update.failed"));
-        Preconditions.checkCondition(withdrawalDao.updateRecipient(
-                        id,
-                        bank.getId(),
-                        bank.getName(),
-                        dto.getAccountHolder(),
-                        dto.getAccountNumber()) == 1,
-                i18nMessageService.get("system.withdrawal.recipient.update.failed"));
+        withdrawalTransfers.replaceRecipient(
+                id,
+                dto.getPaymentBankId(),
+                dto.getAccountHolder(),
+                dto.getAccountNumber(),
+                dto.getReason(),
+                requireCurrentAdmin());
     }
 
     @Transactional
@@ -343,11 +280,6 @@ public class WithdrawalAdministrationService {
     private void enrichOne(
             AdminWithdrawalVo withdrawal,
             List<PaymentTransactionBo> attempts) {
-        WithdrawalTransferStateRules.requireValid(
-                withdrawal.getId(),
-                withdrawal.getStatus(),
-                withdrawal.getTerminationReason(),
-                attempts);
         PaymentTransactionBo active = null;
         for (PaymentTransactionBo attempt : attempts) {
             if (attempt.getStatus() == PaymentTransactionStatus.IN_PROGRESS) {
@@ -408,11 +340,6 @@ public class WithdrawalAdministrationService {
         WithdrawalBo withdrawal = withdrawalDao.selectById(id);
         Preconditions.checkCondition(withdrawal != null,
                 i18nMessageService.get("system.withdrawal.notFound"));
-        WithdrawalTransferStateRules.requireValid(
-                withdrawal.getId(),
-                withdrawal.getStatus(),
-                withdrawal.getTerminationReason(),
-                paymentTransactionService.getTransferHistory(withdrawal.getId()));
         return withdrawal;
     }
 
@@ -423,11 +350,6 @@ public class WithdrawalAdministrationService {
         Preconditions.checkCondition(withdrawal != null
                         && withdrawal.getStatus() == expected,
                 i18nMessageService.get("system.withdrawal.state.changed"));
-        WithdrawalTransferStateRules.requireValid(
-                withdrawal.getId(),
-                withdrawal.getStatus(),
-                withdrawal.getTerminationReason(),
-                paymentTransactionService.getTransferHistory(withdrawal.getId()));
         return withdrawal;
     }
 
@@ -439,18 +361,7 @@ public class WithdrawalAdministrationService {
                         && (withdrawal.getStatus() == WithdrawalStatus.PENDING
                         || withdrawal.getStatus() == WithdrawalStatus.APPROVED),
                 i18nMessageService.get("system.withdrawal.state.changed"));
-        WithdrawalTransferStateRules.requireValid(
-                withdrawal.getId(),
-                withdrawal.getStatus(),
-                withdrawal.getTerminationReason(),
-                paymentTransactionService.getTransferHistory(withdrawal.getId()));
         return withdrawal;
-    }
-
-    private boolean canEditRecipient(WithdrawalStatus status) {
-        return status == WithdrawalStatus.PENDING
-                || status == WithdrawalStatus.APPROVED
-                || status == WithdrawalStatus.TRANSFER_RETRY_PENDING;
     }
 
     private void validateRecipient(WithdrawalRecipientDto dto) {
@@ -504,6 +415,20 @@ public class WithdrawalAdministrationService {
 
     private String reconciliationReason(TransferReconciliationDto dto) {
         return dto == null ? null : dto.getReason();
+    }
+
+    private String validateReconciliation(TransferReconciliationDto dto) {
+        return validateRequired(
+                reconciliationReason(dto),
+                i18nMessageService.get(
+                        "system.withdrawal.transfer.reconciliation.invalid"));
+    }
+
+    private Long requireCurrentAdmin() {
+        Long adminId = userContextService.getUserId();
+        Preconditions.checkCondition(adminId != null && adminId > 0,
+                i18nMessageService.get("system.withdrawal.state.changed"));
+        return adminId;
     }
 
     private String validateRequired(String value, String errorMessage) {

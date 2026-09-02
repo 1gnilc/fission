@@ -37,10 +37,4 @@ public interface WithdrawalDao extends BaseMapper<WithdrawalBo> {
             @Param("id") Long id,
             @Param("terminationReason") String terminationReason);
 
-    int updateRecipient(
-            @Param("id") Long id,
-            @Param("paymentBankId") Long paymentBankId,
-            @Param("bankName") String bankName,
-            @Param("accountHolder") String accountHolder,
-            @Param("accountNumber") String accountNumber);
 }

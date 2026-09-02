@@ -113,13 +113,4 @@
            AND status = 'TRANSFER_RETRY_PENDING'
     </update>
 
-    <update id="updateRecipient">
-        UPDATE nv_withdrawal
-           SET payment_bank_id = #{paymentBankId},
-               bank_name = #{bankName},
-               account_holder = #{accountHolder},
-               account_number = #{accountNumber},
-               update_time = UTC_TIMESTAMP(6)
-         WHERE id = #{id}
-    </update>
 </mapper>
