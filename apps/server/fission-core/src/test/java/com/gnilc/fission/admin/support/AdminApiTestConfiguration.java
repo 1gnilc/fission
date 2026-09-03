@@ -18,6 +18,32 @@ public class AdminApiTestConfiguration {
     private static final long LIMITED_USER_ID = 900_001L;
     private static final String DEFAULT_PASSWORD_HASH =
             "$2y$10$vjUNB/mAmPcweognGYbnyOeeQQzjL5DCQeThxucH1pC6nJfskup7G";
+
+    public static void grantDefaultAdminRoles(JdbcTemplate jdbc, String... roleCodes) {
+        for (String roleCode : roleCodes) {
+            int inserted = jdbc.update("""
+                    INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
+                    SELECT 0, UTC_TIMESTAMP(6), NULL, admin.user_id, role.id
+                      FROM sys_admin admin
+                      JOIN az_role role ON role.code = ? AND role.del = 0
+                     WHERE admin.username = 'admin'
+                       AND admin.del = 0
+                       AND NOT EXISTS (
+                           SELECT 1
+                             FROM az_user_role binding
+                            WHERE binding.user_id = admin.user_id
+                              AND binding.role_id = role.id
+                              AND binding.del = 0
+                       )
+                    """, roleCode);
+            if (inserted != 1) {
+                throw new IllegalStateException(
+                        "Expected one active default Admin Role binding for " + roleCode
+                                + ", inserted " + inserted);
+            }
+        }
+    }
+
     @Bean
     BaselineDataSeeder adminApiBaselineDataSeeder(DataSource dataSource,
                                                   JdbcTemplate jdbc,
@@ -60,6 +86,10 @@ public class AdminApiTestConfiguration {
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/19_market.sql"))
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/20_admin_operations.sql"))
+                    .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/21_admin_capability_roles.sql"))
+                    .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/bootstrap/00_default_admin_rbac.sql"))
                     .execute(dataSource);
             jdbc.update("""
                     insert into az_role (del, create_time, code, name, built_in)

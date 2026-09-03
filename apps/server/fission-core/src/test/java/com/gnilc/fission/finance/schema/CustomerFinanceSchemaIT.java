@@ -618,10 +618,6 @@ class CustomerFinanceSchemaIT {
                    AND binding.del = 0
                 """, Integer.class)).isEqualTo(1);
         assertThat(rolePermissionCount(
-                "finance:manager",
-                "POST:/withdrawal-account/query"))
-                .isZero();
-        assertThat(rolePermissionCount(
                 "customer",
                 "POST:/withdrawal-account/query"))
                 .isEqualTo(1);
@@ -641,36 +637,6 @@ class CustomerFinanceSchemaIT {
                 "customer",
                 "POST:/withdrawal-account/save"))
                 .isZero();
-        assertThat(rolePermissionCount(
-                "finance:manager",
-                "POST:/withdrawal-admin/page"))
-                .isEqualTo(1);
-        assertThat(List.of(
-                "POST:/payment-bank/import",
-                "POST:/payment-bank/page",
-                "POST:/payment-transaction/data/{id}",
-                "POST:/payment-transaction/page",
-                "POST:/withdrawal-admin/transfer-channels/{id}",
-                "POST:/withdrawal-admin/retry-transfer/{id}",
-                "POST:/withdrawal-admin/confirm-transfer-acknowledged/{id}",
-                "POST:/withdrawal-admin/terminate-transfer/{id}",
-                "POST:/withdrawal-admin/recipient/{id}"))
-                .allSatisfy(permission -> assertThat(rolePermissionCount(
-                        "finance:manager", permission)).isEqualTo(1));
-        assertThat(rolePermissionCount(
-                "customer:manager",
-                "POST:/customer/balance/add"))
-                .isEqualTo(1);
-        assertThat(rolePermissionCount(
-                "customer:manager",
-                "POST:/customer/balance/deduct"))
-                .isEqualTo(1);
-        assertThat(List.of(
-                "POST:/customer/daily-earning-rate/update",
-                "POST:/customer/withdrawal-account/{customerId}",
-                "POST:/customer/withdrawal-account/save"))
-                .allSatisfy(permission -> assertThat(rolePermissionCount(
-                        "customer:manager", permission)).isEqualTo(1));
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM az_menu
                  WHERE name IN (
@@ -777,26 +743,6 @@ class CustomerFinanceSchemaIT {
                    AND access_code = 'customer:payment-password:reset'
                    AND del = 0
                 """, Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*)
-                  FROM az_role_permission binding
-                  JOIN az_role role ON role.id = binding.role_id AND role.del = 0
-                  JOIN az_permission permission
-                    ON permission.id = binding.permission_id AND permission.del = 0
-                 WHERE role.code = 'customer:manager'
-                   AND permission.code = 'POST:/customer/payment-password/reset'
-                   AND binding.del = 0
-                """, Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*)
-                  FROM az_role_menu binding
-                  JOIN az_role role ON role.id = binding.role_id AND role.del = 0
-                  JOIN az_menu menu ON menu.id = binding.menu_id AND menu.del = 0
-                 WHERE role.code = 'customer:manager'
-                   AND menu.name = 'CustomerResetPaymentPassword'
-                   AND binding.del = 0
-                """, Integer.class)).isEqualTo(1);
-
         jdbc.update("""
                 UPDATE az_permission
                    SET code = CASE code
@@ -976,24 +922,6 @@ class CustomerFinanceSchemaIT {
                  WHERE name LIKE 'Customer_del_%'
                    AND type = 'menu'
                    AND del = 1
-                """, Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*)
-                  FROM az_role_menu binding
-                  JOIN az_role role ON role.id = binding.role_id
-                  JOIN az_menu menu ON menu.id = binding.menu_id
-                 WHERE role.code = 'customer:manager'
-                   AND menu.name = 'System'
-                   AND binding.del = 0
-                """, Integer.class)).isZero();
-        assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*)
-                  FROM az_role_menu binding
-                  JOIN az_role role ON role.id = binding.role_id
-                  JOIN az_menu menu ON menu.id = binding.menu_id
-                 WHERE role.code = 'customer:manager'
-                   AND menu.name = 'Customer'
-                   AND binding.del = 0
                 """, Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)

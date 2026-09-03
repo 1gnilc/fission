@@ -3,33 +3,6 @@
 
 SET NAMES utf8mb4;
 
-DROP TEMPORARY TABLE IF EXISTS customer_operation_role_seed;
-CREATE TEMPORARY TABLE customer_operation_role_seed (
-    code varchar(255) NOT NULL,
-    name varchar(255) NOT NULL,
-    remark varchar(500) DEFAULT NULL,
-    PRIMARY KEY (code)
-) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-INSERT INTO customer_operation_role_seed (code, name, remark)
-VALUES
-    ('setting:manager', '设置管理员', '管理 Setting 并查询审计日志'),
-    ('customer:manager', '客户管理员',
-     '查询 Customer 并管理凭据、访问状态和真实客户分类');
-
-INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, seed.code, seed.name, seed.remark, 1
-FROM customer_operation_role_seed seed
-WHERE NOT EXISTS (SELECT 1 FROM az_role current_role WHERE current_role.code = seed.code);
-
-UPDATE az_role current_role
-JOIN customer_operation_role_seed seed ON seed.code = current_role.code
-SET current_role.del = 0,
-    current_role.name = seed.name,
-    current_role.remark = seed.remark,
-    current_role.built_in = 1,
-    current_role.update_time = UTC_TIMESTAMP(6);
-
 DROP TEMPORARY TABLE IF EXISTS customer_operation_permission_seed;
 
 DROP TEMPORARY TABLE IF EXISTS customer_operation_permission_rename;
@@ -226,29 +199,28 @@ CREATE TEMPORARY TABLE customer_operation_permission_seed (
     code varchar(255) NOT NULL,
     target_identifier varchar(500) NOT NULL,
     target_qualifier varchar(255) NOT NULL,
-    role_code varchar(255) NOT NULL,
     PRIMARY KEY (code)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO customer_operation_permission_seed
-    (code, target_identifier, target_qualifier, role_code)
+    (code, target_identifier, target_qualifier)
 VALUES
-    ('POST:/setting/reg', '/setting/reg', 'POST', 'setting:manager'),
-    ('POST:/setting/reg/update', '/setting/reg/update', 'POST', 'setting:manager'),
-    ('POST:/setting/log/page', '/setting/log/page', 'POST', 'setting:manager'),
-    ('POST:/customer/profile/update', '/customer/profile/update', 'POST', 'customer'),
-    ('POST:/customer/password/update', '/customer/password/update', 'POST', 'customer'),
-    ('POST:/customer/payment-password/update', '/customer/payment-password/update', 'POST', 'customer'),
-    ('POST:/team-customer/overview', '/team-customer/overview', 'POST', 'customer'),
-    ('POST:/team-customer/page', '/team-customer/page', 'POST', 'customer'),
-    ('POST:/customer/page', '/customer/page', 'POST', 'customer:manager'),
-    ('GET:/customer/info/{id}', '/customer/info/{id}', 'GET', 'customer:manager'),
-    ('POST:/customer/team/page', '/customer/team/page', 'POST', 'customer:manager'),
-    ('POST:/customer/password/replace', '/customer/password/replace', 'POST', 'customer:manager'),
-    ('POST:/customer/payment-password/reset', '/customer/payment-password/reset', 'POST', 'customer:manager'),
-    ('POST:/customer/status/update', '/customer/status/update', 'POST', 'customer:manager'),
+    ('POST:/setting/reg', '/setting/reg', 'POST'),
+    ('POST:/setting/reg/update', '/setting/reg/update', 'POST'),
+    ('POST:/setting/log/page', '/setting/log/page', 'POST'),
+    ('POST:/customer/profile/update', '/customer/profile/update', 'POST'),
+    ('POST:/customer/password/update', '/customer/password/update', 'POST'),
+    ('POST:/customer/payment-password/update', '/customer/payment-password/update', 'POST'),
+    ('POST:/team-customer/overview', '/team-customer/overview', 'POST'),
+    ('POST:/team-customer/page', '/team-customer/page', 'POST'),
+    ('POST:/customer/page', '/customer/page', 'POST'),
+    ('GET:/customer/info/{id}', '/customer/info/{id}', 'GET'),
+    ('POST:/customer/team/page', '/customer/team/page', 'POST'),
+    ('POST:/customer/password/replace', '/customer/password/replace', 'POST'),
+    ('POST:/customer/payment-password/reset', '/customer/payment-password/reset', 'POST'),
+    ('POST:/customer/status/update', '/customer/status/update', 'POST'),
     ('POST:/customer/real-customer/update',
-     '/customer/real-customer/update', 'POST', 'customer:manager');
+     '/customer/real-customer/update', 'POST');
 
 INSERT INTO az_permission (
     del, create_time, update_time, code, name, target_identifier,
@@ -272,18 +244,6 @@ SET current_permission.del = 0,
     current_permission.built_in = 1,
     current_permission.update_time = UTC_TIMESTAMP(6);
 
-INSERT INTO az_role_permission (del, create_time, update_time, role_id, permission_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, permission.id
-FROM customer_operation_permission_seed seed
-JOIN az_role role ON role.code = seed.role_code AND role.del = 0
-JOIN az_permission permission ON permission.code = seed.code AND permission.del = 0
-WHERE NOT EXISTS (
-    SELECT 1 FROM az_role_permission binding
-    WHERE binding.role_id = role.id
-      AND binding.permission_id = permission.id
-      AND binding.del = 0
-);
-
 DROP TEMPORARY TABLE IF EXISTS customer_operation_menu_seed;
 CREATE TEMPORARY TABLE customer_operation_menu_seed (
     name varchar(255) NOT NULL,
@@ -296,40 +256,39 @@ CREATE TEMPORARY TABLE customer_operation_menu_seed (
     keep_alive tinyint(1) NOT NULL DEFAULT 0,
     menu_order int NOT NULL,
     title varchar(255) NOT NULL,
-    role_code varchar(255) NOT NULL,
     PRIMARY KEY (name)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO customer_operation_menu_seed
     (name, parent_name, type, access_code, path, component, icon,
-     menu_order, title, role_code)
+     menu_order, title)
 VALUES
     ('RegSetting', 'System', 'menu', NULL, '/system/reg-setting',
-     '/setting/index', 'lucide:gift', 70, 'menu.system.regSetting.title', 'setting:manager'),
+     '/setting/index', 'lucide:gift', 70, 'menu.system.regSetting.title'),
     ('RegSettingUpdate', 'RegSetting', 'button',
      'setting:reg:update', NULL, NULL, NULL, 1,
-     'menu.system.regSetting.update', 'setting:manager'),
+     'menu.system.regSetting.update'),
     ('SettingLog', 'System', 'menu', NULL, '/system/setting-log',
      '/setting-log/index', 'lucide:scroll-text', 80,
-     'menu.system.settingLog.title', 'setting:manager'),
+     'menu.system.settingLog.title'),
     ('Customer', 'ROOT', 'catalog', NULL, '/customer',
      'BasicLayout', 'lucide:contact-round', 10,
-     'menu.customer.title', 'customer:manager'),
+     'menu.customer.title'),
     ('CustomerList', 'Customer', 'menu', NULL, '/customer/list',
      '/customer/index', 'lucide:users', 10,
-     'menu.customer.list.title', 'customer:manager'),
+     'menu.customer.list.title'),
     ('CustomerReplacePassword', 'CustomerList', 'button',
      'customer:password:replace', NULL, NULL, NULL, 1,
-     'menu.customer.replacePassword', 'customer:manager'),
+     'menu.customer.replacePassword'),
     ('CustomerResetPaymentPassword', 'CustomerList', 'button',
      'customer:payment-password:reset', NULL, NULL, NULL, 2,
-     'menu.customer.resetPaymentPassword', 'customer:manager'),
+     'menu.customer.resetPaymentPassword'),
     ('CustomerUpdateStatus', 'CustomerList', 'button',
      'customer:status:update', NULL, NULL, NULL, 3,
-     'menu.customer.updateStatus', 'customer:manager'),
+     'menu.customer.updateStatus'),
     ('CustomerUpdateRealCustomer', 'CustomerList', 'button',
      'customer:real-customer:update', NULL, NULL, NULL, 4,
-     'menu.customer.updateRealCustomer', 'customer:manager');
+     'menu.customer.updateRealCustomer');
 
 UPDATE customer_operation_menu_seed
 SET keep_alive = 1
@@ -391,54 +350,6 @@ SET current_menu.del = 0,
     current_menu.update_time = UTC_TIMESTAMP(6)
 WHERE seed.parent_name = 'ROOT'
    OR parent.id IS NOT NULL;
-
-INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
-FROM az_role role
-JOIN customer_operation_menu_seed seed ON seed.role_code = role.code
-JOIN az_menu menu ON menu.name = seed.name AND menu.del = 0
-WHERE role.del = 0
-  AND NOT EXISTS (
-      SELECT 1 FROM az_role_menu binding
-      WHERE binding.role_id = role.id
-        AND binding.menu_id = menu.id
-        AND binding.del = 0
-  );
-
-UPDATE az_role_menu binding
-JOIN az_role role ON role.id = binding.role_id
-JOIN az_menu menu ON menu.id = binding.menu_id
-SET binding.del = 1,
-    binding.update_time = UTC_TIMESTAMP(6)
-WHERE role.code = 'customer:manager'
-  AND menu.name = 'System'
-  AND binding.del = 0;
-
-INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
-FROM az_role role
-JOIN az_menu menu ON menu.name = 'System' AND menu.del = 0
-WHERE role.code = 'setting:manager'
-  AND role.del = 0
-  AND NOT EXISTS (
-      SELECT 1 FROM az_role_menu binding
-      WHERE binding.role_id = role.id
-        AND binding.menu_id = menu.id
-        AND binding.del = 0
-  );
-
-INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, admin.user_id, role.id
-FROM sys_admin admin
-JOIN az_role role ON role.code IN ('setting:manager', 'customer:manager') AND role.del = 0
-WHERE admin.username = 'admin'
-  AND admin.del = 0
-  AND NOT EXISTS (
-      SELECT 1 FROM az_user_role binding
-      WHERE binding.user_id = admin.user_id
-        AND binding.role_id = role.id
-        AND binding.del = 0
-  );
 
 DROP TEMPORARY TABLE IF EXISTS customer_operation_i18n_seed;
 CREATE TEMPORARY TABLE customer_operation_i18n_seed (
@@ -558,4 +469,3 @@ WHERE NOT EXISTS (
 DROP TEMPORARY TABLE IF EXISTS customer_operation_i18n_seed;
 DROP TEMPORARY TABLE IF EXISTS customer_operation_menu_seed;
 DROP TEMPORARY TABLE IF EXISTS customer_operation_permission_seed;
-DROP TEMPORARY TABLE IF EXISTS customer_operation_role_seed;

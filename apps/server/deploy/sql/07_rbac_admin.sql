@@ -112,13 +112,18 @@ WHERE id = @legacy_rbac_manager_role_id
 
 UPDATE az_role
 SET del = 0,
+    name = 'RBAC 管理',
+    remark = '维护后台用户、角色、权限和菜单',
     built_in = 1,
     update_time = UTC_TIMESTAMP(6)
 WHERE code = 'rbac:manager'
-  AND (del <> 0 OR built_in <> 1);
+  AND (del <> 0 OR built_in <> 1
+       OR name <> 'RBAC 管理'
+       OR remark <> '维护后台用户、角色、权限和菜单');
 
 INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, 'rbac:manager', 'RBAC 管理员', '维护后台管理员、角色、权限和菜单', 1
+SELECT 0, UTC_TIMESTAMP(6), NULL, 'rbac:manager', 'RBAC 管理',
+       '维护后台用户、角色、权限和菜单', 1
 WHERE NOT EXISTS (
     SELECT 1 FROM az_role WHERE code = 'rbac:manager'
 );
@@ -210,9 +215,6 @@ WHERE target_identifier LIKE '/authz/%'
 
 SET @rbac_manager_role_id := (
     SELECT id FROM az_role WHERE code = 'rbac:manager' AND del = 0 LIMIT 1
-);
-SET @default_admin_user_id := (
-    SELECT user_id FROM sys_admin WHERE username = 'admin' AND del = 0 LIMIT 1
 );
 
 INSERT INTO az_role_permission (del, create_time, update_time, role_id, permission_id)
@@ -423,18 +425,6 @@ WHERE NOT EXISTS (
     WHERE current_message.message_key = seed.message_key
       AND current_message.locale COLLATE utf8mb4_unicode_ci = seed.locale
 );
-
-INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, @default_admin_user_id, @rbac_manager_role_id
-WHERE @default_admin_user_id IS NOT NULL
-  AND @rbac_manager_role_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1
-      FROM az_user_role ur
-      WHERE ur.user_id = @default_admin_user_id
-        AND ur.role_id = @rbac_manager_role_id
-        AND ur.del = 0
-  );
 
 DROP TEMPORARY TABLE IF EXISTS rbac_admin_i18n_seed;
 DROP TEMPORARY TABLE IF EXISTS rbac_admin_menu_seed;

@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static io.restassured.RestAssured.given;
+import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
@@ -53,6 +54,16 @@ class MarketApiIT extends AdminApiTestSupport {
 
     @BeforeEach
     void allowCompleteWorkOnEveryWeekday() {
+        grantDefaultAdminRoles(
+                jdbc,
+                "market:category:view",
+                "market:category:create",
+                "market:category:update",
+                "market:category:remove",
+                "market:product:view",
+                "market:product:create",
+                "market:product:update",
+                "market:product:remove");
         assertThat(jdbc.update("""
                 UPDATE nv_setting
                    SET value = ?

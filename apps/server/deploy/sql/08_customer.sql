@@ -136,13 +136,14 @@ CREATE TABLE IF NOT EXISTS nv_customer_activity_hour (
 
 UPDATE az_role
 SET del = 0,
-    name = '客户',
-    remark = '客户基础角色',
+    name = '客户基础访问',
+    remark = 'Customer 基础访问',
     built_in = 1
 WHERE code = 'customer';
 
 INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, 'customer', '客户', '客户基础角色', 1
+SELECT 0, UTC_TIMESTAMP(6), NULL, 'customer', '客户基础访问',
+       'Customer 基础访问', 1
 WHERE NOT EXISTS (
     SELECT 1 FROM az_role WHERE code = 'customer'
 );

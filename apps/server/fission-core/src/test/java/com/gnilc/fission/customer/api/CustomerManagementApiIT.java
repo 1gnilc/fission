@@ -9,6 +9,7 @@ import com.gnilc.test.annotation.ApiTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import lombok.Value;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
+import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
@@ -36,6 +38,19 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
     private JdbcTemplate jdbc;
     @Autowired
     private StringRedisTemplate redis;
+
+    @BeforeEach
+    void grantCustomerManagementCapabilities() {
+        grantDefaultAdminRoles(
+                jdbc,
+                "customer:view",
+                "customer:password:replace",
+                "customer:payment-password:reset",
+                "customer:status:update",
+                "customer:balance:add",
+                "customer:balance:deduct",
+                "customer:referral-tier:update");
+    }
 
     @Test
     void authorizedAdminReadsCustomerListAndNetworkDetailWithoutCredentials() {

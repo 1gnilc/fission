@@ -71,6 +71,7 @@ class CurrentIncrementalMigrationIT {
         for (String schemaScript : CURRENT_SCHEMA_SCRIPTS) {
             runScript("sql/schema/" + schemaScript);
         }
+        runScript("sql/fixture/admin_capability_role_legacy_baseline.sql");
         restoreDeclaredBaseline();
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)

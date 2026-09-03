@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static io.restassured.RestAssured.given;
+import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
@@ -70,6 +71,19 @@ class WithdrawalApiIT extends AdminApiTestSupport {
 
     @BeforeEach
     void configureCustomerAndAccount() throws Exception {
+        grantDefaultAdminRoles(
+                jdbc,
+                "finance:withdrawal:view",
+                "finance:withdrawal:evidence:view",
+                "finance:withdrawal:approve",
+                "finance:withdrawal:reject",
+                "finance:withdrawal:transfer",
+                "finance:withdrawal:transfer-acknowledged",
+                "finance:withdrawal:transfer-succeeded",
+                "finance:withdrawal:transfer-failed",
+                "finance:withdrawal:recipient",
+                "finance:withdrawal:terminate",
+                "finance:withdrawal:remark");
         startProvider();
         jdbc.update("""
                 INSERT INTO nv_payment_channel (

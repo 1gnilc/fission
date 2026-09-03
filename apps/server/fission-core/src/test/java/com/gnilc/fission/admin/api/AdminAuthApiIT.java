@@ -184,50 +184,20 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .then()
                 .statusCode(200)
                 .body("code", equalTo(0))
-                .body("data.size()", equalTo(7))
+                .body("data.size()", equalTo(3))
                 .body("data[0].name", equalTo("Dashboard"))
                 .body("data[0].path", equalTo("/dashboard"))
                 .body("data[0].component", equalTo("/dashboard/index"))
                 .body("data[0].meta.title", equalTo("menu.dashboard.title"))
-                .body("data[1].name", equalTo("Customer"))
-                .body("data[1].path", equalTo("/customer"))
-                .body("data[1].meta.title", equalTo("menu.customer.title"))
-                .body("data[1].children.size()", equalTo(3))
+                .body("data[1].name", equalTo("System"))
+                .body("data[1].path", equalTo("/system"))
+                .body("data[1].children.size()", equalTo(4))
                 .body("data[1].children.name", contains(
-                        "CustomerList", "Deposit", "Withdrawal"))
-                .body("data[1].children.path", contains(
-                        "/customer/list", "/customer/deposit", "/customer/withdrawal"))
-                .body("data[2].name", equalTo("Finance"))
-                .body("data[2].path", equalTo("/finance"))
-                .body("data[2].children.size()", equalTo(7))
-                .body("data[2].children.name", contains(
-                        "PaymentChannel", "DepositAmount", "PaymentBank",
-                        "WithdrawalAmount", "PaymentTransaction", "Ledger", "ReferralTier"))
-                .body("data[3].name", equalTo("Content"))
-                .body("data[3].path", equalTo("/content"))
-                .body("data[3].meta.title", equalTo("menu.content.title"))
-                .body("data[3].children.size()", equalTo(4))
-                .body("data[3].children.name", contains(
-                        "Banner", "News", "Announcement", "AboutUs"))
-                .body("data[3].children.path", contains(
-                        "/content/banner", "/content/news", "/content/announcement", "/content/about-us"))
-                .body("data[4].name", equalTo("MarketManagement"))
-                .body("data[4].path", equalTo("/market-management"))
-                .body("data[4].meta.title", equalTo("menu.market.title"))
-                .body("data[4].children.name", contains("ProductCategory", "Product"))
-                .body("data[5].name", equalTo("System"))
-                .body("data[5].path", equalTo("/system"))
-                .body("data[5].children.size()", equalTo(13))
-                .body("data[5].children.name", contains(
-                        "I18nMessage", "Admin", "Role", "Permission", "Menu", "Image",
-                        "RegSetting", "PaymentSetting", "WithdrawalSetting",
-                        "WorkSetting", "ReferralLevelSetting", "SettingLog", "CustomerSupportSetting"))
-                .body("data[5].children[0].path", equalTo("/system/i18n-message"))
-                .body("data[5].children[0].meta.title", equalTo("menu.i18nMessage.title"))
-                .body("data[6].name", equalTo("Profile"))
-                .body("data[6].path", equalTo("/profile"))
-                .body("data[6].meta.title", equalTo("menu.profile.title"))
-                .body("data[6].meta.hideInMenu", equalTo(true));
+                        "Admin", "Role", "Permission", "Menu"))
+                .body("data[2].name", equalTo("Profile"))
+                .body("data[2].path", equalTo("/profile"))
+                .body("data[2].meta.title", equalTo("menu.profile.title"))
+                .body("data[2].meta.hideInMenu", equalTo(true));
     }
 
     @Test

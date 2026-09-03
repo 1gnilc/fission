@@ -53,7 +53,7 @@
 
 ### `06_i18n.sql`
 
-创建 `sys_i18n` 动态国际化消息记录表，以全局 Message Key 标识消息并使用 `default`、`admin` 分类限定语言包范围；迁移默认菜单标题 key，初始化中英文菜单翻译、`System` / `I18nMessage` 两级菜单、内置 `i18n:manager` 角色和国际化消息接口权限。bundle 权限绑定内置 `admin` 基线角色，查询与维护权限只绑定 `i18n:manager`，默认 `admin` 账号额外获得该角色。重复执行不会覆盖已存在的翻译值。
+创建 `sys_i18n` 动态国际化消息记录表，以全局 Message Key 标识消息并使用 `default`、`admin` 分类限定语言包范围；迁移默认菜单标题 key，初始化中英文菜单翻译、`System` / `I18nMessage` 两级菜单、内置 `i18n:manager` 角色和国际化消息接口权限。bundle 权限绑定内置 `admin` 基线角色，查询与维护权限只绑定到 `i18n:manager`；本脚本不为任何 Admin User 自动绑定该管理角色。重复执行不会覆盖已存在的翻译值。
 
 ### `07_rbac_admin.sql`
 
@@ -62,7 +62,7 @@
 - 为权限和菜单补齐固有的 `built_in` 属性；
 - 创建内置 `rbac:manager` 角色，并将 RBAC 与后台管理员管理接口统一收紧为非公开；
 - 初始化四个管理页面、15 个按钮菜单及中英文动态菜单标题；
-- 将管理权限和菜单绑定 `rbac:manager`，并为默认 `admin` 账号授予该角色；
+- 将管理权限和菜单绑定 `rbac:manager`；
 - 将框架、后台管理员、RBAC、国际化端点权限及系统基础菜单标记为内置资源。
 
 该脚本依赖 `01_rbac.sql` 至 `06_i18n.sql`。它可以在当前空库结构上重复执行，也可以幂等补齐上一版 `az_permission` 和 `az_menu` 缺少的 `built_in` 字段；它不是通用迁移框架，不处理其他历史结构差异。重复执行不会覆盖已有动态翻译值。
@@ -79,7 +79,7 @@
 
 ### `10_image.sql`
 
-创建 `sys_image` 托管图片表，统一将 Admin 与 Customer 的 `avatar` 字段定义为 S3 对象键，并清理开发阶段遗留的绝对 URL。脚本还会初始化图片直传、确认、分页和删除权限，创建内置 `image:manager` 角色及图片管理菜单，并把该角色授予默认 Admin User。Admin 与 Customer 基线角色只能请求签名和确认上传，图片列表与删除只授予 `image:manager`。
+创建 `sys_image` 托管图片表，统一将 Admin 与 Customer 的 `avatar` 字段定义为 S3 对象键，并清理开发阶段遗留的绝对 URL。脚本还会初始化图片直传、确认、分页和删除权限，创建内置 `image:manager` 角色及图片管理菜单，但不为任何 Admin User 自动绑定该管理角色。Admin 与 Customer 基线角色只能请求签名和确认上传，图片列表与删除只授予 `image:manager`。
 
 ### `11_customer_finance.sql`
 
@@ -87,7 +87,7 @@
 
 ### `12_customer_operations.sql`
 
-初始化 Reg Setting、Setting Log 和 Customer 管理的内置角色、后端权限、菜单、按钮访问码及中英文动态菜单标题，并补齐 Customer 自助、在线状态和 Team API 权限。Customer 管理作为顶层 `/customer` 目录，客户列表位于 `/customer/list`；旧的 Customer 根页面身份会按菜单类型不可变规则退出使用。默认 `admin` 账号获得 `setting:manager` 和 `customer:manager` 角色。
+初始化 Reg Setting、Setting Log 和 Customer 管理的后端权限、菜单、按钮访问码及中英文动态菜单标题，并补齐 Customer 自助、在线状态和 Team API 权限。Customer 管理作为顶层 `/customer` 目录，客户列表位于 `/customer/list`；旧的 Customer 根页面身份会按菜单类型不可变规则退出使用。管理角色及其 grants 统一由 `21_admin_capability_roles.sql` 维护。
 
 ### `13_customer_deposit.sql`
 
@@ -107,31 +107,39 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `17_customer_finance_permissions.sql`
 
-初始化 Customer Finance、充值、提现、账本和推荐设置的权限、菜单及默认管理员关系。充值记录与提现记录归属 Customer 管理目录，Finance 目录保留 Payment Channel、充值金额、Payment Bank、提现金额、余额账本和推荐等级等页面；提现待处理数量权限绑定 `finance:manager`。
+初始化 Customer Finance、充值、提现、账本和推荐设置的 Permission 与 Menu 资源。充值记录与提现记录归属 Customer 管理目录，Finance 目录保留 Payment Channel、充值金额、Payment Bank、提现金额、余额账本和推荐等级等页面；管理角色及其 grants 统一由 `21_admin_capability_roles.sql` 维护。
 
 ### `18_content.sql`
 
-创建 Banner、News、Announcement、Announcement Recipient、About Us 与 Customer Support Setting 数据结构；Announcement 包含 `ALL_CUSTOMERS` / `SPECIFIC_CUSTOMERS` Scope 和最近发布时间，允许同时启用多条公告。接收者搜索按国际区号和本地手机号前缀匹配，并复用 Customer Phone Identity 唯一索引。公开的 Applicable List 接口按 Targeted 优先、同 Scope 内最近发布时间及 ID 倒序返回全部可访问公告。脚本同时初始化内容管理和客户支持的角色、权限、菜单及默认管理员关系。
+创建 Banner、News、Announcement、Announcement Recipient、About Us 与 Customer Support Setting 数据结构；Announcement 包含 `ALL_CUSTOMERS` / `SPECIFIC_CUSTOMERS` Scope 和最近发布时间，允许同时启用多条公告。接收者搜索按国际区号和本地手机号前缀匹配，并复用 Customer Phone Identity 唯一索引。公开的 Applicable List 接口按 Targeted 优先、同 Scope 内最近发布时间及 ID 倒序返回全部可访问公告。脚本初始化内容管理和客户支持的 Permission/Menu 资源，角色关系由 `21_admin_capability_roles.sql` 维护。
 
 ### `19_market.sql`
 
-创建 Product Category、Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 表，初始化 Market 管理角色、Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API 权限。Market 关系使用保留查找索引的标识符，不建立数据库外键；引用存在性与关联写入由拥有行为的 Market module 校验并在同一事务提交。Product Category 与未使用 Product 由专用 Mapper 物理删除。
+创建 Product Category、Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 表，初始化 Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API Permission。Market 管理角色关系由 `21_admin_capability_roles.sql` 维护。Market 关系使用保留查找索引的标识符，不建立数据库外键；引用存在性与关联写入由拥有行为的 Market module 校验并在同一事务提交。Product Category 与未使用 Product 由专用 Mapper 物理删除。
 
 `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会把 Admin 中使用分页表格的 21 个顶层列表页规范化为页面缓存路由；设置、详情、可编辑规则及嵌套 Drawer 表格不启用页面缓存。重复执行这些脚本会恢复各自内置菜单的 `keep_alive` 规范值。
 
 ### `20_admin_operations.sql`
 
-创建内置 `deposit:manager`、`deposit:operator`、`withdrawal:manager`、`business-setting:manager` 和 `customer-ledger:viewer` 小范围角色，按固定权限和菜单集合维护其授权；其中 `withdrawal:manager` 包含提现待处理数量权限。脚本同时初始化三个 Admin User：
+初始化运营统计 Permission 和三个现有 Admin User。账号与 Role 分离，本脚本只确保三个账号保留 mandatory `admin` Baseline Role，不再创建岗位角色或维护普通业务角色绑定：
 
-- `qi176531`：业务管理员，拥有 Customer、Finance、Content、Market 和指定业务设置能力，不包含 RBAC、i18n、图片管理等技术维护角色；
-- `qi1767643`：运营管理员，拥有 Customer、Content、Market、指定业务设置、客户充值、客户提现和客户账本查看能力；提现流程可以读取可用支付通道，但不能查看或维护支付通道配置、充值金额选项、支付银行和提现金额选项；
-- `qi298743`：业务员，仅拥有 Customer 管理、客户充值记录和客户提现记录能力。
+- `qi176531`
+- `qi1767643`
+- `qi298743`
 
-三个账号同时保留所有 Admin User 必需的 `admin` 基线角色。首次初始化使用需求指定的默认密码；重复执行只恢复账号和固定角色范围，不覆盖已有密码或资料。首次登录后必须立即修改默认密码。
+首次初始化使用需求指定的默认密码；重复执行恢复账号与 mandatory Baseline Role，但不清除、恢复或替换任何普通 Role assignment。首次登录后必须立即修改默认密码。
 
 - `qi176531` 默认密码：`2VDx5wNHjyg`
 - `qi1767643` 默认密码：`vtKbN3pn8nQ2J4`
 - `qi298743` 默认密码：`TAPA4ZMFqtA`
+
+### `21_admin_capability_roles.sql`
+
+作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 92 个 Baseline/Management Roles 的名称、备注、Permission grants 和 Menu grants。业务角色按 `domain:resource:action` 表达可独立授予的能力；脚本不修改 Custom Role 或普通 Admin User assignment。若仍检测到 active 历史岗位型 Role，脚本会在持久写入前拒绝，已有数据库必须先执行本轮增量迁移。完整矩阵见 [`docs/admin-role-redesign-spec.md`](../../../../docs/admin-role-redesign-spec.md)。
+
+### `deploy/bootstrap/00_default_admin_rbac.sql`
+
+空库初始化完成后单独执行一次，为 Default Admin 授予 `rbac:manager`，使其能够通过现有 Admin 页面继续配置角色。该脚本不属于重复 current-schema 初始化；如果已存在非 Baseline Admin Role assignment，或 Default Admin 曾经绑定过 `rbac:manager`，会在持久写入前拒绝执行。
 
 ## 首次部署
 
@@ -178,6 +186,12 @@ mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/19_market.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/20_admin_operations.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/21_admin_capability_roles.sql
+
+# 仅空库首次部署执行一次，不加入重复初始化：
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/bootstrap/00_default_admin_rbac.sql
 ```
 
 执行前确认目标数据库：
@@ -194,21 +208,30 @@ SELECT id, username, status FROM sys_admin
 WHERE username IN ('admin', 'qi176531', 'qi298743') AND del = 0;
 SELECT id, code, built_in FROM az_role
 WHERE code IN (
-    'admin', 'customer', 'setting:manager', 'customer:manager',
-    'deposit:manager', 'withdrawal:manager', 'business-setting:manager'
+    'admin', 'customer', 'rbac:manager', 'customer:view',
+    'customer:withdrawal-account:manage', 'finance:deposit:view',
+    'finance:withdrawal:approve', 'content:banner:update'
 ) AND del = 0;
 SELECT name, value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT';
 SELECT name, value FROM nv_setting
 WHERE name = 'NORMAL_REGISTRATION_COUNTRY_CODES';
 SELECT id, code, built_in FROM az_role
 WHERE code = 'statistics:viewer' AND del = 0;
-SELECT id, code FROM az_role WHERE code = 'market:manager' AND del = 0;
+SELECT COUNT(*) AS active_built_in_role_count
+FROM az_role WHERE del = 0 AND built_in = 1;
+SELECT code FROM az_role
+WHERE code IN (
+    'setting:manager', 'business-setting:manager', 'support:manager',
+    'customer:manager', 'finance:manager', 'deposit:manager',
+    'deposit:operator', 'withdrawal:manager', 'content:manager',
+    'market:manager', 'payment-channel:viewer'
+) AND del = 0;
 SELECT role.code AS role_code, permission.code AS permission_code
 FROM az_role_permission binding
 JOIN az_role role ON role.id = binding.role_id AND role.del = 0
 JOIN az_permission permission
   ON permission.id = binding.permission_id AND permission.del = 0
-WHERE role.code IN ('finance:manager', 'withdrawal:manager')
+WHERE role.code IN ('finance:withdrawal:view', 'finance:withdrawal:approve')
   AND permission.code = 'POST:/withdrawal-admin/pending-count'
   AND binding.del = 0
 ORDER BY role.code;
@@ -220,7 +243,7 @@ ORDER BY name;
 
 ## 已有数据库升级
 
-本目录只维护当前版本的空库初始化脚本。本次已有数据库升级使用项目根目录 `.output/incremental.sql`，基线固定为 Git 提交 `a8123bd477e18b7073ad71487b9af932f229570c`。该脚本不保证幂等；执行前必须停止应用写入并完成数据库备份，不得通过重复执行空库建表脚本替代迁移。
+本目录只维护当前版本的空库初始化脚本。已有数据库升级使用项目根目录 `.output/incremental.sql`；具体固定基线以制品文件头为准，必须通过部署记录或数据库指纹确认，不能根据文件名或本地分支猜测。该脚本不保证幂等；执行前必须停止应用写入并完成数据库备份，不得通过重复执行空库建表脚本替代迁移。
 
 `.output` 是不进入 Git 的外部发布制品目录；普通 commit 或 PR 不会携带迁移文件。交付本次版本时必须单独附带 `.output/incremental-sql.zip` 和 `.output/SHA256SUMS`，并按以下顺序操作：
 
@@ -248,6 +271,10 @@ ORDER BY name;
 
 以提交 `8201175883576466224f58058a3546ab5d35790c` 为起点的增量 SQL 位于 `deploy/changeset/260830-82011758/`。`00_remove_market_foreign_keys.sql` 一次性移除 Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 的全部六个外键，保留既有行与查找索引，并补充原先由 MySQL 外键隐式提供的 Product 查找索引；该脚本不承诺重复执行幂等。
 
+以提交 `ec6156dd58bc95a1221231270b4c68e3c4c4646a` 为起点的 Admin Role 增量 SQL 位于 `deploy/changeset/260903-ec6156dd/00_admin_capability_roles.sql`。它在首个持久写入前验证旧角色精确 grants、目标 code 冲突、重复/dangling 关系以及 `payment-channel:viewer` 的迁移后权限投影；随后按显式 `legacy_role_code -> capability_role_code` 表迁移所有持有者，不读取用户名。迁移后 Effective Menu 必须完全相等，Permission 只允许补齐提现账户/收款信息使用的 Payment Bank 列表和 Deposit 页面使用的 Payment Channel 列表。事务由临时 Stored Procedure 的异常处理器保证失败回滚，执行账号需要 `CREATE ROUTINE` 权限；过程对象会在最终 gate 前删除。Custom Role 及其 assignments 保持不变，二次执行在持久写入前拒绝。
+
+Role migration 提交后、恢复流量前必须精确清理 Redis 的 `sys:admin:role-codes:*`、`sys:admin:menu-access-codes:*`、`sys:admin:menu-routes:*`，并重启全部 Server 节点清除 JVM Permission caches。禁止使用 `FLUSHDB` 或删除整个 `sys:admin:*`，否则会误删 Admin Session。已有 Access/Refresh Token 不因本 migration 自动失效，Admin 客户端需要完整刷新或重新登录以加载新角色和菜单。
+
 本次功能迁移会为既有 Payment Channel 增加三组可空 Query Capability 和默认值为 `0` 的 Priority；现有记录不推导或回填 Query Endpoint/Secret。它还会从现有 Payment Bank 名称派生唯一 Symbol，把旧 Bank Code 同时迁为 NekPay 与 WatchPay 的 Provider Bank Code，为 Withdrawal 回填 Payment Bank ID，并把 Transfer 使用的旧编码冻结为 Payment Transaction 的 Provider Bank Code。迁移在任何持久 DDL 前输出完整预检清单；重复 Symbol、无法关联的 Withdrawal/Recipient Change Log、无法回填的 Transfer 或未知 Provider 都会显式中止，必须先完成受控数据修复。ASCII 名称由 SQL `UPPER` 安全派生；非 ASCII 名称会输出 `BANK_SYMBOL_OVERRIDE_REQUIRED`，运维须用运行时相同的 Java `Locale.ROOT` 规则计算精确 Symbol，并在同一 MySQL 会话先设置 `@payment_bank_symbol_overrides = JSON_OBJECT('<paymentBankId>', '<symbol>', ...)` 后重新执行原始迁移文件。预检失败发生在首个持久 DDL 前，因此完成修复或设置 override 后可以从头重试。旧全局 Bank Code 和 Channel Tag 在成功回填后删除。迁移还会将既有 Announcement 迁为 `ALL_CUSTOMERS`；已启用记录保持启用，并以 `COALESCE(update_time, create_time)` 回填最近发布时间，已禁用记录的发布时间保持为空。迁移不生成 Recipient，About Us 初始为空；旧 `/announcement/enabled/current` 权限会替换为 `/announcement/applicable/list`，Announcement 启用数量锁会被移除，Banner 锁保持不变。发布前必须在上述固定基线的备份或预发布数据库按同一流程验证。
 
 ## 幂等性边界
@@ -258,19 +285,21 @@ ORDER BY name;
 - `02_admin.sql` 不会覆盖已有管理员资料或密码，但会恢复默认记录的逻辑删除状态和默认管理员的启用状态；
 - `03_framework_permissions.sql` 和 `04_rbac_permissions.sql` 不会覆盖已有权限记录；
 - `05_admin_permissions.sql` 会规范化 6 项当前用户权限的公开状态并补齐有效 `admin` 角色绑定，其他已有权限字段保持不变；
-- `06_i18n.sql` 会恢复国际化内置角色、菜单和默认关系，但不会覆盖已有翻译值；
-- `07_rbac_admin.sql` 会补齐 `built_in` 字段、恢复 RBAC 管理内置资源与关系、收紧管理接口公开状态，但不会覆盖已有动态翻译值；
+- `06_i18n.sql` 会恢复国际化内置角色和菜单，但不会为 Admin User 恢复该角色，也不会覆盖已有翻译值；
+- `07_rbac_admin.sql` 会补齐 `built_in` 字段、恢复 RBAC 管理内置资源与关系并收紧管理接口公开状态，但不会为 Default Admin 恢复 `rbac:manager`；
 - `08_customer.sql` 会创建 Customer、客户团队成员关系、每小时活动事实及其约束，补齐默认真实客户字段和统计索引，初始化或恢复顶层 Customer `234/80666888`，恢复内置 `customer` 角色，并为所有未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效角色绑定；
 - `09_customer_permissions.sql` 会恢复四条 Customer 权限和当前信息角色绑定，不创建菜单；
-- `10_image.sql` 会恢复图片表、内置图片管理资源及默认管理员绑定，并清理头像字段中的开发阶段绝对 URL；
+- `10_image.sql` 会恢复图片表和内置图片管理资源，但不会为 Admin User 恢复 `image:manager`，并清理头像字段中的开发阶段绝对 URL；
 - `11_customer_finance.sql` 会恢复 Reg Gift 与正常注册国家/地区 Setting，但不会覆盖已有 Setting 值或 Customer Balance Ledger；
-- `12_customer_operations.sql` 会恢复 Setting、Customer 和 Team 的内置角色、权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
+- `12_customer_operations.sql` 会恢复 Setting、Customer 和 Team 的 Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值；
 - `13_customer_deposit.sql` 至 `16_payment_banks.sql` 会恢复缺失的当前结构、Setting 和基础选项，不会写入 Payment Channel 密钥，也不会重复插入已有业务记录或 Payment Bank 路由；
-- `17_customer_finance_permissions.sql` 会恢复 Finance、充值、提现、账本和推荐设置的内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值；
-- `18_content.sql` 会恢复 Content 与 Customer Support 的当前结构、Setting、内置权限、菜单及默认管理员绑定，但不会覆盖已有动态翻译值或内容数据；
-- `19_market.sql` 会恢复 Market 管理角色、权限、菜单和默认管理员绑定，但不会覆盖已有动态翻译值或删除 Market 业务数据；
+- `17_customer_finance_permissions.sql` 会恢复 Finance、充值、提现、账本和推荐设置的 Permission/Menu 资源，但不创建管理角色或用户绑定；
+- `18_content.sql` 会恢复 Content 与 Customer Support 的当前结构、Setting 和 Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或内容数据；
+- `19_market.sql` 会恢复 Market Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或删除 Market 业务数据；
 - `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 21 个顶层分页列表页启用页面缓存；
-- `20_admin_operations.sql` 会恢复小范围运营角色（包括 `statistics:viewer`）、三个指定 Admin User 及其固定授权范围，并把四个统计查看员的 `homePath` 恢复为 `/dashboard`；已有账号的密码和其他资料保持不变；
+- `20_admin_operations.sql` 会恢复运营统计 Permission、三个指定 Admin User 及其 mandatory `admin`，但不维护普通 Role assignments；
+- `21_admin_capability_roles.sql` 会精确恢复 92 个内置角色的定义和 grants，并保持 Custom Role 与普通用户绑定不变；若发现 active 旧岗位角色则拒绝执行，避免 current-schema 初始化替代一次性迁移或删除普通用户绑定；
+- `deploy/bootstrap/00_default_admin_rbac.sql` 只用于空库首次引导，不属于可重复初始化；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 
@@ -285,9 +314,9 @@ deploy/sql/<script>.sql -> sql/schema/<script>.sql
 当前测试加载方式如下：
 
 - `gnilc-auth-rbac` 的 `RbacSchemaIT` 验证 `01_rbac.sql`、`03_framework_permissions.sql` 和 `04_rbac_permissions.sql`，其他模块集成测试只加载 `01_rbac.sql`；
-- `fission-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `20_admin_operations.sql`，包括上一版结构补列、约束与整套脚本重复执行；共享应用集成测试按 `01` 至 `20` 顺序初始化；
-- `fission-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `20_admin_operations.sql`，确保全库清理后框架、RBAC、Admin、Customer、Setting、Finance、国际化、图片、Content、Market 和业务角色均恢复到真实部署基线；
-- `fission-bootstrap` 会复制并按 `01` 至 `20` 顺序执行部署 SQL，以验证最终应用组合和启动。
+- `fission-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `21_admin_capability_roles.sql`，包括角色精确矩阵、首次 bootstrap、结构约束与整套脚本重复执行；共享应用集成测试按 `01` 至 `21` 顺序初始化；
+- `fission-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `21_admin_capability_roles.sql`，需要 RBAC 管理的测试再执行一次 bootstrap；
+- `fission-bootstrap` 会复制并按 `01` 至 `21` 顺序执行部署 SQL，再执行测试专用首次 bootstrap，以验证最终应用组合和启动。
 
 测试数据库固定为 Testcontainers 创建的 `gnilc_auth_test`，测试不会使用 H2、本机 MySQL、开发数据库或共享数据库。
 
@@ -302,7 +331,7 @@ mvn verify
 ## 安全要求
 
 - 不要把数据库密码写入 SQL、文档、脚本参数或提交记录；使用客户端交互式密码输入或安全的凭据管理方式。
-- Admin 当前用户相关的 6 项权限默认要求 `admin` 角色；Customer 自助和 Team 接口要求 `customer` 角色；Reg Setting 与 Setting Log 要求 `setting:manager`，Customer 管理要求 `customer:manager`；后台管理员、角色、权限和菜单管理接口要求 `rbac:manager`；只有注册、登录、刷新和退出等会话端点保持公开访问。
+- Admin 当前用户相关的 6 项权限默认要求 `admin` 角色；Customer 自助接口要求 `customer` 角色；Admin 业务能力由 `21_admin_capability_roles.sql` 中的 `domain:resource:action` 角色组合提供；后台用户、角色、权限和菜单管理接口要求 `rbac:manager`；只有注册、登录、刷新和退出等会话端点保持公开访问。
 - 不要在共享数据库或未备份的现有数据库上试运行初始化脚本。
 - 自动化测试只能连接由 Testcontainers 管理的临时数据库。
 - 本目录只处理 MySQL 结构和基础数据，不负责 Redis 初始化。

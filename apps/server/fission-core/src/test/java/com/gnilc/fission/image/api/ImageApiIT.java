@@ -21,6 +21,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 
 import static io.restassured.RestAssured.given;
+import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 
@@ -50,6 +51,7 @@ class ImageApiIT extends AdminApiTestSupport {
 
     @BeforeEach
     void resetStorage() {
+        grantDefaultAdminRoles(jdbc, "image:manager");
         storage.clear();
     }
 

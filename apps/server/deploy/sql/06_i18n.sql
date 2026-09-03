@@ -374,13 +374,14 @@ WHERE id = @legacy_i18n_manager_role_id
 UPDATE az_role
 SET del = 0,
     built_in = 1,
-    name = '国际化配置管理员',
-    remark = '跨分类维护动态国际化配置',
+    name = '国际化配置管理',
+    remark = '维护动态国际化配置',
     update_time = UTC_TIMESTAMP(6)
 WHERE code = 'i18n:manager';
 
 INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, 'i18n:manager', '国际化配置管理员', '跨分类维护动态国际化配置', 1
+SELECT 0, UTC_TIMESTAMP(6), NULL, 'i18n:manager', '国际化配置管理',
+       '维护动态国际化配置', 1
 WHERE NOT EXISTS (
     SELECT 1 FROM az_role WHERE code = 'i18n:manager'
 );
@@ -580,9 +581,6 @@ SET @admin_role_id := (
 SET @i18n_manager_role_id := (
     SELECT id FROM az_role WHERE code = 'i18n:manager' AND del = 0 LIMIT 1
 );
-SET @default_admin_user_id := (
-    SELECT user_id FROM sys_admin WHERE username = 'admin' AND del = 0 LIMIT 1
-);
 INSERT INTO az_role_permission (del, create_time, update_time, role_id, permission_id)
 SELECT 0, UTC_TIMESTAMP(6), NULL, @admin_role_id, p.id
 FROM az_permission p
@@ -624,15 +622,4 @@ WHERE m.name IN (
   AND NOT EXISTS (
       SELECT 1 FROM az_role_menu rm
       WHERE rm.role_id = @i18n_manager_role_id AND rm.menu_id = m.id AND rm.del = 0
-  );
-
-INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, @default_admin_user_id, @i18n_manager_role_id
-WHERE @default_admin_user_id IS NOT NULL
-  AND @i18n_manager_role_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM az_user_role ur
-      WHERE ur.user_id = @default_admin_user_id
-        AND ur.role_id = @i18n_manager_role_id
-        AND ur.del = 0
   );

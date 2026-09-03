@@ -31,7 +31,9 @@ public final class BootstrapContainerContextInitializer
                 "sql/schema/17_customer_finance_permissions.sql",
                 "sql/schema/18_content.sql",
                 "sql/schema/19_market.sql",
-                "sql/schema/20_admin_operations.sql");
+                "sql/schema/20_admin_operations.sql",
+                "sql/schema/21_admin_capability_roles.sql",
+                "sql/bootstrap/00_default_admin_rbac.sql");
         TestPropertyValues.of(
                 "app.s3.endpoint=http://127.0.0.1:9",
                 "app.s3.region=auto",

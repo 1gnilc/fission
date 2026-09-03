@@ -8,6 +8,7 @@ import com.gnilc.fission.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -25,6 +26,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static io.restassured.RestAssured.given;
+import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
@@ -43,6 +45,33 @@ class ContentApiIT extends AdminApiTestSupport {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @BeforeEach
+    void grantContentCapabilities() {
+        grantDefaultAdminRoles(
+                jdbc,
+                "content:banner:view",
+                "content:news:view",
+                "content:announcement:view",
+                "content:banner:create",
+                "content:banner:update",
+                "content:banner:enable",
+                "content:banner:disable",
+                "content:banner:remove",
+                "content:news:create",
+                "content:news:update",
+                "content:news:enable",
+                "content:news:disable",
+                "content:news:view-count",
+                "content:news:remove",
+                "content:announcement:create",
+                "content:announcement:update",
+                "content:announcement:enable",
+                "content:announcement:disable",
+                "content:announcement:remove",
+                "content:about-us:view",
+                "content:about-us:update");
+    }
 
     @Test
     void bannerLifecycleKeepsManagedImagesAndProducesStablePublicOrder() {

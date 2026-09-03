@@ -3,16 +3,6 @@
 
 SET NAMES utf8mb4;
 
-INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, 'finance:manager', '财务管理员',
-       '管理充值、提现和客户账本', 1
-WHERE NOT EXISTS (SELECT 1 FROM az_role WHERE code = 'finance:manager');
-
-UPDATE az_role
-SET del = 0, name = '财务管理员', remark = '管理充值、提现和客户账本',
-    built_in = 1, update_time = UTC_TIMESTAMP(6)
-WHERE code = 'finance:manager';
-
 DROP TEMPORARY TABLE IF EXISTS finance_permission_seed;
 CREATE TEMPORARY TABLE finance_permission_seed (
     code varchar(255) NOT NULL PRIMARY KEY,
@@ -158,63 +148,6 @@ WHERE code IN (
     'POST:/referral-level/rates', 'POST:/market/work/config'
 );
 
-INSERT INTO finance_permission_binding_seed (role_code, permission_code)
-SELECT 'finance:manager', code FROM finance_permission_seed
-WHERE code IN (
-    'POST:/payment-channel/list', 'POST:/payment-channel/info/{id}',
-    'POST:/payment-channel/create', 'POST:/payment-channel/update/{id}',
-    'POST:/payment-channel/query-mch-balance/{id}',
-    'POST:/deposit-amount-option/list',
-    'POST:/deposit-amount-option/create', 'POST:/deposit-amount-option/update/{optionId}',
-    'POST:/deposit-amount-option/remove/{optionId}', 'POST:/deposit-admin/page',
-    'POST:/deposit-admin/info/{transactionNo}',
-    'POST:/deposit-admin/complete/{transactionNo}',
-    'POST:/deposit-admin/query-order/{transactionNo}',
-    'POST:/provider-callback-log/page', 'POST:/provider-callback-log/payload/{id}',
-    'POST:/payment-bank/list', 'POST:/payment-bank/page',
-    'POST:/payment-bank/create',
-    'POST:/payment-bank/update/{id}', 'POST:/payment-bank/import',
-    'POST:/payment-transaction/data/{id}', 'POST:/payment-transaction/page',
-    'POST:/withdrawal-amount-option/list', 'POST:/withdrawal-amount-option/create',
-    'POST:/withdrawal-amount-option/update/{optionId}',
-    'POST:/withdrawal-amount-option/remove/{optionId}',
-    'POST:/withdrawal-admin/pending-count', 'POST:/withdrawal-admin/page',
-    'POST:/withdrawal-admin/info/{id}', 'POST:/withdrawal-admin/approve/{id}',
-    'POST:/withdrawal-admin/reject/{id}',
-    'POST:/withdrawal-admin/initiate-transfer/{id}',
-    'POST:/withdrawal-admin/transfer-channels/{id}',
-    'POST:/withdrawal-admin/retry-transfer/{id}',
-    'POST:/withdrawal-admin/query-transfer-order/{transactionNo}',
-    'POST:/withdrawal-admin/confirm-transfer-acknowledged/{id}',
-    'POST:/withdrawal-admin/confirm-transfer-succeeded/{id}',
-    'POST:/withdrawal-admin/confirm-transfer-failed/{id}',
-    'POST:/withdrawal-admin/terminate-transfer/{id}',
-    'POST:/withdrawal-admin/recipient/{id}',
-    'POST:/withdrawal-admin/remark/{id}',
-    'POST:/customer-ledger-admin/page'
-);
-
-INSERT INTO finance_permission_binding_seed (role_code, permission_code)
-SELECT 'setting:manager', code FROM finance_permission_seed
-WHERE code IN (
-    'POST:/setting/payment', 'POST:/setting/payment/update',
-    'POST:/setting/withdrawal', 'POST:/setting/withdrawal/update',
-    'POST:/setting/referral-level', 'POST:/setting/referral-level/update',
-    'POST:/referral-tier/rules', 'POST:/referral-tier/update'
-);
-
-INSERT INTO finance_permission_binding_seed (role_code, permission_code)
-SELECT 'customer:manager', code FROM finance_permission_seed
-WHERE code IN (
-    'POST:/customer/balance/add',
-    'POST:/customer/balance/deduct',
-    'POST:/customer/daily-earning-rate/update',
-    'POST:/customer/withdrawal-account/{customerId}',
-    'POST:/customer/withdrawal-account/save',
-    'POST:/customer-referral-tier/update/{customerId}',
-    'POST:/customer-referral-tier/automatic/{customerId}'
-);
-
 INSERT INTO az_role_permission (del, create_time, update_time, role_id, permission_id)
 SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, permission.id
 FROM finance_permission_binding_seed seed
@@ -239,136 +172,135 @@ CREATE TEMPORARY TABLE finance_menu_seed (
     icon varchar(255) DEFAULT NULL,
     keep_alive tinyint(1) NOT NULL DEFAULT 0,
     menu_order int NOT NULL,
-    title varchar(255) NOT NULL,
-    role_code varchar(255) NOT NULL
+    title varchar(255) NOT NULL
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO finance_menu_seed
     (name, parent_name, type, access_code, path, component, icon,
-     menu_order, title, role_code)
+     menu_order, title)
 VALUES
     ('Finance', 'ROOT', 'catalog', NULL, '/finance', NULL,
-     'lucide:landmark', 20, 'menu.finance.title', 'finance:manager'),
+     'lucide:landmark', 20, 'menu.finance.title'),
     ('PaymentChannel', 'Finance', 'menu', NULL, '/finance/payment-channel',
      '/finance/payment-channel/index', 'lucide:credit-card', 10,
-     'menu.finance.paymentChannel.title', 'finance:manager'),
+     'menu.finance.paymentChannel.title'),
     ('DepositAmount', 'Finance', 'menu', NULL, '/finance/deposit-amount',
      '/finance/deposit-amount/index', 'lucide:circle-dollar-sign', 20,
-     'menu.finance.depositAmount.title', 'finance:manager'),
+     'menu.finance.depositAmount.title'),
     ('Deposit', 'Customer', 'menu', NULL, '/customer/deposit',
      '/finance/deposit/index', 'lucide:arrow-down-to-line', 20,
-     'menu.finance.deposit.title', 'finance:manager'),
+     'menu.finance.deposit.title'),
     ('PaymentBank', 'Finance', 'menu', NULL, '/finance/payment-bank',
      '/finance/payment-bank/index', 'lucide:building-2', 40,
-     'menu.finance.paymentBank.title', 'finance:manager'),
+     'menu.finance.paymentBank.title'),
     ('WithdrawalAmount', 'Finance', 'menu', NULL, '/finance/withdrawal-amount',
      '/finance/withdrawal-amount/index', 'lucide:badge-dollar-sign', 50,
-     'menu.finance.withdrawalAmount.title', 'finance:manager'),
+     'menu.finance.withdrawalAmount.title'),
     ('Withdrawal', 'Customer', 'menu', NULL, '/customer/withdrawal',
      '/finance/withdrawal/index', 'lucide:arrow-up-from-line', 30,
-     'menu.finance.withdrawal.title', 'finance:manager'),
+     'menu.finance.withdrawal.title'),
     ('PaymentTransaction', 'Finance', 'menu', NULL,
      '/finance/payment-transaction', '/finance/payment-transaction/index',
      'lucide:receipt-text', 60,
-     'menu.finance.paymentTransaction.title', 'finance:manager'),
+     'menu.finance.paymentTransaction.title'),
     ('Ledger', 'Finance', 'menu', NULL, '/finance/ledger',
      '/finance/ledger/index', 'lucide:notebook-tabs', 70,
-     'menu.finance.ledger.title', 'finance:manager'),
+     'menu.finance.ledger.title'),
     ('ReferralTier', 'Finance', 'menu', NULL, '/finance/referral-tier',
      '/finance/referral-tier/index', 'lucide:medal', 80,
-     'menu.finance.referralTier.title', 'setting:manager'),
+     'menu.finance.referralTier.title'),
     ('PaymentSetting', 'System', 'menu', NULL, '/system/payment-setting',
      '/setting/payment/index', 'lucide:external-link', 71,
-     'menu.system.paymentSetting.title', 'setting:manager'),
+     'menu.system.paymentSetting.title'),
     ('WithdrawalSetting', 'System', 'menu', NULL, '/system/withdrawal-setting',
      '/setting/withdrawal/index', 'lucide:settings-2', 72,
-     'menu.system.withdrawalSetting.title', 'setting:manager'),
+     'menu.system.withdrawalSetting.title'),
     ('WorkSetting', 'System', 'menu', NULL, '/system/work-setting',
      '/setting/work/index', 'lucide:calendar-days', 73,
-     'menu.system.workSetting.title', 'business-setting:manager'),
+     'menu.system.workSetting.title'),
     ('ReferralLevelSetting', 'System', 'menu', NULL, '/system/referral-level-setting',
      '/setting/referral-level/index', 'lucide:percent', 74,
-     'menu.system.referralLevelSetting.title', 'setting:manager'),
+     'menu.system.referralLevelSetting.title'),
     ('PaymentChannelCreate', 'PaymentChannel', 'button', 'finance:payment-channel:create',
-     NULL, NULL, NULL, 1, 'menu.finance.create', 'finance:manager'),
+     NULL, NULL, NULL, 1, 'menu.finance.create'),
     ('PaymentChannelUpdate', 'PaymentChannel', 'button', 'finance:payment-channel:update',
-     NULL, NULL, NULL, 2, 'menu.finance.update', 'finance:manager'),
+     NULL, NULL, NULL, 2, 'menu.finance.update'),
     ('DepositAmountCreate', 'DepositAmount', 'button', 'finance:deposit-amount:create',
-     NULL, NULL, NULL, 1, 'menu.finance.create', 'finance:manager'),
+     NULL, NULL, NULL, 1, 'menu.finance.create'),
     ('DepositAmountUpdate', 'DepositAmount', 'button', 'finance:deposit-amount:update',
-     NULL, NULL, NULL, 2, 'menu.finance.update', 'finance:manager'),
+     NULL, NULL, NULL, 2, 'menu.finance.update'),
     ('DepositAmountRemove', 'DepositAmount', 'button', 'finance:deposit-amount:remove',
-     NULL, NULL, NULL, 3, 'menu.finance.remove', 'finance:manager'),
+     NULL, NULL, NULL, 3, 'menu.finance.remove'),
     ('DepositComplete', 'Deposit', 'button', 'finance:deposit:complete',
-     NULL, NULL, NULL, 1, 'menu.finance.deposit.complete', 'finance:manager'),
+     NULL, NULL, NULL, 1, 'menu.finance.deposit.complete'),
     ('ProviderCallbackLog', 'Customer', 'button', 'finance:provider-callback:log',
-     NULL, NULL, NULL, 2, 'menu.finance.providerCallbackLog', 'finance:manager'),
+     NULL, NULL, NULL, 2, 'menu.finance.providerCallbackLog'),
     ('ProviderCallbackPayload', 'Customer', 'button', 'finance:provider-callback:payload',
-     NULL, NULL, NULL, 3, 'menu.finance.providerCallbackPayload', 'finance:manager'),
+     NULL, NULL, NULL, 3, 'menu.finance.providerCallbackPayload'),
     ('PaymentBankCreate', 'PaymentBank', 'button', 'finance:payment-bank:create',
-     NULL, NULL, NULL, 1, 'menu.finance.create', 'finance:manager'),
+     NULL, NULL, NULL, 1, 'menu.finance.create'),
     ('PaymentBankUpdate', 'PaymentBank', 'button', 'finance:payment-bank:update',
-     NULL, NULL, NULL, 2, 'menu.finance.update', 'finance:manager'),
+     NULL, NULL, NULL, 2, 'menu.finance.update'),
     ('PaymentBankImport', 'PaymentBank', 'button', 'finance:payment-bank:import',
-     NULL, NULL, NULL, 3, 'menu.finance.paymentBank.import', 'finance:manager'),
+     NULL, NULL, NULL, 3, 'menu.finance.paymentBank.import'),
     ('WithdrawalAmountCreate', 'WithdrawalAmount', 'button', 'finance:withdrawal-amount:create',
-     NULL, NULL, NULL, 1, 'menu.finance.create', 'finance:manager'),
+     NULL, NULL, NULL, 1, 'menu.finance.create'),
     ('WithdrawalAmountUpdate', 'WithdrawalAmount', 'button', 'finance:withdrawal-amount:update',
-     NULL, NULL, NULL, 2, 'menu.finance.update', 'finance:manager'),
+     NULL, NULL, NULL, 2, 'menu.finance.update'),
     ('WithdrawalAmountRemove', 'WithdrawalAmount', 'button', 'finance:withdrawal-amount:remove',
-     NULL, NULL, NULL, 3, 'menu.finance.remove', 'finance:manager'),
+     NULL, NULL, NULL, 3, 'menu.finance.remove'),
     ('WithdrawalApprove', 'Withdrawal', 'button', 'finance:withdrawal:approve',
-     NULL, NULL, NULL, 1, 'menu.finance.withdrawal.approve', 'finance:manager'),
+     NULL, NULL, NULL, 1, 'menu.finance.withdrawal.approve'),
     ('WithdrawalReject', 'Withdrawal', 'button', 'finance:withdrawal:reject',
-     NULL, NULL, NULL, 2, 'menu.finance.withdrawal.reject', 'finance:manager'),
+     NULL, NULL, NULL, 2, 'menu.finance.withdrawal.reject'),
     ('WithdrawalTransfer', 'Withdrawal', 'button', 'finance:withdrawal:transfer',
-     NULL, NULL, NULL, 3, 'menu.finance.withdrawal.transfer', 'finance:manager'),
+     NULL, NULL, NULL, 3, 'menu.finance.withdrawal.transfer'),
     ('WithdrawalTransferSucceeded', 'Withdrawal', 'button',
      'finance:withdrawal:transfer-succeeded', NULL, NULL, NULL, 4,
-     'menu.finance.withdrawal.transferSucceeded', 'finance:manager'),
+     'menu.finance.withdrawal.transferSucceeded'),
     ('WithdrawalTransferFailed', 'Withdrawal', 'button',
      'finance:withdrawal:transfer-failed', NULL, NULL, NULL, 5,
-     'menu.finance.withdrawal.transferFailed', 'finance:manager'),
+     'menu.finance.withdrawal.transferFailed'),
     ('WithdrawalTransferAcknowledged', 'Withdrawal', 'button',
      'finance:withdrawal:transfer-acknowledged', NULL, NULL, NULL, 6,
-     'menu.finance.withdrawal.transferAcknowledged', 'finance:manager'),
+     'menu.finance.withdrawal.transferAcknowledged'),
     ('WithdrawalRecipient', 'Withdrawal', 'button',
      'finance:withdrawal:recipient', NULL, NULL, NULL, 7,
-     'menu.finance.withdrawal.recipient', 'finance:manager'),
+     'menu.finance.withdrawal.recipient'),
     ('WithdrawalTerminate', 'Withdrawal', 'button',
      'finance:withdrawal:terminate', NULL, NULL, NULL, 8,
-     'menu.finance.withdrawal.terminate', 'finance:manager'),
+     'menu.finance.withdrawal.terminate'),
     ('PaymentTransactionData', 'Customer', 'button',
      'finance:payment-transaction:data', NULL, NULL, NULL, 9,
-     'menu.finance.paymentTransaction.data', 'finance:manager'),
+     'menu.finance.paymentTransaction.data'),
     ('WithdrawalRemark', 'Withdrawal', 'button', 'finance:withdrawal:remark',
-     NULL, NULL, NULL, 10, 'menu.finance.withdrawal.remark', 'finance:manager'),
+     NULL, NULL, NULL, 10, 'menu.finance.withdrawal.remark'),
     ('PaymentSettingUpdate', 'PaymentSetting', 'button', 'setting:payment:update',
-     NULL, NULL, NULL, 1, 'menu.system.update', 'setting:manager'),
+     NULL, NULL, NULL, 1, 'menu.system.update'),
     ('WithdrawalSettingUpdate', 'WithdrawalSetting', 'button', 'setting:withdrawal:update',
-     NULL, NULL, NULL, 1, 'menu.system.update', 'setting:manager'),
+     NULL, NULL, NULL, 1, 'menu.system.update'),
     ('WorkSettingUpdate', 'WorkSetting', 'button', 'setting:work:update',
-     NULL, NULL, NULL, 1, 'menu.system.update', 'business-setting:manager'),
+     NULL, NULL, NULL, 1, 'menu.system.update'),
     ('ReferralLevelSettingUpdate', 'ReferralLevelSetting', 'button',
      'setting:referral-level:update', NULL, NULL, NULL, 1,
-     'menu.system.update', 'setting:manager'),
+     'menu.system.update'),
     ('ReferralTierUpdate', 'ReferralTier', 'button', 'setting:referral-tier:update',
-     NULL, NULL, NULL, 1, 'menu.finance.update', 'setting:manager'),
+     NULL, NULL, NULL, 1, 'menu.finance.update'),
     ('CustomerReferralTierUpdate', 'CustomerList', 'button', 'customer:referral-tier:update',
-     NULL, NULL, NULL, 4, 'menu.customer.updateReferralTier', 'customer:manager'),
+     NULL, NULL, NULL, 4, 'menu.customer.updateReferralTier'),
     ('CustomerReferralTierAutomatic', 'CustomerList', 'button',
      'customer:referral-tier:automatic', NULL, NULL, NULL, 5,
-     'menu.customer.enableAutomaticTier', 'customer:manager'),
+     'menu.customer.enableAutomaticTier'),
     ('CustomerBalanceAdd', 'CustomerList', 'button', 'customer:balance:add',
-     NULL, NULL, NULL, 6, 'menu.customer.addBalance', 'customer:manager'),
+     NULL, NULL, NULL, 6, 'menu.customer.addBalance'),
     ('CustomerBalanceDeduct', 'CustomerList', 'button', 'customer:balance:deduct',
-     NULL, NULL, NULL, 7, 'menu.customer.deductBalance', 'customer:manager'),
+     NULL, NULL, NULL, 7, 'menu.customer.deductBalance'),
     ('CustomerDailyEarningRate', 'CustomerList', 'button',
      'customer:daily-earning-rate:update', NULL, NULL, NULL, 8,
-     'menu.customer.dailyEarningRate', 'customer:manager'),
+     'menu.customer.dailyEarningRate'),
     ('CustomerWithdrawalAccount', 'CustomerList', 'button',
      'customer:withdrawal-account:manage', NULL, NULL, NULL, 9,
-     'menu.customer.withdrawalAccount', 'customer:manager');
+     'menu.customer.withdrawalAccount');
 
 UPDATE finance_menu_seed
 SET keep_alive = 1
@@ -423,49 +355,6 @@ SET menu.del = 0,
     menu.keep_alive = seed.keep_alive, menu.built_in = 1,
     menu.update_time = UTC_TIMESTAMP(6)
 WHERE seed.parent_name = 'ROOT' OR parent.id IS NOT NULL;
-
-INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
-FROM finance_menu_seed seed
-JOIN az_role role ON role.code = seed.role_code AND role.del = 0
-JOIN az_menu menu ON menu.name = seed.name AND menu.del = 0
-WHERE NOT EXISTS (
-    SELECT 1 FROM az_role_menu binding
-    WHERE binding.role_id = role.id AND binding.menu_id = menu.id AND binding.del = 0
-);
-
-INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
-FROM az_role role JOIN az_menu menu ON menu.name = 'System' AND menu.del = 0
-WHERE role.code = 'setting:manager' AND role.del = 0
-  AND NOT EXISTS (
-    SELECT 1 FROM az_role_menu binding
-    WHERE binding.role_id = role.id AND binding.menu_id = menu.id AND binding.del = 0
-  );
-
-INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
-FROM az_role role
-JOIN az_menu menu ON menu.del = 0
-WHERE (
-       (role.code = 'finance:manager' AND menu.name = 'Customer')
-       OR (role.code = 'setting:manager' AND menu.name = 'Finance')
-  )
-  AND role.del = 0
-  AND NOT EXISTS (
-    SELECT 1 FROM az_role_menu binding
-    WHERE binding.role_id = role.id AND binding.menu_id = menu.id AND binding.del = 0
-  );
-
-INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, admin.user_id, role.id
-FROM sys_admin admin
-JOIN az_role role ON role.code = 'finance:manager' AND role.del = 0
-WHERE admin.username = 'admin' AND admin.del = 0
-  AND NOT EXISTS (
-    SELECT 1 FROM az_user_role binding
-    WHERE binding.user_id = admin.user_id AND binding.role_id = role.id AND binding.del = 0
-  );
 
 DROP TEMPORARY TABLE IF EXISTS finance_i18n_seed;
 CREATE TEMPORARY TABLE finance_i18n_seed (

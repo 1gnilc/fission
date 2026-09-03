@@ -9,14 +9,16 @@ import static io.restassured.RestAssured.given;
 
 public abstract class AdminApiTestSupport extends ApiTestSupport {
     protected TokenPair loginAsDefaultAdmin() {
-        return login("admin", "123456");
+        return loginAsAdmin("admin", "123456");
     }
 
     protected TokenPair loginAsLimitedAdmin() {
-        return login(AdminApiTestConfiguration.LIMITED_USERNAME, AdminApiTestConfiguration.LIMITED_PASSWORD);
+        return loginAsAdmin(
+                AdminApiTestConfiguration.LIMITED_USERNAME,
+                AdminApiTestConfiguration.LIMITED_PASSWORD);
     }
 
-    private TokenPair login(String username, String password) {
+    protected TokenPair loginAsAdmin(String username, String password) {
         Response response = given()
                 .contentType(ContentType.JSON)
                 .body("""

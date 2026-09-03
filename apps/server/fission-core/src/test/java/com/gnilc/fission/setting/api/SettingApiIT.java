@@ -7,6 +7,7 @@ import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
 import io.restassured.http.ContentType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -21,6 +22,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static io.restassured.RestAssured.given;
+import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.hamcrest.Matchers.equalTo;
@@ -33,6 +35,17 @@ import static org.hamcrest.Matchers.equalTo;
 class SettingApiIT extends AdminApiTestSupport {
     @Autowired
     private JdbcTemplate jdbc;
+
+    @BeforeEach
+    void grantSettingCapabilities() {
+        grantDefaultAdminRoles(
+                jdbc,
+                "setting:reg:view",
+                "setting:reg:update",
+                "setting:customer-support:view",
+                "setting:customer-support:update",
+                "setting:log:view");
+    }
 
     @Test
     void authorizedAdminUpdatesRegSettingAndReadsItsAuditLog() {

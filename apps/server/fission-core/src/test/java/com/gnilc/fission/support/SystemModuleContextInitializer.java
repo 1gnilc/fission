@@ -29,7 +29,9 @@ public final class SystemModuleContextInitializer
                 "sql/schema/17_customer_finance_permissions.sql",
                 "sql/schema/18_content.sql",
                 "sql/schema/19_market.sql",
-                "sql/schema/20_admin_operations.sql");
+                "sql/schema/20_admin_operations.sql",
+                "sql/schema/21_admin_capability_roles.sql",
+                "sql/bootstrap/00_default_admin_rbac.sql");
         TestPropertyValues.of(
                 "server.servlet.context-path=/api",
                 "spring.messages.basename=i18n/common/messages,i18n/rbac/messages,i18n/system/messages",

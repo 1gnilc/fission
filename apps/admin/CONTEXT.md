@@ -22,7 +22,7 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Admin Access Baseline Role**: The mandatory built-in `admin` role retained by every Admin User. It provides self-service and basic administration-shell access; specialized roles add management capabilities.
 
-**Management Role**: A built-in role that grants one bounded administration capability beyond the Admin Access Baseline Role. Management roles are independently assignable and do not become part of baseline sign-in access.
+**Management Role**: A role that grants one bounded administration capability beyond the Admin Access Baseline Role. Built-in Management Roles provide the canonical capability catalog, while Custom Roles support environment-specific combinations. Management Roles describe what an Admin User may do rather than a job, person, or primary user type; they are independently assignable and do not become part of baseline sign-in access. _Also_: Capability Role. _Avoid_: Job Role, Primary Role
 
 **Built-in Role**: A role whose identity, permissions, and menus are maintained by the system. It may be assigned according to its rules but cannot be redefined or deleted through administration.
 
@@ -31,8 +31,6 @@ The Admin System is the operator-facing surface for identity and access, editori
 **RBAC Manager**: The built-in `rbac:manager` role that may administer Admin Users, roles, permissions, menus, and their assignments.
 
 **I18n Manager**: The built-in `i18n:manager` role that may query and maintain dynamic internationalization messages across categories.
-
-**Content Manager**: The built-in `content:manager` role that may administer Banners, News, Announcements, and About Us Content.
 
 ## Navigation
 

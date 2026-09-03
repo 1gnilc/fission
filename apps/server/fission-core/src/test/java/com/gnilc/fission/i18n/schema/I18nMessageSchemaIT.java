@@ -128,7 +128,7 @@ class I18nMessageSchemaIT {
         assertThat(jdbc.queryForObject("""
                 SELECT remark FROM az_role
                  WHERE code = 'i18n:manager'
-                """, String.class)).isEqualTo("跨分类维护动态国际化配置");
+                """, String.class)).isEqualTo("维护动态国际化配置");
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_user_role ur
@@ -137,7 +137,7 @@ class I18nMessageSchemaIT {
                  WHERE a.username = 'admin'
                    AND r.code = 'i18n:manager'
                    AND ur.del = 0
-                """, Integer.class)).isEqualTo(1);
+                """, Integer.class)).isZero();
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM az_permission
                  WHERE code LIKE 'POST:/sys/i18n-message/%' AND public_access = 0
