@@ -415,6 +415,41 @@ class AdminCapabilityRolesSchemaIT {
                 """, Integer.class)).isEqualTo(1);
     }
 
+    @Test
+    void currentSchemaRejectsUnexpectedBuiltInRolesWithoutChangingAssignments() {
+        jdbc.update("""
+                INSERT INTO az_role (
+                    del, create_time, update_time, code, name, remark, built_in
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), NULL,
+                    'content:banner:update', '旧 Banner 修改',
+                    '上一版 action-style Role', 1
+                )
+                """);
+        jdbc.update("""
+                INSERT INTO az_user_role (
+                    del, create_time, update_time, user_id, role_id
+                )
+                SELECT 0, UTC_TIMESTAMP(6), NULL, admin.user_id, role.id
+                  FROM sys_admin admin
+                  JOIN az_role role ON role.code = 'content:banner:update'
+                 WHERE admin.username = 'qi298743'
+                """);
+
+        assertThatThrownBy(() -> runScript("sql/schema/21_admin_capability_roles.sql"))
+                .isInstanceOf(org.springframework.jdbc.datasource.init.ScriptStatementFailedException.class);
+
+        assertThat(adminRoleCodes("qi298743"))
+                .containsExactly("admin", "content:banner:update");
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role
+                 WHERE code = 'content:banner:update'
+                   AND built_in = 1
+                   AND del = 0
+                """, Integer.class)).isEqualTo(1);
+    }
+
     private void runScript(String path) {
         new ResourceDatabasePopulator(new ClassPathResource(path)).execute(dataSource);
     }

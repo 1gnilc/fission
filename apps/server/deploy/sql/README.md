@@ -135,7 +135,7 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `21_admin_capability_roles.sql`
 
-作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、203 条 Role-Permission 和 153 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖；脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role，脚本会在持久写入前拒绝，已有数据库必须先执行本轮增量迁移。完整矩阵见 [`docs/admin-role-redesign-spec.md`](../../../../docs/admin-role-redesign-spec.md)，后续新增 Admin 接口或功能先按 [`docs/role/admin-management-role-design-tree.md`](../../../../docs/role/admin-management-role-design-tree.md) 归类。
+作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、203 条 Role-Permission 和 153 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖；脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。完整矩阵见 [`docs/admin-role-redesign-spec.md`](../../../../docs/admin-role-redesign-spec.md)，后续新增 Admin 接口或功能先按 [`docs/role/admin-management-role-design-tree.md`](../../../../docs/role/admin-management-role-design-tree.md) 归类。
 
 ### `deploy/bootstrap/00_default_admin_rbac.sql`
 
@@ -300,7 +300,7 @@ Role migration 提交后、恢复流量前必须精确清理 Redis 的 `sys:admi
 - `19_market.sql` 会恢复 Market Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或删除 Market 业务数据；
 - `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 21 个顶层分页列表页启用页面缓存；
 - `20_admin_operations.sql` 会恢复运营统计 Permission、三个指定 Admin User 及其 mandatory `admin`，但不维护普通 Role assignments；
-- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、203 条 Role-Permission 和 153 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；若发现 active Legacy Role 则拒绝执行，避免 current-schema 初始化替代一次性迁移或删除普通用户绑定；
+- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、203 条 Role-Permission 和 153 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；若发现 active Legacy Role 或目标目录外的其他 active built-in Role 则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
 - `deploy/bootstrap/00_default_admin_rbac.sql` 只用于空库首次引导，不属于可重复初始化；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。

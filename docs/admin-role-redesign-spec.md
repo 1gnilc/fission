@@ -58,7 +58,7 @@ Q10 已确认的角色自包含规则会使部分原 `customer:manager` 或 `wit
 
 - current-schema 目录精确同步 30 个 built-in Role、203 条 Role-Permission 和 153 条 Role-Menu；
 - 一次性 migration 按 RBAC Subject 的完整 Effective Access 投影目标 assignments，创建第 1.3 节唯一 Custom Role，并对不可表达组合在首个持久写入前 fail closed；
-- Schema、Migration、Authorization 定向测试分别为 7/7、4/4、11/11，通过角色调整的业务 API 测试为 54/54；
+- Schema、Migration、Authorization 定向测试分别为 8/8、4/4、11/11，通过角色调整的业务 API 测试为 54/54；
 - `pnpm lint` 和完整 `pnpm test` 通过，其中 Workspace 为 125 files / 853 tests，Mobile 为 48 / 186，Server fast 为 680；
 - 完整 Server `mvn verify` 通过，其中 `gnilc-auth-rbac` 集成为 72/72、`fission-core` 集成为 312/312、Bootstrap Application Context 为 2/2；既有 E2E 环境用例按原条件跳过；
 - 通过只读单事务流式克隆 `qint_0903_1` 到隔离 MySQL 8.0.37 完整演练：源库迁移前后均为 18 active Role；副本迁移后为 31 active Role（30 built-in、1 Custom）、203P/153M、Custom 绑定 2 个 Subject、0 active Legacy Role、0 inactive-target binding、0 migration procedure；Admin 表校验和不变，二次执行拒绝；
@@ -508,6 +508,7 @@ Legacy Role 只限定 Subject 可参与投影的候选模块，不构成逐行 `
 
 重复执行当前 schema 初始化时：
 
+- 若存在第 6 节目录外的 active built-in Role，在第一个持久写入前拒绝，不自动删除其 assignments；
 - 恢复缺失或逻辑删除的 30 个 built-in Role；
 - 把全部 30 个 built-in Role（包括 `admin`、`customer` Baseline）的 Permission/Menu grants 精确同步到第 6 节矩阵，删除多余 grants 并恢复缺失 grants；
 - 保持 Custom Role 元数据及 grants 不变；

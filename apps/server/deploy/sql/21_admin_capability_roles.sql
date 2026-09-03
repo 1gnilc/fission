@@ -439,6 +439,19 @@ VALUES
     ('market:manager'),
     ('payment-channel:viewer');
 
+DROP TEMPORARY TABLE IF EXISTS admin_capability_unexpected_built_in_role;
+CREATE TEMPORARY TABLE admin_capability_unexpected_built_in_role (
+    code varchar(255) NOT NULL PRIMARY KEY
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO admin_capability_unexpected_built_in_role (code)
+SELECT role.code
+  FROM az_role role
+  LEFT JOIN admin_capability_role_seed seed ON seed.code = role.code
+ WHERE role.del = 0
+   AND role.built_in = 1
+   AND seed.code IS NULL;
+
 DROP TEMPORARY TABLE IF EXISTS admin_capability_role_gate;
 CREATE TEMPORARY TABLE admin_capability_role_gate (
     check_value tinyint NOT NULL
@@ -469,6 +482,9 @@ SELECT CASE
                   JOIN admin_capability_legacy_role_seed legacy
                     ON legacy.code = role.code
                  WHERE role.del = 0
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM admin_capability_unexpected_built_in_role
             )
            THEN 1
            ELSE NULL
@@ -554,6 +570,7 @@ SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
  );
 
 DROP TEMPORARY TABLE admin_capability_legacy_role_seed;
+DROP TEMPORARY TABLE admin_capability_unexpected_built_in_role;
 DROP TEMPORARY TABLE admin_capability_role_gate;
 DROP TEMPORARY TABLE admin_capability_role_menu_seed;
 DROP TEMPORARY TABLE admin_capability_role_permission_seed;
