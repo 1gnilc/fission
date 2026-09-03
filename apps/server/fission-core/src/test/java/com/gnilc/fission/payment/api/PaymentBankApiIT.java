@@ -30,7 +30,7 @@ class PaymentBankApiIT extends AdminApiTestSupport {
 
     @BeforeEach
     void grantPaymentBankImportCapability() {
-        grantDefaultAdminRoles(jdbc, "finance:payment-bank:import");
+        grantDefaultAdminRoles(jdbc, "finance:payment-bank:manage");
     }
 
     @Test

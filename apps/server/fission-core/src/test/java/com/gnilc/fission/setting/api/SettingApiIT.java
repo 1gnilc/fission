@@ -40,10 +40,7 @@ class SettingApiIT extends AdminApiTestSupport {
     void grantSettingCapabilities() {
         grantDefaultAdminRoles(
                 jdbc,
-                "setting:reg:view",
-                "setting:reg:update",
-                "setting:customer-support:view",
-                "setting:customer-support:update",
+                "setting:customer-operations:manage",
                 "setting:log:view");
     }
 

@@ -186,8 +186,8 @@
                 </includes>
             </testResource>
             <testResource>
-                <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260903-ec6156dd</directory>
-                <targetPath>sql/changeset/260903-ec6156dd</targetPath>
+                <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260904-production</directory>
+                <targetPath>sql/changeset/260904-production</targetPath>
                 <includes>
                     <include>00_admin_capability_roles.sql</include>
                 </includes>

@@ -56,14 +56,8 @@ class MarketApiIT extends AdminApiTestSupport {
     void allowCompleteWorkOnEveryWeekday() {
         grantDefaultAdminRoles(
                 jdbc,
-                "market:category:view",
-                "market:category:create",
-                "market:category:update",
-                "market:category:remove",
-                "market:product:view",
-                "market:product:create",
-                "market:product:update",
-                "market:product:remove");
+                "market:category:manage",
+                "market:product:manage");
         assertThat(jdbc.update("""
                 UPDATE nv_setting
                    SET value = ?

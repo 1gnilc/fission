@@ -79,10 +79,28 @@ class AdminCapabilityRolesSchemaIT {
     }
 
     @Test
-    void currentSchemaDefinesCapabilityRolesWithoutJobRoles() {
+    void currentSchemaDefinesModuleRolesWithoutJobOrActionRoles() {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM az_role WHERE del = 0", Integer.class))
-                .isEqualTo(92);
+                .isEqualTo(30);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role_permission binding
+                  JOIN az_role role
+                    ON role.id = binding.role_id
+                   AND role.del = 0
+                   AND role.built_in = 1
+                 WHERE binding.del = 0
+                """, Integer.class)).isEqualTo(203);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role_menu binding
+                  JOIN az_role role
+                    ON role.id = binding.role_id
+                   AND role.del = 0
+                   AND role.built_in = 1
+                 WHERE binding.del = 0
+                """, Integer.class)).isEqualTo(153);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role
@@ -171,47 +189,78 @@ class AdminCapabilityRolesSchemaIT {
     }
 
     @Test
-    void capabilityCatalogKeepsIndependentMutationBoundaries() {
-        assertThat(activeRoleCount("setting:%")).isEqualTo(15);
-        assertThat(activeRoleCount("customer:%")).isEqualTo(11);
-        assertThat(activeRoleCount("finance:%")).isEqualTo(30);
-        assertThat(activeRoleCount("content:%")).isEqualTo(21);
-        assertThat(activeRoleCount("market:%")).isEqualTo(8);
+    void moduleCatalogKeepsTheConfirmedCompleteAndSeparatedResponsibilities() {
+        assertThat(activeRoleCount("setting:%")).isEqualTo(4);
+        assertThat(activeRoleCount("customer:%")).isEqualTo(4);
+        assertThat(activeRoleCount("finance:%")).isEqualTo(9);
+        assertThat(activeRoleCount("content:%")).isEqualTo(4);
+        assertThat(activeRoleCount("market:%")).isEqualTo(2);
 
-        assertThat(rolePermissionCodes("content:banner:update"))
+        assertThat(rolePermissionCodes("content:banner:manage"))
                 .containsExactlyInAnyOrder(
-                        "POST:/banner/page", "POST:/banner/update/{id}")
-                .doesNotContain(
+                        "POST:/banner/page",
+                        "POST:/banner/create",
+                        "POST:/banner/update/{id}",
                         "POST:/banner/enable/{id}",
                         "POST:/banner/disable/{id}",
                         "POST:/banner/remove/{id}");
-        assertThat(roleMenuNames("content:banner:update"))
-                .containsExactlyInAnyOrder("Content", "Banner", "BannerUpdate");
-        assertThat(rolePermissionCodes("content:banner:enable"))
+        assertThat(roleMenuNames("content:banner:manage"))
                 .containsExactlyInAnyOrder(
-                        "POST:/banner/page", "POST:/banner/enable/{id}");
-        assertThat(rolePermissionCodes("content:banner:disable"))
-                .containsExactlyInAnyOrder(
-                        "POST:/banner/page", "POST:/banner/disable/{id}");
-        assertThat(rolePermissionCodes("content:banner:remove"))
-                .containsExactlyInAnyOrder(
-                        "POST:/banner/page", "POST:/banner/remove/{id}");
+                        "Content", "Banner", "BannerCreate", "BannerUpdate",
+                        "BannerEnable", "BannerDisable", "BannerRemove");
 
-        assertThat(rolePermissionCodes("finance:payment-bank:update"))
+        assertThat(rolePermissionCodes("finance:payment-bank:manage"))
                 .containsExactlyInAnyOrder(
                         "POST:/payment-bank/list",
                         "POST:/payment-bank/page",
-                        "POST:/payment-bank/update/{id}")
-                .doesNotContain(
-                        "POST:/payment-bank/create", "POST:/payment-bank/import");
-        assertThat(rolePermissionCodes("market:product:update"))
+                        "POST:/payment-bank/create",
+                        "POST:/payment-bank/update/{id}",
+                        "POST:/payment-bank/import");
+        assertThat(rolePermissionCodes("market:product:manage"))
                 .containsExactlyInAnyOrder(
                         "POST:/market/category/list",
                         "POST:/market/product/page",
-                        "POST:/market/product/update")
-                .doesNotContain(
                         "POST:/market/product/create",
-                        "POST:/market/product/remove/{id}");
+                        "POST:/market/product/update",
+                        "POST:/market/product/remove/{id}")
+                .doesNotContain(
+                        "POST:/market/category/create",
+                        "POST:/market/category/update",
+                        "POST:/market/category/remove/{id}");
+
+        assertThat(rolePermissionCodes("finance:deposit:view"))
+                .containsExactlyInAnyOrder(
+                        "POST:/deposit-admin/page",
+                        "POST:/deposit-admin/info/{transactionNo}",
+                        "POST:/payment-channel/list");
+        assertThat(rolePermissionCodes("finance:deposit:process"))
+                .contains(
+                        "POST:/deposit-admin/complete/{transactionNo}",
+                        "POST:/deposit-admin/query-order/{transactionNo}",
+                        "POST:/payment-transaction/data/{id}",
+                        "POST:/provider-callback-log/page",
+                        "POST:/provider-callback-log/payload/{id}")
+                .doesNotContain("POST:/payment-transaction/page");
+        assertThat(rolePermissionCodes("finance:withdrawal:review"))
+                .contains(
+                        "POST:/withdrawal-admin/approve/{id}",
+                        "POST:/withdrawal-admin/reject/{id}",
+                        "POST:/withdrawal-admin/remark/{id}")
+                .doesNotContain(
+                        "POST:/withdrawal-admin/initiate-transfer/{id}",
+                        "POST:/payment-transaction/data/{id}");
+        assertThat(rolePermissionCodes("finance:withdrawal:execute"))
+                .contains(
+                        "POST:/withdrawal-admin/initiate-transfer/{id}",
+                        "POST:/withdrawal-admin/recipient/{id}",
+                        "POST:/withdrawal-admin/terminate-transfer/{id}",
+                        "POST:/payment-bank/list",
+                        "POST:/payment-transaction/data/{id}")
+                .doesNotContain(
+                        "POST:/withdrawal-admin/approve/{id}",
+                        "POST:/withdrawal-admin/reject/{id}",
+                        "POST:/withdrawal-admin/remark/{id}",
+                        "POST:/payment-transaction/page");
 
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
@@ -270,7 +319,10 @@ class AdminCapabilityRolesSchemaIT {
                 SELECT 0, UTC_TIMESTAMP(6), NULL, admin.user_id, role.id
                   FROM sys_admin admin
                   JOIN az_role role
-                    ON role.code IN ('custom:customer-audit', 'customer:view')
+                    ON role.code IN (
+                        'custom:customer-audit',
+                        'customer:withdrawal-account:manage'
+                    )
                  WHERE admin.username = 'qi298743'
                 """);
         jdbc.update("""
@@ -279,17 +331,18 @@ class AdminCapabilityRolesSchemaIT {
                 )
                 SELECT 0, UTC_TIMESTAMP(6), NULL, admin.user_id, role.id
                   FROM sys_admin admin
-                  JOIN az_role role ON role.code = 'customer:view'
+                  JOIN az_role role ON role.code = 'customer:account:manage'
                  WHERE admin.username = 'qi176531'
                 """);
 
         runDeploymentScripts();
 
         assertThat(adminRoleCodes("admin")).containsExactly("admin");
-        assertThat(adminRoleCodes("qi176531")).containsExactly("admin", "customer:view");
+        assertThat(adminRoleCodes("qi176531"))
+                .containsExactly("admin", "customer:account:manage");
         assertThat(adminRoleCodes("qi1767643")).containsExactly("admin");
         assertThat(adminRoleCodes("qi298743")).containsExactly(
-                "admin", "custom:customer-audit", "customer:view");
+                "admin", "custom:customer-audit", "customer:withdrawal-account:manage");
         assertThat(rolePermissionCodes("custom:customer-audit"))
                 .containsExactly("POST:/customer/page");
         assertThat(roleMenuNames("custom:customer-audit"))

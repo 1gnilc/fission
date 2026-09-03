@@ -73,17 +73,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     void configureCustomerAndAccount() throws Exception {
         grantDefaultAdminRoles(
                 jdbc,
-                "finance:withdrawal:view",
-                "finance:withdrawal:evidence:view",
-                "finance:withdrawal:approve",
-                "finance:withdrawal:reject",
-                "finance:withdrawal:transfer",
-                "finance:withdrawal:transfer-acknowledged",
-                "finance:withdrawal:transfer-succeeded",
-                "finance:withdrawal:transfer-failed",
-                "finance:withdrawal:recipient",
-                "finance:withdrawal:terminate",
-                "finance:withdrawal:remark");
+                "finance:withdrawal:review",
+                "finance:withdrawal:execute");
         startProvider();
         jdbc.update("""
                 INSERT INTO nv_payment_channel (

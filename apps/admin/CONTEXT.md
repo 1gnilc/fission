@@ -22,7 +22,11 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Admin Access Baseline Role**: The mandatory built-in `admin` role retained by every Admin User. It provides self-service and basic administration-shell access; specialized roles add management capabilities.
 
-**Management Role**: A role that grants one bounded administration capability beyond the Admin Access Baseline Role. Built-in Management Roles provide the canonical capability catalog, while Custom Roles support environment-specific combinations. Management Roles describe what an Admin User may do rather than a job, person, or primary user type; they are independently assignable and do not become part of baseline sign-in access. _Also_: Capability Role. _Avoid_: Job Role, Primary Role
+**Administration Module**: A bounded Admin-managed resource or complete workflow that forms one useful unit of responsibility. It is broader than an individual operation and narrower than a job or a bundle of unrelated business domains. _Avoid_: Endpoint Capability, Job Function
+
+**Management Role**: A role that grants one Administration Module or one confirmed separation-of-duty subset beyond the Admin Access Baseline Role. Built-in Management Roles provide the common capability catalog, while Custom Roles support environment-specific combinations. Management Roles describe what an Admin User may do rather than a job, person, or primary user type; they are independently assignable and do not become part of baseline sign-in access. _Also_: Capability Role. _Avoid_: Job Role, Primary Role, Action Role
+
+**Custom Role**: An operator-owned role for an environment-specific access combination that is not part of the common built-in Management Role catalog. It describes reusable access rather than one named Admin User and is not system-maintained. _Avoid_: Personal Role, User-Specific Role
 
 **Built-in Role**: A role whose identity, permissions, and menus are maintained by the system. It may be assigned according to its rules but cannot be redefined or deleted through administration.
 
@@ -60,7 +64,7 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 ## Editorial Content Administration
 
-**About Us Content Administration**: The Content Manager capability to read and update the singleton About Us Content body. It provides no create, delete, enable, disable, or version operation.
+**About Us Content Administration**: The Admin capability to read and update the singleton About Us Content body. It provides no create, delete, enable, disable, or version operation.
 
 **Announcement Recipient Search**: The bounded national-phone-prefix lookup used to add Customers to a Targeted Announcement without enumerating the Customer population; each result is qualified by Country Calling Code. It is authorized independently from Customer Administration, retains Customer ID only as the recipient identity, exposes Country Calling Code and phone only, and does not use Customer Account Status. _Avoid_: Customer List, User Picker
 
@@ -104,7 +108,7 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Payment Transaction Data**: The Admin diagnostic view of the latest Provider initiation request and synchronous response recorded for one Payment Transaction. It is distinct from asynchronous Callback Payload. _Avoid_: Command DTO, API Response
 
-**Payment Transaction Administration**: The Finance Manager list of safe Payment Transaction summaries across Collection and Transfer, with diagnostic data, Provider Callback Logs, and Callback Payload loaded only on demand. A Withdrawal's sequential Transfer Attempts remain separate Payment Transactions, while secrets, endpoints, and diagnostic bodies never enter the list response. _Avoid_: Deposit List, Withdrawal List, Payment Transaction Export
+**Payment Transaction Diagnostics**: The role-protected Admin diagnostic view of safe Payment Transaction summaries across Collection and Transfer, with diagnostic data, Provider Callback Logs, and Callback Payload loaded only on demand. A Withdrawal's sequential Transfer Attempts remain separate Payment Transactions, while secrets, endpoints, and diagnostic bodies never enter the list response. _Avoid_: Payment Transaction Administration, Deposit List, Withdrawal List, Payment Transaction Export
 
 ### Customer Operations
 

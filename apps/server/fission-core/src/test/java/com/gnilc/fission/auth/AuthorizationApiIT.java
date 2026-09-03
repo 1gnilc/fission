@@ -149,13 +149,13 @@ class AuthorizationApiIT extends AdminApiTestSupport {
     }
 
     @Test
-    void removingOneCapabilityRoleKeepsIndependentCustomerViewAccess() {
+    void removingCustomerAccountRoleKeepsIndependentWithdrawalAccountAccess() {
         String managerAuth = bearer(loginAsDefaultAdmin().getAccessToken());
         String limitedAdminId = adminId(managerAuth, "limited");
         String secondAdminId = adminId(managerAuth, SECOND_ADMIN_USERNAME);
         replaceRoles(managerAuth, limitedAdminId,
-                List.of("customer:view", "customer:status:update"));
-        replaceRoles(managerAuth, secondAdminId, List.of("customer:view"));
+                List.of("customer:account:manage", "customer:withdrawal-account:manage"));
+        replaceRoles(managerAuth, secondAdminId, List.of("customer:account:manage"));
         String limitedAuth = bearer(loginAsLimitedAdmin().getAccessToken());
         String secondAdminAuth = bearer(loginAsAdmin(
                 SECOND_ADMIN_USERNAME, SECOND_ADMIN_PASSWORD).getAccessToken());
@@ -182,22 +182,29 @@ class AuthorizationApiIT extends AdminApiTestSupport {
         assertPostStatus(secondAdminAuth, "/api/customer/page", 200);
         int roleGrantCount = jdbc.queryForObject("""
                 SELECT COUNT(*)
-                  FROM az_role_permission binding
+                 FROM az_role_permission binding
                   JOIN az_role role ON role.id = binding.role_id
-                 WHERE role.code IN ('customer:view', 'customer:status:update')
+                 WHERE role.code IN (
+                     'customer:account:manage',
+                     'customer:withdrawal-account:manage'
+                 )
                    AND binding.del = 0
                 """, Integer.class);
         int roleMenuGrantCount = jdbc.queryForObject("""
                 SELECT COUNT(*)
-                  FROM az_role_menu binding
+                 FROM az_role_menu binding
                   JOIN az_role role ON role.id = binding.role_id
-                 WHERE role.code IN ('customer:view', 'customer:status:update')
+                 WHERE role.code IN (
+                     'customer:account:manage',
+                     'customer:withdrawal-account:manage'
+                 )
                    AND binding.del = 0
                 """, Integer.class);
         int secondAdminBindingCount = activeRoleBindingCount(SECOND_ADMIN_USERNAME);
         int limitedBindingCount = activeRoleBindingCount("limited");
 
-        replaceRoles(managerAuth, limitedAdminId, List.of("customer:view"));
+        replaceRoles(managerAuth, limitedAdminId,
+                List.of("customer:withdrawal-account:manage"));
 
         assertPostStatus(limitedAuth, "/api/customer/page", 200);
         assertPostStatus(secondAdminAuth, "/api/customer/page", 200);
@@ -214,16 +221,22 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .isEqualTo(secondAdminBindingCount);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
-                  FROM az_role_permission binding
+                 FROM az_role_permission binding
                   JOIN az_role role ON role.id = binding.role_id
-                 WHERE role.code IN ('customer:view', 'customer:status:update')
+                 WHERE role.code IN (
+                     'customer:account:manage',
+                     'customer:withdrawal-account:manage'
+                 )
                    AND binding.del = 0
                 """, Integer.class)).isEqualTo(roleGrantCount);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
-                  FROM az_role_menu binding
+                 FROM az_role_menu binding
                   JOIN az_role role ON role.id = binding.role_id
-                 WHERE role.code IN ('customer:view', 'customer:status:update')
+                 WHERE role.code IN (
+                     'customer:account:manage',
+                     'customer:withdrawal-account:manage'
+                 )
                    AND binding.del = 0
                 """, Integer.class)).isEqualTo(roleMenuGrantCount);
     }
@@ -333,13 +346,13 @@ class AuthorizationApiIT extends AdminApiTestSupport {
     }
 
     @Test
-    void independentMutationRolesEnforceTheExistingEndpointBoundaries() {
+    void moduleRolesAuthorizeCompleteResourcesWithoutAdjacentManagement() {
         String managerAuth = bearer(loginAsDefaultAdmin().getAccessToken());
         String limitedAdminId = adminId(managerAuth, "limited");
         String limitedAuth = bearer(loginAsLimitedAdmin().getAccessToken());
         long bannerId = seedBanner();
 
-        replaceRoles(managerAuth, limitedAdminId, List.of("content:banner:update"));
+        replaceRoles(managerAuth, limitedAdminId, List.of("content:banner:manage"));
         assertBannerPageData(limitedAuth);
         given()
                 .header("Authorization", limitedAuth)
@@ -352,42 +365,22 @@ class AuthorizationApiIT extends AdminApiTestSupport {
         assertThat(jdbc.queryForObject(
                 "SELECT sort FROM nv_banner WHERE id = ?", Integer.class, bannerId))
                 .isEqualTo(2);
-        assertForbiddenPost(limitedAuth, "/api/banner/enable/" + bannerId);
-        assertForbiddenPost(limitedAuth, "/api/banner/disable/" + bannerId);
-        assertForbiddenPost(limitedAuth, "/api/banner/remove/" + bannerId);
-
-        replaceRoles(managerAuth, limitedAdminId, List.of("content:banner:enable"));
-        assertBannerPageData(limitedAuth);
         assertSuccessfulMutation(limitedAuth, "/api/banner/enable/" + bannerId);
         assertThat(jdbc.queryForObject(
                 "SELECT enabled FROM nv_banner WHERE id = ?", Integer.class, bannerId))
                 .isEqualTo(1);
-        assertForbiddenPost(limitedAuth, "/api/banner/update/" + bannerId);
-        assertForbiddenPost(limitedAuth, "/api/banner/disable/" + bannerId);
-        assertForbiddenPost(limitedAuth, "/api/banner/remove/" + bannerId);
-
-        replaceRoles(managerAuth, limitedAdminId, List.of("content:banner:disable"));
-        assertBannerPageData(limitedAuth);
         assertSuccessfulMutation(limitedAuth, "/api/banner/disable/" + bannerId);
         assertThat(jdbc.queryForObject(
                 "SELECT enabled FROM nv_banner WHERE id = ?", Integer.class, bannerId))
                 .isZero();
-        assertForbiddenPost(limitedAuth, "/api/banner/update/" + bannerId);
-        assertForbiddenPost(limitedAuth, "/api/banner/enable/" + bannerId);
-        assertForbiddenPost(limitedAuth, "/api/banner/remove/" + bannerId);
-
-        replaceRoles(managerAuth, limitedAdminId, List.of("content:banner:remove"));
-        assertBannerPageData(limitedAuth);
         assertSuccessfulMutation(limitedAuth, "/api/banner/remove/" + bannerId);
         assertThat(jdbc.queryForObject(
                 "SELECT del FROM nv_banner WHERE id = ?", Integer.class, bannerId))
                 .isEqualTo(1);
-        assertForbiddenPost(limitedAuth, "/api/banner/update/" + bannerId);
-        assertForbiddenPost(limitedAuth, "/api/banner/enable/" + bannerId);
-        assertForbiddenPost(limitedAuth, "/api/banner/disable/" + bannerId);
+        assertForbiddenPost(limitedAuth, "/api/news/page");
 
         long paymentBankId = seedPaymentBank();
-        replaceRoles(managerAuth, limitedAdminId, List.of("finance:payment-bank:update"));
+        replaceRoles(managerAuth, limitedAdminId, List.of("finance:payment-bank:manage"));
         given()
                 .header("Authorization", limitedAuth)
                 .contentType(ContentType.JSON)
@@ -414,13 +407,12 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 "SELECT name, enabled FROM nv_payment_bank WHERE id = ?", paymentBankId))
                 .containsEntry("name", "Access Bank Updated")
                 .containsEntry("enabled", false);
-        assertForbiddenPost(limitedAuth, "/api/payment-bank/create");
-        assertForbiddenPost(limitedAuth, "/api/payment-bank/import");
+        assertForbiddenPost(limitedAuth, "/api/payment-channel/list");
 
         long productId = seedProduct();
         long categoryId = jdbc.queryForObject(
                 "SELECT category_id FROM nv_product WHERE id = ?", Long.class, productId);
-        replaceRoles(managerAuth, limitedAdminId, List.of("market:product:update"));
+        replaceRoles(managerAuth, limitedAdminId, List.of("market:product:manage"));
         given()
                 .header("Authorization", limitedAuth)
                 .contentType(ContentType.JSON)
@@ -450,8 +442,10 @@ class AuthorizationApiIT extends AdminApiTestSupport {
         assertThat(jdbc.queryForObject(
                 "SELECT status FROM nv_product WHERE id = ?", String.class, productId))
                 .isEqualTo("DISABLED");
-        assertForbiddenPost(limitedAuth, "/api/market/product/create");
-        assertForbiddenPost(limitedAuth, "/api/market/product/remove/" + productId);
+        assertSuccessfulMutation(limitedAuth, "/api/market/product/remove/" + productId);
+        assertForbiddenPost(limitedAuth, "/api/market/category/create");
+        assertForbiddenPost(limitedAuth, "/api/market/category/update");
+        assertForbiddenPost(limitedAuth, "/api/market/category/remove/" + categoryId);
     }
 
     @Test

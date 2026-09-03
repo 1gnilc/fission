@@ -13,6 +13,7 @@
 ## Domain Documentation
 
 - Before changing domain behavior or terminology, read the root [`CONTEXT.md`](CONTEXT.md), then every context that owns the affected behavior and the relevant ADRs.
+- Before adding or changing an Admin-facing API, Permission, Menu, Button Menu access code, page, Setting group, or managed workflow, follow the [`Admin Management Role Design Tree`](docs/role/admin-management-role-design-tree.md) and account for every affected access target before implementation.
 - Use the [`Shared Server Vocabulary`](apps/server/CONTEXT.md) for backend access, Managed Image, Setting, and request-boundary language shared across business contexts.
 - Use [`apps/admin/CONTEXT.md`](apps/admin/CONTEXT.md) for operator-facing administration. Also read the Customer Platform context when Admin manages Customer, content, finance, market, or referral behavior.
 - Use [`apps/mobile/CONTEXT.md`](apps/mobile/CONTEXT.md) for Customer Platform identity, content, finance, market, and referral language, including backend implementations of those workflows.

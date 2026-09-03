@@ -43,13 +43,9 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
     void grantCustomerManagementCapabilities() {
         grantDefaultAdminRoles(
                 jdbc,
-                "customer:view",
-                "customer:password:replace",
-                "customer:payment-password:reset",
-                "customer:status:update",
-                "customer:balance:add",
-                "customer:balance:deduct",
-                "customer:referral-tier:update");
+                "customer:account:manage",
+                "customer:balance-and-earning:manage",
+                "customer:referral:manage");
     }
 
     @Test

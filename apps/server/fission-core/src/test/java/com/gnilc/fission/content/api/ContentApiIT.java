@@ -50,27 +50,10 @@ class ContentApiIT extends AdminApiTestSupport {
     void grantContentCapabilities() {
         grantDefaultAdminRoles(
                 jdbc,
-                "content:banner:view",
-                "content:news:view",
-                "content:announcement:view",
-                "content:banner:create",
-                "content:banner:update",
-                "content:banner:enable",
-                "content:banner:disable",
-                "content:banner:remove",
-                "content:news:create",
-                "content:news:update",
-                "content:news:enable",
-                "content:news:disable",
-                "content:news:view-count",
-                "content:news:remove",
-                "content:announcement:create",
-                "content:announcement:update",
-                "content:announcement:enable",
-                "content:announcement:disable",
-                "content:announcement:remove",
-                "content:about-us:view",
-                "content:about-us:update");
+                "content:banner:manage",
+                "content:news:manage",
+                "content:announcement:manage",
+                "content:about-us:manage");
     }
 
     @Test

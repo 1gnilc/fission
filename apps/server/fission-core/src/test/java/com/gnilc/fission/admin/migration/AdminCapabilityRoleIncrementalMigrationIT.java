@@ -23,7 +23,6 @@ import org.testcontainers.utility.DockerImageName;
 import javax.sql.DataSource;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,7 +41,7 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 @SuppressWarnings("resource")
 class AdminCapabilityRoleIncrementalMigrationIT {
     private static final String MIGRATION =
-            "sql/changeset/260903-ec6156dd/00_admin_capability_roles.sql";
+            "sql/changeset/260904-production/00_admin_capability_roles.sql";
     private static final List<String> BASELINE_SCRIPTS = List.of(
             "01_rbac.sql", "02_admin.sql", "03_framework_permissions.sql",
             "04_rbac_permissions.sql", "05_admin_permissions.sql", "06_i18n.sql",
@@ -77,77 +76,219 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                 .map(name -> new ClassPathResource("sql/schema/" + name))
                 .forEach(populator::addScript);
         populator.addScript(new ClassPathResource(
-                "sql/fixture/admin_capability_role_legacy_baseline.sql"));
+                "sql/fixture/admin_capability_role_production_baseline.sql"));
         populator.execute(dataSource);
     }
 
     @Test
-    void migrationMapsEveryHolderByLegacyRoleAndPreservesEffectiveAccess() {
-        long customerDepositSubject = 900_001L;
-        long withdrawalSubject = 900_002L;
-        long financeSubject = 900_003L;
-        long customEquivalentSubject = 900_004L;
-        insertSubject(customerDepositSubject);
-        insertSubject(withdrawalSubject);
-        insertSubject(financeSubject);
-        insertSubject(customEquivalentSubject);
-        assignRoles(customerDepositSubject,
-                "customer:manager", "deposit:operator", "payment-channel:viewer");
-        assignRoles(withdrawalSubject, "withdrawal:manager");
-        assignRoles(financeSubject, "finance:manager");
-        createCustomPaymentChannelListRole(customEquivalentSubject);
-        assignRoles(customEquivalentSubject, "payment-channel:viewer");
+    void migrationProjectsProductionRoleSignaturesWithoutUsernameBranches() {
+        long firstSubject = 900_001L;
+        long secondSubject = 900_002L;
+        long thirdSubject = 900_003L;
+        long fourthSubject = 900_004L;
+        insertSubject(firstSubject);
+        insertSubject(secondSubject);
+        insertSubject(thirdSubject);
+        insertSubject(fourthSubject);
+        assignRoles(firstSubject,
+                "admin",
+                "business-setting:manager",
+                "content:manager",
+                "customer-ledger:viewer",
+                "customer:manager",
+                "deposit:operator",
+                "market:manager",
+                "payment-channel:viewer",
+                "statistics:viewer",
+                "withdrawal:manager");
+        assignRoles(secondSubject,
+                "admin",
+                "business-setting:manager",
+                "content:manager",
+                "customer:manager",
+                "deposit:manager",
+                "finance:manager",
+                "i18n:manager",
+                "image:manager",
+                "market:manager",
+                "rbac:manager",
+                "setting:manager",
+                "statistics:viewer",
+                "support:manager",
+                "withdrawal:manager");
+        assignRoles(thirdSubject,
+                "admin",
+                "business-setting:manager",
+                "content:manager",
+                "customer:manager",
+                "finance:manager",
+                "market:manager",
+                "statistics:viewer");
+        assignRoles(fourthSubject,
+                "admin",
+                "customer:manager",
+                "deposit:manager",
+                "statistics:viewer",
+                "withdrawal:manager");
 
-        Set<String> customerDepositPermissions = effectivePermissionCodes(customerDepositSubject);
-        Set<String> customerDepositMenus = effectiveMenuNames(customerDepositSubject);
-        Set<String> withdrawalPermissions = effectivePermissionCodes(withdrawalSubject);
-        Set<String> withdrawalMenus = effectiveMenuNames(withdrawalSubject);
-        Set<String> financePermissions = effectivePermissionCodes(financeSubject);
-        Set<String> financeMenus = effectiveMenuNames(financeSubject);
-        Set<String> customPermissions = effectivePermissionCodes(customEquivalentSubject);
-        Set<String> customMenus = effectiveMenuNames(customEquivalentSubject);
+        Set<String> firstPermissions = effectivePermissionCodes(firstSubject);
+        Set<String> firstMenus = effectiveMenuNames(firstSubject);
+        Set<String> secondPermissions = effectivePermissionCodes(secondSubject);
+        Set<String> secondMenus = effectiveMenuNames(secondSubject);
+        Set<String> thirdPermissions = effectivePermissionCodes(thirdSubject);
+        Set<String> thirdMenus = effectiveMenuNames(thirdSubject);
+        Set<String> fourthPermissions = effectivePermissionCodes(fourthSubject);
+        Set<String> fourthMenus = effectiveMenuNames(fourthSubject);
+        assertThat(firstPermissions).hasSize(93);
+        assertThat(firstMenus).hasSize(76);
+        assertThat(secondPermissions).hasSize(146);
+        assertThat(secondMenus).hasSize(118);
+        assertThat(thirdPermissions).hasSize(111);
+        assertThat(thirdMenus).hasSize(92);
+        assertThat(fourthPermissions).hasSize(48);
+        assertThat(fourthMenus).hasSize(29);
 
         runScript(MIGRATION);
 
-        assertThat(effectivePermissionCodes(customerDepositSubject))
+        assertThat(effectivePermissionCodes(firstSubject))
+                .hasSize(94)
                 .containsExactlyInAnyOrderElementsOf(withAdditions(
-                        customerDepositPermissions, "POST:/payment-bank/list"));
-        assertThat(effectiveMenuNames(customerDepositSubject))
-                .containsExactlyInAnyOrderElementsOf(customerDepositMenus);
-        assertThat(effectivePermissionCodes(withdrawalSubject))
+                        firstPermissions, "POST:/payment-bank/list"));
+        assertThat(effectiveMenuNames(firstSubject))
+                .containsExactlyInAnyOrderElementsOf(firstMenus);
+        assertThat(effectivePermissionCodes(secondSubject))
+                .containsExactlyInAnyOrderElementsOf(secondPermissions);
+        assertThat(effectiveMenuNames(secondSubject))
+                .containsExactlyInAnyOrderElementsOf(secondMenus);
+        assertThat(effectivePermissionCodes(thirdSubject))
+                .containsExactlyInAnyOrderElementsOf(thirdPermissions);
+        assertThat(effectiveMenuNames(thirdSubject))
+                .containsExactlyInAnyOrderElementsOf(thirdMenus);
+        assertThat(effectivePermissionCodes(fourthSubject))
+                .hasSize(49)
                 .containsExactlyInAnyOrderElementsOf(withAdditions(
-                        withdrawalPermissions, "POST:/payment-bank/list"));
-        assertThat(effectiveMenuNames(withdrawalSubject))
-                .containsExactlyInAnyOrderElementsOf(withdrawalMenus);
-        assertThat(effectivePermissionCodes(financeSubject))
-                .containsExactlyInAnyOrderElementsOf(financePermissions);
-        assertThat(effectiveMenuNames(financeSubject))
-                .containsExactlyInAnyOrderElementsOf(financeMenus);
-        assertThat(effectivePermissionCodes(customEquivalentSubject))
-                .containsExactlyInAnyOrderElementsOf(customPermissions);
-        assertThat(effectiveMenuNames(customEquivalentSubject))
-                .containsExactlyInAnyOrderElementsOf(customMenus);
+                        fourthPermissions, "POST:/payment-bank/list"));
+        assertThat(effectiveMenuNames(fourthSubject))
+                .containsExactlyInAnyOrderElementsOf(fourthMenus);
 
-        assertThat(roleCodes(customerDepositSubject))
-                .contains("customer:view", "customer:status:update",
-                        "customer:withdrawal-account:manage",
-                        "finance:deposit:view", "finance:deposit:complete")
-                .doesNotContain("customer:manager", "deposit:operator",
-                        "payment-channel:viewer");
-        assertThat(roleCodes(withdrawalSubject))
-                .contains("finance:withdrawal:view", "finance:withdrawal:approve",
-                        "finance:withdrawal:transfer", "finance:withdrawal:recipient")
-                .doesNotContain("withdrawal:manager");
-        assertThat(roleCodes(customEquivalentSubject))
-                .containsExactly("custom:payment-channel-list")
-                .doesNotContain("payment-channel:viewer");
+        assertThat(roleCodes(firstSubject)).containsExactly(
+                "admin",
+                "content:about-us:manage",
+                "content:announcement:manage",
+                "content:banner:manage",
+                "content:news:manage",
+                "customer-ledger:viewer",
+                "customer:account:manage",
+                "customer:balance-and-earning:manage",
+                "customer:referral:manage",
+                "customer:withdrawal-account:manage",
+                "finance:deposit:process",
+                "finance:withdrawal:execute",
+                "finance:withdrawal:review",
+                "market:category:manage",
+                "market:product:manage",
+                "setting:customer-operations:manage",
+                "setting:log:view",
+                "setting:payment-withdrawal:manage",
+                "setting:referral-level:manage",
+                "statistics:viewer");
+        assertThat(roleCodes(secondSubject)).containsExactly(
+                "admin",
+                "content:about-us:manage",
+                "content:announcement:manage",
+                "content:banner:manage",
+                "content:news:manage",
+                "customer-ledger:viewer",
+                "customer:account:manage",
+                "customer:balance-and-earning:manage",
+                "customer:referral:manage",
+                "customer:withdrawal-account:manage",
+                "finance:deposit-amount:manage",
+                "finance:deposit:process",
+                "finance:payment-bank:manage",
+                "finance:payment-channel:manage",
+                "finance:payment-transaction-diagnostics:view",
+                "finance:withdrawal-amount:manage",
+                "finance:withdrawal:execute",
+                "finance:withdrawal:review",
+                "i18n:manager",
+                "image:manager",
+                "market:category:manage",
+                "market:product:manage",
+                "rbac:manager",
+                "setting:customer-operations:manage",
+                "setting:log:view",
+                "setting:payment-withdrawal:manage",
+                "setting:referral-rules:manage",
+                "statistics:viewer");
+        assertThat(roleCodes(thirdSubject)).containsExactly(
+                "admin",
+                "content:about-us:manage",
+                "content:announcement:manage",
+                "content:banner:manage",
+                "content:news:manage",
+                "customer-ledger:viewer",
+                "customer:account:manage",
+                "customer:balance-and-earning:manage",
+                "customer:referral:manage",
+                "customer:withdrawal-account:manage",
+                "finance:deposit-amount:manage",
+                "finance:deposit:process",
+                "finance:payment-bank:manage",
+                "finance:payment-channel:manage",
+                "finance:payment-transaction-diagnostics:view",
+                "finance:withdrawal-amount:manage",
+                "finance:withdrawal:execute",
+                "finance:withdrawal:review",
+                "market:category:manage",
+                "market:product:manage",
+                "setting:customer-operations:manage",
+                "setting:log:view",
+                "setting:payment-withdrawal:manage",
+                "setting:referral-level:manage",
+                "statistics:viewer");
+        assertThat(roleCodes(fourthSubject)).containsExactly(
+                "admin",
+                "customer:account:manage",
+                "customer:balance-and-earning:manage",
+                "customer:referral:manage",
+                "customer:withdrawal-account:manage",
+                "finance:deposit:process",
+                "finance:withdrawal:execute",
+                "finance:withdrawal:review",
+                "statistics:viewer");
+
         assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*)
-                  FROM az_role
+                SELECT COUNT(*) FROM az_role
                  WHERE del = 0
-                   AND built_in = 1
-                   AND name LIKE '%员%'
-                """, Integer.class)).isZero();
+                """, Integer.class)).isEqualTo(31);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_role
+                 WHERE del = 0 AND built_in = 1
+                """, Integer.class)).isEqualTo(30);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_role_permission binding
+                  JOIN az_role role ON role.id = binding.role_id
+                 WHERE binding.del = 0
+                   AND role.del = 0
+                   AND role.built_in = 1
+                """, Integer.class)).isEqualTo(203);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_role_menu binding
+                  JOIN az_role role ON role.id = binding.role_id
+                 WHERE binding.del = 0
+                   AND role.del = 0
+                   AND role.built_in = 1
+                """, Integer.class)).isEqualTo(153);
+        assertMigrationReferralLevelRole();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT binding.user_id)
+                  FROM az_user_role binding
+                  JOIN az_role role ON role.id = binding.role_id
+                 WHERE binding.del = 0
+                   AND role.del = 0
+                   AND role.code = 'setting:referral-level:manage'
+                """, Integer.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role
@@ -160,6 +301,56 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                 """, Integer.class)).isZero();
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
+                  FROM (
+                       SELECT permission_binding.id
+                         FROM az_role_permission permission_binding
+                         JOIN az_role role ON role.id = permission_binding.role_id
+                         JOIN az_permission permission
+                           ON permission.id = permission_binding.permission_id
+                        WHERE permission_binding.del = 0
+                          AND (role.del <> 0 OR permission.del <> 0)
+                       UNION ALL
+                       SELECT menu_binding.id
+                         FROM az_role_menu menu_binding
+                         JOIN az_role role ON role.id = menu_binding.role_id
+                         JOIN az_menu menu ON menu.id = menu_binding.menu_id
+                        WHERE menu_binding.del = 0
+                          AND (role.del <> 0 OR menu.del <> 0)
+                  ) inactive_target_binding
+                """, Integer.class)).isZero();
+
+        List<String> migratedCatalog = activeBuiltInCatalog(jdbc);
+        runScript("sql/schema/21_admin_capability_roles.sql");
+        assertThat(activeBuiltInCatalog(jdbc)).containsExactlyElementsOf(migratedCatalog);
+        assertMigrationReferralLevelRole();
+
+        int roleCount = jdbc.queryForObject("SELECT COUNT(*) FROM az_role", Integer.class);
+        assertThatThrownBy(() -> runScript(MIGRATION))
+                .isInstanceOf(DataAccessException.class);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM az_role", Integer.class))
+                .isEqualTo(roleCount);
+    }
+
+    @Test
+    void migrationPreservesOrdinaryCustomRoleAndRetiresRedundantViewer() {
+        long subject = 900_005L;
+        insertSubject(subject);
+        createCustomPaymentChannelListRole(subject);
+        assignRoles(subject, "payment-channel:viewer");
+        Set<String> permissions = effectivePermissionCodes(subject);
+        Set<String> menus = effectiveMenuNames(subject);
+
+        runScript(MIGRATION);
+
+        assertThat(roleCodes(subject))
+                .containsExactly("custom:payment-channel-list")
+                .doesNotContain("payment-channel:viewer");
+        assertThat(effectivePermissionCodes(subject))
+                .containsExactlyInAnyOrderElementsOf(permissions);
+        assertThat(effectiveMenuNames(subject))
+                .containsExactlyInAnyOrderElementsOf(menus);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
                   FROM az_role
                  WHERE code = 'custom:payment-channel-list'
                    AND name = '通道列表自定义查询'
@@ -167,108 +358,37 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                    AND built_in = 0
                    AND del = 0
                 """, Integer.class)).isEqualTo(1);
-
-        List<String> migratedCatalog = activeBuiltInCatalog(jdbc);
-        runScript("sql/schema/21_admin_capability_roles.sql");
-        assertThat(activeBuiltInCatalog(jdbc)).containsExactlyElementsOf(migratedCatalog);
-
-        int roleCount = jdbc.queryForObject("SELECT COUNT(*) FROM az_role", Integer.class);
-        assertThatThrownBy(() -> runScript(MIGRATION))
-                .isInstanceOf(DataAccessException.class);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM az_role", Integer.class))
-                .isEqualTo(roleCount);
     }
 
     @Test
-    void migrationRejectsStandalonePaymentChannelViewerBeforePersistentWrites() {
-        long subject = 900_005L;
-        insertSubject(subject);
-        assignRoles(subject, "payment-channel:viewer");
-
+    void migrationRejectsUnrepresentableLegacyCombinationsBeforePersistentWrites() {
+        long settingSubject = 900_006L;
+        long supportSubject = 900_007L;
+        long depositSubject = 900_008L;
+        long viewerSubject = 900_009L;
+        insertSubject(settingSubject);
+        insertSubject(supportSubject);
+        insertSubject(depositSubject);
+        insertSubject(viewerSubject);
+        assignRoles(settingSubject, "setting:manager");
+        assignRoles(supportSubject, "support:manager");
+        assignRoles(depositSubject, "deposit:operator");
+        assignRoles(viewerSubject, "payment-channel:viewer");
         int roleCount = jdbc.queryForObject("SELECT COUNT(*) FROM az_role", Integer.class);
 
         assertThatThrownBy(() -> runScript(MIGRATION))
                 .isInstanceOf(DataAccessException.class);
+
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM az_role", Integer.class))
                 .isEqualTo(roleCount);
-        assertThat(roleCodes(subject)).containsExactly("payment-channel:viewer");
+        assertThat(roleCodes(settingSubject)).containsExactly("setting:manager");
+        assertThat(roleCodes(supportSubject)).containsExactly("support:manager");
+        assertThat(roleCodes(depositSubject)).containsExactly("deposit:operator");
+        assertThat(roleCodes(viewerSubject)).containsExactly("payment-channel:viewer");
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM az_role
-                 WHERE code = 'customer:view'
+                 WHERE code = 'customer:account:manage'
                 """, Integer.class)).isZero();
-    }
-
-    @Test
-    void migrationMapsEveryRemainingLegacyRoleAndAllOfItsHolders() {
-        Map<String, List<String>> expectedMappings = Map.of(
-                "setting:manager", List.of(
-                        "setting:reg:view", "setting:reg:update",
-                        "setting:payment:view", "setting:payment:update",
-                        "setting:withdrawal:view", "setting:withdrawal:update",
-                        "setting:referral-level:view", "setting:referral-level:update",
-                        "setting:referral-tier:view", "setting:referral-tier:update",
-                        "setting:log:view"),
-                "business-setting:manager", List.of(
-                        "setting:reg:view", "setting:reg:update",
-                        "setting:payment:view", "setting:payment:update",
-                        "setting:withdrawal:view", "setting:withdrawal:update",
-                        "setting:work:view", "setting:work:update",
-                        "setting:referral-level:view", "setting:referral-level:update",
-                        "setting:customer-support:view", "setting:customer-support:update",
-                        "setting:log:view"),
-                "support:manager", List.of(
-                        "setting:customer-support:view",
-                        "setting:customer-support:update"),
-                "deposit:manager", List.of(
-                        "finance:deposit:view", "finance:deposit:evidence:view",
-                        "finance:deposit:complete"),
-                "content:manager", List.of(
-                        "content:banner:view", "content:banner:create",
-                        "content:banner:update", "content:banner:enable",
-                        "content:banner:disable", "content:banner:remove",
-                        "content:news:view", "content:news:create",
-                        "content:news:update", "content:news:enable",
-                        "content:news:disable", "content:news:view-count",
-                        "content:news:remove", "content:announcement:view",
-                        "content:announcement:create", "content:announcement:update",
-                        "content:announcement:enable", "content:announcement:disable",
-                        "content:announcement:remove", "content:about-us:view",
-                        "content:about-us:update"),
-                "market:manager", List.of(
-                        "market:category:view", "market:category:create",
-                        "market:category:update", "market:category:remove",
-                        "market:product:view", "market:product:create",
-                        "market:product:update", "market:product:remove"));
-
-        long subject = 901_000L;
-        Map<String, Long> subjects = new java.util.LinkedHashMap<>();
-        for (String legacyRole : expectedMappings.keySet()) {
-            insertSubject(subject);
-            assignRoles(subject, legacyRole);
-            subjects.put(legacyRole, subject);
-            subject++;
-        }
-        long secondSettingHolder = subject++;
-        insertSubject(secondSettingHolder);
-        assignRoles(secondSettingHolder, "setting:manager");
-        long retainedHolder = subject;
-        insertSubject(retainedHolder);
-        List<String> retainedRoles = List.of(
-                "admin", "customer", "rbac:manager", "i18n:manager",
-                "image:manager", "statistics:viewer", "customer-ledger:viewer");
-        assignRoles(retainedHolder, retainedRoles.toArray(String[]::new));
-
-        runScript(MIGRATION);
-
-        expectedMappings.forEach((legacyRole, capabilityRoles) ->
-                assertThat(roleCodes(subjects.get(legacyRole)))
-                        .containsExactlyInAnyOrderElementsOf(capabilityRoles)
-                        .doesNotContain(legacyRole));
-        assertThat(roleCodes(secondSettingHolder))
-                .containsExactlyInAnyOrderElementsOf(expectedMappings.get("setting:manager"))
-                .doesNotContain("setting:manager");
-        assertThat(roleCodes(retainedHolder))
-                .containsExactlyInAnyOrderElementsOf(retainedRoles);
     }
 
     @Test
@@ -295,8 +415,29 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                 SELECT COUNT(*)
                   FROM information_schema.routines
                  WHERE routine_schema = DATABASE()
-                   AND routine_name = 'migrate_admin_capability_roles_ec6156dd'
+                   AND routine_name = 'migrate_admin_capability_roles_20260904'
                 """, Integer.class)).isZero();
+    }
+
+    private void assertMigrationReferralLevelRole() {
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role
+                 WHERE code = 'setting:referral-level:manage'
+                   AND name = '推荐层级设置管理'
+                   AND remark = '推荐层级设置管理能力'
+                   AND built_in = 0
+                   AND del = 0
+                """, Integer.class)).isEqualTo(1);
+        assertThat(rolePermissionCodes("setting:referral-level:manage"))
+                .containsExactly(
+                        "POST:/setting/referral-level",
+                        "POST:/setting/referral-level/update");
+        assertThat(roleMenuNames("setting:referral-level:manage"))
+                .containsExactly(
+                        "ReferralLevelSetting",
+                        "ReferralLevelSettingUpdate",
+                        "System");
     }
 
     private void insertSubject(long userId) {
@@ -361,6 +502,22 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                 """, String.class, userId));
     }
 
+    private List<String> rolePermissionCodes(String roleCode) {
+        return jdbc.queryForList("""
+                SELECT permission.code
+                  FROM az_role_permission binding
+                  JOIN az_role role
+                    ON role.id = binding.role_id
+                   AND role.del = 0
+                  JOIN az_permission permission
+                    ON permission.id = binding.permission_id
+                   AND permission.del = 0
+                 WHERE binding.del = 0
+                   AND role.code = ?
+                 ORDER BY permission.code
+                """, String.class, roleCode);
+    }
+
     private Set<String> effectiveMenuNames(long userId) {
         return new LinkedHashSet<>(jdbc.queryForList("""
                 SELECT DISTINCT menu.name
@@ -378,6 +535,22 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                    AND user_binding.del = 0
                  ORDER BY menu.name
                 """, String.class, userId));
+    }
+
+    private List<String> roleMenuNames(String roleCode) {
+        return jdbc.queryForList("""
+                SELECT menu.name
+                  FROM az_role_menu binding
+                  JOIN az_role role
+                    ON role.id = binding.role_id
+                   AND role.del = 0
+                  JOIN az_menu menu
+                    ON menu.id = binding.menu_id
+                   AND menu.del = 0
+                 WHERE binding.del = 0
+                   AND role.code = ?
+                 ORDER BY menu.name
+                """, String.class, roleCode);
     }
 
     private List<String> roleCodes(long userId) {

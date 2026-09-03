@@ -1,5 +1,5 @@
--- Test-only legacy Admin Role catalog at main@ec6156dd.
--- This fixture seeds Role metadata and grants only; tests own Subject bindings.
+-- Test-only Admin RBAC snapshot captured from production-equivalent qint_0903_1.
+-- This includes inactive-target relationship remnants created by its upgrade history.
 
 SET NAMES utf8mb4;
 
@@ -25,7 +25,7 @@ VALUES
     ('i18n:manager', '国际化配置管理员', '跨分类维护动态国际化配置', 1),
     ('image:manager', '图片管理员', '管理托管图片', 1),
     ('market:manager', 'Market 管理员', '管理 Product Category 和 Product', 1),
-    ('payment-channel:viewer', '支付通道查看员', '仅查看支付通道列表', 1),
+    ('payment-channel:viewer', '支付通道查看员', '仅查看支付通道列表', 0),
     ('rbac:manager', 'RBAC 管理员', '维护后台管理员、角色、权限和菜单', 1),
     ('setting:manager', '设置管理员', '管理 Setting 并查询审计日志', 1),
     ('statistics:viewer', '数据统计查看员', '查看运营统计数据', 1),
@@ -487,6 +487,96 @@ SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
   JOIN az_role role ON role.code = seed.role_code AND role.del = 0
   JOIN az_menu menu ON menu.name = seed.menu_name AND menu.del = 0;
 
+DROP TEMPORARY TABLE IF EXISTS legacy_admin_inactive_permission_fixture;
+CREATE TEMPORARY TABLE legacy_admin_inactive_permission_fixture (
+    role_code varchar(255) NOT NULL,
+    permission_code varchar(255) NOT NULL,
+    target_identifier varchar(500) NOT NULL,
+    PRIMARY KEY (role_code, permission_code)
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO legacy_admin_inactive_permission_fixture (
+    role_code, permission_code, target_identifier
+)
+VALUES
+    ('customer', 'POST:/withdrawal-account/create',
+     '/withdrawal-account/create'),
+    ('customer', 'POST:/withdrawal-account/list',
+     '/withdrawal-account/list'),
+    ('customer', 'POST:/withdrawal-account/remove/{id}',
+     '/withdrawal-account/remove/{id}'),
+    ('customer', 'POST:/withdrawal-account/update/{id}',
+     '/withdrawal-account/update/{id}'),
+    ('finance:manager', 'POST:/deposit-channel/remove/{channelId}',
+     '/deposit-channel/remove/{channelId}'),
+    ('finance:manager', 'POST:/withdrawal-bank/remove/{id}',
+     '/withdrawal-bank/remove/{id}');
+
+INSERT INTO az_permission (
+    del, create_time, update_time, code, name, target_identifier,
+    target_qualifier, public_access, built_in
+)
+SELECT 1, UTC_TIMESTAMP(6), NULL, seed.permission_code, seed.permission_code,
+       seed.target_identifier, 'POST', 0, 1
+  FROM legacy_admin_inactive_permission_fixture seed
+ WHERE NOT EXISTS (
+       SELECT 1
+         FROM az_permission permission
+        WHERE permission.code = seed.permission_code
+ );
+
+INSERT INTO az_role_permission (
+    del, create_time, update_time, role_id, permission_id
+)
+SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, permission.id
+  FROM legacy_admin_inactive_permission_fixture seed
+  JOIN az_role role ON role.code = seed.role_code AND role.del = 0
+  JOIN az_permission permission
+    ON permission.code = seed.permission_code
+   AND permission.del = 1;
+
+DROP TEMPORARY TABLE IF EXISTS legacy_admin_inactive_menu_fixture;
+CREATE TEMPORARY TABLE legacy_admin_inactive_menu_fixture (
+    role_code varchar(255) NOT NULL,
+    parent_name varchar(255) NOT NULL,
+    menu_name varchar(255) NOT NULL,
+    access_code varchar(255) NOT NULL,
+    PRIMARY KEY (role_code, menu_name)
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO legacy_admin_inactive_menu_fixture (
+    role_code, parent_name, menu_name, access_code
+)
+VALUES
+    ('finance:manager', 'PaymentChannel', 'DepositChannelRemove',
+     'finance:deposit-channel:remove'),
+    ('finance:manager', 'PaymentBank', 'WithdrawalBankRemove',
+     'finance:withdrawal-bank:remove');
+
+INSERT INTO az_menu (
+    del, create_time, update_time, pid, type, status, access_code, name,
+    path, component, affix_tab, hide_in_menu, keep_alive, icon, `order`,
+    title, built_in
+)
+SELECT 1, UTC_TIMESTAMP(6), NULL, parent.id, 'button', 1,
+       seed.access_code, seed.menu_name, NULL, NULL, 0, 0, 0, NULL, 999,
+       'menu.finance.remove', 1
+  FROM legacy_admin_inactive_menu_fixture seed
+  JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
+ WHERE NOT EXISTS (
+       SELECT 1 FROM az_menu menu WHERE menu.name = seed.menu_name
+ );
+
+INSERT INTO az_role_menu (
+    del, create_time, update_time, role_id, menu_id
+)
+SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
+  FROM legacy_admin_inactive_menu_fixture seed
+  JOIN az_role role ON role.code = seed.role_code AND role.del = 0
+  JOIN az_menu menu ON menu.name = seed.menu_name AND menu.del = 1;
+
+DROP TEMPORARY TABLE legacy_admin_inactive_menu_fixture;
+DROP TEMPORARY TABLE legacy_admin_inactive_permission_fixture;
 DROP TEMPORARY TABLE legacy_admin_role_menu_fixture;
 DROP TEMPORARY TABLE legacy_admin_role_permission_fixture;
 DROP TEMPORARY TABLE legacy_admin_role_fixture;
