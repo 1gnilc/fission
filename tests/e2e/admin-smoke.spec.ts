@@ -82,6 +82,22 @@ function rowContaining(page: Page, text: string) {
   return page.locator('.vxe-body--row').filter({ hasText: text });
 }
 
+test('statistics overview renders ten cards as two rows of five', async ({
+  page,
+}) => {
+  await loginSuccessfully(page, 'admin', '123456');
+  const cards = page.locator('.statistics-dashboard__metric-card');
+  await expect(cards).toHaveCount(10);
+
+  const cardTops = await cards.evaluateAll((elements) =>
+    elements.map((element) => Math.round(element.getBoundingClientRect().top)),
+  );
+
+  expect(new Set(cardTops.slice(0, 5))).toHaveProperty('size', 1);
+  expect(new Set(cardTops.slice(5))).toHaveProperty('size', 1);
+  expect(cardTops[0]).toBeLessThan(cardTops[5] ?? 0);
+});
+
 test('failed login can be retried and the resulting session can log out', async ({
   page,
 }) => {

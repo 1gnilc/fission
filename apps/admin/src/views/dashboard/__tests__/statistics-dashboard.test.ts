@@ -4,7 +4,6 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import StatisticsDashboard from '../modules/statistics-dashboard.vue';
-import statisticsDashboardSource from '../modules/statistics-dashboard.vue?raw';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -259,9 +258,6 @@ describe('statistics page', () => {
     );
     expect(wrapper.findAll('.statistics-dashboard__metric-icon')).toHaveLength(
       10,
-    );
-    expect(statisticsDashboardSource).toContain(
-      'grid-template-columns: repeat(5, minmax(0, 1fr));',
     );
     const metricCards = wrapper.findAll('.statistics-dashboard__metric-card');
     expect(
