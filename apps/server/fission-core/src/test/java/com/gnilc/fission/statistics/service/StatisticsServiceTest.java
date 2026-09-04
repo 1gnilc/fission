@@ -86,6 +86,22 @@ class StatisticsServiceTest {
     }
 
     @Test
+    void overviewNormalizesMissingInvitedRegistrationCountsToZero() {
+        Instant from = Instant.parse("2026-08-27T23:00:00Z");
+        Instant to = Instant.parse("2026-08-28T03:47:19Z");
+        when(statisticsDao.selectOverview(from, to)).thenReturn(new StatisticsOverviewBo());
+        when(statisticsDao.selectOnlineCustomerIds()).thenReturn(List.of());
+        StatisticsOverviewDto dto = new StatisticsOverviewDto();
+        dto.setFrom(from);
+        dto.setTo(to);
+
+        StatisticsOverviewVo result = statisticsService.getOverview(dto);
+
+        assertThat(result.getTodayInvitedRegistrationCustomerCount()).isZero();
+        assertThat(result.getTotalInvitedRegistrationCustomerCount()).isZero();
+    }
+
+    @Test
     void rangeRejectsDurationsBeyondTheSelectedGranularityLimit() {
         StatisticsRangeDto hours = range(
                 "2026-08-01T00:00:00Z", "2026-08-08T00:00:00.000001Z",

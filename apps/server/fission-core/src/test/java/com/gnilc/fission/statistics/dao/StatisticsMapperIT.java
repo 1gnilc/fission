@@ -162,6 +162,14 @@ class StatisticsMapperIT {
 
         assertThat(reclassified.getTodayInvitedRegistrationCustomerCount()).isZero();
         assertThat(reclassified.getTotalInvitedRegistrationCustomerCount()).isZero();
+
+        jdbc.update("UPDATE nv_customer SET real_customer = 1 WHERE id = ?",
+                realDisabledReferrer);
+
+        StatisticsOverviewBo restored = statistics.selectOverview(FROM.minusNanos(1), TO);
+
+        assertThat(restored.getTodayInvitedRegistrationCustomerCount()).isEqualTo(2L);
+        assertThat(restored.getTotalInvitedRegistrationCustomerCount()).isEqualTo(3L);
     }
 
     @Test
