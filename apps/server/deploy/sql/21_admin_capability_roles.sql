@@ -490,6 +490,59 @@ SELECT CASE
            ELSE NULL
        END;
 
+SET @admin_capability_bootstrap_default_admin := (
+    SELECT CASE
+               WHEN EXISTS (
+                    SELECT 1
+                      FROM sys_admin admin
+                      JOIN az_user rbac_user
+                        ON rbac_user.id = admin.user_id
+                       AND rbac_user.del = 0
+                     WHERE admin.username = 'admin'
+                       AND admin.del = 0
+               )
+                AND EXISTS (
+                    SELECT 1
+                      FROM sys_admin admin
+                      JOIN az_user_role binding
+                        ON binding.user_id = admin.user_id
+                       AND binding.del = 0
+                      JOIN az_role role
+                        ON role.id = binding.role_id
+                       AND role.code = 'admin'
+                       AND role.del = 0
+                     WHERE admin.username = 'admin'
+                       AND admin.del = 0
+               )
+                AND NOT EXISTS (
+                    SELECT 1
+                      FROM sys_admin admin
+                      JOIN az_user_role binding
+                        ON binding.user_id = admin.user_id
+                       AND binding.del = 0
+                      JOIN az_role role
+                        ON role.id = binding.role_id
+                       AND role.del = 0
+                     WHERE admin.del = 0
+                       AND role.code <> 'admin'
+               )
+                AND NOT EXISTS (
+                    SELECT 1
+                      FROM sys_admin admin
+                      JOIN az_user_role binding
+                        ON binding.user_id = admin.user_id
+                      JOIN az_role role
+                        ON role.id = binding.role_id
+                      JOIN admin_capability_role_seed seed
+                        ON seed.code = role.code
+                       AND seed.code NOT IN ('admin', 'customer')
+                     WHERE admin.username = 'admin'
+               )
+               THEN 1
+               ELSE 0
+           END
+);
+
 INSERT INTO az_role (
     del, create_time, update_time, code, name, remark, built_in
 )
@@ -568,6 +621,27 @@ SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
           AND binding.menu_id = menu.id
           AND binding.del = 0
  );
+
+INSERT INTO az_user_role (
+    del, create_time, update_time, user_id, role_id
+)
+SELECT 0, UTC_TIMESTAMP(6), NULL, admin.user_id, role.id
+  FROM sys_admin admin
+  CROSS JOIN admin_capability_role_seed seed
+  JOIN az_role role
+    ON role.code = seed.code
+   AND role.del = 0
+ WHERE @admin_capability_bootstrap_default_admin = 1
+   AND admin.username = 'admin'
+   AND admin.del = 0
+   AND seed.code NOT IN ('admin', 'customer')
+   AND NOT EXISTS (
+       SELECT 1
+         FROM az_user_role binding
+        WHERE binding.user_id = admin.user_id
+          AND binding.role_id = role.id
+          AND binding.del = 0
+   );
 
 DROP TEMPORARY TABLE admin_capability_legacy_role_seed;
 DROP TEMPORARY TABLE admin_capability_unexpected_built_in_role;

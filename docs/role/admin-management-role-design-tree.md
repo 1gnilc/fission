@@ -8,6 +8,7 @@ The exact current Role codes, names, remarks, Permission allowlists, Menu allowl
 
 - An Admin User is an identity; a Role is a reusable access set. Admin Users and Roles remain many-to-many, and effective access is the Permission/Menu union.
 - The mandatory `admin` Role supplies only Admin shell and self-service access. Business management belongs to independently assignable Management Roles.
+- The final role-catalog initializer composes the Default Admin with every built-in Admin Management Role only on pristine empty-database provisioning. This is an initial assignment policy, not Baseline access; historical bindings prevent repeated initialization from restoring a Management Role that an operator later removes.
 - A built-in Management Role starts at an Administration Module, not an endpoint, button, username, job, or historical assignment signature.
 - Each built-in Role is independently usable with the mandatory `admin` Role and directly contains its required navigation, queries, buttons, and bounded cross-module read dependencies.
 - A built-in Role is split only for an explicitly confirmed, recurring separation of duties that the current Permission and Menu targets can enforce.

@@ -151,7 +151,7 @@ class AdminOperationsSchemaIT {
                  WHERE message_key = 'menu.statistics.title'
                 """, Integer.class)).isZero();
 
-        assertThat(adminRoleCodes("admin")).containsExactly("admin");
+        assertThat(adminRoleCodes("admin")).containsExactlyElementsOf(builtInAdminRoleCodes());
         assertThat(adminRoleCodes("qi176531")).containsExactly("admin");
         assertThat(adminRoleCodes("qi1767643")).containsExactly("admin");
         assertThat(adminRoleCodes("qi298743")).containsExactly("admin");
@@ -245,7 +245,19 @@ class AdminOperationsSchemaIT {
                    AND role.del = 0
                  WHERE admin.username = ?
                    AND admin.del = 0
+                 ORDER BY role.code
                 """, String.class, username);
+    }
+
+    private List<String> builtInAdminRoleCodes() {
+        return jdbc.queryForList("""
+                SELECT code
+                  FROM az_role
+                 WHERE del = 0
+                   AND built_in = 1
+                   AND code <> 'customer'
+                 ORDER BY code
+                """, String.class);
     }
 
     private int activeDuplicateCount(String table, String columns) {

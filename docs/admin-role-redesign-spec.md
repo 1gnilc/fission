@@ -480,9 +480,9 @@ Legacy Role 只限定 Subject 可参与投影的候选模块，不构成逐行 `
 - 每个 Admin User 的 `admin` 绑定仍为 mandatory；
 - `admin` Baseline Role 以外不存在按用户名反复恢复的 Role；
 - 已有数据库中的 Default Admin 按其当前旧 Role bindings 参与第 7 节通用迁移，不享受用户名特判；
-- 空库首次部署在完整角色目录创建后，单独执行一次受控 bootstrap SQL，把 `rbac:manager` 授予 Default Admin，使其可以使用现有页面完成后续角色分配；
-- bootstrap SQL 不属于可重复 current-schema 初始化，第二次执行必须拒绝；
-- 后续移除 Default Admin 的 `rbac:manager` 是普通授权变更，重复初始化不得重新授予；
+- 空库首次执行 `21_admin_capability_roles.sql` 时，把全部 28 个 built-in Admin Management Role 授予 Default Admin，使新环境可以直接管理全部后台模块；`customer` Customer Baseline 和迁移专用 Custom Role 不在该集合中；
+- 该全量初始绑定是 Default Admin 的首次部署策略，不扩大 mandatory `admin` Baseline，也不改变其他 Admin User 的绑定规则；
+- `21_admin_capability_roles.sql` 通过目标角色历史绑定区分首次空库授权和重复初始化；后续移除 Default Admin 的任一 Management Role 是普通授权变更，重复初始化不得重新授予；
 - 权限全部误删后的恢复属于显式、人工、可审计的 break-glass 运维流程，不通过日常初始化隐式恢复。
 
 ### 8.3 现有业务账号仅作为迁移验收数据
@@ -502,7 +502,7 @@ Legacy Role 只限定 Subject 可参与投影的候选模块，不构成逐行 `
 - 其他部署 SQL 继续维护各自拥有的 Permission、Menu 和业务数据；
 - `06`、`07`、`10`、`12`、`17`、`18`、`19`、`20` 不再创建粗粒度管理 Role，也不再绑定这些 Role；
 - `20_admin_operations.sql` 可以继续创建现有 Admin User，但不得再维护其业务 Role 列表；
-- `21_admin_capability_roles.sql` 在全部 Permission 和 Menu 已存在后创建并精确同步第 6 节角色矩阵；不得创建只服务于一次性迁移的 `setting:referral-level:manage`。
+- `21_admin_capability_roles.sql` 在全部 Permission 和 Menu 已存在后创建并精确同步第 6 节角色矩阵；仅在全新空库状态下给 Default Admin 一次性绑定全部 28 个 built-in Admin Management Role；不得创建只服务于一次性迁移的 `setting:referral-level:manage`。
 
 ### 9.2 重复执行规则
 
@@ -516,15 +516,17 @@ Legacy Role 只限定 Subject 可参与投影的候选模块，不构成逐行 `
 - 只恢复 mandatory `admin` Baseline Role，不恢复任何非 baseline Role；
 - 不重新创建已退役的粗粒度 Role、上一版 action-style Role 或迁移专用 Custom Role。
 
-### 9.3 首次部署 bootstrap
+### 9.3 首次空库授权
 
-新增独立的一次性 `apps/server/deploy/bootstrap/00_default_admin_rbac.sql`：
+`21_admin_capability_roles.sql` 在同步角色目录时识别首次空库状态：
 
-- 只允许在空库初始化已完成、尚无任何非 baseline Admin Role binding 时执行；
-- 只给 Default Admin 增加 `rbac:manager`；
-- 不授予任何 Customer、Finance、Content、Market、Setting、I18n、Image 或 Statistics Role；
-- 不进入重复初始化脚本清单；
-- 执行前后输出目标 RBAC Subject 与 Role code，第二次执行在持久写入前终止。
+- Default Admin 及其 mandatory `admin` binding 必须存在；
+- 所有 Admin User 均不得已有非 baseline active Role binding；
+- Default Admin 不得存在第 6 节 28 个 Management Role 的历史 binding；
+- 条件满足时给 Default Admin 增加全部 28 个 built-in Admin Management Role；
+- 不授予 `customer` Customer Baseline，不创建或授予迁移专用 `setting:referral-level:manage` Custom Role；
+- `finance:deposit:view` 与自包含的 `finance:deposit:process` 均按完整 built-in 目录授予；首次空库授权以角色目录完整性为目标，不按迁移前 Effective Access 去除冗余 Role；
+- 条件不满足时跳过首次授权并继续精确同步角色目录，不修改任何普通 Role assignment。
 
 ## 10. 一次性增量迁移
 
@@ -694,8 +696,8 @@ Schema 测试必须逐 Role 精确断言：
 - 任一校验失败均回滚整个事务，migration procedure 最终不存在；
 - migration 第二次执行在持久写入前拒绝；
 - 重复执行完整 current-schema 初始化后，30 个 built-in grants 被精确维护，第 7.3 节 Custom Role和普通 Admin User assignments 不被重写；
-- 重复初始化只恢复 mandatory `admin`，不会恢复已解除的 `rbac:manager`；
-- 首次部署 bootstrap 只授予一次 `rbac:manager`，第二次执行在持久写入前拒绝。
+- 重复初始化只恢复 mandatory `admin`，不会恢复 Default Admin 已解除的任何 Management Role；
+- 首次空库执行 `21_admin_capability_roles.sql` 时只给 Default Admin 授予全部 28 个 built-in Admin Management Role，三个预置 `qi*` Admin User 仍只有 mandatory `admin`；后续执行不会恢复已解除的 Management Role。
 
 ### 11.6 代码范围守卫
 

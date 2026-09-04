@@ -38,6 +38,36 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 @Testcontainers
 @SuppressWarnings("resource")
 class AdminCapabilityRolesSchemaIT {
+    private static final List<String> DEFAULT_ADMIN_ROLE_CODES = List.of(
+            "admin",
+            "content:about-us:manage",
+            "content:announcement:manage",
+            "content:banner:manage",
+            "content:news:manage",
+            "customer-ledger:viewer",
+            "customer:account:manage",
+            "customer:balance-and-earning:manage",
+            "customer:referral:manage",
+            "customer:withdrawal-account:manage",
+            "finance:deposit-amount:manage",
+            "finance:deposit:process",
+            "finance:deposit:view",
+            "finance:payment-bank:manage",
+            "finance:payment-channel:manage",
+            "finance:payment-transaction-diagnostics:view",
+            "finance:withdrawal-amount:manage",
+            "finance:withdrawal:execute",
+            "finance:withdrawal:review",
+            "i18n:manager",
+            "image:manager",
+            "market:category:manage",
+            "market:product:manage",
+            "rbac:manager",
+            "setting:customer-operations:manage",
+            "setting:log:view",
+            "setting:payment-withdrawal:manage",
+            "setting:referral-rules:manage",
+            "statistics:viewer");
     private static final List<String> DEPLOYMENT_SCRIPTS = List.of(
             "01_rbac.sql", "02_admin.sql", "03_framework_permissions.sql",
             "04_rbac_permissions.sql", "05_admin_permissions.sql", "06_i18n.sql",
@@ -280,7 +310,7 @@ class AdminCapabilityRolesSchemaIT {
 
     @Test
     void repeatedCurrentSchemaPreservesOperatorAssignmentsAndOnlyRestoresBaseline() {
-        assertThat(adminRoleCodes("admin")).containsExactly("admin");
+        assertThat(adminRoleCodes("admin")).containsExactlyElementsOf(DEFAULT_ADMIN_ROLE_CODES);
         assertThat(adminRoleCodes("qi176531")).containsExactly("admin");
         assertThat(adminRoleCodes("qi1767643")).containsExactly("admin");
         assertThat(adminRoleCodes("qi298743")).containsExactly("admin");
@@ -337,7 +367,7 @@ class AdminCapabilityRolesSchemaIT {
 
         runDeploymentScripts();
 
-        assertThat(adminRoleCodes("admin")).containsExactly("admin");
+        assertThat(adminRoleCodes("admin")).containsExactlyElementsOf(DEFAULT_ADMIN_ROLE_CODES);
         assertThat(adminRoleCodes("qi176531"))
                 .containsExactly("admin", "customer:account:manage");
         assertThat(adminRoleCodes("qi1767643")).containsExactly("admin");
@@ -359,27 +389,26 @@ class AdminCapabilityRolesSchemaIT {
     }
 
     @Test
-    void defaultAdminRbacBootstrapRunsOnceAndIsNotPartOfCurrentSchemaRecovery() {
-        assertThat(adminRoleCodes("admin")).containsExactly("admin");
-
-        runScript("sql/bootstrap/00_default_admin_rbac.sql");
-
-        assertThat(adminRoleCodes("admin")).containsExactly("admin", "rbac:manager");
-        assertThatThrownBy(() -> runScript("sql/bootstrap/00_default_admin_rbac.sql"))
-                .isInstanceOf(org.springframework.jdbc.datasource.init.ScriptStatementFailedException.class);
-        assertThat(adminRoleCodes("admin")).containsExactly("admin", "rbac:manager");
+    void emptySchemaAssignsEveryAdminManagementRoleOnlyToDefaultAdmin() {
+        assertThat(adminRoleCodes("admin")).containsExactlyElementsOf(DEFAULT_ADMIN_ROLE_CODES);
+        assertThat(adminRoleCodes("qi176531")).containsExactly("admin");
+        assertThat(adminRoleCodes("qi1767643")).containsExactly("admin");
+        assertThat(adminRoleCodes("qi298743")).containsExactly("admin");
 
         jdbc.update("""
                 DELETE binding
                   FROM az_user_role binding
                   JOIN sys_admin admin ON admin.user_id = binding.user_id
-                  JOIN az_role role ON role.id = binding.role_id
+                 JOIN az_role role ON role.id = binding.role_id
                  WHERE admin.username = 'admin'
-                   AND role.code = 'rbac:manager'
+                   AND role.code = 'customer:account:manage'
                 """);
         runDeploymentScripts();
 
-        assertThat(adminRoleCodes("admin")).containsExactly("admin");
+        assertThat(adminRoleCodes("admin")).containsExactlyElementsOf(
+                DEFAULT_ADMIN_ROLE_CODES.stream()
+                        .filter(code -> !code.equals("customer:account:manage"))
+                        .toList());
     }
 
     @Test

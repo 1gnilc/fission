@@ -118,7 +118,7 @@
 - Inspect adjacent code and search for an existing capability before adding a new implementation.
 - After replacing or renaming code, verify that the complete old reference chain has been removed.
 - Run the owning module's formatter, static analysis, type checks, and tests in proportion to the change.
-- Use `pnpm test` for the standard repository test entry covering workspace Vitest, Mobile, and fast Server tests. Use `pnpm verify:server` separately when the complete Testcontainers-backed Server suite is required.
+- Use `pnpm test` for the standard repository test entry covering workspace Vitest, Mobile, and fast Server tests. Use `pnpm verify` for the complete verification stage covering the Testcontainers-backed Server suite and full-stack browser tests; use `pnpm verify:server` only when Server verification is needed independently.
 - Do not make checks pass by disabling rules, ignoring errors, or widening type escapes.
 - Ensure the final diff contains no unrelated refactor, temporary artifact, generated noise, or accidental configuration rollback.
 

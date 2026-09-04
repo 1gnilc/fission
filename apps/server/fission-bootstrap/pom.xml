@@ -70,13 +70,6 @@
                     <include>21_admin_capability_roles.sql</include>
                 </includes>
             </testResource>
-            <testResource>
-                <directory>${maven.multiModuleProjectDirectory}/deploy/bootstrap</directory>
-                <targetPath>sql/bootstrap</targetPath>
-                <includes>
-                    <include>00_default_admin_rbac.sql</include>
-                </includes>
-            </testResource>
         </testResources>
         <plugins>
             <plugin>

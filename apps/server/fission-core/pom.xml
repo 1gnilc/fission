@@ -162,13 +162,6 @@
                 </includes>
             </testResource>
             <testResource>
-                <directory>${maven.multiModuleProjectDirectory}/deploy/bootstrap</directory>
-                <targetPath>sql/bootstrap</targetPath>
-                <includes>
-                    <include>00_default_admin_rbac.sql</include>
-                </includes>
-            </testResource>
-            <testResource>
                 <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260828-454dbbe6</directory>
                 <targetPath>sql/changeset/260828-454dbbe6</targetPath>
                 <includes>

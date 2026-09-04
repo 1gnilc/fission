@@ -21,7 +21,7 @@ public class AdminApiTestConfiguration {
 
     public static void grantDefaultAdminRoles(JdbcTemplate jdbc, String... roleCodes) {
         for (String roleCode : roleCodes) {
-            int inserted = jdbc.update("""
+            jdbc.update("""
                     INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
                     SELECT 0, UTC_TIMESTAMP(6), NULL, admin.user_id, role.id
                       FROM sys_admin admin
@@ -36,12 +36,40 @@ public class AdminApiTestConfiguration {
                               AND binding.del = 0
                        )
                     """, roleCode);
-            if (inserted != 1) {
+            int activeBindingCount = jdbc.queryForObject("""
+                    SELECT COUNT(*)
+                      FROM sys_admin admin
+                      JOIN az_user_role binding
+                        ON binding.user_id = admin.user_id
+                       AND binding.del = 0
+                      JOIN az_role role
+                        ON role.id = binding.role_id
+                       AND role.del = 0
+                     WHERE admin.username = 'admin'
+                       AND admin.del = 0
+                       AND role.code = ?
+                    """, Integer.class, roleCode);
+            if (activeBindingCount != 1) {
                 throw new IllegalStateException(
                         "Expected one active default Admin Role binding for " + roleCode
-                                + ", inserted " + inserted);
+                                + ", found " + activeBindingCount);
             }
         }
+    }
+
+    private static void retainDefaultAdminTestRoles(JdbcTemplate jdbc) {
+        jdbc.update("""
+                DELETE binding
+                  FROM az_user_role binding
+                  JOIN sys_admin admin
+                    ON admin.user_id = binding.user_id
+                   AND admin.username = 'admin'
+                   AND admin.del = 0
+                  JOIN az_role role
+                    ON role.id = binding.role_id
+                 WHERE role.code NOT IN ('admin', 'rbac:manager')
+                """);
+        grantDefaultAdminRoles(jdbc, "rbac:manager");
     }
 
     @Bean
@@ -89,8 +117,7 @@ public class AdminApiTestConfiguration {
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/21_admin_capability_roles.sql"))
                     .execute(dataSource);
-            new ResourceDatabasePopulator(new ClassPathResource("sql/bootstrap/00_default_admin_rbac.sql"))
-                    .execute(dataSource);
+            retainDefaultAdminTestRoles(jdbc);
             jdbc.update("""
                     insert into az_role (del, create_time, code, name, built_in)
                     values (0, now(), 'limited', 'Limited', 0)

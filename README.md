@@ -40,10 +40,11 @@ pnpm test:workspace
 pnpm test:admin
 pnpm test:mobile
 pnpm test:server
+pnpm verify
 pnpm verify:server
 ```
 
-`pnpm test` runs the workspace frontend suite, Mobile tests, and Docker-free Server tests. Use the scoped commands for faster iteration; `pnpm verify:server` adds the Docker-backed Server integration suite.
+`pnpm test` runs the workspace frontend suite, Mobile tests, and Docker-free Server tests. `pnpm verify` runs the complete verification stage: the Docker-backed Server integration suite followed by full-stack browser tests. Use the scoped commands for faster iteration.
 
 See [apps/server/README.md](apps/server/README.md) for the server architecture and [docs/test/testing-guide.md](docs/test/testing-guide.md) for mandatory server test conventions.
 

@@ -135,11 +135,7 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `21_admin_capability_roles.sql`
 
-作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、203 条 Role-Permission 和 153 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖；脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。完整矩阵见 [`docs/admin-role-redesign-spec.md`](../../../../docs/admin-role-redesign-spec.md)，后续新增 Admin 接口或功能先按 [`docs/role/admin-management-role-design-tree.md`](../../../../docs/role/admin-management-role-design-tree.md) 归类。
-
-### `deploy/bootstrap/00_default_admin_rbac.sql`
-
-空库初始化完成后单独执行一次，为 Default Admin 授予 `rbac:manager`，使其能够通过现有 Admin 页面继续配置角色。该脚本不属于重复 current-schema 初始化；如果已存在非 Baseline Admin Role assignment，或 Default Admin 曾经绑定过 `rbac:manager`，会在持久写入前拒绝执行。
+作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、203 条 Role-Permission 和 153 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 28 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。完整矩阵见 [`docs/admin-role-redesign-spec.md`](../../../../docs/admin-role-redesign-spec.md)，后续新增 Admin 接口或功能先按 [`docs/role/admin-management-role-design-tree.md`](../../../../docs/role/admin-management-role-design-tree.md) 归类。
 
 ## 首次部署
 
@@ -188,10 +184,6 @@ mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/20_admin_operations.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/21_admin_capability_roles.sql
-
-# 仅空库首次部署执行一次，不加入重复初始化：
-mysql --host=<host> --user=<user> --password --database=<database> \
-  < deploy/bootstrap/00_default_admin_rbac.sql
 ```
 
 执行前确认目标数据库：
@@ -300,8 +292,7 @@ Role migration 提交后、恢复流量前必须精确清理 Redis 的 `sys:admi
 - `19_market.sql` 会恢复 Market Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或删除 Market 业务数据；
 - `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 21 个顶层分页列表页启用页面缓存；
 - `20_admin_operations.sql` 会恢复运营统计 Permission、三个指定 Admin User 及其 mandatory `admin`，但不维护普通 Role assignments；
-- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、203 条 Role-Permission 和 153 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；若发现 active Legacy Role 或目标目录外的其他 active built-in Role 则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
-- `deploy/bootstrap/00_default_admin_rbac.sql` 只用于空库首次引导，不属于可重复初始化；
+- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、203 条 Role-Permission 和 153 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 28 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 
@@ -316,9 +307,9 @@ deploy/sql/<script>.sql -> sql/schema/<script>.sql
 当前测试加载方式如下：
 
 - `gnilc-auth-rbac` 的 `RbacSchemaIT` 验证 `01_rbac.sql`、`03_framework_permissions.sql` 和 `04_rbac_permissions.sql`，其他模块集成测试只加载 `01_rbac.sql`；
-- `fission-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `21_admin_capability_roles.sql`，包括角色精确矩阵、首次 bootstrap、结构约束与整套脚本重复执行；共享应用集成测试按 `01` 至 `21` 顺序初始化；
-- `fission-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `21_admin_capability_roles.sql`，需要 RBAC 管理的测试再执行一次 bootstrap；
-- `fission-bootstrap` 会复制并按 `01` 至 `21` 顺序执行部署 SQL，再执行测试专用首次 bootstrap，以验证最终应用组合和启动。
+- `fission-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `21_admin_capability_roles.sql`，包括角色精确矩阵、空库 Default Admin 全角色绑定、结构约束与整套脚本重复执行；共享应用集成测试按 `01` 至 `21` 顺序初始化；
+- `fission-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `21_admin_capability_roles.sql`，并由测试基线显式授予测试管理员所需的 `rbac:manager`，保留最小权限授权证据；
+- `fission-bootstrap` 会复制并按 `01` 至 `21` 顺序执行部署 SQL，以验证最终应用组合、空库授权和启动。
 
 测试数据库固定为 Testcontainers 创建的 `gnilc_auth_test`，测试不会使用 H2、本机 MySQL、开发数据库或共享数据库。
 
