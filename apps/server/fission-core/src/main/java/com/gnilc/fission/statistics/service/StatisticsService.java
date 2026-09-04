@@ -140,6 +140,10 @@ public class StatisticsService {
         StatisticsOverviewVo result = new StatisticsOverviewVo();
         result.setTodayNewCustomerCount(zero(source.getTodayNewCustomerCount()));
         result.setTotalCustomerCount(zero(source.getTotalCustomerCount()));
+        result.setTodayInvitedRegistrationCustomerCount(zero(
+                source.getTodayInvitedRegistrationCustomerCount()));
+        result.setTotalInvitedRegistrationCustomerCount(zero(
+                source.getTotalInvitedRegistrationCustomerCount()));
         result.setTodayDepositCustomerCount(zero(source.getTodayDepositCustomerCount()));
         result.setTotalDepositCustomerCount(zero(source.getTotalDepositCustomerCount()));
         result.setTodayFirstDepositCustomerCount(zero(source.getTodayFirstDepositCustomerCount()));

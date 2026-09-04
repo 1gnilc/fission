@@ -159,6 +159,13 @@ const overviewCards = computed<StatisticCard[]>(() => {
       'blue',
     ),
     pairCard(
+      'page.statistics.metrics.invitedRegistrationCustomerCount',
+      data.todayInvitedRegistrationCustomerCount,
+      data.totalInvitedRegistrationCustomerCount,
+      'lucide:user-round-plus',
+      'cyan',
+    ),
+    pairCard(
       'page.statistics.metrics.depositCustomerCount',
       data.todayDepositCustomerCount,
       data.totalDepositCustomerCount,
@@ -186,19 +193,14 @@ const overviewCards = computed<StatisticCard[]>(() => {
       'lucide:circle-arrow-up',
       'rose',
     ),
-    singleCard(
-      'page.statistics.period.currentOnline',
+    pairCard(
+      'page.statistics.metrics.activeCustomerCount',
       data.currentOnlineCustomerCount,
-      undefined,
-      'lucide:wifi',
-      'cyan',
-    ),
-    singleCard(
-      'page.statistics.period.todayActive',
       data.todayActiveCustomerCount,
-      undefined,
       'lucide:activity',
       'indigo',
+      'page.statistics.period.currentOnline',
+      'page.statistics.period.todayActive',
     ),
     moneyPairCard(
       'page.statistics.metrics.workEarningAmount',
@@ -255,18 +257,20 @@ const rangeCards = computed<StatisticCard[]>(() => {
 
 function pairCard(
   titleKey: string,
-  today: string,
-  total: string,
+  primaryValue: string,
+  secondaryValue: string,
   icon: string,
   tone: StatisticTone,
+  primaryLabelKey = 'page.statistics.period.today',
+  secondaryLabelKey = 'page.statistics.period.cumulative',
 ): StatisticCard {
   return {
     icon,
     key: titleKey,
-    primaryLabel: $t('page.statistics.period.today'),
-    primaryValue: today,
-    secondaryLabel: $t('page.statistics.period.cumulative'),
-    secondaryValue: total,
+    primaryLabel: $t(primaryLabelKey),
+    primaryValue,
+    secondaryLabel: $t(secondaryLabelKey),
+    secondaryValue,
     title: $t(titleKey),
     tone,
   };

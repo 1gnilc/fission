@@ -230,6 +230,7 @@
       "newCustomerCount": "New customers",
       "depositCustomerCount": "Deposit customers",
       "firstDepositCustomerCount": "First-deposit customers",
+      "invitedRegistrationCustomerCount": "Customers registered by invitation",
       "depositAmount": "Deposit amount",
       "withdrawalAmount": "Withdrawal amount",
       "activeCustomerCount": "Active customers",

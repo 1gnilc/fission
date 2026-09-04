@@ -114,6 +114,57 @@ class StatisticsMapperIT {
     }
 
     @Test
+    void countsDirectRegistrationsFromCurrentRealReferrers() {
+        jdbc.update("UPDATE nv_customer SET real_customer = 0");
+        Long realDisabledReferrer = insertCustomer(
+                9911L, "8059900011", "990011", true, false,
+                "2026-08-01 00:00:00.000000");
+        Long nonRealReferrer = insertCustomer(
+                9912L, "8059900012", "990012", false, true,
+                "2026-08-01 00:00:00.000000");
+        Long deletedRealReferrer = insertCustomer(
+                9913L, "8059900013", "990013", true, true,
+                "2026-08-01 00:00:00.000000");
+        jdbc.update("UPDATE nv_customer SET del = 1 WHERE id = ?", deletedRealReferrer);
+
+        insertCustomer(
+                9914L, "8059900014", "990014", false, false,
+                "2026-08-28 00:00:00.000000", realDisabledReferrer);
+        insertCustomer(
+                9915L, "8059900015", "990015", true, true,
+                "2026-08-28 23:59:59.999999", realDisabledReferrer);
+        insertCustomer(
+                9916L, "8059900016", "990016", true, true,
+                "2026-08-01 00:00:00.000000", realDisabledReferrer);
+        insertCustomer(
+                9917L, "8059900017", "990017", true, true,
+                "2026-08-28 12:00:00.000000", nonRealReferrer);
+        insertCustomer(
+                9918L, "8059900018", "990018", true, true,
+                "2026-08-28 12:00:00.000000", deletedRealReferrer);
+        Long deletedInvitee = insertCustomer(
+                9919L, "8059900019", "990019", true, true,
+                "2026-08-28 12:00:00.000000", realDisabledReferrer);
+        jdbc.update("UPDATE nv_customer SET del = 1 WHERE id = ?", deletedInvitee);
+        insertCustomer(
+                9920L, "8059900020", "990020", true, true,
+                "2026-08-28 12:00:00.000000");
+
+        StatisticsOverviewBo included = statistics.selectOverview(FROM, TO);
+
+        assertThat(included.getTodayInvitedRegistrationCustomerCount()).isEqualTo(2L);
+        assertThat(included.getTotalInvitedRegistrationCustomerCount()).isEqualTo(3L);
+
+        jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?",
+                realDisabledReferrer);
+
+        StatisticsOverviewBo reclassified = statistics.selectOverview(FROM, TO.minusNanos(1));
+
+        assertThat(reclassified.getTodayInvitedRegistrationCustomerCount()).isZero();
+        assertThat(reclassified.getTotalInvitedRegistrationCustomerCount()).isZero();
+    }
+
+    @Test
     void partialRangesCountIntersectingCustomerActivityHours() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
         Long customerId = insertCustomer(
@@ -142,12 +193,25 @@ class StatisticsMapperIT {
             boolean realCustomer,
             boolean status,
             String createTime) {
+        return insertCustomer(
+                userId, phone, invitationCode, realCustomer, status, createTime, null);
+    }
+
+    private Long insertCustomer(
+            long userId,
+            String phone,
+            String invitationCode,
+            boolean realCustomer,
+            boolean status,
+            String createTime,
+            Long referrerId) {
         jdbc.update("""
                 INSERT INTO nv_customer (
                     del, create_time, user_id, dial_code, phone, password,
-                    nickname, status, real_customer, invitation_code, reg_ip
-                ) VALUES (0, ?, ?, '234', ?, 'hash', ?, ?, ?, ?, '127.0.0.1')
-                """, createTime, userId, phone, phone, status, realCustomer, invitationCode);
+                    nickname, status, real_customer, invitation_code, referrer_id, reg_ip
+                ) VALUES (0, ?, ?, '234', ?, 'hash', ?, ?, ?, ?, ?, '127.0.0.1')
+                """, createTime, userId, phone, phone, status, realCustomer,
+                invitationCode, referrerId);
         return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
     }
 

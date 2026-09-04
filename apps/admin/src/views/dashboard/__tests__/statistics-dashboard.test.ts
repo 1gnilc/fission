@@ -166,12 +166,14 @@ describe('statistics page', () => {
       todayDepositAmount: '150.25',
       todayDepositCustomerCount: '2',
       todayFirstDepositCustomerCount: '1',
+      todayInvitedRegistrationCustomerCount: '5',
       todayNewCustomerCount: '3',
       todayWithdrawalAmount: '80.00',
       todayWorkEarningAmount: '12.50',
       totalCustomerCount: '30',
       totalDepositAmount: '900.50',
       totalDepositCustomerCount: '12',
+      totalInvitedRegistrationCustomerCount: '25',
       totalWithdrawalAmount: '400.00',
       totalWorkEarningAmount: '120.00',
     });
@@ -256,14 +258,34 @@ describe('statistics page', () => {
       8,
     );
     const metricCards = wrapper.findAll('.statistics-dashboard__metric-card');
+    expect(metricCards[1]?.text()).toContain(
+      'page.statistics.metrics.invitedRegistrationCustomerCount',
+    );
+    expect(metricCards[1]?.text()).toContain('page.statistics.period.today');
+    expect(metricCards[1]?.text()).toContain('5');
+    expect(metricCards[1]?.text()).toContain(
+      'page.statistics.period.cumulative',
+    );
+    expect(metricCards[1]?.text()).toContain('25');
+    expect(metricCards[6]?.text()).toContain(
+      'page.statistics.metrics.activeCustomerCount',
+    );
+    expect(metricCards[6]?.text()).toContain(
+      'page.statistics.period.currentOnline',
+    );
+    expect(metricCards[6]?.text()).toContain('4');
+    expect(metricCards[6]?.text()).toContain(
+      'page.statistics.period.todayActive',
+    );
+    expect(metricCards[6]?.text()).toContain('9');
     expect(
-      [3, 4, 7].map((index) =>
+      [4, 5, 7].map((index) =>
         metricCards[index]
           ?.get('.statistics-dashboard__metric-currency')
           .text(),
       ),
     ).toEqual(['NGN', 'NGN', 'NGN']);
-    for (const index of [3, 4, 7]) {
+    for (const index of [4, 5, 7]) {
       expect(
         metricCards[index]
           ?.get('.statistics-dashboard__metric-value-number')

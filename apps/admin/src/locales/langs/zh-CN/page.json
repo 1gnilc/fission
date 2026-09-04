@@ -230,6 +230,7 @@
       "newCustomerCount": "新增客户数",
       "depositCustomerCount": "充值客户数",
       "firstDepositCustomerCount": "首充客户数",
+      "invitedRegistrationCustomerCount": "邀请注册客户数",
       "depositAmount": "充值金额",
       "withdrawalAmount": "提现金额",
       "activeCustomerCount": "活跃客户数",

@@ -48,6 +48,8 @@ class StatisticsControllerTest {
     void overviewAndRangeAcceptUtcClosedIntervals() throws Exception {
         StatisticsOverviewVo overview = new StatisticsOverviewVo();
         overview.setTodayNewCustomerCount(3L);
+        overview.setTodayInvitedRegistrationCustomerCount(5L);
+        overview.setTotalInvitedRegistrationCustomerCount(25L);
         overview.setTodayDepositAmount(new BigDecimal("150.25"));
         when(statisticsService.getOverview(argThat(dto ->
                 "2026-08-27T23:00:00Z".equals(dto.getFrom().toString())
@@ -71,6 +73,10 @@ class StatisticsControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.todayNewCustomerCount").value("3"))
+                .andExpect(jsonPath("$.data.todayInvitedRegistrationCustomerCount")
+                        .value("5"))
+                .andExpect(jsonPath("$.data.totalInvitedRegistrationCustomerCount")
+                        .value("25"))
                 .andExpect(jsonPath("$.data.todayDepositAmount").value("150.25"));
         mvc.perform(post("/statistics/range")
                         .contentType(MediaType.APPLICATION_JSON)
