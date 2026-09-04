@@ -174,6 +174,9 @@ describe('deposit view', () => {
     const wrapper = mount(DepositView, {
       global: {
         plugins: [pinia, router, i18n],
+        stubs: {
+          NavBar: { template: '<nav><slot name="right" /></nav>' },
+        },
       },
     });
     await flushPromises();

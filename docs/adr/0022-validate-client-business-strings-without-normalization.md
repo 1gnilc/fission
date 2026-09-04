@@ -10,4 +10,4 @@ Decimal Setting inputs and monetary amount strings are explicit exceptions. Vali
 
 Keep `null`, an empty string, and a whitespace-only string as distinct inputs. Use `null` only for an operation whose contract explicitly allows omission or clearing. Do not use equality with a trimmed or stripped copy as the field's format definition. Except for Decimal Settings and monetary amount strings, persist every accepted client business string unchanged. Frontends may prepare values before submission, but backend correctness and validation do not depend on that preparation.
 
-Backend coding standard `SVC-002` codifies this decision for client business strings. It does not prohibit protocol parsing, server-generated canonical values, or normalization of external infrastructure metadata at the boundary that owns those values.
+This decision does not prohibit protocol parsing, server-generated canonical values, or normalization of external infrastructure metadata at the boundary that owns those values.

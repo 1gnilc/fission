@@ -1,6 +1,6 @@
 # Agent Instruction Files
 
-This repository uses two agent-facing file types: `AGENTS.md` for working and implementation instructions, and `CONTEXT.md` for domain language and boundaries. Tool-specific instruction files and localized mirrors are intentionally omitted so rules and terms have one canonical owner; translate explanations in the working conversation rather than maintaining `*_zh-CN.md` copies.
+This repository uses two agent-facing file types: `AGENTS.md` for working and implementation instructions, and `CONTEXT.md` for domain language and boundaries. It does not maintain a separate cross-repository instruction bundle. Stable execution rules belong in the applicable `AGENTS.md`; linked guides contain only topic-specific operational detail. Tool-specific instruction files and localized mirrors are intentionally omitted so rules and terms have one canonical owner; translate explanations in the working conversation rather than maintaining `*_zh-CN.md` copies.
 
 Keep one pair at the repository root and one pair for each independently managed large module. Current large modules are `apps/admin`, `apps/mobile`, and `apps/server`; their internal feature and Maven subdirectories do not receive additional instruction files.
 
@@ -9,8 +9,8 @@ System, developer, organization, and user-prompt instructions remain outside thi
 ## Repository Authority And Conflicts
 
 - The root `AGENTS.md` defines repository-wide working rules. The nearest applicable module `AGENTS.md` adds to them and overrides a conflicting root rule for that subtree.
-- Coding standards and task guides linked by an applicable `AGENTS.md` are authoritative for their declared scope. They are supporting standards, not additional instruction-discovery files.
-- An accepted ADR may define a deliberate, narrowly scoped exception to a portable coding standard when the applicable `AGENTS.md` recognizes that precedence. Outside that decided scope, the portable standard continues to apply.
+- Topic-specific guides linked by an applicable `AGENTS.md` are authoritative only for their declared subject. They support the instruction chain without becoming additional instruction-discovery files or restating stable rules.
+- An accepted ADR owns a durable architectural decision within its stated scope. Express the decision directly rather than defining it as an exception to a generic implementation shape.
 - `CONTEXT.md` owns canonical domain language rather than execution rules. If requested behavior conflicts with a Context definition or an accepted ADR, surface the conflict instead of silently choosing one source.
 - Reading order is not a second precedence system: use it to collect the applicable sources, then resolve conflicts by the authority rules above.
 

@@ -1,10 +1,5 @@
 # Server Instructions
 
-## Shared Backend Standard
-
-- Before writing, changing, or reviewing backend code, read and follow the portable [`Backend Coding Standard`](../../.coding/backend/README.md). All rules under its `standard/` directory apply to Server code.
-- This file contains only Server-specific additions and overrides. When a Server-specific rule or an accepted ADR conflicts with the portable standard, the Server-specific rule or ADR takes precedence.
-
 ## Domain
 
 - Read the root [`CONTEXT.md`](../../CONTEXT.md), this module's [`Shared Server Vocabulary`](CONTEXT.md), and the relevant ADRs before changing Server behavior.
@@ -27,16 +22,19 @@
 
 ## API Contracts
 
-- Preserve an existing handler's HTTP method unless the task explicitly changes that published contract. New handlers default to the backend standard's POST shape; Provider callbacks retain the GET-and-POST exception in [ADR-0024](../../docs/adr/0024-route-provider-callbacks-through-payment-transaction-snapshots.md).
+- Keep Controllers at the transport boundary: they parse request data, delegate workflows, and shape responses. Do not import DAOs, accept BOs as request bodies, or return BOs from HTTP handlers.
+- Preserve an existing handler's HTTP method unless the task explicitly changes that published contract. New handlers default to POST with a JSON request DTO; Provider callbacks retain the GET-and-POST exception in [ADR-0024](../../docs/adr/0024-route-provider-callbacks-through-payment-transaction-snapshots.md).
 - `R.code` is a JSON business code, not an HTTP status. Express HTTP status only through the transport layer, such as `ResponseEntity` or `HttpServletResponse`.
 
 ## Java Data Types
 
-- Do not declare POJOs or transport data carriers as Java `record` types. HTTP DTOs and VOs follow the backend standard's Lombok `@Data` shape; reserve `@Value` for internal immutable carriers that do not require framework-managed mutation.
+- Do not declare POJOs or transport data carriers as Java `record` types. Use Lombok `@Data` for HTTP DTOs and VOs; reserve `@Value` for internal immutable carriers that do not require framework-managed mutation.
+- Give enums stored in the database and exposed through JSON one explicit stable protocol value and explicit parsing. Do not derive either contract from the Java enum constant name.
+
+## Persistence Contracts
+
+- When a full update must clear a nullable BO field to `null`, configure that field with MyBatis-Plus `FieldStrategy.ALWAYS`; do not rely on the default non-null update strategy.
 
 ## Verification
 
-- Before writing, changing, reviewing, or running Server tests, read [`docs/test/testing-guide.md`](../../docs/test/testing-guide.md).
-- Keep Java tests under the owning Maven module's `src/test`; do not use `src/intg-test`.
-- Run fast Server tests with `mvn -f apps/server/pom.xml test`.
-- Run the complete Server suite with `mvn -f apps/server/pom.xml verify`. It requires Docker for Testcontainers MySQL 8 and Redis 8; do not substitute H2, local services, or shared services.
+- Before writing, changing, reviewing, or running Server tests, read the evidence guidance in [`docs/test/testing-guide.md`](../../docs/test/testing-guide.md) and the technical lanes and isolation rules in [`docs/test/test-strategy.md`](../../docs/test/test-strategy.md).
