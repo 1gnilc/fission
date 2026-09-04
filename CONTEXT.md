@@ -11,6 +11,10 @@ Fission organizes its shared language into two business contexts plus vocabulary
 
 - [Shared Server](apps/server/CONTEXT.md): owns backend access, Managed Image, Setting, and request-boundary terms used across the business contexts. It is not a separate business context.
 
+## Decision Guides
+
+- [Admin Management Role Design Tree](docs/role/admin-management-role-design-tree.md): routes every new or changed Admin API, Permission, Menu, access code, or managed feature into an existing module, a confirmed module split, or a Custom Role before implementation.
+
 ## Relationships
 
 - **Shared Server -> Admin System and Customer Platform**: the Server authoritatively enforces application APIs and business invariants while each business context owns its domain language.

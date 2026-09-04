@@ -105,33 +105,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM nv_setting WHERE name = 'SUPPORT_HOURS'
 );
 
-UPDATE az_role
-SET del = 0,
-    name = '客户支持管理员',
-    remark = '管理客户支持设置',
-    built_in = 1,
-    update_time = UTC_TIMESTAMP(6)
-WHERE code = 'support:manager';
-
-INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, 'support:manager',
-       '客户支持管理员', '管理客户支持设置', 1
-WHERE NOT EXISTS (SELECT 1 FROM az_role WHERE code = 'support:manager');
-
 DROP TEMPORARY TABLE IF EXISTS customer_support_permission_seed;
-
-UPDATE az_role
-SET del = 0,
-    name = '内容管理员',
-    remark = '管理 Banner、News、Announcement 和 About Us',
-    built_in = 1,
-    update_time = UTC_TIMESTAMP(6)
-WHERE code = 'content:manager';
-
-INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, 'content:manager',
-       '内容管理员', '管理 Banner、News、Announcement 和 About Us', 1
-WHERE NOT EXISTS (SELECT 1 FROM az_role WHERE code = 'content:manager');
 
 DROP TEMPORARY TABLE IF EXISTS content_permission_seed;
 CREATE TEMPORARY TABLE content_permission_seed (
@@ -194,32 +168,6 @@ SET permission.del = 0,
     permission.public_access = seed.public_access,
     permission.built_in = 1,
     permission.update_time = UTC_TIMESTAMP(6);
-
-INSERT INTO az_role_permission (del, create_time, update_time, role_id, permission_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, permission.id
-FROM az_role role
-JOIN az_permission permission
-  ON permission.code IN (
-      'POST:/banner/page', 'POST:/banner/create', 'POST:/banner/update/{id}',
-      'POST:/banner/enable/{id}', 'POST:/banner/disable/{id}', 'POST:/banner/remove/{id}',
-      'POST:/news/page', 'POST:/news/create', 'POST:/news/update/{id}',
-      'POST:/news/enable/{id}', 'POST:/news/disable/{id}',
-      'POST:/news/view-count/{id}', 'POST:/news/remove/{id}',
-      'POST:/announcement/page', 'POST:/announcement/create',
-      'POST:/announcement/info/{id}', 'POST:/announcement/recipient/search',
-      'POST:/announcement/update/{id}', 'POST:/announcement/enable/{id}',
-      'POST:/announcement/disable/{id}', 'POST:/announcement/remove/{id}',
-      'POST:/about-us/info', 'POST:/about-us/update'
-  )
- AND permission.del = 0
-WHERE role.code = 'content:manager'
-  AND role.del = 0
-  AND NOT EXISTS (
-      SELECT 1 FROM az_role_permission binding
-      WHERE binding.role_id = role.id
-        AND binding.permission_id = permission.id
-        AND binding.del = 0
-  );
 
 DROP TEMPORARY TABLE IF EXISTS content_menu_seed;
 CREATE TEMPORARY TABLE content_menu_seed (
@@ -346,37 +294,6 @@ SET menu.del = 0,
     menu.update_time = UTC_TIMESTAMP(6)
 WHERE seed.parent_name = 'ROOT' OR parent.id IS NOT NULL;
 
-SET @content_manager_role_id := (
-    SELECT id FROM az_role WHERE code = 'content:manager' AND del = 0 LIMIT 1
-);
-SET @default_admin_user_id := (
-    SELECT user_id FROM sys_admin WHERE username = 'admin' AND del = 0 LIMIT 1
-);
-
-INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, @content_manager_role_id, menu.id
-FROM az_menu menu
-JOIN content_menu_seed seed ON seed.name = menu.name
-WHERE menu.del = 0
-  AND @content_manager_role_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM az_role_menu binding
-      WHERE binding.role_id = @content_manager_role_id
-        AND binding.menu_id = menu.id
-        AND binding.del = 0
-  );
-
-INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, @default_admin_user_id, @content_manager_role_id
-WHERE @default_admin_user_id IS NOT NULL
-  AND @content_manager_role_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM az_user_role binding
-      WHERE binding.user_id = @default_admin_user_id
-        AND binding.role_id = @content_manager_role_id
-        AND binding.del = 0
-  );
-
 DROP TEMPORARY TABLE IF EXISTS content_i18n_seed;
 CREATE TEMPORARY TABLE content_i18n_seed (
     message_key varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
@@ -461,24 +378,6 @@ SET permission.del = 0,
     permission.built_in = 1,
     permission.update_time = UTC_TIMESTAMP(6);
 
-INSERT INTO az_role_permission (del, create_time, update_time, role_id, permission_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, permission.id
-FROM az_role role
-JOIN az_permission permission
-  ON permission.code IN (
-      'POST:/setting/customer-support/query',
-      'POST:/setting/customer-support/update'
-  )
- AND permission.del = 0
-WHERE role.code = 'support:manager'
-  AND role.del = 0
-  AND NOT EXISTS (
-      SELECT 1 FROM az_role_permission binding
-      WHERE binding.role_id = role.id
-        AND binding.permission_id = permission.id
-        AND binding.del = 0
-  );
-
 DROP TEMPORARY TABLE IF EXISTS customer_support_menu_seed;
 CREATE TEMPORARY TABLE customer_support_menu_seed (
     name varchar(255) NOT NULL,
@@ -544,37 +443,6 @@ SET menu.del = 0,
     menu.title = seed.title,
     menu.built_in = 1,
     menu.update_time = UTC_TIMESTAMP(6);
-
-SET @support_manager_role_id := (
-    SELECT id FROM az_role WHERE code = 'support:manager' AND del = 0 LIMIT 1
-);
-SET @default_admin_user_id := (
-    SELECT user_id FROM sys_admin WHERE username = 'admin' AND del = 0 LIMIT 1
-);
-
-INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, @support_manager_role_id, menu.id
-FROM az_menu menu
-WHERE menu.del = 0
-  AND menu.name IN ('System', 'CustomerSupportSetting', 'CustomerSupportSettingUpdate')
-  AND @support_manager_role_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM az_role_menu binding
-      WHERE binding.role_id = @support_manager_role_id
-        AND binding.menu_id = menu.id
-        AND binding.del = 0
-  );
-
-INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, @default_admin_user_id, @support_manager_role_id
-WHERE @default_admin_user_id IS NOT NULL
-  AND @support_manager_role_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM az_user_role binding
-      WHERE binding.user_id = @default_admin_user_id
-        AND binding.role_id = @support_manager_role_id
-        AND binding.del = 0
-  );
 
 DROP TEMPORARY TABLE IF EXISTS customer_support_i18n_seed;
 CREATE TEMPORARY TABLE customer_support_i18n_seed (

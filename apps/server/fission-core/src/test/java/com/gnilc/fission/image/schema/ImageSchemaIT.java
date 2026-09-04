@@ -89,7 +89,7 @@ class ImageSchemaIT {
                 JOIN sys_admin admin ON admin.user_id = binding.user_id AND admin.username = 'admin'
                 JOIN az_role role ON role.id = binding.role_id AND role.code = 'image:manager'
                 WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(1);
+                """, Integer.class)).isZero();
     }
 
     private java.util.List<String> columns(String table) {

@@ -375,7 +375,7 @@ class AdminSchemaIT {
                    AND r.code = 'rbac:manager'
                    AND r.del = 0
                    AND ur.del = 0
-                """, Integer.class)).isEqualTo(1);
+                """, Integer.class)).isZero();
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM sys_i18n

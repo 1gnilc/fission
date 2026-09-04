@@ -38,7 +38,8 @@ public class CustomerApiTestConfiguration {
             "17_customer_finance_permissions.sql",
             "18_content.sql",
             "19_market.sql",
-            "20_admin_operations.sql"
+            "20_admin_operations.sql",
+            "21_admin_capability_roles.sql"
     };
 
     @Bean

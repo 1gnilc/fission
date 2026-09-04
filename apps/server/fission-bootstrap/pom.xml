@@ -67,6 +67,7 @@
                     <include>18_content.sql</include>
                     <include>19_market.sql</include>
                     <include>20_admin_operations.sql</include>
+                    <include>21_admin_capability_roles.sql</include>
                 </includes>
             </testResource>
         </testResources>

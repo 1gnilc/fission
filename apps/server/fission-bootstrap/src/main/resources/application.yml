@@ -44,7 +44,7 @@ mybatis-plus:
       id-type: assign_id
 logging:
   file:
-    name: "${LOG_FILE:logs/${spring.application.name:fission}.log}"
+    name: '${LOG_FILE:logs/${spring.application.name:fission}.log}'
   logback:
     rollingpolicy:
       max-file-size: ${LOG_MAX_FILE_SIZE:20MB}

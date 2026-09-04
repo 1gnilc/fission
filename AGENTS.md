@@ -14,6 +14,7 @@
 ## Domain Documentation
 
 - Before changing domain behavior or terminology, read the root [`CONTEXT.md`](CONTEXT.md), then every context that owns the affected behavior and the relevant ADRs.
+- Before adding or changing an Admin-facing API, Permission, Menu, Button Menu access code, page, Setting group, or managed workflow, follow the [`Admin Management Role Design Tree`](docs/role/admin-management-role-design-tree.md) and account for every affected access target before implementation.
 - Use the [`Shared Server Vocabulary`](apps/server/CONTEXT.md) for backend access, Managed Image, Setting, and request-boundary language shared across business contexts.
 - Use [`apps/admin/CONTEXT.md`](apps/admin/CONTEXT.md) for operator-facing administration. Also read the Customer Platform context when Admin manages Customer, content, finance, market, or referral behavior.
 - Use [`apps/mobile/CONTEXT.md`](apps/mobile/CONTEXT.md) for Customer Platform identity, content, finance, market, and referral language, including backend implementations of those workflows.
@@ -117,7 +118,7 @@
 - Inspect adjacent code and search for an existing capability before adding a new implementation.
 - After replacing or renaming code, verify that the complete old reference chain has been removed.
 - Run the owning module's formatter, static analysis, type checks, and tests in proportion to the change.
-- Use `pnpm test` for the standard repository test entry covering workspace Vitest, Mobile, and fast Server tests. Use `pnpm verify:server` separately when the complete Testcontainers-backed Server suite is required.
+- Use `pnpm test` for the standard repository test entry covering workspace Vitest, Mobile, and fast Server tests. Use `pnpm verify` for the complete verification stage covering the Testcontainers-backed Server suite and full-stack browser tests; use `pnpm verify:server` only when Server verification is needed independently.
 - Do not make checks pass by disabling rules, ignoring errors, or widening type escapes.
 - Ensure the final diff contains no unrelated refactor, temporary artifact, generated noise, or accidental configuration rollback.
 

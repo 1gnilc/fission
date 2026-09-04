@@ -116,26 +116,6 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Customer Earning Product Ledger Entry';
 
-DROP TEMPORARY TABLE IF EXISTS market_role_seed;
-CREATE TEMPORARY TABLE market_role_seed (
-    code varchar(255) NOT NULL PRIMARY KEY,
-    name varchar(255) NOT NULL,
-    remark varchar(500) DEFAULT NULL
-) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-INSERT INTO market_role_seed (code, name, remark)
-VALUES ('market:manager', 'Market 管理员', '管理 Product Category 和 Product');
-
-INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, seed.code, seed.name, seed.remark, 1
-FROM market_role_seed seed
-WHERE NOT EXISTS (SELECT 1 FROM az_role role WHERE role.code = seed.code);
-
-UPDATE az_role role
-JOIN market_role_seed seed ON seed.code = role.code
-SET role.del = 0, role.name = seed.name, role.remark = seed.remark,
-    role.built_in = 1, role.update_time = UTC_TIMESTAMP(6);
-
 DROP TEMPORARY TABLE IF EXISTS market_permission_seed;
 CREATE TEMPORARY TABLE market_permission_seed (
     code varchar(320) NOT NULL PRIMARY KEY,
@@ -148,14 +128,14 @@ CREATE TEMPORARY TABLE market_permission_seed (
 INSERT INTO market_permission_seed
     (code, target_identifier, target_qualifier, role_code, public_access)
 VALUES
-    ('POST:/market/category/create', '/market/category/create', 'POST', 'market:manager', 0),
-    ('POST:/market/category/update', '/market/category/update', 'POST', 'market:manager', 0),
-    ('POST:/market/category/remove/{id}', '/market/category/remove/{id}', 'POST', 'market:manager', 0),
-    ('POST:/market/category/list', '/market/category/list', 'POST', 'market:manager', 0),
-    ('POST:/market/product/create', '/market/product/create', 'POST', 'market:manager', 0),
-    ('POST:/market/product/update', '/market/product/update', 'POST', 'market:manager', 0),
-    ('POST:/market/product/remove/{id}', '/market/product/remove/{id}', 'POST', 'market:manager', 0),
-    ('POST:/market/product/page', '/market/product/page', 'POST', 'market:manager', 0),
+    ('POST:/market/category/create', '/market/category/create', 'POST', NULL, 0),
+    ('POST:/market/category/update', '/market/category/update', 'POST', NULL, 0),
+    ('POST:/market/category/remove/{id}', '/market/category/remove/{id}', 'POST', NULL, 0),
+    ('POST:/market/category/list', '/market/category/list', 'POST', NULL, 0),
+    ('POST:/market/product/create', '/market/product/create', 'POST', NULL, 0),
+    ('POST:/market/product/update', '/market/product/update', 'POST', NULL, 0),
+    ('POST:/market/product/remove/{id}', '/market/product/remove/{id}', 'POST', NULL, 0),
+    ('POST:/market/product/page', '/market/product/page', 'POST', NULL, 0),
     ('POST:/market/product/list', '/market/product/list', 'POST', NULL, 1),
     ('POST:/market/product/summary', '/market/product/summary', 'POST', 'customer', 0),
     ('POST:/market/order/purchase', '/market/order/purchase', 'POST', 'customer', 0),
@@ -290,26 +270,6 @@ SET menu.del = 0,
     menu.update_time = UTC_TIMESTAMP(6)
 WHERE seed.parent_name = 'ROOT' OR parent.id IS NOT NULL;
 
-INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, role.id, menu.id
-FROM az_role role
-JOIN az_menu menu ON menu.name IN (SELECT name FROM market_menu_seed) AND menu.del = 0
-WHERE role.code = 'market:manager' AND role.del = 0
-  AND NOT EXISTS (
-      SELECT 1 FROM az_role_menu binding
-      WHERE binding.role_id = role.id AND binding.menu_id = menu.id AND binding.del = 0
-  );
-
-INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, admin.user_id, role.id
-FROM sys_admin admin
-JOIN az_role role ON role.code = 'market:manager' AND role.del = 0
-WHERE admin.username = 'admin' AND admin.del = 0
-  AND NOT EXISTS (
-      SELECT 1 FROM az_user_role binding
-      WHERE binding.user_id = admin.user_id AND binding.role_id = role.id AND binding.del = 0
-  );
-
 DROP TEMPORARY TABLE IF EXISTS market_i18n_seed;
 CREATE TEMPORARY TABLE market_i18n_seed (
     message_key varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
@@ -351,4 +311,3 @@ WHERE NOT EXISTS (
 DROP TEMPORARY TABLE IF EXISTS market_i18n_seed;
 DROP TEMPORARY TABLE IF EXISTS market_menu_seed;
 DROP TEMPORARY TABLE IF EXISTS market_permission_seed;
-DROP TEMPORARY TABLE IF EXISTS market_role_seed;

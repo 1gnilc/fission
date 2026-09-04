@@ -7,6 +7,7 @@ import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
 import io.restassured.http.ContentType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -22,6 +23,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static io.restassured.RestAssured.given;
+import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -37,6 +39,11 @@ class I18nMessageApiIT extends AdminApiTestSupport {
     private JdbcTemplate jdbc;
     @Autowired
     private PermissionCacheService cacheService;
+
+    @BeforeEach
+    void grantI18nManagementCapability() {
+        grantDefaultAdminRoles(jdbc, "i18n:manager");
+    }
 
     @Test
     void defaultAdministratorCanManageAndReloadDynamicMessages() {

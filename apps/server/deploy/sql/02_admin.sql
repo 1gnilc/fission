@@ -29,12 +29,17 @@ ALTER TABLE sys_admin ALTER COLUMN home_path SET DEFAULT '/dashboard';
 
 UPDATE az_role
 SET del = 0,
+    name = 'Admin 基础访问',
+    remark = 'Admin User 基础访问',
     built_in = 1
 WHERE code = 'admin'
-  AND (del <> 0 OR built_in <> 1);
+  AND (del <> 0 OR built_in <> 1
+       OR name <> 'Admin 基础访问'
+       OR remark <> 'Admin User 基础访问');
 
 INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, 'admin', '管理员', '系统管理员', 1
+SELECT 0, UTC_TIMESTAMP(6), NULL, 'admin', 'Admin 基础访问',
+       'Admin User 基础访问', 1
 WHERE NOT EXISTS (
     SELECT 1
     FROM az_role

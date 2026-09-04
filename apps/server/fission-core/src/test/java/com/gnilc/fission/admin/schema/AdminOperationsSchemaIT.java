@@ -58,7 +58,8 @@ class AdminOperationsSchemaIT {
             "17_customer_finance_permissions.sql",
             "18_content.sql",
             "19_market.sql",
-            "20_admin_operations.sql"
+            "20_admin_operations.sql",
+            "21_admin_capability_roles.sql"
     );
 
     @Container
@@ -133,31 +134,9 @@ class AdminOperationsSchemaIT {
                    AND public_access = 1
                    AND built_in = 1
                 """, Integer.class)).isEqualTo(2);
-        assertThat(rolePermissionCodes("content:manager")).contains(
-                "POST:/about-us/info",
-                "POST:/about-us/update",
-                "POST:/announcement/info/{id}",
-                "POST:/announcement/recipient/search");
-        assertThat(roleMenuNames("content:manager")).contains(
-                "Content", "AboutUs", "AboutUsUpdate");
         assertThat(jdbc.queryForList(
                 "SELECT name FROM nv_content_lock ORDER BY name", String.class))
                 .containsExactly("BANNER_ENABLE");
-
-        assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*)
-                  FROM az_role
-                 WHERE code IN (
-                       'deposit:manager',
-                       'deposit:operator',
-                       'payment-channel:viewer',
-                       'withdrawal:manager',
-                       'business-setting:manager',
-                       'customer-ledger:viewer',
-                       'statistics:viewer')
-                   AND del = 0
-                   AND built_in = 1
-                """, Integer.class)).isEqualTo(7);
 
         assertThat(rolePermissionCodes("statistics:viewer")).containsExactlyInAnyOrder(
                 "POST:/statistics/overview",
@@ -172,108 +151,10 @@ class AdminOperationsSchemaIT {
                  WHERE message_key = 'menu.statistics.title'
                 """, Integer.class)).isZero();
 
-        assertThat(rolePermissionCodes("deposit:manager")).containsExactlyInAnyOrder(
-                "POST:/payment-channel/list",
-                "POST:/deposit-admin/page",
-                "POST:/deposit-admin/info/{transactionNo}",
-                "POST:/deposit-admin/complete/{transactionNo}",
-                "POST:/deposit-admin/query-order/{transactionNo}",
-                "POST:/provider-callback-log/page",
-                "POST:/provider-callback-log/payload/{id}",
-                "POST:/payment-transaction/data/{id}");
-        assertThat(rolePermissionCodes("deposit:operator")).containsExactlyInAnyOrder(
-                "POST:/deposit-admin/page",
-                "POST:/deposit-admin/info/{transactionNo}",
-                "POST:/deposit-admin/complete/{transactionNo}",
-                "POST:/deposit-admin/query-order/{transactionNo}",
-                "POST:/provider-callback-log/page",
-                "POST:/provider-callback-log/payload/{id}",
-                "POST:/payment-transaction/data/{id}");
-        assertThat(rolePermissionCodes("payment-channel:viewer")).containsExactly(
-                "POST:/payment-channel/list");
-        assertThat(rolePermissionCodes("withdrawal:manager")).containsExactlyInAnyOrder(
-                "POST:/withdrawal-admin/page",
-                "POST:/withdrawal-admin/pending-count",
-                "POST:/withdrawal-admin/info/{id}",
-                "POST:/withdrawal-admin/approve/{id}",
-                "POST:/withdrawal-admin/reject/{id}",
-                "POST:/withdrawal-admin/initiate-transfer/{id}",
-                "POST:/withdrawal-admin/transfer-channels/{id}",
-                "POST:/withdrawal-admin/retry-transfer/{id}",
-                "POST:/withdrawal-admin/confirm-transfer-acknowledged/{id}",
-                "POST:/withdrawal-admin/confirm-transfer-succeeded/{id}",
-                "POST:/withdrawal-admin/confirm-transfer-failed/{id}",
-                "POST:/withdrawal-admin/terminate-transfer/{id}",
-                "POST:/withdrawal-admin/recipient/{id}",
-                "POST:/withdrawal-admin/query-transfer-order/{transactionNo}",
-                "POST:/provider-callback-log/page",
-                "POST:/provider-callback-log/payload/{id}",
-                "POST:/payment-transaction/data/{id}",
-                "POST:/withdrawal-admin/remark/{id}");
-        assertThat(rolePermissionCodes("finance:manager")).contains(
-                "POST:/withdrawal-admin/pending-count");
-        assertThat(rolePermissionCodes("business-setting:manager")).containsExactlyInAnyOrder(
-                "POST:/setting/reg",
-                "POST:/setting/reg/update",
-                "POST:/setting/log/page",
-                "POST:/setting/payment",
-                "POST:/setting/payment/update",
-                "POST:/setting/withdrawal",
-                "POST:/setting/withdrawal/update",
-                "POST:/setting/work",
-                "POST:/setting/work/update",
-                "POST:/setting/referral-level",
-                "POST:/setting/referral-level/update",
-                "POST:/setting/customer-support/query",
-                "POST:/setting/customer-support/update");
-
-        assertThat(roleMenuNames("deposit:manager")).containsExactlyInAnyOrder(
-                "Customer", "Deposit", "DepositComplete",
-                "ProviderCallbackLog", "ProviderCallbackPayload",
-                "PaymentTransactionData");
-        assertThat(roleMenuNames("deposit:operator")).containsExactlyInAnyOrder(
-                "Customer", "Deposit", "DepositComplete",
-                "ProviderCallbackLog", "ProviderCallbackPayload",
-                "PaymentTransactionData");
-        assertThat(roleMenuNames("payment-channel:viewer")).isEmpty();
-        assertThat(roleMenuNames("withdrawal:manager")).containsExactlyInAnyOrder(
-                "Customer", "Withdrawal", "WithdrawalApprove", "WithdrawalReject",
-                "WithdrawalTransfer", "WithdrawalTransferSucceeded",
-                "WithdrawalTransferFailed", "WithdrawalTransferAcknowledged",
-                "WithdrawalRecipient", "WithdrawalTerminate",
-                "ProviderCallbackLog", "ProviderCallbackPayload",
-                "PaymentTransactionData", "WithdrawalRemark");
-        assertThat(roleMenuNames("business-setting:manager")).containsExactlyInAnyOrder(
-                "System", "RegSetting", "RegSettingUpdate", "SettingLog",
-                "PaymentSetting", "PaymentSettingUpdate",
-                "WithdrawalSetting", "WithdrawalSettingUpdate",
-                "WorkSetting", "WorkSettingUpdate",
-                "ReferralLevelSetting", "ReferralLevelSettingUpdate",
-                "CustomerSupportSetting", "CustomerSupportSettingUpdate");
-
-        assertThat(adminRoleCodes("qi176531")).containsExactlyInAnyOrder(
-                "admin",
-                "customer:manager",
-                "finance:manager",
-                "content:manager",
-                "market:manager",
-                "business-setting:manager",
-                "statistics:viewer");
-        assertThat(adminRoleCodes("qi298743")).containsExactlyInAnyOrder(
-                "admin",
-                "customer:manager",
-                "deposit:manager",
-                "withdrawal:manager",
-                "statistics:viewer");
-        assertOperationsAdminScope();
-        assertThat(adminRoleCodes("admin")).contains(
-                "deposit:manager",
-                "withdrawal:manager",
-                "business-setting:manager",
-                "i18n:manager",
-                "rbac:manager",
-                "image:manager",
-                "statistics:viewer");
+        assertThat(adminRoleCodes("admin")).containsExactlyElementsOf(builtInAdminRoleCodes());
+        assertThat(adminRoleCodes("qi176531")).containsExactly("admin");
+        assertThat(adminRoleCodes("qi1767643")).containsExactly("admin");
+        assertThat(adminRoleCodes("qi298743")).containsExactly("admin");
 
         assertThat(jdbc.queryForList("""
                 SELECT username
@@ -352,63 +233,6 @@ class AdminOperationsSchemaIT {
                 """, Integer.class)).isZero();
     }
 
-    private void assertOperationsAdminScope() {
-        assertThat(rolePermissionCodes("customer-ledger:viewer")).containsExactly(
-                "POST:/customer-ledger-admin/page");
-        assertThat(rolePermissionCodes("deposit:operator")).containsExactlyInAnyOrder(
-                "POST:/deposit-admin/page",
-                "POST:/deposit-admin/info/{transactionNo}",
-                "POST:/deposit-admin/complete/{transactionNo}",
-                "POST:/deposit-admin/query-order/{transactionNo}",
-                "POST:/provider-callback-log/page",
-                "POST:/provider-callback-log/payload/{id}",
-                "POST:/payment-transaction/data/{id}");
-        assertThat(roleMenuNames("deposit:operator")).containsExactlyInAnyOrder(
-                "Customer", "Deposit", "DepositComplete",
-                "ProviderCallbackLog", "ProviderCallbackPayload",
-                "PaymentTransactionData");
-        assertThat(roleMenuNames("customer-ledger:viewer")).containsExactlyInAnyOrder(
-                "Finance", "Ledger");
-        assertThat(adminRoleCodes("qi1767643")).containsExactlyInAnyOrder(
-                "admin",
-                "customer:manager",
-                "content:manager",
-                "market:manager",
-                "business-setting:manager",
-                "deposit:operator",
-                "payment-channel:viewer",
-                "withdrawal:manager",
-                "customer-ledger:viewer",
-                "statistics:viewer");
-        assertThat(adminPermissionCodes("qi1767643")).contains(
-                "POST:/payment-channel/list",
-                "POST:/withdrawal-admin/pending-count",
-                "POST:/withdrawal-admin/transfer-channels/{id}",
-                "POST:/customer-ledger-admin/page"
-        ).doesNotContain(
-                "POST:/payment-channel/info/{id}",
-                "POST:/payment-channel/create",
-                "POST:/payment-channel/update/{id}",
-                "POST:/payment-channel/query-mch-balance/{id}",
-                "POST:/deposit-amount-option/list",
-                "POST:/deposit-amount-option/create",
-                "POST:/deposit-amount-option/update/{optionId}",
-                "POST:/deposit-amount-option/remove/{optionId}",
-                "POST:/payment-bank/list",
-                "POST:/payment-bank/page",
-                "POST:/payment-bank/create",
-                "POST:/payment-bank/update/{id}",
-                "POST:/payment-bank/import",
-                "POST:/withdrawal-amount-option/list",
-                "POST:/withdrawal-amount-option/create",
-                "POST:/withdrawal-amount-option/update/{optionId}",
-                "POST:/withdrawal-amount-option/remove/{optionId}");
-        assertThat(adminMenuNames("qi1767643")).contains(
-                "Deposit", "Withdrawal", "Ledger"
-        ).doesNotContain(
-                "PaymentChannel", "DepositAmount", "PaymentBank", "WithdrawalAmount");
-    }
-
     private List<String> adminRoleCodes(String username) {
         return jdbc.queryForList("""
                 SELECT role.code
@@ -421,49 +245,19 @@ class AdminOperationsSchemaIT {
                    AND role.del = 0
                  WHERE admin.username = ?
                    AND admin.del = 0
+                 ORDER BY role.code
                 """, String.class, username);
     }
 
-    private List<String> adminPermissionCodes(String username) {
+    private List<String> builtInAdminRoleCodes() {
         return jdbc.queryForList("""
-                SELECT DISTINCT permission.code
-                  FROM sys_admin admin
-                  JOIN az_user_role user_role
-                    ON user_role.user_id = admin.user_id
-                   AND user_role.del = 0
-                  JOIN az_role role
-                    ON role.id = user_role.role_id
-                   AND role.del = 0
-                  JOIN az_role_permission role_permission
-                    ON role_permission.role_id = role.id
-                   AND role_permission.del = 0
-                  JOIN az_permission permission
-                    ON permission.id = role_permission.permission_id
-                   AND permission.del = 0
-                 WHERE admin.username = ?
-                   AND admin.del = 0
-                """, String.class, username);
-    }
-
-    private List<String> adminMenuNames(String username) {
-        return jdbc.queryForList("""
-                SELECT DISTINCT menu.name
-                  FROM sys_admin admin
-                  JOIN az_user_role user_role
-                    ON user_role.user_id = admin.user_id
-                   AND user_role.del = 0
-                  JOIN az_role role
-                    ON role.id = user_role.role_id
-                   AND role.del = 0
-                  JOIN az_role_menu role_menu
-                    ON role_menu.role_id = role.id
-                   AND role_menu.del = 0
-                  JOIN az_menu menu
-                    ON menu.id = role_menu.menu_id
-                   AND menu.del = 0
-                 WHERE admin.username = ?
-                   AND admin.del = 0
-                """, String.class, username);
+                SELECT code
+                  FROM az_role
+                 WHERE del = 0
+                   AND built_in = 1
+                   AND code <> 'customer'
+                 ORDER BY code
+                """, String.class);
     }
 
     private int activeDuplicateCount(String table, String columns) {

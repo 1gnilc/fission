@@ -7,15 +7,21 @@ import com.gnilc.fission.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 
 import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 
 @ApiTest
 @Import(AdminApiTestConfiguration.class)
@@ -23,6 +29,12 @@ import static org.hamcrest.Matchers.hasItem;
         classes = SystemTestApplication.class,
         initializers = SystemContainerContextInitializer.class)
 class AuthorizationApiIT extends AdminApiTestSupport {
+    private static final String SECOND_ADMIN_USERNAME = "qi176531";
+    private static final String SECOND_ADMIN_PASSWORD = "2VDx5wNHjyg";
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
     @Test
     void anonymousProtectedRequestIsForbiddenWithLocalizedJsonContract() {
         given()
@@ -55,8 +67,9 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .then()
                 .statusCode(200)
                 .body("data", hasItem("admin"))
-                .body("data", hasItem("i18n:manager"))
-                .body("data", hasItem("rbac:manager"));
+                .body("data", hasItem("rbac:manager"))
+                .body("data", not(hasItem("i18n:manager")))
+                .body("data", not(hasItem("statistics:viewer")));
         given()
                 .header("Authorization", bearer(pair.getAccessToken()))
                 .when()
@@ -65,10 +78,9 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .statusCode(200)
                 .body("data", hasItem("system:admin:create"))
                 .body("data", hasItem("system:role:manage-permissions"))
-                .body("data", hasItem("system:i18n-message:save"))
-                .body("data", hasItem("customer:balance:add"))
-                .body("data", hasItem("customer:balance:deduct"))
-                .body("data", hasItem("setting:customer-support:update"));
+                .body("data", not(hasItem("system:i18n-message:save")))
+                .body("data", not(hasItem("customer:balance:add")))
+                .body("data", not(hasItem("setting:customer-support:update")));
     }
 
     @Test
@@ -133,7 +145,307 @@ class AuthorizationApiIT extends AdminApiTestSupport {
 
         assertPostStatus(managerAuth, "/api/sys/admin/page", 200);
         assertPostStatus(managerAuth, "/api/authz/role/list", 200);
-        assertPostStatus(managerAuth, "/api/sys/i18n-message/page", 200);
+        assertPostStatus(managerAuth, "/api/sys/i18n-message/page", 403);
+    }
+
+    @Test
+    void removingCustomerAccountRoleKeepsIndependentWithdrawalAccountAccess() {
+        String managerAuth = bearer(loginAsDefaultAdmin().getAccessToken());
+        String limitedAdminId = adminId(managerAuth, "limited");
+        String secondAdminId = adminId(managerAuth, SECOND_ADMIN_USERNAME);
+        replaceRoles(managerAuth, limitedAdminId,
+                List.of("customer:account:manage", "customer:withdrawal-account:manage"));
+        replaceRoles(managerAuth, secondAdminId, List.of("customer:account:manage"));
+        String limitedAuth = bearer(loginAsLimitedAdmin().getAccessToken());
+        String secondAdminAuth = bearer(loginAsAdmin(
+                SECOND_ADMIN_USERNAME, SECOND_ADMIN_PASSWORD).getAccessToken());
+        String customerId = given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body("{\"currentPage\":1,\"pageSize\":10}")
+                .post("/api/customer/page")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .extract()
+                .jsonPath()
+                .getString("data.list[0].id");
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId, "status", false))
+                .post("/api/customer/status/update")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0));
+
+        assertPostStatus(secondAdminAuth, "/api/customer/page", 200);
+        int roleGrantCount = jdbc.queryForObject("""
+                SELECT COUNT(*)
+                 FROM az_role_permission binding
+                  JOIN az_role role ON role.id = binding.role_id
+                 WHERE role.code IN (
+                     'customer:account:manage',
+                     'customer:withdrawal-account:manage'
+                 )
+                   AND binding.del = 0
+                """, Integer.class);
+        int roleMenuGrantCount = jdbc.queryForObject("""
+                SELECT COUNT(*)
+                 FROM az_role_menu binding
+                  JOIN az_role role ON role.id = binding.role_id
+                 WHERE role.code IN (
+                     'customer:account:manage',
+                     'customer:withdrawal-account:manage'
+                 )
+                   AND binding.del = 0
+                """, Integer.class);
+        int secondAdminBindingCount = activeRoleBindingCount(SECOND_ADMIN_USERNAME);
+        int limitedBindingCount = activeRoleBindingCount("limited");
+
+        replaceRoles(managerAuth, limitedAdminId,
+                List.of("customer:withdrawal-account:manage"));
+
+        assertPostStatus(limitedAuth, "/api/customer/page", 200);
+        assertPostStatus(secondAdminAuth, "/api/customer/page", 200);
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId, "status", true))
+                .post("/api/customer/status/update")
+                .then()
+                .statusCode(403)
+                .body("code", equalTo(20003));
+        assertThat(activeRoleBindingCount("limited")).isEqualTo(limitedBindingCount - 1);
+        assertThat(activeRoleBindingCount(SECOND_ADMIN_USERNAME))
+                .isEqualTo(secondAdminBindingCount);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                 FROM az_role_permission binding
+                  JOIN az_role role ON role.id = binding.role_id
+                 WHERE role.code IN (
+                     'customer:account:manage',
+                     'customer:withdrawal-account:manage'
+                 )
+                   AND binding.del = 0
+                """, Integer.class)).isEqualTo(roleGrantCount);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                 FROM az_role_menu binding
+                  JOIN az_role role ON role.id = binding.role_id
+                 WHERE role.code IN (
+                     'customer:account:manage',
+                     'customer:withdrawal-account:manage'
+                 )
+                   AND binding.del = 0
+                """, Integer.class)).isEqualTo(roleMenuGrantCount);
+    }
+
+    @Test
+    void withdrawalAccountCapabilityProvidesOnlyItsCompleteExistingWorkflow() {
+        String managerAuth = bearer(loginAsDefaultAdmin().getAccessToken());
+        String limitedAdminId = adminId(managerAuth, "limited");
+        replaceRoles(managerAuth, limitedAdminId,
+                List.of("customer:withdrawal-account:manage"));
+        String limitedAuth = bearer(loginAsLimitedAdmin().getAccessToken());
+        long paymentBankId = seedPaymentBank();
+        String customerId = given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body("{\"currentPage\":1,\"pageSize\":10}")
+                .post("/api/customer/page")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.list", notNullValue())
+                .extract()
+                .jsonPath()
+                .getString("data.list[0].id");
+
+        given()
+                .header("Authorization", limitedAuth)
+                .get("/api/customer/info/{id}", customerId)
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.id", equalTo(customerId));
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "currentPage", 1,
+                        "pageSize", 10,
+                        "customerId", customerId,
+                        "level", 1))
+                .post("/api/customer/team/page")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.list", notNullValue());
+        given()
+                .header("Authorization", limitedAuth)
+                .post("/api/customer/withdrawal-account/{customerId}", customerId)
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data", nullValue());
+        given()
+                .header("Authorization", limitedAuth)
+                .post("/api/payment-bank/list")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data[0].providerBankCodes[0].provider", equalTo("nekpay"))
+                .body("data[0].providerBankCodes[0].bankCode", equalTo("NGR044"));
+        given()
+                .header("Authorization", limitedAuth)
+                .get("/api/sys/admin/menu/routes")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.name", hasItem("Customer"))
+                .body("data.name", not(hasItem("Finance")));
+        given()
+                .header("Authorization", limitedAuth)
+                .get("/api/sys/admin/menu/access-codes")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data", hasItem("customer:withdrawal-account:manage"))
+                .body("data", not(hasItem("finance:payment-bank:create")))
+                .body("data", not(hasItem("finance:payment-bank:update")))
+                .body("data", not(hasItem("finance:payment-bank:import")));
+
+        saveWithdrawalAccount(
+                limitedAuth, customerId, paymentBankId, "Amina Bello", "AB1234");
+        saveWithdrawalAccount(
+                limitedAuth, customerId, paymentBankId, "Amina Bello", "AB5678");
+        given()
+                .header("Authorization", limitedAuth)
+                .post("/api/customer/withdrawal-account/{customerId}", customerId)
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.accountNumber", equalTo("AB5678"));
+
+        List<String> forbiddenPaths = List.of(
+                "/api/payment-bank/page",
+                "/api/payment-bank/create",
+                "/api/payment-bank/update/1",
+                "/api/payment-bank/import",
+                "/api/customer/password/replace",
+                "/api/customer/payment-password/reset",
+                "/api/customer/status/update",
+                "/api/customer/balance/add",
+                "/api/customer/balance/deduct",
+                "/api/customer-referral-tier/update/" + customerId,
+                "/api/customer-referral-tier/automatic/" + customerId,
+                "/api/customer/real-customer/update",
+                "/api/customer/daily-earning-rate/update");
+        forbiddenPaths.forEach(path -> assertForbiddenPost(limitedAuth, path));
+    }
+
+    @Test
+    void moduleRolesAuthorizeCompleteResourcesWithoutAdjacentManagement() {
+        String managerAuth = bearer(loginAsDefaultAdmin().getAccessToken());
+        String limitedAdminId = adminId(managerAuth, "limited");
+        String limitedAuth = bearer(loginAsLimitedAdmin().getAccessToken());
+        long bannerId = seedBanner();
+
+        replaceRoles(managerAuth, limitedAdminId, List.of("content:banner:manage"));
+        assertBannerPageData(limitedAuth);
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of("imageObjectKey", "images/authz-banner.png", "sort", 2))
+                .post("/api/banner/update/{id}", bannerId)
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0));
+        assertThat(jdbc.queryForObject(
+                "SELECT sort FROM nv_banner WHERE id = ?", Integer.class, bannerId))
+                .isEqualTo(2);
+        assertSuccessfulMutation(limitedAuth, "/api/banner/enable/" + bannerId);
+        assertThat(jdbc.queryForObject(
+                "SELECT enabled FROM nv_banner WHERE id = ?", Integer.class, bannerId))
+                .isEqualTo(1);
+        assertSuccessfulMutation(limitedAuth, "/api/banner/disable/" + bannerId);
+        assertThat(jdbc.queryForObject(
+                "SELECT enabled FROM nv_banner WHERE id = ?", Integer.class, bannerId))
+                .isZero();
+        assertSuccessfulMutation(limitedAuth, "/api/banner/remove/" + bannerId);
+        assertThat(jdbc.queryForObject(
+                "SELECT del FROM nv_banner WHERE id = ?", Integer.class, bannerId))
+                .isEqualTo(1);
+        assertForbiddenPost(limitedAuth, "/api/news/page");
+
+        long paymentBankId = seedPaymentBank();
+        replaceRoles(managerAuth, limitedAdminId, List.of("finance:payment-bank:manage"));
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "name", "Access Bank Updated",
+                        "providerBankCodes", List.of(Map.of(
+                                "provider", "nekpay",
+                                "bankCode", "NGR045")),
+                        "enabled", false))
+                .post("/api/payment-bank/update/{id}", paymentBankId)
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0));
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of("currentPage", 1, "pageSize", 10))
+                .post("/api/payment-bank/page")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.list[0].enabled", equalTo(false));
+        assertThat(jdbc.queryForMap(
+                "SELECT name, enabled FROM nv_payment_bank WHERE id = ?", paymentBankId))
+                .containsEntry("name", "Access Bank Updated")
+                .containsEntry("enabled", false);
+        assertForbiddenPost(limitedAuth, "/api/payment-channel/list");
+
+        long productId = seedProduct();
+        long categoryId = jdbc.queryForObject(
+                "SELECT category_id FROM nv_product WHERE id = ?", Long.class, productId);
+        replaceRoles(managerAuth, limitedAdminId, List.of("market:product:manage"));
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "id", productId,
+                        "categoryId", categoryId,
+                        "name", "Authorization Product",
+                        "image", "images/authz-product.png",
+                        "periodDays", 30,
+                        "amount", "100.00",
+                        "dailyEarningRate", "1.00",
+                        "level", 1,
+                        "status", "DISABLED"))
+                .post("/api/market/product/update")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0));
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of("currentPage", 1, "pageSize", 10))
+                .post("/api/market/product/page")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.list[0].status", equalTo("DISABLED"));
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM nv_product WHERE id = ?", String.class, productId))
+                .isEqualTo("DISABLED");
+        assertSuccessfulMutation(limitedAuth, "/api/market/product/remove/" + productId);
+        assertForbiddenPost(limitedAuth, "/api/market/category/create");
+        assertForbiddenPost(limitedAuth, "/api/market/category/update");
+        assertForbiddenPost(limitedAuth, "/api/market/category/remove/" + categoryId);
     }
 
     @Test
@@ -257,13 +569,164 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .body("code", equalTo(0));
     }
 
+    private String adminId(String managerAuth, String username) {
+        return given()
+                .header("Authorization", managerAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of("username", username, "currentPage", 1, "pageSize", 10))
+                .post("/api/sys/admin/page")
+                .then()
+                .statusCode(200)
+                .body("data.totalCount", equalTo(1))
+                .extract()
+                .jsonPath()
+                .getString("data.list[0].id");
+    }
+
+    private int activeRoleBindingCount(String username) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_user_role binding
+                  JOIN sys_admin admin ON admin.user_id = binding.user_id
+                 WHERE admin.username = ?
+                   AND binding.del = 0
+                """, Integer.class, username);
+    }
+
+    private long seedPaymentBank() {
+        jdbc.update("""
+                INSERT INTO nv_payment_bank (
+                    del, create_time, update_time, name, symbol, enabled
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), NULL, 'Access Bank', 'ACCESSBANK', 1
+                )
+                """);
+        Long paymentBankId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_bank WHERE symbol = 'ACCESSBANK'",
+                Long.class);
+        jdbc.update("""
+                INSERT INTO nv_payment_provider_bank_code (
+                    create_time, update_time, payment_bank_id, provider, bank_code
+                ) VALUES (
+                    UTC_TIMESTAMP(6), NULL, ?, 'nekpay', 'NGR044'
+                )
+                """, paymentBankId);
+        return paymentBankId;
+    }
+
+    private void saveWithdrawalAccount(String auth,
+                                       String customerId,
+                                       long paymentBankId,
+                                       String accountHolder,
+                                       String accountNumber) {
+        given()
+                .header("Authorization", auth)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "customerId", customerId,
+                        "paymentBankId", paymentBankId,
+                        "accountHolder", accountHolder,
+                        "accountNumber", accountNumber))
+                .post("/api/customer/withdrawal-account/save")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.accountNumber", equalTo(accountNumber));
+    }
+
+    private long seedBanner() {
+        seedReadyImage("images/authz-banner.png");
+        jdbc.update("""
+                INSERT INTO nv_banner (
+                    del, create_time, update_time, image_object_key, sort, enabled
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), NULL, 'images/authz-banner.png', 1, 0
+                )
+                """);
+        return jdbc.queryForObject(
+                "SELECT id FROM nv_banner WHERE image_object_key = 'images/authz-banner.png'",
+                Long.class);
+    }
+
+    private long seedProduct() {
+        seedReadyImage("images/authz-product.png");
+        jdbc.update("""
+                INSERT INTO nv_product_category (
+                    del, create_time, update_time, name, code
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), NULL, 'Authorization Category', 'AUTHORIZATION'
+                )
+                """);
+        Long categoryId = jdbc.queryForObject(
+                "SELECT id FROM nv_product_category WHERE code = 'AUTHORIZATION'",
+                Long.class);
+        jdbc.update("""
+                INSERT INTO nv_product (
+                    del, create_time, update_time, category_id, name, image,
+                    period_days, amount, daily_earning_rate, level, status
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), NULL, ?, 'Authorization Product',
+                    'images/authz-product.png', 30, 100.00, 1.00, 1, 'ENABLED'
+                )
+                """, categoryId);
+        return jdbc.queryForObject(
+                "SELECT id FROM nv_product WHERE name = 'Authorization Product'",
+                Long.class);
+    }
+
+    private void seedReadyImage(String objectKey) {
+        jdbc.update("""
+                INSERT INTO sys_image (
+                    del, create_time, update_time, object_key,
+                    content_type, content_length, status, expires_at
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), NULL, ?,
+                    'image/png', 128, 'READY', NULL
+                )
+                """, objectKey);
+    }
+
+    private void assertBannerPageData(String auth) {
+        given()
+                .header("Authorization", auth)
+                .contentType(ContentType.JSON)
+                .body(Map.of("currentPage", 1, "pageSize", 10))
+                .post("/api/banner/page")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.list", notNullValue());
+    }
+
+    private void assertSuccessfulMutation(String auth, String path) {
+        given()
+                .header("Authorization", auth)
+                .post(path)
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0));
+    }
+
+    private void assertForbiddenPost(String auth, String path) {
+        given()
+                .header("Authorization", auth)
+                .contentType(ContentType.JSON)
+                .body("{}")
+                .post(path)
+                .then()
+                .statusCode(403)
+                .body("code", equalTo(20003))
+                .body("data", nullValue());
+    }
+
     private void assertGetStatus(String auth, String path, int status) {
         given()
                 .header("Authorization", auth)
                 .get(path)
                 .then()
                 .statusCode(status)
-                .body("code", equalTo(status == 200 ? 0 : 20003));
+                .body("code", equalTo(status == 200 ? 0 : 20003))
+                .body("data", status == 200 ? notNullValue() : nullValue());
     }
 
     private void assertPostStatus(String auth, String path, int status) {
@@ -274,6 +737,7 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .post(path)
                 .then()
                 .statusCode(status)
-                .body("code", equalTo(status == 200 ? 0 : 20003));
+                .body("code", equalTo(status == 200 ? 0 : 20003))
+                .body("data", status == 200 ? notNullValue() : nullValue());
     }
 }

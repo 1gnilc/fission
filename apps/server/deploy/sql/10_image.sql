@@ -28,14 +28,15 @@ UPDATE nv_customer SET avatar = NULL WHERE avatar LIKE 'http://%' OR avatar LIKE
 
 UPDATE az_role
 SET del = 0,
-    name = '图片管理员',
-    remark = '管理托管图片',
+    name = '托管图片管理',
+    remark = '查看和删除托管图片',
     built_in = 1,
     update_time = UTC_TIMESTAMP(6)
 WHERE code = 'image:manager';
 
 INSERT INTO az_role (del, create_time, update_time, code, name, remark, built_in)
-SELECT 0, UTC_TIMESTAMP(6), NULL, 'image:manager', '图片管理员', '管理托管图片', 1
+SELECT 0, UTC_TIMESTAMP(6), NULL, 'image:manager', '托管图片管理',
+       '查看和删除托管图片', 1
 WHERE NOT EXISTS (SELECT 1 FROM az_role WHERE code = 'image:manager');
 
 DROP TEMPORARY TABLE IF EXISTS image_permission_seed;
@@ -173,9 +174,6 @@ SET current_menu.del = 0,
 SET @image_manager_role_id := (
     SELECT id FROM az_role WHERE code = 'image:manager' AND del = 0 LIMIT 1
 );
-SET @default_admin_user_id := (
-    SELECT user_id FROM sys_admin WHERE username = 'admin' AND del = 0 LIMIT 1
-);
 
 INSERT INTO az_role_menu (del, create_time, update_time, role_id, menu_id)
 SELECT 0, UTC_TIMESTAMP(6), NULL, @image_manager_role_id, menu.id
@@ -187,17 +185,6 @@ WHERE menu.del = 0
       SELECT 1 FROM az_role_menu binding
       WHERE binding.role_id = @image_manager_role_id
         AND binding.menu_id = menu.id
-        AND binding.del = 0
-  );
-
-INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
-SELECT 0, UTC_TIMESTAMP(6), NULL, @default_admin_user_id, @image_manager_role_id
-WHERE @default_admin_user_id IS NOT NULL
-  AND @image_manager_role_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM az_user_role binding
-      WHERE binding.user_id = @default_admin_user_id
-        AND binding.role_id = @image_manager_role_id
         AND binding.del = 0
   );
 
