@@ -199,6 +199,9 @@ class StatisticsMapperIT {
         Long notEverDeposited = insertCustomer(
                 9928L, "8059900028", "990028", true, true,
                 "2026-08-01 00:00:00.000000", realReferrer);
+        Long preservedEverDeposited = insertCustomer(
+                9929L, "8059900029", "990029", true, true,
+                "2026-08-01 00:00:00.000000", realReferrer);
 
         insertDepositPayment(firstDepositedToday, "STAT-INVITE-A", "INITIAL", "10.00",
                 "2026-08-28 00:00:00.000000");
@@ -216,14 +219,14 @@ class StatisticsMapperIT {
                 "2026-08-28 01:00:00.000000");
         insertDepositPayment(notEverDeposited, "STAT-INVITE-F", "INITIAL", "10.00",
                 "2026-08-28 01:00:00.000000");
-        jdbc.update("UPDATE nv_customer SET ever_deposited = 1 WHERE id IN (?, ?, ?, ?, ?)",
+        jdbc.update("UPDATE nv_customer SET ever_deposited = 1 WHERE id IN (?, ?, ?, ?, ?, ?)",
                 firstDepositedToday, firstDepositedEarlier, nonRealInvitee,
-                nonRealReferrerInvitee, referrerless);
+                nonRealReferrerInvitee, referrerless, preservedEverDeposited);
 
         StatisticsOverviewBo included = statistics.selectOverview(FROM, TO);
 
         assertThat(included.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
-        assertThat(included.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(included.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(3L);
 
         jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?", realReferrer);
 
@@ -239,7 +242,7 @@ class StatisticsMapperIT {
         StatisticsOverviewBo inviteeExcluded = statistics.selectOverview(FROM.minusNanos(1), TO);
 
         assertThat(inviteeExcluded.getTodayInvitedEverDepositedCustomerCount()).isZero();
-        assertThat(inviteeExcluded.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(inviteeExcluded.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(2L);
 
         jdbc.update("UPDATE nv_customer SET real_customer = 1 WHERE id = ?",
                 firstDepositedToday);
@@ -248,7 +251,7 @@ class StatisticsMapperIT {
                 FROM.minusNanos(1), TO.minusNanos(1));
 
         assertThat(restored.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
-        assertThat(restored.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(restored.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(3L);
     }
 
     @Test

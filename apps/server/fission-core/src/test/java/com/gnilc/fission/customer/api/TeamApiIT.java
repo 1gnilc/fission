@@ -20,6 +20,8 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 @ApiTest
@@ -90,6 +92,10 @@ class TeamApiIT extends ApiTestSupport {
                 .body("data.level1Count", equalTo("2"))
                 .body("data.level2Count", equalTo("1"))
                 .body("data.level3Count", equalTo("1"))
+                .body("data.everDepositedCustomerCount", equalTo("0"))
+                .body("data.todayNewEverDepositedCustomerCount", equalTo("0"))
+                .body("data", not(hasKey("depositCustomerCount")))
+                .body("data", not(hasKey("todayValidSize")))
                 .body("data.invitationCode", equalTo("123456"))
                 .body("data.referralTier", equalTo("REGULAR"))
                 .body("data.autoTier", equalTo(false));

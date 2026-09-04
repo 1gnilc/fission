@@ -273,15 +273,13 @@ function pairCard(
   secondaryValue: string,
   icon: string,
   tone: StatisticTone,
-  primaryLabelKey = 'page.statistics.period.today',
-  secondaryLabelKey = 'page.statistics.period.cumulative',
 ): StatisticCard {
   return {
     icon,
     key: titleKey,
-    primaryLabel: $t(primaryLabelKey),
+    primaryLabel: $t('page.statistics.period.today'),
     primaryValue,
-    secondaryLabel: $t(secondaryLabelKey),
+    secondaryLabel: $t('page.statistics.period.cumulative'),
     secondaryValue,
     title: $t(titleKey),
     tone,

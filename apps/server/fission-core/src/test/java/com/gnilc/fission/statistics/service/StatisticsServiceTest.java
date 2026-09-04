@@ -90,7 +90,7 @@ class StatisticsServiceTest {
     }
 
     @Test
-    void overviewNormalizesMissingInvitedRegistrationCountsToZero() {
+    void overviewNormalizesMissingInvitationCountsToZero() {
         Instant from = Instant.parse("2026-08-27T23:00:00Z");
         Instant to = Instant.parse("2026-08-28T03:47:19Z");
         when(statisticsDao.selectOverview(from, to)).thenReturn(new StatisticsOverviewBo());
