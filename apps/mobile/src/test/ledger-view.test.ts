@@ -1,10 +1,12 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { setCurrentTimezone } from '@vben/utils';
+
 import { createPinia, setActivePinia } from 'pinia';
 import { PullRefresh, List as VanList } from 'vant';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
@@ -24,7 +26,12 @@ vi.mock('#/api/core', async (importOriginal) => ({
   ...financeApi,
 }));
 
+enableAutoUnmount(afterEach);
+
 describe('ledger view', () => {
+  beforeEach(() => setCurrentTimezone('Asia/Shanghai'));
+  afterEach(() => setCurrentTimezone());
+
   it('loads unfiltered ledger records without business record tabs', async () => {
     const wrapper = await mountView();
 
@@ -138,6 +145,7 @@ describe('ledger view', () => {
     return mount(LedgerView, {
       global: {
         plugins: [pinia, router, i18n],
+        stubs: { NavBar: true },
       },
     });
   }

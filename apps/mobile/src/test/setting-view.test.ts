@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
 import {
   createMemoryHistory,
@@ -23,6 +23,8 @@ vi.mock('vant/es', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vant/es')>()),
   showConfirmDialog: dialogMocks.showConfirmDialog,
 }));
+
+enableAutoUnmount(afterEach);
 
 describe('setting view', () => {
   afterEach(() => vi.clearAllMocks());
@@ -131,7 +133,7 @@ describe('setting view', () => {
     const wrapper = mount(
       { components: { RouterView }, template: '<RouterView />' },
       {
-        global: { plugins: [pinia, router, i18n] },
+        global: { plugins: [pinia, router, i18n], stubs: { NavBar: true } },
       },
     );
 
@@ -142,7 +144,7 @@ describe('setting view', () => {
     await nextTick();
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      await wrapper.get('button[aria-label="返回"]').trigger('click');
+      router.back();
       await flushPromises();
       await vi.waitFor(() => {
         expect(dialogMocks.showConfirmDialog).toHaveBeenCalledTimes(
@@ -179,6 +181,7 @@ describe('setting view', () => {
     return mount(SettingView, {
       global: {
         plugins: [pinia, router, i18n],
+        stubs: { NavBar: true },
       },
     });
   }

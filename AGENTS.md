@@ -8,7 +8,8 @@
 - Keep one `AGENTS.md` and one `CONTEXT.md` per independently managed large module. Do not add finer-grained files unless that subtree has genuinely independent ownership and rules.
 - The plain `AGENTS.md` and `CONTEXT.md` files are the only authoritative versions. Do not add localized mirrors such as `AGENTS_zh-CN.md` or `CONTEXT_zh-CN.md`; translate explanations in the working conversation when needed.
 - Agent hosts that do not discover `AGENTS.md` automatically must be configured or prompted to read the applicable files.
-- See [`docs/agents/instruction-files.md`](docs/agents/instruction-files.md) for discovery and precedence rules.
+- Add or expand a prose execution rule only when its current evidence, single stable owner, and behavioral failure signal are explicit. When a second legitimate exception appears, narrow or retire the rule instead of accumulating exception clauses.
+- See [`docs/agents/instruction-files.md`](docs/agents/instruction-files.md) for discovery, precedence, and rule-ownership guidance.
 
 ## Domain Documentation
 
@@ -35,6 +36,16 @@
 - Gate every design branch, clarification question, test case, state, fallback, and implementation item behind evidence of a current project need. Valid evidence is an explicit user requirement, an accepted Issue/specification/ADR/domain contract, a current code path demonstrated to violate an existing contract, a failing test, or an observed incident or data condition. A theoretical possibility, generic best practice, or something that might be useful later is not evidence.
 - When that evidence is absent, exclude the scenario from the design instead of asking the user to decide how it should behave. Do not create user-visible states, warnings, recovery flows, compatibility paths, abstractions, or maintenance work for unsupported scenarios. An impossible-state assertion or diagnostic log may remain an internal implementation detail when it protects an existing invariant.
 - Example: Redis or MySQL being unavailable, or an operator manually deleting or corrupting MySQL data, is an external operational condition rather than behavior the current project can define away. Unless a current requirement, accepted operational contract, failing test, or observed incident explicitly requires recovery, do not design or ask about degraded modes, backup stores, automatic repair, synthetic states, Admin warnings, retry queues, or continued operation for those conditions. Preserve the established visible failure, transaction rollback, resource cleanup, and diagnostic logging behavior; scope recovery work separately when it is actually required.
+
+#### Test Evidence Gate
+
+- Gate every new or changed test, and every test cited as delivery evidence, with four questions: **Contract** identifies the observable behavior, invariant, failure mode, protocol, or infrastructure semantic; **Failure** identifies a realistic regression that would make the test fail while the code still compiles or the application still starts; **Evidence** explains why this is the lightest sufficient test layer; **Authority** checks whether another test already proves the fact more authoritatively.
+- Test real behavior rather than mirroring production classes or methods. Add a lower-level or higher-level test for the same contract only when it contributes distinct evidence such as exhaustive branches, deterministic fault injection, cross-component wiring, or real infrastructure semantics.
+- Keep the subject under test real. A mock, spy, or stub must not supply the behavior, validation, error classification, or return value that the test claims to verify.
+- Use mocks only to provide facts or failures owned by collaborators outside the subject. The real subject must consume that input and produce the asserted decision, transformation, cleanup, rollback, or observable interaction.
+- Treat an exception produced by a mocked collaborator as evidence only of the caller's propagation, mapping, cleanup, or transport behavior. In a Controller test, a mocked Service exception proves transport mapping only; prove a Service-owned negative rule with either a focused test using the real Service or an integration/API test that traverses it.
+- For a test claimed as evidence of a bug fix, first run the same focused command against the buggy state when possible. If replay is not viable, make one targeted mutation that breaks the repaired guard, branch, mapping, or state transition. Record `buggy or mutated -> FAIL` and `candidate -> PASS`; a test that stays green does not prove the repair.
+- When no correct seam can reach the real defect, record that limitation instead of substituting a self-fulfilling mock test. Test counts, coverage percentages, layer checklists, and an all-green suite are not substitutes for evidence.
 
 ### Replacement And Cleanup
 
@@ -89,6 +100,11 @@
 - Do not use empty catches, silent fallbacks, or default-success behavior that conceals failure.
 - Use the owning framework's validation, submission, persistence, and lifecycle flow rather than manually composing duplicate steps at each caller.
 - Handle transaction boundaries, idempotency, and failure ordering in the layer that owns data consistency.
+
+### Sensitive Information
+
+- Keep passwords, credentials, session tokens, signatures, raw internal errors, and rejected sensitive input out of URLs, user responses, ordinary logs, and state that does not need them.
+- Submit an optional password or secret update only when the user explicitly enters a new value in the current interaction. Do not trim or echo it, and do not reuse a previously loaded or cached value.
 
 ### Comments And Documentation
 

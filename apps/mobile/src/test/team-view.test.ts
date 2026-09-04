@@ -2,6 +2,8 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { setCurrentTimezone } from '@vben/utils';
+
 import { createPinia, setActivePinia } from 'pinia';
 import { PullRefresh, List as VanList } from 'vant';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,6 +69,7 @@ enableAutoUnmount(afterEach);
 
 describe('team view', () => {
   beforeEach(() => {
+    setCurrentTimezone('Asia/Shanghai');
     vi.mocked(getTeamOverview).mockReset().mockResolvedValue({
       autoTier: true,
       directRegistrationCount: '12',
@@ -121,6 +124,7 @@ describe('team view', () => {
         }),
       );
   });
+  afterEach(() => setCurrentTimezone());
 
   it('shows invitation and team information and switches customer levels', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);

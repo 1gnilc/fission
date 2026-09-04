@@ -2,7 +2,9 @@ package com.gnilc.fission.config;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.PropertySource;
+import org.springframework.core.env.PropertySourcesPropertyResolver;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
@@ -79,6 +81,28 @@ class ApplicationProfileConfigurationTest {
                 .contains("dev-placeholder");
         assertThat(String.valueOf(test.getProperty("app.s3.secret-key")))
                 .contains("dev-placeholder");
+    }
+
+    @Test
+    void loggingUsesEnvironmentBackedRollingFileLimits() throws IOException {
+        PropertySource<?> base = load("application.yml");
+
+        assertThat(base.getProperty("spring.application.name")).isEqualTo("fission");
+        assertThat(base.getProperty("logging.file.name"))
+                .isEqualTo("${LOG_FILE:logs/${spring.application.name:fission}.log}");
+        assertThat(base.getProperty("logging.logback.rollingpolicy.max-file-size"))
+                .isEqualTo("${LOG_MAX_FILE_SIZE:20MB}");
+        assertThat(base.getProperty("logging.logback.rollingpolicy.max-history"))
+                .isEqualTo("${LOG_MAX_HISTORY:30}");
+        assertThat(base.getProperty("logging.logback.rollingpolicy.total-size-cap"))
+                .isEqualTo("${LOG_TOTAL_SIZE_CAP:5GB}");
+        assertThat(base.getProperty("logging.logback.rollingpolicy.clean-history-on-start"))
+                .isEqualTo("${LOG_CLEAN_HISTORY_ON_START:true}");
+
+        MutablePropertySources sources = new MutablePropertySources();
+        sources.addFirst(base);
+        PropertySourcesPropertyResolver resolver = new PropertySourcesPropertyResolver(sources);
+        assertThat(resolver.getProperty("logging.file.name")).isEqualTo("logs/fission.log");
     }
 
     private void assertTestS3EnvironmentBacked(

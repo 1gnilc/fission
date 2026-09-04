@@ -1,10 +1,10 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { Button, NumberKeyboard, PasswordInput } from 'vant';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { useAuthStore, usePreferences } from '#/stores';
@@ -15,6 +15,8 @@ vi.mock('#/api/core', () => ({
   updateCustomerPaymentPassword: vi.fn().mockResolvedValue(undefined),
   getCustomerUserInfo: vi.fn().mockResolvedValue({ paymentPasswordSet: true }),
 }));
+
+enableAutoUnmount(afterEach);
 
 describe('security view', () => {
   it('shows login and payment password entries', async () => {
@@ -150,6 +152,7 @@ describe('security view', () => {
     return mount(SecurityView, {
       global: {
         plugins: [pinia, router, i18n],
+        stubs: { NavBar: true },
       },
     });
   }
