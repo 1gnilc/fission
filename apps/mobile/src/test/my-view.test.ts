@@ -1,13 +1,15 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
 import MyView from '#/views/my/index.vue';
+
+enableAutoUnmount(afterEach);
 
 describe('my view', () => {
   it('keeps the reference page item counts', async () => {
@@ -139,6 +141,7 @@ describe('my view', () => {
     return mount(MyView, {
       global: {
         plugins: [pinia, router, i18n],
+        stubs: { NavBar: true },
       },
     });
   }
