@@ -371,12 +371,12 @@ Red Proof 记录至少包含 buggy commit 或 mutation 描述、实际执行命�
 
 结果解释：
 
-| Buggy/Mutant | Candidate | 证据分类 |
-| --- | --- | --- |
-| FAIL | PASS | 能区分本次缺陷，可作为修复证据 |
-| PASS | PASS | 只能算既有回归证据，不能证明本次修复 |
-| FAIL | FAIL | 测试、环境或修复仍有问题 |
-| PASS | FAIL | 测试方向或候选行为可能错误 |
+| Buggy/Mutant | Candidate | 证据分类                             |
+| ------------ | --------- | ------------------------------------ |
+| FAIL         | PASS      | 能区分本次缺陷，可作为修复证据       |
+| PASS         | PASS      | 只能算既有回归证据，不能证明本次修复 |
+| FAIL         | FAIL      | 测试、环境或修复仍有问题             |
+| PASS         | FAIL      | 测试方向或候选行为可能错误           |
 
 文档、格式、纯重命名和没有声称修复缺陷的测试不要求 Red Proof，但新增测试仍必须通过 Value Gate。
 
