@@ -42,6 +42,8 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 class AdminCapabilityRoleIncrementalMigrationIT {
     private static final String MIGRATION =
             "sql/changeset/260904-production/00_admin_capability_roles.sql";
+    private static final String ISSUE_59_MIGRATION =
+            "sql/changeset/260904-production/01_ever_deposited_statistics.sql";
     private static final List<String> BASELINE_SCRIPTS = List.of(
             "01_rbac.sql", "02_admin.sql", "03_framework_permissions.sql",
             "04_rbac_permissions.sql", "05_admin_permissions.sql", "06_i18n.sql",
@@ -319,6 +321,7 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                   ) inactive_target_binding
                 """, Integer.class)).isZero();
 
+        runScript(ISSUE_59_MIGRATION);
         List<String> migratedCatalog = activeBuiltInCatalog(jdbc);
         runScript("sql/schema/21_admin_capability_roles.sql");
         assertThat(activeBuiltInCatalog(jdbc)).containsExactlyElementsOf(migratedCatalog);
@@ -329,6 +332,94 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                 .isInstanceOf(DataAccessException.class);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM az_role", Integer.class))
                 .isEqualTo(roleCount);
+    }
+
+    @Test
+    void issue59MigrationReconcilesEverDepositedCustomersAndTeamInfoPermission() {
+        runScript(MIGRATION);
+        insertMigrationCustomer(990_101L, 991_101L, "8019900101", "990101", false, 7L,
+                "PLATINUM", false);
+        insertMigrationCustomer(990_102L, 991_102L, "8019900102", "990102", false, 0L,
+                "REGULAR", false);
+        insertMigrationCustomer(990_103L, 991_103L, "8019900103", "990103", true, 0L,
+                "REGULAR", false);
+        insertMigrationCustomer(990_104L, 991_104L, "8019900104", "990104", false, 0L,
+                "REGULAR", true);
+        jdbc.update("""
+                INSERT INTO nv_team_customer (
+                    create_time, customer_id, team_customer_id, level, qualified
+                ) VALUES (UTC_TIMESTAMP(6), 990101, 990102, 1, 1)
+                """);
+        jdbc.update("""
+                INSERT INTO nv_customer_ledger (
+                    create_time, customer_id, amount, direction, type, ref,
+                    balance_before, balance_after
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 990101, 8.50, 'INCOME',
+                    'REFERRAL_LEVEL_REWARD', '990001', 0.00, 8.50
+                )
+                """);
+        insertSuccessfulCollectionEvidence(990_101L, 990_001L, "ISSUE59-A");
+        insertSuccessfulCollectionEvidence(990_104L, 990_004L, "ISSUE59-D");
+
+        runScript(ISSUE_59_MIGRATION);
+        runScript(ISSUE_59_MIGRATION);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT ever_deposited FROM nv_customer WHERE id = 990101",
+                Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject(
+                "SELECT ever_deposited FROM nv_customer WHERE id = 990102",
+                Boolean.class)).isFalse();
+        assertThat(jdbc.queryForObject(
+                "SELECT ever_deposited FROM nv_customer WHERE id = 990103",
+                Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject(
+                "SELECT ever_deposited FROM nv_customer WHERE id = 990104",
+                Boolean.class)).isFalse();
+        assertThat(jdbc.queryForMap("""
+                SELECT qualified_count, referral_tier
+                  FROM nv_customer
+                 WHERE id = 990101
+                """))
+                .containsEntry("qualified_count", 7L)
+                .containsEntry("referral_tier", "PLATINUM");
+        assertThat(jdbc.queryForObject("""
+                SELECT qualified
+                  FROM nv_team_customer
+                 WHERE customer_id = 990101 AND team_customer_id = 990102
+                """, Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject("""
+                SELECT amount
+                  FROM nv_customer_ledger
+                 WHERE customer_id = 990101
+                """, java.math.BigDecimal.class)).isEqualByComparingTo("8.50");
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*)
+                  FROM az_role_permission binding
+                  JOIN az_role role ON role.id = binding.role_id
+                  JOIN az_permission permission ON permission.id = binding.permission_id
+                 WHERE binding.del = 0
+                   AND role.del = 0
+                   AND permission.del = 0
+                   AND permission.code = 'GET:/customer/team-info/{id}'
+                   AND role.code IN (
+                       'customer:account:manage',
+                       'customer:balance-and-earning:manage',
+                       'customer:referral:manage',
+                       'customer:withdrawal-account:manage'
+                   )
+                """, Integer.class)).isEqualTo(4);
+        assertThat(rolePermissionCodes("statistics:viewer"))
+                .doesNotContain("GET:/customer/team-info/{id}");
+        assertThat(jdbc.queryForObject("""
+                SELECT column_comment
+                  FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'nv_customer'
+                   AND column_name = 'ever_deposited'
+                """, String.class)).isEqualTo(
+                        "是否为已充值客户（已应用至少一笔成功 Collection Payment Sub-Transaction）");
     }
 
     @Test
@@ -445,6 +536,63 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                 INSERT INTO az_user (id, del, create_time, update_time)
                 VALUES (?, 0, UTC_TIMESTAMP(6), NULL)
                 """, userId);
+    }
+
+    private void insertMigrationCustomer(
+            long customerId,
+            long userId,
+            String phone,
+            String invitationCode,
+            boolean everDeposited,
+            long qualifiedCount,
+            String referralTier,
+            boolean deleted) {
+        jdbc.update("""
+                INSERT INTO nv_customer (
+                    id, del, create_time, user_id, dial_code, phone, password,
+                    nickname, status, qualified_count, ever_deposited,
+                    referral_tier, invitation_code, reg_ip
+                ) VALUES (
+                    ?, ?, UTC_TIMESTAMP(6), ?, '234', ?, 'hash', ?, 1, ?, ?, ?, ?,
+                    '127.0.0.1'
+                )
+                """, customerId, deleted, userId, phone, phone, qualifiedCount,
+                everDeposited, referralTier, invitationCode);
+    }
+
+    private void insertSuccessfulCollectionEvidence(
+            long customerId,
+            long depositId,
+            String transactionNo) {
+        jdbc.update("""
+                INSERT INTO nv_deposit (
+                    id, create_time, customer_id, principal, gift, paid_amount,
+                    status, paid_time
+                ) VALUES (
+                    ?, UTC_TIMESTAMP(6), ?, 10.00, 0.00, 10.00,
+                    'PAID', UTC_TIMESTAMP(6)
+                )
+                """, depositId, customerId);
+        jdbc.update("""
+                INSERT INTO nv_payment_transaction (
+                    create_time, type, ref_id, operation, transaction_no,
+                    status, amount, initiated_at, callback_url, channel_title,
+                    completion_source, completion_time
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 'DEPOSIT', ?, 'COLLECTION', ?,
+                    'COMPLETED', 10.00, UTC_TIMESTAMP(6),
+                    'https://example.test/callback', 'Migration',
+                    'PROVIDER', UTC_TIMESTAMP(6)
+                )
+                """, depositId, transactionNo);
+        jdbc.update("""
+                INSERT INTO nv_payment_sub_transaction (
+                    create_time, transaction_no, payment_type, outcome,
+                    payment_no, amount
+                ) VALUES (
+                    UTC_TIMESTAMP(6), ?, 'INITIAL', 'SUCCEEDED', ?, 10.00
+                )
+                """, transactionNo, transactionNo + "-PAYMENT");
     }
 
     private void assignRoles(long userId, String... roleCodes) {

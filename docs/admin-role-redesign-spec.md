@@ -56,13 +56,13 @@ Q10 已确认的角色自包含规则会使部分原 `customer:manager` 或 `wit
 
 ### 1.4 实施结果
 
-- current-schema 目录精确同步 30 个 built-in Role、203 条 Role-Permission 和 153 条 Role-Menu；
+- current-schema 目录精确同步 30 个 built-in Role、207 条 Role-Permission 和 153 条 Role-Menu；
 - 一次性 migration 按 RBAC Subject 的完整 Effective Access 投影目标 assignments，创建第 1.3 节唯一 Custom Role，并对不可表达组合在首个持久写入前 fail closed；
 - Schema、Migration、Authorization 定向测试分别为 8/8、4/4、11/11，通过角色调整的业务 API 测试为 54/54；
 - `pnpm lint` 和完整 `pnpm test` 通过，其中 Workspace 为 125 files / 853 tests，Mobile 为 48 / 186，Server fast 为 680；
 - 完整 Server `mvn verify` 通过，其中 `gnilc-auth-rbac` 集成为 72/72、`fission-core` 集成为 312/312、Bootstrap Application Context 为 2/2；既有 E2E 环境用例按原条件跳过；
-- 通过只读单事务流式克隆 `qint_0903_1` 到隔离 MySQL 8.0.37 完整演练：源库迁移前后均为 18 active Role；副本迁移后为 31 active Role（30 built-in、1 Custom）、203P/153M、Custom 绑定 2 个 Subject、0 active Legacy Role、0 inactive-target binding、0 migration procedure；Admin 表校验和不变，二次执行拒绝；
-- 发布 SQL SHA-256：`203f0bd2f4344ddf98e626980e856f7f85bee6a3acd65654cb46a03059932844`；
+- 原始 `00_admin_capability_roles.sql` 通过只读单事务流式克隆 `qint_0903_1` 到隔离 MySQL 8.0.37 完整演练：源库迁移前后均为 18 active Role；副本迁移后为 31 active Role（30 built-in、1 Custom）、203P/153M、Custom 绑定 2 个 Subject、0 active Legacy Role、0 inactive-target binding、0 migration procedure；Issue #59 的 `01_ever_deposited_statistics.sql` 随后把当前目录扩展为 207P/153M；
+- 原始 `00_admin_capability_roles.sql` SHA-256：`203f0bd2f4344ddf98e626980e856f7f85bee6a3acd65654cb46a03059932844`；
 - 发布 ZIP SHA-256：`ffdfef74b83b5e0cfbcd613f800b3a1a330fd60984a6beebffb45616029d8ac6`。
 
 ## 2. 已确认的问题
@@ -207,18 +207,18 @@ Admin User -> RBAC Subject -> 1..N Role -> Permission + Menu
 
 Q15-A 确认以下目录。全部 30 个 Role 均为 `built_in=1`，包括 2 个技术 Baseline Role 和 28 个 Admin Management Role。新建 Role 的 remark 统一为 `<中文名称>能力`；保留 Role 沿用本节明确的 remark。
 
-每个 Role 直接持有下列完整 grants，不存在 Role 继承或运行时 grant 展开。目录合计 203 条 Role-Permission 关系和 153 条 Role-Menu 关系；重复的自包含依赖按不同 Role 的独立关系分别计数。
+每个 Role 直接持有下列完整 grants，不存在 Role 继承或运行时 grant 展开。目录合计 207 条 Role-Permission 关系和 153 条 Role-Menu 关系；重复的自包含依赖按不同 Role 的独立关系分别计数。
 
 | 分组           | Role 数 | Permission 关系 | Menu 关系 |
 | -------------- | ------: | --------------: | --------: |
 | Baseline       |       2 |              39 |         2 |
-| Customer       |       4 |              24 |        18 |
+| Customer       |       4 |              28 |        18 |
 | Finance        |       9 |              55 |        49 |
 | Setting        |       4 |              15 |        20 |
 | Content        |       4 |              23 |        25 |
 | Market         |       2 |               9 |        10 |
 | 保留的有界角色 |       5 |              38 |        29 |
-| 合计           |      30 |             203 |       153 |
+| 合计           |      30 |             207 |       153 |
 
 ### 6.1 Baseline Roles
 
@@ -236,28 +236,28 @@ Q15-A 确认以下目录。全部 30 个 Role 均为 `built_in=1`，包括 2 个
 
 ### 6.2 Customer Management Roles
 
-#### `customer:account:manage` / 客户账户管理（7P / 6M）
+#### `customer:account:manage` / 客户账户管理（8P / 6M）
 
 - 职责：查询客户列表、详情和团队，并管理登录密码、支付密码、账户状态及真实客户分类；不包含客户提现账户。
-- Permission：`GET:/customer/info/{id}`；`POST:/customer/page`；`POST:/customer/team/page`；`POST:/customer/password/replace`；`POST:/customer/payment-password/reset`；`POST:/customer/status/update`；`POST:/customer/real-customer/update`
+- Permission：`GET:/customer/info/{id}`；`GET:/customer/team-info/{id}`；`POST:/customer/page`；`POST:/customer/team/page`；`POST:/customer/password/replace`；`POST:/customer/payment-password/reset`；`POST:/customer/status/update`；`POST:/customer/real-customer/update`
 - Menu：`Customer`；`CustomerList`；`CustomerReplacePassword`；`CustomerResetPaymentPassword`；`CustomerUpdateStatus`；`CustomerUpdateRealCustomer`
 
-#### `customer:balance-and-earning:manage` / 客户余额与收益管理（6P / 5M）
+#### `customer:balance-and-earning:manage` / 客户余额与收益管理（7P / 5M）
 
 - 职责：查询客户，并执行余额增加、余额扣减和客户每日收益率调整。
-- Permission：`GET:/customer/info/{id}`；`POST:/customer/page`；`POST:/customer/team/page`；`POST:/customer/balance/add`；`POST:/customer/balance/deduct`；`POST:/customer/daily-earning-rate/update`
+- Permission：`GET:/customer/info/{id}`；`GET:/customer/team-info/{id}`；`POST:/customer/page`；`POST:/customer/team/page`；`POST:/customer/balance/add`；`POST:/customer/balance/deduct`；`POST:/customer/daily-earning-rate/update`
 - Menu：`Customer`；`CustomerList`；`CustomerBalanceAdd`；`CustomerBalanceDeduct`；`CustomerDailyEarningRate`
 
-#### `customer:referral:manage` / 客户推荐管理（5P / 4M）
+#### `customer:referral:manage` / 客户推荐管理（6P / 4M）
 
 - 职责：查询客户，并管理客户推荐等级及自动升级设置。
-- Permission：`GET:/customer/info/{id}`；`POST:/customer/page`；`POST:/customer/team/page`；`POST:/customer-referral-tier/update/{customerId}`；`POST:/customer-referral-tier/automatic/{customerId}`
+- Permission：`GET:/customer/info/{id}`；`GET:/customer/team-info/{id}`；`POST:/customer/page`；`POST:/customer/team/page`；`POST:/customer-referral-tier/update/{customerId}`；`POST:/customer-referral-tier/automatic/{customerId}`
 - Menu：`Customer`；`CustomerList`；`CustomerReferralTierUpdate`；`CustomerReferralTierAutomatic`
 
-#### `customer:withdrawal-account:manage` / 客户提现账户管理（6P / 3M）
+#### `customer:withdrawal-account:manage` / 客户提现账户管理（7P / 3M）
 
 - 职责：查询客户提现账户并保存或替换账户，仅读取选择所需的 Payment Bank 和 Provider Bank Code 数据。
-- Permission：`GET:/customer/info/{id}`；`POST:/customer/page`；`POST:/customer/team/page`；`POST:/customer/withdrawal-account/save`；`POST:/customer/withdrawal-account/{customerId}`；`POST:/payment-bank/list`
+- Permission：`GET:/customer/info/{id}`；`GET:/customer/team-info/{id}`；`POST:/customer/page`；`POST:/customer/team/page`；`POST:/customer/withdrawal-account/save`；`POST:/customer/withdrawal-account/{customerId}`；`POST:/payment-bank/list`
 - Menu：`Customer`；`CustomerList`；`CustomerWithdrawalAccount`
 
 `customer:withdrawal-account:manage` 不包含 `PaymentBank` 页面 Menu、Payment Bank 写 Permission 或其他 Customer 管理按钮。
@@ -625,7 +625,7 @@ M1(s) = M0(s)
 Schema 测试必须逐 Role 精确断言：
 
 - 30 个 built-in Role，分组为 Baseline 2、Customer 4、Finance 9、Setting 4、Content 4、Market 2、保留有界角色 5；
-- built-in grants 合计 203 条 Role-Permission 和 153 条 Role-Menu；
+- built-in grants 合计 207 条 Role-Permission 和 153 条 Role-Menu；
 - Role code、name、remark、`built_in=1` 与第 6 节完全相等；
 - 每个 Role 的完整 Permission code 和 Menu name 集合与第 6 节完全相等；
 - 每个页面 Menu 具有完整祖先闭包，每个职责按钮只出现在声明的 Role；
@@ -686,6 +686,7 @@ Schema 测试必须逐 Role 精确断言：
 - 初始为 18 个 active Role、17 个 built-in、11 个 Legacy Role、0 个目标 action-style Role 和 0 个 migration procedure；
 - 迁移只按匿名 RBAC Subject 的完整 Effective Permission/Menu 投影，修改 username、昵称或 Subject ID 不改变结果；
 - 迁移前存在四种 Legacy Role assignment 签名，迁移后 Permission 计数分别为 `93 -> 94`、`146 -> 146`、`111 -> 111`、`48 -> 49`，Menu 计数分别保持 `76`、`118`、`92`、`29`；
+- Issue #59 的后续幂等迁移为四个 Customer Management Role 增加 `GET:/customer/team-info/{id}`；持有任一这些角色的 Subject 仅新增该 Team Info 读取能力，不新增 Menu、按钮或其他 Customer 操作；
 - 两个 Subject 绑定 `setting:referral-level:manage`，拥有完整推荐规则的 Subject 只绑定 built-in `setting:referral-rules:manage`；
 - 两个 Subject 的唯一新增 Effective Permission 为 `POST:/payment-bank/list`，其他 Subject Permission 完全相等，所有 Subject Menu 完全相等；
 - `deposit:operator + payment-channel:viewer` 成功投影到 `finance:deposit:process` 并退役 viewer；
@@ -735,7 +736,7 @@ apps/server/fission-core/src/main/java/**
 只有同时满足以下条件，本 Issue 才可视为实施完成：
 
 - 角色目录不包含岗位角色或用户快照角色；
-- 角色目录精确包含 30 个 built-in Role、203 条 Role-Permission 和 153 条 Role-Menu，迁移后另有唯一的 `setting:referral-level:manage` Custom Role；
+- 角色目录精确包含 30 个 built-in Role、207 条 Role-Permission 和 153 条 Role-Menu，迁移后另有唯一的 `setting:referral-level:manage` Custom Role；
 - Admin User 与 Role 保持多对多且可独立调整；
 - 第 6 节全部角色矩阵被 SQL 和测试精确实现；
 - 旧粗粒度 Role 已在全部绑定迁移后退役；

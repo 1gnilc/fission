@@ -56,6 +56,8 @@ class StatisticsServiceTest {
         stored.setTotalCustomerCount(30L);
         stored.setTodayInvitedRegistrationCustomerCount(5L);
         stored.setTotalInvitedRegistrationCustomerCount(25L);
+        stored.setTodayInvitedEverDepositedCustomerCount(2L);
+        stored.setTotalInvitedEverDepositedCustomerCount(11L);
         stored.setTodayDepositCustomerCount(2L);
         stored.setTotalDepositCustomerCount(12L);
         stored.setTodayFirstDepositCustomerCount(1L);
@@ -78,6 +80,8 @@ class StatisticsServiceTest {
         assertThat(result.getTodayNewCustomerCount()).isEqualTo(3L);
         assertThat(result.getTodayInvitedRegistrationCustomerCount()).isEqualTo(5L);
         assertThat(result.getTotalInvitedRegistrationCustomerCount()).isEqualTo(25L);
+        assertThat(result.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(result.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(11L);
         assertThat(result.getTodayFirstDepositCustomerCount()).isEqualTo(1L);
         assertThat(result.getTodayDepositAmount()).isEqualByComparingTo("150.25");
         assertThat(result.getCurrentOnlineCustomerCount()).isEqualTo(2L);
@@ -99,6 +103,8 @@ class StatisticsServiceTest {
 
         assertThat(result.getTodayInvitedRegistrationCustomerCount()).isZero();
         assertThat(result.getTotalInvitedRegistrationCustomerCount()).isZero();
+        assertThat(result.getTodayInvitedEverDepositedCustomerCount()).isZero();
+        assertThat(result.getTotalInvitedEverDepositedCustomerCount()).isZero();
     }
 
     @Test

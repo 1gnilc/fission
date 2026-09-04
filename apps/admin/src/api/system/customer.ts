@@ -58,6 +58,20 @@ export namespace CustomerApi {
     referrerId?: string;
   }
 
+  export interface TeamInfo {
+    autoTier: boolean;
+    directRegistrationCount: string;
+    invitationCode: string;
+    level1EverDepositedCustomerCount: string;
+    level1TeamCount: string;
+    level2EverDepositedCustomerCount: string;
+    level2TeamCount: string;
+    level3EverDepositedCustomerCount: string;
+    level3TeamCount: string;
+    qualifiedCount: string;
+    referralTier: ReferralTier;
+  }
+
   export interface TeamCustomer {
     depositTotal: string;
     dialCode: string;
@@ -111,6 +125,12 @@ export function getCustomerPage(params?: CustomerApi.Query) {
 export function getCustomerInfo(customerId: string) {
   return requestClient.get<CustomerApi.Detail>(
     `/customer/info/${encodeURIComponent(customerId)}`,
+  );
+}
+
+export function getCustomerTeamInfo(customerId: string) {
+  return requestClient.get<CustomerApi.TeamInfo>(
+    `/customer/team-info/${encodeURIComponent(customerId)}`,
   );
 }
 

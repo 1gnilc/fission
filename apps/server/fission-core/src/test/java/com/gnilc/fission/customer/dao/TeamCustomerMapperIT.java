@@ -8,6 +8,7 @@ import com.gnilc.common.config.MybatisPlusConfiguration;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
 import com.gnilc.fission.customer.entity.bo.TeamCustomerBo;
+import com.gnilc.fission.customer.entity.bo.CustomerTeamCounts;
 import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
@@ -67,9 +68,9 @@ class TeamCustomerMapperIT {
         assertThat(counts.getLevel1Count()).isZero();
         assertThat(counts.getLevel2Count()).isZero();
         assertThat(counts.getLevel3Count()).isZero();
-        assertThat(counts.getDepositCustomerCount()).isZero();
+        assertThat(counts.getEverDepositedCustomerCount()).isZero();
         assertThat(counts.getTodayTeamSize()).isZero();
-        assertThat(counts.getTodayValidSize()).isZero();
+        assertThat(counts.getTodayNewEverDepositedCustomerCount()).isZero();
         assertThat(counts.getLevel1TotalEarned()).isEqualByComparingTo("0.00");
         assertThat(counts.getLevel2TotalEarned()).isEqualByComparingTo("0.00");
         assertThat(counts.getLevel3TotalEarned()).isEqualByComparingTo("0.00");
@@ -104,6 +105,40 @@ class TeamCustomerMapperIT {
         assertThat(counts.getTodayTeamSize()).isEqualTo(3L);
     }
 
+    @Test
+    void getCustomerTeamCountsAggregatesEachLevelAndEverDepositedMembers() {
+        CustomerBo root = insertCustomer("8050000051", "100051", 9151L);
+        CustomerBo levelOneEverDeposited = insertCustomer(
+                "8050000052", "100052", 9152L);
+        CustomerBo levelOneNotDeposited = insertCustomer(
+                "8050000053", "100053", 9153L);
+        CustomerBo levelTwoEverDeposited = insertCustomer(
+                "8050000054", "100054", 9154L);
+        CustomerBo levelThreeNotDeposited = insertCustomer(
+                "8050000055", "100055", 9155L);
+        insertRelationships(List.of(
+                relationship(root, levelOneEverDeposited, 1),
+                relationship(root, levelOneNotDeposited, 1),
+                relationship(root, levelTwoEverDeposited, 2),
+                relationship(root, levelThreeNotDeposited, 3)));
+        jdbcTemplate.update("""
+                UPDATE nv_customer
+                   SET ever_deposited = 1,
+                       real_customer = 0,
+                       status = 0
+                 WHERE id IN (?, ?)
+                """, levelOneEverDeposited.getId(), levelTwoEverDeposited.getId());
+
+        CustomerTeamCounts counts = teamCustomerDao.getCustomerTeamCounts(root.getId());
+
+        assertThat(counts.getLevel1TeamCount()).isEqualTo(2L);
+        assertThat(counts.getLevel1EverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(counts.getLevel2TeamCount()).isEqualTo(1L);
+        assertThat(counts.getLevel2EverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(counts.getLevel3TeamCount()).isEqualTo(1L);
+        assertThat(counts.getLevel3EverDepositedCustomerCount()).isZero();
+    }
+
     /** Overview 按触发 Deposit 所属层级聚合 Referral Level Reward。 */
     @Test
     void getOverviewCountsAttributesReferralLevelRewardsToTeamLevels() {
@@ -128,9 +163,9 @@ class TeamCustomerMapperIT {
         assertThat(counts.getLevel1TotalEarned()).isEqualByComparingTo("100.25");
         assertThat(counts.getLevel2TotalEarned()).isEqualByComparingTo("20.50");
         assertThat(counts.getLevel3TotalEarned()).isEqualByComparingTo("0.00");
-        assertThat(counts.getDepositCustomerCount()).isEqualTo(2L);
+        assertThat(counts.getEverDepositedCustomerCount()).isEqualTo(2L);
         assertThat(counts.getTodayTeamSize()).isEqualTo(2L);
-        assertThat(counts.getTodayValidSize()).isEqualTo(2L);
+        assertThat(counts.getTodayNewEverDepositedCustomerCount()).isEqualTo(2L);
     }
 
     /** Overview 使用调用方提供的 UTC 日界线统计本地“今日”。 */
@@ -165,6 +200,16 @@ class TeamCustomerMapperIT {
                      'TEAM-BEFORE-DAY', 'TEAM-IN-DAY'
                  )
                 """);
+        jdbcTemplate.update("""
+                UPDATE nv_payment_sub_transaction
+                   SET create_time = CASE transaction_no
+                       WHEN 'TEAM-BEFORE-DAY' THEN '2026-08-13 23:59:59.000000'
+                       ELSE '2026-08-14 00:00:00.000000'
+                   END
+                 WHERE transaction_no IN (
+                     'TEAM-BEFORE-DAY', 'TEAM-IN-DAY'
+                 )
+                """);
 
         TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
                 root.getId(),
@@ -172,7 +217,7 @@ class TeamCustomerMapperIT {
                 Instant.parse("2026-08-15T00:00:00Z"));
 
         assertThat(counts.getTodayTeamSize()).isEqualTo(1L);
-        assertThat(counts.getTodayValidSize()).isEqualTo(1L);
+        assertThat(counts.getTodayNewEverDepositedCustomerCount()).isEqualTo(1L);
     }
 
     /** 分页查询隔离所属 Customer 和层级，并按注册时间和 ID 倒序。 */
@@ -327,6 +372,17 @@ class TeamCustomerMapperIT {
                     'Test Channel', 'PROVIDER', UTC_TIMESTAMP(6)
                 )
                 """, depositId, transactionNo);
+        jdbcTemplate.update("""
+                INSERT INTO nv_payment_sub_transaction (
+                    create_time, transaction_no, payment_type, outcome,
+                    payment_no, amount
+                ) VALUES (
+                    UTC_TIMESTAMP(6), ?, 'INITIAL', 'SUCCEEDED', UUID(), 100.00
+                )
+                """, transactionNo);
+        jdbcTemplate.update(
+                "UPDATE nv_customer SET ever_deposited = 1 WHERE id = ?",
+                customer.getId());
         return depositId;
     }
 

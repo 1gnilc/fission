@@ -10,12 +10,14 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.customer.dao.TeamCustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
+import com.gnilc.fission.customer.entity.bo.CustomerTeamCounts;
 import com.gnilc.fission.customer.entity.bo.TeamCustomerBo;
 import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
 import com.gnilc.fission.customer.entity.dto.CustomerTeamPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamOverviewDto;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
+import com.gnilc.fission.customer.entity.vo.CustomerTeamInfoVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.fission.customer.service.CustomerContextService;
@@ -146,9 +148,10 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         result.setLevel1Count(counts.getLevel1Count());
         result.setLevel2Count(counts.getLevel2Count());
         result.setLevel3Count(counts.getLevel3Count());
-        result.setDepositCustomerCount(counts.getDepositCustomerCount());
+        result.setEverDepositedCustomerCount(counts.getEverDepositedCustomerCount());
         result.setTodayTeamSize(counts.getTodayTeamSize());
-        result.setTodayValidSize(counts.getTodayValidSize());
+        result.setTodayNewEverDepositedCustomerCount(
+                counts.getTodayNewEverDepositedCustomerCount());
         ReferralLevelRates levelRates = settingService.getReferralLevelRates();
         result.setLevel1CommissionRate(formatDecimal(levelRates.getLevel1()));
         result.setLevel2CommissionRate(formatDecimal(levelRates.getLevel2()));
@@ -208,6 +211,29 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
             page.getRecords().forEach(teamCustomer -> teamCustomer.setQualified(null));
         }
         return PageResult.of(page, page.getRecords());
+    }
+
+    /** 查询 Customer Administration 使用的 Team Info。 */
+    @Override
+    public CustomerTeamInfoVo getCustomerTeamInfo(Long customerId) {
+        CustomerBo customer = customerContextService.requireCustomer(customerId);
+        CustomerTeamCounts counts = teamCustomerDao.getCustomerTeamCounts(customer.getId());
+        CustomerTeamInfoVo result = new CustomerTeamInfoVo();
+        result.setInvitationCode(customer.getInvitationCode());
+        result.setReferralTier(customer.getReferralTier());
+        result.setAutoTier(customer.getAutoTier());
+        result.setQualifiedCount(customer.getQualifiedCount());
+        result.setDirectRegistrationCount(counts.getLevel1TeamCount());
+        result.setLevel1TeamCount(counts.getLevel1TeamCount());
+        result.setLevel1EverDepositedCustomerCount(
+                counts.getLevel1EverDepositedCustomerCount());
+        result.setLevel2TeamCount(counts.getLevel2TeamCount());
+        result.setLevel2EverDepositedCustomerCount(
+                counts.getLevel2EverDepositedCustomerCount());
+        result.setLevel3TeamCount(counts.getLevel3TeamCount());
+        result.setLevel3EverDepositedCustomerCount(
+                counts.getLevel3EverDepositedCustomerCount());
+        return result;
     }
 
     /** 查询指定 Customer 某一层级的 Team Customer 数量。 */

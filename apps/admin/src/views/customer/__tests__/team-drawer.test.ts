@@ -10,20 +10,28 @@ const customer = {
   directRegistrationCount: '8',
   id: '7',
   invitationCode: 'ADA7',
+  level1EverDepositedCustomerCount: '4',
   level1TeamCount: '8',
+  level2EverDepositedCustomerCount: '2',
   level2TeamCount: '5',
+  level3EverDepositedCustomerCount: '1',
   level3TeamCount: '3',
   qualifiedCount: '3',
   referralTier: 'REGULAR' as const,
 };
 
 const runtime = vi.hoisted(() => ({
-  api: { getCustomerInfo: vi.fn() },
+  api: { getCustomerInfo: vi.fn(), getCustomerTeamInfo: vi.fn() },
   drawerOptions: undefined as Record<string, any> | undefined,
 }));
 
 vi.mock('#/api', () => runtime.api);
-vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+vi.mock('#/locales', () => ({
+  $t: (key: string, params?: Record<string, string>) =>
+    params
+      ? `${key}:${params.teamCount}/${params.everDepositedCustomerCount}`
+      : key,
+}));
 
 vi.mock('../modules/team.vue', async () => {
   const { defineComponent, h } = await import('vue');
@@ -80,6 +88,12 @@ vi.mock('element-plus', async () => {
         return () => h('div', slots.default?.());
       },
     });
+  const tabPane = defineComponent({
+    props: { label: { default: '', type: String } },
+    setup(props, { slots }) {
+      return () => h('div', [props.label, slots.default?.()]);
+    },
+  });
   const descriptionItem = defineComponent({
     props: { label: { default: '', type: String } },
     setup(props, { slots }) {
@@ -90,7 +104,7 @@ vi.mock('element-plus', async () => {
     ElAlert: container(),
     ElDescriptions: container(),
     ElDescriptionsItem: descriptionItem,
-    ElTabPane: container(),
+    ElTabPane: tabPane,
     ElTabs: container(),
   };
 });
@@ -98,7 +112,7 @@ vi.mock('element-plus', async () => {
 describe('customer team drawer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    runtime.api.getCustomerInfo.mockResolvedValue({ ...customer });
+    runtime.api.getCustomerTeamInfo.mockResolvedValue({ ...customer });
   });
 
   it('loads the selected Customer referral summary and all three team levels', async () => {
@@ -109,7 +123,8 @@ describe('customer team drawer', () => {
     await runtime.drawerOptions?.onOpenChange(true);
     await flushPromises();
 
-    expect(runtime.api.getCustomerInfo).toHaveBeenCalledWith('7');
+    expect(runtime.api.getCustomerTeamInfo).toHaveBeenCalledWith('7');
+    expect(runtime.api.getCustomerInfo).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain('page.customer.detail.invitationCode');
     expect(wrapper.text()).toContain('ADA7');
     expect(wrapper.text()).toContain('page.referralTiers.REGULAR');
@@ -119,6 +134,10 @@ describe('customer team drawer', () => {
     expect(wrapper.text()).toContain('team-1-7');
     expect(wrapper.text()).toContain('team-2-7');
     expect(wrapper.text()).toContain('team-3-7');
+    expect(wrapper.text()).toContain('page.customer.team.level1:8/4');
+    expect(wrapper.text()).toContain('page.customer.team.level2:5/2');
+    expect(wrapper.text()).toContain('page.customer.team.level3:3/1');
+    expect(wrapper.text()).toContain('page.customer.team.countHint');
     wrapper.unmount();
   });
 });

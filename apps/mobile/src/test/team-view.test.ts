@@ -17,7 +17,7 @@ vi.mock('#/api/core', () => ({
   getTeamOverview: vi.fn().mockResolvedValue({
     autoTier: true,
     directRegistrationCount: '12',
-    depositCustomerCount: '16',
+    everDepositedCustomerCount: '16',
     invitationCode: '123456',
     level1Count: '12',
     level1CommissionRate: '10.00',
@@ -36,7 +36,7 @@ vi.mock('#/api/core', () => ({
     nextTierRemaining: '2',
     nextTierThreshold: '10',
     todayTeamSize: '3',
-    todayValidSize: '2',
+    todayNewEverDepositedCustomerCount: '2',
     totalTeamSize: '28',
   }),
   getTeamCustomers: vi.fn().mockImplementation((level: number) =>
@@ -73,7 +73,7 @@ describe('team view', () => {
     vi.mocked(getTeamOverview).mockReset().mockResolvedValue({
       autoTier: true,
       directRegistrationCount: '12',
-      depositCustomerCount: '16',
+      everDepositedCustomerCount: '16',
       invitationCode: '123456',
       level1Count: '12',
       level1CommissionRate: '10.00',
@@ -92,7 +92,7 @@ describe('team view', () => {
       nextTierRemaining: '2',
       nextTierThreshold: '10',
       todayTeamSize: '3',
-      todayValidSize: '2',
+      todayNewEverDepositedCustomerCount: '2',
       totalTeamSize: '28',
     });
     vi.mocked(getTeamCustomers)
@@ -167,9 +167,9 @@ describe('team view', () => {
     expect(wrapper.text()).toContain('Invitation information');
     expect(wrapper.text()).toContain('123456');
     expect(wrapper.text()).toContain('Team size');
-    expect(wrapper.text()).toContain('Customers with deposits');
+    expect(wrapper.text()).toContain('Ever-deposited customers');
     expect(wrapper.text()).toContain('New today');
-    expect(wrapper.text()).toContain('Valid today');
+    expect(wrapper.text()).toContain('New ever-deposited customers today');
     expect(wrapper.findAll('[role="tab"]')).toHaveLength(3);
     expect(wrapper.get('[role="tabpanel"]').text()).toContain('😀*****');
     expect(wrapper.get('[role="tabpanel"]').text()).toContain('Amara O.');
@@ -284,7 +284,7 @@ describe('team view', () => {
       .mockResolvedValueOnce({
         autoTier: true,
         directRegistrationCount: '12',
-        depositCustomerCount: '16',
+        everDepositedCustomerCount: '16',
         invitationCode: '123456',
         level1Count: '12',
         level1CommissionRate: '10.00',
@@ -303,7 +303,7 @@ describe('team view', () => {
         nextTierRemaining: '2',
         nextTierThreshold: '10',
         todayTeamSize: '3',
-        todayValidSize: '2',
+        todayNewEverDepositedCustomerCount: '2',
         totalTeamSize: '28',
       });
 

@@ -173,6 +173,85 @@ class StatisticsMapperIT {
     }
 
     @Test
+    void countsInvitedEverDepositedCustomersFromBothCurrentRealClassifications() {
+        jdbc.update("UPDATE nv_customer SET real_customer = 0");
+        Long realReferrer = insertCustomer(
+                9921L, "8059900021", "990021", true, false,
+                "2026-08-01 00:00:00.000000");
+        Long nonRealReferrer = insertCustomer(
+                9922L, "8059900022", "990022", false, true,
+                "2026-08-01 00:00:00.000000");
+        Long firstDepositedToday = insertCustomer(
+                9923L, "8059900023", "990023", true, false,
+                "2026-08-01 00:00:00.000000", realReferrer);
+        Long firstDepositedEarlier = insertCustomer(
+                9924L, "8059900024", "990024", true, true,
+                "2026-08-01 00:00:00.000000", realReferrer);
+        Long nonRealInvitee = insertCustomer(
+                9925L, "8059900025", "990025", false, true,
+                "2026-08-01 00:00:00.000000", realReferrer);
+        Long nonRealReferrerInvitee = insertCustomer(
+                9926L, "8059900026", "990026", true, true,
+                "2026-08-01 00:00:00.000000", nonRealReferrer);
+        Long referrerless = insertCustomer(
+                9927L, "8059900027", "990027", true, true,
+                "2026-08-01 00:00:00.000000");
+        Long notEverDeposited = insertCustomer(
+                9928L, "8059900028", "990028", true, true,
+                "2026-08-01 00:00:00.000000", realReferrer);
+
+        insertDepositPayment(firstDepositedToday, "STAT-INVITE-A", "INITIAL", "10.00",
+                "2026-08-28 00:00:00.000000");
+        insertDepositSubTransaction("STAT-INVITE-A", "REPEAT", "5.00",
+                "2026-08-28 23:59:59.999999");
+        insertDepositPayment(firstDepositedEarlier, "STAT-INVITE-B", "INITIAL", "10.00",
+                "2026-08-20 01:00:00.000000");
+        insertDepositSubTransaction("STAT-INVITE-B", "REPEAT", "5.00",
+                "2026-08-28 12:00:00.000000");
+        insertDepositPayment(nonRealInvitee, "STAT-INVITE-C", "INITIAL", "10.00",
+                "2026-08-28 01:00:00.000000");
+        insertDepositPayment(nonRealReferrerInvitee, "STAT-INVITE-D", "INITIAL", "10.00",
+                "2026-08-28 01:00:00.000000");
+        insertDepositPayment(referrerless, "STAT-INVITE-E", "INITIAL", "10.00",
+                "2026-08-28 01:00:00.000000");
+        insertDepositPayment(notEverDeposited, "STAT-INVITE-F", "INITIAL", "10.00",
+                "2026-08-28 01:00:00.000000");
+        jdbc.update("UPDATE nv_customer SET ever_deposited = 1 WHERE id IN (?, ?, ?, ?, ?)",
+                firstDepositedToday, firstDepositedEarlier, nonRealInvitee,
+                nonRealReferrerInvitee, referrerless);
+
+        StatisticsOverviewBo included = statistics.selectOverview(FROM, TO);
+
+        assertThat(included.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(included.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(2L);
+
+        jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?", realReferrer);
+
+        StatisticsOverviewBo referrerExcluded = statistics.selectOverview(FROM, TO.minusNanos(1));
+
+        assertThat(referrerExcluded.getTodayInvitedEverDepositedCustomerCount()).isZero();
+        assertThat(referrerExcluded.getTotalInvitedEverDepositedCustomerCount()).isZero();
+
+        jdbc.update("UPDATE nv_customer SET real_customer = 1 WHERE id = ?", realReferrer);
+        jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?",
+                firstDepositedToday);
+
+        StatisticsOverviewBo inviteeExcluded = statistics.selectOverview(FROM.minusNanos(1), TO);
+
+        assertThat(inviteeExcluded.getTodayInvitedEverDepositedCustomerCount()).isZero();
+        assertThat(inviteeExcluded.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(1L);
+
+        jdbc.update("UPDATE nv_customer SET real_customer = 1 WHERE id = ?",
+                firstDepositedToday);
+
+        StatisticsOverviewBo restored = statistics.selectOverview(
+                FROM.minusNanos(1), TO.minusNanos(1));
+
+        assertThat(restored.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(restored.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(2L);
+    }
+
+    @Test
     void partialRangesCountIntersectingCustomerActivityHours() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
         Long customerId = insertCustomer(

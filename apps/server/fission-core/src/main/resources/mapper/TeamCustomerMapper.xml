@@ -13,15 +13,12 @@
                COALESCE(SUM(level = 2), 0) AS level2_count,
                COALESCE(SUM(level = 3), 0) AS level3_count,
                (SELECT COUNT(*)
-                  FROM nv_team_customer deposit_relationship
-                 WHERE deposit_relationship.customer_id = #{customerId}
-                   AND EXISTS (
-                       SELECT 1
-                         FROM nv_deposit completed_deposit
-                        WHERE completed_deposit.customer_id =
-                              deposit_relationship.team_customer_id
-                          AND completed_deposit.status = 'PAID'
-                   )) AS deposit_customer_count,
+                  FROM nv_team_customer deposited_relationship
+                  JOIN nv_customer deposited_member
+                    ON deposited_member.id = deposited_relationship.team_customer_id
+                   AND deposited_member.ever_deposited = 1
+                 WHERE deposited_relationship.customer_id = #{customerId}
+               ) AS ever_deposited_customer_count,
                (SELECT COUNT(*)
                   FROM nv_team_customer today_relationship
                   JOIN nv_customer today_member
@@ -32,25 +29,44 @@
                    AND today_member.create_time &lt; #{tomorrowStart}
                ) AS today_team_size,
                (SELECT COUNT(*)
-                  FROM nv_team_customer valid_relationship
-                 WHERE valid_relationship.customer_id = #{customerId}
+                  FROM nv_team_customer today_relationship
+                  JOIN nv_customer today_member
+                    ON today_member.id = today_relationship.team_customer_id
+                   AND today_member.ever_deposited = 1
+                 WHERE today_relationship.customer_id = #{customerId}
                    AND EXISTS (
                        SELECT 1
                          FROM nv_deposit today_deposit
+                         JOIN nv_payment_transaction today_transaction
+                           ON today_transaction.type = 'DEPOSIT'
+                          AND today_transaction.ref_id = today_deposit.id
+                          AND today_transaction.operation = 'COLLECTION'
+                         JOIN nv_payment_sub_transaction today_payment
+                           ON today_payment.transaction_no =
+                              today_transaction.transaction_no
+                          AND today_payment.outcome = 'SUCCEEDED'
+                          AND today_payment.payment_type IS NOT NULL
                         WHERE today_deposit.customer_id =
-                              valid_relationship.team_customer_id
-                          AND today_deposit.status = 'PAID'
-                          AND today_deposit.paid_time &gt;= #{todayStart}
-                          AND today_deposit.paid_time &lt; #{tomorrowStart}
+                              today_relationship.team_customer_id
+                          AND today_payment.create_time &gt;= #{todayStart}
+                          AND today_payment.create_time &lt; #{tomorrowStart}
                    )
                    AND NOT EXISTS (
                        SELECT 1
                          FROM nv_deposit earlier_deposit
+                         JOIN nv_payment_transaction earlier_transaction
+                           ON earlier_transaction.type = 'DEPOSIT'
+                          AND earlier_transaction.ref_id = earlier_deposit.id
+                          AND earlier_transaction.operation = 'COLLECTION'
+                         JOIN nv_payment_sub_transaction earlier_payment
+                           ON earlier_payment.transaction_no =
+                              earlier_transaction.transaction_no
+                          AND earlier_payment.outcome = 'SUCCEEDED'
+                          AND earlier_payment.payment_type IS NOT NULL
                         WHERE earlier_deposit.customer_id =
-                              valid_relationship.team_customer_id
-                          AND earlier_deposit.status = 'PAID'
-                          AND earlier_deposit.paid_time &lt; #{todayStart}
-                   )) AS today_valid_size,
+                              today_relationship.team_customer_id
+                          AND earlier_payment.create_time &lt; #{todayStart}
+                   )) AS today_new_ever_deposited_customer_count,
                COALESCE((
                    SELECT SUM(ledger.amount)
                      FROM nv_customer_ledger ledger
@@ -89,6 +105,26 @@
                ), 0.00) AS level3_total_earned
           FROM nv_team_customer
          WHERE customer_id = #{customerId}
+    </select>
+
+    <select id="getCustomerTeamCounts"
+            resultType="com.gnilc.fission.customer.entity.bo.CustomerTeamCounts">
+        SELECT COALESCE(SUM(relationship.level = 1), 0) AS level1_team_count,
+               COALESCE(SUM(relationship.level = 1
+                   AND member.ever_deposited = 1), 0)
+                   AS level1_ever_deposited_customer_count,
+               COALESCE(SUM(relationship.level = 2), 0) AS level2_team_count,
+               COALESCE(SUM(relationship.level = 2
+                   AND member.ever_deposited = 1), 0)
+                   AS level2_ever_deposited_customer_count,
+               COALESCE(SUM(relationship.level = 3), 0) AS level3_team_count,
+               COALESCE(SUM(relationship.level = 3
+                   AND member.ever_deposited = 1), 0)
+                   AS level3_ever_deposited_customer_count
+          FROM nv_team_customer relationship
+          LEFT JOIN nv_customer member
+            ON member.id = relationship.team_customer_id
+         WHERE relationship.customer_id = #{customerId}
     </select>
 
     <select id="getTeamCustomerPage"

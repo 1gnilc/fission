@@ -39,6 +39,18 @@
                AND referrer.del = 0
                AND referrer.real_customer = 1
              WHERE invited_customer.del = 0
+        ), invited_ever_deposited_customers AS (
+            SELECT first_deposit.first_paid_time
+              FROM first_deposits first_deposit
+              JOIN nv_customer invited_customer
+                ON invited_customer.id = first_deposit.customer_id
+               AND invited_customer.del = 0
+               AND invited_customer.real_customer = 1
+               AND invited_customer.ever_deposited = 1
+              JOIN nv_customer referrer
+                ON referrer.id = invited_customer.referrer_id
+               AND referrer.del = 0
+               AND referrer.real_customer = 1
         )
         SELECT (
                    SELECT COUNT(*)
@@ -62,6 +74,15 @@
                    SELECT COUNT(*)
                      FROM invited_registration_customers
                ) AS total_invited_registration_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM invited_ever_deposited_customers
+                    WHERE first_paid_time BETWEEN #{from} AND #{to}
+               ) AS today_invited_ever_deposited_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM invited_ever_deposited_customers
+               ) AS total_invited_ever_deposited_customer_count,
                (
                    SELECT COUNT(DISTINCT customer_id)
                      FROM successful_deposit_payments

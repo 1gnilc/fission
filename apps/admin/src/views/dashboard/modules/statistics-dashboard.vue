@@ -166,6 +166,13 @@ const overviewCards = computed<StatisticCard[]>(() => {
       'cyan',
     ),
     pairCard(
+      'page.statistics.metrics.invitedEverDepositedCustomerCount',
+      data.todayInvitedEverDepositedCustomerCount,
+      data.totalInvitedEverDepositedCustomerCount,
+      'lucide:user-round-check',
+      'indigo',
+    ),
+    pairCard(
       'page.statistics.metrics.depositCustomerCount',
       data.todayDepositCustomerCount,
       data.totalDepositCustomerCount,
@@ -193,14 +200,19 @@ const overviewCards = computed<StatisticCard[]>(() => {
       'lucide:circle-arrow-up',
       'rose',
     ),
-    pairCard(
-      'page.statistics.metrics.activeCustomerCount',
-      data.currentOnlineCustomerCount,
-      data.todayActiveCustomerCount,
-      'lucide:activity',
-      'indigo',
+    singleCard(
       'page.statistics.period.currentOnline',
+      data.currentOnlineCustomerCount,
+      undefined,
+      'lucide:wifi',
+      'blue',
+    ),
+    singleCard(
       'page.statistics.period.todayActive',
+      data.todayActiveCustomerCount,
+      undefined,
+      'lucide:activity',
+      'cyan',
     ),
     moneyPairCard(
       'page.statistics.metrics.workEarningAmount',
@@ -616,7 +628,7 @@ onMounted(() => {
           </div>
         </article>
         <article
-          v-for="placeholderIndex in overviewLoading && !overview ? 8 : 0"
+          v-for="placeholderIndex in overviewLoading && !overview ? 10 : 0"
           :key="`overview-loading-${placeholderIndex}`"
           aria-hidden="true"
           class="statistics-dashboard__metric-card statistics-dashboard__metric-card--loading"
@@ -877,8 +889,8 @@ onMounted(() => {
 
 .statistics-dashboard__metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.875rem;
 }
 
 .statistics-dashboard__metric-card,
@@ -896,11 +908,11 @@ onMounted(() => {
 
   position: relative;
   display: grid;
-  grid-template-columns: 2.875rem minmax(0, 1fr);
-  gap: 0.875rem;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.75rem;
   min-width: 0;
-  min-height: 8rem;
-  padding: 1.125rem;
+  min-height: 7.5rem;
+  padding: 1rem;
   overflow: hidden;
   border-radius: var(--statistics-dashboard-radius);
   transition:
@@ -996,9 +1008,9 @@ onMounted(() => {
 }
 
 .statistics-dashboard__metric-icon {
-  width: 2.875rem;
-  height: 2.875rem;
-  font-size: 1.375rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.25rem;
   border-radius: var(--statistics-dashboard-inner-radius);
 }
 
@@ -1066,6 +1078,13 @@ onMounted(() => {
   font-weight: 600;
   line-height: 1.25rem;
   color: hsl(var(--muted-foreground));
+}
+
+.statistics-dashboard__metric-title {
+  overflow-wrap: anywhere;
+}
+
+.statistics-dashboard__range-title {
   white-space: nowrap;
 }
 

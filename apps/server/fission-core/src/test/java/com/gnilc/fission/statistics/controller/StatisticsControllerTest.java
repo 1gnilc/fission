@@ -50,6 +50,8 @@ class StatisticsControllerTest {
         overview.setTodayNewCustomerCount(3L);
         overview.setTodayInvitedRegistrationCustomerCount(5L);
         overview.setTotalInvitedRegistrationCustomerCount(25L);
+        overview.setTodayInvitedEverDepositedCustomerCount(2L);
+        overview.setTotalInvitedEverDepositedCustomerCount(11L);
         overview.setTodayDepositAmount(new BigDecimal("150.25"));
         when(statisticsService.getOverview(argThat(dto ->
                 "2026-08-27T23:00:00Z".equals(dto.getFrom().toString())
@@ -77,6 +79,10 @@ class StatisticsControllerTest {
                         .value("5"))
                 .andExpect(jsonPath("$.data.totalInvitedRegistrationCustomerCount")
                         .value("25"))
+                .andExpect(jsonPath("$.data.todayInvitedEverDepositedCustomerCount")
+                        .value("2"))
+                .andExpect(jsonPath("$.data.totalInvitedEverDepositedCustomerCount")
+                        .value("11"))
                 .andExpect(jsonPath("$.data.todayDepositAmount").value("150.25"));
         mvc.perform(post("/statistics/range")
                         .contentType(MediaType.APPLICATION_JSON)

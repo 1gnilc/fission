@@ -13,7 +13,7 @@ import NavBar from '#/components/nav-bar/index.vue';
 
 const dataError = ref(false);
 const dataLoading = ref(false);
-const depositCustomerCount = ref('0');
+const everDepositedCustomerCount = ref('0');
 const levelRates = ref<ReferralApi.LevelRates>({
   level1Rate: '--',
   level2Rate: '--',
@@ -27,15 +27,15 @@ const { t } = useI18n();
 
 const invitationCode = ref('');
 const todayTeamSize = ref('0');
-const todayValidSize = ref('0');
+const todayNewEverDepositedCustomerCount = ref('0');
 const inviteSummary = computed(
   () =>
     [
       {
         icon: 'passed',
-        key: 'deposit-customers',
-        label: 'team.summary.depositCustomers',
-        value: depositCustomerCount.value,
+        key: 'ever-deposited-customers',
+        label: 'team.summary.everDepositedCustomers',
+        value: everDepositedCustomerCount.value,
       },
       {
         icon: 'add-o',
@@ -45,9 +45,9 @@ const inviteSummary = computed(
       },
       {
         icon: 'fire-o',
-        key: 'valid-today',
-        label: 'team.summary.todayValidSize',
-        value: todayValidSize.value,
+        key: 'new-ever-deposited-today',
+        label: 'team.summary.todayNewEverDepositedCustomers',
+        value: todayNewEverDepositedCustomerCount.value,
       },
     ] as const,
 );
@@ -87,9 +87,10 @@ async function loadInviteData() {
       getReferralLevelRates(),
     ]);
     invitationCode.value = overview.invitationCode;
-    depositCustomerCount.value = overview.depositCustomerCount;
+    everDepositedCustomerCount.value = overview.everDepositedCustomerCount;
     todayTeamSize.value = overview.todayTeamSize;
-    todayValidSize.value = overview.todayValidSize;
+    todayNewEverDepositedCustomerCount.value =
+      overview.todayNewEverDepositedCustomerCount;
     levelRates.value = rates;
   } catch {
     dataError.value = true;

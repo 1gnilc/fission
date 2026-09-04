@@ -726,8 +726,9 @@ class CustomerFinanceSchemaIT {
         assertThat(operationPermissionCount(
                 "POST:/team-customer/overview",
                 "POST:/team-customer/page",
-                "GET:/customer/info/{id}"))
-                .isEqualTo(3);
+                "GET:/customer/info/{id}",
+                "GET:/customer/team-info/{id}"))
+                .isEqualTo(4);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_permission
@@ -811,8 +812,9 @@ class CustomerFinanceSchemaIT {
         assertThat(operationPermissionCount(
                 "POST:/team-customer/overview",
                 "POST:/team-customer/page",
-                "GET:/customer/info/{id}"))
-                .isEqualTo(3);
+                "GET:/customer/info/{id}",
+                "GET:/customer/team-info/{id}"))
+                .isEqualTo(4);
         assertThat(operationPermissionCount(
                 "GET:/customer/team/overview",
                 "POST:/customer/team/members/page",
@@ -935,13 +937,15 @@ class CustomerFinanceSchemaIT {
                 """, Integer.class)).isEqualTo(16);
     }
 
-    private int operationPermissionCount(String first, String second, String third) {
+    private int operationPermissionCount(String... codes) {
+        String placeholders = String.join(",", java.util.Collections.nCopies(
+                codes.length, "?"));
         return jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_permission
-                 WHERE code IN (?, ?, ?)
+                 WHERE code IN (%s)
                    AND del = 0
-                """, Integer.class, first, second, third);
+                """.formatted(placeholders), Integer.class, (Object[]) codes);
     }
 
     private java.util.Map<String, Object> columnDefinition(String table, String column) {

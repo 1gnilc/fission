@@ -108,6 +108,53 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void authorizedAdminReadsMinimalTeamInfoWithoutChangingCustomerDetail() {
+        TokenPair admin = loginAsDefaultAdmin();
+        Long customerId = customerId();
+
+        Map<String, Object> teamInfo = given()
+                .header("Authorization", bearer(admin.getAccessToken()))
+                .get("/api/customer/team-info/{id}", customerId)
+                .then().statusCode(200)
+                .extract().path("data");
+
+        assertThat(teamInfo).containsOnlyKeys(
+                "invitationCode",
+                "referralTier",
+                "autoTier",
+                "qualifiedCount",
+                "directRegistrationCount",
+                "level1TeamCount",
+                "level1EverDepositedCustomerCount",
+                "level2TeamCount",
+                "level2EverDepositedCustomerCount",
+                "level3TeamCount",
+                "level3EverDepositedCustomerCount");
+        assertThat(teamInfo)
+                .containsEntry("qualifiedCount", "0")
+                .containsEntry("directRegistrationCount", "0")
+                .containsEntry("level1TeamCount", "0")
+                .containsEntry("level1EverDepositedCustomerCount", "0")
+                .containsEntry("level2TeamCount", "0")
+                .containsEntry("level2EverDepositedCustomerCount", "0")
+                .containsEntry("level3TeamCount", "0")
+                .containsEntry("level3EverDepositedCustomerCount", "0");
+
+        Map<String, Object> detail = given()
+                .header("Authorization", bearer(admin.getAccessToken()))
+                .get("/api/customer/info/{id}", customerId)
+                .then().statusCode(200)
+                .extract().path("data");
+
+        assertThat(detail).containsKeys("id", "level1TeamCount", "level2TeamCount",
+                "level3TeamCount");
+        assertThat(detail).doesNotContainKeys(
+                "level1EverDepositedCustomerCount",
+                "level2EverDepositedCustomerCount",
+                "level3EverDepositedCustomerCount");
+    }
+
+    @Test
     void manualReferralTierUpdatePersistsAndAppearsInCustomerReads() {
         TokenPair admin = loginAsDefaultAdmin();
         Long customerId = customerId();

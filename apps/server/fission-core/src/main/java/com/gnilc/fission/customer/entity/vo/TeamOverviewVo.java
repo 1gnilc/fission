@@ -26,14 +26,14 @@ public class TeamOverviewVo {
     /** L3 团队人数。 */
     private Long level3Count;
 
-    /** L1-L3 中已完成至少一次 Deposit 的 Customer 数量。 */
-    private Long depositCustomerCount;
+    /** L1-L3 Ever-Deposited Customer 数量。 */
+    private Long everDepositedCustomerCount;
 
     /** UTC 当日注册的 L1-L3 Customer 数量。 */
     private Long todayTeamSize;
 
-    /** UTC 当日首次完成 Deposit 的 L1-L3 Customer 数量。 */
-    private Long todayValidSize;
+    /** 本地今日首次成为 Ever-Deposited Customer 的 L1-L3 Customer 数量。 */
+    private Long todayNewEverDepositedCustomerCount;
 
     /** L1 Referral Level Reward 当前佣金率。 */
     private String level1CommissionRate;

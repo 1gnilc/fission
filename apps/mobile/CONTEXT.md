@@ -154,6 +154,8 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Paid Amount**: The exact cumulative amount of all successful Collection Payment Sub-Transactions belonging to one Deposit. It may be below, equal to, or above Deposit Principal and never includes Deposit Gift.
 
+**Ever-Deposited Customer**: A Customer for whom at least one successful Collection Payment Sub-Transaction has been applied. This is a permanent historical Customer fact independent of Customer Account Status, Real Customer Classification, and Referral Relationships. _Avoid_: Qualified Customer, Valid Customer, Customer Who Has Deposited
+
 **Deposit Gift**: The platform-funded amount applied exactly once when Paid Amount first reaches or exceeds Deposit Principal. It contributes to Deposit Credit but not Customer Deposit Total.
 
 **Deposit Credit**: The cumulative amount added to Customer Balance for a Deposit, consisting of Paid Amount plus the Deposit Gift after its threshold has been reached.
@@ -298,7 +300,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Managed Referral Tier**: One of the three Admin-maintained Referral Tiers: gold, platinum, or diamond. Regular is the Customer's implicit default and is not a managed tier record.
 
-**Qualified Direct Referral**: A directly referred Customer whose first successful Collection Payment Sub-Transaction has been applied, contributing at most once to the direct inviter's qualification count.
+**Qualified Direct Referral**: An Ever-Deposited Customer whose first successful Collection Payment Sub-Transaction has applied the qualification belonging to its direct Referrer, contributing at most once to that Referrer's qualification count. _Avoid_: Ever-Deposited Customer, Qualified Customer
 
 **Invitation Code**: A globally unique six-digit numeric code assigned to a Customer for registration binding. Leading zeroes are significant; `000000` is invalid. _Avoid_: Referral Code, Invite Token
 

@@ -91,7 +91,7 @@ public class CustomerBo implements Serializable {
     /** Qualified Direct Referral 数量。 */
     private Long qualifiedCount;
 
-    /** 是否已经有过首次成功 Deposit。 */
+    /** 是否为已充值客户，即至少已应用一笔成功 Collection Payment Sub-Transaction。 */
     private Boolean everDeposited;
 
     /** 是否曾经成功购买过 Earning Product。 */

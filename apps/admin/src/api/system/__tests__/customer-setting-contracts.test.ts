@@ -8,6 +8,7 @@ import {
   getCustomerInfo,
   getCustomerPage,
   getCustomerSupportSettings,
+  getCustomerTeamInfo,
   getCustomerTeamPage,
   getCustomerWithdrawalAccount,
   getRegSetting,
@@ -93,6 +94,7 @@ describe('customer and Setting API contracts', () => {
       status: true,
     });
     await getCustomerInfo('7/unsafe');
+    await getCustomerTeamInfo('7/unsafe');
     await replaceCustomerPassword('7', 'Replaced#456');
     await resetCustomerPaymentPassword('7');
     await updateCustomerStatus('7', false);
@@ -114,7 +116,10 @@ describe('customer and Setting API contracts', () => {
       paymentBankId: '44',
     });
 
-    expect(request.get.mock.calls).toEqual([['/customer/info/7%2Funsafe']]);
+    expect(request.get.mock.calls).toEqual([
+      ['/customer/info/7%2Funsafe'],
+      ['/customer/team-info/7%2Funsafe'],
+    ]);
     expect(request.post.mock.calls).toEqual([
       [
         '/customer/page',
