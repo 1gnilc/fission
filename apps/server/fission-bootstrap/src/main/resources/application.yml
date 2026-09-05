@@ -52,8 +52,8 @@ logging:
       total-size-cap: ${LOG_TOTAL_SIZE_CAP:5GB}
       clean-history-on-start: ${LOG_CLEAN_HISTORY_ON_START:true}
   level:
-    com.gnilc.auth.authz.rbac.dao: debug
-    com.gnilc.fission: debug
+    root: warn
+    com.gnilc: info
 app:
   i18n:
     default-locale: en-US
