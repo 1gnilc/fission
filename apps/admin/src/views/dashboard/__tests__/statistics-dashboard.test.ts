@@ -266,30 +266,30 @@ describe('statistics page', () => {
       ),
     ).toEqual([
       'page.statistics.metrics.customerCount',
-      'page.statistics.metrics.invitedRegistrationCustomerCount',
-      'page.statistics.metrics.invitedEverDepositedCustomerCount',
       'page.statistics.metrics.depositCustomerCount',
       'page.statistics.metrics.firstDepositCustomerCount',
+      'page.statistics.metrics.invitedRegistrationCustomerCount',
+      'page.statistics.metrics.invitedEverDepositedCustomerCount',
       'page.statistics.metrics.depositAmount',
       'page.statistics.metrics.withdrawalAmount',
       'page.statistics.period.currentOnline',
       'page.statistics.period.todayActive',
       'page.statistics.metrics.workEarningAmount',
     ]);
-    expect(metricCards[1]?.text()).toContain(
+    expect(metricCards[3]?.text()).toContain(
       'page.statistics.metrics.invitedRegistrationCustomerCount',
     );
-    expect(metricCards[1]?.text()).toContain('page.statistics.period.today');
-    expect(metricCards[1]?.text()).toContain('5');
-    expect(metricCards[1]?.text()).toContain(
+    expect(metricCards[3]?.text()).toContain('page.statistics.period.today');
+    expect(metricCards[3]?.text()).toContain('5');
+    expect(metricCards[3]?.text()).toContain(
       'page.statistics.period.cumulative',
     );
-    expect(metricCards[1]?.text()).toContain('25');
-    expect(metricCards[2]?.text()).toContain(
+    expect(metricCards[3]?.text()).toContain('25');
+    expect(metricCards[4]?.text()).toContain(
       'page.statistics.metrics.invitedEverDepositedCustomerCount',
     );
-    expect(metricCards[2]?.text()).toContain('2');
-    expect(metricCards[2]?.text()).toContain('11');
+    expect(metricCards[4]?.text()).toContain('2');
+    expect(metricCards[4]?.text()).toContain('11');
     expect(metricCards[7]?.text()).toContain('4');
     expect(metricCards[7]?.text()).not.toContain('9');
     expect(metricCards[8]?.text()).toContain('9');

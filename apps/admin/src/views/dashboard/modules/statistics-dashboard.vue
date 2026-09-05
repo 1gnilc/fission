@@ -159,20 +159,6 @@ const overviewCards = computed<StatisticCard[]>(() => {
       'blue',
     ),
     pairCard(
-      'page.statistics.metrics.invitedRegistrationCustomerCount',
-      data.todayInvitedRegistrationCustomerCount,
-      data.totalInvitedRegistrationCustomerCount,
-      'lucide:user-round-plus',
-      'cyan',
-    ),
-    pairCard(
-      'page.statistics.metrics.invitedEverDepositedCustomerCount',
-      data.todayInvitedEverDepositedCustomerCount,
-      data.totalInvitedEverDepositedCustomerCount,
-      'lucide:user-round-check',
-      'indigo',
-    ),
-    pairCard(
       'page.statistics.metrics.depositCustomerCount',
       data.todayDepositCustomerCount,
       data.totalDepositCustomerCount,
@@ -185,6 +171,20 @@ const overviewCards = computed<StatisticCard[]>(() => {
       'page.statistics.period.today',
       'lucide:user-plus',
       'violet',
+    ),
+    pairCard(
+      'page.statistics.metrics.invitedRegistrationCustomerCount',
+      data.todayInvitedRegistrationCustomerCount,
+      data.totalInvitedRegistrationCustomerCount,
+      'lucide:user-round-plus',
+      'cyan',
+    ),
+    pairCard(
+      'page.statistics.metrics.invitedEverDepositedCustomerCount',
+      data.todayInvitedEverDepositedCustomerCount,
+      data.totalInvitedEverDepositedCustomerCount,
+      'lucide:user-round-check',
+      'indigo',
     ),
     moneyPairCard(
       'page.statistics.metrics.depositAmount',
@@ -910,7 +910,7 @@ onMounted(() => {
   gap: 0.75rem;
   min-width: 0;
   min-height: 7.5rem;
-  padding: 1rem;
+  padding: 0.75rem;
   overflow: hidden;
   border-radius: var(--statistics-dashboard-radius);
   transition:
@@ -1109,7 +1109,7 @@ onMounted(() => {
   max-width: 100%;
   margin-top: 0.25rem;
   overflow: hidden;
-  font-size: clamp(1.375rem, 1.75vw, 1.875rem);
+  font-size: clamp(1.125rem, 1.35vw, 1.5rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -1128,6 +1128,7 @@ onMounted(() => {
 
 .statistics-dashboard__metric-value-number {
   min-width: 0;
+  padding-right: 0.08em;
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1;
