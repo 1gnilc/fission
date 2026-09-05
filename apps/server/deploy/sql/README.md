@@ -33,7 +33,7 @@
 默认管理员凭据：
 
 - 用户名：`admin`
-- 密码：`123456`
+- 初始密码：不在仓库文档中记录明文
 
 首次登录后必须立即修改默认密码。不要在公网环境中保留默认凭据。
 
@@ -71,7 +71,7 @@
 
 创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持可空的全产品 Daily Earning Rate Override，并持久记录是否曾成功购买过 Earning Product。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点，并为每个未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效 `customer` 角色绑定；Customer 是否启用不影响该基线绑定。
 
-默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、密码 `aA80666888..`、邀请码 `666888`。邀请码只在首次创建该顶层 Customer 时赋值，后续重跑保留其既有不可变值。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
+默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、初始密码不在仓库文档中记录、邀请码 `666888`。邀请码只在首次创建该顶层 Customer 时赋值，后续重跑保留其既有不可变值。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
 
 ### `09_customer_permissions.sql`
 
@@ -129,13 +129,9 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 首次初始化使用需求指定的默认密码；重复执行恢复账号与 mandatory Baseline Role，但不清除、恢复或替换任何普通 Role assignment。首次登录后必须立即修改默认密码。
 
-- `qi176531` 默认密码：`2VDx5wNHjyg`
-- `qi1767643` 默认密码：`vtKbN3pn8nQ2J4`
-- `qi298743` 默认密码：`TAPA4ZMFqtA`
-
 ### `21_admin_capability_roles.sql`
 
-作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、207 条 Role-Permission 和 153 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 28 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。完整矩阵见 [`docs/admin-role-redesign-spec.md`](../../../../docs/admin-role-redesign-spec.md)，后续新增 Admin 接口或功能先按 [`docs/role/admin-management-role-design-tree.md`](../../../../docs/role/admin-management-role-design-tree.md) 归类。
+作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、207 条 Role-Permission 和 153 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 28 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
 
 ## 首次部署
 
@@ -232,46 +228,6 @@ FROM az_menu
 WHERE keep_alive = 1 AND del = 0
 ORDER BY name;
 ```
-
-## 已有数据库升级
-
-本目录只维护当前版本的空库初始化脚本。已有数据库升级使用项目根目录 `.output/incremental.sql`；具体固定基线以制品文件头为准，必须通过部署记录或数据库指纹确认，不能根据文件名或本地分支猜测。该脚本不保证幂等；执行前必须停止应用写入并完成数据库备份，不得通过重复执行空库建表脚本替代迁移。
-
-`.output` 是不进入 Git 的外部发布制品目录；普通 commit 或 PR 不会携带迁移文件。交付本次版本时必须单独附带 `.output/incremental-sql.zip` 和 `.output/SHA256SUMS`，并按以下顺序操作：
-
-1. 从受控发布制品取得 ZIP 与校验清单，在同一目录执行 `grep ' incremental-sql.zip$' SHA256SUMS | shasum -a 256 -c -`。
-2. 解压后执行 `grep ' incremental.sql$' SHA256SUMS | shasum -a 256 -c -`，并核对文件头声明的固定基线。
-3. 停止应用写入、完成数据库备份并确认目标数据库。
-4. 只执行一次 `incremental.sql`；失败时从备份恢复，不得在部分成功的数据库上重跑。
-5. 执行发布验收查询后再恢复应用写入。
-
-以提交 `22f661437d0bfe82dd09e53f1af31bc388dc9730` 为起点的增量 SQL 统一位于 `deploy/changeset/260826-22f66143/`，按文件名前缀 `00`、`01`、`02`、`03`、`04` 顺序执行且不承诺重复执行幂等。`00_remove_unmapped_withdrawal.sql` 是针对 `qint_0826` 中无法关联 Payment Bank 的历史 Withdrawal 的一次性清理；`PaymentChannelQueryConfigurationIncrementalMigrationIT` 和 `PaymentBankIncrementalMigrationIT` 分别直接执行该目录中的 Query Configuration 与 Payment Bank 来源文件；发布打包时必须保持同一顺序。
-
-`03_payment_sub_transaction_and_financial_amount.sql` 将 Platform Currency 金额列统一为 `DECIMAL(23,6)`，新增 SHPay 的 Provider App ID 配置与 Payment Transaction 快照，使用 Deposit Paid Amount 替换持久化 Deposit Credit，创建不可变 Payment Sub-Transaction 并关联 Provider Callback Log，移除 Customer Ledger 的通用 `(customer_id, type, ref)` 唯一索引，并把既有 Deposit、Gift 和 Referral Reward Ledger 引用迁为 Deposit ID。该文件还为历史已完成 Collection 与最终 Transfer 回填 Sub-Transaction，并为 Withdrawal 与 Transfer 金额增加整数约束。
-
-`04_customer_product_purchase_qualification.sql` 为 Customer 新增永久的产品购买标记，并根据全部历史 Customer Earning Product Order 回填；Product Order 是否已过期不影响该标记。新 Purchase 在同一事务中置位，Withdrawal 提交由后端据此校验，Mobile 继续展示后端返回的 VIP 提示而不维护独立资格状态。
-
-以提交 `454dbbe6d2f1fd6c227d8eafb2ab929ad84f93d1` 为起点的本次增量 SQL 位于 `deploy/changeset/260828-454dbbe6/`，必须按 `00_customer_statistics_and_support.sql`、`01_payment_administration.sql`、`02_pending_work.sql`、`03_admin_list_keep_alive.sql` 顺序执行，且同样是一次性、非幂等迁移。四个文件头均声明完整基线 SHA，并在首个持久变更前校验必要 Admin、角色、菜单、权限和目标对象不存在或仍保持基线状态。
-
-`00_customer_statistics_and_support.sql` 新增 Real Customer Classification、每 Customer/UTC 小时唯一的长期活动事实、正常注册国家/地区 Setting、运营统计索引，以及 `statistics:viewer`、客户管理和统计权限，并为四个指定管理员绑定统计查看角色。统计查看员继续使用 `/dashboard`，由 Admin 根据角色加载 Statistics Dashboard。既有 Customer（包括顶层邀请根账号）全部保留默认真实分类，活动历史从迁移完成后开始，不进行历史回填。
-
-`01_payment_administration.sql` 新增支付交易分页权限与菜单、支付交易和 Provider Bank Code 查询索引，把共享回调证据按钮移动到 Customer 目录，并向 `withdrawal:manager` 授予现有全局回调日志和负载权限。该权限模型按已确认边界不隔离充值与提现回调证据。
-
-`02_pending_work.sql` 新增非公开的提现待处理数量权限，并同时绑定 `finance:manager` 与 `withdrawal:manager`，供 Admin 在拥有提现菜单时轮询 Pending Withdrawal 数量。
-
-`03_admin_list_keep_alive.sql` 为 21 个使用分页表格的顶层 Admin 列表页启用页面缓存。脚本在更新前逐项校验菜单名称、路径、组件、类型、启用状态、逻辑删除状态和 `keep_alive=0`；任一菜单偏离声明基线都会终止迁移。执行成功后必须清理 Redis 中全部 `sys:admin:menu-routes:*` 缓存，并让已登录 Admin 客户端重新加载或重新登录，再验证路由元数据和页面状态保留行为。
-
-以提交 `8201175883576466224f58058a3546ab5d35790c` 为起点的增量 SQL 位于 `deploy/changeset/260830-82011758/`。`00_remove_market_foreign_keys.sql` 一次性移除 Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 的全部六个外键，保留既有行与查找索引，并补充原先由 MySQL 外键隐式提供的 Product 查找索引；该脚本不承诺重复执行幂等。
-
-Admin Role 增量 SQL 位于 `deploy/changeset/260904-production/00_admin_capability_roles.sql`。它以 2026-09-04 只读采集并恢复复核的当前线上版本生产等价副本 `qint_0903_1` 为数据库基线，不从 Git commit 或当前空库初始化脚本推断线上状态。预检会验证 Legacy Role 精确 grants、目标 code 冲突、重复/物理孤儿关系和历史 inactive-target 关系，并按每个 RBAC Subject 的完整 Effective Permission/Menu 从 Legacy Role 限定的候选模块中投影目标 assignments；不读取用户名，也不逐 Legacy Role 机械替换。迁移后 Effective Menu 必须完全相等，唯一允许新增的 Effective Permission 是自包含提现能力所需的 `POST:/payment-bank/list`；`POST:/payment-channel/list` 必须已存在于迁移前 Effective Access。事务由临时 Stored Procedure 的异常处理器保证失败回滚，执行账号需要 `CREATE ROUTINE` 权限；过程对象会在最终 gate 前删除。迁移创建唯一共享 Custom Role `setting:referral-level:manage` 保存不能无扩权并入完整推荐规则角色的历史权限，其他 Custom Role 及其 assignments 保持不变，二次执行在持久写入前拒绝。
-
-Issue #59 的后续增量 SQL 为同目录 `01_ever_deposited_statistics.sql`，必须在 `00_admin_capability_roles.sql` 后执行。它幂等校准至少存在一笔 `PAID` Deposit 的当前 Customer 为 Ever-Deposited Customer，保留既有 true 值且不重建 Qualified Direct Referral、Referral Tier 或奖励；同时创建 `GET:/customer/team-info/{id}` 并精确补给四个 Customer Management Role。该脚本可安全重复执行。
-
-该线上副本采集时为 MySQL `8.0.37`，包含 18 个 active Role（其中 17 个 built-in）、11 个待退役 Role code、7 个按精确指纹保留的目标 code、23 个尚不存在的新目标 code、0 个普通运营 Custom Role，以及升级历史留下的 6 条 inactive Permission target 关系和 2 条 inactive Menu target 关系。后两类关系不参与 Effective Access，迁移将其作为审计报告输出而不在预检阶段误阻断；角色同步会在同一事务中清理对应关系。成功后为 30 个 built-in Role 加 1 个迁移 Custom Role。发布演练必须直接从该线上版本副本做只读单事务克隆，不得用某个 Git commit 的当前初始化脚本重建空库代替。
-
-Role migration 提交后、恢复流量前必须精确清理 Redis 的 `sys:admin:role-codes:*`、`sys:admin:menu-access-codes:*`、`sys:admin:menu-routes:*`，并重启全部 Server 节点清除 JVM Permission caches。禁止使用 `FLUSHDB` 或删除整个 `sys:admin:*`，否则会误删 Admin Session。已有 Access/Refresh Token 不因本 migration 自动失效，Admin 客户端需要完整刷新或重新登录以加载新角色和菜单。
-
-本次功能迁移会为既有 Payment Channel 增加三组可空 Query Capability 和默认值为 `0` 的 Priority；现有记录不推导或回填 Query Endpoint/Secret。它还会从现有 Payment Bank 名称派生唯一 Symbol，把旧 Bank Code 同时迁为 NekPay 与 WatchPay 的 Provider Bank Code，为 Withdrawal 回填 Payment Bank ID，并把 Transfer 使用的旧编码冻结为 Payment Transaction 的 Provider Bank Code。迁移在任何持久 DDL 前输出完整预检清单；重复 Symbol、无法关联的 Withdrawal/Recipient Change Log、无法回填的 Transfer 或未知 Provider 都会显式中止，必须先完成受控数据修复。ASCII 名称由 SQL `UPPER` 安全派生；非 ASCII 名称会输出 `BANK_SYMBOL_OVERRIDE_REQUIRED`，运维须用运行时相同的 Java `Locale.ROOT` 规则计算精确 Symbol，并在同一 MySQL 会话先设置 `@payment_bank_symbol_overrides = JSON_OBJECT('<paymentBankId>', '<symbol>', ...)` 后重新执行原始迁移文件。预检失败发生在首个持久 DDL 前，因此完成修复或设置 override 后可以从头重试。旧全局 Bank Code 和 Channel Tag 在成功回填后删除。迁移还会将既有 Announcement 迁为 `ALL_CUSTOMERS`；已启用记录保持启用，并以 `COALESCE(update_time, create_time)` 回填最近发布时间，已禁用记录的发布时间保持为空。迁移不生成 Recipient，About Us 初始为空；旧 `/announcement/enabled/current` 权限会替换为 `/announcement/applicable/list`，Announcement 启用数量锁会被移除，Banner 锁保持不变。发布前必须在上述固定基线的备份或预发布数据库按同一流程验证。
 
 ## 幂等性边界
 

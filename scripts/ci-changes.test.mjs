@@ -167,11 +167,6 @@ describe('ci change classification', () => {
       { server: true, serverFull: true },
     ],
     [
-      'deployment migration',
-      'apps/server/deploy/changeset/260826-22f66143/00_remove_unmapped_withdrawal.sql',
-      { server: true, serverFull: true },
-    ],
-    [
       'an authorization boundary',
       'apps/server/fission-core/src/main/java/com/gnilc/fission/authz/FissionRequiredRolePolicy.java',
       { e2e: true, server: true },

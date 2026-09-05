@@ -419,7 +419,7 @@ class AdminCapabilityRolesSchemaIT {
                     del, create_time, update_time, code, name, remark, built_in
                 ) VALUES (
                     0, UTC_TIMESTAMP(6), NULL,
-                    'customer:manager', '旧客户管理', '必须先执行增量迁移', 1
+                    'customer:manager', '旧客户管理', '旧角色待清理', 1
                 )
                 """);
         jdbc.update("""

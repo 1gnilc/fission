@@ -38,10 +38,11 @@ pnpm test:workspace
 pnpm test:admin
 pnpm test:mobile
 pnpm test:server
+pnpm verify
 pnpm verify:server
 ```
 
-`pnpm test` 会运行工作区前端测试、Mobile 测试和无需 Docker 的 Server 测试。可使用各 scoped 命令加快迭代；`pnpm verify:server` 额外运行依赖 Docker 的 Server 集成测试。
+`pnpm test` 会运行工作区前端测试、Mobile 测试和无需 Docker 的 Server 测试。`pnpm verify` 会运行完整验证阶段，包括依赖 Docker 的 Server 集成测试和全栈浏览器测试。可使用各 scoped 命令加快迭代。
 
 服务端说明见 [apps/server/README.zh-CN.md](apps/server/README.zh-CN.md)，强制测试规范见 [docs/test/testing-guide.md](docs/test/testing-guide.md)。
 

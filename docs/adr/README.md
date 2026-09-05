@@ -45,3 +45,4 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0037: Enforce Withdrawal Eligibility at submission](0037-enforce-withdrawal-eligibility-at-submission.md) | Accepted |
 | [0038: Derive Operational Statistics from Current Real Customer Classification](0038-derive-operational-statistics-from-current-real-customer-classification.md) | Accepted |
 | [0039: Keep Market relationships free of database foreign keys](0039-keep-market-relationships-free-of-database-foreign-keys.md) | Accepted |
+| [0040: Prefer module-level Admin management roles](0040-prefer-module-level-admin-management-roles.md) | Accepted |
