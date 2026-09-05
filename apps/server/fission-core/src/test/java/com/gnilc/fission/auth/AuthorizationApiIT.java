@@ -242,6 +242,40 @@ class AuthorizationApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void everyCustomerManagementRoleCanReadTeamInfoButUnrelatedRoleCannot() {
+        String managerAuth = bearer(loginAsDefaultAdmin().getAccessToken());
+        String limitedAdminId = adminId(managerAuth, "limited");
+        String limitedAuth = bearer(loginAsLimitedAdmin().getAccessToken());
+        String customerId = jdbc.queryForObject("""
+                SELECT CAST(id AS CHAR)
+                  FROM nv_customer
+                 WHERE phone = '8031234567'
+                """, String.class);
+
+        for (String roleCode : List.of(
+                "customer:account:manage",
+                "customer:balance-and-earning:manage",
+                "customer:referral:manage",
+                "customer:withdrawal-account:manage")) {
+            replaceRoles(managerAuth, limitedAdminId, List.of(roleCode));
+            given()
+                    .header("Authorization", limitedAuth)
+                    .get("/api/customer/team-info/{id}", customerId)
+                    .then()
+                    .statusCode(200)
+                    .body("code", equalTo(0));
+        }
+
+        replaceRoles(managerAuth, limitedAdminId, List.of("statistics:viewer"));
+        given()
+                .header("Authorization", limitedAuth)
+                .get("/api/customer/team-info/{id}", customerId)
+                .then()
+                .statusCode(403)
+                .body("code", equalTo(20003));
+    }
+
+    @Test
     void withdrawalAccountCapabilityProvidesOnlyItsCompleteExistingWorkflow() {
         String managerAuth = bearer(loginAsDefaultAdmin().getAccessToken());
         String limitedAdminId = adminId(managerAuth, "limited");

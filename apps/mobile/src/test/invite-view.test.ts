@@ -47,7 +47,7 @@ describe('invite view', () => {
     vi.clearAllMocks();
     vi.mocked(getTeamOverview).mockResolvedValue({
       directRegistrationCount: '0',
-      depositCustomerCount: '12',
+      everDepositedCustomerCount: '12',
       invitationCode: '123456',
       level1CommissionRate: '10.00',
       level1Count: '0',
@@ -60,7 +60,7 @@ describe('invite view', () => {
       level3TotalEarned: '0.00',
       qualifiedDirectReferralCount: '0',
       todayTeamSize: '5',
-      todayValidSize: '3',
+      todayNewEverDepositedCustomerCount: '3',
       totalTeamSize: '0',
     });
     vi.mocked(getReferralLevelRates).mockResolvedValue({
@@ -114,10 +114,10 @@ describe('invite view', () => {
     expect(wrapper.text()).toContain('123456');
     expect(wrapper.text()).toContain('/register?inviteCode=123456');
     expect(
-      wrapper.get('[data-invite-summary="deposit-customers"]').text(),
-    ).toContain('Customers with deposits');
+      wrapper.get('[data-invite-summary="ever-deposited-customers"]').text(),
+    ).toContain('Ever-deposited customers');
     expect(
-      wrapper.get('[data-invite-summary="deposit-customers"]').text(),
+      wrapper.get('[data-invite-summary="ever-deposited-customers"]').text(),
     ).toContain('12');
     expect(wrapper.get('[data-invite-summary="new-today"]').text()).toContain(
       'New today',
@@ -125,12 +125,12 @@ describe('invite view', () => {
     expect(wrapper.get('[data-invite-summary="new-today"]').text()).toContain(
       '5',
     );
-    expect(wrapper.get('[data-invite-summary="valid-today"]').text()).toContain(
-      'Valid today',
-    );
-    expect(wrapper.get('[data-invite-summary="valid-today"]').text()).toContain(
-      '3',
-    );
+    expect(
+      wrapper.get('[data-invite-summary="new-ever-deposited-today"]').text(),
+    ).toContain('New ever-deposited customers today');
+    expect(
+      wrapper.get('[data-invite-summary="new-ever-deposited-today"]').text(),
+    ).toContain('3');
     expect(wrapper.text()).not.toContain('Get Invitation Reward');
     expect(wrapper.text()).not.toContain('Invitation details');
     expect(wrapper.text()).not.toContain('Invitation Code');

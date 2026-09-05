@@ -9,6 +9,10 @@ import java.math.BigDecimal;
 public class StatisticsOverviewBo {
     private Long todayNewCustomerCount;
     private Long totalCustomerCount;
+    private Long todayInvitedRegistrationCustomerCount;
+    private Long totalInvitedRegistrationCustomerCount;
+    private Long todayInvitedEverDepositedCustomerCount;
+    private Long totalInvitedEverDepositedCustomerCount;
     private Long todayDepositCustomerCount;
     private Long totalDepositCustomerCount;
     private Long todayFirstDepositCustomerCount;

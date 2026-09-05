@@ -79,9 +79,9 @@ class TeamCustomerServiceTest {
         counts.setLevel1Count(2L);
         counts.setLevel2Count(1L);
         counts.setLevel3Count(1L);
-        counts.setDepositCustomerCount(3L);
+        counts.setEverDepositedCustomerCount(3L);
         counts.setTodayTeamSize(2L);
-        counts.setTodayValidSize(1L);
+        counts.setTodayNewEverDepositedCustomerCount(1L);
         counts.setLevel1TotalEarned(new BigDecimal("3400.00"));
         counts.setLevel2TotalEarned(new BigDecimal("620.00"));
         counts.setLevel3TotalEarned(new BigDecimal("180.00"));
@@ -107,9 +107,9 @@ class TeamCustomerServiceTest {
         assertThat(overview.getDirectRegistrationCount()).isEqualTo(2L);
         assertThat(overview.getQualifiedDirectReferralCount()).isEqualTo(1L);
         assertThat(overview.getTotalTeamSize()).isEqualTo(4L);
-        assertThat(overview.getDepositCustomerCount()).isEqualTo(3L);
+        assertThat(overview.getEverDepositedCustomerCount()).isEqualTo(3L);
         assertThat(overview.getTodayTeamSize()).isEqualTo(2L);
-        assertThat(overview.getTodayValidSize()).isEqualTo(1L);
+        assertThat(overview.getTodayNewEverDepositedCustomerCount()).isEqualTo(1L);
         assertThat(overview.getInvitationCode()).isEqualTo("123456");
         assertThat(overview.getCurrentTierRate()).isEqualTo("13.00");
         assertThat(overview.getNextTier()).isEqualTo("PLATINUM");

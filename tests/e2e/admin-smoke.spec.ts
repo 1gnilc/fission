@@ -82,6 +82,40 @@ function rowContaining(page: Page, text: string) {
   return page.locator('.vxe-body--row').filter({ hasText: text });
 }
 
+test('statistics overview renders ten cards as two rows of five', async ({
+  page,
+}) => {
+  await loginSuccessfully(page, 'admin', '123456');
+  const cards = page.locator('.statistics-dashboard__metric-card');
+  await expect(cards).toHaveCount(10);
+
+  const cardTops = await cards.evaluateAll((elements) =>
+    elements.map((element) => Math.round(element.getBoundingClientRect().top)),
+  );
+
+  expect(new Set(cardTops.slice(0, 5))).toHaveProperty('size', 1);
+  expect(new Set(cardTops.slice(5))).toHaveProperty('size', 1);
+  expect(cardTops[0]).toBeLessThan(cardTops[5] ?? 0);
+
+  const numberRightInset = await cards
+    .first()
+    .locator('.statistics-dashboard__metric-value-number')
+    .evaluate((element) => {
+      const text = element.firstChild;
+      if (!(text instanceof Text) || text.length === 0) {
+        throw new Error('Metric value has no text');
+      }
+      const lastCharacter = document.createRange();
+      lastCharacter.setStart(text, text.length - 1);
+      lastCharacter.setEnd(text, text.length);
+      return (
+        element.getBoundingClientRect().right -
+        lastCharacter.getBoundingClientRect().right
+      );
+    });
+  expect(numberRightInset).toBeGreaterThanOrEqual(1);
+});
+
 test('failed login can be retried and the resulting session can log out', async ({
   page,
 }) => {

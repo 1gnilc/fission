@@ -17,12 +17,16 @@ export namespace StatisticsApi {
     todayDepositAmount: Amount;
     todayDepositCustomerCount: string;
     todayFirstDepositCustomerCount: string;
+    todayInvitedEverDepositedCustomerCount: string;
+    todayInvitedRegistrationCustomerCount: string;
     todayNewCustomerCount: string;
     todayWithdrawalAmount: Amount;
     todayWorkEarningAmount: Amount;
     totalCustomerCount: string;
     totalDepositAmount: Amount;
     totalDepositCustomerCount: string;
+    totalInvitedEverDepositedCustomerCount: string;
+    totalInvitedRegistrationCustomerCount: string;
     totalWithdrawalAmount: Amount;
     totalWorkEarningAmount: Amount;
   }

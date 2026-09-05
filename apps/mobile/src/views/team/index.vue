@@ -47,9 +47,9 @@ const membersRefreshing = ref(false);
 const overviewAvailable = ref(false);
 const overviewLoading = ref(false);
 const teamSize = ref('0');
-const depositCustomerCount = ref('0');
+const everDepositedCustomerCount = ref('0');
 const todayTeamSize = ref('0');
-const todayValidSize = ref('0');
+const todayNewEverDepositedCustomerCount = ref('0');
 const qualifiedReferralCount = ref('0');
 const referralTier = ref('regular');
 const autoTier = ref(false);
@@ -68,8 +68,8 @@ const teamSummary = computed(
       },
       {
         icon: 'passed',
-        label: 'team.summary.depositCustomers',
-        value: depositCustomerCount.value,
+        label: 'team.summary.everDepositedCustomers',
+        value: everDepositedCustomerCount.value,
       },
       {
         icon: 'add-o',
@@ -78,8 +78,8 @@ const teamSummary = computed(
       },
       {
         icon: 'fire-o',
-        label: 'team.summary.todayValidSize',
-        value: todayValidSize.value,
+        label: 'team.summary.todayNewEverDepositedCustomers',
+        value: todayNewEverDepositedCustomerCount.value,
       },
     ] as const,
 );
@@ -164,9 +164,10 @@ async function loadOverview() {
     const overview = await getTeamOverview();
     invitationCode.value = overview.invitationCode;
     teamSize.value = overview.totalTeamSize;
-    depositCustomerCount.value = overview.depositCustomerCount;
+    everDepositedCustomerCount.value = overview.everDepositedCustomerCount;
     todayTeamSize.value = overview.todayTeamSize;
-    todayValidSize.value = overview.todayValidSize;
+    todayNewEverDepositedCustomerCount.value =
+      overview.todayNewEverDepositedCustomerCount;
     qualifiedReferralCount.value = overview.qualifiedDirectReferralCount;
     referralTier.value = overview.referralTier ?? 'regular';
     autoTier.value = overview.autoTier ?? false;

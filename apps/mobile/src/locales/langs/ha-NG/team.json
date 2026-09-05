@@ -12,7 +12,7 @@
     "title": "Bayanan gayyata"
   },
   "summary": {
-    "depositCustomers": "Abokan ciniki masu ajiya",
+    "everDepositedCustomers": "Abokan cinikin da suka taɓa ajiya",
     "teamSize": "Girman tawaga",
     "directRegistrations": "Rajista kai tsaye",
     "directQualified": "Kai tsaye / ingantattu",
@@ -28,7 +28,7 @@
     "refresh": "Sabunta bayanan tawaga",
     "title": "Bayanan tawaga",
     "todayTeamSize": "Sabbi yau",
-    "todayValidSize": "Masu inganci yau"
+    "todayNewEverDepositedCustomers": "Sabbin abokan cinikin da suka fara ajiya yau"
   },
   "customers": {
     "caption": "Ana nuna abokan cinikin tawagar {level}",

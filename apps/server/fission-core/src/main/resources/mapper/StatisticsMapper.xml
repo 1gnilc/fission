@@ -30,7 +30,31 @@
 
     <select id="selectOverview"
             resultType="com.gnilc.fission.statistics.entity.bo.StatisticsOverviewBo">
-        WITH <include refid="successfulDepositPaymentCtes"/>
+        WITH <include refid="successfulDepositPaymentCtes"/>,
+        invited_registration_customers AS (
+            SELECT invited_customer.create_time AS registration_time
+              FROM nv_customer invited_customer
+              JOIN nv_customer referrer
+                ON referrer.id = invited_customer.referrer_id
+               AND referrer.del = 0
+               AND referrer.real_customer = 1
+             WHERE invited_customer.del = 0
+        ), invited_ever_deposited_customers AS (
+            SELECT invited_customer.id AS customer_id
+              FROM nv_customer invited_customer
+             JOIN nv_customer referrer
+                ON referrer.id = invited_customer.referrer_id
+               AND referrer.del = 0
+               AND referrer.real_customer = 1
+             WHERE invited_customer.del = 0
+               AND invited_customer.real_customer = 1
+               AND invited_customer.ever_deposited = 1
+        ), first_paid_deposits AS (
+            SELECT customer_id, MIN(paid_time) AS first_paid_time
+              FROM nv_deposit
+             WHERE status = 'PAID'
+             GROUP BY customer_id
+        )
         SELECT (
                    SELECT COUNT(*)
                      FROM nv_customer customer
@@ -44,6 +68,26 @@
                     WHERE customer.del = 0
                       AND customer.real_customer = 1
                ) AS total_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM invited_registration_customers
+                    WHERE registration_time BETWEEN #{from} AND #{to}
+               ) AS today_invited_registration_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM invited_registration_customers
+               ) AS total_invited_registration_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM invited_ever_deposited_customers invited_customer
+                     JOIN first_paid_deposits first_deposit
+                       ON first_deposit.customer_id = invited_customer.customer_id
+                    WHERE first_deposit.first_paid_time BETWEEN #{from} AND #{to}
+               ) AS today_invited_ever_deposited_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM invited_ever_deposited_customers
+               ) AS total_invited_ever_deposited_customer_count,
                (
                    SELECT COUNT(DISTINCT customer_id)
                      FROM successful_deposit_payments

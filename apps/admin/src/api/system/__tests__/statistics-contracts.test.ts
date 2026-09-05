@@ -23,7 +23,6 @@ describe('statistics API contracts', () => {
       timezone: 'Africa/Lagos',
       to: '2026-08-28T03:47:19.000Z',
     };
-
     await getStatisticsOverview(overview);
     await getStatisticsRange(range);
 

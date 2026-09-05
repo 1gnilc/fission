@@ -12,7 +12,7 @@
     "title": "Àlàyé ìpè"
   },
   "summary": {
-    "depositCustomers": "Àwọn oníbàárà tó fi owó sí",
+    "everDepositedCustomers": "Àwọn oníbàárà tí wọ́n ti fi owó sílẹ̀",
     "teamSize": "Iye ọmọ ẹgbẹ́",
     "directRegistrations": "Ìforúkọsílẹ̀ taara",
     "directQualified": "Taara / tó pé",
@@ -28,7 +28,7 @@
     "refresh": "Sọ àlàyé ẹgbẹ́ di tuntun",
     "title": "Àlàyé ẹgbẹ́",
     "todayTeamSize": "Tuntun lónìí",
-    "todayValidSize": "Tó péye lónìí"
+    "todayNewEverDepositedCustomers": "Àwọn oníbàárà tuntun tí wọ́n kọ́kọ́ fi owó sílẹ̀ lónìí"
   },
   "customers": {
     "caption": "Àwọn oníbàárà ẹgbẹ́ {level}",

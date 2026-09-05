@@ -25,7 +25,7 @@ enableAutoUnmount(afterEach);
 const TEAM_OVERVIEW = {
   autoTier: true,
   currentTierRate: '13.00',
-  depositCustomerCount: '4',
+  everDepositedCustomerCount: '4',
   directRegistrationCount: '4',
   highestTier: false,
   invitationCode: '123456',
@@ -44,7 +44,7 @@ const TEAM_OVERVIEW = {
   qualifiedDirectReferralCount: '4',
   referralTier: 'GOLD',
   todayTeamSize: '0',
-  todayValidSize: '0',
+  todayNewEverDepositedCustomerCount: '0',
   totalTeamSize: '4',
 } satisfies TeamOverview;
 

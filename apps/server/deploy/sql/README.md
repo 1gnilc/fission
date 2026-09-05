@@ -135,7 +135,7 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `21_admin_capability_roles.sql`
 
-作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、203 条 Role-Permission 和 153 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 28 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。完整矩阵见 [`docs/admin-role-redesign-spec.md`](../../../../docs/admin-role-redesign-spec.md)，后续新增 Admin 接口或功能先按 [`docs/role/admin-management-role-design-tree.md`](../../../../docs/role/admin-management-role-design-tree.md) 归类。
+作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、207 条 Role-Permission 和 153 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 28 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。完整矩阵见 [`docs/admin-role-redesign-spec.md`](../../../../docs/admin-role-redesign-spec.md)，后续新增 Admin 接口或功能先按 [`docs/role/admin-management-role-design-tree.md`](../../../../docs/role/admin-management-role-design-tree.md) 归类。
 
 ## 首次部署
 
@@ -265,6 +265,8 @@ ORDER BY name;
 
 Admin Role 增量 SQL 位于 `deploy/changeset/260904-production/00_admin_capability_roles.sql`。它以 2026-09-04 只读采集并恢复复核的当前线上版本生产等价副本 `qint_0903_1` 为数据库基线，不从 Git commit 或当前空库初始化脚本推断线上状态。预检会验证 Legacy Role 精确 grants、目标 code 冲突、重复/物理孤儿关系和历史 inactive-target 关系，并按每个 RBAC Subject 的完整 Effective Permission/Menu 从 Legacy Role 限定的候选模块中投影目标 assignments；不读取用户名，也不逐 Legacy Role 机械替换。迁移后 Effective Menu 必须完全相等，唯一允许新增的 Effective Permission 是自包含提现能力所需的 `POST:/payment-bank/list`；`POST:/payment-channel/list` 必须已存在于迁移前 Effective Access。事务由临时 Stored Procedure 的异常处理器保证失败回滚，执行账号需要 `CREATE ROUTINE` 权限；过程对象会在最终 gate 前删除。迁移创建唯一共享 Custom Role `setting:referral-level:manage` 保存不能无扩权并入完整推荐规则角色的历史权限，其他 Custom Role 及其 assignments 保持不变，二次执行在持久写入前拒绝。
 
+Issue #59 的后续增量 SQL 为同目录 `01_ever_deposited_statistics.sql`，必须在 `00_admin_capability_roles.sql` 后执行。它幂等校准至少存在一笔 `PAID` Deposit 的当前 Customer 为 Ever-Deposited Customer，保留既有 true 值且不重建 Qualified Direct Referral、Referral Tier 或奖励；同时创建 `GET:/customer/team-info/{id}` 并精确补给四个 Customer Management Role。该脚本可安全重复执行。
+
 该线上副本采集时为 MySQL `8.0.37`，包含 18 个 active Role（其中 17 个 built-in）、11 个待退役 Role code、7 个按精确指纹保留的目标 code、23 个尚不存在的新目标 code、0 个普通运营 Custom Role，以及升级历史留下的 6 条 inactive Permission target 关系和 2 条 inactive Menu target 关系。后两类关系不参与 Effective Access，迁移将其作为审计报告输出而不在预检阶段误阻断；角色同步会在同一事务中清理对应关系。成功后为 30 个 built-in Role 加 1 个迁移 Custom Role。发布演练必须直接从该线上版本副本做只读单事务克隆，不得用某个 Git commit 的当前初始化脚本重建空库代替。
 
 Role migration 提交后、恢复流量前必须精确清理 Redis 的 `sys:admin:role-codes:*`、`sys:admin:menu-access-codes:*`、`sys:admin:menu-routes:*`，并重启全部 Server 节点清除 JVM Permission caches。禁止使用 `FLUSHDB` 或删除整个 `sys:admin:*`，否则会误删 Admin Session。已有 Access/Refresh Token 不因本 migration 自动失效，Admin 客户端需要完整刷新或重新登录以加载新角色和菜单。
@@ -292,7 +294,7 @@ Role migration 提交后、恢复流量前必须精确清理 Redis 的 `sys:admi
 - `19_market.sql` 会恢复 Market Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或删除 Market 业务数据；
 - `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 21 个顶层分页列表页启用页面缓存；
 - `20_admin_operations.sql` 会恢复运营统计 Permission、三个指定 Admin User 及其 mandatory `admin`，但不维护普通 Role assignments；
-- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、203 条 Role-Permission 和 153 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 28 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
+- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、207 条 Role-Permission 和 153 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 28 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 

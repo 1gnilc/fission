@@ -3,6 +3,7 @@ package com.gnilc.fission.customer.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
+import com.gnilc.fission.customer.entity.bo.CustomerTeamCounts;
 import com.gnilc.fission.customer.entity.bo.TeamCustomerBo;
 import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
@@ -23,6 +24,9 @@ public interface TeamCustomerDao extends BaseMapper<TeamCustomerBo> {
             @Param("customerId") Long customerId,
             @Param("todayStart") Instant todayStart,
             @Param("tomorrowStart") Instant tomorrowStart);
+
+    /** 聚合 Customer Administration Team 的 L1-L3 人数与已充值人数。 */
+    CustomerTeamCounts getCustomerTeamCounts(@Param("customerId") Long customerId);
 
     /** 分页查询指定 Customer 和层级的 Team Customers。 */
     IPage<TeamCustomerVo> getTeamCustomerPage(

@@ -12,7 +12,7 @@
     "title": "邀请信息"
   },
   "summary": {
-    "depositCustomers": "充值客户",
+    "everDepositedCustomers": "已充值客户",
     "teamSize": "团队人数",
     "directRegistrations": "直接注册",
     "directQualified": "直邀 / 达标",
@@ -28,7 +28,7 @@
     "refresh": "刷新团队信息",
     "title": "团队信息",
     "todayTeamSize": "今日新增",
-    "todayValidSize": "今日有效"
+    "todayNewEverDepositedCustomers": "今日新增已充值客户"
   },
   "customers": {
     "caption": "正在显示 {level} 团队客户",

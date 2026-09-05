@@ -183,6 +183,7 @@
                 <targetPath>sql/changeset/260904-production</targetPath>
                 <includes>
                     <include>00_admin_capability_roles.sql</include>
+                    <include>01_ever_deposited_statistics.sql</include>
                 </includes>
             </testResource>
         </testResources>

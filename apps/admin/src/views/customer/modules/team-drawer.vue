@@ -8,14 +8,14 @@ import { IconifyIcon } from '@vben/icons';
 
 import { ElAlert, ElTabPane, ElTabs } from 'element-plus';
 
-import { getCustomerInfo } from '#/api';
+import { getCustomerTeamInfo } from '#/api';
 import { $t } from '#/locales';
 
 import ReferralSummary from './referral-summary.vue';
 import CustomerTeam from './team.vue';
 
 const customerId = ref('');
-const detail = ref<CustomerApi.Detail>();
+const teamInfo = ref<CustomerApi.TeamInfo>();
 const loading = ref(false);
 const failed = ref(false);
 
@@ -23,7 +23,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   footer: false,
   async onOpenChange(open) {
     if (!open) {
-      detail.value = undefined;
+      teamInfo.value = undefined;
       return;
     }
     customerId.value = String(
@@ -38,7 +38,7 @@ async function load() {
   loading.value = true;
   failed.value = false;
   try {
-    detail.value = await getCustomerInfo(customerId.value);
+    teamInfo.value = await getCustomerTeamInfo(customerId.value);
   } catch {
     failed.value = true;
   } finally {
@@ -51,7 +51,7 @@ async function load() {
   <Drawer class="w-full sm:max-w-6xl">
     <ElAlert
       v-if="failed"
-      :title="$t('page.customer.messages.detailFailed')"
+      :title="$t('page.customer.messages.teamInfoFailed')"
       type="error"
       show-icon
     >
@@ -64,18 +64,23 @@ async function load() {
     </ElAlert>
 
     <div v-else v-loading="loading" class="customer-team-drawer min-h-40">
-      <template v-if="detail">
-        <ReferralSummary :detail="detail" />
+      <template v-if="teamInfo">
+        <ReferralSummary :detail="teamInfo" />
 
         <section class="customer-team-drawer__section">
           <h3 class="customer-team-drawer__section-title">
             {{ $t('page.customer.detail.sections.team') }}
           </h3>
+          <p class="customer-team-drawer__count-hint">
+            {{ $t('page.customer.team.countHint') }}
+          </p>
           <ElTabs>
             <ElTabPane
               :label="
                 $t('page.customer.team.level1', {
-                  count: detail.level1TeamCount,
+                  everDepositedCustomerCount:
+                    teamInfo.level1EverDepositedCustomerCount,
+                  teamCount: teamInfo.level1TeamCount,
                 })
               "
             >
@@ -84,7 +89,9 @@ async function load() {
             <ElTabPane
               :label="
                 $t('page.customer.team.level2', {
-                  count: detail.level2TeamCount,
+                  everDepositedCustomerCount:
+                    teamInfo.level2EverDepositedCustomerCount,
+                  teamCount: teamInfo.level2TeamCount,
                 })
               "
             >
@@ -93,7 +100,9 @@ async function load() {
             <ElTabPane
               :label="
                 $t('page.customer.team.level3', {
-                  count: detail.level3TeamCount,
+                  everDepositedCustomerCount:
+                    teamInfo.level3EverDepositedCustomerCount,
+                  teamCount: teamInfo.level3TeamCount,
                 })
               "
             >
@@ -115,5 +124,11 @@ async function load() {
   margin: 0 0 0.75rem;
   font-size: 0.9375rem;
   font-weight: 600;
+}
+
+.customer-team-drawer__count-hint {
+  margin: -0.25rem 0 0.75rem;
+  font-size: 0.8125rem;
+  color: hsl(var(--muted-foreground));
 }
 </style>

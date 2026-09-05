@@ -121,7 +121,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(203);
+                """, Integer.class)).isEqualTo(207);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_menu binding
@@ -201,6 +201,7 @@ class AdminCapabilityRolesSchemaIT {
         assertThat(rolePermissionCodes("customer:withdrawal-account:manage"))
                 .containsExactlyInAnyOrder(
                         "GET:/customer/info/{id}",
+                        "GET:/customer/team-info/{id}",
                         "POST:/customer/page",
                         "POST:/customer/team/page",
                         "POST:/customer/withdrawal-account/{customerId}",

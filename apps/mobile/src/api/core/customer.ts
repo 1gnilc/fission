@@ -33,7 +33,7 @@ export interface CustomerRegistration {
 
 export interface TeamOverview {
   autoTier?: boolean;
-  depositCustomerCount: string;
+  everDepositedCustomerCount: string;
   directRegistrationCount: string;
   invitationCode: string;
   level1Count: string;
@@ -53,7 +53,7 @@ export interface TeamOverview {
   nextTierRemaining?: string;
   nextTierThreshold?: string;
   todayTeamSize: string;
-  todayValidSize: string;
+  todayNewEverDepositedCustomerCount: string;
   totalTeamSize: string;
 }
 

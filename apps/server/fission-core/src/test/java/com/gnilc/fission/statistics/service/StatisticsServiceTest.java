@@ -54,6 +54,10 @@ class StatisticsServiceTest {
         StatisticsOverviewBo stored = new StatisticsOverviewBo();
         stored.setTodayNewCustomerCount(3L);
         stored.setTotalCustomerCount(30L);
+        stored.setTodayInvitedRegistrationCustomerCount(5L);
+        stored.setTotalInvitedRegistrationCustomerCount(25L);
+        stored.setTodayInvitedEverDepositedCustomerCount(2L);
+        stored.setTotalInvitedEverDepositedCustomerCount(11L);
         stored.setTodayDepositCustomerCount(2L);
         stored.setTotalDepositCustomerCount(12L);
         stored.setTodayFirstDepositCustomerCount(1L);
@@ -74,11 +78,33 @@ class StatisticsServiceTest {
         StatisticsOverviewVo result = statisticsService.getOverview(dto);
 
         assertThat(result.getTodayNewCustomerCount()).isEqualTo(3L);
+        assertThat(result.getTodayInvitedRegistrationCustomerCount()).isEqualTo(5L);
+        assertThat(result.getTotalInvitedRegistrationCustomerCount()).isEqualTo(25L);
+        assertThat(result.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(result.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(11L);
         assertThat(result.getTodayFirstDepositCustomerCount()).isEqualTo(1L);
         assertThat(result.getTodayDepositAmount()).isEqualByComparingTo("150.25");
         assertThat(result.getCurrentOnlineCustomerCount()).isEqualTo(2L);
         verify(statisticsDao).selectOverview(from, to);
         verify(presenceService).countOnline(List.of(1L, 2L, 3L));
+    }
+
+    @Test
+    void overviewNormalizesMissingInvitationCountsToZero() {
+        Instant from = Instant.parse("2026-08-27T23:00:00Z");
+        Instant to = Instant.parse("2026-08-28T03:47:19Z");
+        when(statisticsDao.selectOverview(from, to)).thenReturn(new StatisticsOverviewBo());
+        when(statisticsDao.selectOnlineCustomerIds()).thenReturn(List.of());
+        StatisticsOverviewDto dto = new StatisticsOverviewDto();
+        dto.setFrom(from);
+        dto.setTo(to);
+
+        StatisticsOverviewVo result = statisticsService.getOverview(dto);
+
+        assertThat(result.getTodayInvitedRegistrationCustomerCount()).isZero();
+        assertThat(result.getTotalInvitedRegistrationCustomerCount()).isZero();
+        assertThat(result.getTodayInvitedEverDepositedCustomerCount()).isZero();
+        assertThat(result.getTotalInvitedEverDepositedCustomerCount()).isZero();
     }
 
     @Test

@@ -8,7 +8,13 @@ import { $t } from '#/locales';
 import { formatReferralTier } from '../data';
 
 interface Props {
-  detail: CustomerApi.Detail;
+  detail: {
+    autoTier: boolean;
+    directRegistrationCount: string;
+    invitationCode?: string;
+    qualifiedCount: string;
+    referralTier: CustomerApi.ReferralTier;
+  };
 }
 
 defineProps<Props>();

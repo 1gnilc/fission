@@ -12,7 +12,7 @@
     "title": "Invitation information"
   },
   "summary": {
-    "depositCustomers": "Customers with deposits",
+    "everDepositedCustomers": "Ever-deposited customers",
     "teamSize": "Team size",
     "directRegistrations": "Direct registrations",
     "directQualified": "Direct / qualified",
@@ -28,7 +28,7 @@
     "refresh": "Refresh team information",
     "title": "Team information",
     "todayTeamSize": "New today",
-    "todayValidSize": "Valid today"
+    "todayNewEverDepositedCustomers": "New ever-deposited customers today"
   },
   "customers": {
     "caption": "Showing {level} team customers",

@@ -215,6 +215,7 @@ VALUES
     ('POST:/team-customer/page', '/team-customer/page', 'POST'),
     ('POST:/customer/page', '/customer/page', 'POST'),
     ('GET:/customer/info/{id}', '/customer/info/{id}', 'GET'),
+    ('GET:/customer/team-info/{id}', '/customer/team-info/{id}', 'GET'),
     ('POST:/customer/team/page', '/customer/team/page', 'POST'),
     ('POST:/customer/password/replace', '/customer/password/replace', 'POST'),
     ('POST:/customer/payment-password/reset', '/customer/payment-password/reset', 'POST'),
