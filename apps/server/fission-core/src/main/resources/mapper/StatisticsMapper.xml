@@ -49,6 +49,11 @@
              WHERE invited_customer.del = 0
                AND invited_customer.real_customer = 1
                AND invited_customer.ever_deposited = 1
+        ), first_paid_deposits AS (
+            SELECT customer_id, MIN(paid_time) AS first_paid_time
+              FROM nv_deposit
+             WHERE status = 'PAID'
+             GROUP BY customer_id
         )
         SELECT (
                    SELECT COUNT(*)
@@ -75,7 +80,7 @@
                (
                    SELECT COUNT(*)
                      FROM invited_ever_deposited_customers invited_customer
-                     JOIN first_deposits first_deposit
+                     JOIN first_paid_deposits first_deposit
                        ON first_deposit.customer_id = invited_customer.customer_id
                     WHERE first_deposit.first_paid_time BETWEEN #{from} AND #{to}
                ) AS today_invited_ever_deposited_customer_count,

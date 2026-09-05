@@ -124,7 +124,7 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Invited Registration Customer**: A current, non-deleted Customer whose current, non-deleted direct Referrer is classified as a Real Customer, counted once by the referred Customer's creation time. The referred Customer's own Real Customer Classification and Customer Account Status do not affect this invitation contribution. _Avoid_: Qualified Direct Referral, Team Customer, Referral Relationship Count
 
-**Invited Ever-Deposited Customer**: An Ever-Deposited Customer whose current direct Referrer and own current Customer identity are both classified as real, counted once by the referred Customer's first successful Collection Payment Sub-Transaction. Both current Real Customer Classifications retroactively include or exclude the complete invitation contribution. _Avoid_: Invited Registration Customer, Qualified Direct Referral, Deposit Record Count
+**Invited Ever-Deposited Customer**: An Ever-Deposited Customer whose current direct Referrer and own current Customer identity are both classified as real, counted once by the referred Customer's earliest paid Deposit. Both current Real Customer Classifications retroactively include or exclude the complete invitation contribution. _Avoid_: Invited Registration Customer, Qualified Direct Referral, Deposit Record Count
 
 **First Deposit Customer**: A Customer whose earliest successful Collection Payment Sub-Transaction falls in the queried Operational Statistics interval. Provider success and Admin Deposit Completion participate equally. A Customer can be a First Deposit Customer only once. _Avoid_: First Deposit Record, INITIAL Payment Type, Qualified Direct Referral
 

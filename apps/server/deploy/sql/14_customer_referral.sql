@@ -12,7 +12,7 @@ SET @ever_deposited_exists := (
 );
 SET @ever_deposited_ddl := IF(
     @ever_deposited_exists = 0,
-    'ALTER TABLE nv_customer ADD COLUMN ever_deposited tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否为已充值客户（已应用至少一笔成功 Collection Payment Sub-Transaction）'' AFTER qualified_count',
+    'ALTER TABLE nv_customer ADD COLUMN ever_deposited tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否已充值客户'' AFTER qualified_count',
     'SELECT 1'
 );
 PREPARE ever_deposited_statement FROM @ever_deposited_ddl;

@@ -37,35 +37,19 @@
                    AND EXISTS (
                        SELECT 1
                          FROM nv_deposit today_deposit
-                         JOIN nv_payment_transaction today_transaction
-                           ON today_transaction.type = 'DEPOSIT'
-                          AND today_transaction.ref_id = today_deposit.id
-                          AND today_transaction.operation = 'COLLECTION'
-                         JOIN nv_payment_sub_transaction today_payment
-                           ON today_payment.transaction_no =
-                              today_transaction.transaction_no
-                          AND today_payment.outcome = 'SUCCEEDED'
-                          AND today_payment.payment_type IS NOT NULL
                         WHERE today_deposit.customer_id =
                               today_relationship.team_customer_id
-                          AND today_payment.create_time &gt;= #{todayStart}
-                          AND today_payment.create_time &lt; #{tomorrowStart}
+                          AND today_deposit.status = 'PAID'
+                          AND today_deposit.paid_time &gt;= #{todayStart}
+                          AND today_deposit.paid_time &lt; #{tomorrowStart}
                    )
                    AND NOT EXISTS (
                        SELECT 1
                          FROM nv_deposit earlier_deposit
-                         JOIN nv_payment_transaction earlier_transaction
-                           ON earlier_transaction.type = 'DEPOSIT'
-                          AND earlier_transaction.ref_id = earlier_deposit.id
-                          AND earlier_transaction.operation = 'COLLECTION'
-                         JOIN nv_payment_sub_transaction earlier_payment
-                           ON earlier_payment.transaction_no =
-                              earlier_transaction.transaction_no
-                          AND earlier_payment.outcome = 'SUCCEEDED'
-                          AND earlier_payment.payment_type IS NOT NULL
                         WHERE earlier_deposit.customer_id =
                               today_relationship.team_customer_id
-                          AND earlier_payment.create_time &lt; #{todayStart}
+                          AND earlier_deposit.status = 'PAID'
+                          AND earlier_deposit.paid_time &lt; #{todayStart}
                    )) AS today_new_ever_deposited_customer_count,
                COALESCE((
                    SELECT SUM(ledger.amount)

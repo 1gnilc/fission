@@ -6,7 +6,7 @@ SET NAMES utf8mb4;
 
 ALTER TABLE nv_customer
     MODIFY COLUMN ever_deposited tinyint(1) NOT NULL DEFAULT 0
-        COMMENT '是否为已充值客户（已应用至少一笔成功 Collection Payment Sub-Transaction）';
+        COMMENT '是否已充值客户';
 
 UPDATE nv_customer customer
    SET customer.ever_deposited = 1
@@ -15,15 +15,8 @@ UPDATE nv_customer customer
    AND EXISTS (
        SELECT 1
          FROM nv_deposit deposit_record
-         JOIN nv_payment_transaction payment_transaction
-           ON payment_transaction.type = 'DEPOSIT'
-          AND payment_transaction.ref_id = deposit_record.id
-          AND payment_transaction.operation = 'COLLECTION'
-         JOIN nv_payment_sub_transaction payment_fact
-           ON payment_fact.transaction_no = payment_transaction.transaction_no
-          AND payment_fact.outcome = 'SUCCEEDED'
-          AND payment_fact.payment_type IS NOT NULL
         WHERE deposit_record.customer_id = customer.id
+          AND deposit_record.status = 'PAID'
    );
 
 INSERT INTO az_permission (

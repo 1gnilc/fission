@@ -148,8 +148,8 @@ class TeamCustomerMapperIT {
         insertRelationships(List.of(
                 relationship(root, levelOne, 1),
                 relationship(root, levelTwo, 2)));
-        Long levelOneDepositId = insertPaidDeposit(levelOne, "TEAM-LEVEL-1");
-        Long levelTwoDepositId = insertPaidDeposit(levelTwo, "TEAM-LEVEL-2");
+        Long levelOneDepositId = insertPaidDeposit(levelOne);
+        Long levelTwoDepositId = insertPaidDeposit(levelTwo);
         insertReward(root, levelOneDepositId.toString(),
                 "REFERRAL_LEVEL_REWARD", "100.25");
         insertReward(root, levelTwoDepositId.toString(),
@@ -177,8 +177,8 @@ class TeamCustomerMapperIT {
         insertRelationships(List.of(
                 relationship(root, beforeStart, 1),
                 relationship(root, inDay, 1)));
-        insertPaidDeposit(beforeStart, "TEAM-BEFORE-DAY");
-        insertPaidDeposit(inDay, "TEAM-IN-DAY");
+        Long beforeStartDepositId = insertPaidDeposit(beforeStart);
+        Long inDayDepositId = insertPaidDeposit(inDay);
         jdbcTemplate.update("""
                 UPDATE nv_customer
                    SET create_time = CASE id
@@ -188,28 +188,13 @@ class TeamCustomerMapperIT {
                  WHERE id IN (?, ?)
                 """, beforeStart.getId(), beforeStart.getId(), inDay.getId());
         jdbcTemplate.update("""
-                UPDATE nv_deposit deposit_record
-                JOIN nv_payment_transaction payment
-                  ON payment.type = 'DEPOSIT'
-                 AND payment.ref_id = deposit_record.id
-                   SET deposit_record.paid_time = CASE payment.transaction_no
-                       WHEN 'TEAM-BEFORE-DAY' THEN '2026-08-13 23:59:59.000000'
+                UPDATE nv_deposit
+                   SET paid_time = CASE id
+                       WHEN ? THEN '2026-08-13 23:59:59.000000'
                        ELSE '2026-08-14 00:00:00.000000'
                    END
-                 WHERE payment.transaction_no IN (
-                     'TEAM-BEFORE-DAY', 'TEAM-IN-DAY'
-                 )
-                """);
-        jdbcTemplate.update("""
-                UPDATE nv_payment_sub_transaction
-                   SET create_time = CASE transaction_no
-                       WHEN 'TEAM-BEFORE-DAY' THEN '2026-08-13 23:59:59.000000'
-                       ELSE '2026-08-14 00:00:00.000000'
-                   END
-                 WHERE transaction_no IN (
-                     'TEAM-BEFORE-DAY', 'TEAM-IN-DAY'
-                 )
-                """);
+                 WHERE id IN (?, ?)
+                """, beforeStartDepositId, beforeStartDepositId, inDayDepositId);
 
         TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
                 root.getId(),
@@ -350,7 +335,7 @@ class TeamCustomerMapperIT {
         }
     }
 
-    private Long insertPaidDeposit(CustomerBo customer, String transactionNo) {
+    private Long insertPaidDeposit(CustomerBo customer) {
         jdbcTemplate.update("""
                 INSERT INTO nv_deposit (
                     create_time, customer_id, principal, gift, paid_amount,
@@ -360,26 +345,6 @@ class TeamCustomerMapperIT {
                 """, customer.getId());
         Long depositId = jdbcTemplate.queryForObject(
                 "SELECT LAST_INSERT_ID()", Long.class);
-        jdbcTemplate.update("""
-                INSERT INTO nv_payment_transaction (
-                    create_time, type, ref_id, operation, transaction_no,
-                    status, amount, initiated_at, callback_url, channel_title,
-                    completion_source, completion_time
-                ) VALUES (
-                    UTC_TIMESTAMP(6), 'DEPOSIT', ?, 'COLLECTION', ?,
-                    'COMPLETED', 100.00, UTC_TIMESTAMP(),
-                    'https://api.example.test/provider-callback/collection/test',
-                    'Test Channel', 'PROVIDER', UTC_TIMESTAMP(6)
-                )
-                """, depositId, transactionNo);
-        jdbcTemplate.update("""
-                INSERT INTO nv_payment_sub_transaction (
-                    create_time, transaction_no, payment_type, outcome,
-                    payment_no, amount
-                ) VALUES (
-                    UTC_TIMESTAMP(6), ?, 'INITIAL', 'SUCCEEDED', UUID(), 100.00
-                )
-                """, transactionNo);
         jdbcTemplate.update(
                 "UPDATE nv_customer SET ever_deposited = 1 WHERE id = ?",
                 customer.getId());

@@ -255,6 +255,31 @@ class StatisticsMapperIT {
     }
 
     @Test
+    void countsInvitedEverDepositedTodayFromPaidDepositEvidence() {
+        jdbc.update("UPDATE nv_customer SET real_customer = 0");
+        Long referrer = insertCustomer(
+                9931L, "8059900031", "990031", true, true,
+                "2026-08-01 00:00:00.000000");
+        Long invitedCustomer = insertCustomer(
+                9932L, "8059900032", "990032", true, true,
+                "2026-08-01 00:00:00.000000", referrer);
+        jdbc.update("UPDATE nv_customer SET ever_deposited = 1 WHERE id = ?",
+                invitedCustomer);
+        jdbc.update("""
+                INSERT INTO nv_deposit (
+                    create_time, customer_id, principal, gift, paid_amount,
+                    status, paid_time
+                ) VALUES (?, ?, 10.00, 0.00, 10.00, 'PAID', ?)
+                """, "2026-08-28 12:00:00.000000", invitedCustomer,
+                "2026-08-28 12:00:00.000000");
+
+        StatisticsOverviewBo overview = statistics.selectOverview(FROM, TO);
+
+        assertThat(overview.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(overview.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(1L);
+    }
+
+    @Test
     void partialRangesCountIntersectingCustomerActivityHours() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
         Long customerId = insertCustomer(

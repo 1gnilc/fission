@@ -359,8 +359,8 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                     'REFERRAL_LEVEL_REWARD', '990001', 0.00, 8.50
                 )
                 """);
-        insertSuccessfulCollectionEvidence(990_101L, 990_001L, "ISSUE59-A");
-        insertSuccessfulCollectionEvidence(990_104L, 990_004L, "ISSUE59-D");
+        insertPaidDepositEvidence(990_101L, 990_001L);
+        insertPaidDepositEvidence(990_104L, 990_004L);
 
         runScript(ISSUE_59_MIGRATION);
         runScript(ISSUE_59_MIGRATION);
@@ -418,8 +418,7 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                  WHERE table_schema = DATABASE()
                    AND table_name = 'nv_customer'
                    AND column_name = 'ever_deposited'
-                """, String.class)).isEqualTo(
-                        "是否为已充值客户（已应用至少一笔成功 Collection Payment Sub-Transaction）");
+                """, String.class)).isEqualTo("是否已充值客户");
     }
 
     @Test
@@ -560,10 +559,9 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                 everDeposited, referralTier, invitationCode);
     }
 
-    private void insertSuccessfulCollectionEvidence(
+    private void insertPaidDepositEvidence(
             long customerId,
-            long depositId,
-            String transactionNo) {
+            long depositId) {
         jdbc.update("""
                 INSERT INTO nv_deposit (
                     id, create_time, customer_id, principal, gift, paid_amount,
@@ -573,26 +571,6 @@ class AdminCapabilityRoleIncrementalMigrationIT {
                     'PAID', UTC_TIMESTAMP(6)
                 )
                 """, depositId, customerId);
-        jdbc.update("""
-                INSERT INTO nv_payment_transaction (
-                    create_time, type, ref_id, operation, transaction_no,
-                    status, amount, initiated_at, callback_url, channel_title,
-                    completion_source, completion_time
-                ) VALUES (
-                    UTC_TIMESTAMP(6), 'DEPOSIT', ?, 'COLLECTION', ?,
-                    'COMPLETED', 10.00, UTC_TIMESTAMP(6),
-                    'https://example.test/callback', 'Migration',
-                    'PROVIDER', UTC_TIMESTAMP(6)
-                )
-                """, depositId, transactionNo);
-        jdbc.update("""
-                INSERT INTO nv_payment_sub_transaction (
-                    create_time, transaction_no, payment_type, outcome,
-                    payment_no, amount
-                ) VALUES (
-                    UTC_TIMESTAMP(6), ?, 'INITIAL', 'SUCCEEDED', ?, 10.00
-                )
-                """, transactionNo, transactionNo + "-PAYMENT");
     }
 
     private void assignRoles(long userId, String... roleCodes) {

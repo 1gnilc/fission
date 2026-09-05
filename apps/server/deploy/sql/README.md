@@ -265,7 +265,7 @@ ORDER BY name;
 
 Admin Role 增量 SQL 位于 `deploy/changeset/260904-production/00_admin_capability_roles.sql`。它以 2026-09-04 只读采集并恢复复核的当前线上版本生产等价副本 `qint_0903_1` 为数据库基线，不从 Git commit 或当前空库初始化脚本推断线上状态。预检会验证 Legacy Role 精确 grants、目标 code 冲突、重复/物理孤儿关系和历史 inactive-target 关系，并按每个 RBAC Subject 的完整 Effective Permission/Menu 从 Legacy Role 限定的候选模块中投影目标 assignments；不读取用户名，也不逐 Legacy Role 机械替换。迁移后 Effective Menu 必须完全相等，唯一允许新增的 Effective Permission 是自包含提现能力所需的 `POST:/payment-bank/list`；`POST:/payment-channel/list` 必须已存在于迁移前 Effective Access。事务由临时 Stored Procedure 的异常处理器保证失败回滚，执行账号需要 `CREATE ROUTINE` 权限；过程对象会在最终 gate 前删除。迁移创建唯一共享 Custom Role `setting:referral-level:manage` 保存不能无扩权并入完整推荐规则角色的历史权限，其他 Custom Role 及其 assignments 保持不变，二次执行在持久写入前拒绝。
 
-Issue #59 的后续增量 SQL 为同目录 `01_ever_deposited_statistics.sql`，必须在 `00_admin_capability_roles.sql` 后执行。它幂等校准具有成功 Collection Payment Sub-Transaction 证据的当前 Customer 为 Ever-Deposited Customer，保留既有 true 值且不重建 Qualified Direct Referral、Referral Tier 或奖励；同时创建 `GET:/customer/team-info/{id}` 并精确补给四个 Customer Management Role。该脚本可安全重复执行。
+Issue #59 的后续增量 SQL 为同目录 `01_ever_deposited_statistics.sql`，必须在 `00_admin_capability_roles.sql` 后执行。它幂等校准至少存在一笔 `PAID` Deposit 的当前 Customer 为 Ever-Deposited Customer，保留既有 true 值且不重建 Qualified Direct Referral、Referral Tier 或奖励；同时创建 `GET:/customer/team-info/{id}` 并精确补给四个 Customer Management Role。该脚本可安全重复执行。
 
 该线上副本采集时为 MySQL `8.0.37`，包含 18 个 active Role（其中 17 个 built-in）、11 个待退役 Role code、7 个按精确指纹保留的目标 code、23 个尚不存在的新目标 code、0 个普通运营 Custom Role，以及升级历史留下的 6 条 inactive Permission target 关系和 2 条 inactive Menu target 关系。后两类关系不参与 Effective Access，迁移将其作为审计报告输出而不在预检阶段误阻断；角色同步会在同一事务中清理对应关系。成功后为 30 个 built-in Role 加 1 个迁移 Custom Role。发布演练必须直接从该线上版本副本做只读单事务克隆，不得用某个 Git commit 的当前初始化脚本重建空库代替。
 

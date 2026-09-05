@@ -154,7 +154,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Paid Amount**: The exact cumulative amount of all successful Collection Payment Sub-Transactions belonging to one Deposit. It may be below, equal to, or above Deposit Principal and never includes Deposit Gift.
 
-**Ever-Deposited Customer**: A Customer for whom at least one successful Collection Payment Sub-Transaction has been applied. This is a permanent historical Customer fact independent of Customer Account Status, Real Customer Classification, and Referral Relationships. _Avoid_: Qualified Customer, Valid Customer, Customer Who Has Deposited
+**Ever-Deposited Customer**: A Customer with at least one Deposit whose status is `PAID`. The earliest such Deposit's Paid Time establishes when the Customer first became Ever-Deposited. This is a permanent historical Customer fact independent of Customer Account Status, Real Customer Classification, and Referral Relationships. _Avoid_: Qualified Customer, Valid Customer, Customer Who Has Deposited
 
 **Deposit Gift**: The platform-funded amount applied exactly once when Paid Amount first reaches or exceeds Deposit Principal. It contributes to Deposit Credit but not Customer Deposit Total.
 
