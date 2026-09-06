@@ -13,7 +13,7 @@ Fission organizes its shared language into two business contexts plus vocabulary
 
 ## Decision Guides
 
-- [Admin Management Role Design Tree](docs/role/admin-management-role-design-tree.md): routes every new or changed Admin API, Permission, Menu, access code, or managed feature into an existing module, a confirmed module split, or a Custom Role before implementation.
+- [Role Design](docs/role/role-design.md): routes every new or changed Admin API, Permission, Menu, access code, or managed feature into an existing module, a confirmed module split, or a Custom Role before implementation.
 
 ## Relationships
 

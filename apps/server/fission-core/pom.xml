@@ -151,41 +151,6 @@
                     <include>21_admin_capability_roles.sql</include>
                 </includes>
             </testResource>
-            <testResource>
-                <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260826-22f66143</directory>
-                <targetPath>sql/changeset/260826-22f66143</targetPath>
-                <includes>
-                    <include>01_payment_channel_query_configuration.sql</include>
-                    <include>02_payment_provider_bank_code.sql</include>
-                    <include>03_payment_sub_transaction_and_financial_amount.sql</include>
-                    <include>04_customer_product_purchase_qualification.sql</include>
-                </includes>
-            </testResource>
-            <testResource>
-                <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260828-454dbbe6</directory>
-                <targetPath>sql/changeset/260828-454dbbe6</targetPath>
-                <includes>
-                    <include>00_customer_statistics_and_support.sql</include>
-                    <include>01_payment_administration.sql</include>
-                    <include>02_pending_work.sql</include>
-                    <include>03_admin_list_keep_alive.sql</include>
-                </includes>
-            </testResource>
-            <testResource>
-                <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260830-82011758</directory>
-                <targetPath>sql/changeset/260830-82011758</targetPath>
-                <includes>
-                    <include>00_remove_market_foreign_keys.sql</include>
-                </includes>
-            </testResource>
-            <testResource>
-                <directory>${maven.multiModuleProjectDirectory}/deploy/changeset/260904-production</directory>
-                <targetPath>sql/changeset/260904-production</targetPath>
-                <includes>
-                    <include>00_admin_capability_roles.sql</include>
-                    <include>01_ever_deposited_statistics.sql</include>
-                </includes>
-            </testResource>
         </testResources>
     </build>
 
