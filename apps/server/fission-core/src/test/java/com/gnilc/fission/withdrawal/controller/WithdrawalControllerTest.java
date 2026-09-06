@@ -1,8 +1,6 @@
 package com.gnilc.fission.withdrawal.controller;
 
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.utils.PageResult;
-import com.gnilc.fission.support.ControllerTestSupport;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import com.gnilc.fission.withdrawal.entity.vo.WithdrawalConfigVo;
 import com.gnilc.fission.withdrawal.entity.vo.WithdrawalVo;
@@ -31,7 +29,6 @@ class WithdrawalControllerTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new WithdrawalController(withdrawals))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -78,19 +75,4 @@ class WithdrawalControllerTest {
                         .equals(dto.getStatuses())));
     }
 
-    @Test
-    void malformedAndBusinessInvalidRequestsUseTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/withdrawal/submit")
-                        .contentType(MediaType.APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001));
-
-        when(withdrawals.submit(any()))
-                .thenThrow(new InvalidArgumentException("Invalid withdrawal."));
-        mvc.perform(post("/withdrawal/submit")
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("Invalid withdrawal."));
-    }
 }

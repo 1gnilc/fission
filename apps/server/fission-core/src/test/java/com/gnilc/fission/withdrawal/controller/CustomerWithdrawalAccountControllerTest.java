@@ -1,6 +1,5 @@
 package com.gnilc.fission.withdrawal.controller;
 
-import com.gnilc.fission.support.ControllerTestSupport;
 import com.gnilc.fission.withdrawal.entity.vo.WithdrawalAccountVo;
 import com.gnilc.fission.withdrawal.service.WithdrawalAccountService;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +23,6 @@ class CustomerWithdrawalAccountControllerTest {
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
                         new CustomerWithdrawalAccountController(accounts))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 

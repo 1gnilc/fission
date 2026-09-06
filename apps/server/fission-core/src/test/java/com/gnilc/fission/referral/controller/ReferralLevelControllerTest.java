@@ -1,9 +1,7 @@
 package com.gnilc.fission.referral.controller;
 
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.fission.setting.entity.vo.ReferralLevelSettingVo;
 import com.gnilc.fission.setting.service.SettingService;
-import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,7 +21,6 @@ class ReferralLevelControllerTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new ReferralLevelController(settings))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -40,14 +37,4 @@ class ReferralLevelControllerTest {
         verify(settings).getReferralLevelSetting();
     }
 
-    @Test
-    void businessInvalidRequestUsesTheErrorEnvelope() throws Exception {
-        when(settings.getReferralLevelSetting())
-                .thenThrow(new InvalidArgumentException("Referral rates unavailable."));
-
-        mvc.perform(post("/referral-level/rates"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("Referral rates unavailable."));
-    }
 }

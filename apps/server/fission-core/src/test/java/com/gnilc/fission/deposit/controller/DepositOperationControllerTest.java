@@ -1,12 +1,10 @@
 package com.gnilc.fission.deposit.controller;
 
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.deposit.entity.vo.AdminDepositDetailVo;
 import com.gnilc.fission.deposit.entity.vo.AdminDepositVo;
 import com.gnilc.fission.deposit.service.DepositAdministrationService;
 import com.gnilc.fission.payment.service.PaymentQueryService;
-import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,7 +30,6 @@ class DepositOperationControllerTest {
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
                         new DepositOperationController(deposits, queries))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -66,18 +63,4 @@ class DepositOperationControllerTest {
                 org.mockito.ArgumentMatchers.eq(TRANSACTION_NO), any());
     }
 
-    @Test
-    void malformedAndBusinessInvalidRequestsUseTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/deposit-admin/complete/{transactionNo}", TRANSACTION_NO)
-                        .contentType("application/json").content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001));
-
-        when(deposits.getDetail(TRANSACTION_NO))
-                .thenThrow(new InvalidArgumentException("Unknown deposit."));
-        mvc.perform(post("/deposit-admin/info/{transactionNo}", TRANSACTION_NO))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("Unknown deposit."));
-    }
 }

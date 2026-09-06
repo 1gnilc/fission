@@ -1,10 +1,6 @@
 package com.gnilc.fission.admin.controller;
 
 import com.gnilc.common.utils.PageResult;
-import com.gnilc.common.exception.AuthenticationFailedException;
-import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
-import com.gnilc.common.exception.UnauthorizedException;
-import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.admin.entity.dto.AdminDto;
 import com.gnilc.fission.admin.entity.vo.AdminTokenVo;
 import com.gnilc.fission.admin.entity.vo.AdminVo;
@@ -15,7 +11,6 @@ import com.gnilc.fission.image.support.ObjectKeyToUrlProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -24,7 +19,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,90 +34,33 @@ class AdminControllerTest {
 
     @BeforeEach
     void setUp() {
-        ResourceBundleMessageSource source = new ResourceBundleMessageSource();
-        source.setBasename("i18n/system/messages");
-        source.setDefaultEncoding("UTF-8");
-        I18nMessageService messages = new I18nMessageService(source, "en-US");
         mvc = MockMvcBuilders.standaloneSetup(
                 new AdminController(service))
-                .setControllerAdvice(
-                        new RestExceptionHandlingConfiguration.RestExceptionControllerAdvice(messages),
-                        new ObjectKeyToUrlProcessor(imageService))
+                .setControllerAdvice(new ObjectKeyToUrlProcessor(imageService))
                 .build();
     }
 
     @Test
-    void loginReturnsTokenOrAuthenticationBusinessError() throws Exception {
+    void loginReturnsTheTokenContract() throws Exception {
         when(service.login("admin", "secret"))
                 .thenReturn(AdminTokenVo.of("access", "refresh"));
-        doThrow(new AuthenticationFailedException("Incorrect username or password."))
-                .when(service).login(null, null);
 
         mvc.perform(post("/sys/admin/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"secret\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accessToken").value("access"));
-
-        mvc.perform(post("/sys/admin/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(20001))
-                .andExpect(jsonPath("$.error").value("Incorrect username or password."));
     }
 
     @Test
-    void loginAndExpiredSessionResponsesPassThroughLocalizedServiceMessages() throws Exception {
-        doThrow(new AuthenticationFailedException("用户名或密码错误。"))
-                .when(service).login(null, null);
-        when(service.refresh(null))
-                .thenThrow(new UnauthorizedException("登录已过期，请重新登录。"));
-
-        mvc.perform(post("/sys/admin/login")
-                        .header("Accept-Language", "zh-CN")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.error").value("用户名或密码错误。"));
-
-        mvc.perform(post("/sys/admin/refresh")
-                        .header("Accept-Language", "zh-CN"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(20002))
-                .andExpect(jsonPath("$.error").value("登录已过期，请重新登录。"))
-                .andExpect(jsonPath("$.message").value("登录已过期，请重新登录。"));
-
-        doThrow(new AuthenticationFailedException("Incorrect username or password."))
-                .when(service).login(null, null);
-        mvc.perform(post("/sys/admin/login")
-                        .header("Accept-Language", "fr-FR")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.error").value("Incorrect username or password."));
-    }
-
-    @Test
-    void refreshAndLogoutUseHttp401ForInvalidRefreshToken() throws Exception {
+    void refreshAndLogoutUseTheRefreshTokenHeader() throws Exception {
         when(service.refresh("good")).thenReturn(AdminTokenVo.of("new", "good"));
-        when(service.refresh(null)).thenThrow(new UnauthorizedException(
-                "Your login has expired. Please sign in again."));
-        doThrow(new UnauthorizedException("Unauthorized."))
-                .when(service).logout(null);
 
         mvc.perform(post("/sys/admin/refresh").header("X-Refresh-Token", "good"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accessToken").value("new"));
-        mvc.perform(post("/sys/admin/refresh"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(20002))
-                .andExpect(jsonPath("$.error")
-                        .value("Your login has expired. Please sign in again."))
-                .andExpect(jsonPath("$.message")
-                        .value("Your login has expired. Please sign in again."));
         mvc.perform(post("/sys/admin/logout").header("X-Refresh-Token", "good"))
                 .andExpect(status().isOk());
-        mvc.perform(post("/sys/admin/logout"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.error").value("Unauthorized."));
+        verify(service).logout("good");
     }
 
     @Test

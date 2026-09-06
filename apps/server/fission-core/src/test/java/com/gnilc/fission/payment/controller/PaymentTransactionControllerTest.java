@@ -8,7 +8,6 @@ import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.entity.vo.PaymentTransactionDataVo;
 import com.gnilc.fission.payment.entity.vo.PaymentTransactionVo;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
-import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,7 +36,6 @@ class PaymentTransactionControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(
                         new PaymentTransactionController(
                                 paymentTransactionService))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 

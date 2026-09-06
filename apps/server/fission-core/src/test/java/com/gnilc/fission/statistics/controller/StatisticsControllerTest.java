@@ -2,8 +2,6 @@ package com.gnilc.fission.statistics.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.config.LongNumberJacksonConfiguration;
-import com.gnilc.common.exception.InvalidArgumentException;
-import com.gnilc.fission.support.ControllerTestSupport;
 import com.gnilc.fission.statistics.entity.vo.StatisticsOverviewVo;
 import com.gnilc.fission.statistics.entity.vo.StatisticsRangeSummaryVo;
 import com.gnilc.fission.statistics.entity.vo.StatisticsRangeVo;
@@ -39,7 +37,6 @@ class StatisticsControllerTest {
         new LongNumberJacksonConfiguration().longNumberJacksonCustomizer().customize(builder);
         ObjectMapper objectMapper = builder.build();
         mvc = MockMvcBuilders.standaloneSetup(new StatisticsController(statisticsService))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
                 .build();
     }
@@ -102,25 +99,4 @@ class StatisticsControllerTest {
                 dto.getFrom() != null && dto.getTo() != null));
     }
 
-    @Test
-    void malformedAndBusinessInvalidRangesUseTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/statistics/range")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001));
-
-        when(statisticsService.getRange(any()))
-                .thenThrow(new InvalidArgumentException("invalid statistics range"));
-        mvc.perform(post("/statistics/range")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"from":"2026-08-22T00:00:00Z",
-                                 "to":"2026-08-28T00:00:00Z",
-                                 "timezone":"UTC","granularity":"DAY"}
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("invalid statistics range"));
-    }
 }

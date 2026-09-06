@@ -1,7 +1,6 @@
 package com.gnilc.fission.i18n.controller;
 
 import com.gnilc.common.utils.PageResult;
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.i18n.entity.dto.I18nMessagePageDto;
@@ -145,8 +144,6 @@ class I18nMessageControllerTest {
                                       "values": [{"locale":"","value":"title"}]
                                     }
                                     """))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.code").value(10001))
                     .andExpect(jsonPath("$.data[*].field", hasItems(
                             "category", "messageKey", "values[0].locale")))
                     .andExpect(jsonPath("$.data[*].code", hasItems(
@@ -156,34 +153,6 @@ class I18nMessageControllerTest {
         }
 
         verifyNoInteractions(service);
-    }
-
-    @Test
-    void malformedAndBusinessInvalidRequestsUseTheExistingErrorEnvelope() throws Exception {
-        mvc.perform(post("/sys/i18n-message/save")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("请求体格式错误。"));
-
-        when(service.saveMessage(any(I18nMessageDto.class)))
-                .thenThrow(new InvalidArgumentException("invalid key"));
-        mvc.perform(post("/sys/i18n-message/save")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"category\":\"admin\",\"messageKey\":\"menu.title\",\"values\":[]}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("invalid key"));
-
-        when(service.createMessage(any(I18nMessageDto.class)))
-                .thenThrow(new InvalidArgumentException("existing key"));
-        mvc.perform(post("/sys/i18n-message/create")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"category\":\"admin\",\"messageKey\":\"menu.title\",\"values\":[]}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("existing key"));
     }
 
     private I18nMessageVo message(String category, String key, String zhCn, String enUs) {

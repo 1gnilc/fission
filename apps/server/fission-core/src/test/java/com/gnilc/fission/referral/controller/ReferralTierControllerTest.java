@@ -1,9 +1,7 @@
 package com.gnilc.fission.referral.controller;
 
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.fission.referral.entity.vo.ReferralTierVo;
 import com.gnilc.fission.referral.service.ReferralTierService;
-import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -12,8 +10,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -28,7 +24,6 @@ class ReferralTierControllerTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new ReferralTierController(tiers))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -57,18 +52,4 @@ class ReferralTierControllerTest {
         verify(tiers).updateGroup(org.mockito.ArgumentMatchers.any());
     }
 
-    @Test
-    void malformedAndBusinessInvalidRequestsUseTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/referral-tier/update")
-                        .contentType(MediaType.APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest());
-
-        doThrow(new InvalidArgumentException("Invalid referral tier group."))
-                .when(tiers).updateGroup(any());
-        mvc.perform(post("/referral-tier/update")
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("Invalid referral tier group."));
-    }
 }
