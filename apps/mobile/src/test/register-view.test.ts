@@ -1,9 +1,9 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { ActionSheet } from 'vant';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { usePreferences } from '#/stores';
 import PrivacyPolicyView from '#/views/my/privacy-policy/index.vue';
@@ -11,6 +11,8 @@ import RegisterView from '#/views/my/register/index.vue';
 
 import { RouteStub } from './support/route-stub';
 import { setupTestI18n } from './support/setup-i18n';
+
+enableAutoUnmount(afterEach);
 
 describe('register view', () => {
   it('prefills the Invite Code from the route', async () => {
@@ -33,7 +35,7 @@ describe('register view', () => {
     await router.isReady();
     const i18n = await setupTestI18n();
     const wrapper = mount(RegisterView, {
-      global: { plugins: [pinia, router, i18n] },
+      global: { plugins: [pinia, router, i18n], stubs: { NavBar: true } },
     });
 
     expect(
@@ -61,7 +63,7 @@ describe('register view', () => {
     await router.isReady();
     const i18n = await setupTestI18n();
     const wrapper = mount(RegisterView, {
-      global: { plugins: [pinia, router, i18n] },
+      global: { plugins: [pinia, router, i18n], stubs: { NavBar: true } },
     });
 
     const sheets = wrapper.findAllComponents(ActionSheet);
@@ -100,7 +102,7 @@ describe('register view', () => {
     const i18n = await setupTestI18n();
     const wrapper = mount(
       { components: { RouterView }, template: '<RouterView />' },
-      { global: { plugins: [pinia, router, i18n] } },
+      { global: { plugins: [pinia, router, i18n], stubs: { NavBar: true } } },
     );
     const values = ['81234567', 'Register1!', 'Register1!', '123456'];
 
