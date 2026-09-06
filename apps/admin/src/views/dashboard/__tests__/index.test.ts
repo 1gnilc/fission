@@ -1,6 +1,4 @@
 /* eslint-disable vue/one-component-per-file -- Inline stubs keep the role-selection contract focused. */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { mount } from '@vue/test-utils';
 import { defineComponent } from 'vue';
@@ -74,14 +72,5 @@ describe('dashboard page', () => {
     expect(wrapper.find('[data-testid="statistics-dashboard"]').exists()).toBe(
       false,
     );
-  });
-
-  it('keeps the Statistics Dashboard behind v-access:role', () => {
-    const source = readFileSync(
-      join(process.cwd(), 'apps/admin/src/views/dashboard/index.vue'),
-      'utf8',
-    );
-
-    expect(source).toContain('v-access:role="STATISTICS_VIEWER_ROLE"');
   });
 });

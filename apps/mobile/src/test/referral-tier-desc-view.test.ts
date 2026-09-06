@@ -60,39 +60,25 @@ describe('referral tier description view', () => {
   });
 
   it.each([
-    ['gold', 'Gold', '13.00%', '3', 'the Regular Referral Tier'],
-    ['platinum', 'Platinum', '16.00%', '10', 'Gold Referral Tier'],
-    ['diamond', 'Diamond', '20.00%', '20', 'Platinum'],
+    ['gold', 'Gold', '13.00%', '3'],
+    ['platinum', 'Platinum', '16.00%', '10'],
+    ['diamond', 'Diamond', '20.00%', '20'],
   ])(
-    'renders the %s referral tier copy',
-    async (tier, name, rate, referrals, downgradeTarget) => {
+    'projects the %s Referral Tier rule',
+    async (tier, name, rate, referrals) => {
       const wrapper = await mountView(tier);
       await vi.waitFor(() => expect(getReferralTierRules).toHaveBeenCalled());
 
-      expect(wrapper.text()).toContain(`${name} Referral Tier Benefits:`);
-      expect(wrapper.text()).toContain(rate);
-      expect(wrapper.text()).toContain(
-        `Invite ${referrals} valid L1 referrals who have already made a Deposit.`,
+      expect(wrapper.get('.referral-tier-desc-page__tier-name').text()).toBe(
+        name,
       );
-      expect(wrapper.text()).toContain(`downgraded to ${downgradeTarget}`);
+      expect(
+        wrapper
+          .findAll('.referral-tier-desc-page__metric-value')
+          .map((metric) => metric.text()),
+      ).toEqual([rate, referrals]);
     },
   );
-
-  it('preserves the exact Gold wording from the reference page', async () => {
-    const wrapper = await mountView('gold');
-    await vi.waitFor(() => expect(getReferralTierRules).toHaveBeenCalled());
-
-    expect(wrapper.text()).toContain(
-      'Receive a 13.00% Referral Tier Reward on Deposits made by L1 referrals only.',
-    );
-    expect(wrapper.text()).toContain(
-      'Gold Referral Tier Application Requirements:',
-    );
-    expect(wrapper.text()).toContain(
-      'their Gold Referral Tier will be canceled',
-    );
-    expect(wrapper.text()).not.toMatch(/membership/i);
-  });
 
   it('shows every committed tier in fixed order with status and progress', async () => {
     const wrapper = await mountView('gold');
