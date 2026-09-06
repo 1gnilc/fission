@@ -18,7 +18,6 @@ import com.gnilc.fission.s3.S3Properties;
 import com.gnilc.fission.s3.S3Service;
 import com.gnilc.fission.s3.S3UploadRequest;
 import com.gnilc.fission.s3.S3UploadSignature;
-import com.gnilc.fission.s3.S3UrlUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -151,7 +150,12 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
     /** 根据 Object Key 生成公开地址。 */
     @Override
     public String getUrl(String objectKey) {
-        return S3UrlUtils.getUrl(properties.getPublicBaseUrl(), objectKey);
+        if (objectKey == null || objectKey.isBlank()) {
+            throw new IllegalArgumentException("S3 object key must not be blank.");
+        }
+        return StringUtils.stripEnd(properties.getPublicBaseUrl().trim(), "/")
+                + "/"
+                + StringUtils.stripStart(objectKey.trim(), "/");
     }
 
     /** 判断 Object Key 是否对应 Ready Managed Image。 */
