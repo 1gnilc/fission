@@ -4,6 +4,7 @@ import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.service.CustomerService;
+import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
@@ -13,7 +14,9 @@ import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.payment.service.PaymentChannelService;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
 import com.gnilc.fission.payment.service.PaymentSubTransactionService;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
 import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
@@ -24,6 +27,7 @@ import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -37,6 +41,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -145,6 +150,77 @@ class WithdrawalTransferServiceTest {
 
         verifyNoInteractions(
                 withdrawalDao, paymentTransactions, paymentSubTransactions);
+    }
+
+    @Test
+    void wholeProviderOutcomeAmountIsNormalizedBeforePersistence() {
+        PaymentTransactionBo transaction = activeAttempt();
+        transaction.setAmount(new BigDecimal("100.000000"));
+        WithdrawalBo withdrawal = initiatingWithdrawal();
+        withdrawal.setNetAmount(new BigDecimal("100.000000"));
+        when(paymentTransactions.getByTransactionNo(TRANSACTION_NO, true))
+                .thenReturn(transaction);
+        when(withdrawalDao.selectByIdForUpdate(7L)).thenReturn(withdrawal);
+        when(paymentSubTransactions.insert(any())).thenReturn(true);
+        when(withdrawalDao.transitionStatus(
+                7L,
+                WithdrawalStatus.TRANSFER_INITIATING,
+                WithdrawalStatus.TRANSFER_RETRY_PENDING,
+                null,
+                null,
+                null)).thenReturn(1);
+        when(paymentTransactions.updateById(transaction)).thenReturn(true);
+
+        PaymentSubTransactionResult result = transfers.applyProviderOutcome(
+                outcome(
+                        PaymentOperation.TRANSFER,
+                        null,
+                        PaymentSubTransactionOutcome.FAILED,
+                        new BigDecimal("100"),
+                        PaymentCompletionSource.PROVIDER,
+                        "PROVIDER-1",
+                        "PAY-1"));
+
+        assertThat(result.getStatus())
+                .isEqualTo(PaymentSubTransactionStatus.APPLIED);
+        ArgumentCaptor<PaymentSubTransactionBo> saved =
+                ArgumentCaptor.forClass(PaymentSubTransactionBo.class);
+        verify(paymentSubTransactions).insert(saved.capture());
+        assertThat(saved.getValue().getAmount().toPlainString())
+                .isEqualTo("100.000000");
+    }
+
+    @Test
+    void fractionalProviderOutcomeAmountIsRejectedWithoutOutcomeWrites() {
+        PaymentTransactionBo transaction = activeAttempt();
+        transaction.setAmount(new BigDecimal("100.000000"));
+        WithdrawalBo withdrawal = initiatingWithdrawal();
+        withdrawal.setNetAmount(new BigDecimal("100.000000"));
+        when(paymentTransactions.getByTransactionNo(TRANSACTION_NO, true))
+                .thenReturn(transaction);
+        when(withdrawalDao.selectByIdForUpdate(7L)).thenReturn(withdrawal);
+
+        assertThatThrownBy(() -> transfers.applyProviderOutcome(
+                outcome(
+                        PaymentOperation.TRANSFER,
+                        null,
+                        PaymentSubTransactionOutcome.FAILED,
+                        new BigDecimal("100.010000"),
+                        PaymentCompletionSource.PROVIDER,
+                        "PROVIDER-1",
+                        "PAY-1")))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Payment Sub-Transaction input is invalid.");
+
+        verifyNoInteractions(paymentSubTransactions);
+        verify(paymentTransactions, never()).updateById(any());
+        verify(withdrawalDao, never()).transitionStatus(
+                org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any());
     }
 
     @Test
