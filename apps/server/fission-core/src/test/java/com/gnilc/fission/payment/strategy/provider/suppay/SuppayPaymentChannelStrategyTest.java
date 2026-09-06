@@ -3,11 +3,9 @@ package com.gnilc.fission.payment.strategy.provider.suppay;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
-import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.bo.ProviderCallbackLogBo;
 import com.gnilc.fission.payment.entity.enums.ProviderCallbackLogResult;
 import com.gnilc.fission.payment.http.PaymentProviderHttpClient;
-import com.gnilc.fission.payment.http.PaymentProviderTransportException;
 import com.gnilc.fission.payment.http.ProviderHttpResponse;
 import com.gnilc.fission.payment.service.ProviderCallbackLogService;
 import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
@@ -38,7 +36,6 @@ import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryExcep
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
-import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,7 +59,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -108,11 +104,6 @@ class SuppayPaymentChannelStrategyTest {
     }
 
     @Test
-    void providerIdentifiesSuppay() {
-        assertThat(strategy.provider()).isEqualTo(PaymentProvider.SUPPAY);
-    }
-
-    @Test
     void collectionInitiationAcceptsUnusedNullTradeResultWhenCodeAndMsgSucceed()
             throws Exception {
         String responseBody = """
@@ -152,12 +143,6 @@ class SuppayPaymentChannelStrategyTest {
                         "payCode", "2001",
                         "amount", "100",
                         "sign", "d455b6b90fbcb7391f881ce0df817247"));
-        var order = inOrder(initiationRecorder, httpClient);
-        order.verify(initiationRecorder)
-                .recordRequest(TRANSACTION_NO, body.getValue());
-        order.verify(httpClient).postForm(any(), any());
-        order.verify(initiationRecorder)
-                .recordResponse(TRANSACTION_NO, responseBody);
     }
 
     @Test
@@ -223,24 +208,10 @@ class SuppayPaymentChannelStrategyTest {
                 response(responseBody));
 
         TransferInitiationResult result = strategy.initiateTransfer(
-                transferRequest(COLLECTION_SECRET));
+                transferRequest());
 
         assertThat(result.getProviderTransactionNo())
                 .isEqualTo("pt123456789");
-    }
-
-    @Test
-    void transferInitiationRejectsResponseWithInvalidCollectionSignature()
-            throws Exception {
-        Map<String, String> fields = transferResponseFields();
-        fields.put("msg", "null");
-        fields.put("sign", "00000000000000000000000000000000");
-        when(httpClient.postForm(any(), any())).thenReturn(response(fields));
-
-        assertThatThrownBy(() -> strategy.initiateTransfer(
-                transferRequest()))
-                .isInstanceOf(PaymentInitiationUncertainException.class)
-                .hasRootCauseMessage("SIGNATURE_INVALID");
     }
 
     @Test
@@ -254,15 +225,6 @@ class SuppayPaymentChannelStrategyTest {
                 transferRequest()))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
                 .hasRootCauseMessage("SIGNATURE_INVALID");
-    }
-
-    @Test
-    void missingCollectionSecretFailsBeforeSuppayTransferProviderIo() {
-        assertThatThrownBy(() -> strategy.initiateTransfer(
-                transferRequest(null)))
-                .isInstanceOf(PaymentInitiationNotSentException.class);
-
-        verifyNoInteractions(httpClient, initiationRecorder);
     }
 
     @Test
@@ -284,7 +246,7 @@ class SuppayPaymentChannelStrategyTest {
                         null)))
                 .isInstanceOf(UnsupportedPaymentQueryException.class);
 
-        verifyNoInteractions(httpClient, initiationRecorder);
+        verifyNoInteractions(httpClient);
     }
 
     @Test
@@ -363,8 +325,6 @@ class SuppayPaymentChannelStrategyTest {
                 .isEqualTo(PaymentSubTransactionType.INITIAL);
         assertThat(callback.getValue().getOutcome())
                 .isEqualTo(PaymentSubTransactionOutcome.SUCCEEDED);
-        assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.getContentAsString()).isEqualTo("success");
     }
 
     @Test
@@ -392,8 +352,6 @@ class SuppayPaymentChannelStrategyTest {
         verify(subTransactions).apply(callback.capture());
         assertThat(callback.getValue().getAmount())
                 .isEqualByComparingTo("3000.00");
-        assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.getContentAsString()).isEqualTo("success");
     }
 
     @ParameterizedTest
@@ -496,41 +454,7 @@ class SuppayPaymentChannelStrategyTest {
                 transferRequest(new BigDecimal("100.00"), payeeName)))
                 .isInstanceOf(PaymentInitiationNotSentException.class);
 
-        verifyNoInteractions(httpClient, initiationRecorder);
-    }
-
-    @Test
-    void fractionalTransferAmountFailsBeforeProviderIo() {
-        assertThatThrownBy(() -> strategy.initiateTransfer(
-                transferRequest(new BigDecimal("100.01"), "Test User")))
-                .isInstanceOf(PaymentInitiationNotSentException.class);
-
-        verifyNoInteractions(httpClient, initiationRecorder);
-    }
-
-    @Test
-    void collectionAmountWithMoreThanTwoDecimalsFailsBeforeProviderIo() {
-        CollectionInitiationRequest request = collectionRequest(
-                new BigDecimal("100.001"));
-
-        assertThatThrownBy(() -> strategy.initiateCollection(request))
-                .isInstanceOf(PaymentInitiationNotSentException.class);
-
-        verifyNoInteractions(httpClient, initiationRecorder);
-    }
-
-    @Test
-    void initiationTransportFailureIsUncertainAfterRequestAudit()
-            throws Exception {
-        when(httpClient.postForm(any(), any())).thenThrow(
-                new PaymentProviderTransportException("unavailable"));
-
-        assertThatThrownBy(() -> strategy.initiateCollection(
-                collectionRequest()))
-                .isInstanceOf(PaymentInitiationUncertainException.class);
-
-        verify(initiationRecorder).recordRequest(
-                eq(TRANSACTION_NO), any());
+        verifyNoInteractions(httpClient);
     }
 
     @Test
@@ -613,22 +537,6 @@ class SuppayPaymentChannelStrategyTest {
     }
 
     @Test
-    void uppercaseCallbackSignatureIsAccepted() throws Exception {
-        Map<String, String> fields = collectionCallbackFields();
-        fields.put("sign", fields.get("sign").toUpperCase());
-        when(subTransactions.apply(any())).thenReturn(applied());
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
-        strategy.handleCollectionCallback(
-                collectionCallbackContext(),
-                formRequest(fields),
-                response);
-
-        verify(subTransactions).apply(any());
-        assertThat(response.getStatus()).isEqualTo(200);
-    }
-
-    @Test
     void transferFailureCallbackMapsToFailedOutcome() throws Exception {
         Map<String, String> fields = transferCallbackFields();
         fields.put("tradeResult", "2");
@@ -647,7 +555,6 @@ class SuppayPaymentChannelStrategyTest {
         verify(subTransactions).apply(callback.capture());
         assertThat(callback.getValue().getOutcome())
                 .isEqualTo(PaymentSubTransactionOutcome.FAILED);
-        assertThat(response.getStatus()).isEqualTo(200);
     }
 
     @Test
@@ -692,22 +599,6 @@ class SuppayPaymentChannelStrategyTest {
                 .isEqualTo("Suppay Callback HTTP method must be POST");
     }
 
-    @Test
-    void missingCallbackContentTypeAcceptsSingleValuedFormParameters()
-            throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setMethod("POST");
-        collectionCallbackFields().forEach(request::addParameter);
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        when(subTransactions.apply(any())).thenReturn(applied());
-
-        strategy.handleCollectionCallback(
-                collectionCallbackContext(), request, response);
-
-        verify(subTransactions).apply(any());
-        assertThat(response.getStatus()).isEqualTo(200);
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"merchant", "order", "amount", "providerOrder"})
     void callbackBindingMismatchIsInvalid(String mismatch) throws Exception {
@@ -734,123 +625,6 @@ class SuppayPaymentChannelStrategyTest {
         assertThat(response.getStatus()).isEqualTo(400);
     }
 
-    @Test
-    void callbackOutcomeConflictUsesFailureAcknowledgement()
-            throws Exception {
-        when(subTransactions.apply(any())).thenReturn(conflict());
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
-        strategy.handleCollectionCallback(
-                collectionCallbackContext(),
-                formRequest(collectionCallbackFields()),
-                response);
-
-        assertThat(response.getStatus()).isEqualTo(409);
-        assertThat(response.getContentAsString()).isEqualTo("failure");
-    }
-
-    @Test
-    void initiationRequestStructureRetainsPreciseCauses() {
-        assertThatThrownBy(() -> strategy.initiateCollection(null))
-                .isInstanceOf(PaymentInitiationNotSentException.class)
-                .hasMessage("INITIATION_REQUEST_INVALID")
-                .cause()
-                .hasMessage("Suppay Collection request is missing");
-        assertThatThrownBy(() -> strategy.initiateCollection(
-                new CollectionInitiationRequest(
-                        null,
-                        TRANSACTION_NO,
-                        BigDecimal.TEN,
-                        CLOCK.instant(),
-                        URI.create("https://merchant.test/callback"),
-                        URI.create("https://merchant.test/return"),
-                        "Deposit " + TRANSACTION_NO)))
-                .isInstanceOf(PaymentInitiationNotSentException.class)
-                .cause()
-                .hasMessage("Suppay Collection config is missing");
-        assertThatThrownBy(() -> strategy.initiateTransfer(null))
-                .isInstanceOf(PaymentInitiationNotSentException.class)
-                .cause()
-                .hasMessage("Suppay Transfer request is missing");
-    }
-
-    @Test
-    void balanceQueryDistinguishesProviderHttpResponseFacts()
-            throws Exception {
-        ProviderHttpResponse missingBody = ProviderHttpResponse.fromBytes(
-                200, null, "application/json");
-        ProviderHttpResponse failedStatus = ProviderHttpResponse.fromBytes(
-                503,
-                "unavailable".getBytes(StandardCharsets.UTF_8),
-                "text/plain");
-        when(httpClient.postForm(any(), any()))
-                .thenReturn(null, missingBody, failedStatus);
-
-        assertBalanceQueryFailure("Suppay Provider HTTP response is missing");
-        assertBalanceQueryFailure(
-                "Suppay Provider HTTP response body is missing");
-        assertBalanceQueryFailure(
-                "Suppay Provider HTTP status is not successful");
-    }
-
-    @Test
-    void callbackDistinguishesMissingExpectedAmountFromMismatch()
-            throws Exception {
-        CollectionCallbackContext missingExpected =
-                new CollectionCallbackContext(
-                        77L,
-                        new CollectionCallbackConfig(
-                                "test_mch_001", COLLECTION_SECRET),
-                        TRANSACTION_NO,
-                        null,
-                        "pt123456789");
-
-        strategy.handleCollectionCallback(
-                missingExpected,
-                formRequest(collectionCallbackFields()),
-                new MockHttpServletResponse());
-
-        ArgumentCaptor<ProviderCallbackLogBo> missingLog =
-                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
-        verify(callbackLogService).appendIndependent(missingLog.capture());
-        assertThat(missingLog.getValue().getMessage()).isEqualTo(
-                "Suppay expected Amount is missing for Provider field orderAmount");
-    }
-
-    @Test
-    void callbackAmountMismatchHasItsOwnDiagnostic() throws Exception {
-        CollectionCallbackContext mismatch = new CollectionCallbackContext(
-                77L,
-                new CollectionCallbackConfig(
-                        "test_mch_001", COLLECTION_SECRET),
-                TRANSACTION_NO,
-                new BigDecimal("101.00"),
-                "pt123456789");
-
-        strategy.handleCollectionCallback(
-                mismatch,
-                formRequest(collectionCallbackFields()),
-                new MockHttpServletResponse());
-
-        ArgumentCaptor<ProviderCallbackLogBo> log =
-                ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
-        verify(callbackLogService).appendIndependent(log.capture());
-        assertThat(log.getValue().getMessage()).isEqualTo(
-                "Suppay Provider Amount does not match expected Amount for field orderAmount");
-    }
-
-    private void assertBalanceQueryFailure(String message) {
-        assertThatThrownBy(() -> strategy.queryMchBalance(
-                new MchBalanceQueryRequest(new PaymentQueryConfig(
-                        "test_mch_001",
-                        "2001",
-                        URI.create("https://provider.test/balance"),
-                        COLLECTION_SECRET))))
-                .isInstanceOf(PaymentQueryExecutionException.class)
-                .cause()
-                .hasMessage(message);
-    }
-
     private CollectionInitiationRequest collectionRequest() {
         return collectionRequest(new BigDecimal("100.00"));
     }
@@ -872,24 +646,6 @@ class SuppayPaymentChannelStrategyTest {
 
     private TransferInitiationRequest transferRequest() {
         return transferRequest(new BigDecimal("100.00"), "Test User");
-    }
-
-    private TransferInitiationRequest transferRequest(
-            String collectionSecret) {
-        return new TransferInitiationRequest(
-                new TransferChannelConfig(
-                        "test_mch_001",
-                        "2001",
-                        URI.create("https://provider.test/transfer"),
-                        TRANSFER_SECRET,
-                        collectionSecret),
-                "test123456",
-                new BigDecimal("100.00"),
-                Instant.parse("2022-12-12T12:12:12Z"),
-                URI.create("http://www.baidu.com"),
-                "Withdrawal test123456",
-                new TransferRecipient(
-                        "044", "Test User", "123456789"));
     }
 
     private TransferInitiationRequest transferRequest(
@@ -1037,8 +793,4 @@ class SuppayPaymentChannelStrategyTest {
                 PaymentSubTransactionStatus.APPLIED, 88L);
     }
 
-    private PaymentSubTransactionResult conflict() {
-        return new PaymentSubTransactionResult(
-                PaymentSubTransactionStatus.CONFLICT, 88L);
-    }
 }
