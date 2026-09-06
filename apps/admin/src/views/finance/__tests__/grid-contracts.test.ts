@@ -50,15 +50,15 @@ describe('finance grid contracts', () => {
   it('keeps write-only credentials outside the Payment Channel grid', () => {
     const fields = (usePaymentChannelColumns() ?? []).map(({ field }) => field);
 
-    expect(fields).not.toEqual(
-      expect.arrayContaining([
-        'collectionOrderQuerySecret',
-        'collectionSecret',
-        'mchBalanceQuerySecret',
-        'transferOrderQuerySecret',
-        'transferSecret',
-      ]),
-    );
+    for (const secret of [
+      'collectionOrderQuerySecret',
+      'collectionSecret',
+      'mchBalanceQuerySecret',
+      'transferOrderQuerySecret',
+      'transferSecret',
+    ]) {
+      expect(fields).not.toContain(secret);
+    }
   });
 
   it('exposes the slots used for Payment Transaction diagnostics', () => {
