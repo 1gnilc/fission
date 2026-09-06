@@ -5,7 +5,6 @@ import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.payment.PaymentErrorSanitizer;
-import com.gnilc.fission.payment.TransferAmountRules;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
@@ -30,6 +29,8 @@ import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContra
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
+import com.gnilc.fission.utils.DecimalRules;
+import com.gnilc.fission.utils.FinancialAmountRules;
 import com.gnilc.fission.utils.IdUtils;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
@@ -436,7 +437,12 @@ public class WithdrawalTransferService {
         WithdrawalBo withdrawal = attempt.getWithdrawal();
         BigDecimal amount;
         try {
-            amount = TransferAmountRules.normalize(command.getAmount());
+            if (!DecimalRules.isPositiveInteger(command.getAmount())) {
+                throw new IllegalArgumentException(
+                        "Transfer amount must be a positive integer");
+            }
+            amount = FinancialAmountRules.normalizeStorage(
+                    command.getAmount());
         } catch (IllegalArgumentException exception) {
             throw invalidFinalOutcome(
                     command, "Transfer outcome Amount is invalid", exception);

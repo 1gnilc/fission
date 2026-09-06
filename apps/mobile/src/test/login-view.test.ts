@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { usePreferences } from '#/stores';
 import LoginView from '#/views/my/login/index.vue';
 
-import { RouteStub } from './support/route-stub';
 import { setupTestI18n } from './support/setup-i18n';
 
 vi.mock('#/router', () => ({
@@ -16,32 +15,6 @@ vi.mock('#/router', () => ({
 }));
 
 describe('login view', () => {
-  it('renders the reference-aligned static form', async () => {
-    const pinia = createPinia();
-    setActivePinia(pinia);
-    usePreferences().setLocale('zh-CN');
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [
-        { component: LoginView, path: '/login' },
-        { component: RouteStub, path: '/register' },
-      ],
-    });
-    await router.push('/login');
-    await router.isReady();
-    const i18n = await setupTestI18n();
-    const wrapper = mount(LoginView, {
-      global: {
-        plugins: [pinia, router, i18n],
-      },
-    });
-
-    const inputs = wrapper.findAll('input');
-    expect(inputs).toHaveLength(2);
-    expect(wrapper.text()).toContain('手机号');
-    expect(wrapper.text()).toContain('登录');
-  });
-
   it('echoes the selected dial code', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);

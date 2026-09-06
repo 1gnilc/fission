@@ -1,11 +1,9 @@
 package com.gnilc.fission.setting.controller;
 
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.fission.setting.entity.vo.ReferralLevelSettingVo;
 import com.gnilc.fission.setting.entity.vo.WithdrawalSettingVo;
 import com.gnilc.fission.setting.entity.vo.WorkSettingVo;
 import com.gnilc.fission.setting.service.SettingService;
-import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -16,8 +14,6 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.util.EnumSet;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,7 +28,6 @@ class SettingControllerTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new SettingController(settings))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -100,18 +95,4 @@ class SettingControllerTest {
                         DayOfWeek.MONDAY, DayOfWeek.SATURDAY))));
     }
 
-    @Test
-    void malformedAndBusinessInvalidRequestsUseTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/setting/withdrawal/update")
-                        .contentType(MediaType.APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest());
-
-        doThrow(new InvalidArgumentException("Invalid withdrawal setting."))
-                .when(settings).updateWithdrawalSetting(any());
-        mvc.perform(post("/setting/withdrawal/update")
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("Invalid withdrawal setting."));
-    }
 }

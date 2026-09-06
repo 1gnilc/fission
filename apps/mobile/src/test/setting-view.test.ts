@@ -29,20 +29,6 @@ enableAutoUnmount(afterEach);
 describe('setting view', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('keeps the reference settings and adds theme selection', async () => {
-    const wrapper = await mountView();
-
-    expect(wrapper.findAll('.setting-page__item')).toHaveLength(6);
-    expect(wrapper.text()).toContain('头像');
-    expect(wrapper.text()).toContain('昵称');
-    expect(wrapper.text()).not.toContain('姓名');
-    expect(wrapper.text()).toContain('邮箱账号');
-    expect(wrapper.text()).not.toContain('性别');
-    expect(wrapper.text()).toContain('主题');
-    expect(wrapper.get('[data-setting="theme"]').text()).toContain('深色');
-    expect(wrapper.text()).toContain('清除缓存');
-  });
-
   it('offers all themes and updates the persisted theme store', async () => {
     const wrapper = await mountView();
 

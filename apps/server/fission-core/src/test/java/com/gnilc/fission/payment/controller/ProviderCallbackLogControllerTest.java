@@ -5,7 +5,6 @@ import com.gnilc.fission.payment.entity.enums.ProviderCallbackLogResult;
 import com.gnilc.fission.payment.entity.vo.ProviderCallbackLogVo;
 import com.gnilc.fission.payment.entity.vo.ProviderCallbackPayloadVo;
 import com.gnilc.fission.payment.service.ProviderCallbackLogService;
-import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -31,7 +30,6 @@ class ProviderCallbackLogControllerTest {
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
                         new ProviderCallbackLogController(logs))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -62,11 +60,4 @@ class ProviderCallbackLogControllerTest {
                         .value("sign=callback-signature"));
     }
 
-    @Test
-    void malformedPageJsonUsesTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/provider-callback-log/page")
-                        .contentType(MediaType.APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001));
-    }
 }

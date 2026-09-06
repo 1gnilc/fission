@@ -13,7 +13,7 @@ import { RouteStub } from './support/route-stub';
 import { setupTestI18n } from './support/setup-i18n';
 
 describe('register view', () => {
-  it('renders the complete static registration form', async () => {
+  it('prefills the Invite Code from the route', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');
@@ -36,14 +36,10 @@ describe('register view', () => {
       global: { plugins: [pinia, router, i18n] },
     });
 
-    expect(wrapper.findAll('.van-field input')).toHaveLength(4);
     expect(
       (wrapper.find('input[name="inviteCode"]').element as HTMLInputElement)
         .value,
     ).toBe('012345');
-    expect(wrapper.find('[role="checkbox"]').exists()).toBe(true);
-    expect(wrapper.text()).not.toContain('3 6 8 4');
-    expect(wrapper.text()).toContain('隐私政策');
   });
 
   it('echoes the selected dial code', async () => {

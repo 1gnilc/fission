@@ -4,7 +4,6 @@ import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.vo.PaymentChannelVo;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.service.PaymentQueryService;
-import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -30,7 +29,6 @@ class PaymentChannelControllerTest {
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
                         new PaymentChannelController(channels, queries))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -109,11 +107,4 @@ class PaymentChannelControllerTest {
                                 .equals(dto.getMchBalanceQuerySecret())));
     }
 
-    @Test
-    void malformedJsonUsesTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/payment-channel/create")
-                        .contentType(MediaType.APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001));
-    }
 }

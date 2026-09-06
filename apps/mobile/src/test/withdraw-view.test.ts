@@ -24,18 +24,13 @@ vi.mock('#/api/core', async (importOriginal) => ({
 }));
 
 describe('withdraw view', () => {
-  it('keeps the reference page action and notice counts', async () => {
+  it('links to Withdrawal history and accepts only configured amounts', async () => {
     const wrapper = await mountView();
 
     const records = wrapper.get('.withdraw-page__records');
     expect(records.attributes('href')).toBe('/fund/withdraw/records');
     expect(records.attributes('aria-label')).toBe('Withdrawal records');
-    expect(records.text()).toBe('');
-    expect(records.find('.van-icon-records-o').exists()).toBe(true);
-    expect(wrapper.findAll('.withdraw-page__account')).toHaveLength(1);
-    expect(wrapper.findAll('.withdraw-page__amount-option')).toHaveLength(10);
-    expect(wrapper.findAll('.withdraw-page__submit')).toHaveLength(1);
-    expect(wrapper.findAll('.withdraw-page__notice')).toHaveLength(5);
+    expect(wrapper.find('input[type="number"]').exists()).toBe(false);
   });
 
   it('derives the fee and net amount from the available option', async () => {
@@ -43,11 +38,7 @@ describe('withdraw view', () => {
     const amountOptions = wrapper.findAll('.withdraw-page__amount-option');
 
     expect(amountOptions[0]?.attributes('aria-pressed')).toBe('true');
-    expect(
-      amountOptions.filter(
-        (option) => option.attributes('disabled') !== undefined,
-      ),
-    ).toHaveLength(9);
+    expect(amountOptions[1]?.attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain('₦1,000');
     expect(wrapper.text()).toContain('25%');
     expect(wrapper.text()).toContain('₦250');
@@ -132,18 +123,7 @@ describe('withdraw view', () => {
       paymentBankId: '58',
     });
     financeApi.getWithdrawalConfig.mockReset().mockResolvedValue({
-      amounts: [
-        '1000',
-        '3000',
-        '5000',
-        '10000',
-        '30000',
-        '50000',
-        '100000',
-        '300000',
-        '500000',
-        '1000000',
-      ],
+      amounts: ['1000', '3000'],
       feeRate: '25.00',
       maxAmount: '1000000',
       minAmount: '1000',

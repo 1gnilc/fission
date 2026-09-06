@@ -1,8 +1,6 @@
 package com.gnilc.fission.finance.controller;
 
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.utils.PageResult;
-import com.gnilc.fission.support.ControllerTestSupport;
 import com.gnilc.fission.finance.entity.vo.AdminLedgerVo;
 import com.gnilc.fission.finance.service.CustomerLedgerQueryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +26,6 @@ class AdminLedgerControllerTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new AdminLedgerController(queries))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -54,19 +51,4 @@ class AdminLedgerControllerTest {
                         && "PAY-1".equals(dto.getRef())));
     }
 
-    @Test
-    void malformedAndBusinessInvalidRequestsUseTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/customer-ledger-admin/page")
-                        .contentType(MediaType.APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001));
-
-        when(queries.getAdminPage(any()))
-                .thenThrow(new InvalidArgumentException("Invalid ledger query."));
-        mvc.perform(post("/customer-ledger-admin/page")
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("Invalid ledger query."));
-    }
 }

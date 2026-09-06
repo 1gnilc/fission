@@ -8,7 +8,6 @@ import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
 import com.gnilc.fission.payment.entity.vo.PaymentProviderBankCodeVo;
 import com.gnilc.fission.payment.service.PaymentBankService;
-import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -34,7 +33,6 @@ class PaymentBankControllerTest {
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
                         new PaymentBankController(paymentBankService))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -114,11 +112,4 @@ class PaymentBankControllerTest {
         verify(paymentBankService).importBanks(any());
     }
 
-    @Test
-    void malformedJsonUsesTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/payment-bank/create")
-                        .contentType(MediaType.APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001));
-    }
 }

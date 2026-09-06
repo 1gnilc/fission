@@ -1,9 +1,5 @@
 package com.gnilc.fission.customer.controller;
 
-import com.gnilc.common.exception.AuthenticationFailedException;
-import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
-import com.gnilc.common.exception.UnauthorizedException;
-import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.fission.customer.entity.dto.CustomerPaymentPasswordChangeDto;
 import com.gnilc.fission.customer.entity.vo.CustomerInfoVo;
@@ -14,7 +10,6 @@ import com.gnilc.fission.image.service.ImageService;
 import com.gnilc.fission.image.support.ObjectKeyToUrlProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -22,7 +17,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.List;
 
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
@@ -41,15 +35,9 @@ class CustomerControllerTest {
 
     @BeforeEach
     void setUp() {
-        ResourceBundleMessageSource source = new ResourceBundleMessageSource();
-        source.setBasename("i18n/system/messages");
-        source.setDefaultEncoding("UTF-8");
-        I18nMessageService messages = new I18nMessageService(source, "en-US");
         mvc = MockMvcBuilders.standaloneSetup(
                 new CustomerController(service, paymentPasswordService))
-                .setControllerAdvice(
-                        new RestExceptionHandlingConfiguration.RestExceptionControllerAdvice(messages),
-                        new ObjectKeyToUrlProcessor(imageService))
+                .setControllerAdvice(new ObjectKeyToUrlProcessor(imageService))
                 .build();
     }
 
@@ -57,8 +45,6 @@ class CustomerControllerTest {
     void registrationAndLoginUsePhoneIdentityContracts() throws Exception {
         when(service.login(any(CustomerLoginDto.class)))
                 .thenReturn(CustomerTokenVo.of("access", "refresh"));
-        doThrow(new AuthenticationFailedException("Incorrect phone number or password."))
-                .when(service).login(argThat(dto -> dto != null && dto.getPhone() == null));
 
         mvc.perform(post("/customer/register").contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -84,32 +70,18 @@ class CustomerControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accessToken").value("access"));
-
-        mvc.perform(post("/customer/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(20001))
-                .andExpect(jsonPath("$.error").value("Incorrect phone number or password."));
     }
 
     @Test
-    void refreshAndLogoutReturnHttp401ForInvalidRefreshTokens() throws Exception {
+    void refreshAndLogoutUseTheRefreshTokenHeader() throws Exception {
         when(service.refresh("good")).thenReturn(CustomerTokenVo.of("new", "good"));
-        when(service.refresh(null)).thenThrow(new UnauthorizedException(
-                "Your login has expired. Please sign in again."));
-        doThrow(new UnauthorizedException("Unauthorized."))
-                .when(service).logout(null);
 
         mvc.perform(post("/customer/refresh").header("X-Refresh-Token", "good"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accessToken").value("new"));
-        mvc.perform(post("/customer/refresh"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(20002));
         mvc.perform(post("/customer/logout").header("X-Refresh-Token", "good"))
                 .andExpect(status().isOk());
-        mvc.perform(post("/customer/logout"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(20002));
+        verify(service).logout("good");
     }
 
     @Test

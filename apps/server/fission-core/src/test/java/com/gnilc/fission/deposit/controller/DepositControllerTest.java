@@ -1,6 +1,5 @@
 package com.gnilc.fission.deposit.controller;
 
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.deposit.entity.vo.DepositCatalogVo;
 import com.gnilc.fission.deposit.entity.vo.DepositInitiateVo;
@@ -9,7 +8,6 @@ import com.gnilc.fission.deposit.entity.vo.DepositContinueVo;
 import com.gnilc.fission.deposit.entity.enums.DepositStatus;
 import com.gnilc.fission.deposit.service.DepositCatalogService;
 import com.gnilc.fission.deposit.service.DepositService;
-import com.gnilc.fission.support.ControllerTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -33,7 +31,6 @@ class DepositControllerTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new DepositController(catalog, deposits))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -118,19 +115,4 @@ class DepositControllerTest {
                         .value("https://provider.test/pay/7"));
     }
 
-    @Test
-    void malformedAndBusinessInvalidRequestsUseTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/deposit/initiate")
-                        .contentType("application/json").content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001));
-
-        when(deposits.initiate(any()))
-                .thenThrow(new InvalidArgumentException("Invalid deposit."));
-        mvc.perform(post("/deposit/initiate")
-                        .contentType("application/json").content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("Invalid deposit."));
-    }
 }

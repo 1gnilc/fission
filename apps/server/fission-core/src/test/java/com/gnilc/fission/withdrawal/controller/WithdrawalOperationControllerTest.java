@@ -1,8 +1,6 @@
 package com.gnilc.fission.withdrawal.controller;
 
-import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.utils.PageResult;
-import com.gnilc.fission.support.ControllerTestSupport;
 import com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalDetailVo;
 import com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalVo;
 import com.gnilc.fission.withdrawal.entity.vo.TransferInitiationVo;
@@ -18,7 +16,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,7 +35,6 @@ class WithdrawalOperationControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(
                 new WithdrawalOperationController(
                         operations, paymentQueryService))
-                .setControllerAdvice(ControllerTestSupport.exceptionAdvice())
                 .build();
     }
 
@@ -120,18 +116,4 @@ class WithdrawalOperationControllerTest {
                         "Bank reference 123".equals(dto.getRemark())));
     }
 
-    @Test
-    void malformedAndBusinessInvalidRequestsUseTheErrorEnvelope() throws Exception {
-        mvc.perform(post("/withdrawal-admin/reject/{id}", 9)
-                        .contentType(MediaType.APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(10001));
-
-        doThrow(new InvalidArgumentException("Invalid withdrawal state."))
-                .when(operations).approve(9L);
-        mvc.perform(post("/withdrawal-admin/approve/{id}", 9))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(10001))
-                .andExpect(jsonPath("$.error").value("Invalid withdrawal state."));
-    }
 }

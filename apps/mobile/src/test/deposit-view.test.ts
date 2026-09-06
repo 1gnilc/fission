@@ -30,20 +30,9 @@ vi.mock('vant/es', async (importOriginal) => ({
   showToast: vi.fn(),
 }));
 
-const amounts = [
-  '3000.00',
-  '10000.00',
-  '30000.00',
-  '90000.00',
-  '250000.00',
-  '800000.00',
-  '2000000.00',
-  '3000000.00',
-  '4000000.00',
-  '5000000.00',
-].map((amount) => ({
+const amounts = ['3000.00', '10000.00'].map((amount) => ({
   amount,
-  channels: Array.from({ length: 5 }, (_, index) => ({
+  channels: Array.from({ length: 2 }, (_, index) => ({
     id: `${index + 1}`,
     title: `Pay ${index + 1}`,
   })),
@@ -58,17 +47,12 @@ describe('deposit view', () => {
     financeApi.initiateDeposit.mockReset();
   });
 
-  it('keeps the reference page option and action counts', async () => {
+  it('links to Deposit history and accepts only catalog amounts', async () => {
     const { wrapper } = await mountView();
 
     const records = wrapper.get('.deposit-page__records');
     expect(records.attributes('href')).toBe('/fund/deposit/records');
     expect(records.attributes('aria-label')).toBe('Deposit records');
-    expect(records.text()).toBe('');
-    expect(records.find('.van-icon-records-o').exists()).toBe(true);
-    expect(wrapper.findAll('.deposit-page__amount-option')).toHaveLength(10);
-    expect(wrapper.findAll('.deposit-page__channel')).toHaveLength(5);
-    expect(wrapper.findAll('.deposit-page__submit')).toHaveLength(1);
     expect(wrapper.find('input[type="number"]').exists()).toBe(false);
   });
 

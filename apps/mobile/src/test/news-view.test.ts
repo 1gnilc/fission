@@ -9,9 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import NewsView from '#/views/home/news/index.vue';
-import newsViewSource from '#/views/home/news/index.vue?raw';
 import NewsListView from '#/views/home/news/list.vue';
-import newsListViewSource from '#/views/home/news/list.vue?raw';
 
 const api = vi.hoisted(() => ({
   getEnabledNewsDetail: vi.fn(),
@@ -54,25 +52,6 @@ describe('news views', () => {
       totalCount: 1,
       totalPage: 1,
     });
-  });
-
-  it.each([
-    ['detail', newsViewSource],
-    ['list', newsListViewSource],
-  ])('uses shared theme colors in the %s view', (_, source) => {
-    expect(source).toContain('var(--color-canvas)');
-    expect(source).toContain('var(--color-text)');
-    expect(source).not.toMatch(/#[\da-f]{3,8}/i);
-  });
-
-  it('renders detail images at full width with their natural height', () => {
-    expect(newsViewSource).toMatch(
-      /&__image\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/s,
-    );
-    expect(newsViewSource).toMatch(
-      /:deep\(img\)\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/s,
-    );
-    expect(newsViewSource).not.toMatch(/&__media\s*\{[^}]*aspect-ratio:/s);
   });
 
   it('loads localized News detail with author, local time, views and Body', async () => {

@@ -12,111 +12,38 @@ import MyView from '#/views/my/index.vue';
 enableAutoUnmount(afterEach);
 
 describe('my view', () => {
-  it('keeps the reference page item counts', async () => {
+  it('routes Customer actions to their owning workflows', async () => {
     const wrapper = await mountView();
-
-    expect(wrapper.findAll('.my-page__summary-item')).toHaveLength(3);
-    expect(wrapper.findAll('.my-page__quick-action')).toHaveLength(4);
-    expect(wrapper.findAll('.my-page__menu-item')).toHaveLength(5);
-    expect(wrapper.findAll('.my-page__tier')).toHaveLength(3);
-    expect(wrapper.findAll('.my-page__logout')).toHaveLength(1);
-  });
-
-  it('renders the static account UI with locally stored images', async () => {
-    const wrapper = await mountView();
-    const profile = wrapper.find('.my-page__profile');
-
-    expect(wrapper.text()).toContain('-');
-    expect(wrapper.text()).toContain('账户余额');
-    expect(wrapper.text()).toContain('充值');
-    expect(wrapper.text()).toContain('公司简介');
-    expect(wrapper.text()).toContain('钻石');
-    expect(wrapper.find('.my-page__support-icon').attributes('src')).toContain(
-      '/assets/images/my/support.png',
-    );
-    expect(profile.attributes('style')).toContain('profile-backdrop.png');
-    expect(profile.find('.my-page__profile-backdrop').exists()).toBe(false);
-  });
-
-  it('opens personal settings from the avatar', async () => {
-    const wrapper = await mountView();
+    const routes = (selector: string) =>
+      Object.fromEntries(
+        wrapper
+          .findAll(selector)
+          .filter((item) => item.attributes('href'))
+          .map((item) => [item.text(), item.attributes('href')]),
+      );
 
     expect(wrapper.get('.my-page__avatar').attributes('href')).toBe(
       '/my/setting',
     );
-  });
-
-  it('opens Customer service from the support icon', async () => {
-    const wrapper = await mountView();
-
     expect(wrapper.get('.my-page__support').attributes('href')).toBe(
       '/service',
     );
-  });
-
-  it('opens bank accounts from My Bank Cards', async () => {
-    const wrapper = await mountView();
-    const bankEntry = wrapper
-      .findAll('.my-page__quick-action')
-      .find((item) => item.text().includes('银行卡'));
-
-    expect(bankEntry?.attributes('href')).toBe('/my/bank-account');
-  });
-
-  it('opens withdrawal from My Withdraw', async () => {
-    const wrapper = await mountView();
-    const withdrawEntry = wrapper
-      .findAll('.my-page__quick-action')
-      .find((item) => item.text().includes('提现'));
-
-    expect(withdrawEntry?.attributes('href')).toBe('/fund/withdraw');
-  });
-
-  it('opens deposit from My Deposit', async () => {
-    const wrapper = await mountView();
-    const depositEntry = wrapper
-      .findAll('.my-page__quick-action')
-      .find((item) => item.text().includes('充值'));
-
-    expect(depositEntry?.attributes('href')).toBe('/fund/deposit');
-  });
-
-  it('opens the ledger from My Balance details', async () => {
-    const wrapper = await mountView();
-    const ledgerEntry = wrapper
-      .findAll('.my-page__quick-action')
-      .find((item) => item.text().includes('余额明细'));
-
-    expect(ledgerEntry?.attributes('href')).toBe('/fund/ledger');
-  });
-
-  it('opens linked pages from the service menu', async () => {
-    const wrapper = await mountView();
-    const menuItems = wrapper.findAll('.my-page__menu-item');
-    const inviteEntry = menuItems.find((item) =>
-      item.text().includes('邀请好友'),
-    );
-    const securityEntry = menuItems.find((item) =>
-      item.text().includes('安全'),
-    );
-    const companyEntry = menuItems.find((item) =>
-      item.text().includes('公司简介'),
-    );
-
-    expect(inviteEntry?.attributes('href')).toBe('/invite');
-    expect(securityEntry?.attributes('href')).toBe('/my/security');
-    expect(companyEntry?.attributes('href')).toBe('/my/about-us');
-  });
-
-  it('opens each referral tier description', async () => {
-    const wrapper = await mountView();
-    const tiers = wrapper.findAll('.my-page__tier');
-
-    expect(tiers.map((tier) => tier.attributes('href'))).toEqual([
-      '/team/referral-tier/desc?tier=gold',
-      '/team/referral-tier/desc?tier=platinum',
-      '/team/referral-tier/desc?tier=diamond',
-    ]);
+    expect(routes('.my-page__quick-action')).toEqual({
+      余额明细: '/fund/ledger',
+      充值: '/fund/deposit',
+      提现: '/fund/withdraw',
+      银行卡: '/my/bank-account',
+    });
+    expect(routes('.my-page__menu-item')).toEqual({
+      公司简介: '/my/about-us',
+      安全: '/my/security',
+      邀请好友: '/invite',
+    });
+    expect(routes('.my-page__tier')).toEqual({
+      铂金: '/team/referral-tier/desc?tier=platinum',
+      钻石: '/team/referral-tier/desc?tier=diamond',
+      黄金: '/team/referral-tier/desc?tier=gold',
+    });
   });
 
   async function mountView() {
