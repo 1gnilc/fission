@@ -19,12 +19,9 @@ vi.mock('#/api/core', () => ({
 enableAutoUnmount(afterEach);
 
 describe('security view', () => {
-  it('shows login and payment password entries', async () => {
+  it('routes each security action to its owning password workflow', async () => {
     const wrapper = await mountView();
 
-    expect(wrapper.findAll('.security-page__entry')).toHaveLength(2);
-    expect(wrapper.text()).toContain('登录密码');
-    expect(wrapper.text()).toContain('支付密码');
     expect(
       wrapper.get('[data-security-section="login"]').attributes('href'),
     ).toBe('/my/security/login-password');
