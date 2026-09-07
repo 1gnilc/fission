@@ -29,7 +29,7 @@
     </sql>
 
     <select id="selectOverview"
-            resultType="com.gnilc.fission.statistics.entity.bo.StatisticsOverviewBo">
+            resultType="com.gnilc.fission.statistics.model.StatisticsOverview">
         WITH <include refid="successfulDepositPaymentCtes"/>,
         invited_registration_customers AS (
             SELECT invited_customer.create_time AS registration_time
@@ -164,7 +164,7 @@
     </select>
 
     <select id="selectRangeSummary"
-            resultType="com.gnilc.fission.statistics.entity.bo.StatisticsRangeSummaryBo">
+            resultType="com.gnilc.fission.statistics.model.StatisticsRangeSummary">
         WITH <include refid="successfulDepositPaymentCtes"/>
         SELECT (
                    SELECT COUNT(*)
@@ -211,14 +211,14 @@
     </select>
 
     <select id="selectTrend"
-            resultType="com.gnilc.fission.statistics.entity.bo.StatisticsTrendPointBo">
+            resultType="com.gnilc.fission.statistics.model.StatisticsTrendPoint">
         WITH buckets AS (
             <foreach collection="buckets" item="bucket" separator=" UNION ALL ">
                 SELECT #{bucket.index} AS bucket_index,
-                       #{bucket.label} AS bucket_start,
-                       #{bucket.start} AS range_start,
-                       #{bucket.end} AS bucket_end,
-                       #{bucket.last} AS last_bucket
+                       #{bucket.bucketStart} AS bucket_start,
+                       #{bucket.from} AS range_start,
+                       #{bucket.to} AS range_end,
+                       #{bucket.endInclusive} AS end_inclusive
             </foreach>
         ), <include refid="successfulDepositPaymentCtes"/>, new_customer_buckets AS (
             SELECT bucket.bucket_index, COUNT(*) AS customer_count
@@ -227,9 +227,9 @@
                 ON customer.del = 0
                AND customer.real_customer = 1
                AND customer.create_time &gt;= bucket.range_start
-               AND (customer.create_time &lt; bucket.bucket_end
-                    OR (bucket.last_bucket = 1
-                        AND customer.create_time &lt;= bucket.bucket_end))
+               AND (customer.create_time &lt; bucket.range_end
+                    OR (bucket.end_inclusive = 1
+                        AND customer.create_time &lt;= bucket.range_end))
              GROUP BY bucket.bucket_index
         ), deposit_buckets AS (
             SELECT bucket.bucket_index,
@@ -238,18 +238,18 @@
               FROM buckets bucket
               JOIN successful_deposit_payments payment
                 ON payment.paid_time &gt;= bucket.range_start
-               AND (payment.paid_time &lt; bucket.bucket_end
-                    OR (bucket.last_bucket = 1
-                        AND payment.paid_time &lt;= bucket.bucket_end))
+               AND (payment.paid_time &lt; bucket.range_end
+                    OR (bucket.end_inclusive = 1
+                        AND payment.paid_time &lt;= bucket.range_end))
              GROUP BY bucket.bucket_index
         ), first_deposit_buckets AS (
             SELECT bucket.bucket_index, COUNT(*) AS customer_count
               FROM buckets bucket
               JOIN first_deposits first_deposit
                 ON first_deposit.first_paid_time &gt;= bucket.range_start
-               AND (first_deposit.first_paid_time &lt; bucket.bucket_end
-                    OR (bucket.last_bucket = 1
-                        AND first_deposit.first_paid_time &lt;= bucket.bucket_end))
+               AND (first_deposit.first_paid_time &lt; bucket.range_end
+                    OR (bucket.end_inclusive = 1
+                        AND first_deposit.first_paid_time &lt;= bucket.range_end))
              GROUP BY bucket.bucket_index
         ), withdrawal_buckets AS (
             SELECT bucket.bucket_index, SUM(withdrawal.amount) AS amount
@@ -257,9 +257,9 @@
               JOIN nv_withdrawal withdrawal
                 ON withdrawal.status = 'PAID'
                AND withdrawal.paid_time &gt;= bucket.range_start
-               AND (withdrawal.paid_time &lt; bucket.bucket_end
-                    OR (bucket.last_bucket = 1
-                        AND withdrawal.paid_time &lt;= bucket.bucket_end))
+               AND (withdrawal.paid_time &lt; bucket.range_end
+                    OR (bucket.end_inclusive = 1
+                        AND withdrawal.paid_time &lt;= bucket.range_end))
               JOIN nv_customer customer
                 ON customer.id = withdrawal.customer_id
                AND customer.del = 0
@@ -272,9 +272,9 @@
               JOIN nv_customer_activity_hour activity
                 ON DATE_ADD(activity.active_hour, INTERVAL 1 HOUR)
                    &gt; bucket.range_start
-               AND (activity.active_hour &lt; bucket.bucket_end
-                    OR (bucket.last_bucket = 1
-                        AND activity.active_hour &lt;= bucket.bucket_end))
+               AND (activity.active_hour &lt; bucket.range_end
+                    OR (bucket.end_inclusive = 1
+                        AND activity.active_hour &lt;= bucket.range_end))
               JOIN nv_customer customer
                 ON customer.id = activity.customer_id
                AND customer.del = 0

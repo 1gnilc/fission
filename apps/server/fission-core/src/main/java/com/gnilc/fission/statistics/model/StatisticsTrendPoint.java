@@ -1,4 +1,4 @@
-package com.gnilc.fission.statistics.entity.vo;
+package com.gnilc.fission.statistics.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.gnilc.common.jackson.FormatBigDecimal;
@@ -9,7 +9,7 @@ import java.time.Instant;
 
 /** 一个统计时间桶。 */
 @Data
-public class StatisticsTrendPointVo {
+public class StatisticsTrendPoint {
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Instant bucketStart;
     private Long newCustomerCount;

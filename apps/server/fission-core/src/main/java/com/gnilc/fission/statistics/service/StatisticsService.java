@@ -3,24 +3,18 @@ package com.gnilc.fission.statistics.service;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.service.CustomerPresenceService;
+import com.gnilc.fission.statistics.dao.StatisticsBucket;
 import com.gnilc.fission.statistics.dao.StatisticsDao;
-import com.gnilc.fission.statistics.entity.bo.StatisticsBucketBoundary;
-import com.gnilc.fission.statistics.entity.bo.StatisticsOverviewBo;
-import com.gnilc.fission.statistics.entity.bo.StatisticsRangeSummaryBo;
-import com.gnilc.fission.statistics.entity.bo.StatisticsTrendPointBo;
-import com.gnilc.fission.statistics.entity.dto.StatisticsOverviewDto;
-import com.gnilc.fission.statistics.entity.dto.StatisticsRangeDto;
-import com.gnilc.fission.statistics.entity.enums.StatisticsGranularity;
-import com.gnilc.fission.statistics.entity.vo.StatisticsOverviewVo;
-import com.gnilc.fission.statistics.entity.vo.StatisticsRangeSummaryVo;
-import com.gnilc.fission.statistics.entity.vo.StatisticsRangeVo;
-import com.gnilc.fission.statistics.entity.vo.StatisticsTrendPointVo;
+import com.gnilc.fission.statistics.model.StatisticsOverview;
+import com.gnilc.fission.statistics.model.StatisticsRange;
+import com.gnilc.fission.statistics.query.StatisticsGranularity;
+import com.gnilc.fission.statistics.query.StatisticsOverviewQuery;
+import com.gnilc.fission.statistics.query.StatisticsRangeQuery;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.DateTimeException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -48,35 +42,31 @@ public class StatisticsService {
     }
 
     /** 查询经营概览。 */
-    public StatisticsOverviewVo getOverview(StatisticsOverviewDto dto) {
-        validateRange(dto == null ? null : dto.getFrom(), dto == null ? null : dto.getTo());
-        StatisticsOverviewBo stored = statisticsDao.selectOverview(dto.getFrom(), dto.getTo());
-        StatisticsOverviewVo result = toOverview(stored);
-        result.setCurrentOnlineCustomerCount(presenceService.countOnline(
+    public StatisticsOverview getOverview(StatisticsOverviewQuery query) {
+        validateRange(query == null ? null : query.getFrom(), query == null ? null : query.getTo());
+        StatisticsOverview overview = statisticsDao.selectOverview(query.getFrom(), query.getTo());
+        overview.setCurrentOnlineCustomerCount(presenceService.countOnline(
                 statisticsDao.selectOnlineCustomerIds()));
-        return result;
+        return overview;
     }
 
     /** 查询区间汇总及趋势。 */
-    public StatisticsRangeVo getRange(StatisticsRangeDto dto) {
-        Preconditions.checkArgument(dto != null,
+    public StatisticsRange getRange(StatisticsRangeQuery query) {
+        Preconditions.checkArgument(query != null,
                 i18nMessageService.get("system.statistics.query.required"));
-        validateRange(dto.getFrom(), dto.getTo());
-        Preconditions.checkArgument(dto.getGranularity() != null,
+        validateRange(query.getFrom(), query.getTo());
+        Preconditions.checkArgument(query.getGranularity() != null,
                 i18nMessageService.get("system.statistics.granularity.required"));
-        ZoneId timezone = parseTimezone(dto.getTimezone());
-        Preconditions.checkArgument(isWithinRangeLimit(dto, timezone),
-                i18nMessageService.get(dto.getGranularity() == StatisticsGranularity.HOUR
+        ZoneId timezone = parseTimezone(query.getTimezone());
+        Preconditions.checkArgument(isWithinRangeLimit(query, timezone),
+                i18nMessageService.get(query.getGranularity() == StatisticsGranularity.HOUR
                         ? "system.statistics.hour.range.exceeded"
                         : "system.statistics.day.range.exceeded"));
 
-        List<StatisticsBucketBoundary> buckets = createBuckets(dto, timezone);
-        StatisticsRangeVo result = new StatisticsRangeVo();
-        result.setSummary(toRangeSummary(statisticsDao.selectRangeSummary(
-                dto.getFrom(), dto.getTo())));
-        result.setPoints(statisticsDao.selectTrend(buckets).stream()
-                .map(this::toTrendPoint)
-                .toList());
+        List<StatisticsBucket> buckets = createBuckets(query, timezone);
+        StatisticsRange result = new StatisticsRange();
+        result.setSummary(statisticsDao.selectRangeSummary(query.getFrom(), query.getTo()));
+        result.setPoints(statisticsDao.selectTrend(buckets));
         return result;
     }
 
@@ -96,27 +86,27 @@ public class StatisticsService {
         }
     }
 
-    private List<StatisticsBucketBoundary> createBuckets(
-            StatisticsRangeDto dto,
+    private List<StatisticsBucket> createBuckets(
+            StatisticsRangeQuery query,
             ZoneId timezone) {
-        List<StatisticsBucketBoundary> buckets = new ArrayList<>();
-        ZonedDateTime from = dto.getFrom().atZone(timezone);
-        ZonedDateTime current = dto.getGranularity() == StatisticsGranularity.HOUR
+        List<StatisticsBucket> buckets = new ArrayList<>();
+        ZonedDateTime from = query.getFrom().atZone(timezone);
+        ZonedDateTime current = query.getGranularity() == StatisticsGranularity.HOUR
                 ? from.withMinute(0).withSecond(0).withNano(0)
                 : from.toLocalDate().atStartOfDay(timezone);
         int index = 0;
-        while (!current.toInstant().isAfter(dto.getTo())) {
-            ZonedDateTime next = dto.getGranularity() == StatisticsGranularity.HOUR
+        while (!current.toInstant().isAfter(query.getTo())) {
+            ZonedDateTime next = query.getGranularity() == StatisticsGranularity.HOUR
                     ? current.plusHours(1) : current.plusDays(1);
-            Instant start = current.toInstant().isBefore(dto.getFrom())
-                    ? dto.getFrom() : current.toInstant();
-            Instant end = next.toInstant().isAfter(dto.getTo())
-                    ? dto.getTo() : next.toInstant();
-            boolean last = next.toInstant().isAfter(dto.getTo())
-                    || current.toInstant().equals(dto.getTo());
-            buckets.add(new StatisticsBucketBoundary(
-                    index++, current.toInstant(), start, end, last));
-            if (last) {
+            Instant start = current.toInstant().isBefore(query.getFrom())
+                    ? query.getFrom() : current.toInstant();
+            Instant end = next.toInstant().isAfter(query.getTo())
+                    ? query.getTo() : next.toInstant();
+            boolean endInclusive = next.toInstant().isAfter(query.getTo())
+                    || current.toInstant().equals(query.getTo());
+            buckets.add(new StatisticsBucket(
+                    index++, current.toInstant(), start, end, endInclusive));
+            if (endInclusive) {
                 break;
             }
             current = next;
@@ -125,72 +115,13 @@ public class StatisticsService {
     }
 
     private boolean isWithinRangeLimit(
-            StatisticsRangeDto dto,
+            StatisticsRangeQuery query,
             ZoneId timezone) {
-        if (dto.getGranularity() == StatisticsGranularity.HOUR) {
-            return Duration.between(dto.getFrom(), dto.getTo())
+        if (query.getGranularity() == StatisticsGranularity.HOUR) {
+            return Duration.between(query.getFrom(), query.getTo())
                     .compareTo(MAX_HOUR_RANGE) <= 0;
         }
-        return !dto.getTo().atZone(timezone).isAfter(
-                dto.getFrom().atZone(timezone).plusDays(MAX_DAY_RANGE));
-    }
-
-    private StatisticsOverviewVo toOverview(StatisticsOverviewBo stored) {
-        StatisticsOverviewBo source = stored == null ? new StatisticsOverviewBo() : stored;
-        StatisticsOverviewVo result = new StatisticsOverviewVo();
-        result.setTodayNewCustomerCount(zero(source.getTodayNewCustomerCount()));
-        result.setTotalCustomerCount(zero(source.getTotalCustomerCount()));
-        result.setTodayInvitedRegistrationCustomerCount(zero(
-                source.getTodayInvitedRegistrationCustomerCount()));
-        result.setTotalInvitedRegistrationCustomerCount(zero(
-                source.getTotalInvitedRegistrationCustomerCount()));
-        result.setTodayInvitedEverDepositedCustomerCount(zero(
-                source.getTodayInvitedEverDepositedCustomerCount()));
-        result.setTotalInvitedEverDepositedCustomerCount(zero(
-                source.getTotalInvitedEverDepositedCustomerCount()));
-        result.setTodayDepositCustomerCount(zero(source.getTodayDepositCustomerCount()));
-        result.setTotalDepositCustomerCount(zero(source.getTotalDepositCustomerCount()));
-        result.setTodayFirstDepositCustomerCount(zero(source.getTodayFirstDepositCustomerCount()));
-        result.setTodayDepositAmount(zero(source.getTodayDepositAmount()));
-        result.setTotalDepositAmount(zero(source.getTotalDepositAmount()));
-        result.setTodayWithdrawalAmount(zero(source.getTodayWithdrawalAmount()));
-        result.setTotalWithdrawalAmount(zero(source.getTotalWithdrawalAmount()));
-        result.setTodayActiveCustomerCount(zero(source.getTodayActiveCustomerCount()));
-        result.setTodayWorkEarningAmount(zero(source.getTodayWorkEarningAmount()));
-        result.setTotalWorkEarningAmount(zero(source.getTotalWorkEarningAmount()));
-        return result;
-    }
-
-    private StatisticsRangeSummaryVo toRangeSummary(StatisticsRangeSummaryBo stored) {
-        StatisticsRangeSummaryBo source = stored == null
-                ? new StatisticsRangeSummaryBo() : stored;
-        StatisticsRangeSummaryVo result = new StatisticsRangeSummaryVo();
-        result.setNewCustomerCount(zero(source.getNewCustomerCount()));
-        result.setDepositCustomerCount(zero(source.getDepositCustomerCount()));
-        result.setFirstDepositCustomerCount(zero(source.getFirstDepositCustomerCount()));
-        result.setDepositAmount(zero(source.getDepositAmount()));
-        result.setWithdrawalAmount(zero(source.getWithdrawalAmount()));
-        result.setActiveCustomerCount(zero(source.getActiveCustomerCount()));
-        return result;
-    }
-
-    private StatisticsTrendPointVo toTrendPoint(StatisticsTrendPointBo stored) {
-        StatisticsTrendPointVo result = new StatisticsTrendPointVo();
-        result.setBucketStart(stored.getBucketStart());
-        result.setNewCustomerCount(zero(stored.getNewCustomerCount()));
-        result.setDepositCustomerCount(zero(stored.getDepositCustomerCount()));
-        result.setFirstDepositCustomerCount(zero(stored.getFirstDepositCustomerCount()));
-        result.setDepositAmount(zero(stored.getDepositAmount()));
-        result.setWithdrawalAmount(zero(stored.getWithdrawalAmount()));
-        result.setActiveCustomerCount(zero(stored.getActiveCustomerCount()));
-        return result;
-    }
-
-    private long zero(Long value) {
-        return value == null ? 0L : value;
-    }
-
-    private BigDecimal zero(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
+        return !query.getTo().atZone(timezone).isAfter(
+                query.getFrom().atZone(timezone).plusDays(MAX_DAY_RANGE));
     }
 }

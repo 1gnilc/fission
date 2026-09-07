@@ -1,4 +1,4 @@
-package com.gnilc.fission.statistics.entity.enums;
+package com.gnilc.fission.statistics.query;
 
 /** 运营统计趋势的时间粒度。 */
 public enum StatisticsGranularity {

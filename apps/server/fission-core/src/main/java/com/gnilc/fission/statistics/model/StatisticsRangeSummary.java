@@ -1,18 +1,19 @@
-package com.gnilc.fission.statistics.entity.bo;
+package com.gnilc.fission.statistics.model;
 
+import com.gnilc.common.jackson.FormatBigDecimal;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 
-/** 一个统计时间桶的数据库聚合结果。 */
+/** 区间汇总。 */
 @Data
-public class StatisticsTrendPointBo {
-    private Instant bucketStart;
+public class StatisticsRangeSummary {
     private Long newCustomerCount;
     private Long depositCustomerCount;
     private Long firstDepositCustomerCount;
+    @FormatBigDecimal
     private BigDecimal depositAmount;
+    @FormatBigDecimal
     private BigDecimal withdrawalAmount;
     private Long activeCustomerCount;
 }

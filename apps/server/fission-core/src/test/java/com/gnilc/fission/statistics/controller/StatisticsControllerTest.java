@@ -2,9 +2,10 @@ package com.gnilc.fission.statistics.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.config.LongNumberJacksonConfiguration;
-import com.gnilc.fission.statistics.entity.vo.StatisticsOverviewVo;
-import com.gnilc.fission.statistics.entity.vo.StatisticsRangeSummaryVo;
-import com.gnilc.fission.statistics.entity.vo.StatisticsRangeVo;
+import com.gnilc.fission.statistics.model.StatisticsOverview;
+import com.gnilc.fission.statistics.model.StatisticsRange;
+import com.gnilc.fission.statistics.model.StatisticsRangeSummary;
+import com.gnilc.fission.statistics.model.StatisticsTrendPoint;
 import com.gnilc.fission.statistics.service.StatisticsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,10 +16,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,25 +44,32 @@ class StatisticsControllerTest {
 
     @Test
     void overviewAndRangeAcceptUtcClosedIntervals() throws Exception {
-        StatisticsOverviewVo overview = new StatisticsOverviewVo();
+        StatisticsOverview overview = new StatisticsOverview();
         overview.setTodayNewCustomerCount(3L);
         overview.setTodayInvitedRegistrationCustomerCount(5L);
         overview.setTotalInvitedRegistrationCustomerCount(25L);
         overview.setTodayInvitedEverDepositedCustomerCount(2L);
         overview.setTotalInvitedEverDepositedCustomerCount(11L);
         overview.setTodayDepositAmount(new BigDecimal("150.25"));
-        when(statisticsService.getOverview(argThat(dto ->
-                "2026-08-27T23:00:00Z".equals(dto.getFrom().toString())
-                        && "2026-08-28T03:47:19Z".equals(dto.getTo().toString()))))
+        when(statisticsService.getOverview(argThat(query ->
+                "2026-08-27T23:00:00Z".equals(query.getFrom().toString())
+                        && "2026-08-28T03:47:19Z".equals(query.getTo().toString()))))
                 .thenReturn(overview);
-        StatisticsRangeSummaryVo summary = new StatisticsRangeSummaryVo();
+        StatisticsRangeSummary summary = new StatisticsRangeSummary();
         summary.setDepositCustomerCount(2L);
-        StatisticsRangeVo range = new StatisticsRangeVo();
+        summary.setDepositAmount(new BigDecimal("150.123400"));
+        summary.setWithdrawalAmount(BigDecimal.ZERO);
+        StatisticsTrendPoint point = new StatisticsTrendPoint();
+        point.setBucketStart(Instant.parse("2026-08-27T23:00:00Z"));
+        point.setDepositCustomerCount(2L);
+        point.setDepositAmount(new BigDecimal("150.123456"));
+        point.setWithdrawalAmount(BigDecimal.ZERO);
+        StatisticsRange range = new StatisticsRange();
         range.setSummary(summary);
-        range.setPoints(List.of());
-        when(statisticsService.getRange(argThat(dto ->
-                dto.getGranularity().name().equals("DAY")
-                        && "Africa/Lagos".equals(dto.getTimezone()))))
+        range.setPoints(List.of(point));
+        when(statisticsService.getRange(argThat(query ->
+                query.getGranularity().name().equals("DAY")
+                        && "Africa/Lagos".equals(query.getTimezone()))))
                 .thenReturn(range);
 
         mvc.perform(post("/statistics/overview")
@@ -91,12 +99,18 @@ class StatisticsControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.summary.depositCustomerCount").value("2"))
-                .andExpect(jsonPath("$.data.points").isArray());
+                .andExpect(jsonPath("$.data.summary.depositAmount").value("150.1234"))
+                .andExpect(jsonPath("$.data.summary.withdrawalAmount").value("0.00"))
+                .andExpect(jsonPath("$.data.points[0].bucketStart")
+                        .value("2026-08-27T23:00:00Z"))
+                .andExpect(jsonPath("$.data.points[0].depositCustomerCount").value("2"))
+                .andExpect(jsonPath("$.data.points[0].depositAmount").value("150.123456"))
+                .andExpect(jsonPath("$.data.points[0].withdrawalAmount").value("0.00"));
 
-        verify(statisticsService).getOverview(argThat(dto ->
-                dto.getFrom() != null && dto.getTo() != null));
-        verify(statisticsService).getRange(argThat(dto ->
-                dto.getFrom() != null && dto.getTo() != null));
+        verify(statisticsService).getOverview(argThat(query ->
+                query.getFrom() != null && query.getTo() != null));
+        verify(statisticsService).getRange(argThat(query ->
+                query.getFrom() != null && query.getTo() != null));
     }
 
 }

@@ -1,4 +1,4 @@
-package com.gnilc.fission.statistics.entity.dto;
+package com.gnilc.fission.statistics.query;
 
 import lombok.Data;
 
@@ -6,7 +6,7 @@ import java.time.Instant;
 
 /** 经营概览中“今日”的 UTC 闭区间。 */
 @Data
-public class StatisticsOverviewDto {
+public class StatisticsOverviewQuery {
     /** 今日开始时刻，包含。 */
     private Instant from;
 

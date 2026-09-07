@@ -1,13 +1,12 @@
-package com.gnilc.fission.statistics.entity.dto;
+package com.gnilc.fission.statistics.query;
 
-import com.gnilc.fission.statistics.entity.enums.StatisticsGranularity;
 import lombok.Data;
 
 import java.time.Instant;
 
 /** 区间运营统计输入。 */
 @Data
-public class StatisticsRangeDto {
+public class StatisticsRangeQuery {
     /** 区间开始时刻，包含。 */
     private Instant from;
 
