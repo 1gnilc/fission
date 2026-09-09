@@ -1,50 +1,61 @@
 package com.gnilc.fission.deposit.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
+import com.gnilc.fission.context.UserContextService;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.deposit.DepositAmountRules;
+import com.gnilc.fission.deposit.dao.DepositDao;
 import com.gnilc.fission.deposit.entity.bo.DepositAmountOptionBo;
 import com.gnilc.fission.deposit.entity.bo.DepositBo;
+import com.gnilc.fission.deposit.entity.dto.DepositCompletionDto;
 import com.gnilc.fission.deposit.entity.dto.DepositInitiateDto;
-import com.gnilc.fission.deposit.entity.dto.DepositPageDto;
+import com.gnilc.fission.deposit.entity.dto.DepositQueryDto;
+import com.gnilc.fission.deposit.entity.dto.DepositSummaryQueryDto;
 import com.gnilc.fission.deposit.entity.enums.DepositStatus;
-import com.gnilc.fission.deposit.entity.vo.CustomerDepositVo;
 import com.gnilc.fission.deposit.entity.vo.DepositContinueVo;
+import com.gnilc.fission.deposit.entity.vo.DepositDetailVo;
 import com.gnilc.fission.deposit.entity.vo.DepositInitiateVo;
+import com.gnilc.fission.deposit.entity.vo.DepositSummaryVo;
+import com.gnilc.fission.deposit.entity.vo.DepositVo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
+import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
+import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.service.PaymentChannelService;
-import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
+import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
+import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
+import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
+import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import com.gnilc.fission.payment.strategy.collection.CollectionChannelConfig;
 import com.gnilc.fission.payment.strategy.collection.CollectionInitiationRequest;
 import com.gnilc.fission.payment.strategy.collection.CollectionInitiationResult;
-import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
-import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationException;
 import com.gnilc.fission.setting.SettingKeys;
 import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
+import com.gnilc.fission.utils.DecimalRules;
 import com.gnilc.fission.utils.FinancialAmountRules;
 import com.gnilc.fission.utils.IdUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
@@ -52,13 +63,16 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
 
 @Service
 public class DepositService {
     private static final Logger LOGGER = LoggerFactory.getLogger(
             DepositService.class);
     private static final Pattern CONTROL_PATTERN = Pattern.compile("[\\p{Cc}\\p{Cf}]");
-
     private final CustomerContextService customerContextService;
     private final DepositAmountOptionService depositAmountOptionService;
     private final PaymentChannelService paymentChannelService;
@@ -70,6 +84,9 @@ public class DepositService {
     private final ProviderCallbackUrlFactory callbackUrls;
     private final Clock clock;
     private final I18nMessageService i18nMessageService;
+    private final DepositDao depositDao;
+    private final PaymentSubTransactionApplication subTransactions;
+    private final UserContextService userContextService;
 
     public DepositService(
             CustomerContextService customerContextService,
@@ -82,7 +99,10 @@ public class DepositService {
             PaymentChannelStrategyRegistry strategies,
             ProviderCallbackUrlFactory callbackUrls,
             Clock clock,
-            I18nMessageService i18nMessageService) {
+            I18nMessageService i18nMessageService,
+            DepositDao depositDao,
+            PaymentSubTransactionApplication subTransactions,
+            UserContextService userContextService) {
         this.customerContextService = customerContextService;
         this.depositAmountOptionService = depositAmountOptionService;
         this.paymentChannelService = paymentChannelService;
@@ -94,6 +114,9 @@ public class DepositService {
         this.callbackUrls = callbackUrls;
         this.clock = clock;
         this.i18nMessageService = i18nMessageService;
+        this.depositDao = depositDao;
+        this.subTransactions = subTransactions;
+        this.userContextService = userContextService;
     }
 
     /**
@@ -156,7 +179,8 @@ public class DepositService {
         }
     }
 
-    public PageResult<CustomerDepositVo> getPage(DepositPageDto dto) {
+    /** 查询当前 Customer 的 Deposit 摘要。 */
+    public PageResult<DepositSummaryVo> getSummaryPage(DepositSummaryQueryDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.deposit.query.required"));
         CustomerBo customer = customerContextService.requireCurrentCustomer();
@@ -173,16 +197,17 @@ public class DepositService {
                         .collect(Collectors.toMap(
                                 PaymentTransactionBo::getRefId,
                                 Function.identity()));
-        List<CustomerDepositVo> items = page.getRecords().stream()
-                .map(deposit -> toCustomerVo(
+        List<DepositSummaryVo> items = page.getRecords().stream()
+                .map(deposit -> toSummaryVo(
                         deposit, transactionByDepositId.get(deposit.getId())))
                 .toList();
         return PageResult.of(page, items);
     }
 
-    public CustomerDepositVo getDetail(String transactionNo) {
+    /** 查询属于当前 Customer 的 Deposit 摘要。 */
+    public DepositSummaryVo getSummary(String transactionNo) {
         DepositRecords records = requireCustomerRecords(transactionNo);
-        return toCustomerVo(records.getDeposit(), records.getTransaction());
+        return toSummaryVo(records.getDeposit(), records.getTransaction());
     }
 
     public DepositContinueVo continuePayment(String transactionNo) {
@@ -231,10 +256,10 @@ public class DepositService {
         return new DepositRecords(deposit, transaction);
     }
 
-    private CustomerDepositVo toCustomerVo(
+    private DepositSummaryVo toSummaryVo(
             DepositBo deposit,
             PaymentTransactionBo transaction) {
-        CustomerDepositVo result = new CustomerDepositVo();
+        DepositSummaryVo result = new DepositSummaryVo();
         if (transaction != null) {
             result.setTransactionNo(transaction.getTransactionNo());
             result.setChannelTitle(transaction.getChannelTitle());
@@ -413,5 +438,97 @@ public class DepositService {
         result.setStatus(status);
         result.setCheckoutUrl(checkoutUrl);
         return result;
+    }
+
+    public PageResult<DepositVo> getPage(DepositQueryDto dto) {
+        validateQuery(dto);
+        IPage<?> requested = dto.getPage();
+        IPage<DepositVo> page = depositDao.selectDepositPage(
+                new Page<>(requested.getCurrent(), requested.getSize()), dto);
+        return PageResult.of(page);
+    }
+
+    public DepositDetailVo getDetail(String transactionNo) {
+        Preconditions.checkArgument(IdUtils.isValidTransactionNo(transactionNo),
+                i18nMessageService.get("system.deposit.notFound"));
+        DepositDetailVo result = depositDao.selectDepositDetail(transactionNo);
+        Preconditions.checkCondition(result != null,
+                i18nMessageService.get("system.deposit.notFound"));
+        return result;
+    }
+
+    public void complete(String transactionNo, DepositCompletionDto dto) {
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.deposit.completion.required"));
+        BigDecimal amount;
+        try {
+            amount = DepositAmountRules.parseProviderAmount(dto.getAmount());
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidArgumentException(
+                    i18nMessageService.get(
+                            "system.deposit.completion.amount.invalid"),
+                    exception);
+        }
+        String reason = dto.getReason();
+        Preconditions.checkArgument(reason != null
+                        && !reason.isEmpty()
+                        && reason.codePointCount(0, reason.length()) <= 500
+                        && !ClientBusinessStringRules.hasBoundaryWhitespace(
+                        reason),
+                i18nMessageService.get(
+                        "system.deposit.completion.reason.invalid"));
+        PaymentTransactionBo transaction = paymentTransactionService.getByTransactionNo(
+                transactionNo, false);
+        DepositBo deposit = transaction == null
+                || transaction.getType() != PaymentTransactionType.DEPOSIT
+                ? null
+                : depositRecordService.getById(transaction.getRefId(), false);
+        Preconditions.checkCondition(deposit != null,
+                i18nMessageService.get("system.deposit.notFound"));
+        Long adminId = userContextService.getUserId();
+        Preconditions.checkError(adminId != null && adminId > 0,
+                "Current Admin User is missing");
+        PaymentSubTransactionResult result = subTransactions.apply(
+                new VerifiedPaymentSubTransaction(
+                PaymentOperation.COLLECTION,
+                transactionNo,
+                PaymentSubTransactionType.INITIAL,
+                PaymentSubTransactionOutcome.SUCCEEDED,
+                transaction.getProviderTransactionNo(),
+                null,
+                amount,
+                PaymentCompletionSource.ADMIN,
+                adminId,
+                reason));
+        Preconditions.checkCondition(
+                result.getStatus() != PaymentSubTransactionStatus.CONFLICT,
+                i18nMessageService.get("system.deposit.state.conflict"));
+    }
+
+    private void validateQuery(DepositQueryDto dto) {
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.deposit.query.required"));
+        Preconditions.checkArgument((dto.getDialCode() == null) == (dto.getPhone() == null),
+                i18nMessageService.get("system.customer.phone.complete.required"));
+        validateAmount(dto.getPrincipalMin());
+        validateAmount(dto.getPrincipalMax());
+        Preconditions.checkArgument(dto.getPrincipalMin() == null
+                        || dto.getPrincipalMax() == null
+                        || dto.getPrincipalMax().compareTo(dto.getPrincipalMin()) >= 0,
+                i18nMessageService.get("system.deposit.principal.range.invalid"));
+        validateRange(dto.getCreatedFrom(), dto.getCreatedTo());
+        validateRange(dto.getPaidFrom(), dto.getPaidTo());
+    }
+
+    private void validateAmount(BigDecimal amount) {
+        Preconditions.checkArgument(amount == null
+                        || amount.signum() >= 0
+                        && DecimalRules.hasAtMostTwoDecimalPlaces(amount),
+                i18nMessageService.get("system.deposit.principal.range.invalid"));
+    }
+
+    private void validateRange(Instant from, Instant to) {
+        Preconditions.checkArgument(from == null || to == null || !from.isAfter(to),
+                i18nMessageService.get("system.deposit.time.range.invalid"));
     }
 }

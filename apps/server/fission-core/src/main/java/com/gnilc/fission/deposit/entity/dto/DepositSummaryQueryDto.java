@@ -8,6 +8,6 @@ import lombok.EqualsAndHashCode;
 /** Customer Deposit 状态分页输入。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class DepositPageDto extends PageParams {
+public class DepositSummaryQueryDto extends PageParams {
     private DepositStatus status;
 }

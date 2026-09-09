@@ -9,10 +9,10 @@ import lombok.EqualsAndHashCode;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Admin Deposit 聚合分页筛选。 */
+/** Deposit 完整记录的分页筛选。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class AdminDepositPageDto extends PageParams {
+public class DepositQueryDto extends PageParams {
     private String transactionNo;
     private String dialCode;
     private String phone;

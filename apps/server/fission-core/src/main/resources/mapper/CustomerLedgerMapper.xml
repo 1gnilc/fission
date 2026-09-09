@@ -3,8 +3,8 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.finance.dao.CustomerLedgerDao">
-    <select id="selectAdminPage"
-            resultType="com.gnilc.fission.finance.entity.vo.AdminLedgerVo">
+    <select id="selectLedgerPage"
+            resultType="com.gnilc.fission.finance.entity.vo.CustomerLedgerVo">
         SELECT l.id,
                l.customer_id,
                c.dial_code,

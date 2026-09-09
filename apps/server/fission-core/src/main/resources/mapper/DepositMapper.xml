@@ -3,7 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.deposit.dao.DepositDao">
-    <sql id="adminDepositColumns">
+    <sql id="depositColumns">
         d.id,
         p.transaction_no,
         d.customer_id,
@@ -28,9 +28,9 @@
         d.paid_time
     </sql>
 
-    <select id="selectAdminPage"
-            resultType="com.gnilc.fission.deposit.entity.vo.AdminDepositVo">
-        SELECT <include refid="adminDepositColumns"/>
+    <select id="selectDepositPage"
+            resultType="com.gnilc.fission.deposit.entity.vo.DepositVo">
+        SELECT <include refid="depositColumns"/>
           FROM nv_deposit d
           JOIN nv_customer c ON c.id = d.customer_id AND c.del = 0
           JOIN nv_payment_transaction p
@@ -72,9 +72,9 @@
          ORDER BY d.create_time DESC, d.id DESC
     </select>
 
-    <select id="selectAdminDetail"
-            resultType="com.gnilc.fission.deposit.entity.vo.AdminDepositDetailVo">
-        SELECT <include refid="adminDepositColumns"/>,
+    <select id="selectDepositDetail"
+            resultType="com.gnilc.fission.deposit.entity.vo.DepositDetailVo">
+        SELECT <include refid="depositColumns"/>,
                p.id AS payment_transaction_id,
                p.status AS transaction_status,
                p.provider,

@@ -11,7 +11,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Customer Administration 详情。 */
+/** 指定 Customer 的完整详情。 */
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CustomerDetailVo {

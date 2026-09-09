@@ -2,13 +2,13 @@ package com.gnilc.fission.deposit.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
+import com.gnilc.fission.admin.support.AdminApiTestSupport;
 import com.gnilc.fission.customer.support.CustomerApiTestConfiguration;
 import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import com.gnilc.fission.payment.strategy.provider.shpay.ShPaySigner;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
 import com.gnilc.test.annotation.ApiTest;
-import com.gnilc.test.api.ApiTestSupport;
 import com.sun.net.httpserver.HttpServer;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
@@ -37,6 +37,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static io.restassured.RestAssured.given;
+import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
@@ -49,7 +50,7 @@ import static org.hamcrest.Matchers.nullValue;
         initializers = SystemContainerContextInitializer.class)
 @TestPropertySource(properties =
         "app.payment.callback-base-url=https://api.example.test")
-class DepositApiIT extends ApiTestSupport {
+class DepositApiIT extends AdminApiTestSupport {
     private static final String MCH_ID = "test-merchant";
     private static final String PROVIDER_CHANNEL_CODE = "520";
     private static final String COLLECTION_SECRET = "collection-test-secret";
@@ -490,6 +491,55 @@ class DepositApiIT extends ApiTestSupport {
                 .body("data.list", equalTo(java.util.List.of()));
     }
 
+    @Test
+    void manualCompletionUsesAuditedPaymentApplication() {
+        String customerToken = login("8031234567", "Strong#123");
+        String transactionNo = given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "amount", "100.00",
+                        "paymentChannelId", channelId(),
+                        "redirectUrl", "http://localhost:6088/#/fund/deposit"))
+                .post("/api/deposit/initiate")
+                .then().statusCode(200).body("code", equalTo(0))
+                .extract().path("data.transactionNo");
+        grantDefaultAdminRoles(jdbc, "finance:deposit:view", "finance:deposit:process");
+        TokenPair admin = loginAsDefaultAdmin();
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("amount", "100.123456", "reason", "Verified payment"))
+                .post("/api/deposit-admin/complete/{transactionNo}", transactionNo)
+                .then().statusCode(200).body("code", equalTo(0));
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/deposit-admin/info/{transactionNo}", transactionNo)
+                .then().statusCode(200).body("code", equalTo(0))
+                .body("data.status", equalTo("PAID"))
+                .body("data.source", equalTo("ADMIN"))
+                .body("data.paidAmount", equalTo("100.123456"))
+                .body("data.credit", equalTo("105.123456"))
+                .body("data.completionReason", equalTo("Verified payment"));
+        given().header("Authorization", bearer(customerToken))
+                .post("/api/deposit/info/{transactionNo}", transactionNo)
+                .then().statusCode(200)
+                .body("data.canContinue", equalTo(false))
+                .body("data.completionReason", nullValue());
+        assertThat(jdbc.queryForObject(
+                "SELECT balance FROM nv_customer WHERE id = ?",
+                BigDecimal.class, customerId("8031234567")))
+                .isEqualByComparingTo("105.123456");
+        assertThat(jdbc.queryForObject(
+                "SELECT payment_type FROM nv_payment_sub_transaction WHERE transaction_no = ?",
+                String.class, transactionNo)).isEqualTo("INITIAL");
+        Long operatorId = jdbc.queryForObject(
+                "SELECT user_id FROM sys_admin WHERE username = 'admin' AND del = 0",
+                Long.class);
+        assertThat(jdbc.queryForObject(
+                "SELECT completion_admin_id FROM nv_payment_transaction WHERE transaction_no = ?",
+                Long.class, transactionNo)).isEqualTo(operatorId);
+    }
+
     private Map<String, String> collectionCallback(
             String transactionNo,
             Map<String, String> initiated) {
@@ -620,7 +670,4 @@ class DepositApiIT extends ApiTestSupport {
                 "SELECT id FROM nv_customer WHERE phone = ?", Long.class, phone);
     }
 
-    private String bearer(String token) {
-        return "Bearer " + token;
-    }
 }

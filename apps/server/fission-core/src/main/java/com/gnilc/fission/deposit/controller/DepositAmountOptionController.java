@@ -12,13 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Admin Deposit 配置 API。 */
 @RestController
 @RequestMapping
-public class DepositAdministrationController {
+public class DepositAmountOptionController {
     private final DepositAmountOptionService depositAmountOptionService;
 
-    public DepositAdministrationController(
+    public DepositAmountOptionController(
             DepositAmountOptionService depositAmountOptionService) {
         this.depositAmountOptionService = depositAmountOptionService;
     }

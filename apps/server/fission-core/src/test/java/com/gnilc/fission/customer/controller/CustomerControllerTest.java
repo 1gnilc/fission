@@ -1,24 +1,27 @@
 package com.gnilc.fission.customer.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.common.config.LongNumberJacksonConfiguration;
 import com.gnilc.fission.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.fission.customer.entity.dto.CustomerPaymentPasswordChangeDto;
+import com.gnilc.fission.customer.entity.vo.CustomerDetailVo;
 import com.gnilc.fission.customer.entity.vo.CustomerInfoVo;
 import com.gnilc.fission.customer.entity.vo.CustomerTokenVo;
 import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.image.service.ImageService;
 import com.gnilc.fission.image.support.ObjectKeyToUrlProcessor;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.util.List;
-
-import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -35,8 +38,11 @@ class CustomerControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(
-                new CustomerController(service, paymentPasswordService))
+        Jackson2ObjectMapperBuilder builder = new Jackson2ObjectMapperBuilder();
+        new LongNumberJacksonConfiguration().longNumberJacksonCustomizer().customize(builder);
+        ObjectMapper objectMapper = builder.build();
+        mvc = MockMvcBuilders.standaloneSetup(new CustomerController(service, paymentPasswordService))
+                .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
                 .setControllerAdvice(new ObjectKeyToUrlProcessor(imageService))
                 .build();
     }
@@ -127,5 +133,72 @@ class CustomerControllerTest {
                 argThat((CustomerPaymentPasswordChangeDto dto) ->
                 "123456".equals(dto.getCurrentPassword())
                         && "654321".equals(dto.getNewPassword())));
+    }
+
+    @Test
+    void selectedCustomerOperationsUseTheirResponseAndWriteContracts() throws Exception {
+        CustomerDetailVo customer = new CustomerDetailVo();
+        customer.setId(7L);
+        customer.setDailyEarningRateOverride(new java.math.BigDecimal("12.50"));
+        when(service.getCustomerInfo(7L)).thenReturn(customer);
+
+        mvc.perform(get("/customer/info/7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value("7"))
+                .andExpect(jsonPath("$.data.dailyEarningRateOverride").value("12.50"));
+        mvc.perform(post("/customer/daily-earning-rate/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"customerId":7,"dailyEarningRateOverride":"8.25"}
+                                """))
+                .andExpect(status().isOk());
+        mvc.perform(post("/customer/password/replace")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"customerId":7,"newPassword":"Replaced#456"}
+                                """))
+                .andExpect(status().isOk());
+        mvc.perform(post("/customer/payment-password/reset")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/customer/status/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7,\"status\":false}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/customer/real-customer/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7,\"realCustomer\":false}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/customer/balance/add")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7,\"amount\":\"25.50\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/customer/balance/deduct")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":7,\"amount\":\"5.25\"}"))
+                .andExpect(status().isOk());
+
+        verify(service).getCustomerInfo(7L);
+        verify(service).updateDailyEarningRateOverride(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && "8.25".equals(dto.getDailyEarningRateOverride())));
+        verify(service).replacePassword(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && "Replaced#456".equals(dto.getNewPassword())));
+        verify(paymentPasswordService).resetPaymentPassword(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())));
+        verify(service).updateStatus(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && Boolean.FALSE.equals(dto.getStatus())));
+        verify(service).updateRealCustomer(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && Boolean.FALSE.equals(dto.getRealCustomer())));
+        verify(service).addBalance(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && dto.getAmount().compareTo(new java.math.BigDecimal("25.50")) == 0));
+        verify(service).deductBalance(argThat(dto ->
+                Long.valueOf(7L).equals(dto.getCustomerId())
+                        && dto.getAmount().compareTo(new java.math.BigDecimal("5.25")) == 0));
     }
 }

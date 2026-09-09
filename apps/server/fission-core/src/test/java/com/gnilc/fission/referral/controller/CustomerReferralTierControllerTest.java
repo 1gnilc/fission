@@ -13,14 +13,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class CustomerReferralTierAdministrationControllerTest {
+class CustomerReferralTierControllerTest {
     private final ReferralTierService tiers = mock(ReferralTierService.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                        new CustomerReferralTierAdministrationController(tiers))
+                        new CustomerReferralTierController(tiers))
                 .build();
     }
 

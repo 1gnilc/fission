@@ -2,7 +2,7 @@ package com.gnilc.fission.customer.entity.vo;
 
 import lombok.Data;
 
-/** Customer Administration Team 独立读取模型。 */
+/** 指定 Customer 的 Team Info。 */
 @Data
 public class CustomerTeamInfoVo {
     private String invitationCode;

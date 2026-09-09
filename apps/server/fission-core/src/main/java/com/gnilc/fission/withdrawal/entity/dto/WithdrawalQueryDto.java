@@ -8,10 +8,10 @@ import lombok.EqualsAndHashCode;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Admin Withdrawal 聚合分页筛选。 */
+/** Withdrawal 完整记录的分页筛选。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class AdminWithdrawalPageDto extends PageParams {
+public class WithdrawalQueryDto extends PageParams {
     private String transactionNo;
     private String dialCode;
     private String phone;

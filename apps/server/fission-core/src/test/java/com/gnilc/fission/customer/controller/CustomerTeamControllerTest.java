@@ -1,16 +1,22 @@
 package com.gnilc.fission.customer.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.common.config.LongNumberJacksonConfiguration;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
+import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.fission.customer.service.TeamCustomerService;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -19,16 +25,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Team Customer API 传输合同测试。 */
-class TeamCustomerControllerTest {
+class CustomerTeamControllerTest {
     private final TeamCustomerService teamCustomerService = mock(TeamCustomerService.class);
     private MockMvc mvc;
 
-    /** 创建独立的 Controller 测试环境。 */
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(
-                new TeamCustomerController(teamCustomerService)).build();
+        Jackson2ObjectMapperBuilder builder = new Jackson2ObjectMapperBuilder();
+        new LongNumberJacksonConfiguration().longNumberJacksonCustomizer().customize(builder);
+        ObjectMapper objectMapper = builder.build();
+        mvc = MockMvcBuilders.standaloneSetup(new CustomerTeamController(teamCustomerService))
+                .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
+                .build();
     }
 
     /** Team Customer 路由委托给独立领域服务。 */
@@ -66,5 +74,31 @@ class TeamCustomerControllerTest {
                         && Integer.valueOf(480).equals(dto.getTimezoneOffsetMinutes())));
         verify(teamCustomerService).getTeamCustomerPage(argThat(
                 dto -> dto != null && Integer.valueOf(2).equals(dto.getLevel())));
+    }
+
+    @Test
+    void pageReturnsTheSelectedCustomerTeamLevel() throws Exception {
+        CustomerTeamVo row = new CustomerTeamVo();
+        row.setId(52L);
+        row.setPhone("8051234582");
+        Page<CustomerTeamVo> page = new Page<>(1, 20, 1);
+        page.setRecords(List.of(row));
+        when(teamCustomerService.getCustomerTeamPage(argThat(dto ->
+                Long.valueOf(41L).equals(dto.getCustomerId())
+                        && Integer.valueOf(1).equals(dto.getLevel()))))
+                .thenReturn(PageResult.of(page, page.getRecords()));
+
+        mvc.perform(post("/customer/team/page")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"customerId":41,"level":1,"currentPage":1,"pageSize":20}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].id").value("52"))
+                .andExpect(jsonPath("$.data.list[0].phone").value("8051234582"));
+
+        verify(teamCustomerService).getCustomerTeamPage(argThat(dto ->
+                Long.valueOf(41L).equals(dto.getCustomerId())
+                        && Integer.valueOf(1).equals(dto.getLevel())));
     }
 }

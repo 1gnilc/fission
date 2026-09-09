@@ -6,10 +6,10 @@ import com.gnilc.fission.customer.dao.CustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
-import com.gnilc.fission.withdrawal.entity.dto.AdminWithdrawalPageDto;
+import com.gnilc.fission.withdrawal.entity.dto.WithdrawalQueryDto;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
-import com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalDetailVo;
-import com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalVo;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalDetailVo;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalVo;
 import com.gnilc.fission.withdrawal.service.WithdrawalRecordService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +49,7 @@ class WithdrawalMapperIT {
         long accountId = insertAccount(customer);
         long withdrawalId = insertWithdrawal(customer);
 
-        AdminWithdrawalPageDto query = new AdminWithdrawalPageDto();
+        WithdrawalQueryDto query = new WithdrawalQueryDto();
         query.setDialCode("234");
         query.setPhone(customer.getPhone());
         query.setStatus(WithdrawalStatus.PENDING);
@@ -58,7 +58,7 @@ class WithdrawalMapperIT {
         query.setAppliedFrom(Instant.parse("2026-08-14T11:00:00Z"));
         query.setAppliedTo(Instant.parse("2026-08-14T11:00:01Z"));
 
-        IPage<AdminWithdrawalVo> page = withdrawals.selectAdminPage(Page.of(1, 20), query);
+        IPage<WithdrawalVo> page = withdrawals.selectWithdrawalPage(Page.of(1, 20), query);
         assertThat(page.getRecords()).singleElement().satisfies(row -> {
             assertThat(row.getId()).isEqualTo(withdrawalId);
             assertThat(row.getPaymentBankId()).isPositive();
@@ -84,7 +84,7 @@ class WithdrawalMapperIT {
                 "too late")).isZero();
         assertThat(withdrawals.updateRemark(withdrawalId, "Reviewed")).isEqualTo(1);
 
-        AdminWithdrawalDetailVo detail = withdrawals.selectAdminDetail(withdrawalId);
+        WithdrawalDetailVo detail = withdrawals.selectWithdrawalDetail(withdrawalId);
         assertThat(detail.getStatus()).isEqualTo(WithdrawalStatus.APPROVED);
         assertThat(detail.getReviewTime()).isEqualTo(reviewed);
         assertThat(detail.getRemark()).isEqualTo("Reviewed");
@@ -106,16 +106,16 @@ class WithdrawalMapperIT {
                 withdrawalId,
                 "PT20260814100000000000002",
                 "COMPLETED");
-        AdminWithdrawalPageDto query = new AdminWithdrawalPageDto();
+        WithdrawalQueryDto query = new WithdrawalQueryDto();
         query.setTransactionNo("PT20260814090000000000001");
         query.setAppliedFrom(Instant.parse("2026-08-14T11:00:00Z"));
         query.setAppliedTo(Instant.parse("2026-08-14T11:00:00Z"));
 
-        IPage<AdminWithdrawalVo> page = withdrawals.selectAdminPage(
+        IPage<WithdrawalVo> page = withdrawals.selectWithdrawalPage(
                 Page.of(1, 20), query);
 
         assertThat(page.getRecords()).singleElement()
-                .extracting(AdminWithdrawalVo::getId)
+                .extracting(WithdrawalVo::getId)
                 .isEqualTo(withdrawalId);
     }
 

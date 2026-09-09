@@ -24,7 +24,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 唯一 Withdrawal Account 的 Customer 与 Admin 管理实现。 */
+/** 当前或指定 Customer 的唯一 Withdrawal Account 管理实现。 */
 @Service
 public class WithdrawalAccountServiceImpl
         extends ServiceImpl<WithdrawalAccountDao, WithdrawalAccountBo>

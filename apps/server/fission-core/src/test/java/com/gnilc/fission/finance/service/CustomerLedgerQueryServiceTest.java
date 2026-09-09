@@ -6,10 +6,10 @@ import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.finance.dao.CustomerLedgerDao;
-import com.gnilc.fission.finance.entity.dto.AdminLedgerPageDto;
+import com.gnilc.fission.finance.entity.dto.CustomerLedgerQueryDto;
 import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.entity.vo.AdminLedgerVo;
+import com.gnilc.fission.finance.entity.vo.CustomerLedgerVo;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -33,21 +33,21 @@ class CustomerLedgerQueryServiceTest {
 
     @Test
     void adminPageUsesTheRequestedPageAndReturnsMapperRows() {
-        AdminLedgerPageDto request = new AdminLedgerPageDto();
+        CustomerLedgerQueryDto request = new CustomerLedgerQueryDto();
         request.setCurrentPage(2L);
         request.setPageSize(20L);
-        AdminLedgerVo row = new AdminLedgerVo();
+        CustomerLedgerVo row = new CustomerLedgerVo();
         row.setId(9L);
-        Page<AdminLedgerVo> page = Page.of(2, 20, 21);
+        Page<CustomerLedgerVo> page = Page.of(2, 20, 21);
         page.setRecords(List.of(row));
-        when(ledgerDao.selectAdminPage(any(), any())).thenReturn(page);
+        when(ledgerDao.selectLedgerPage(any(), any())).thenReturn(page);
 
-        PageResult<AdminLedgerVo> result = queries.getAdminPage(request);
+        PageResult<CustomerLedgerVo> result = queries.getPage(request);
 
         assertThat(result.getList()).containsExactly(row);
         assertThat(result.getCurrentPage()).isEqualTo(2);
         assertThat(result.getTotalCount()).isEqualTo(21);
-        verify(ledgerDao).selectAdminPage(
+        verify(ledgerDao).selectLedgerPage(
                 org.mockito.ArgumentMatchers.argThat(requested ->
                         requested.getCurrent() == 2 && requested.getSize() == 20),
                 org.mockito.ArgumentMatchers.same(request));
@@ -55,46 +55,46 @@ class CustomerLedgerQueryServiceTest {
 
     @Test
     void adminPageRejectsDirectionAndTypeMismatchBeforeQueryingTheMapper() {
-        AdminLedgerPageDto request = new AdminLedgerPageDto();
+        CustomerLedgerQueryDto request = new CustomerLedgerQueryDto();
         request.setDirection(LedgerDirection.EXPENSE);
         request.setType(LedgerType.DEPOSIT);
         when(messages.get("system.ledger.direction.type.invalid"))
                 .thenReturn("direction mismatch");
 
-        assertThatThrownBy(() -> queries.getAdminPage(request))
+        assertThatThrownBy(() -> queries.getPage(request))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("direction mismatch");
 
-        verify(ledgerDao, never()).selectAdminPage(any(), any());
+        verify(ledgerDao, never()).selectLedgerPage(any(), any());
     }
 
     @Test
     void adminPageRejectsAnAmountRangeWhoseMinimumExceedsItsMaximum() {
-        AdminLedgerPageDto request = new AdminLedgerPageDto();
+        CustomerLedgerQueryDto request = new CustomerLedgerQueryDto();
         request.setAmountMin(new BigDecimal("20.00"));
         request.setAmountMax(new BigDecimal("10.00"));
         when(messages.get("system.ledger.amount.range.invalid"))
                 .thenReturn("amount range invalid");
 
-        assertThatThrownBy(() -> queries.getAdminPage(request))
+        assertThatThrownBy(() -> queries.getPage(request))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("amount range invalid");
 
-        verify(ledgerDao, never()).selectAdminPage(any(), any());
+        verify(ledgerDao, never()).selectLedgerPage(any(), any());
     }
 
     @Test
     void adminPageRejectsATimeRangeWhoseStartIsAfterItsEnd() {
-        AdminLedgerPageDto request = new AdminLedgerPageDto();
+        CustomerLedgerQueryDto request = new CustomerLedgerQueryDto();
         request.setCreatedFrom(Instant.parse("2026-08-14T12:00:01Z"));
         request.setCreatedTo(Instant.parse("2026-08-14T12:00:00Z"));
         when(messages.get("system.ledger.time.range.invalid"))
                 .thenReturn("time range invalid");
 
-        assertThatThrownBy(() -> queries.getAdminPage(request))
+        assertThatThrownBy(() -> queries.getPage(request))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("time range invalid");
 
-        verify(ledgerDao, never()).selectAdminPage(any(), any());
+        verify(ledgerDao, never()).selectLedgerPage(any(), any());
     }
 }

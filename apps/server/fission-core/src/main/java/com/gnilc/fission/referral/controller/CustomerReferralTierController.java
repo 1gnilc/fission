@@ -9,13 +9,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Admin Customer Referral Tier 专用操作 API。 */
 @RestController
 @RequestMapping("/customer-referral-tier")
-public class CustomerReferralTierAdministrationController {
+public class CustomerReferralTierController {
     private final ReferralTierService referralTierService;
 
-    public CustomerReferralTierAdministrationController(
+    public CustomerReferralTierController(
             ReferralTierService referralTierService) {
         this.referralTierService = referralTierService;
     }

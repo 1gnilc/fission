@@ -8,7 +8,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Customer Administration 中的 Team Customer。 */
+/** 指定 Customer Team 中的成员。 */
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CustomerTeamVo {

@@ -4,10 +4,10 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.fission.customer.dao.CustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
-import com.gnilc.fission.finance.entity.dto.AdminLedgerPageDto;
+import com.gnilc.fission.finance.entity.dto.CustomerLedgerQueryDto;
 import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.entity.vo.AdminLedgerVo;
+import com.gnilc.fission.finance.entity.vo.CustomerLedgerVo;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
 import org.junit.jupiter.api.Test;
@@ -38,7 +38,7 @@ class CustomerLedgerMapperIT {
         insertLedger(customer, "MAPPER-LEDGER-OLD", "2026-08-14 12:00:00", "10.00");
         insertLedger(customer, "MAPPER-LEDGER-NEW", "2026-08-14 12:00:01", "20.00");
 
-        AdminLedgerPageDto query = new AdminLedgerPageDto();
+        CustomerLedgerQueryDto query = new CustomerLedgerQueryDto();
         query.setDialCode("234");
         query.setPhone(customer.getPhone());
         query.setDirection(LedgerDirection.INCOME);
@@ -48,14 +48,14 @@ class CustomerLedgerMapperIT {
         query.setCreatedFrom(Instant.parse("2026-08-14T12:00:00Z"));
         query.setCreatedTo(Instant.parse("2026-08-14T12:00:01Z"));
 
-        IPage<AdminLedgerVo> page = ledgers.selectAdminPage(Page.of(1, 20), query);
+        IPage<CustomerLedgerVo> page = ledgers.selectLedgerPage(Page.of(1, 20), query);
 
-        assertThat(page.getRecords()).extracting(AdminLedgerVo::getRef)
+        assertThat(page.getRecords()).extracting(CustomerLedgerVo::getRef)
                 .containsExactly("MAPPER-LEDGER-NEW", "MAPPER-LEDGER-OLD");
         query.setRef("MAPPER-LEDGER-OLD");
-        assertThat(ledgers.selectAdminPage(Page.of(1, 20), query).getRecords())
+        assertThat(ledgers.selectLedgerPage(Page.of(1, 20), query).getRecords())
                 .singleElement()
-                .extracting(AdminLedgerVo::getAmount)
+                .extracting(CustomerLedgerVo::getAmount)
                 .isEqualTo(new BigDecimal("10.000000"));
     }
 

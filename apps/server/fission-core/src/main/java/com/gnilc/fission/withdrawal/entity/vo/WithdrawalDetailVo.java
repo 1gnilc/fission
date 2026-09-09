@@ -5,9 +5,9 @@ import lombok.EqualsAndHashCode;
 
 import java.util.List;
 
-/** Admin Withdrawal 只读详情。 */
+/** Withdrawal 详情与 Transfer Attempt History。 */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class AdminWithdrawalDetailVo extends AdminWithdrawalVo {
+public class WithdrawalDetailVo extends WithdrawalVo {
     private List<TransferAttemptVo> transferAttempts;
 }

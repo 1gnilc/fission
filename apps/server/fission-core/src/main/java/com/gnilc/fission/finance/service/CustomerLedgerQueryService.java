@@ -10,17 +10,17 @@ import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.finance.dao.CustomerLedgerDao;
 import com.gnilc.fission.finance.entity.bo.CustomerLedgerBo;
-import com.gnilc.fission.finance.entity.dto.AdminLedgerPageDto;
-import com.gnilc.fission.finance.entity.dto.CustomerLedgerPageDto;
+import com.gnilc.fission.finance.entity.dto.CustomerLedgerQueryDto;
+import com.gnilc.fission.finance.entity.dto.CustomerLedgerSummaryQueryDto;
 import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.entity.vo.AdminLedgerVo;
 import com.gnilc.fission.finance.entity.vo.CustomerLedgerVo;
+import com.gnilc.fission.finance.entity.vo.CustomerLedgerSummaryVo;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/** Customer 与 Admin 的只读 Customer Balance Ledger 查询。 */
+/** Customer Balance Ledger 查询。 */
 @Service
 public class CustomerLedgerQueryService {
     private final CustomerLedgerDao customerLedgerDao;
@@ -36,7 +36,7 @@ public class CustomerLedgerQueryService {
         this.i18nMessageService = i18nMessageService;
     }
 
-    public PageResult<CustomerLedgerVo> getCustomerPage(CustomerLedgerPageDto dto) {
+    public PageResult<CustomerLedgerSummaryVo> getSummaryPage(CustomerLedgerSummaryQueryDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.ledger.query.required"));
         validateDirectionType(dto.getDirection(), dto.getType());
@@ -51,13 +51,13 @@ public class CustomerLedgerQueryService {
                 .eq(dto.getType() != null, CustomerLedgerBo::getType, dto.getType())
                 .orderByDesc(CustomerLedgerBo::getCreateTime)
                 .orderByDesc(CustomerLedgerBo::getId));
-        List<CustomerLedgerVo> rows = page.getRecords().stream()
-                .map(this::toCustomerVo)
+        List<CustomerLedgerSummaryVo> rows = page.getRecords().stream()
+                .map(this::toSummaryVo)
                 .toList();
         return PageResult.of(page, rows);
     }
 
-    public PageResult<AdminLedgerVo> getAdminPage(AdminLedgerPageDto dto) {
+    public PageResult<CustomerLedgerVo> getPage(CustomerLedgerQueryDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.ledger.query.required"));
         Preconditions.checkArgument((dto.getDialCode() == null) == (dto.getPhone() == null),
@@ -76,7 +76,7 @@ public class CustomerLedgerQueryService {
                         || !dto.getCreatedFrom().isAfter(dto.getCreatedTo()),
                 i18nMessageService.get("system.ledger.time.range.invalid"));
         IPage<?> requested = dto.getPage();
-        return PageResult.of(customerLedgerDao.selectAdminPage(
+        return PageResult.of(customerLedgerDao.selectLedgerPage(
                 new Page<>(requested.getCurrent(), requested.getSize()), dto));
     }
 
@@ -89,8 +89,8 @@ public class CustomerLedgerQueryService {
                 i18nMessageService.get("system.ledger.direction.type.invalid"));
     }
 
-    private CustomerLedgerVo toCustomerVo(CustomerLedgerBo entry) {
-        CustomerLedgerVo result = new CustomerLedgerVo();
+    private CustomerLedgerSummaryVo toSummaryVo(CustomerLedgerBo entry) {
+        CustomerLedgerSummaryVo result = new CustomerLedgerSummaryVo();
         result.setType(entry.getType());
         result.setDirection(entry.getDirection());
         result.setAmount(entry.getAmount());

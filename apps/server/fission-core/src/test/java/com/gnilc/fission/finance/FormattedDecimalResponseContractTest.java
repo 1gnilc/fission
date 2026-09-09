@@ -3,10 +3,10 @@ package com.gnilc.fission.finance;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.fission.customer.entity.vo.CustomerInfoVo;
-import com.gnilc.fission.deposit.entity.vo.AdminDepositVo;
-import com.gnilc.fission.finance.entity.vo.CustomerLedgerVo;
+import com.gnilc.fission.deposit.entity.vo.DepositVo;
+import com.gnilc.fission.finance.entity.vo.CustomerLedgerSummaryVo;
 import com.gnilc.fission.market.entity.vo.ProductVo;
-import com.gnilc.fission.withdrawal.entity.vo.WithdrawalVo;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalSummaryVo;
 import com.gnilc.fission.withdrawal.entity.vo.WithdrawalConfigVo;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +45,7 @@ class FormattedDecimalResponseContractTest {
     @Test
     void formatsDepositProjectionAmountsThroughTheSameJsonContract()
             throws Exception {
-        AdminDepositVo deposit = new AdminDepositVo();
+        DepositVo deposit = new DepositVo();
         deposit.setPrincipal(new BigDecimal("100.000000"));
         deposit.setGift(new BigDecimal("5.100000"));
         deposit.setPaidAmount(new BigDecimal("100.123400"));
@@ -61,7 +61,7 @@ class FormattedDecimalResponseContractTest {
 
     @Test
     void formatsLedgerAmountsAndBalanceEvidence() throws Exception {
-        CustomerLedgerVo ledger = new CustomerLedgerVo();
+        CustomerLedgerSummaryVo ledger = new CustomerLedgerSummaryVo();
         ledger.setAmount(new BigDecimal("12.500000"));
         ledger.setBalanceBefore(new BigDecimal("100.000000"));
         ledger.setBalanceAfter(new BigDecimal("112.500000"));
@@ -76,7 +76,7 @@ class FormattedDecimalResponseContractTest {
     @Test
     void formatsWholeUnitWithdrawalAmountsWithTwoFractionDigits()
             throws Exception {
-        WithdrawalVo withdrawal = new WithdrawalVo();
+        WithdrawalSummaryVo withdrawal = new WithdrawalSummaryVo();
         withdrawal.setAmount(new BigDecimal("3000.000000"));
         withdrawal.setFee(new BigDecimal("750.000000"));
         withdrawal.setNetAmount(new BigDecimal("2250.000000"));

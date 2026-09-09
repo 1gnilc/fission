@@ -175,7 +175,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         return PageResult.of(page, page.getRecords());
     }
 
-    /** 分页查询 Customer Administration 使用的完整 Team Customer 信息。 */
+    /** 分页查询指定 Customer 的完整 Team Customer 信息。 */
     @Override
     public PageResult<CustomerTeamVo> getCustomerTeamPage(CustomerTeamPageDto dto) {
         Preconditions.checkArgument(dto != null,
@@ -197,7 +197,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         return PageResult.of(page, page.getRecords());
     }
 
-    /** 查询 Customer Administration 使用的 Team Info。 */
+    /** 查询指定 Customer 的 Team Info。 */
     @Override
     public CustomerTeamInfoVo getCustomerTeamInfo(Long customerId) {
         CustomerBo customer = customerContextService.requireCustomer(customerId);

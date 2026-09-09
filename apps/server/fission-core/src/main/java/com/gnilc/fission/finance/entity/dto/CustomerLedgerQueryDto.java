@@ -9,10 +9,10 @@ import lombok.EqualsAndHashCode;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Admin Customer Balance Ledger 分页筛选。 */
+/** Customer Balance Ledger 完整记录的分页筛选。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class AdminLedgerPageDto extends PageParams {
+public class CustomerLedgerQueryDto extends PageParams {
     private String dialCode;
     private String phone;
     private LedgerDirection direction;

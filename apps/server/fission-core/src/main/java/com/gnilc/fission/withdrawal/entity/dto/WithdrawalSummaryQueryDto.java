@@ -9,6 +9,6 @@ import java.util.Set;
 
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class WithdrawalPageDto extends PageParams {
+public class WithdrawalSummaryQueryDto extends PageParams {
     private Set<WithdrawalStatus> statuses;
 }

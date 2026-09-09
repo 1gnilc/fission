@@ -7,10 +7,10 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.customer.dao.CustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerService;
-import com.gnilc.fission.finance.entity.dto.AdminLedgerPageDto;
+import com.gnilc.fission.finance.entity.dto.CustomerLedgerQueryDto;
 import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.finance.entity.vo.AdminLedgerVo;
+import com.gnilc.fission.finance.entity.vo.CustomerLedgerVo;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
 import org.junit.jupiter.api.AfterEach;
@@ -74,7 +74,7 @@ class CustomerBalanceMovementServiceIT {
 
         assertThat(customers.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("125.500000");
-        PageResult<AdminLedgerVo> ledger = findLedger(
+        PageResult<CustomerLedgerVo> ledger = findLedger(
                 customer, "ADMIN-REWARD-520001");
         assertThat(ledger.getList()).singleElement().satisfies(entry -> {
             assertThat(entry.getType()).isEqualTo(LedgerType.COMPANY_REWARD);
@@ -98,7 +98,7 @@ class CustomerBalanceMovementServiceIT {
 
         assertThat(customers.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("74.500000");
-        PageResult<AdminLedgerVo> ledger = findLedger(
+        PageResult<CustomerLedgerVo> ledger = findLedger(
                 customer, "ADMIN-PENALTY-520002");
         assertThat(ledger.getList()).singleElement().satisfies(entry -> {
             assertThat(entry.getType()).isEqualTo(LedgerType.PENALTY);
@@ -125,7 +125,7 @@ class CustomerBalanceMovementServiceIT {
         transactions.executeWithoutResult(ignored -> movements.apply(
                 customer.getId(), type, BigDecimal.ONE, reference));
 
-        PageResult<AdminLedgerVo> ledger = findLedger(customer, reference);
+        PageResult<CustomerLedgerVo> ledger = findLedger(customer, reference);
         assertThat(ledger.getList()).singleElement().satisfies(entry -> {
             assertThat(entry.getDirection()).isEqualTo(expectedDirection);
             assertThat(entry.getBalanceAfter()).isEqualByComparingTo(expectedBalanceAfter);
@@ -206,12 +206,12 @@ class CustomerBalanceMovementServiceIT {
 
         assertThat(customers.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("112.000000");
-        List<AdminLedgerVo> entries = findLedger(customer, null).getList().stream()
-                .sorted(Comparator.comparing(AdminLedgerVo::getId))
+        List<CustomerLedgerVo> entries = findLedger(customer, null).getList().stream()
+                .sorted(Comparator.comparing(CustomerLedgerVo::getId))
                 .toList();
         assertThat(entries).hasSize(movementCount);
         BigDecimal expectedBefore = new BigDecimal("100.000000");
-        for (AdminLedgerVo entry : entries) {
+        for (CustomerLedgerVo entry : entries) {
             assertThat(entry.getBalanceBefore()).isEqualByComparingTo(expectedBefore);
             expectedBefore = expectedBefore.add(BigDecimal.ONE);
             assertThat(entry.getBalanceAfter()).isEqualByComparingTo(expectedBefore);
@@ -337,8 +337,8 @@ class CustomerBalanceMovementServiceIT {
 
         assertThat(customers.getCustomer(customer.getId()).getBalance())
                 .isEqualByComparingTo("107.000000");
-        List<AdminLedgerVo> entries = findLedger(customer, null).getList().stream()
-                .sorted(Comparator.comparing(AdminLedgerVo::getId))
+        List<CustomerLedgerVo> entries = findLedger(customer, null).getList().stream()
+                .sorted(Comparator.comparing(CustomerLedgerVo::getId))
                 .toList();
         assertThat(entries).hasSize(2);
         assertThat(entries.get(0).getBalanceBefore()).isEqualByComparingTo("100.000000");
@@ -466,20 +466,20 @@ class CustomerBalanceMovementServiceIT {
         return customer;
     }
 
-    private PageResult<AdminLedgerVo> findLedger(CustomerBo customer, String reference) {
-        AdminLedgerPageDto query = new AdminLedgerPageDto();
+    private PageResult<CustomerLedgerVo> findLedger(CustomerBo customer, String reference) {
+        CustomerLedgerQueryDto query = new CustomerLedgerQueryDto();
         query.setPageSize(50L);
         query.setDialCode(customer.getDialCode());
         query.setPhone(customer.getPhone());
         query.setRef(reference);
-        return ledgerQueries.getAdminPage(query);
+        return ledgerQueries.getPage(query);
     }
 
-    private PageResult<AdminLedgerVo> findLedger(String reference) {
-        AdminLedgerPageDto query = new AdminLedgerPageDto();
+    private PageResult<CustomerLedgerVo> findLedger(String reference) {
+        CustomerLedgerQueryDto query = new CustomerLedgerQueryDto();
         query.setPageSize(50L);
         query.setRef(reference);
-        return ledgerQueries.getAdminPage(query);
+        return ledgerQueries.getPage(query);
     }
 
     private static void await(CountDownLatch latch) {

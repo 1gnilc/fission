@@ -9,7 +9,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Customer Administration 列表摘要。 */
+/** Customer 列表摘要。 */
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CustomerSummaryVo {

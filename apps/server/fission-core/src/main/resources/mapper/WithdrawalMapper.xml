@@ -3,7 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.withdrawal.dao.WithdrawalDao">
-    <sql id="adminWithdrawalColumns">
+    <sql id="withdrawalColumns">
         w.id,
         w.customer_id,
         c.dial_code,
@@ -25,9 +25,9 @@
         w.termination_reason
     </sql>
 
-    <select id="selectAdminPage"
-            resultType="com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalVo">
-        SELECT <include refid="adminWithdrawalColumns"/>
+    <select id="selectWithdrawalPage"
+            resultType="com.gnilc.fission.withdrawal.entity.vo.WithdrawalVo">
+        SELECT <include refid="withdrawalColumns"/>
          FROM nv_withdrawal w
          JOIN nv_customer c ON c.id = w.customer_id AND c.del = 0
          <where>
@@ -69,9 +69,9 @@
          ORDER BY w.create_time DESC, w.id DESC
     </select>
 
-    <select id="selectAdminDetail"
-            resultType="com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalDetailVo">
-        SELECT <include refid="adminWithdrawalColumns"/>
+    <select id="selectWithdrawalDetail"
+            resultType="com.gnilc.fission.withdrawal.entity.vo.WithdrawalDetailVo">
+        SELECT <include refid="withdrawalColumns"/>
           FROM nv_withdrawal w
           JOIN nv_customer c ON c.id = w.customer_id AND c.del = 0
          WHERE w.id = #{id}

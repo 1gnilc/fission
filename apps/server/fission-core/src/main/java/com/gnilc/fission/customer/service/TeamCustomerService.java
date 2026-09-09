@@ -23,10 +23,10 @@ public interface TeamCustomerService {
     /** 分页查询当前 Customer 指定层级的 Team Customers。 */
     PageResult<TeamCustomerVo> getTeamCustomerPage(TeamCustomerPageDto dto);
 
-    /** 分页查询 Customer Administration 使用的指定层级 Team Customers。 */
+    /** 分页查询指定 Customer 的某层 Team Customers。 */
     PageResult<CustomerTeamVo> getCustomerTeamPage(CustomerTeamPageDto dto);
 
-    /** 查询 Customer Administration 使用的 Team Info。 */
+    /** 查询指定 Customer 的 Team Info。 */
     CustomerTeamInfoVo getCustomerTeamInfo(Long customerId);
 
     /** 查询指定 Customer 某一层级的 Team Customer 数量。 */

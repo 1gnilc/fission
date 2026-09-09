@@ -6,7 +6,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Admin 可见的 Deposit Amount Option。 */
+/** Deposit Amount Option。 */
 @Data
 public class DepositAmountOptionVo {
     private Long id;

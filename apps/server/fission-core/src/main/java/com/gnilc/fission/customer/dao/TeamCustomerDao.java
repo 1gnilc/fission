@@ -33,7 +33,7 @@ public interface TeamCustomerDao extends BaseMapper<TeamCustomerBo> {
             @Param("customerId") Long customerId,
             @Param("level") Integer level);
 
-    /** 分页查询 Customer Administration 使用的完整 Team Customer 信息。 */
+    /** 分页查询指定 Customer 的完整 Team Customer 信息。 */
     IPage<CustomerTeamVo> getCustomerTeamPage(
             IPage<CustomerTeamVo> page,
             @Param("customerId") Long customerId,

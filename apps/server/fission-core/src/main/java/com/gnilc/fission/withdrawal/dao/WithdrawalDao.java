@@ -3,9 +3,9 @@ package com.gnilc.fission.withdrawal.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.gnilc.fission.withdrawal.entity.dto.AdminWithdrawalPageDto;
-import com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalDetailVo;
-import com.gnilc.fission.withdrawal.entity.vo.AdminWithdrawalVo;
+import com.gnilc.fission.withdrawal.entity.dto.WithdrawalQueryDto;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalDetailVo;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalVo;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
@@ -15,11 +15,11 @@ import java.time.Instant;
 /** Withdrawal 持久化。 */
 @Mapper
 public interface WithdrawalDao extends BaseMapper<WithdrawalBo> {
-    IPage<AdminWithdrawalVo> selectAdminPage(
-            IPage<AdminWithdrawalVo> page,
-            @Param("query") AdminWithdrawalPageDto query);
+    IPage<WithdrawalVo> selectWithdrawalPage(
+            IPage<WithdrawalVo> page,
+            @Param("query") WithdrawalQueryDto query);
 
-    AdminWithdrawalDetailVo selectAdminDetail(@Param("id") Long id);
+    WithdrawalDetailVo selectWithdrawalDetail(@Param("id") Long id);
 
     WithdrawalBo selectByIdForUpdate(@Param("id") Long id);
 

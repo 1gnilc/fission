@@ -9,7 +9,7 @@ import lombok.EqualsAndHashCode;
 /** Customer Balance Ledger 分页筛选。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class CustomerLedgerPageDto extends PageParams {
+public class CustomerLedgerSummaryQueryDto extends PageParams {
     private LedgerDirection direction;
     private LedgerType type;
 }

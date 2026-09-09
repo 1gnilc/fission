@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Admin Withdrawal Amount Option API。 */
+/** Withdrawal Amount Option API。 */
 @RestController
 @RequestMapping("/withdrawal-amount-option")
 public class WithdrawalAmountOptionController {

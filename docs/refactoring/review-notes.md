@@ -537,7 +537,7 @@ export function getAdminDepositPage(data: FinanceApi.DepositQuery) {
 
 | 位置 | 实际引用 |
 | --- | --- |
-| [DepositOperationController](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/controller/DepositOperationController.java#L20) | 类上的 `@RequestMapping("/deposit-admin")` 与方法上的 `@PostMapping("/page")` 共同声明该地址 |
+| [DepositController](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/controller/DepositController.java) | 合并后由方法上的 `@PostMapping("/deposit-admin/page")` 声明同一个地址 |
 | [Admin 请求函数](../../apps/admin/src/api/system/finance.ts#L452) | 向 `/deposit-admin/page` 发送 POST 请求 |
 | [权限定义](../../apps/server/deploy/sql/17_customer_finance_permissions.sql#L50) | `POST:/deposit-admin/page` |
 | [角色授权](../../apps/server/deploy/sql/21_admin_capability_roles.sql#L153) | 为拥有相应职责的角色授权该访问目标 |
@@ -714,9 +714,72 @@ env 'api.version=1.40' mvn -f apps/server/pom.xml --batch-mode --no-transfer-pro
 
 本批实现与验证已完成，提交记录以 Git 历史为准；未推送。没有运行前端或全栈浏览器 E2E，当前变更的 SQL、业务和 HTTP 契约由上述 Server 验证覆盖。
 
+## 业务类名与 feature 高内聚 · 第 03 项实施记录
+
+基线为 News 交付提交 `f04a4260`。用户确认合并同一 feature 的入口、撤回 `Current` 类方案，并确认结果／查询类型按完整、摘要与详情命名。本批已据此完成实施与验证，提交记录以 Git 历史为准。
+
+### 为什么这次要先恢复高内聚
+
+此前的草案优先保留已拆出的类，再用 `CurrentCustomer`、`SelfService`、`DepositCompletion`、`WithdrawalProcessing` 给它们补名称。这没有先证明这些类是否代表独立职责。当前身份、显式选择对象、权限不同或操作处于不同阶段，说明操作契约不同，不能单独证明它们需要属于不同的业务入口。
+
+Deposit 的发起、查询、继续付款与人工确认收款都围绕同一充值业务；Withdrawal 的提交、查询、审批、转账和终止也共同描述同一提现生命周期。将这些能力按调用者拆开，并没有消除它们对业务状态、数据含义和执行顺序的依赖，只把理解完整 feature 所需的代码分散到多个入口。
+
+高内聚与低耦合并非必然冲突。第 8 条要求先确定完整职责：相关业务知识集中在所属 feature；再按第 9、10 条，把有真实独立约束的协作实现放在适当位置。这里关心的是外部变化是否经由明确契约被隔离、调用者是否必须拼装内部步骤，不以类的依赖数量或文件数量衡量耦合。
+
+### 已完成的入口和编排收拢
+
+| feature | 本批结果 |
+| --- | --- |
+| Customer | `CustomerAdministrationController` 合入 `CustomerController`，注册、会话、资料及选定 Customer 的专用操作归同一入口。 |
+| Customer Team | 原两类合为 `CustomerTeamController`，团队概览、资料与成员查询集中。 |
+| Customer Ledger | `AdminLedgerController` 合入 `CustomerLedgerController`；`CustomerLedgerQueryService` 继续拥有两种查询契约。 |
+| Deposit | `DepositOperationController` 合入 `DepositController`；`DepositAdministrationService` 的既有编排合入 `DepositService`。 |
+| Withdrawal | `WithdrawalOperationController` 合入 `WithdrawalController`；`WithdrawalAdministrationService` 的查询和变更组合合入 `WithdrawalService`。 |
+| 独立业务对象 | 金额选项入口改为 `DepositAmountOptionController`；指定 Customer 的等级操作改为 `CustomerReferralTierController`，仍与等级规则配置区分。 |
+
+没有创建 Current、SelfService、Completion 或 Processing 替代类，也没有保留旧类作为转发外壳。完整读取使用 `getPage`／`getDetail`，精简读取使用 `getSummaryPage`／`getSummary`；精简读取的可信当前 Customer 约束继续由真实业务代码执行。
+
+五组合并入口的 51 个 HTTP 方法／路径逐项对照保持；涉及不同原路径前缀的 handler 使用各自完整原路径，没有为所有方法配置多个类级前缀。既有 DTO、权限与字段裁剪各自保持，不因为类合并就接受更宽的输入或返回更多内部信息。
+
+### 高内聚不要求把所有实现塞进一个类
+
+| 现有协作实现 | 为什么继续保留 |
+| --- | --- |
+| `DepositPersistenceService` | 创建记录、写回发起结果等操作需要独立的短事务；Provider 调用发生在这些事务之间。 |
+| `WithdrawalTransferInitiationExecutor` | 拥有防并发锁、事务外 Provider 调用、错误分类及 finally 解锁。 |
+| `WithdrawalTransferService` | 拥有 Transfer Attempt 的事务及状态迁移，被回调与提现编排共同使用。 |
+| `PaymentSubTransactionApplication` | 将人工确认和 Provider 回调统一到同一支付事实应用，保证金额、账本和奖励的一致性。 |
+| `WithdrawalReleaseService` | 保持已有 `MANDATORY` 事务参与要求，释放余额及账本证据仍依附于调用方事务。 |
+
+这些实现提供真实的协作与验证入口（seam），部分接入 Provider 或存储 adapter。把它们简单变成同类私有方法，会改变 Spring 事务代理的执行方式，或者把锁与协议细节重新推给调用者。因此本批只收拢业务入口与应用编排，保留这些机制；Withdrawal 各方法原有 `@Transactional`／`Propagation.NEVER` 原样保留，没有添加类级统一事务。
+
+这对应三个具体成果：locality 是同一 feature 的入口和编排集中；leverage 是调用者使用完整业务操作而不依赖客户端分组；depth 来自原有事务、锁与支付规则继续被封装，而不是来自删除类的数量。
+
+### 已确认的数据契约命名
+
+完整结果采用 `DepositVo`、`WithdrawalVo`、`CustomerLedgerVo`；精简结果采用对应 `SummaryVo`；详情采用 `DetailVo`。完整与精简查询分别采用 `QueryDto`、`SummaryQueryDto`。共 14 个类型的字段、注解与继承关系经对照保持，未新增同义层或统一父类。
+
+例如 `DepositSummaryVo` 的 `canContinue` 仍独有；完整 Withdrawal 输出才包含内部处理信息；精简 Ledger 不增加 Customer、ref 或 remark。前端仍沿用各自可见上下文中的方案 B 名称，Admin／Mobile 没有代码变更。真实 Admin 账号、会话、来源枚举和审计字段保留。
+
+### 验证与范围
+
+- 44 项聚焦验证通过，保留原 Controller 的 transport 证据和真实 Service 的决策证据。Withdrawal 测试合入一个 feature 测试文件，用两个嵌套上下文保持原有时钟与消息来源差异。
+- Maven reactor 813 项快速测试、12 个相关测试类的 85 项 MySQL／HTTP 集成验证通过，覆盖身份、权限、Team、Deposit、Withdrawal、账本 SQL 和转账事务。
+- 新增 `DepositApiIT.manualCompletionUsesAuditedPaymentApplication`，通过真实登录、充值发起、人工确认及数据库断言，验证六位金额、余额、支付事实、审计身份和摘要输出范围。它补充移动编排后的真实接线证据，不宣称修复旧业务缺陷。
+- `pnpm format`、`pnpm lint` 通过；标准与需求两个方向的静态复核通过。
+- SQL 条件、计算及输出类型的数据契约保持；仅迁移查询标识、结果类型和内部列片段名称。列片段更名后的三个 Mapper 与金额响应复验通过。
+
+主要运行命令：
+
+```sh
+env 'api.version=1.40' mvn -f apps/server/pom.xml --batch-mode --no-transfer-progress -pl fission-core -am clean verify -Dit.test=CustomerAuthApiIT,CustomerAccountApiIT,CustomerManagementApiIT,TeamApiIT,DepositApiIT,WithdrawalApiIT,WithdrawalTransferServiceIT,DepositMapperIT,WithdrawalMapperIT,CustomerLedgerMapperIT,AuthorizationApiIT,AdminOperationsSchemaIT -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+本批没有变更 Role、HTTP 契约、数据库结构或业务规则；没有运行前端和全栈浏览器 E2E。提交记录以 Git 历史为准，未推送。
+
 ## 后续工作
 
-标准 v1.3 已确认；总纲第 01 项 Team 已提交，第 02 项 News 已实施并验证，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
+标准 v1.3 已确认；总纲第 01 项 Team、第 02 项 News 已提交；第 03 项已按用户修正完成实施与验证，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
 - 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-09 按标准 v1.3 和复评基线 `cc47a006` 重新检查；沿用原文件名，保留有效方向，清除已回滚结果与失效建议，并记录 Team 与 News 批次的实施状态。

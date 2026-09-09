@@ -1,26 +1,16 @@
 package com.gnilc.fission.withdrawal.entity.vo;
 
 import com.gnilc.common.jackson.FormatBigDecimal;
-import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Admin Withdrawal 聚合行。 */
+/** Withdrawal 收款账户、金额及状态摘要。 */
 @Data
-public class AdminWithdrawalVo {
+public class WithdrawalSummaryVo {
     private Long id;
-    private Long customerId;
-    private String dialCode;
-    private String phone;
-    private String nickname;
-    private Long paymentChannelId;
-    private String channelTitle;
-    private PaymentProvider provider;
-    private String providerChannelCode;
-    private String transactionNo;
     private Long paymentBankId;
     private String accountHolder;
     private String accountNumber;
@@ -36,7 +26,4 @@ public class AdminWithdrawalVo {
     private Instant reviewTime;
     private Instant paidTime;
     private String rejectionReason;
-    private String remark;
-    private String errorMsg;
-    private String terminationReason;
 }

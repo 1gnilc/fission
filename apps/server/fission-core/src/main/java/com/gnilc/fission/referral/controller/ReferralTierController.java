@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Referral Tier rules 与 Admin 固定组管理 API。 */
+/** Referral Tier rules 与固定组管理 API。 */
 @RestController
 @RequestMapping("/referral-tier")
 public class ReferralTierController {

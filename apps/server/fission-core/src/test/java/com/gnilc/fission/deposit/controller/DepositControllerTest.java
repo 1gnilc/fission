@@ -1,20 +1,22 @@
 package com.gnilc.fission.deposit.controller;
 
 import com.gnilc.common.utils.PageResult;
-import com.gnilc.fission.deposit.entity.vo.DepositCatalogVo;
-import com.gnilc.fission.deposit.entity.vo.DepositInitiateVo;
-import com.gnilc.fission.deposit.entity.vo.CustomerDepositVo;
-import com.gnilc.fission.deposit.entity.vo.DepositContinueVo;
 import com.gnilc.fission.deposit.entity.enums.DepositStatus;
+import com.gnilc.fission.deposit.entity.vo.DepositCatalogVo;
+import com.gnilc.fission.deposit.entity.vo.DepositContinueVo;
+import com.gnilc.fission.deposit.entity.vo.DepositDetailVo;
+import com.gnilc.fission.deposit.entity.vo.DepositInitiateVo;
+import com.gnilc.fission.deposit.entity.vo.DepositSummaryVo;
+import com.gnilc.fission.deposit.entity.vo.DepositVo;
 import com.gnilc.fission.deposit.service.DepositCatalogService;
 import com.gnilc.fission.deposit.service.DepositService;
+import com.gnilc.fission.payment.service.PaymentQueryService;
+import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.math.BigDecimal;
-import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -27,11 +29,12 @@ class DepositControllerTest {
     private final DepositCatalogService catalog = mock(DepositCatalogService.class);
     private final DepositService deposits = mock(DepositService.class);
     private MockMvc mvc;
+    private static final String TRANSACTION_NO = "PT20260814010203004000000";
+    private final PaymentQueryService queries = mock(PaymentQueryService.class);
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new DepositController(catalog, deposits))
-                .build();
+        mvc = MockMvcBuilders.standaloneSetup(new DepositController(catalog, deposits, queries)).build();
     }
 
     @Test
@@ -87,13 +90,13 @@ class DepositControllerTest {
 
     @Test
     void historyDetailAndContinueUseTransactionIdWithoutProviderDiagnostics() throws Exception {
-        CustomerDepositVo item = new CustomerDepositVo();
+        DepositSummaryVo item = new DepositSummaryVo();
         item.setTransactionNo("PT20260814010203004000000");
         item.setPrincipal(new BigDecimal("3000.000000"));
         item.setStatus(DepositStatus.PENDING);
         item.setCanContinue(true);
-        when(deposits.getPage(any())).thenReturn(new PageResult<>(List.of(item), 1, 10, 1));
-        when(deposits.getDetail(item.getTransactionNo())).thenReturn(item);
+        when(deposits.getSummaryPage(any())).thenReturn(new PageResult<>(List.of(item), 1, 10, 1));
+        when(deposits.getSummary(item.getTransactionNo())).thenReturn(item);
         DepositContinueVo continueResult = new DepositContinueVo();
         continueResult.setCheckoutUrl("https://provider.test/pay/7");
         when(deposits.continuePayment(item.getTransactionNo())).thenReturn(continueResult);
@@ -115,4 +118,33 @@ class DepositControllerTest {
                         .value("https://provider.test/pay/7"));
     }
 
+    @Test
+    void depositQueriesAndCompletionReturnTheirContracts() throws Exception {
+        DepositVo row = new DepositVo();
+        row.setTransactionNo(TRANSACTION_NO);
+        when(deposits.getPage(any()))
+                .thenReturn(new PageResult<>(List.of(row), 1, 10, 1));
+        DepositDetailVo detail = new DepositDetailVo();
+        detail.setTransactionNo(TRANSACTION_NO);
+        detail.setPaymentTransactionId(9L);
+        when(deposits.getDetail(TRANSACTION_NO)).thenReturn(detail);
+        mvc.perform(post("/deposit-admin/page")
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].transactionNo")
+                        .value(TRANSACTION_NO));
+        mvc.perform(post("/deposit-admin/info/{transactionNo}", TRANSACTION_NO))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.paymentTransactionId").value(9))
+                .andExpect(jsonPath("$.data.mchId").doesNotExist())
+                .andExpect(jsonPath("$.data.endpoint").doesNotExist())
+                .andExpect(jsonPath("$.data.secret").doesNotExist());
+        mvc.perform(post("/deposit-admin/complete/{transactionNo}", TRANSACTION_NO)
+                        .contentType("application/json")
+                        .content("{\"amount\":\"100.123456\","
+                                + "\"reason\":\"Bank confirmation\"}"))
+                .andExpect(status().isOk());
+        verify(deposits).complete(
+                org.mockito.ArgumentMatchers.eq(TRANSACTION_NO), any());
+    }
 }

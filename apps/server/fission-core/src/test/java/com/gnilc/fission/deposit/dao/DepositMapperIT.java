@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.fission.customer.dao.CustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
-import com.gnilc.fission.deposit.entity.dto.AdminDepositPageDto;
-import com.gnilc.fission.deposit.entity.vo.AdminDepositVo;
+import com.gnilc.fission.deposit.entity.dto.DepositQueryDto;
+import com.gnilc.fission.deposit.entity.vo.DepositVo;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
@@ -66,13 +66,13 @@ class DepositMapperIT {
                 )
                 """, depositId);
         Instant boundary = Instant.parse("2026-08-28T01:02:03.123456Z");
-        AdminDepositPageDto query = new AdminDepositPageDto();
+        DepositQueryDto query = new DepositQueryDto();
         query.setCreatedFrom(boundary);
         query.setCreatedTo(boundary);
         query.setPaidFrom(boundary);
         query.setPaidTo(boundary);
 
-        IPage<AdminDepositVo> page = deposits.selectAdminPage(
+        IPage<DepositVo> page = deposits.selectDepositPage(
                 Page.of(1, 20), query);
 
         assertThat(page.getRecords()).singleElement().satisfies(row -> {

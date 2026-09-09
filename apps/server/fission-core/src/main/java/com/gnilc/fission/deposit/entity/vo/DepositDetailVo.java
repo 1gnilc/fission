@@ -4,10 +4,10 @@ import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** Admin Deposit 只读详情，不含 Channel secret 或 Callback Logs。 */
+/** Deposit 付款详情，不含渠道凭据或回调日志。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class AdminDepositDetailVo extends AdminDepositVo {
+public class DepositDetailVo extends DepositVo {
     private Long paymentTransactionId;
     private PaymentTransactionStatus transactionStatus;
     private String providerTransactionNo;

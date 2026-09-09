@@ -4,7 +4,7 @@ import com.gnilc.common.utils.PageParams;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** Customer Administration 的 Team Customer 层级分页输入。 */
+/** 指定 Customer 的 Team Customer 层级分页输入。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class CustomerTeamPageDto extends PageParams {
