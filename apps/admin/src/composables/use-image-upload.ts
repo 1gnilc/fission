@@ -33,7 +33,3 @@ export async function uploadImage(file: File): Promise<ImageApi.Image> {
   }
   return finalizeImageUpload(signature.objectKey);
 }
-
-export function useImageUpload() {
-  return { uploadImage, validateImage };
-}

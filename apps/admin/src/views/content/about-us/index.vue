@@ -1,9 +1,4 @@
 <script setup lang="ts">
-import type {
-  ImageUploadOptions,
-  ImageUploadResult,
-} from '@vben/plugins/tiptap';
-
 import type { ContentApi } from '#/api';
 
 import { computed, nextTick, onMounted, ref } from 'vue';
@@ -28,13 +23,9 @@ import {
   getAboutUsInfo,
   updateAboutUs,
 } from '#/api';
-import {
-  IMAGE_MAX_SIZE,
-  IMAGE_TYPES,
-  uploadImage,
-} from '#/composables/use-image-upload';
 import { $t } from '#/locales';
 
+import { useBodyImageUpload } from '../body-image-upload';
 import { contentLocaleMessageKeys } from '../message-keys';
 import { hasRichTextContent } from '../rich-text';
 
@@ -51,33 +42,16 @@ const activeLocale = ref<ContentApi.Locale>('en-US');
 const loading = ref(false);
 const loadFailed = ref(false);
 const saving = ref(false);
-const pendingBodyUploads = ref(0);
-const bodyUploadFailed = ref(false);
 const dirty = computed(
   () =>
     initialBodies.value !== undefined &&
     !isEqual(bodies.value, initialBodies.value),
 );
 
-const bodyImageUpload: ImageUploadOptions = {
-  accept: IMAGE_TYPES.join(','),
-  maxSize: IMAGE_MAX_SIZE,
-  onUploadError: () =>
-    ElMessage.error($t('page.aboutUs.messages.bodyImageUploadFailed')),
-  async upload(file): Promise<ImageUploadResult> {
-    pendingBodyUploads.value++;
-    try {
-      const image = await uploadImage(file);
-      bodyUploadFailed.value = false;
-      return { objectKey: image.objectKey, url: image.url };
-    } catch (error) {
-      bodyUploadFailed.value = true;
-      throw error;
-    } finally {
-      pendingBodyUploads.value--;
-    }
-  },
-};
+const bodyImages = useBodyImageUpload({
+  failed: 'page.aboutUs.messages.bodyImageUploadFailed',
+  pending: 'page.aboutUs.validation.uploadPending',
+});
 
 function createEmptyBodies(): BodyForm {
   return {
@@ -97,8 +71,7 @@ async function load() {
   loading.value = true;
   loadFailed.value = false;
   initialBodies.value = undefined;
-  pendingBodyUploads.value = 0;
-  bodyUploadFailed.value = false;
+  bodyImages.reset();
   activeLocale.value = 'en-US';
   try {
     const nextBodies = createEmptyBodies();
@@ -122,14 +95,7 @@ async function save() {
     ElMessage.error($t('page.aboutUs.validation.englishRequired'));
     return;
   }
-  if (pendingBodyUploads.value > 0) {
-    ElMessage.warning($t('page.aboutUs.validation.uploadPending'));
-    return;
-  }
-  if (bodyUploadFailed.value) {
-    ElMessage.error($t('page.aboutUs.messages.bodyImageUploadFailed'));
-    return;
-  }
+  if (!bodyImages.validateBeforeSubmit()) return;
   if (!dirty.value) return;
 
   saving.value = true;
@@ -198,7 +164,7 @@ onMounted(load);
             <VbenTiptap
               v-model="bodies[locale]"
               :editable="canUpdate"
-              :image-upload="bodyImageUpload"
+              :image-upload="bodyImages.options"
               :max-height="EDITOR_HEIGHT"
               :min-height="EDITOR_HEIGHT"
               :placeholder="$t('page.aboutUs.form.bodyPlaceholder')"

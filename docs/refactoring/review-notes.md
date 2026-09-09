@@ -218,7 +218,7 @@ public DepositRecords create(DepositBo deposit, PaymentTransactionBo transaction
 
 项目的 [uploadImage](../../apps/admin/src/composables/use-image-upload.ts#L20) 统一完成图片检查、申请上传地址、上传文件、检查上传结果和确认图片可用。News、Announcement、Banner 表单调用这个函数后，不必各自维护这套步骤。删除它会把这些知识分散回页面，说明这个 module 提供了实际的 leverage。
 
-同一文件还存在以下完整函数：
+同一文件此前还存在以下完整函数：
 
 ```ts
 export function useImageUpload() {
@@ -226,7 +226,7 @@ export function useImageUpload() {
 }
 ```
 
-这个函数没有自己的状态、规则或生命周期处理，只返回两个已经导出的函数。当前 News、Announcement、Banner 表单也直接导入 `uploadImage` 等函数。它没有增加另一项上传能力；此例用于说明应检查额外封装是否有独立职责，本轮尚未删除代码。
+这个函数没有自己的状态、规则或生命周期处理，只返回两个已经导出的函数。News、Announcement、Banner 表单也直接导入 `uploadImage` 等函数。它没有增加另一项上传能力，已随第 04 项正文图片上传状态重构删除；底层函数继续保留。
 
 代码短也不等于没有价值。[finalizeImageUpload](../../apps/admin/src/api/system/image.ts#L31) 的实现只有一个请求调用：
 
@@ -391,9 +391,9 @@ export type ReferralTierRow = Omit<
 
 [页面加载](../../apps/admin/src/views/finance/referral-tier/index.vue#L49) 把接口的两个字符串转为数字，随后由 `ElInputNumber` 编辑。若保留这份独立的编辑结构，建议命名为 `ReferralTierRuleFormValues`，准确说明它是 Referral Tier Rule 的编辑值，而不是泛称一行数据。
 
-[NewsFieldsForm](../../apps/admin/src/views/content/news/modules/form.vue#L39) 则包含图片上传控件的 `files` 和日期输入值，可按本条命名为 `NewsFormValues`。它在保存时才提取并转换为请求代码拥有的 `NewsInput`：上传文件转成 `coverImageObjectKey`，日期编辑值转成 UTC `publicationTime`，另加入 `variants`。该类型改名仍属于后续新闻重构，本次没有修改新闻代码。当前文件中的 `pendingBodyUploads`、`bodyUploadFailed`、`saved` 是流程状态，不属于该编辑字段类型。
+[NewsFieldsForm](../../apps/admin/src/views/content/news/modules/form.vue#L34) 则包含图片上传控件的 `files` 和日期输入值，可按本条命名为 `NewsFormValues`。它在保存时才提取并转换为请求代码拥有的 `NewsInput`：上传文件转成 `coverImageObjectKey`，日期编辑值转成 UTC `publicationTime`，另加入 `variants`。该类型改名仍属于后续新闻重构；第 04 项只把正文图片上传状态移入 `bodyImages`，`saved` 和该上传状态仍是流程状态，不属于编辑字段类型。
 
-本条职责后缀已确认，具体类型的必要性和名称在实施复评时一并落实，尚未修改代码。纯展示或接口数据进入表格时，继续复用按第 15 条命名的接口结果类型；编辑字段与请求输入相同时直接复用已有输入类型，不因显示或编辑在页面里就增加同义 `FormValues`。
+本条职责后缀已确认，具体类型的必要性和名称在实施复评时一并落实；上述类型尚未改名。纯展示或接口数据进入表格时，继续复用按第 15 条命名的接口结果类型；编辑字段与请求输入相同时直接复用已有输入类型，不因显示或编辑在页面里就增加同义 `FormValues`。
 
 **Input 与表单的关系。**
 
@@ -409,7 +409,7 @@ NewsFieldsForm（规范目标：NewsFormValues）
   → 调用 createNews 或 updateNews
 ```
 
-这里的类型区别来自文件与对象键、本地时间与 UTC 时间等真实差异。`saved`、`pendingBodyUploads` 等流程状态继续单独管理，不归入提交输入。此例解释命名与复用规则，不表示已执行新闻重构。
+这里的类型区别来自文件与对象键、本地时间与 UTC 时间等真实差异。`saved` 与 `bodyImages` 管理的上传状态继续单独存在，不归入提交输入。此例解释命名与复用规则；第 04 项没有执行该类型改名。
 
 ### 17. 内部辅助类型的命名
 
@@ -777,9 +777,41 @@ env 'api.version=1.40' mvn -f apps/server/pom.xml --batch-mode --no-transfer-pro
 
 本批没有变更 Role、HTTP 契约、数据库结构或业务规则；没有运行前端和全栈浏览器 E2E。提交记录以 Git 历史为准，未推送。
 
+## Content 正文图片上传状态 · 第 04 项实施记录
+
+基线为第 03 项提交 `ba853aa7`。讨论确认：News 与 Announcement 虽然当前语言内容处理相同，但它们是两个不同的 feature，未来规则可以分别变化，因此不抽取语言草稿、校验或提交转换。本批只收拢三处实际相同的正文图片上传状态管理。
+
+### 已确认并实施的职责边界
+
+[useBodyImageUpload](../../apps/admin/src/views/content/body-image-upload.ts) 由 Content 编辑代码拥有，每次调用创建一份独立状态，并完整负责以下规则：
+
+- 生成 Tiptap 使用的图片上传配置，继续调用现有 `uploadImage` 完成图片校验、预签名、PUT 和确认；
+- 记录尚未完成的正文图片上传，保存前统一提示并阻止提交；
+- 实际上传失败后阻止提交，后续一次成功上传恢复提交；错误继续向 Tiptap 传播；
+- `onUploadError` 继续只显示提示，不将 Tiptap 的文件预检查错误升级为持续失败状态；
+- 开始新的编辑会话时重置状态，旧会话仍在结束的上传不会污染新会话。
+
+[News 表单](../../apps/admin/src/views/content/news/modules/form.vue)、[Announcement 表单](../../apps/admin/src/views/content/announcement/modules/form.vue) 和 [About Us 页面](../../apps/admin/src/views/content/about-us/index.vue) 分别在原有打开或加载时机重置该状态，并在原有保存顺序中调用 `validateBeforeSubmit`。该名称明确说明检查会在不允许提交时显示提示，不把它伪装成纯布尔查询。页面不再分别维护上传计数、失败标记及两段保存门禁。没有调用者的 `useImageUpload` 转发函数已从底层上传文件移除；`uploadImage` 和 `validateImage` 仍是该 adapter 的直接能力。
+
+### 明确保留在各 feature 的内容
+
+| 编辑入口 | 保留的完整职责 |
+| --- | --- |
+| News | 标题／正文语言草稿及校验、封面文件与对象键、本地发布时间转 UTC、创建或更新、Drawer 关闭与未保存判断。 |
+| Announcement | 标题／正文语言草稿及校验、详情加载、Scope、Recipients、已启用时的 Scope 限制、创建或更新、Drawer 关闭与未保存判断。 |
+| About Us | 纯正文语言草稿及校验、单例加载与更新、编辑权限、保存后更新比较基准、路由离开确认。 |
+
+这次没有建立通用 Content 表单或共同语言内容类型，也没有给 About Us 增加标题。现有请求类型、原文提交、可选语言过滤、News 发布时间转换、提示文案、权限、API 和框架生命周期保持。没有新增访问目标，Role 无变化；没有新增领域词汇或需要 ADR 的长期决定。
+
+### 验证依据
+
+新增的共同状态测试直接执行真实 `useBodyImageUpload`，以上传 adapter mock 提供成功、失败和挂起事实，验证进行中阻断、失败阻断、成功恢复以及新编辑会话隔离。三处现有 workflow 测试继续通过，证明各真实页面都接入该共同状态并保持保存行为；底层上传协议仍由既有 `use-image-upload.test.ts` 验证。
+
+本批运行 Admin 全量测试：65 个测试文件、334 项测试通过。文件重命名后，聚焦的共同状态、三页 workflow 和底层上传共 5 个文件、30 项测试再次通过；Admin 类型检查、格式化、仓库 lint 和生产构建通过。测试过程中仍出现仓库既有的 Happy DOM teardown `AbortError` 日志，最终退出码为 0。
+
 ## 后续工作
 
-标准 v1.3 已确认；总纲第 01 项 Team、第 02 项 News 已提交；第 03 项已按用户修正完成实施与验证，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
+标准 v1.3 已确认；总纲第 01 项 Team、第 02 项 News、第 03 项业务入口与编排已提交；第 04 项 Content 正文图片上传状态已完成，提交记录以 Git 历史为准，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
 - 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-09 按标准 v1.3 和复评基线 `cc47a006` 重新检查；沿用原文件名，保留有效方向，清除已回滚结果与失效建议，并记录 Team 与 News 批次的实施状态。

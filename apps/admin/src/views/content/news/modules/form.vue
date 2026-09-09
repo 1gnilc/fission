@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import type { UploadFile, UploadFiles, UploadUserFile } from 'element-plus';
 
-import type {
-  ImageUploadOptions,
-  ImageUploadResult,
-} from '@vben/plugins/tiptap';
-
 import type { VbenFormSchema } from '#/adapter/form';
 import type { ContentApi } from '#/api';
 
@@ -21,7 +16,6 @@ import { ElInput, ElMessage, ElTabPane, ElTabs } from 'element-plus';
 import { useVbenForm } from '#/adapter/form';
 import { ContentApi as ContentConstants, createNews, updateNews } from '#/api';
 import {
-  IMAGE_MAX_SIZE,
   IMAGE_TYPES,
   uploadImage,
   validateImage,
@@ -29,6 +23,7 @@ import {
 import { $t } from '#/locales';
 import { confirmDrawerClose } from '#/views/system/components/dirty';
 
+import { useBodyImageUpload } from '../../body-image-upload';
 import { contentLocaleMessageKeys } from '../../message-keys';
 import { hasRichTextContent } from '../../rich-text';
 
@@ -50,29 +45,12 @@ const variants = ref<VariantForm>(createEmptyVariants());
 const initialFields = ref<NewsFieldsForm>();
 const initialVariants = ref<VariantForm>();
 const activeLocale = ref<ContentApi.Locale>('en-US');
-const pendingBodyUploads = ref(0);
-const bodyUploadFailed = ref(false);
 const saved = ref(false);
 
-const bodyImageUpload: ImageUploadOptions = {
-  accept: IMAGE_TYPES.join(','),
-  maxSize: IMAGE_MAX_SIZE,
-  onUploadError: () =>
-    ElMessage.error($t('page.news.messages.bodyImageUploadFailed')),
-  async upload(file): Promise<ImageUploadResult> {
-    pendingBodyUploads.value++;
-    try {
-      const image = await uploadImage(file);
-      bodyUploadFailed.value = false;
-      return { objectKey: image.objectKey, url: image.url };
-    } catch (error) {
-      bodyUploadFailed.value = true;
-      throw error;
-    } finally {
-      pendingBodyUploads.value--;
-    }
-  },
-};
+const bodyImages = useBodyImageUpload({
+  failed: 'page.news.messages.bodyImageUploadFailed',
+  pending: 'page.news.validation.uploadPending',
+});
 
 function createEmptyVariants(): VariantForm {
   return {
@@ -181,14 +159,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onConfirm() {
     const { valid } = await formApi.validate();
     if (!valid || !validateVariants()) return;
-    if (pendingBodyUploads.value > 0) {
-      ElMessage.warning($t('page.news.validation.uploadPending'));
-      return;
-    }
-    if (bodyUploadFailed.value) {
-      ElMessage.error($t('page.news.messages.bodyImageUploadFailed'));
-      return;
-    }
+    if (!bodyImages.validateBeforeSubmit()) return;
     const values = await formApi.getValues();
     const coverFile = values.files[0]?.raw;
     if (!coverFile && !values.coverImageObjectKey) {
@@ -218,8 +189,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onOpenChange(open) {
     if (!open) return;
     saved.value = false;
-    pendingBodyUploads.value = 0;
-    bodyUploadFailed.value = false;
+    bodyImages.reset();
     activeLocale.value = 'en-US';
     const { row } = drawerApi.getData<NewsFormDrawerData>();
     const values: NewsFieldsForm = {
@@ -275,7 +245,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         <div class="news-form__label mt-4">{{ $t('page.news.form.body') }}</div>
         <VbenTiptap
           v-model="variants[locale].body"
-          :image-upload="bodyImageUpload"
+          :image-upload="bodyImages.options"
           :placeholder="$t('page.news.form.bodyPlaceholder')"
         />
       </ElTabPane>

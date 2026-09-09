@@ -1,9 +1,4 @@
 <script setup lang="ts">
-import type {
-  ImageUploadOptions,
-  ImageUploadResult,
-} from '@vben/plugins/tiptap';
-
 import type { ContentApi } from '#/api';
 
 import { nextTick, ref } from 'vue';
@@ -28,14 +23,10 @@ import {
   getAnnouncementInfo,
   updateAnnouncement,
 } from '#/api';
-import {
-  IMAGE_MAX_SIZE,
-  IMAGE_TYPES,
-  uploadImage,
-} from '#/composables/use-image-upload';
 import { $t } from '#/locales';
 import { confirmDrawerClose } from '#/views/system/components/dirty';
 
+import { useBodyImageUpload } from '../../body-image-upload';
 import {
   announcementScopeMessageKeys,
   contentLocaleMessageKeys,
@@ -63,31 +54,14 @@ const recipients = ref<ContentApi.AnnouncementRecipient[]>([]);
 const variants = ref<VariantForm>(createEmptyVariants());
 const initialState = ref<AnnouncementFormSnapshot>();
 const activeLocale = ref<ContentApi.Locale>('en-US');
-const pendingBodyUploads = ref(0);
-const bodyUploadFailed = ref(false);
 const loadingDetail = ref(false);
 const loadFailed = ref(false);
 const saved = ref(false);
 
-const bodyImageUpload: ImageUploadOptions = {
-  accept: IMAGE_TYPES.join(','),
-  maxSize: IMAGE_MAX_SIZE,
-  onUploadError: () =>
-    ElMessage.error($t('page.announcement.messages.bodyImageUploadFailed')),
-  async upload(file): Promise<ImageUploadResult> {
-    pendingBodyUploads.value++;
-    try {
-      const image = await uploadImage(file);
-      bodyUploadFailed.value = false;
-      return { objectKey: image.objectKey, url: image.url };
-    } catch (error) {
-      bodyUploadFailed.value = true;
-      throw error;
-    } finally {
-      pendingBodyUploads.value--;
-    }
-  },
-};
+const bodyImages = useBodyImageUpload({
+  failed: 'page.announcement.messages.bodyImageUploadFailed',
+  pending: 'page.announcement.validation.uploadPending',
+});
 
 function createEmptyVariants(): VariantForm {
   return {
@@ -198,14 +172,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onConfirm() {
     if (loadingDetail.value || loadFailed.value) return;
     if (!validateVariants() || !validateScope()) return;
-    if (pendingBodyUploads.value > 0) {
-      ElMessage.warning($t('page.announcement.validation.uploadPending'));
-      return;
-    }
-    if (bodyUploadFailed.value) {
-      ElMessage.error($t('page.announcement.messages.bodyImageUploadFailed'));
-      return;
-    }
+    if (!bodyImages.validateBeforeSubmit()) return;
 
     const selectedScope = scope.value;
     if (!selectedScope) return;
@@ -234,8 +201,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onOpenChange(open) {
     if (!open) return;
     saved.value = false;
-    pendingBodyUploads.value = 0;
-    bodyUploadFailed.value = false;
+    bodyImages.reset();
     activeLocale.value = 'en-US';
     loadFailed.value = false;
     initialState.value = undefined;
@@ -325,7 +291,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           </div>
           <VbenTiptap
             v-model="variants[locale].body"
-            :image-upload="bodyImageUpload"
+            :image-upload="bodyImages.options"
             :placeholder="$t('page.announcement.form.bodyPlaceholder')"
           />
         </ElTabPane>
