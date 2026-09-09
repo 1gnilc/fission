@@ -223,6 +223,7 @@ test('shared rich text and third-party support preserve authored content across 
   const body =
     '<h1>Primary heading</h1><h4>Fourth heading</h4>' +
     '<p><span style="color: #123abc; font-size: 22px"><strong>Authored emphasis</strong></span></p>' +
+    '<p>Authored  whitespace</p>' +
     '<ol start="3"><li>Third item</li><li>Fourth item</li></ol>' +
     `<pre><code class="language-js">${longCode}</code></pre>` +
     `<img src="${imageUrl}" width="32" height="18" alt="Small editorial image">`;
@@ -275,6 +276,9 @@ test('shared rich text and third-party support preserve authored content across 
     await expect(richText.locator('strong')).toHaveCSS(
       'color',
       'rgb(18, 58, 188)',
+    );
+    expect(await richText.locator('p').nth(1).innerText()).toBe(
+      'Authored  whitespace',
     );
     const imageBox = await richText
       .getByAltText('Small editorial image')

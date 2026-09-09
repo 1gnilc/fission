@@ -78,6 +78,7 @@ const confirmText = computed(() => {
 
 const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
+  onBeforeClose: () => !processing.value,
   showConfirmButton: false,
   async onOpenChange(open) {
     if (!open) {
@@ -169,6 +170,7 @@ async function confirmBatch() {
 
   processing.value = true;
   results.value = [];
+  drawerApi.lock();
   try {
     for (const item of items.value) {
       try {
@@ -210,6 +212,7 @@ async function confirmBatch() {
     });
   } finally {
     processing.value = false;
+    drawerApi.unlock();
   }
 }
 
@@ -264,7 +267,7 @@ function close() {
         <template v-if="operation === 'transfer'">
           <ElSelect
             v-model="item.paymentChannelId"
-            :disabled="preparing || item.channels.length === 0"
+            :disabled="preparing || processing || item.channels.length === 0"
             :placeholder="$t('page.finance.withdrawal.selectChannel')"
           >
             <ElOption
@@ -287,6 +290,7 @@ function close() {
       </label>
       <ElInput
         v-model="reason"
+        :disabled="processing"
         maxlength="500"
         type="textarea"
         @input="validationError = ''"
@@ -317,14 +321,14 @@ function close() {
 
     <template #footer>
       <ElButton
-        v-if="results.length === 0"
+        v-if="results.length === 0 || processing"
         :disabled="processing"
         @click="close"
       >
         {{ $t('page.finance.withdrawal.batch.back') }}
       </ElButton>
       <ElButton
-        v-if="results.length === 0"
+        v-if="results.length === 0 || processing"
         type="primary"
         :disabled="confirmDisabled"
         :loading="processing"
@@ -332,7 +336,7 @@ function close() {
       >
         {{ confirmText }}
       </ElButton>
-      <ElButton v-else type="primary" @click="close">
+      <ElButton v-else type="primary" :disabled="processing" @click="close">
         {{ $t('page.finance.withdrawal.batch.close') }}
       </ElButton>
     </template>

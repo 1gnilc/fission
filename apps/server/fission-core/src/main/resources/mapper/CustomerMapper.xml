@@ -64,7 +64,10 @@
 
     <update id="updateLastActiveTime">
         UPDATE nv_customer
-           SET last_active_time = #{lastActiveTime},
+           SET last_active_time = GREATEST(
+                   COALESCE(last_active_time, #{lastActiveTime}),
+                   #{lastActiveTime}
+               ),
                update_time = UTC_TIMESTAMP(6)
          WHERE id = #{customerId}
            AND del = 0

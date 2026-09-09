@@ -13,6 +13,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -77,6 +78,20 @@ class CustomerMapperIT {
         assertThat(stored.getQualifiedCount()).isEqualTo(1L);
         assertThat(stored.getReferralTier()).isEqualTo("GOLD");
         assertThat(stored.getWithdrawTotal()).isEqualByComparingTo("4.50");
+    }
+
+    @Test
+    void lastActiveTimeNeverMovesBackwardAcrossCustomerSessions() {
+        CustomerBo customer = customer("2025550129", "123462", 9009L);
+        customers.insert(customer);
+        Instant latest = Instant.parse("2026-09-09T08:15:30.123456Z");
+        Instant stale = latest.minusSeconds(30);
+
+        assertThat(customers.updateLastActiveTime(customer.getId(), latest)).isEqualTo(1);
+        assertThat(customers.updateLastActiveTime(customer.getId(), stale)).isEqualTo(1);
+
+        assertThat(customers.selectById(customer.getId()).getLastActiveTime())
+                .isEqualTo(latest);
     }
 
     @Test

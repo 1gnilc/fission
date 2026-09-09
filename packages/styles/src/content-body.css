@@ -6,6 +6,7 @@
   color: inherit;
   word-break: normal;
   overflow-wrap: anywhere;
+  white-space: break-spaces;
 }
 
 .content-body h1,

@@ -497,6 +497,58 @@ describe('customer record Drawer workflows', () => {
     expect(wrapper.emitted('complete')).toHaveLength(1);
   });
 
+  it('locks the batch drawer until every selected withdrawal finishes', async () => {
+    runtime.drawerData = {
+      operation: 'approve',
+      withdrawals: [
+        {
+          dialCode: '234',
+          id: 'WITH-1',
+          phone: '8000000001',
+          status: 'PENDING',
+        },
+        {
+          dialCode: '234',
+          id: 'WITH-2',
+          phone: '8000000002',
+          status: 'PENDING',
+        },
+      ],
+    };
+    let finishSecond: (() => void) | undefined;
+    runtime.api.approveWithdrawal
+      .mockResolvedValueOnce(undefined)
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finishSecond = resolve;
+          }),
+      );
+    const wrapper = mountDrawer(WithdrawalBatch);
+    await drawerOptions().onOpenChange(true);
+
+    await button(
+      wrapper,
+      'page.finance.withdrawal.batch.confirm.approve',
+    ).trigger('click');
+    await flushPromises();
+
+    expect(runtime.drawerApi.lock).toHaveBeenCalledOnce();
+    expect(drawerOptions().onBeforeClose()).toBe(false);
+    expect(
+      button(wrapper, 'page.finance.withdrawal.batch.back').attributes(
+        'disabled',
+      ),
+    ).toBeDefined();
+    expect(runtime.drawerApi.unlock).not.toHaveBeenCalled();
+
+    finishSecond?.();
+    await flushPromises();
+
+    expect(runtime.drawerApi.unlock).toHaveBeenCalledOnce();
+    expect(drawerOptions().onBeforeClose()).toBe(true);
+  });
+
   it('uses each withdrawal first compatible channel and blocks a missing channel', async () => {
     runtime.drawerData = {
       operation: 'transfer',
