@@ -267,6 +267,64 @@ class ContentApiIT extends AdminApiTestSupport {
                         "<p> Exact About Us body </p><img data-object-key=\""
                                 + BODY_KEY + "\" src=\"https://images.example.test/"
                                 + BODY_KEY + "\">"));
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "variants": [
+                            {"locale":"en-US","body":"<p>Replacement About Us body</p>"}
+                          ]
+                        }
+                        """)
+                .post("/api/about-us/update")
+                .then().statusCode(200).body("code", equalTo(0));
+        assertThat(jdbc.queryForList(
+                "SELECT locale FROM nv_about_us_variant ORDER BY locale",
+                String.class)).containsExactly("en-US");
+        assertThat(jdbc.queryForObject(
+                "SELECT body FROM nv_about_us_variant WHERE locale = 'en-US'",
+                String.class)).isEqualTo("<p>Replacement About Us body</p>");
+    }
+
+    @Test
+    void aboutUsBatchFailureRollsBackRemovedVariants() {
+        TokenPair admin = loginAsDefaultAdmin();
+        jdbc.update("""
+                INSERT INTO nv_about_us_variant (locale, body)
+                VALUES ('en-US', '<p>Original About Us body</p>')
+                """);
+        jdbc.execute("""
+                CREATE TRIGGER test_about_us_variant_insert_failure
+                BEFORE INSERT ON nv_about_us_variant
+                FOR EACH ROW
+                SIGNAL SQLSTATE '45000'
+                    SET MESSAGE_TEXT = 'Forced About Us insert failure'
+                """);
+
+        Response response;
+        try {
+            response = given().header("Authorization", bearer(admin.getAccessToken()))
+                    .header("Accept-Language", "en-US")
+                    .contentType(ContentType.JSON)
+                    .body("""
+                            {
+                              "variants": [
+                                {"locale":"en-US","body":"<p>Replacement body</p>"}
+                              ]
+                            }
+                            """)
+                    .post("/api/about-us/update");
+        } finally {
+            jdbc.execute("DROP TRIGGER IF EXISTS test_about_us_variant_insert_failure");
+        }
+
+        response.then().statusCode(500)
+                .body("code", equalTo(10000))
+                .body("error", equalTo("An unexpected error occurred."));
+        assertThat(jdbc.queryForList(
+                "SELECT body FROM nv_about_us_variant ORDER BY locale",
+                String.class)).containsExactly("<p>Original About Us body</p>");
     }
 
     @Test
@@ -540,6 +598,67 @@ class ContentApiIT extends AdminApiTestSupport {
                 "SELECT customer_id FROM nv_announcement_recipient WHERE announcement_id = ?",
                 Long.class,
                 announcementId)).containsExactly(replacementCustomerId);
+    }
+
+    @Test
+    void announcementRecipientBatchFailureRollsBackOwnedChanges() {
+        TokenPair admin = loginAsDefaultAdmin();
+        List<Long> customers = seedCustomers(2, "6099", 720_000);
+        createAnnouncement(
+                admin,
+                "Original recipient set",
+                "Asalin masu karɓa",
+                "SPECIFIC_CUSTOMERS",
+                List.of(customers.get(0)));
+        Long announcementId = jdbc.queryForObject(
+                "SELECT MAX(id) FROM nv_announcement", Long.class);
+        jdbc.execute("""
+                CREATE TRIGGER test_announcement_recipient_insert_failure
+                BEFORE INSERT ON nv_announcement_recipient
+                FOR EACH ROW
+                BEGIN
+                    IF NEW.customer_id = %d THEN
+                        SIGNAL SQLSTATE '45000'
+                            SET MESSAGE_TEXT = 'Forced Announcement Recipient insert failure';
+                    END IF;
+                END
+                """.formatted(customers.get(1)));
+
+        Response response;
+        try {
+            response = given().header("Authorization", bearer(admin.getAccessToken()))
+                    .header("Accept-Language", "en-US")
+                    .contentType(ContentType.JSON)
+                    .body(announcementBody(
+                            "Replacement recipient set",
+                            "Sabbin masu karɓa",
+                            "SPECIFIC_CUSTOMERS",
+                            List.of(customers.get(1))))
+                    .post("/api/announcement/update/" + announcementId);
+        } finally {
+            jdbc.execute("DROP TRIGGER IF EXISTS test_announcement_recipient_insert_failure");
+        }
+
+        response.then().statusCode(500)
+                .body("code", equalTo(10000))
+                .body("error", equalTo("An unexpected error occurred."));
+        assertThat(jdbc.queryForList(
+                """
+                        SELECT customer_id
+                          FROM nv_announcement_recipient
+                         WHERE announcement_id = ?
+                         ORDER BY customer_id
+                        """,
+                Long.class,
+                announcementId)).containsExactly(customers.get(0));
+        assertThat(jdbc.queryForObject(
+                """
+                        SELECT title
+                          FROM nv_announcement_variant
+                         WHERE announcement_id = ? AND locale = 'en-US'
+                        """,
+                String.class,
+                announcementId)).isEqualTo("Original recipient set");
     }
 
     @Test

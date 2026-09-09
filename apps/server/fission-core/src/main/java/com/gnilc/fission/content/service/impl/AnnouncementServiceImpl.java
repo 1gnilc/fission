@@ -8,6 +8,7 @@ import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageParams;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.content.dao.AnnouncementDao;
+import com.gnilc.fission.content.dao.AnnouncementRecipientDao;
 import com.gnilc.fission.content.dao.AnnouncementVariantDao;
 import com.gnilc.fission.content.entity.bo.AnnouncementBo;
 import com.gnilc.fission.content.entity.bo.AnnouncementRecipientBo;
@@ -21,7 +22,6 @@ import com.gnilc.fission.content.entity.vo.AnnouncementInfoVo;
 import com.gnilc.fission.content.entity.vo.AnnouncementRecipientVo;
 import com.gnilc.fission.content.entity.vo.AnnouncementVo;
 import com.gnilc.fission.content.entity.vo.ContentVariantVo;
-import com.gnilc.fission.content.service.AnnouncementRecipientService;
 import com.gnilc.fission.content.service.AnnouncementService;
 import com.gnilc.fission.content.support.ContentBodyHtmlProcessor;
 import com.gnilc.fission.content.support.ContentLocaleResolver;
@@ -53,7 +53,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
     private static final int RECIPIENT_SEARCH_LIMIT = 20;
 
     private final AnnouncementVariantDao announcementVariantDao;
-    private final AnnouncementRecipientService recipientService;
+    private final AnnouncementRecipientDao announcementRecipientDao;
     private final CustomerService customerService;
     private final CustomerContextService customerContextService;
     private final ContentVariantValidator variantValidator;
@@ -63,7 +63,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
 
     public AnnouncementServiceImpl(
             AnnouncementVariantDao announcementVariantDao,
-            AnnouncementRecipientService recipientService,
+            AnnouncementRecipientDao announcementRecipientDao,
             CustomerService customerService,
             CustomerContextService customerContextService,
             ContentVariantValidator variantValidator,
@@ -71,7 +71,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
             ContentBodyHtmlProcessor bodyHtmlProcessor,
             I18nMessageService i18nMessageService) {
         this.announcementVariantDao = announcementVariantDao;
-        this.recipientService = recipientService;
+        this.announcementRecipientDao = announcementRecipientDao;
         this.customerService = customerService;
         this.customerContextService = customerContextService;
         this.variantValidator = variantValidator;
@@ -176,9 +176,9 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
             return;
         }
         if (announcement.getScope() == AnnouncementScope.SPECIFIC_CUSTOMERS) {
-            long recipientCount = recipientService.lambdaQuery()
-                    .eq(AnnouncementRecipientBo::getAnnouncementId, id)
-                    .count();
+            long recipientCount = announcementRecipientDao.selectCount(
+                    Wrappers.<AnnouncementRecipientBo>lambdaQuery()
+                            .eq(AnnouncementRecipientBo::getAnnouncementId, id));
             Preconditions.checkCondition(recipientCount >= 1 && recipientCount <= MAX_RECIPIENTS,
                     i18nMessageService.get("system.content.announcement.recipients.required"));
         }
@@ -199,9 +199,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
     @Transactional
     public void removeAnnouncement(Long id) {
         requireAnnouncementForUpdate(id);
-        recipientService.lambdaUpdate()
-                .eq(AnnouncementRecipientBo::getAnnouncementId, id)
-                .remove();
+        announcementRecipientDao.delete(Wrappers.<AnnouncementRecipientBo>lambdaQuery()
+                .eq(AnnouncementRecipientBo::getAnnouncementId, id));
         announcementVariantDao.delete(Wrappers.<AnnouncementVariantBo>lambdaQuery()
                 .eq(AnnouncementVariantBo::getAnnouncementId, id));
         removeById(id);
@@ -237,10 +236,10 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
     }
 
     private List<AnnouncementBo> findApplicableTargetedAnnouncements(Long customerId) {
-        List<Long> announcementIds = recipientService.lambdaQuery()
-                .select(AnnouncementRecipientBo::getAnnouncementId)
-                .eq(AnnouncementRecipientBo::getCustomerId, customerId)
-                .list()
+        List<Long> announcementIds = announcementRecipientDao.selectList(
+                        Wrappers.<AnnouncementRecipientBo>lambdaQuery()
+                                .select(AnnouncementRecipientBo::getAnnouncementId)
+                                .eq(AnnouncementRecipientBo::getCustomerId, customerId))
                 .stream()
                 .map(AnnouncementRecipientBo::getAnnouncementId)
                 .distinct()
@@ -277,20 +276,19 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
     }
 
     private void replaceRecipients(Long announcementId, Set<Long> recipientIds) {
-        Set<Long> oldIds = recipientService.lambdaQuery()
-                .select(AnnouncementRecipientBo::getCustomerId)
-                .eq(AnnouncementRecipientBo::getAnnouncementId, announcementId)
-                .list()
+        Set<Long> oldIds = announcementRecipientDao.selectList(
+                        Wrappers.<AnnouncementRecipientBo>lambdaQuery()
+                                .select(AnnouncementRecipientBo::getCustomerId)
+                                .eq(AnnouncementRecipientBo::getAnnouncementId, announcementId))
                 .stream()
                 .map(AnnouncementRecipientBo::getCustomerId)
                 .collect(Collectors.toSet());
         Set<Long> removeIds = new HashSet<>(oldIds);
         removeIds.removeAll(recipientIds);
         if (!removeIds.isEmpty()) {
-            recipientService.lambdaUpdate()
+            announcementRecipientDao.delete(Wrappers.<AnnouncementRecipientBo>lambdaQuery()
                     .eq(AnnouncementRecipientBo::getAnnouncementId, announcementId)
-                    .in(AnnouncementRecipientBo::getCustomerId, removeIds)
-                    .remove();
+                    .in(AnnouncementRecipientBo::getCustomerId, removeIds));
         }
         List<AnnouncementRecipientBo> additions = recipientIds.stream()
                 .filter(recipientId -> !oldIds.contains(recipientId))
@@ -302,7 +300,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
                 })
                 .toList();
         if (!additions.isEmpty()) {
-            recipientService.saveBatch(additions);
+            announcementRecipientDao.insert(additions);
         }
     }
 
@@ -355,10 +353,10 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         if (announcementIds.isEmpty()) {
             return Map.of();
         }
-        return recipientService.lambdaQuery()
-                .select(AnnouncementRecipientBo::getAnnouncementId)
-                .in(AnnouncementRecipientBo::getAnnouncementId, announcementIds)
-                .list()
+        return announcementRecipientDao.selectList(
+                        Wrappers.<AnnouncementRecipientBo>lambdaQuery()
+                                .select(AnnouncementRecipientBo::getAnnouncementId)
+                                .in(AnnouncementRecipientBo::getAnnouncementId, announcementIds))
                 .stream()
                 .collect(Collectors.groupingBy(
                         AnnouncementRecipientBo::getAnnouncementId,
@@ -366,10 +364,10 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
     }
 
     private List<AnnouncementRecipientVo> loadRecipients(Long announcementId) {
-        List<Long> customerIds = recipientService.lambdaQuery()
-                .select(AnnouncementRecipientBo::getCustomerId)
-                .eq(AnnouncementRecipientBo::getAnnouncementId, announcementId)
-                .list()
+        List<Long> customerIds = announcementRecipientDao.selectList(
+                        Wrappers.<AnnouncementRecipientBo>lambdaQuery()
+                                .select(AnnouncementRecipientBo::getCustomerId)
+                                .eq(AnnouncementRecipientBo::getAnnouncementId, announcementId))
                 .stream()
                 .map(AnnouncementRecipientBo::getCustomerId)
                 .distinct()

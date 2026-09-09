@@ -809,9 +809,38 @@ env 'api.version=1.40' mvn -f apps/server/pom.xml --batch-mode --no-transfer-pro
 
 本批运行 Admin 全量测试：65 个测试文件、334 项测试通过。文件重命名后，聚焦的共同状态、三页 workflow 和底层上传共 5 个文件、30 项测试再次通过；Admin 类型检查、格式化、仓库 lint 和生产构建通过。测试过程中仍出现仓库既有的 Happy DOM teardown `AbortError` 日志，最终退出码为 0。
 
+## Content 子记录 CRUD 包装 · 第 05 项实施记录
+
+基线为第 04 项提交 `c8991450`。本批按确认的范围删除 `AboutUsVariantService`、`AboutUsVariantServiceImpl`、`AnnouncementRecipientService` 和 `AnnouncementRecipientServiceImpl`，没有扩展清理其他 Service／Impl。
+
+### 实际职责调整
+
+[AboutUsServiceImpl](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/AboutUsServiceImpl.java) 现在直接依赖 [AboutUsVariantDao](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/dao/AboutUsVariantDao.java)。查询仍按 Locale 排序；更新仍按“校验正文 → 删除旧语言内容 → 批量插入新内容”执行，并继续由 `updateAboutUs` 的事务覆盖整个替换过程。
+
+[AnnouncementServiceImpl](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/AnnouncementServiceImpl.java) 现在直接依赖 [AnnouncementRecipientDao](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/dao/AnnouncementRecipientDao.java)。接收人数、适用公告、管理详情和列表汇总的查询条件保持；`replaceRecipients` 仍计算差量，只删除移出的 Customer、只插入新增 Customer，并保留未变化的成员记录。创建、更新、启用和删除的原事务边界及主记录锁保持。
+
+两处批量保存使用 MyBatis-Plus 3.5.14 已有的 `BaseMapper.insert(Collection<T>)`，默认批次大小与旧 `saveBatch` 同为 1,000。没有增加逐条插入循环、通用 Repository 或新的项目包装。新批量入口没有旧 `SqlHelper` 的显式 Spring 异常翻译，因此不宣称内部异常类型相同；Content 没有按该异常类型分支，对外仍由统一异常处理返回 HTTP 500 和通用错误。
+
+删除四个声明后，业务代码的依赖直接表明它在使用具体 DAO；About Us 的整体替换与 Announcement 的成员规则仍由各自完整业务 Service 拥有。持久化 BO、数据库结构、HTTP 契约、权限、唯一约束和物理删除遵循当前实现及 [ADR-0030](../adr/0030-model-content-owned-value-rows-without-independent-lifecycle-fields.md)。没有新增领域词汇或需要 ADR 的决定。
+
+### 验证依据
+
+[ContentApiIT](../../apps/server/fission-core/src/test/java/com/gnilc/fission/content/api/ContentApiIT.java) 继续沿真实 HTTP 和 MySQL 验证 About Us 首次配置、再次整体替换并移除旧语言，以及公告保存 1,000 个接收人和成员差量更新。新增的两项失败验证在隔离数据库临时安装插入失败触发器：
+
+- About Us 已删除旧内容、批量插入失败后，接口返回既有 HTTP 500／通用错误，原英文正文仍存在；
+- Announcement 已替换语言内容并删除旧接收人、批量插入新接收人失败后，原英文标题和原接收人均恢复。
+
+触发器在每个场景的 `finally` 中删除。它们只提供真实数据库失败事实；事务回滚和对外响应由实际应用链产生。测试不把具体 MyBatis／Spring 内部异常类型作为契约。
+
+验证结果：两个 Service 单元测试类共 8 项通过；Maven reactor 813 项快速测试通过；`ContentApiIT` 16 项通过，其中两项为上述回滚场景。`pnpm format` 和 `pnpm lint` 通过。实际命令：
+
+```sh
+env 'api.version=1.40' mvn -f apps/server/pom.xml --batch-mode --no-transfer-progress -pl fission-core -am verify -Dit.test=ContentApiIT -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
 ## 后续工作
 
-标准 v1.3 已确认；总纲第 01 项 Team、第 02 项 News、第 03 项业务入口与编排已提交；第 04 项 Content 正文图片上传状态已完成，提交记录以 Git 历史为准，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
+标准 v1.3 已确认；总纲第 01 项 Team、第 02 项 News、第 03 项业务入口与编排、第 04 项 Content 正文图片上传状态已提交；第 05 项 Content 子记录 CRUD 包装已完成，提交记录以 Git 历史为准，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
 - 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-09 按标准 v1.3 和复评基线 `cc47a006` 重新检查；沿用原文件名，保留有效方向，清除已回滚结果与失效建议，并记录 Team 与 News 批次的实施状态。

@@ -1,11 +1,11 @@
 package com.gnilc.fission.content.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
-import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
-import com.baomidou.mybatisplus.extension.conditions.update.LambdaUpdateChainWrapper;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.fission.content.dao.AnnouncementRecipientDao;
 import com.gnilc.fission.content.dao.AnnouncementVariantDao;
 import com.gnilc.fission.content.entity.bo.AnnouncementBo;
 import com.gnilc.fission.content.entity.bo.AnnouncementRecipientBo;
@@ -14,17 +14,18 @@ import com.gnilc.fission.content.entity.dto.AnnouncementDto;
 import com.gnilc.fission.content.entity.dto.ContentVariantDto;
 import com.gnilc.fission.content.entity.enums.AnnouncementScope;
 import com.gnilc.fission.content.entity.enums.ContentLocale;
-import com.gnilc.fission.content.service.AnnouncementRecipientService;
 import com.gnilc.fission.content.support.ContentBodyHtmlProcessor;
 import com.gnilc.fission.content.support.ContentLocaleResolver;
 import com.gnilc.fission.content.support.ContentVariantValidator;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerService;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -44,22 +45,28 @@ import static org.mockito.Mockito.when;
 
 class AnnouncementServiceImplTest {
     private AnnouncementVariantDao announcementVariantDao;
-    private AnnouncementRecipientService recipientService;
+    private AnnouncementRecipientDao announcementRecipientDao;
     private CustomerService customerService;
     private ContentVariantValidator variantValidator;
     private AnnouncementServiceImpl service;
 
     @BeforeEach
     void setUp() {
+        if (TableInfoHelper.getTableInfo(AnnouncementRecipientBo.class) == null) {
+            TableInfoHelper.initTableInfo(
+                    new MapperBuilderAssistant(
+                            new MybatisConfiguration(), "announcement-service-test"),
+                    AnnouncementRecipientBo.class);
+        }
         announcementVariantDao = mock(AnnouncementVariantDao.class);
-        recipientService = mock(AnnouncementRecipientService.class);
+        announcementRecipientDao = mock(AnnouncementRecipientDao.class);
         customerService = mock(CustomerService.class);
         variantValidator = mock(ContentVariantValidator.class);
         I18nMessageService messages = mock(I18nMessageService.class);
         when(messages.get(any())).thenAnswer(invocation -> invocation.getArgument(0));
         service = spy(new AnnouncementServiceImpl(
                 announcementVariantDao,
-                recipientService,
+                announcementRecipientDao,
                 customerService,
                 mock(CustomerContextService.class),
                 variantValidator,
@@ -83,15 +90,7 @@ class AnnouncementServiceImplTest {
         CustomerBo second = new CustomerBo();
         second.setId(42L);
         when(customerService.listByIds(any())).thenReturn(List.of(first, second));
-        @SuppressWarnings("unchecked")
-        LambdaQueryChainWrapper<AnnouncementRecipientBo> recipientQuery =
-                mock(LambdaQueryChainWrapper.class);
-        doReturn(recipientQuery).when(recipientQuery)
-                .select(any(SFunction[].class));
-        doReturn(recipientQuery).when(recipientQuery)
-                .eq(any(SFunction.class), any());
-        when(recipientService.lambdaQuery()).thenReturn(recipientQuery);
-        when(recipientQuery.list()).thenReturn(List.of());
+        when(announcementRecipientDao.selectList(any())).thenReturn(List.of());
         doAnswer(invocation -> {
             AnnouncementBo announcement = invocation.getArgument(0);
             announcement.setId(7L);
@@ -109,15 +108,16 @@ class AnnouncementServiceImplTest {
         verify(announcementVariantDao).insert(storedVariant.capture());
         assertThat(storedVariant.getValue().getAnnouncementId()).isEqualTo(7L);
         assertThat(storedVariant.getValue().getLocale()).isEqualTo(ContentLocale.ENGLISH);
-        verify(recipientService).saveBatch(argThat(recipients -> {
-            Set<Long> customerIds = recipients.stream()
-                    .map(AnnouncementRecipientBo::getCustomerId)
-                    .collect(Collectors.toSet());
-            return recipients.size() == 2
-                    && recipients.stream().allMatch(recipient ->
-                    recipient.getAnnouncementId().equals(7L))
-                    && customerIds.equals(Set.of(41L, 42L));
-        }));
+        verify(announcementRecipientDao).insert(argThat(
+                (Collection<AnnouncementRecipientBo> recipients) -> {
+                    Set<Long> customerIds = recipients.stream()
+                            .map(AnnouncementRecipientBo::getCustomerId)
+                            .collect(Collectors.toSet());
+                    return recipients.size() == 2
+                            && recipients.stream().allMatch(recipient ->
+                            recipient.getAnnouncementId().equals(7L))
+                            && customerIds.equals(Set.of(41L, 42L));
+                }));
         verify(variantValidator).validate(dto.getVariants());
     }
 
@@ -179,17 +179,11 @@ class AnnouncementServiceImplTest {
         AnnouncementBo announcement = new AnnouncementBo();
         announcement.setId(7L);
         doReturn(announcement).when(service).requireAnnouncementForUpdate(7L);
-        @SuppressWarnings("unchecked")
-        LambdaUpdateChainWrapper<AnnouncementRecipientBo> recipientUpdate =
-                mock(LambdaUpdateChainWrapper.class);
-        when(recipientService.lambdaUpdate()).thenReturn(recipientUpdate);
-        doReturn(recipientUpdate).when(recipientUpdate)
-                .eq(any(SFunction.class), any());
-        doReturn(true).when(recipientUpdate).remove();
         doReturn(true).when(service).removeById(7L);
 
         service.removeAnnouncement(7L);
 
+        verify(announcementRecipientDao).delete(any());
         verify(announcementVariantDao).delete(any());
         verify(service).removeById(7L);
     }

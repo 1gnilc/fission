@@ -3,6 +3,7 @@ package com.gnilc.fission.content.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.fission.content.dao.AboutUsVariantDao;
 import com.gnilc.fission.content.entity.bo.AboutUsVariantBo;
 import com.gnilc.fission.content.entity.dto.AboutUsDto;
 import com.gnilc.fission.content.entity.dto.AboutUsVariantDto;
@@ -10,7 +11,6 @@ import com.gnilc.fission.content.entity.enums.ContentLocale;
 import com.gnilc.fission.content.entity.vo.AboutUsContentVo;
 import com.gnilc.fission.content.entity.vo.AboutUsVariantVo;
 import com.gnilc.fission.content.service.AboutUsService;
-import com.gnilc.fission.content.service.AboutUsVariantService;
 import com.gnilc.fission.content.support.ContentBodyHtmlProcessor;
 import com.gnilc.fission.content.support.ContentLocaleResolver;
 import com.gnilc.fission.content.support.ContentVariantValidator;
@@ -22,19 +22,19 @@ import java.util.Locale;
 
 @Service
 public class AboutUsServiceImpl implements AboutUsService {
-    private final AboutUsVariantService aboutUsVariantService;
+    private final AboutUsVariantDao aboutUsVariantDao;
     private final ContentVariantValidator variantValidator;
     private final ContentLocaleResolver localeResolver;
     private final ContentBodyHtmlProcessor bodyHtmlProcessor;
     private final I18nMessageService i18nMessageService;
 
     public AboutUsServiceImpl(
-            AboutUsVariantService aboutUsVariantService,
+            AboutUsVariantDao aboutUsVariantDao,
             ContentVariantValidator variantValidator,
             ContentLocaleResolver localeResolver,
             ContentBodyHtmlProcessor bodyHtmlProcessor,
             I18nMessageService i18nMessageService) {
-        this.aboutUsVariantService = aboutUsVariantService;
+        this.aboutUsVariantDao = aboutUsVariantDao;
         this.variantValidator = variantValidator;
         this.localeResolver = localeResolver;
         this.bodyHtmlProcessor = bodyHtmlProcessor;
@@ -43,9 +43,8 @@ public class AboutUsServiceImpl implements AboutUsService {
 
     @Override
     public List<AboutUsVariantVo> getVariants() {
-        return aboutUsVariantService.lambdaQuery()
-                .orderByAsc(AboutUsVariantBo::getLocale)
-                .list()
+        return aboutUsVariantDao.selectList(Wrappers.<AboutUsVariantBo>lambdaQuery()
+                        .orderByAsc(AboutUsVariantBo::getLocale))
                 .stream()
                 .map(this::toVariantVo)
                 .toList();
@@ -57,9 +56,9 @@ public class AboutUsServiceImpl implements AboutUsService {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.content.variant.required"));
         variantValidator.validateBodies(dto.getVariants());
-        aboutUsVariantService.remove(Wrappers.<AboutUsVariantBo>lambdaQuery()
+        aboutUsVariantDao.delete(Wrappers.<AboutUsVariantBo>lambdaQuery()
                 .isNotNull(AboutUsVariantBo::getId));
-        aboutUsVariantService.saveBatch(dto.getVariants().stream().map(this::toBo).toList());
+        aboutUsVariantDao.insert(dto.getVariants().stream().map(this::toBo).toList());
     }
 
     @Override
