@@ -56,9 +56,9 @@
 
 [统计概览](../../apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/service/StatisticsService.java#L45) 同样返回 `StatisticsOverviewVo`，SQL 填入统计指标后，由统计代码补入 `currentOnlineCustomerCount`。这个现有例子说明：SQL 阶段没有填齐最终响应，不构成另建查询类型的理由；补入字段也不意味着需要复制一个新对象。
 
-**News：保留持久化类型，同时评估纯读取路径。**
+**News：保留持久化类型，简化纯列表读取路径。**
 
-当前 [getNewsPage](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/NewsServiceImpl.java#L64) 的路径是：
+重构前 `getNewsPage` 的路径是：
 
 ```text
 NewsDao.selectAdminPage → NewsBo → 复制基础字段、组合语言内容 → NewsVo
@@ -66,14 +66,14 @@ NewsDao.selectAdminPage → NewsBo → 复制基础字段、组合语言内容 �
 
 `NewsBo` 在新闻创建、修改和启停操作中的作用独立存在。`NewsVo` 中多出的 `variants`、`coverImageUrl` 则由关联查询和既有输出处理补齐。这些补入字段可以保留在同一个输出对象中，不能单独用来证明列表查询必须先构造一份 BO。
 
-对当前仅复制 BO 基础字段再组成返回数据的列表路径，按第 3 条优先评估的方向是：
+当前 [getNewsPage](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/NewsServiceImpl.java#L63) 已按第 3 条简化为：
 
 ```text
 列表读取：SQL 直接填充 NewsVo → 补齐语言内容、派生图片地址 → HTTP
 持久化处理：创建、修改、启停等操作 → NewsBo → 数据库
 ```
 
-这会简化列表读取经过的步骤，同时保留 `NewsBo`。本轮只修订标准和说明，尚未执行这项 News 重构；既有分页、过滤、排序、语言内容及图片输出行为仍须在实施时保持。
+`NewsDao.selectNewsPage` 直接填充 `NewsVo`，同一结果对象继续补齐语言内容及派生图片地址；`NewsBo` 保留真实持久化职责。原有语言排序与富文本呈现继续执行，SQL 的筛选、排序与分页方式保持。具体实施与验证状态见下方 News 批次记录。
 
 **字段完全相同：按既定契约处理。**
 
@@ -148,7 +148,7 @@ public class WithdrawalDetailVo extends WithdrawalRecordVo {
 | [NewsVariantBo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/entity/bo/NewsVariantBo.java#L18) | `id`、`newsId`、`locale`、`title`、`body` | 一条新闻的某种语言内容，由新闻编辑流程整体替换，没有独立编辑或逻辑删除的过程。 |
 | [CustomerLedgerBo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/finance/entity/bo/CustomerLedgerBo.java#L24) | 有 `id`、`createTime`，没有 `updateTime`、`del` | 余额变动的追加记录，应用只创建和查询，不提供修改或删除流程。 |
 
-[updateNews](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/NewsServiceImpl.java#L96) 在同一事务中更新新闻本身，再执行以下实际代码：
+[updateNews](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/NewsServiceImpl.java#L99) 在同一事务中更新新闻本身，再执行以下实际代码：
 
 ```java
 newsVariantDao.delete(Wrappers.<NewsVariantBo>lambdaQuery()
@@ -687,11 +687,38 @@ interface I18nMessageTableRow extends I18nMessageApi.MessageItem {
 
 本批实现与验证已完成，提交记录以 Git 历史为准。Controller／Service 的职责拆合、业务类名中的客户端标签以及 Team 列表脱敏代码的归属不属于这两条读模型收拢的实际影响链，继续按总纲其他候选独立复评。
 
+## News 纯列表实施记录
+
+Team 批次已于 2026-09-09 本地提交为 `e76c5f6e`，未推送；News 批次基于该提交继续实施。
+
+- `NewsDao.selectNewsPage` 直接返回 `IPage<NewsVo>`，避免与 MyBatis-Plus 自带的 `selectPage` statement 冲突；XML 仅调整 statement 名和结果类型，原 SQL 保持。
+- `getNewsPage` 按现有查询批量加载语言内容，保留 `ContentLocale` 排序和富文本呈现，在已有结果上填入 `variants`。删除 `toAdminVo` 及其 `BeanUtils` 依赖，不再构造仅供字段复制的 `NewsBo` 列表。
+- `NewsPageDto` 按查询用途改为 `NewsQueryDto`；字段与分页约束保持。前端已有 `ContentApi.NewsQuery`，不另造同义类型。
+- `NewsBo`、`NewsSummaryVo`、`NewsDetailVo` 的真实职责继续保留；本批没有修改创建、修改、启停、删除、启用新闻列表、阅读计数或编辑表单。
+
+验证依据是两条不同的真实链：`NewsMapperIT` 证明 SQL 对 `NewsVo` 的基础字段映射与总数；现有 `ContentApiIT` 新闻场景证明分页 JSON、封面对象键与地址、发布时间、可空更新时间、语言顺序及富文本输出。新增的是这些现有场景中的断言，没有另建返回同一实例的测试。
+
+验证结果：
+
+- `pnpm format`、`pnpm lint` 通过。
+- 本次 Maven reactor 快速测试 813 项通过，包含真实 `NewsServiceImpl` 的非法发布时间范围验证。
+- `NewsMapperIT` 1 项和 `ContentApiIT` 14 项，共 15 项 MySQL／HTTP 集成验证通过。新闻场景包含列表图片与时间输出、语言内容呈现，以及后续阅读计数；其他内容场景提供同一应用接线的回归证据。
+- SQL 经查询名称与 `resultType` 映射后与基线逐字一致；查询 DTO 的字段、继承与注解保持；有效源码中没有旧 News 查询类型或方法引用，Admin／Mobile 没有代码变更。
+- 标准与需求两个方向的静态复核均通过。新增断言用于本次重构的契约验证，不声称修复了原有业务缺陷。
+
+实际运行命令：
+
+```sh
+env 'api.version=1.40' mvn -f apps/server/pom.xml --batch-mode --no-transfer-progress -pl fission-core -am clean verify -Dit.test=NewsMapperIT,ContentApiIT -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+本批实现与验证已完成，提交记录以 Git 历史为准；未推送。没有运行前端或全栈浏览器 E2E，当前变更的 SQL、业务和 HTTP 契约由上述 Server 验证覆盖。
+
 ## 后续工作
 
-标准 v1.3 已确认；总纲第 01 项 Team 读模型已经实施并验证，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
+标准 v1.3 已确认；总纲第 01 项 Team 已提交，第 02 项 News 已实施并验证，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
-- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-09 按标准 v1.3 和当前提交 `cc47a006` 重新复评；沿用原文件名，保留有效方向，清除已回滚结果与失效建议，并记录 Team 批次的实施状态。
+- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-09 按标准 v1.3 和复评基线 `cc47a006` 重新检查；沿用原文件名，保留有效方向，清除已回滚结果与失效建议，并记录 Team 与 News 批次的实施状态。
 
 这两份 HTML 按仓库现有忽略规则仅保存在本地，不随 Git 提交分发；正式标准与本文件可独立阅读，不依赖本地报告存在。

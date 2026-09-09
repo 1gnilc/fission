@@ -13,7 +13,7 @@ import com.gnilc.fission.content.entity.bo.NewsBo;
 import com.gnilc.fission.content.entity.bo.NewsVariantBo;
 import com.gnilc.fission.content.entity.dto.ContentVariantDto;
 import com.gnilc.fission.content.entity.dto.NewsDto;
-import com.gnilc.fission.content.entity.dto.NewsPageDto;
+import com.gnilc.fission.content.entity.dto.NewsQueryDto;
 import com.gnilc.fission.content.entity.vo.ContentVariantVo;
 import com.gnilc.fission.content.entity.vo.NewsDetailVo;
 import com.gnilc.fission.content.entity.vo.NewsSummaryVo;
@@ -23,7 +23,6 @@ import com.gnilc.fission.content.support.ContentBodyHtmlProcessor;
 import com.gnilc.fission.content.support.ContentLocaleResolver;
 import com.gnilc.fission.content.support.ContentVariantValidator;
 import com.gnilc.fission.image.service.ImageService;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,21 +60,25 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
     }
 
     @Override
-    public PageResult<NewsVo> getNewsPage(NewsPageDto dto) {
-        NewsPageDto query = dto == null ? new NewsPageDto() : dto;
+    public PageResult<NewsVo> getNewsPage(NewsQueryDto query) {
+        if (query == null) {
+            query = new NewsQueryDto();
+        }
         Preconditions.checkArgument(query.getPublicationTimeFrom() == null
                         || query.getPublicationTimeTo() == null
                         || !query.getPublicationTimeFrom().isAfter(
                         query.getPublicationTimeTo()),
                 i18nMessageService.get(
                         "system.content.news.publicationTime.range.invalid"));
-        IPage<NewsBo> page = baseMapper.selectAdminPage(query.getPage(), query);
+        IPage<NewsVo> page = baseMapper.selectNewsPage(query.getPage(), query);
         Map<Long, List<ContentVariantVo>> variants = loadVariants(
-                page.getRecords().stream().map(NewsBo::getId).toList());
-        List<NewsVo> items = page.getRecords().stream()
-                .map(news -> toAdminVo(news, variants.getOrDefault(news.getId(), List.of())))
-                .toList();
-        return PageResult.of(page, items);
+                page.getRecords().stream().map(NewsVo::getId).toList());
+        for (NewsVo news : page.getRecords()) {
+            news.setVariants(variants.getOrDefault(news.getId(), List.of()).stream()
+                    .sorted(Comparator.comparing(ContentVariantVo::getLocale))
+                    .toList());
+        }
+        return PageResult.of(page, page.getRecords());
     }
 
     @Override
@@ -225,15 +228,6 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
         result.setLocale(variant.getLocale());
         result.setTitle(variant.getTitle());
         result.setBody(bodyHtmlProcessor.present(variant.getBody()));
-        return result;
-    }
-
-    private NewsVo toAdminVo(NewsBo news, List<ContentVariantVo> variants) {
-        NewsVo result = new NewsVo();
-        BeanUtils.copyProperties(news, result);
-        result.setVariants(variants.stream()
-                .sorted(Comparator.comparing(ContentVariantVo::getLocale))
-                .toList());
         return result;
     }
 

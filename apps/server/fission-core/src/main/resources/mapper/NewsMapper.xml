@@ -3,7 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.content.dao.NewsDao">
-    <select id="selectAdminPage" resultType="com.gnilc.fission.content.entity.bo.NewsBo">
+    <select id="selectNewsPage" resultType="com.gnilc.fission.content.entity.vo.NewsVo">
         SELECT news.*
         FROM nv_news news
         WHERE news.del = 0

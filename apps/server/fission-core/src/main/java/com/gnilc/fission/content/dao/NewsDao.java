@@ -3,7 +3,8 @@ package com.gnilc.fission.content.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.gnilc.fission.content.entity.bo.NewsBo;
-import com.gnilc.fission.content.entity.dto.NewsPageDto;
+import com.gnilc.fission.content.entity.dto.NewsQueryDto;
+import com.gnilc.fission.content.entity.vo.NewsVo;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -11,7 +12,7 @@ import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface NewsDao extends BaseMapper<NewsBo> {
-    IPage<NewsBo> selectAdminPage(IPage<NewsBo> page, @Param("query") NewsPageDto query);
+    IPage<NewsVo> selectNewsPage(IPage<NewsVo> page, @Param("query") NewsQueryDto query);
 
     @Update("""
             UPDATE nv_news

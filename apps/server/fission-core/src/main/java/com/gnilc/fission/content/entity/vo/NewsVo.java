@@ -7,7 +7,7 @@ import lombok.Data;
 import java.time.Instant;
 import java.util.List;
 
-/** News administration contract. */
+/** News with all authored Content Variants. */
 @Data
 public class NewsVo {
     private Long id;

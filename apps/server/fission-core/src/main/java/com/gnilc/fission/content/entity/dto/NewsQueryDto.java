@@ -8,7 +8,7 @@ import java.time.Instant;
 
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class NewsPageDto extends PageParams {
+public class NewsQueryDto extends PageParams {
     private String title;
     private Boolean enabled;
     private Instant publicationTimeFrom;

@@ -5,7 +5,7 @@ import com.gnilc.common.utils.PageParams;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.content.entity.bo.NewsBo;
 import com.gnilc.fission.content.entity.dto.NewsDto;
-import com.gnilc.fission.content.entity.dto.NewsPageDto;
+import com.gnilc.fission.content.entity.dto.NewsQueryDto;
 import com.gnilc.fission.content.entity.vo.NewsDetailVo;
 import com.gnilc.fission.content.entity.vo.NewsSummaryVo;
 import com.gnilc.fission.content.entity.vo.NewsVo;
@@ -13,7 +13,7 @@ import com.gnilc.fission.content.entity.vo.NewsVo;
 import java.util.Locale;
 
 public interface NewsService extends IService<NewsBo> {
-    PageResult<NewsVo> getNewsPage(NewsPageDto dto);
+    PageResult<NewsVo> getNewsPage(NewsQueryDto query);
     void createNews(NewsDto dto);
     void updateNews(Long id, NewsDto dto);
     void enableNews(Long id);

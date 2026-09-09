@@ -5,7 +5,7 @@ import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.content.dao.NewsVariantDao;
 import com.gnilc.fission.content.entity.bo.NewsBo;
-import com.gnilc.fission.content.entity.dto.NewsPageDto;
+import com.gnilc.fission.content.entity.dto.NewsQueryDto;
 import com.gnilc.fission.content.support.ContentBodyHtmlProcessor;
 import com.gnilc.fission.content.support.ContentLocaleResolver;
 import com.gnilc.fission.content.support.ContentVariantValidator;
@@ -26,7 +26,7 @@ import static org.mockito.Mockito.when;
 class NewsServiceImplTest {
 
     @Test
-    void adminPageRejectsAPublicationRangeWhoseStartIsAfterItsEnd() {
+    void newsPageRejectsAPublicationRangeWhoseStartIsAfterItsEnd() {
         I18nMessageService messages = mock(I18nMessageService.class);
         NewsServiceImpl service = new NewsServiceImpl(
                 mock(NewsVariantDao.class),
@@ -35,7 +35,7 @@ class NewsServiceImplTest {
                 mock(ContentLocaleResolver.class),
                 mock(ContentBodyHtmlProcessor.class),
                 messages);
-        NewsPageDto query = new NewsPageDto();
+        NewsQueryDto query = new NewsQueryDto();
         query.setPublicationTimeFrom(Instant.parse("2026-08-14T12:00:01Z"));
         query.setPublicationTimeTo(Instant.parse("2026-08-14T12:00:00Z"));
         when(messages.get("system.content.news.publicationTime.range.invalid"))

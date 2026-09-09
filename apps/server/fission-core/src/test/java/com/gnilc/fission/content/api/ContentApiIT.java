@@ -127,9 +127,21 @@ class ContentApiIT extends AdminApiTestSupport {
                 .body("{\"currentPage\":1,\"pageSize\":20,\"title\":\"Labarai\"}")
                 .post("/api/news/page");
         page.then().statusCode(200)
+                .body("code", equalTo(0))
+                .body("data.currentPage", equalTo(1))
+                .body("data.pageSize", equalTo(20))
+                .body("data.totalPage", equalTo(1))
                 .body("data.totalCount", equalTo(1))
+                .body("data.list", hasSize(1))
+                .body("data.list[0].coverImageObjectKey", equalTo(COVER_KEY))
+                .body("data.list[0].coverImageUrl",
+                        equalTo("https://images.example.test/" + COVER_KEY))
+                .body("data.list[0].publicationTime", equalTo("2026-08-01T10:15:30Z"))
+                .body("data.list[0].createTime", notNullValue())
+                .body("data.list[0].updateTime", nullValue())
                 .body("data.list[0].enabled", equalTo(false))
                 .body("data.list[0].viewCount", equalTo("0"))
+                .body("data.list[0].variants.locale", contains("en-US", "ha-NG"))
                 .body("data.list[0].variants[0].title", equalTo(" English title "))
                 .body("data.list[0].variants[0].body", equalTo(
                         "<p><strong>Exact body</strong></p><img data-object-key=\""

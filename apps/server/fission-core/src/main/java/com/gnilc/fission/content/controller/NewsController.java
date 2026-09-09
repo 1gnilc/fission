@@ -4,7 +4,7 @@ import com.gnilc.common.utils.PageParams;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.fission.content.entity.dto.NewsDto;
-import com.gnilc.fission.content.entity.dto.NewsPageDto;
+import com.gnilc.fission.content.entity.dto.NewsQueryDto;
 import com.gnilc.fission.content.entity.dto.NewsViewCountDto;
 import com.gnilc.fission.content.entity.vo.NewsDetailVo;
 import com.gnilc.fission.content.entity.vo.NewsSummaryVo;
@@ -28,8 +28,8 @@ public class NewsController {
     }
 
     @PostMapping("/page")
-    public R<PageResult<NewsVo>> getNewsPage(@RequestBody NewsPageDto dto) {
-        return R.success(newsService.getNewsPage(dto));
+    public R<PageResult<NewsVo>> getNewsPage(@RequestBody NewsQueryDto query) {
+        return R.success(newsService.getNewsPage(query));
     }
 
     @PostMapping("/create")
