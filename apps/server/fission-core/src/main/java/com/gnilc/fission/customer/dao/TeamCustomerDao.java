@@ -2,12 +2,11 @@ package com.gnilc.fission.customer.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
-import com.gnilc.fission.customer.entity.bo.CustomerTeamCounts;
 import com.gnilc.fission.customer.entity.bo.TeamCustomerBo;
-import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
+import com.gnilc.fission.customer.entity.vo.CustomerTeamInfoVo;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
+import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -19,14 +18,14 @@ import java.util.List;
  */
 @Mapper
 public interface TeamCustomerDao extends BaseMapper<TeamCustomerBo> {
-    /** 聚合指定 Customer 的 Team Overview 计数。 */
-    TeamOverviewCounts getOverviewCounts(
+    /** 查询指定 Customer 的 Team Overview。 */
+    TeamOverviewVo selectOverview(
             @Param("customerId") Long customerId,
             @Param("todayStart") Instant todayStart,
             @Param("tomorrowStart") Instant tomorrowStart);
 
-    /** 聚合 Customer Administration Team 的 L1-L3 人数与已充值人数。 */
-    CustomerTeamCounts getCustomerTeamCounts(@Param("customerId") Long customerId);
+    /** 查询指定 Customer 的 Team Info。 */
+    CustomerTeamInfoVo selectCustomerTeamInfo(@Param("customerId") Long customerId);
 
     /** 分页查询指定 Customer 和层级的 Team Customers。 */
     IPage<TeamCustomerVo> getTeamCustomerPage(

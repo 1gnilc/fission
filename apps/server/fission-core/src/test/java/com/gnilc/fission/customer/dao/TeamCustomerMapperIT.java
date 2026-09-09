@@ -6,12 +6,11 @@ import com.baomidou.mybatisplus.test.autoconfigure.MybatisPlusTest;
 import com.gnilc.common.config.MyMetaObjectHandler;
 import com.gnilc.common.config.MybatisPlusConfiguration;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
-import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
 import com.gnilc.fission.customer.entity.bo.TeamCustomerBo;
-import com.gnilc.fission.customer.entity.bo.CustomerTeamCounts;
-import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
+import com.gnilc.fission.customer.entity.vo.CustomerTeamInfoVo;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
+import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.annotation.MapperScan;
@@ -56,29 +55,29 @@ class TeamCustomerMapperIT {
 
     /** 空团队返回全部为零的 Overview 计数。 */
     @Test
-    void getOverviewCountsReturnsZeroForAnEmptyTeam() {
+    void selectOverviewReturnsZeroForAnEmptyTeam() {
         CustomerBo root = insertCustomer("8050000001", "100001", 9101L);
 
-        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
+        TeamOverviewVo overview = teamCustomerDao.selectOverview(
                 root.getId(), TODAY_START, TOMORROW_START);
 
-        assertThat(counts.getDirectRegistrationCount()).isZero();
-        assertThat(counts.getQualifiedDirectReferralCount()).isZero();
-        assertThat(counts.getTotalTeamSize()).isZero();
-        assertThat(counts.getLevel1Count()).isZero();
-        assertThat(counts.getLevel2Count()).isZero();
-        assertThat(counts.getLevel3Count()).isZero();
-        assertThat(counts.getEverDepositedCustomerCount()).isZero();
-        assertThat(counts.getTodayTeamSize()).isZero();
-        assertThat(counts.getTodayNewEverDepositedCustomerCount()).isZero();
-        assertThat(counts.getLevel1TotalEarned()).isEqualByComparingTo("0.00");
-        assertThat(counts.getLevel2TotalEarned()).isEqualByComparingTo("0.00");
-        assertThat(counts.getLevel3TotalEarned()).isEqualByComparingTo("0.00");
+        assertThat(overview.getDirectRegistrationCount()).isZero();
+        assertThat(overview.getQualifiedDirectReferralCount()).isZero();
+        assertThat(overview.getTotalTeamSize()).isZero();
+        assertThat(overview.getLevel1Count()).isZero();
+        assertThat(overview.getLevel2Count()).isZero();
+        assertThat(overview.getLevel3Count()).isZero();
+        assertThat(overview.getEverDepositedCustomerCount()).isZero();
+        assertThat(overview.getTodayTeamSize()).isZero();
+        assertThat(overview.getTodayNewEverDepositedCustomerCount()).isZero();
+        assertThat(overview.getLevel1TotalEarned()).isEqualByComparingTo("0.00");
+        assertThat(overview.getLevel2TotalEarned()).isEqualByComparingTo("0.00");
+        assertThat(overview.getLevel3TotalEarned()).isEqualByComparingTo("0.00");
     }
 
     /** Overview 按层级和 L1 Qualification 聚合 Team Customer。 */
     @Test
-    void getOverviewCountsAggregatesLevelsAndQualifiedDirectReferrals() {
+    void selectOverviewAggregatesLevelsAndQualifiedDirectReferrals() {
         CustomerBo root = insertCustomer("8050000011", "100011", 9111L);
         CustomerBo levelOne = insertCustomer("8050000012", "100012", 9112L);
         CustomerBo secondLevelOne = insertCustomer("8050000013", "100013", 9113L);
@@ -93,20 +92,20 @@ class TeamCustomerMapperIT {
                  WHERE customer_id = ? AND team_customer_id = ?
                 """, root.getId(), levelOne.getId());
 
-        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
+        TeamOverviewVo overview = teamCustomerDao.selectOverview(
                 root.getId(), TODAY_START, TOMORROW_START);
 
-        assertThat(counts.getDirectRegistrationCount()).isEqualTo(2L);
-        assertThat(counts.getQualifiedDirectReferralCount()).isEqualTo(1L);
-        assertThat(counts.getTotalTeamSize()).isEqualTo(3L);
-        assertThat(counts.getLevel1Count()).isEqualTo(2L);
-        assertThat(counts.getLevel2Count()).isEqualTo(1L);
-        assertThat(counts.getLevel3Count()).isZero();
-        assertThat(counts.getTodayTeamSize()).isEqualTo(3L);
+        assertThat(overview.getDirectRegistrationCount()).isEqualTo(2L);
+        assertThat(overview.getQualifiedDirectReferralCount()).isEqualTo(1L);
+        assertThat(overview.getTotalTeamSize()).isEqualTo(3L);
+        assertThat(overview.getLevel1Count()).isEqualTo(2L);
+        assertThat(overview.getLevel2Count()).isEqualTo(1L);
+        assertThat(overview.getLevel3Count()).isZero();
+        assertThat(overview.getTodayTeamSize()).isEqualTo(3L);
     }
 
     @Test
-    void getCustomerTeamCountsAggregatesEachLevelAndEverDepositedMembers() {
+    void selectCustomerTeamInfoAggregatesEachLevelAndEverDepositedMembers() {
         CustomerBo root = insertCustomer("8050000051", "100051", 9151L);
         CustomerBo levelOneEverDeposited = insertCustomer(
                 "8050000052", "100052", 9152L);
@@ -129,19 +128,19 @@ class TeamCustomerMapperIT {
                  WHERE id IN (?, ?)
                 """, levelOneEverDeposited.getId(), levelTwoEverDeposited.getId());
 
-        CustomerTeamCounts counts = teamCustomerDao.getCustomerTeamCounts(root.getId());
+        CustomerTeamInfoVo teamInfo = teamCustomerDao.selectCustomerTeamInfo(root.getId());
 
-        assertThat(counts.getLevel1TeamCount()).isEqualTo(2L);
-        assertThat(counts.getLevel1EverDepositedCustomerCount()).isEqualTo(1L);
-        assertThat(counts.getLevel2TeamCount()).isEqualTo(1L);
-        assertThat(counts.getLevel2EverDepositedCustomerCount()).isEqualTo(1L);
-        assertThat(counts.getLevel3TeamCount()).isEqualTo(1L);
-        assertThat(counts.getLevel3EverDepositedCustomerCount()).isZero();
+        assertThat(teamInfo.getLevel1TeamCount()).isEqualTo(2L);
+        assertThat(teamInfo.getLevel1EverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(teamInfo.getLevel2TeamCount()).isEqualTo(1L);
+        assertThat(teamInfo.getLevel2EverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(teamInfo.getLevel3TeamCount()).isEqualTo(1L);
+        assertThat(teamInfo.getLevel3EverDepositedCustomerCount()).isZero();
     }
 
     /** Overview 按触发 Deposit 所属层级聚合 Referral Level Reward。 */
     @Test
-    void getOverviewCountsAttributesReferralLevelRewardsToTeamLevels() {
+    void selectOverviewAttributesReferralLevelRewardsToTeamLevels() {
         CustomerBo root = insertCustomer("8050000015", "100015", 9115L);
         CustomerBo levelOne = insertCustomer("8050000016", "100016", 9116L);
         CustomerBo levelTwo = insertCustomer("8050000017", "100017", 9117L);
@@ -157,20 +156,20 @@ class TeamCustomerMapperIT {
         insertReward(root, levelOneDepositId.toString(),
                 "REFERRAL_TIER_REWARD", "13.00");
 
-        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
+        TeamOverviewVo overview = teamCustomerDao.selectOverview(
                 root.getId(), TODAY_START, TOMORROW_START);
 
-        assertThat(counts.getLevel1TotalEarned()).isEqualByComparingTo("100.25");
-        assertThat(counts.getLevel2TotalEarned()).isEqualByComparingTo("20.50");
-        assertThat(counts.getLevel3TotalEarned()).isEqualByComparingTo("0.00");
-        assertThat(counts.getEverDepositedCustomerCount()).isEqualTo(2L);
-        assertThat(counts.getTodayTeamSize()).isEqualTo(2L);
-        assertThat(counts.getTodayNewEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(overview.getLevel1TotalEarned()).isEqualByComparingTo("100.25");
+        assertThat(overview.getLevel2TotalEarned()).isEqualByComparingTo("20.50");
+        assertThat(overview.getLevel3TotalEarned()).isEqualByComparingTo("0.00");
+        assertThat(overview.getEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(overview.getTodayTeamSize()).isEqualTo(2L);
+        assertThat(overview.getTodayNewEverDepositedCustomerCount()).isEqualTo(2L);
     }
 
     /** Overview 使用调用方提供的 UTC 日界线统计本地“今日”。 */
     @Test
-    void getOverviewCountsUsesProvidedDayBoundaries() {
+    void selectOverviewUsesProvidedDayBoundaries() {
         CustomerBo root = insertCustomer("8050000018", "100018", 9118L);
         CustomerBo beforeStart = insertCustomer("8050000019", "100019", 9119L);
         CustomerBo inDay = insertCustomer("8050000020", "100020", 9120L);
@@ -196,13 +195,13 @@ class TeamCustomerMapperIT {
                  WHERE id IN (?, ?)
                 """, beforeStartDepositId, beforeStartDepositId, inDayDepositId);
 
-        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
+        TeamOverviewVo overview = teamCustomerDao.selectOverview(
                 root.getId(),
                 Instant.parse("2026-08-14T00:00:00Z"),
                 Instant.parse("2026-08-15T00:00:00Z"));
 
-        assertThat(counts.getTodayTeamSize()).isEqualTo(1L);
-        assertThat(counts.getTodayNewEverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(overview.getTodayTeamSize()).isEqualTo(1L);
+        assertThat(overview.getTodayNewEverDepositedCustomerCount()).isEqualTo(1L);
     }
 
     /** 分页查询隔离所属 Customer 和层级，并按注册时间和 ID 倒序。 */

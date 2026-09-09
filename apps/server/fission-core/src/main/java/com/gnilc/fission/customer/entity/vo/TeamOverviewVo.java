@@ -29,7 +29,7 @@ public class TeamOverviewVo {
     /** L1-L3 Ever-Deposited Customer 数量。 */
     private Long everDepositedCustomerCount;
 
-    /** UTC 当日注册的 L1-L3 Customer 数量。 */
+    /** 当前 Customer 所在设备本地今日注册的 L1-L3 Customer 数量。 */
     private Long todayTeamSize;
 
     /** 本地今日首次成为 Ever-Deposited Customer 的 L1-L3 Customer 数量。 */

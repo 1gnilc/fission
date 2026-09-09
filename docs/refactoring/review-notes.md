@@ -666,11 +666,32 @@ interface I18nMessageTableRow extends I18nMessageApi.MessageItem {
 
 前端模板中的局部 `row` 变量、表格框架属性和业务类型后缀分别按其实际含义判断，不做字符串级统一替换。测试辅助类型也不作为生产业务类型的命名依据。
 
+## Team 读模型实施记录
+
+2026-09-09 在提交 `cc47a006` 之后选择总纲第 01 项实施。目标是让 Team 的两条纯查询分别由 SQL 与现有响应共用一份结果，删除只承担字段复制的中间表示；不合并两种业务含义不同的响应，也不改变 HTTP、权限或前端契约。
+
+- `TeamOverviewCounts` 已删除；`TeamCustomerDao.selectOverview` 直接返回 `TeamOverviewVo`。Team module 继续补入当前 Customer、Referral Level Setting 和 Referral Tier Progression 数据。
+- `CustomerTeamCounts` 已删除；`TeamCustomerDao.selectCustomerTeamInfo` 直接返回 `CustomerTeamInfoVo`。`qualifiedCount` 继续来自 Customer 记录，`directRegistrationCount` 继续由查询得到的 `level1TeamCount` 补出。
+- `TeamOverviewDto` 已按查询用途改为 `TeamOverviewQueryDto`；JSON 字段 `timezoneOffsetMinutes` 及固定偏移日界算法保持。
+- 批量 `customerId/count` 投影 `CustomerDirectRegistrationCount` 有独立的查询结果职责，类型继续保留并移至 `customer/dao`，没有改成 `Bo`、`Vo` 或 `Row`。
+- 两段 SQL 的条件、计算及列别名保持；计数和金额零值继续由 `COUNT`／`COALESCE` 保证。`TeamOverviewVo` 上的金额序列化标记保持，佣金率格式化仍保留其已有空值处理。
+
+本批新增一个 Team module 场景，让 Customer 的 `qualifiedCount = 3`、查询结果的 `level1TeamCount = 9`，验证输出分别保留 `3` 与 `9`，从而防止两个来源在收拢结果时被混淆。该测试由真实 Team implementation 组合 Customer 与 DAO 提供的事实，未让 mock 生成最终业务结论。
+
+验证结果：
+
+- `TeamCustomerServiceTest` 与 `TeamCustomerControllerTest`：11 项通过。
+- 本次 Maven reactor 快速测试：813 项通过（fission-core 及其依赖模块）。
+- `TeamCustomerMapperIT`、`TeamApiIT`、`CustomerManagementApiIT`：真实 MySQL／HTTP 共 21 项通过。
+- `pnpm format` 与 `pnpm lint` 通过。
+
+本批实现与验证已完成，提交记录以 Git 历史为准。Controller／Service 的职责拆合、业务类名中的客户端标签以及 Team 列表脱敏代码的归属不属于这两条读模型收拢的实际影响链，继续按总纲其他候选独立复评。
+
 ## 后续工作
 
-标准 v1.3 已确认，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
+标准 v1.3 已确认；总纲第 01 项 Team 读模型已经实施并验证，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
-- 旧版总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，保留整体方向与历史分析；其中的历史完成标记不自动代表当前代码状态。
+- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-09 按标准 v1.3 和当前提交 `cc47a006` 重新复评；沿用原文件名，保留有效方向，清除已回滚结果与失效建议，并记录 Team 批次的实施状态。
 
 这两份 HTML 按仓库现有忽略规则仅保存在本地，不随 Git 提交分发；正式标准与本文件可独立阅读，不依赖本地报告存在。

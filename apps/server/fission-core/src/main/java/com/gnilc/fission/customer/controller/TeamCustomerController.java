@@ -3,7 +3,7 @@ package com.gnilc.fission.customer.controller;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
-import com.gnilc.fission.customer.entity.dto.TeamOverviewDto;
+import com.gnilc.fission.customer.entity.dto.TeamOverviewQueryDto;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.fission.customer.service.TeamCustomerService;
@@ -25,7 +25,7 @@ public class TeamCustomerController {
 
     /** 查询当前 Customer 的 Team Overview。 */
     @PostMapping("/overview")
-    public R<TeamOverviewVo> getTeamOverview(@RequestBody TeamOverviewDto dto) {
+    public R<TeamOverviewVo> getTeamOverview(@RequestBody TeamOverviewQueryDto dto) {
         return R.success(teamCustomerService.getTeamOverview(dto));
     }
 

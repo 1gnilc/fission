@@ -2,7 +2,6 @@ package com.gnilc.fission.customer.controller;
 
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
-import com.gnilc.fission.customer.entity.dto.TeamOverviewDto;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.fission.customer.service.TeamCustomerService;

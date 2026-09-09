@@ -6,13 +6,13 @@ import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
+import com.gnilc.fission.customer.dao.CustomerDirectRegistrationCount;
 import com.gnilc.fission.customer.dao.TeamCustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
-import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
-import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
 import com.gnilc.fission.customer.entity.dto.CustomerTeamPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
-import com.gnilc.fission.customer.entity.dto.TeamOverviewDto;
+import com.gnilc.fission.customer.entity.dto.TeamOverviewQueryDto;
+import com.gnilc.fission.customer.entity.vo.CustomerTeamInfoVo;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
@@ -72,24 +72,24 @@ class TeamCustomerServiceTest {
     @Test
     void getTeamOverviewUsesCurrentCustomerAndUtcInstantDayBoundaries() {
         CustomerBo customer = customer();
-        TeamOverviewCounts counts = new TeamOverviewCounts();
-        counts.setDirectRegistrationCount(2L);
-        counts.setQualifiedDirectReferralCount(1L);
-        counts.setTotalTeamSize(4L);
-        counts.setLevel1Count(2L);
-        counts.setLevel2Count(1L);
-        counts.setLevel3Count(1L);
-        counts.setEverDepositedCustomerCount(3L);
-        counts.setTodayTeamSize(2L);
-        counts.setTodayNewEverDepositedCustomerCount(1L);
-        counts.setLevel1TotalEarned(new BigDecimal("3400.00"));
-        counts.setLevel2TotalEarned(new BigDecimal("620.00"));
-        counts.setLevel3TotalEarned(new BigDecimal("180.00"));
+        TeamOverviewVo queriedOverview = new TeamOverviewVo();
+        queriedOverview.setDirectRegistrationCount(2L);
+        queriedOverview.setQualifiedDirectReferralCount(1L);
+        queriedOverview.setTotalTeamSize(4L);
+        queriedOverview.setLevel1Count(2L);
+        queriedOverview.setLevel2Count(1L);
+        queriedOverview.setLevel3Count(1L);
+        queriedOverview.setEverDepositedCustomerCount(3L);
+        queriedOverview.setTodayTeamSize(2L);
+        queriedOverview.setTodayNewEverDepositedCustomerCount(1L);
+        queriedOverview.setLevel1TotalEarned(new BigDecimal("3400.00"));
+        queriedOverview.setLevel2TotalEarned(new BigDecimal("620.00"));
+        queriedOverview.setLevel3TotalEarned(new BigDecimal("180.00"));
         when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
-        when(teamCustomerDao.getOverviewCounts(
+        when(teamCustomerDao.selectOverview(
                 41L,
                 Instant.parse("2026-08-13T16:00:00Z"),
-                Instant.parse("2026-08-14T16:00:00Z"))).thenReturn(counts);
+                Instant.parse("2026-08-14T16:00:00Z"))).thenReturn(queriedOverview);
         when(referralTierDao.selectManaged()).thenReturn(List.of(
                 tier("GOLD", 3L, "13.00", 1),
                 tier("PLATINUM", 10L, "16.00", 2),
@@ -100,7 +100,7 @@ class TeamCustomerServiceTest {
                         new BigDecimal("2.00"),
                         new BigDecimal("1.00")));
 
-        TeamOverviewDto dto = new TeamOverviewDto();
+        TeamOverviewQueryDto dto = new TeamOverviewQueryDto();
         dto.setTimezoneOffsetMinutes(480);
         TeamOverviewVo overview = teamCustomerService.getTeamOverview(dto);
 
@@ -124,7 +124,7 @@ class TeamCustomerServiceTest {
                 .isEqualByComparingTo("620.00");
         assertThat(overview.getLevel3TotalEarned())
                 .isEqualByComparingTo("180.00");
-        verify(teamCustomerDao).getOverviewCounts(
+        verify(teamCustomerDao).selectOverview(
                 41L,
                 Instant.parse("2026-08-13T16:00:00Z"),
                 Instant.parse("2026-08-14T16:00:00Z"));
@@ -134,7 +134,7 @@ class TeamCustomerServiceTest {
     @Test
     void getTeamOverviewRejectsInvalidTimezoneOffsetBeforeReadingCustomer() {
         for (Integer offset : new Integer[]{null, -721, 841}) {
-            TeamOverviewDto dto = new TeamOverviewDto();
+            TeamOverviewQueryDto dto = new TeamOverviewQueryDto();
             dto.setTimezoneOffsetMinutes(offset);
 
             assertThatThrownBy(() -> teamCustomerService.getTeamOverview(dto))
@@ -143,7 +143,7 @@ class TeamCustomerServiceTest {
         }
 
         verify(customerContextService, never()).requireCurrentCustomer();
-        verify(teamCustomerDao, never()).getOverviewCounts(any(), any(), any());
+        verify(teamCustomerDao, never()).selectOverview(any(), any(), any());
     }
 
     @Test
@@ -153,7 +153,7 @@ class TeamCustomerServiceTest {
                 .hasMessage("Team query information is required.");
 
         verify(customerContextService, never()).requireCurrentCustomer();
-        verify(teamCustomerDao, never()).getOverviewCounts(any(), any(), any());
+        verify(teamCustomerDao, never()).selectOverview(any(), any(), any());
     }
 
     /** Team Customer 分页在输出边界完成隐私脱敏。 */
@@ -265,6 +265,36 @@ class TeamCustomerServiceTest {
 
         verify(customerContextService, never()).requireCustomer(any());
         verify(teamCustomerDao, never()).getCustomerTeamPage(any(), any(), any());
+    }
+
+    /** Team Info 保留 Customer 事实，并从 L1 团队人数派生直接注册人数。 */
+    @Test
+    void getCustomerTeamInfoCombinesCustomerFactsWithQueriedTeamCounts() {
+        CustomerBo customer = customer();
+        customer.setQualifiedCount(3L);
+        CustomerTeamInfoVo queriedTeamInfo = new CustomerTeamInfoVo();
+        queriedTeamInfo.setLevel1TeamCount(9L);
+        queriedTeamInfo.setLevel1EverDepositedCustomerCount(4L);
+        queriedTeamInfo.setLevel2TeamCount(5L);
+        queriedTeamInfo.setLevel2EverDepositedCustomerCount(2L);
+        queriedTeamInfo.setLevel3TeamCount(1L);
+        queriedTeamInfo.setLevel3EverDepositedCustomerCount(0L);
+        when(customerContextService.requireCustomer(41L)).thenReturn(customer);
+        when(teamCustomerDao.selectCustomerTeamInfo(41L)).thenReturn(queriedTeamInfo);
+
+        CustomerTeamInfoVo result = teamCustomerService.getCustomerTeamInfo(41L);
+
+        assertThat(result.getInvitationCode()).isEqualTo("123456");
+        assertThat(result.getReferralTier()).isEqualTo("GOLD");
+        assertThat(result.getAutoTier()).isTrue();
+        assertThat(result.getQualifiedCount()).isEqualTo(3L);
+        assertThat(result.getDirectRegistrationCount()).isEqualTo(9L);
+        assertThat(result.getLevel1TeamCount()).isEqualTo(9L);
+        assertThat(result.getLevel1EverDepositedCustomerCount()).isEqualTo(4L);
+        assertThat(result.getLevel2TeamCount()).isEqualTo(5L);
+        assertThat(result.getLevel2EverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(result.getLevel3TeamCount()).isEqualTo(1L);
+        assertThat(result.getLevel3EverDepositedCustomerCount()).isZero();
     }
 
     /** Customer Administration 列表使用一次批量查询返回每个 Customer 的 L1 注册人数。 */

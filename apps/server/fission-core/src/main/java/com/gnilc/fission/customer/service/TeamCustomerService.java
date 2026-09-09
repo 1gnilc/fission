@@ -3,7 +3,7 @@ package com.gnilc.fission.customer.service;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.customer.entity.dto.CustomerTeamPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
-import com.gnilc.fission.customer.entity.dto.TeamOverviewDto;
+import com.gnilc.fission.customer.entity.dto.TeamOverviewQueryDto;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamInfoVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
@@ -18,7 +18,7 @@ public interface TeamCustomerService {
     void createRelationships(List<Long> ancestorCustomerIds, Long referredCustomerId);
 
     /** 查询当前 Customer 的 Team Overview。 */
-    TeamOverviewVo getTeamOverview(TeamOverviewDto dto);
+    TeamOverviewVo getTeamOverview(TeamOverviewQueryDto dto);
 
     /** 分页查询当前 Customer 指定层级的 Team Customers。 */
     PageResult<TeamCustomerVo> getTeamCustomerPage(TeamCustomerPageDto dto);

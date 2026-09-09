@@ -1,4 +1,4 @@
-package com.gnilc.fission.customer.entity.bo;
+package com.gnilc.fission.customer.dao;
 
 import lombok.Data;
 

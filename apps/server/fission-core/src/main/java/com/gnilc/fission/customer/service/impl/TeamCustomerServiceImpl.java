@@ -7,15 +7,13 @@ import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
+import com.gnilc.fission.customer.dao.CustomerDirectRegistrationCount;
 import com.gnilc.fission.customer.dao.TeamCustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
-import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
-import com.gnilc.fission.customer.entity.bo.CustomerTeamCounts;
 import com.gnilc.fission.customer.entity.bo.TeamCustomerBo;
-import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
 import com.gnilc.fission.customer.entity.dto.CustomerTeamPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
-import com.gnilc.fission.customer.entity.dto.TeamOverviewDto;
+import com.gnilc.fission.customer.entity.dto.TeamOverviewQueryDto;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.CustomerTeamInfoVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
@@ -127,7 +125,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
 
     /** 查询当前 Customer 的 Team Overview。 */
     @Override
-    public TeamOverviewVo getTeamOverview(TeamOverviewDto dto) {
+    public TeamOverviewVo getTeamOverview(TeamOverviewQueryDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.customer.team.query.required"));
         Preconditions.checkArgument(dto.getTimezoneOffsetMinutes() != null
@@ -139,31 +137,17 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         Instant todayStart = localToday.atStartOfDay().toInstant(offset);
         Instant tomorrowStart = localToday.plusDays(1).atStartOfDay().toInstant(offset);
         CustomerBo customer = customerContextService.requireCurrentCustomer();
-        TeamOverviewCounts counts = teamCustomerDao.getOverviewCounts(
+        TeamOverviewVo result = teamCustomerDao.selectOverview(
                 customer.getId(), todayStart, tomorrowStart);
-        TeamOverviewVo result = new TeamOverviewVo();
-        result.setDirectRegistrationCount(counts.getDirectRegistrationCount());
-        result.setQualifiedDirectReferralCount(counts.getQualifiedDirectReferralCount());
-        result.setTotalTeamSize(counts.getTotalTeamSize());
-        result.setLevel1Count(counts.getLevel1Count());
-        result.setLevel2Count(counts.getLevel2Count());
-        result.setLevel3Count(counts.getLevel3Count());
-        result.setEverDepositedCustomerCount(counts.getEverDepositedCustomerCount());
-        result.setTodayTeamSize(counts.getTodayTeamSize());
-        result.setTodayNewEverDepositedCustomerCount(
-                counts.getTodayNewEverDepositedCustomerCount());
         ReferralLevelRates levelRates = settingService.getReferralLevelRates();
         result.setLevel1CommissionRate(formatDecimal(levelRates.getLevel1()));
         result.setLevel2CommissionRate(formatDecimal(levelRates.getLevel2()));
         result.setLevel3CommissionRate(formatDecimal(levelRates.getLevel3()));
-        result.setLevel1TotalEarned(zeroIfNull(counts.getLevel1TotalEarned()));
-        result.setLevel2TotalEarned(zeroIfNull(counts.getLevel2TotalEarned()));
-        result.setLevel3TotalEarned(zeroIfNull(counts.getLevel3TotalEarned()));
         result.setInvitationCode(customer.getInvitationCode());
         result.setReferralTier(customer.getReferralTier());
         result.setAutoTier(customer.getAutoTier());
         applyTierProgress(result, customer.getReferralTier(),
-                counts.getQualifiedDirectReferralCount());
+                result.getQualifiedDirectReferralCount());
         return result;
     }
 
@@ -217,22 +201,12 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
     @Override
     public CustomerTeamInfoVo getCustomerTeamInfo(Long customerId) {
         CustomerBo customer = customerContextService.requireCustomer(customerId);
-        CustomerTeamCounts counts = teamCustomerDao.getCustomerTeamCounts(customer.getId());
-        CustomerTeamInfoVo result = new CustomerTeamInfoVo();
+        CustomerTeamInfoVo result = teamCustomerDao.selectCustomerTeamInfo(customer.getId());
         result.setInvitationCode(customer.getInvitationCode());
         result.setReferralTier(customer.getReferralTier());
         result.setAutoTier(customer.getAutoTier());
         result.setQualifiedCount(customer.getQualifiedCount());
-        result.setDirectRegistrationCount(counts.getLevel1TeamCount());
-        result.setLevel1TeamCount(counts.getLevel1TeamCount());
-        result.setLevel1EverDepositedCustomerCount(
-                counts.getLevel1EverDepositedCustomerCount());
-        result.setLevel2TeamCount(counts.getLevel2TeamCount());
-        result.setLevel2EverDepositedCustomerCount(
-                counts.getLevel2EverDepositedCustomerCount());
-        result.setLevel3TeamCount(counts.getLevel3TeamCount());
-        result.setLevel3EverDepositedCustomerCount(
-                counts.getLevel3EverDepositedCustomerCount());
+        result.setDirectRegistrationCount(result.getLevel1TeamCount());
         return result;
     }
 
