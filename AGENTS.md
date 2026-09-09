@@ -24,6 +24,8 @@
 
 ## Code Design And Style
 
+For data-type, naming, and responsibility design or refactoring in `apps/admin`, `apps/mobile`, and `apps/server`, follow the confirmed [Refactoring Standards](docs/refactoring/standards.md).
+
 ### Minimal Implementation
 
 - Implement only confirmed current requirements. Do not add fields, APIs, classes, configuration, states, or compatibility paths for hypothetical future use.

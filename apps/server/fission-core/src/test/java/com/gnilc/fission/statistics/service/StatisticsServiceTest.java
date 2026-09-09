@@ -5,13 +5,13 @@ import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.service.CustomerPresenceService;
 import com.gnilc.fission.statistics.dao.StatisticsBucket;
 import com.gnilc.fission.statistics.dao.StatisticsDao;
-import com.gnilc.fission.statistics.model.StatisticsOverview;
-import com.gnilc.fission.statistics.model.StatisticsRange;
-import com.gnilc.fission.statistics.model.StatisticsRangeSummary;
-import com.gnilc.fission.statistics.model.StatisticsTrendPoint;
+import com.gnilc.fission.statistics.model.StatisticsOverviewVo;
+import com.gnilc.fission.statistics.model.StatisticsRangeVo;
+import com.gnilc.fission.statistics.model.StatisticsRangeSummaryVo;
+import com.gnilc.fission.statistics.model.StatisticsTrendPointVo;
 import com.gnilc.fission.statistics.query.StatisticsGranularity;
-import com.gnilc.fission.statistics.query.StatisticsOverviewQuery;
-import com.gnilc.fission.statistics.query.StatisticsRangeQuery;
+import com.gnilc.fission.statistics.query.StatisticsOverviewQueryDto;
+import com.gnilc.fission.statistics.query.StatisticsRangeQueryDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -50,7 +50,7 @@ class StatisticsServiceTest {
     void overviewUsesTheClosedTodayRangeAndCountsOnlyEligibleOnlineCustomers() {
         Instant from = Instant.parse("2026-08-27T23:00:00Z");
         Instant to = Instant.parse("2026-08-28T03:47:19Z");
-        StatisticsOverview stored = new StatisticsOverview();
+        StatisticsOverviewVo stored = new StatisticsOverviewVo();
         stored.setTodayNewCustomerCount(3L);
         stored.setTotalCustomerCount(30L);
         stored.setTodayInvitedRegistrationCustomerCount(5L);
@@ -70,11 +70,11 @@ class StatisticsServiceTest {
         when(statisticsDao.selectOverview(from, to)).thenReturn(stored);
         when(statisticsDao.selectOnlineCustomerIds()).thenReturn(List.of(1L, 2L, 3L));
         when(presenceService.countOnline(List.of(1L, 2L, 3L))).thenReturn(2L);
-        StatisticsOverviewQuery query = new StatisticsOverviewQuery();
+        StatisticsOverviewQueryDto query = new StatisticsOverviewQueryDto();
         query.setFrom(from);
         query.setTo(to);
 
-        StatisticsOverview result = statisticsService.getOverview(query);
+        StatisticsOverviewVo result = statisticsService.getOverview(query);
 
         assertThat(result.getTodayNewCustomerCount()).isEqualTo(3L);
         assertThat(result.getTodayInvitedRegistrationCustomerCount()).isEqualTo(5L);
@@ -90,10 +90,10 @@ class StatisticsServiceTest {
 
     @Test
     void rangeRejectsDurationsBeyondTheSelectedGranularityLimit() {
-        StatisticsRangeQuery hours = range(
+        StatisticsRangeQueryDto hours = range(
                 "2026-08-01T00:00:00Z", "2026-08-08T00:00:00.000001Z",
                 StatisticsGranularity.HOUR);
-        StatisticsRangeQuery days = range(
+        StatisticsRangeQueryDto days = range(
                 "2026-01-01T00:00:00Z", "2026-04-01T00:00:00.000001Z",
                 StatisticsGranularity.DAY);
 
@@ -110,22 +110,22 @@ class StatisticsServiceTest {
 
     @Test
     void rangeKeepsTheClosedEndInstantInItsOwnFinalBucket() {
-        StatisticsRangeQuery query = range(
+        StatisticsRangeQueryDto query = range(
                 "2026-08-01T00:00:00Z", "2026-08-01T01:00:00Z",
                 StatisticsGranularity.HOUR);
-        StatisticsRangeSummary summary = new StatisticsRangeSummary();
+        StatisticsRangeSummaryVo summary = new StatisticsRangeSummaryVo();
         when(statisticsDao.selectRangeSummary(query.getFrom(), query.getTo()))
                 .thenReturn(summary);
         when(statisticsDao.selectTrend(anyList())).thenAnswer(invocation -> {
             List<StatisticsBucket> buckets = invocation.getArgument(0);
             return buckets.stream().map(bucket -> {
-                StatisticsTrendPoint point = new StatisticsTrendPoint();
+                StatisticsTrendPointVo point = new StatisticsTrendPointVo();
                 point.setBucketStart(bucket.getBucketStart());
                 return point;
             }).toList();
         });
 
-        StatisticsRange result = statisticsService.getRange(query);
+        StatisticsRangeVo result = statisticsService.getRange(query);
 
         assertThat(result.getPoints()).extracting(point -> point.getBucketStart())
                 .containsExactly(
@@ -135,13 +135,13 @@ class StatisticsServiceTest {
 
     @Test
     void rangeAlignsPartialBucketsToNaturalLocalHourBoundaries() {
-        StatisticsRangeQuery query = range(
+        StatisticsRangeQueryDto query = range(
                 "2026-08-01T09:37:00Z", "2026-08-01T11:12:00Z",
                 StatisticsGranularity.HOUR);
         query.setTimezone("Africa/Lagos");
         List<StatisticsBucket> captured = new ArrayList<>();
         when(statisticsDao.selectRangeSummary(query.getFrom(), query.getTo()))
-                .thenReturn(new StatisticsRangeSummary());
+                .thenReturn(new StatisticsRangeSummaryVo());
         when(statisticsDao.selectTrend(anyList())).thenAnswer(invocation -> {
             captured.addAll(invocation.getArgument(0));
             return List.of();
@@ -168,12 +168,12 @@ class StatisticsServiceTest {
 
     @Test
     void dailyRangeLimitUsesLocalCalendarDaysAcrossDstFallback() {
-        StatisticsRangeQuery query = range(
+        StatisticsRangeQueryDto query = range(
                 "2026-08-04T04:00:00Z", "2026-11-02T05:00:00Z",
                 StatisticsGranularity.DAY);
         query.setTimezone("America/New_York");
         when(statisticsDao.selectRangeSummary(query.getFrom(), query.getTo()))
-                .thenReturn(new StatisticsRangeSummary());
+                .thenReturn(new StatisticsRangeSummaryVo());
         when(statisticsDao.selectTrend(anyList())).thenReturn(List.of());
 
         statisticsService.getRange(query);
@@ -183,7 +183,7 @@ class StatisticsServiceTest {
 
     @Test
     void rangeRejectsAnInvalidIanaTimezoneBeforeQuerying() {
-        StatisticsRangeQuery query = range(
+        StatisticsRangeQueryDto query = range(
                 "2026-08-01T00:00:00Z", "2026-08-02T00:00:00Z",
                 StatisticsGranularity.DAY);
         query.setTimezone("Not/A Timezone");
@@ -196,11 +196,11 @@ class StatisticsServiceTest {
                 org.mockito.ArgumentMatchers.any());
     }
 
-    private StatisticsRangeQuery range(
+    private StatisticsRangeQueryDto range(
             String from,
             String to,
             StatisticsGranularity granularity) {
-        StatisticsRangeQuery query = new StatisticsRangeQuery();
+        StatisticsRangeQueryDto query = new StatisticsRangeQueryDto();
         query.setFrom(Instant.parse(from));
         query.setTo(Instant.parse(to));
         query.setTimezone("UTC");

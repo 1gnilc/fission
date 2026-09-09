@@ -5,11 +5,11 @@ import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.service.CustomerPresenceService;
 import com.gnilc.fission.statistics.dao.StatisticsBucket;
 import com.gnilc.fission.statistics.dao.StatisticsDao;
-import com.gnilc.fission.statistics.model.StatisticsOverview;
-import com.gnilc.fission.statistics.model.StatisticsRange;
+import com.gnilc.fission.statistics.model.StatisticsOverviewVo;
+import com.gnilc.fission.statistics.model.StatisticsRangeVo;
 import com.gnilc.fission.statistics.query.StatisticsGranularity;
-import com.gnilc.fission.statistics.query.StatisticsOverviewQuery;
-import com.gnilc.fission.statistics.query.StatisticsRangeQuery;
+import com.gnilc.fission.statistics.query.StatisticsOverviewQueryDto;
+import com.gnilc.fission.statistics.query.StatisticsRangeQueryDto;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
@@ -42,16 +42,16 @@ public class StatisticsService {
     }
 
     /** 查询经营概览。 */
-    public StatisticsOverview getOverview(StatisticsOverviewQuery query) {
+    public StatisticsOverviewVo getOverview(StatisticsOverviewQueryDto query) {
         validateRange(query == null ? null : query.getFrom(), query == null ? null : query.getTo());
-        StatisticsOverview overview = statisticsDao.selectOverview(query.getFrom(), query.getTo());
+        StatisticsOverviewVo overview = statisticsDao.selectOverview(query.getFrom(), query.getTo());
         overview.setCurrentOnlineCustomerCount(presenceService.countOnline(
                 statisticsDao.selectOnlineCustomerIds()));
         return overview;
     }
 
     /** 查询区间汇总及趋势。 */
-    public StatisticsRange getRange(StatisticsRangeQuery query) {
+    public StatisticsRangeVo getRange(StatisticsRangeQueryDto query) {
         Preconditions.checkArgument(query != null,
                 i18nMessageService.get("system.statistics.query.required"));
         validateRange(query.getFrom(), query.getTo());
@@ -64,7 +64,7 @@ public class StatisticsService {
                         : "system.statistics.day.range.exceeded"));
 
         List<StatisticsBucket> buckets = createBuckets(query, timezone);
-        StatisticsRange result = new StatisticsRange();
+        StatisticsRangeVo result = new StatisticsRangeVo();
         result.setSummary(statisticsDao.selectRangeSummary(query.getFrom(), query.getTo()));
         result.setPoints(statisticsDao.selectTrend(buckets));
         return result;
@@ -87,7 +87,7 @@ public class StatisticsService {
     }
 
     private List<StatisticsBucket> createBuckets(
-            StatisticsRangeQuery query,
+            StatisticsRangeQueryDto query,
             ZoneId timezone) {
         List<StatisticsBucket> buckets = new ArrayList<>();
         ZonedDateTime from = query.getFrom().atZone(timezone);
@@ -115,7 +115,7 @@ public class StatisticsService {
     }
 
     private boolean isWithinRangeLimit(
-            StatisticsRangeQuery query,
+            StatisticsRangeQueryDto query,
             ZoneId timezone) {
         if (query.getGranularity() == StatisticsGranularity.HOUR) {
             return Duration.between(query.getFrom(), query.getTo())

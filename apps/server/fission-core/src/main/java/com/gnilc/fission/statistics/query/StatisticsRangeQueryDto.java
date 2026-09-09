@@ -6,7 +6,7 @@ import java.time.Instant;
 
 /** 区间运营统计输入。 */
 @Data
-public class StatisticsRangeQuery {
+public class StatisticsRangeQueryDto {
     /** 区间开始时刻，包含。 */
     private Instant from;
 

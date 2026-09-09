@@ -1,8 +1,8 @@
 package com.gnilc.fission.statistics.dao;
 
-import com.gnilc.fission.statistics.model.StatisticsOverview;
-import com.gnilc.fission.statistics.model.StatisticsRangeSummary;
-import com.gnilc.fission.statistics.model.StatisticsTrendPoint;
+import com.gnilc.fission.statistics.model.StatisticsOverviewVo;
+import com.gnilc.fission.statistics.model.StatisticsRangeSummaryVo;
+import com.gnilc.fission.statistics.model.StatisticsTrendPointVo;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
 import org.junit.jupiter.api.Test;
@@ -39,24 +39,24 @@ class StatisticsMapperIT {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
         Instant secondBucketStart = Instant.parse("2026-08-28T12:00:00Z");
 
-        StatisticsOverview overview = statisticsDao.selectOverview(FROM, TO);
-        StatisticsRangeSummary summary = statisticsDao.selectRangeSummary(FROM, TO);
-        List<StatisticsTrendPoint> points = statisticsDao.selectTrend(List.of(
+        StatisticsOverviewVo overview = statisticsDao.selectOverview(FROM, TO);
+        StatisticsRangeSummaryVo summary = statisticsDao.selectRangeSummary(FROM, TO);
+        List<StatisticsTrendPointVo> points = statisticsDao.selectTrend(List.of(
                 new StatisticsBucket(0, FROM, FROM, secondBucketStart, false),
                 new StatisticsBucket(1, secondBucketStart, secondBucketStart, TO, true)));
 
         assertThat(overview).isNotNull();
         assertThat(overview).extracting(
-                StatisticsOverview::getTodayNewCustomerCount,
-                StatisticsOverview::getTotalCustomerCount,
-                StatisticsOverview::getTodayInvitedRegistrationCustomerCount,
-                StatisticsOverview::getTotalInvitedRegistrationCustomerCount,
-                StatisticsOverview::getTodayInvitedEverDepositedCustomerCount,
-                StatisticsOverview::getTotalInvitedEverDepositedCustomerCount,
-                StatisticsOverview::getTodayDepositCustomerCount,
-                StatisticsOverview::getTotalDepositCustomerCount,
-                StatisticsOverview::getTodayFirstDepositCustomerCount,
-                StatisticsOverview::getTodayActiveCustomerCount)
+                StatisticsOverviewVo::getTodayNewCustomerCount,
+                StatisticsOverviewVo::getTotalCustomerCount,
+                StatisticsOverviewVo::getTodayInvitedRegistrationCustomerCount,
+                StatisticsOverviewVo::getTotalInvitedRegistrationCustomerCount,
+                StatisticsOverviewVo::getTodayInvitedEverDepositedCustomerCount,
+                StatisticsOverviewVo::getTotalInvitedEverDepositedCustomerCount,
+                StatisticsOverviewVo::getTodayDepositCustomerCount,
+                StatisticsOverviewVo::getTotalDepositCustomerCount,
+                StatisticsOverviewVo::getTodayFirstDepositCustomerCount,
+                StatisticsOverviewVo::getTodayActiveCustomerCount)
                 .containsOnly(0L);
         assertThat(new BigDecimal[]{
                 overview.getTodayDepositAmount(), overview.getTotalDepositAmount(),
@@ -67,22 +67,22 @@ class StatisticsMapperIT {
 
         assertThat(summary).isNotNull();
         assertThat(summary).extracting(
-                StatisticsRangeSummary::getNewCustomerCount,
-                StatisticsRangeSummary::getDepositCustomerCount,
-                StatisticsRangeSummary::getFirstDepositCustomerCount,
-                StatisticsRangeSummary::getActiveCustomerCount)
+                StatisticsRangeSummaryVo::getNewCustomerCount,
+                StatisticsRangeSummaryVo::getDepositCustomerCount,
+                StatisticsRangeSummaryVo::getFirstDepositCustomerCount,
+                StatisticsRangeSummaryVo::getActiveCustomerCount)
                 .containsOnly(0L);
         assertThat(summary.getDepositAmount()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(summary.getWithdrawalAmount()).isEqualByComparingTo(BigDecimal.ZERO);
 
-        assertThat(points).extracting(StatisticsTrendPoint::getBucketStart)
+        assertThat(points).extracting(StatisticsTrendPointVo::getBucketStart)
                 .containsExactly(FROM, secondBucketStart);
         assertThat(points).allSatisfy(point -> {
             assertThat(point).extracting(
-                    StatisticsTrendPoint::getNewCustomerCount,
-                    StatisticsTrendPoint::getDepositCustomerCount,
-                    StatisticsTrendPoint::getFirstDepositCustomerCount,
-                    StatisticsTrendPoint::getActiveCustomerCount)
+                    StatisticsTrendPointVo::getNewCustomerCount,
+                    StatisticsTrendPointVo::getDepositCustomerCount,
+                    StatisticsTrendPointVo::getFirstDepositCustomerCount,
+                    StatisticsTrendPointVo::getActiveCustomerCount)
                     .containsOnly(0L);
             assertThat(point.getDepositAmount()).isEqualByComparingTo(BigDecimal.ZERO);
             assertThat(point.getWithdrawalAmount()).isEqualByComparingTo(BigDecimal.ZERO);
@@ -123,9 +123,9 @@ class StatisticsMapperIT {
         insertEarning(excluded, "STAT-EARN-X", "99.00",
                 "2026-08-28 06:00:00.000000", "2026-08-28");
 
-        StatisticsOverview overview = statisticsDao.selectOverview(FROM, TO);
-        StatisticsRangeSummary range = statisticsDao.selectRangeSummary(FROM, TO);
-        List<StatisticsTrendPoint> trend = statisticsDao.selectTrend(List.of(
+        StatisticsOverviewVo overview = statisticsDao.selectOverview(FROM, TO);
+        StatisticsRangeSummaryVo range = statisticsDao.selectRangeSummary(FROM, TO);
+        List<StatisticsTrendPointVo> trend = statisticsDao.selectTrend(List.of(
                 new StatisticsBucket(
                         0, FROM, FROM,
                         Instant.parse("2026-08-28T12:00:00Z"), false),
@@ -204,7 +204,7 @@ class StatisticsMapperIT {
                 9920L, "8059900020", "990020", true, true,
                 "2026-08-28 12:00:00.000000");
 
-        StatisticsOverview included = statisticsDao.selectOverview(FROM, TO);
+        StatisticsOverviewVo included = statisticsDao.selectOverview(FROM, TO);
 
         assertThat(included.getTodayInvitedRegistrationCustomerCount()).isEqualTo(2L);
         assertThat(included.getTotalInvitedRegistrationCustomerCount()).isEqualTo(3L);
@@ -212,7 +212,7 @@ class StatisticsMapperIT {
         jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?",
                 realDisabledReferrer);
 
-        StatisticsOverview reclassified = statisticsDao.selectOverview(FROM, TO.minusNanos(1));
+        StatisticsOverviewVo reclassified = statisticsDao.selectOverview(FROM, TO.minusNanos(1));
 
         assertThat(reclassified.getTodayInvitedRegistrationCustomerCount()).isZero();
         assertThat(reclassified.getTotalInvitedRegistrationCustomerCount()).isZero();
@@ -220,7 +220,7 @@ class StatisticsMapperIT {
         jdbc.update("UPDATE nv_customer SET real_customer = 1 WHERE id = ?",
                 realDisabledReferrer);
 
-        StatisticsOverview restored = statisticsDao.selectOverview(FROM.minusNanos(1), TO);
+        StatisticsOverviewVo restored = statisticsDao.selectOverview(FROM.minusNanos(1), TO);
 
         assertThat(restored.getTodayInvitedRegistrationCustomerCount()).isEqualTo(2L);
         assertThat(restored.getTotalInvitedRegistrationCustomerCount()).isEqualTo(3L);
@@ -277,14 +277,14 @@ class StatisticsMapperIT {
                 firstDepositedToday, firstDepositedEarlier, nonRealInvitee,
                 nonRealReferrerInvitee, referrerless, preservedEverDeposited);
 
-        StatisticsOverview included = statisticsDao.selectOverview(FROM, TO);
+        StatisticsOverviewVo included = statisticsDao.selectOverview(FROM, TO);
 
         assertThat(included.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
         assertThat(included.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(3L);
 
         jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?", realReferrer);
 
-        StatisticsOverview referrerExcluded = statisticsDao.selectOverview(FROM, TO.minusNanos(1));
+        StatisticsOverviewVo referrerExcluded = statisticsDao.selectOverview(FROM, TO.minusNanos(1));
 
         assertThat(referrerExcluded.getTodayInvitedEverDepositedCustomerCount()).isZero();
         assertThat(referrerExcluded.getTotalInvitedEverDepositedCustomerCount()).isZero();
@@ -293,7 +293,7 @@ class StatisticsMapperIT {
         jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?",
                 firstDepositedToday);
 
-        StatisticsOverview inviteeExcluded = statisticsDao.selectOverview(FROM.minusNanos(1), TO);
+        StatisticsOverviewVo inviteeExcluded = statisticsDao.selectOverview(FROM.minusNanos(1), TO);
 
         assertThat(inviteeExcluded.getTodayInvitedEverDepositedCustomerCount()).isZero();
         assertThat(inviteeExcluded.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(2L);
@@ -301,7 +301,7 @@ class StatisticsMapperIT {
         jdbc.update("UPDATE nv_customer SET real_customer = 1 WHERE id = ?",
                 firstDepositedToday);
 
-        StatisticsOverview restored = statisticsDao.selectOverview(
+        StatisticsOverviewVo restored = statisticsDao.selectOverview(
                 FROM.minusNanos(1), TO.minusNanos(1));
 
         assertThat(restored.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
@@ -327,7 +327,7 @@ class StatisticsMapperIT {
                 """, "2026-08-28 12:00:00.000000", invitedCustomer,
                 "2026-08-28 12:00:00.000000");
 
-        StatisticsOverview overview = statisticsDao.selectOverview(FROM, TO);
+        StatisticsOverviewVo overview = statisticsDao.selectOverview(FROM, TO);
 
         assertThat(overview.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
         assertThat(overview.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(1L);
@@ -343,15 +343,15 @@ class StatisticsMapperIT {
         Instant from = Instant.parse("2026-08-28T10:30:00Z");
         Instant to = Instant.parse("2026-08-28T10:45:00Z");
 
-        StatisticsRangeSummary range = statisticsDao.selectRangeSummary(from, to);
-        List<StatisticsTrendPoint> trend = statisticsDao.selectTrend(List.of(
+        StatisticsRangeSummaryVo range = statisticsDao.selectRangeSummary(from, to);
+        List<StatisticsTrendPointVo> trend = statisticsDao.selectTrend(List.of(
                 new StatisticsBucket(0,
                         Instant.parse("2026-08-28T10:00:00Z"),
                         from, to, true)));
 
         assertThat(range.getActiveCustomerCount()).isEqualTo(1L);
         assertThat(trend).singleElement()
-                .extracting(StatisticsTrendPoint::getActiveCustomerCount)
+                .extracting(StatisticsTrendPointVo::getActiveCustomerCount)
                 .isEqualTo(1L);
     }
 
@@ -456,7 +456,7 @@ class StatisticsMapperIT {
                 INSERT INTO nv_product (
                     del, create_time, category_id, name, image, period_days,
                     amount, daily_earning_rate, level, status
-                ) VALUES (0, ?, ?, ?, 'images/statisticsDao.webp', 30,
+                ) VALUES (0, ?, ?, ?, 'images/statistics.webp', 30,
                           100.00, 1.00, 1, 'ENABLED')
                 """, createTime, categoryId, orderNo);
         Long productId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);

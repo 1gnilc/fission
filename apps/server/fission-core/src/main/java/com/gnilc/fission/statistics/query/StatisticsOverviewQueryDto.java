@@ -6,7 +6,7 @@ import java.time.Instant;
 
 /** 经营概览中“今日”的 UTC 闭区间。 */
 @Data
-public class StatisticsOverviewQuery {
+public class StatisticsOverviewQueryDto {
     /** 今日开始时刻，包含。 */
     private Instant from;
 

@@ -1,0 +1,676 @@
+# 重构评审记录与代码案例
+
+记录日期：2026-09-08。最近更新日期：2026-09-09。第 1、3 条补齐类型独立性、读取路径及 BO／VO 契约隔离的例子；第 15、16 条保留方案 B 和 Input 说明。其他案例保留早期审视记录，其中已回滚的类型和路径不代表当前实现。
+
+本文件保存讨论依据及复评线索，不构成另一套执行规则。正式标准以 [standards.md](standards.md) 为准。案例包含尚未按最终标准调整的源码，不能把现有实现或示例名称直接当作最终方案。
+
+## 当时的工作状态
+
+统计读模型合并已提交为 `af3b50c8`；第二项业务命名和职责调整仍未提交，待按正式标准复评。本文档整理没有追加业务代码修改、提交、推送或自动回滚。
+
+## 数据类型
+
+### 1. 数据类型总原则
+
+正式要求见 [标准第 1 条](standards.md#1-数据类型总原则)。评审时分别回答两个问题：
+
+1. 删除这个类型，会失去哪项当前真实职责或已明确的契约？这决定类型是否需要保留。
+2. 在当前这条读取路径里，使用这个类型完成了什么必要处理？这决定该路径是否需要经过它。
+
+| 类型 | 当前职责依据 | 类型判断 |
+| --- | --- | --- |
+| [NewsBo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/entity/bo/NewsBo.java) | 映射 `nv_news` 记录，并由 [createNews、updateNews、enableNews、disableNews](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/NewsServiceImpl.java) 用于创建、修改及启停处理。 | 有真实持久化和业务处理职责，保留。 |
+| [NewsVo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/entity/vo/NewsVo.java) | 表达对外新闻结果；本项目分别维护持久化和 HTTP 输出契约。 | 保留；当前字段是否恰好与 BO 相同，不单独决定其去留。 |
+| 已删除的 `StatisticsRangeSummaryBo`、`StatisticsTrendPointBo` | 仅承接统计聚合结果，再向对应输出复制字段，没有独立的持久化或业务处理职责。 | 合并到对应 Vo，删除同义中间类型。 |
+
+“共用”是在相应契约内复用同一数据表示，不要求所有业务使用一个大类，也不取消本项目既定的持久化与 HTTP 输出隔离。新增调用层、数据来自 SQL 或来自另一项查询，都不自动证明需要新增类型。
+
+数据库映射标记或 `Bo` 名称本身不能替代真实使用证据；同样，类型当前字段相同，也不能替代对其契约和用途的判断。News 的类型判断与列表读取路径判断可以得出不同结论，见下方第 3 条。
+
+### 2. 输入数据范围
+
+以发起 Deposit（充值）为例：
+
+| 调用者提交 | 系统确定               |
+| ---------- | ---------------------- |
+| 充值金额   | 当前客户 ID            |
+| 支付渠道   | 充值状态               |
+| 跳转地址   | 累计实收金额、创建时间 |
+
+判断依据是该次操作中由谁确定这个值。发起充值的当前客户 ID 从身份取得；调整指定客户余额时，目标客户 ID 则属于允许提交的数据。
+
+输入类型不与操作数量一一对应。增加余额和扣减余额都提交“目标客户 ID＋正数金额”，可以共用这份输入类型；增加还是扣减由调用的操作决定。是否共用仍按正式标准的数据类型总原则判断。
+
+### 3. 查询结果
+
+正式要求见 [标准第 3 条](standards.md#3-查询结果)。这里评估面向对外返回的业务查询，不把所有 DAO 返回值都视为应与响应合并的结果。
+
+**统计：同义中间类型没有独立职责。**
+
+```text
+原读取路径：SQL → StatisticsRangeSummaryBo → 字段复制 → StatisticsRangeSummaryVo
+当前读取路径：SQL → StatisticsRangeSummaryVo → HTTP 响应
+```
+
+[StatisticsDao](../../apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/dao/StatisticsDao.java) 和 [StatisticsMapper.xml](../../apps/server/fission-core/src/main/resources/mapper/StatisticsMapper.xml) 当前直接使用 `StatisticsRangeSummaryVo`、`StatisticsTrendPointVo`，不再维护仅供复制的 BO 表示。
+
+[统计概览](../../apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/service/StatisticsService.java#L45) 同样返回 `StatisticsOverviewVo`，SQL 填入统计指标后，由统计代码补入 `currentOnlineCustomerCount`。这个现有例子说明：SQL 阶段没有填齐最终响应，不构成另建查询类型的理由；补入字段也不意味着需要复制一个新对象。
+
+**News：保留持久化类型，同时评估纯读取路径。**
+
+当前 [getNewsPage](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/NewsServiceImpl.java#L64) 的路径是：
+
+```text
+NewsDao.selectAdminPage → NewsBo → 复制基础字段、组合语言内容 → NewsVo
+```
+
+`NewsBo` 在新闻创建、修改和启停操作中的作用独立存在。`NewsVo` 中多出的 `variants`、`coverImageUrl` 则由关联查询和既有输出处理补齐。这些补入字段可以保留在同一个输出对象中，不能单独用来证明列表查询必须先构造一份 BO。
+
+对当前仅复制 BO 基础字段再组成返回数据的列表路径，按第 3 条优先评估的方向是：
+
+```text
+列表读取：SQL 直接填充 NewsVo → 补齐语言内容、派生图片地址 → HTTP
+持久化处理：创建、修改、启停等操作 → NewsBo → 数据库
+```
+
+这会简化列表读取经过的步骤，同时保留 `NewsBo`。本轮只修订标准和说明，尚未执行这项 News 重构；既有分页、过滤、排序、语言内容及图片输出行为仍须在实施时保持。
+
+**字段完全相同：按既定契约处理。**
+
+以下是讨论中给出的假设，用于说明规则边界，并非声称当前 News 的 BO 和 VO 字段完全相同。
+
+| 假设条件 | 类型判断 | 读取或处理路径 |
+| --- | --- | --- |
+| `XxxBo` 是真实持久化记录，`XxxVo` 是 HTTP 输出；两者字段当前相同。 | 本项目分别维护这两个契约，保留两者，HTTP 仍返回 Vo。 | 纯读取优先直接填充 Vo，BO 留在确有需要的持久化或业务处理路径。 |
+| 名为 `XxxBo` 的类型仅用于装载与输出相同的查询结果，没有独立职责。 | 删除该同义中间类型，合并到相应 Vo。 | SQL 和响应共用一份 Vo。 |
+| 操作确实需要先读取或修改 BO 来执行业务规则，再返回结果。 | 保留执行规则需要的 BO 和相应响应 Vo。 | 必要的 BO→VO 映射可以保留，不为省略复制而额外查询数据库。 |
+
+以上结论遵循 [Server 的 HTTP 输出约束](../../apps/server/AGENTS.md#api-contracts)。第 1 条判断类型独立性，第 3 条判断一次面向输出的读取是否需要中间表示；类型存在不等于所有读取必须经过它，字段复制也不自动证明类型应被删除。
+
+### 4. 持久化记录在业务处理中的使用
+
+持久化记录类是供数据库读写使用的类。例如，当前 `DepositBo` 映射充值记录，`WithdrawalBo` 映射提现记录。这里仅使用现有名称说明用途，后缀仍未确定。
+
+项目中的具体例子是拒绝提现，以下调用链已经采用同一个持久化记录类型：
+
+1. [WithdrawalMapper.xml](../../apps/server/fission-core/src/main/resources/mapper/WithdrawalMapper.xml#L80) 的 `selectByIdForUpdate` 执行 `SELECT * FROM nv_withdrawal WHERE id = #{id} FOR UPDATE`，结果映射为 `WithdrawalBo`。
+2. requireRejectable（历史引用：`../../apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/service/WithdrawalOperations.java#L356`） 直接读取该对象的 `status`，只允许 `PENDING` 或 `APPROVED`，然后返回同一个对象。
+3. reject（历史引用：`../../apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/service/WithdrawalOperations.java#L168`） 将这个对象交给 `withdrawalReleaseService.release(withdrawal)`。
+4. [release](../../apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/service/WithdrawalReleaseService.java#L18) 直接从它取得客户 ID、提现金额及记录 ID：
+
+```java
+@Transactional(propagation = Propagation.MANDATORY)
+public void release(WithdrawalBo withdrawal) {
+    balanceMovements.apply(
+            withdrawal.getCustomerId(),
+            LedgerType.WITHDRAWAL_RELEASE,
+            withdrawal.getAmount(),
+            withdrawal.getId().toString());
+}
+```
+
+余额变更接收的是客户 ID、账本类型、金额和引用编号，未接收整份 `WithdrawalBo`。最后，`reject` 通过 DAO 的 `transitionStatus` 更新提现状态；该流程没有将数据库记录复制为另一个业务类，也没有将另一个业务类复制回数据库记录。
+
+这段现有实现说明已确认标准允许的类型使用方式。此例并未发现需要删除的重复类；该标准不改变此流程已有的状态校验、数据库锁或事务。
+
+这意味着内部业务处理可以使用带数据库映射标记的类型。是否创建另一份类型，要看它是否表达了不同的业务数据或约束；数据库标记本身不足以说明复制的价值。
+
+这条标准只适用于所属业务内部的处理代码。外部输入与查询输出继续遵循各自标准及现有 Server AGENTS，不因此直接使用持久化记录类；跨业务调用也继续通过拥有者提供的能力完成。
+
+### 5. 字段重复与继承
+
+项目中存在一个有实际使用依据的继承关系：WithdrawalDetailVo（历史引用：`../../apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/entity/vo/WithdrawalDetailVo.java#L10`） 在提现记录上增加转账尝试列表：
+
+```java
+public class WithdrawalDetailVo extends WithdrawalRecordVo {
+    private List<TransferAttemptVo> transferAttempts;
+}
+```
+
+详情仍表达同一条提现记录。getDetail（历史引用：`../../apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/service/WithdrawalOperations.java#L113`） 会把它传给接收 `WithdrawalRecordVo` 的 `enrichOne`，补入原有支付信息，再设置 `transferAttempts`。这说明继承不仅复用了字段，也有真实调用需要把详情当作一条提现记录处理。
+
+另一个例子中，[WithdrawalAccountDto](../../apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/entity/dto/WithdrawalAccountDto.java#L8) 与 [WithdrawalRecipientDto](../../apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/entity/dto/WithdrawalRecipientDto.java#L6) 都有 `paymentBankId`、`accountHolder`、`accountNumber`，但分别表达：
+
+| 类型                     | 操作                   | 另外需要的输入    |
+| ------------------------ | ---------------------- | ----------------- |
+| `WithdrawalAccountDto`   | 绑定客户保存的提现账户 | `paymentPassword` |
+| `WithdrawalRecipientDto` | 修改某笔提现的收款信息 | `reason`          |
+
+修改某笔提现的收款信息不修改客户保存的提现账户。这两种输入不能仅凭三个重复字段就互相继承，也不自动要求增加公共父类。公共数据组或公共校验若需要独立表达，仍须证明其含义与约束一致，再讨论适合的复用方式。
+
+### 6. 持久化字段与生命周期
+
+项目中的三种记录说明了字段选择的差异：
+
+| 记录 | 当前字段 | 实际用途 |
+| --- | --- | --- |
+| [NewsBo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/entity/bo/NewsBo.java#L20) | `id`、`createTime`、`updateTime`、`del` | 新闻本身具有创建、编辑和逻辑删除的过程。 |
+| [NewsVariantBo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/entity/bo/NewsVariantBo.java#L18) | `id`、`newsId`、`locale`、`title`、`body` | 一条新闻的某种语言内容，由新闻编辑流程整体替换，没有独立编辑或逻辑删除的过程。 |
+| [CustomerLedgerBo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/finance/entity/bo/CustomerLedgerBo.java#L24) | 有 `id`、`createTime`，没有 `updateTime`、`del` | 余额变动的追加记录，应用只创建和查询，不提供修改或删除流程。 |
+
+[updateNews](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/NewsServiceImpl.java#L96) 在同一事务中更新新闻本身，再执行以下实际代码：
+
+```java
+newsVariantDao.delete(Wrappers.<NewsVariantBo>lambdaQuery()
+        .eq(NewsVariantBo::getNewsId, id));
+saveVariants(id, dto.getVariants());
+```
+
+这说明多语言记录随新闻保存被删除并重新插入，而不是独立维护。`NewsVariantBo.id` 用于数据库定位，不代表它具有独立的业务编辑过程。
+
+上述具体字段安排已由 [ADR-0030](../adr/0030-model-content-owned-value-rows-without-independent-lifecycle-fields.md) 和 [ADR-0028](../adr/0028-model-append-only-audit-rows-without-update-or-delete-fields.md) 确定。本轮提炼通用的字段选择标准，不重开这些决定，也不修改表结构或已有业务流程。
+
+### 7. 前端表单与提交数据
+
+Admin 新闻编辑的 [NewsFieldsForm](../../apps/admin/src/views/content/news/modules/form.vue#L39) 包含上传控件需要的文件列表：
+
+```ts
+interface NewsFieldsForm {
+  coverImageObjectKey: string;
+  files: UploadUserFile[];
+  id?: string;
+  publicationTime: string;
+}
+```
+
+实际提交使用 [NewsInput](../../apps/admin/src/api/system/content.ts#L81)，字段只有 `coverImageObjectKey`、`publicationTime`、`variants`。[保存代码](../../apps/admin/src/views/content/news/modules/form.vue#L198) 把编辑时间转换为 UTC 时刻，按需上传封面，然后构造提交数据：
+
+```ts
+const data = {
+  coverImageObjectKey: uploaded?.objectKey ?? values.coverImageObjectKey,
+  publicationTime,
+  variants: toVariants(),
+};
+await (values.id ? updateNews(values.id, data) : createNews(data));
+```
+
+`files` 留给上传控件；提交的是上传后得到的 Image Object Key。编辑记录的 `id` 用于调用更新地址，不混入新闻正文的提交数据。多语言编辑状态也在保存时转换成提交的数组结构。
+
+此处两种类型存在实际差异，字段提取和转换有明确用途。没有这些差异的页面不需要为“表单”这个名称额外复制输入类型。类型声明或断言不会自动删除对象中的额外属性，提交内容仍由实际构造的数据决定。
+
+## 职责与写法
+
+### 8. 先确定完整职责，再决定类的拆合
+
+这里的 module 指负责一项完整能力的代码，可以由一个类或多个协作的类实现。一个类也可以拥有若干内部方法；文件数本身不是职责划分的依据。
+
+项目中的 [DepositPersistenceService.create](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositPersistenceService.java#L32) 在同一事务内创建充值记录和对应的支付交易：
+
+```java
+@Transactional
+public DepositRecords create(DepositBo deposit, PaymentTransactionBo transaction) {
+    Preconditions.checkError(depositRecordService.save(deposit),
+            i18nMessageService.get("system.deposit.create.failed"));
+    transaction.setRefId(deposit.getId());
+    Preconditions.checkError(paymentTransactionService.save(transaction),
+            i18nMessageService.get("system.deposit.create.failed"));
+    return new DepositRecords(deposit, transaction);
+}
+```
+
+它统一负责保存顺序、记录关联和事务结果。虽然涉及两种记录，调用方仍通过一次调用获得成对创建的结果，而不分别保存并自行处理关联与回滚。
+
+[DepositService.initiate](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositService.java#L128) 则负责发起充值的整体过程：[persistNewRecords](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositService.java#L223) 调用上述创建方法；随后调用 Provider 的 `initiateCollection`；拿到结果后再调用 `completeInitiation` 保存。当前入口没有外层事务，Provider 请求发生在这些数据库事务调用之外。
+
+这个例子说明需要保留的具体分工：成对保存本地记录，与编排外部支付发起。它不预先确认现有类名、类数量或全部方法归属；后续重构若调整位置，仍须保持这两个实际责任及现有执行语义。
+
+### 9. 额外封装的价值
+
+项目的 [uploadImage](../../apps/admin/src/composables/use-image-upload.ts#L20) 统一完成图片检查、申请上传地址、上传文件、检查上传结果和确认图片可用。News、Announcement、Banner 表单调用这个函数后，不必各自维护这套步骤。删除它会把这些知识分散回页面，说明这个 module 提供了实际的 leverage。
+
+同一文件还存在以下完整函数：
+
+```ts
+export function useImageUpload() {
+  return { uploadImage, validateImage };
+}
+```
+
+这个函数没有自己的状态、规则或生命周期处理，只返回两个已经导出的函数。当前 News、Announcement、Banner 表单也直接导入 `uploadImage` 等函数。它没有增加另一项上传能力；此例用于说明应检查额外封装是否有独立职责，本轮尚未删除代码。
+
+代码短也不等于没有价值。[finalizeImageUpload](../../apps/admin/src/api/system/image.ts#L31) 的实现只有一个请求调用：
+
+```ts
+export function finalizeImageUpload(objectKey: string) {
+  return requestClient.post<ImageApi.Image>('/image/finalize', { objectKey });
+}
+```
+
+它拥有确认上传所用的地址、HTTP 方法、请求格式和结果类型。这是请求 adapter 的职责，调用者不用重复知道这些协议细节，不能仅因函数短或内部调用另一个函数就删除。
+
+这里采用 deletion test：删除候选封装后，如果调用者需要接管原有规则、顺序或适配工作，它原本就在承担职责；如果只少了一次无职责的间接调用，才有删去的依据。目标是让 interface 提供实际能力并改善 locality，不是统一增减调用层数。
+
+### 10. 工具与共享代码的归属
+
+当前 [IdUtils](../../apps/server/fission-core/src/main/java/com/gnilc/fission/utils/IdUtils.java#L25) 的生成方法是：
+
+```java
+public static String generateTransactionNo() {
+    String timestamp = TRANSACTION_TIME_FORMATTER.format(
+            LocalDateTime.ofInstant(Instant.now(), ZoneOffset.UTC));
+    return "PT" + timestamp + String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
+}
+```
+
+同一个类还校验 `PT` 前缀、总长度和时间部分。Deposit、Withdrawal、Payment 的调用都使用同一种 Payment Transaction Number，并没有让它生成或检查任意业务的 ID。因此，生成和校验规则应归属于支付交易号这一业务概念；多处调用不改变这个归属。
+
+[MaskUtils](../../apps/server/fission-core/src/main/java/com/gnilc/fission/utils/MaskUtils.java#L10) 的生产调用目前只出现在 [TeamCustomerServiceImpl](../../apps/server/fission-core/src/main/java/com/gnilc/fission/customer/service/impl/TeamCustomerServiceImpl.java#L183)，用于遮盖 Team Customer 的昵称和电话号码。当前证据支持由 Team Customer 展示代码拥有这套规则，不支持仅因它是无状态函数就将其视为全应用通用规则。
+
+相反，[confirmDrawerClose](../../apps/admin/src/views/system/components/dirty.ts#L6) 虽然放在 `views/system/components/dirty.ts`，实际已被内容、客户、财务、市场等页面共同使用。例如新闻表单实际导入：
+
+```ts
+import { confirmDrawerClose } from '#/views/system/components/dirty';
+```
+
+它处理的是 Admin 应用中的未保存确认交互，规则不属于 System 业务。适合的归属是应用公共交互代码，而不是某个业务页面内部。它依赖 Element Plus 和 Admin 的本地化能力，这也不构成让 Mobile 依赖它的理由；两个应用继续遵循 [ADR-0013](../adr/0013-keep-mobile-independent-from-admin-application-infrastructure.md) 的独立性决定。
+
+以上例子用于确认归属判断方法，尚未决定具体文件名、包名或迁移路径，也未修改实现。目标是让规则的拥有者可定位，改善 locality，而不是把所有工具集中到一个目录。
+
+### 11. 方法参数表达实际需要
+
+项目中的 [DepositPersistenceService.create](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositPersistenceService.java#L32) 接收 `DepositBo` 和 `PaymentTransactionBo`，因为它需要保存这两份新记录。这里传入记录对象有明确用途。
+
+同一类的 [completeInitiation](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositPersistenceService.java#L43) 则接收 `DepositRecords records`、`String checkoutUrl`、`String providerTransactionNo`。其中 `records` 是包含一份充值记录和一份支付交易的对象，但该方法对它的读取只有：
+
+```java
+PaymentTransactionBo transaction = paymentTransactionService.getByTransactionNo(
+        records.getTransaction().getTransactionNo(), true);
+```
+
+后续代码根据查出的支付交易重新查询充值记录，并使用数据库当前值。传入的 `records.deposit` 和其余旧交易字段均未参与处理。因此，这个参数真正提供的只是本地支付交易号；在后续实施中应考虑直接表达这个需要，同时保留原有查询、加锁与状态校验。
+
+这不是要求每个方法只接收基本类型，也不是要求传入对象的每一个字段都必须被读取。判断的是方法正在处理这份业务数据，还是只通过它间接取得某个值。既有记录可以继续在所属业务内部使用，无需为了缩减参数范围再复制一套同义类型。
+
+同样，[CustomerBalanceMovementService.apply](../../apps/server/fission-core/src/main/java/com/gnilc/fission/finance/service/CustomerBalanceMovementService.java#L39) 的四个参数分别是客户 ID、账本类型、金额和业务引用。是否需要组合成对象应依据整体含义与实际使用，不能仅因有四个参数就要求新增类。
+
+参数设计的判断标准已确认，具体方法声明尚未修改。目标是让 interface 准确显示调用方需要提供的信息。
+
+### 12. Java 接口与实现类
+
+这里讨论 Java 的 `interface` 类型。它是表达 module 的 interface 的一种方式，普通类的公开方法也能提供调用入口。
+
+项目中的 [AboutUsVariantService](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/AboutUsVariantService.java#L6) 是：
+
+```java
+public interface AboutUsVariantService extends IService<AboutUsVariantBo> {
+}
+```
+
+对应的 [实现类](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/AboutUsVariantServiceImpl.java#L9) 也没有新增方法：
+
+```java
+@Service
+public class AboutUsVariantServiceImpl
+        extends ServiceImpl<AboutUsVariantDao, AboutUsVariantBo>
+        implements AboutUsVariantService {
+}
+```
+
+[AboutUsServiceImpl](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/service/impl/AboutUsServiceImpl.java#L44) 使用的是继承的 `lambdaQuery`、`remove`、`saveBatch`；内容校验、整体替换和语言选择仍在调用者中完成。这对声明并未提供更窄的业务契约或多个实际实现，不能仅因其他业务都有同样结构就认为必须保留。后续如何替换仍需保留现有持久化和事务能力。
+
+相对地，[PaymentChannelStrategy](../../apps/server/fission-core/src/main/java/com/gnilc/fission/payment/strategy/PaymentChannelStrategy.java#L28) 已有 NekPay、WatchPay、Suppay、SHPay 的实际实现。[PaymentChannelStrategyRegistry](../../apps/server/fission-core/src/main/java/com/gnilc/fission/payment/strategy/PaymentChannelStrategyRegistry.java#L15) 接收这些实现并按 Provider 选择；充值等调用者通过同一种操作调用不同 Provider。这里存在真实可替换的 adapter，接口有明确用途。
+
+[AboutUsVariantDao](../../apps/server/fission-core/src/main/java/com/gnilc/fission/content/dao/AboutUsVariantDao.java#L7) 虽然也没有新增方法，却是带 `@Mapper` 的 MyBatis 映射声明，应按其框架职责判断，不能与普通业务接口一并按“空接口”删除。
+
+这些例子用于确认是否需要单独声明接口的依据，不决定所有现有接口的去留；本轮尚未修改实现。
+
+## 命名
+
+### 13. 持久化记录类的命名
+
+例如 `DepositBo`、`WithdrawalBo`、`NewsBo`、`NewsVariantBo` 保留这一形式。2026-09-08 核对当前 Server 的 `*Bo.java`，均带有 `@TableName`；现有 [Server AGENTS](../../apps/server/AGENTS.md#api-contracts) 也已区分 BO 与 HTTP 输入、输出。这是已有明确用途的约定。
+
+直接使用业务名或统一换成 `Row` 主要改变命名风格，并不减少类型或转换，且需要同步修改完整引用链；本轮选择保留 `Bo`。业务主体词仍按所属 CONTEXT 校准，不因保留后缀而保留不准确的主体名称。
+
+保留 `Bo` 不要求每个业务固定配齐 DTO、VO，也不保留没有独立含义的复制。类型数量和使用范围继续按正式标准中的对应条目已确认标准决定。
+
+### 14. 后缀的职责含义
+
+数据被数据库查询、经 HTTP 返回或送进前端表格，只是使用过程；这些步骤本身不决定需要一个新的 `Row` 类型。输入与对外结果的后缀按下方已确认约定使用；内部数据和页面编辑类型的命名继续逐项讨论，不能把尚未确认的后缀当成新的全项目模板。
+
+### 15. 方案 B：前后端契约对齐与用途命名
+
+2026-09-09 确认采用方案 B。正式要求由 [标准第 15 条](standards.md#15-前后端业务接口数据的命名) 拥有：Server 保留职责后缀，前端使用命名空间或请求文件的业务上下文与用途名。这里记录实际例子、理由及本次落实范围。
+
+**概览查询：同一份请求，两个语言各自表达。**
+
+Server 的 [StatisticsOverviewQueryDto](../../apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/query/StatisticsOverviewQueryDto.java) 包含 `Instant from` 和 `Instant to`。前端的 [StatisticsApi.OverviewQuery](../../apps/admin/src/api/system/statistics.ts) 将这两个字段定义为字符串，并由 [createTodayStatisticsQuery](../../apps/admin/src/views/dashboard/statistics-data.ts) 生成 UTC 时刻。前端真实请求函数为：
+
+```ts
+export function getStatisticsOverview(data: StatisticsApi.OverviewQuery) {
+  return requestClient.post<StatisticsApi.Overview>(
+    '/statistics/overview',
+    data,
+  );
+}
+```
+
+`StatisticsApi` 表达所属统计接口，`OverviewQuery` 表达概览查询条件，函数返回位置表达 `Overview` 是概览结果。`Query` 与 `Dto` 不需要在前端重复说明输入职责；查询仍通过 POST JSON 请求体提交。
+
+**概览结果：名称不同，JSON 数据没有多一层。**
+
+```text
+SQL 查询 → StatisticsOverviewVo → 同一份 JSON → StatisticsApi.Overview
+```
+
+[StatisticsOverviewVo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/model/StatisticsOverviewVo.java) 仍是 SQL 和响应共用的 Java 结果。前端直接以 `Overview` 描述收到的数据，不建立 `OverviewVo → Overview` 的运行时转换或兼容别名。`todayDepositAmount` 仍为精确金额字符串，`currentOnlineCustomerCount` 仍按既有协议传字符串；改的是类型名称，字段和数据含义保持。
+
+**区间结果：靠实际内容区分范围类型。**
+
+| 前端类型 | 实际内容 | 可见使用位置 |
+| --- | --- | --- |
+| `StatisticsApi.RangeQuery` | `from`、`to`、`granularity`、`timezone` | 提交区间统计查询 |
+| `StatisticsApi.Range` | `summary`、`points` | `getStatisticsRange` 的返回值，以及页面的 `rangeResult` |
+| `StatisticsDateTimeRange` | 两个日期时间字符串组成的范围 | 日期控件与范围准备函数 |
+
+在这些使用处，名字和上下文能够区分查询条件、统计结果与日期编辑值。因此本次保留 `Range`，不因删去 `Vo` 再强制换成更长的名称。若以后实际移动到缺乏这些上下文的位置，再依第 18 条复核。
+
+**其他操作输入：用途名继续保留。**
+
+[CustomerApi.BalanceAdjustmentInput](../../apps/admin/src/api/system/customer.ts) 表达目标客户编号和调整金额；[NewsInput](../../apps/admin/src/api/system/content.ts) 表达新闻请求允许提交的字段。前者依靠命名空间提供 Customer 上下文，后者独立导出时由 `News` 提供业务信息。本次没有修改这些类型，也没有为适配统计命名而引入新命名空间。
+
+这两个名称中的 `Input` 都准确表达操作输入。是否省略这个词，需要另看完整名称和调用上下文；它不是所有输入类型必须添加的后缀，也不因可能冗余就一律删除。`NewsInput` 与含阅读次数、创建时间等字段的 `ContentApi.News` 各有用途，类型是否独立不能仅由后缀决定。
+
+**本次落实。**
+
+前端统计的两项输入使用 `OverviewQuery`、`RangeQuery`，四项结果使用 `Overview`、`Range`、`RangeSummary`、`TrendPoint`。三个 Admin 生产文件与 `af3b50c8` 的原有内容逐字一致；Server 的 Dto／Vo 文件、XML 映射和已恢复图片夹具保持当前实现。本次只调整统计消费者，不扩大到 News、Referral Tier 或 Mobile 的后续候选。
+
+### 16. 前端编辑字段的命名
+
+项目中的 [ReferralTierRow](../../apps/admin/src/views/finance/referral-tier/data.ts#L6) 当前定义为：
+
+```ts
+export type ReferralTierRow = Omit<
+  SettingApi.ReferralTierRule,
+  'rate' | 'threshold'
+> & {
+  rate: number;
+  threshold: number;
+};
+```
+
+[页面加载](../../apps/admin/src/views/finance/referral-tier/index.vue#L49) 把接口的两个字符串转为数字，随后由 `ElInputNumber` 编辑。若保留这份独立的编辑结构，建议命名为 `ReferralTierRuleFormValues`，准确说明它是 Referral Tier Rule 的编辑值，而不是泛称一行数据。
+
+[NewsFieldsForm](../../apps/admin/src/views/content/news/modules/form.vue#L39) 则包含图片上传控件的 `files` 和日期输入值，可按本条命名为 `NewsFormValues`。它在保存时才提取并转换为请求代码拥有的 `NewsInput`：上传文件转成 `coverImageObjectKey`，日期编辑值转成 UTC `publicationTime`，另加入 `variants`。该类型改名仍属于后续新闻重构，本次没有修改新闻代码。当前文件中的 `pendingBodyUploads`、`bodyUploadFailed`、`saved` 是流程状态，不属于该编辑字段类型。
+
+本条职责后缀已确认，具体类型的必要性和名称在实施复评时一并落实，尚未修改代码。纯展示或接口数据进入表格时，继续复用按第 15 条命名的接口结果类型；编辑字段与请求输入相同时直接复用已有输入类型，不因显示或编辑在页面里就增加同义 `FormValues`。
+
+**Input 与表单的关系。**
+
+表单最终交给业务操作处理的数据适合命名为 `XxxInput`。如果编辑值与操作输入没有字段、含义或约束上的差异，表单本身也可以直接复用该输入类型；不能仅凭“正在编辑”和“准备提交”两个阶段就新增两份同义类型。
+
+新闻选择新图片时的现有保存过程说明了需要独立编辑类型的实际原因：
+
+```text
+NewsFieldsForm（规范目标：NewsFormValues）
+  → 上传 files 中选中的文件，取得 coverImageObjectKey
+  → 将本地 publicationTime 转换为 UTC
+  → 组合语言内容 variants，形成 NewsInput
+  → 调用 createNews 或 updateNews
+```
+
+这里的类型区别来自文件与对象键、本地时间与 UTC 时间等真实差异。`saved`、`pendingBodyUploads` 等流程状态继续单独管理，不归入提交输入。此例解释命名与复用规则，不表示已执行新闻重构。
+
+### 17. 内部辅助类型的命名
+
+项目中的 [StatisticsBucket](../../apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/dao/StatisticsBucket.java#L8) 保存一个统计时间分桶的查询边界：
+
+```java
+@Value
+public class StatisticsBucket {
+    int index;
+    Instant bucketStart;
+    Instant from;
+    Instant to;
+    boolean endInclusive;
+}
+```
+
+[StatisticsService](../../apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/service/StatisticsService.java#L66) 先计算分桶，再把它们交给 DAO 查询趋势。它不是持久化记录、HTTP 请求输入或响应结果；直接用 `StatisticsBucket` 表达内容即可，不需要再叫 `StatisticsBucketBo`、`StatisticsBucketDto` 或 `StatisticsBucketVo`。
+
+另一个实际类型 [CollectionInitiationResult](../../apps/server/fission-core/src/main/java/com/gnilc/fission/payment/strategy/collection/CollectionInitiationResult.java#L8) 是：
+
+```java
+@Value
+public class CollectionInitiationResult {
+    URI checkoutUrl;
+    String providerTransactionNo;
+}
+```
+
+它表达 Payment Provider 的 Collection Initiation Result，由支付渠道实现返回给充值处理代码。[DepositService](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositService.java#L148) 使用其渠道交易号与收银台地址保存发起结果，随后另外形成包含本地交易号和充值状态的 `DepositInitiateVo`。两者表达的结果不同；这里的 `Result` 是完整业务名称的一部分，不是把对外输出改叫另一种泛化结果类。
+
+[ProviderCallbackRequestSnapshot](../../apps/server/fission-core/src/main/java/com/gnilc/fission/payment/strategy/callback/ProviderCallbackRequestSnapshot.java#L32) 同样明确说明它保存的是 Provider Callback 请求的快照。它的存在来自实际的请求捕获用途，不要求其他业务为了形式统一也创建 Snapshot。
+
+本条不新增内部输入层或内部输出层。只有先通过类型必要性判断的结构才需要命名，前端内部辅助类型也按同样原则判断。
+
+### 18. 名称与上下文共同表达语义
+
+这里的上下文是维护者在正常阅读和调用时可以获得的信息，不是作者未表达的约定。它可以帮助省略重复词，但不能为名称与可见契约相矛盾提供理由。Server 的 `Bo`、`Dto`、`Vo`，以及前端的用途命名、`FormValues` 约定分别在各自适用范围内继续生效。
+
+| 判断场景 | 命名要求 |
+| --- | --- |
+| 所属 module、类型和调用场景已明确对象与范围 | 名称表达该上下文中的业务意图或行为范围即可，不强制补齐所有限定词。 |
+| 名称表达主要业务能力，内部同时完成该能力所需的步骤 | 不把每个步骤和附带处理都拼进名称；必要的行为约束在 interface 说明中保留。 |
+| 上下文仍不足以区分有业务意义的事实、状态或动作 | 名称需要更精确，使调用预期与实际契约一致。 |
+| 代码移到更宽的共享位置，或实际调用范围发生变化 | 在新的上下文中重新评估名称，不机械保留或机械加长。 |
+
+[isReferralTier](../../apps/mobile/src/views/team/referral-tier/model.ts#L47) 在等级详情页面的局部模型中判断 `gold`、`platinum`、`diamond`；[调用位置](../../apps/mobile/src/views/team/referral-tier/desc/index.vue#L38) 是读取该页面的 `route.query.tier`。当前业务场景已经限定了它需要判断的等级范围，这个名称可以合理保留。不能仅因整个业务领域还存在 regular，就要求它改成 `isManagedReferralTierRouteValue`；如果它实际被用于全域等级判断或迁到失去当前上下文的公共位置，再核对名称与范围。
+
+[getUserInfo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/customer/service/impl/CustomerServiceImpl.java#L235) 位于 Customer 业务代码中，返回 `CustomerInfoVo`，通过当前身份取得 Customer。当前场景能说明“用户”与“当前”的含义，因此名称可以合理保留，不强制改成 `getCurrentCustomerInfo`。Online Presence 续期、无当前 Customer 时返回空值等原有行为仍属于接口约束，不要求逐项进入方法名。
+
+[公告确认处理](../../apps/mobile/src/views/home/index.vue#L97) 则提供了需要检查事实精度的例子：
+
+```ts
+function onAnnouncementAcknowledged() {
+  const activeQueueItem = announcement.value;
+  if (!activeQueueItem) return;
+  homeStore.markAnnouncementShown(activeQueueItem.id);
+  announcementQueue.value = announcementQueue.value.slice(1);
+  announcementOpen.value = announcementQueue.value.length > 0;
+}
+```
+
+[Home Store](../../apps/mobile/src/stores/home.ts#L3) 在确认后才把 ID 写入 `shownAnnouncementIds`。评估时应检查“已显示”和“已确认”在这条调用链中是否仍可能被误认为同一事实；若会造成误解，可用 `acknowledgedAnnouncementIds`、`markAnnouncementAcknowledged`、`isAnnouncementAcknowledged` 表达确认。该例的判断依据是实际事实差异及调用上下文，而不是较长名称本身更正确。确认和关闭行为以及 runtime 生命周期继续遵循 [ADR-0031](../adr/0031-present-applicable-announcements-as-a-runtime-queue.md)。
+
+本条替代“名称必须独立完整描述具体实现”的判断方式，不维护一份特殊名称豁免名单。具体改名要有结合上下文的消歧依据；HTTP 路径、JSON 字段等协议名称的迁移范围另行核对。本轮尚未修改代码。
+
+## 交付与验收
+
+### 19. 以 feature 的完整可用和语义一致为交付单位
+
+修改接口路径时，同步处理受影响的前端请求、Server 路由、权限与验证；修改业务字段时，核对相关类型、读写逻辑、映射与使用方；仅修改内部函数名时，更新定义、导入、调用等实际引用。具体执行说明见本节下方。
+
+### 20. 重构完成的三项门槛
+
+| 门槛 | 要回答的问题 | 需要的证据 |
+| --- | --- | --- |
+| 业务保持 | 原来可以完成的操作、输入约束、数据与访问能力是否仍然成立？ | 与本次变化对应的已有契约和验证；明确选定的名称迁移按正式标准的 feature 交付要求完成。 |
+| 设计目标达成 | 本次明确要解决的命名、职责或重复问题，实际解决了吗？ | 对照已确认标准给出前后差异，例如消除命名歧义、统一职责命名、删除重复定义或复制步骤、减少调用方需要掌握的内部知识。 |
+| 改动完整 | 是否仍有受影响的有效引用、调用链或验证尚未处理？ | 受影响范围已处理完整，必要检查通过；局限和未覆盖部分明确记录，不把半条链当作已完成。 |
+
+每次先说明本次要取得哪种设计成果，不要求一次改动同时改善所有结构维度。纯命名重构可以以符合已确认职责约定或消除实际歧义为成果；仅让名字更长、更具体，不自动构成收益。重构涉及的其他方面不能出现无依据的退步。
+
+用当前代码说明验收的区别：
+
+- 统计读模型合并可以明确指出三组重复表示和逐项复制已消失，因而有结构收益证据；最终仍需对齐已确认命名并验证选定交付版本的查询、输出等契约，不能把该局部收益等同于全部验收通过。
+- 将原 Deposit 方法搬进一个类，只能证明代码位置变化；还需说明职责、定位或调用负担怎样改善。测试通过能支持业务保持，不能单独证明这个结构调整更合适。
+- `isReferralTier`、`getUserInfo` 在当前上下文中合理，可以得到“保留现有名称”的评审结论。无需为产生改动或凑改名数量而重命名。
+
+下表是按实际改动选取证据的对照，不要求每个 feature 都新增一套测试或在所有维度产生变化。
+
+| 结果标准 | 验收证据 | 未达标信号 |
+| --- | --- | --- |
+| 名称准确 | 说明名称与可见上下文共同表达的含义；需要改名时列出旧名→新名及实际消歧收益，并检查完整引用链。 | 把更长、更具体直接视为更正确；或名称与上下文仍不能区分实际职责、事实或范围；迁移后存在残留引用。 |
+| 归属清楚 | 给现有规则或状态标记唯一拥有者；画出当前调用链，说明为何位于此处及其生命周期。 | 规则仍散落在页面、工具或多个实现；为了集中把独立生命周期绑在一起。 |
+| 重复知识减少 | 明确列出消失的字段定义、无语义复制、重复校验／状态规则／同步点，并检查未转移到其他调用者。 | 只减少文件或行数；复制逻辑仍在；所谓共享多出 kind 分派与无关字段。 |
+| interface 负担减少或明确 | 比较真实调用方的步骤、必需参数、排序约束、类型转换及内部知识；组织型改名只声明可证明的导航收益。 | 新 facade 仍暴露原步骤；调用方增加配置或内部标记。 |
+| 业务与协议保持 | 对受影响的身份来源、目标范围、权限 target、字段与 JSON 格式、错误、金额、时间、事务／幂等进行定向验证。 | 只有编译或路由字符串对比；测试替身制造被宣称验证的业务结论。 |
+| 交付完整 | 静态检查与拥有者测试按变更比例通过；清理旧入口、别名及生成噪声；记录未覆盖事项。 | 把测试总数或覆盖率当架构证明；迁移停在半条链；引入无需求的兼容层。 |
+
+每个批次只需一份紧凑验收记录：当前摩擦与证据 → 目标职责／命名 → 明确不变的契约 → 预期消失的复杂度 → 实际前后差异 → 验证结果与限制。它是此次交付说明，不再创建另一套永久规范文件。
+
+已有权威测试优先。类型／方法改名主要靠编译、类型检查与引用检查；SQL／序列化／事务／状态拥有者发生变化时，复用相应真实 seam 的测试。对没有行为变化的文档草案，仅校验结构、链接与事实，不运行应用测试。
+
+## 改名执行与验收的具体案例
+
+本节说明改名怎样才算执行完整，沿用根 [AGENTS.md 的替换与清理要求](../../AGENTS.md#replacement-and-cleanup)，不另作一项命名偏好决策。目标有两个：避免遗漏引用使现有调用失效；避免仅调整内部名称时，无理由地扩大为对外协议或存储结构迁移。名字本身是否需要调整，仍按正式标准中的对应条目的上下文标准判断。
+
+以当前充值列表查询为例，[前端函数](../../apps/admin/src/api/system/finance.ts#L452) 的实际代码是：
+
+```ts
+export function getAdminDepositPage(data: FinanceApi.DepositQuery) {
+  return requestClient.post<PageResult<FinanceApi.Deposit>>(
+    '/deposit-admin/page',
+    data,
+  );
+}
+```
+
+`getAdminDepositPage` 是代码中的调用名称，`/deposit-admin/page` 是真正发往 Server 的地址。函数名本身不会作为请求地址发送给 Server。
+
+**只改函数名的情形。** 假设后续决定将函数命名为 `searchDeposits`，但保留请求地址。需要更新 [页面中的导入和调用](../../apps/admin/src/views/finance/deposit/index.vue#L69) 以及相关代码引用；发送的仍是原来的 POST 请求，因此这次内部改名不要求迁移 Server 路由和权限目标。
+
+**修改接口地址的情形。** 假设另一次职责评估决定把地址改为 `/deposit/search`。如果只改 Server 的映射，页面仍向旧地址发送请求，就无法调用新的处理方法。即使前后端都改了地址，权限和角色定义仍需迁到对应的新访问目标，才能保持原有访问能力。这些字符串分属不同文件，编译通过不等于请求和授权仍然连通。
+
+这里的 `searchDeposits` 和 `/deposit/search` 仅用于说明两种改动的不同范围，不是已经选定的改名目标。当前实际引用链如下：
+
+| 位置 | 实际引用 |
+| --- | --- |
+| [DepositOperationController](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/controller/DepositOperationController.java#L20) | 类上的 `@RequestMapping("/deposit-admin")` 与方法上的 `@PostMapping("/page")` 共同声明该地址 |
+| [Admin 请求函数](../../apps/admin/src/api/system/finance.ts#L452) | 向 `/deposit-admin/page` 发送 POST 请求 |
+| [权限定义](../../apps/server/deploy/sql/17_customer_finance_permissions.sql#L50) | `POST:/deposit-admin/page` |
+| [角色授权](../../apps/server/deploy/sql/21_admin_capability_roles.sql#L153) | 为拥有相应职责的角色授权该访问目标 |
+| [角色目录验收数据](../../apps/server/fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt#L252) | 明确列出同一个访问目标 |
+
+仅调整 Controller 类名，不改变这里声明的路径；若后续决定修改这个路径，则要同步迁移请求调用、访问目标和授权定义，并沿真实 HTTP 与授权路径验证。编译通过不足以证明这条字符串引用链已完整处理。涉及访问目标时继续按 [Role Design](../role/role-design.md) 核对拥有者，不借改名扩大或缩小原有授权。
+
+字段还可能通过内部字符串绑定被使用。例如 [ProductVo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/market/entity/vo/ProductVo.java#L20) 的实际代码：
+
+```java
+private String image;
+@ObjectKeyToUrl("image")
+private String imageUrl;
+```
+
+如果后续选定修改 `image` 字段名，需要一并核对这个注解引用，以及 [Admin](../../apps/admin/src/api/system/market.ts#L25)、[Mobile](../../apps/mobile/src/api/core/market.ts#L25) 的契约定义和实际使用。是否连同 [数据库中的 image 列](../../apps/server/deploy/sql/19_market.sql#L37) 改名，是需要明确的存储迁移范围；不能靠只修改 Java 字段或初始化 SQL 代替完整迁移。本例只展示需要检查的引用，不预先认定 `image` 必须改名。
+
+命名一致性关注含义与职责，允许已有格式映射，例如 Java 的 `createTime` 与 SQL 的 `create_time`。确有存量结构或存量引用需要迁移时，应列明旧值、新值及处理方式；历史记录或历史验收数据按其实际用途处理，不做无差别的旧字符串替换。
+
+以上路径、字段和表结构均未修改；它们仍在本轮重构的可评估范围内。是否改名按已确认的上下文标准判断，确定需要改名的部分再完整落实。
+
+## 现有改动的复评线索
+
+以下案例来自 2026-09-07 的代码审视，包含当时尚未提交的改动，作为讨论证据保留。目标描述尚不是已选定的类拆分、文件树或方法 interface；Strong 表示案例证据足以支持讨论，不表示实施方案已经确认。
+
+### 统计共用读模型 · Strong
+
+当前：相同读取事实分 BO／VO → 三组逐项复制 → 同一字段多处维护。
+
+目标：一份读取定义 → 在线数量仍由原拥有者补充 → SQL 与 JSON 契约独立验证。
+
+事实：已提交的统计重构删除了三组同义表示和复制；SQL 直接返回读模型，序列化约束保留。
+
+标准落点：适合作为类型标准的正例：用相同语义、无独立写生命周期和可见性差异解释共用条件。不能推广为所有实体直接输出。
+
+locality：同一统计字段不再跨 BO／VO 同步；leverage：调用方直接使用完整读取结果；depth：无语义转换消失。
+
+- [apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/dao/StatisticsDao.java:15](../../apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/dao/StatisticsDao.java#L15)
+- [apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/service/StatisticsService.java:45](../../apps/server/fission-core/src/main/java/com/gnilc/fission/statistics/service/StatisticsService.java#L45)
+
+### Deposit 合并的价值需要重新证明 · Strong
+
+当前：以同一业务名称为合并依据 → 旧流程追加至同一类 → 依赖从 11 个变为 14 个。
+
+目标：先说明 Deposit 的责任范围 → 定位原有规则与事务拥有者 → 只认领有证据的结构成果。
+
+事实：当前未提交改动把搜索、支付详情和完成方法移入 DepositService；没有因此消除原流程的调用步骤。
+
+标准落点：暂不认定它是更好的或更坏的最终结构。按职责、调用知识和现有一致性机制复评；不因 14 个依赖就要求拆分，也不因删了一个类就判定成功。
+
+locality 与 leverage 尚需证据；depth 不能从文件减少推导；真实 Payment Application seam 保留。
+
+- [apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositService.java:78](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositService.java#L78)
+- [apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositService.java:443](../../apps/server/fission-core/src/main/java/com/gnilc/fission/deposit/service/DepositService.java#L443)
+
+### WithdrawalOperations 需结合上下文复评 · Strong
+
+当前：Administration 换成 Operations → 查询和变更流程基本原样 → 需要结合所属 module 与实际调用判断职责表达。
+
+目标：先描述相邻 module 各自职责 → 保留用户确认的读写组合 → 再依据真实责任确定名字。
+
+事实：旧新实现经类型与方法名映射后只剩 import 排序；WithdrawalService 本身也含 submit 等 operation。
+
+标准落点：当前名称保留为复评项。纯替换后缀不能证明深度收益，是否需要再次改名则要结合上下文判断；不重新提出 Queries／Operations 拆分，也不预设要把所有 Withdrawal 文件压进一个类。
+
+interface 必须说明真实责任差异；命名校正先改善 locality，未证明的 depth 不宣称。
+
+- apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/service/WithdrawalOperations.java:97（历史引用：`../../apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/service/WithdrawalOperations.java#L97`）
+- [apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/service/WithdrawalService.java:76](../../apps/server/fission-core/src/main/java/com/gnilc/fission/withdrawal/service/WithdrawalService.java#L76)
+
+### Admin：共享同一上传知识，保留独立设置规则 · Strong
+
+当前：News／Announcement 复制上传状态门禁 → Work／Withdrawal 混在一种表单 state → 以相似代码为共享依据。
+
+目标：相同上传状态知识有一个拥有者 → 不同 Setting 保持各自规则 → 共享机制按真实相同性判断。
+
+事实：两个正文表单重复上传计数、失败恢复和保存门禁；另一处四类 Setting 的统一 state 则混合了不同契约。
+
+标准落点：同一工作流知识可以收拢；“都有星期和时区”不足以统一 Work 与 Withdrawal。以既有表单失败恢复和 Work 独立性测试校准结果，暂不指定新抽象。
+
+locality：同一门禁只维护一次；leverage：页面不再排序共享机制；seam 保留独立业务规则。
+
+- [apps/admin/src/views/content/news/modules/form.vue:57](../../apps/admin/src/views/content/news/modules/form.vue#L57)
+- [apps/admin/src/views/content/announcement/modules/form.vue:72](../../apps/admin/src/views/content/announcement/modules/form.vue#L72)
+- [apps/admin/src/views/setting/components/domain-setting-page.vue:39](../../apps/admin/src/views/setting/components/domain-setting-page.vue#L39)
+
+### Mobile：结合上下文识别集合与生命周期 · Strong
+
+当前：公告 ID 在确认后记录 → HomeStore 持有 runtime 确认集合 → 详情页的 ReferralTier 表达三种可选等级。
+
+目标：结合上下文判断状态名称的事实精度 → 队列与确认集合保留各自寿命 → 调用者能理解所在场景的等级范围。
+
+事实：公告 ID 在确认后记录；当前展示队列属于一次加载，确认记录属于应用 runtime。另一个 ReferralTier 类型仅含 gold／platinum／diamond，而领域完整集合还含 regular。
+
+标准落点：三值与四值的集合差异是事实，但不能脱离详情页上下文据此强制改名；当前 isReferralTier 可以合理保留。公告命名是否需要校正同样由事实精度及上下文决定。验证仍覆盖队列顺序、运行期行为、三种详情与四级进度，不强制合并不同集合。
+
+locality：按事实和生命周期归属；leverage：使用方能由名称和上下文理解范围；depth 不靠增加 helper 制造。
+
+- [apps/mobile/src/stores/home.ts:3](../../apps/mobile/src/stores/home.ts#L3)
+- [apps/mobile/src/views/home/index.vue:82](../../apps/mobile/src/views/home/index.vue#L82)
+- [apps/mobile/src/views/team/referral-tier/model.ts:5](../../apps/mobile/src/views/team/referral-tier/model.ts#L5)
+
+以上校准遵循既有 ADR：身份区分 0014、前端独立性 0013、图片 0019、输入原文 0022、内容生命周期 0030、公告 runtime 0031、支付事实 0035、统计口径 0038、角色划分 0040。没有借此次草案重开这些业务决策。
+
+## 当前 Row 用法的复评线索
+
+本次核对当前分支的生产类型声明，找到以下具体用法。这些事实用于应用上方约束，不表示已经决定各类型的新名称或执行代码修改。
+
+| 当前类型 | 实际用途 | 后续判断方向 |
+| --- | --- | --- |
+| [ReferralTierRow](../../apps/admin/src/views/finance/referral-tier/data.ts#L6) | 从接口类型派生，将 `rate`、`threshold` 转成数字供页面输入控件编辑。 | 若保留独立类型，名称应明确表达编辑数据；是否保留转换也需依据既有字段契约判断。 |
+| [I18nMessageTableRow](../../apps/admin/src/views/system/i18n-message/index.vue#L28) | 在接口的 `MessageItem` 上增加 `rowKey`；其值直接复制 `messageKey`。 | 先评估表格直接以 `messageKey` 为键、复用原接口类型，避免只给重复类型更换后缀。 |
+| [PaymentBankImportRowDto](../../apps/server/fission-core/src/main/java/com/gnilc/fission/payment/entity/dto/PaymentBankImportRowDto.java#L6) | `PaymentBankImportDto.banks` 中的一项导入输入，包含 `name`、`bankCode`。 | 它是导入输入，不是持久化记录或对外输出；按输入类型的命名标准单独检查，不能归入统一的存储 Row。 |
+
+`I18nMessageTableRow` 的实际定义是：
+
+```ts
+interface I18nMessageTableRow extends I18nMessageApi.MessageItem {
+  rowKey: string;
+}
+```
+
+其 [数据构造](../../apps/admin/src/views/system/i18n-message/index.vue#L56) 直接将 `messageKey` 赋给 `rowKey`，表格再用 `rowKey` 作为键。这没有增加新的业务事实，是应优先复评类型必要性的实例。
+
+`ReferralTierRow` 的 [页面代码](../../apps/admin/src/views/finance/referral-tier/index.vue#L49) 则把接口字符串转为数字，随后通过 `ElInputNumber` 编辑并保存，实际用途与单纯的响应数据或展示行不同。后续命名应反映这种区别。
+
+前端模板中的局部 `row` 变量、表格框架属性和业务类型后缀分别按其实际含义判断，不做字符串级统一替换。测试辅助类型也不作为生产业务类型的命名依据。
+
+## 后续工作
+
+标准 v1.3 已确认，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
+
+- 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
+- 旧版总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，保留整体方向与历史分析；其中的历史完成标记不自动代表当前代码状态。
+
+这两份 HTML 按仓库现有忽略规则仅保存在本地，不随 Git 提交分发；正式标准与本文件可独立阅读，不依赖本地报告存在。

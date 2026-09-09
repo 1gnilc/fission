@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 
 /** 区间汇总。 */
 @Data
-public class StatisticsRangeSummary {
+public class StatisticsRangeSummaryVo {
     private Long newCustomerCount;
     private Long depositCustomerCount;
     private Long firstDepositCustomerCount;

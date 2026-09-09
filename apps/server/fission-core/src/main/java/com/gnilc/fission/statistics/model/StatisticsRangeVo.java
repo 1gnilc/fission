@@ -6,7 +6,7 @@ import java.util.List;
 
 /** 区间汇总和趋势。 */
 @Data
-public class StatisticsRange {
-    private StatisticsRangeSummary summary;
-    private List<StatisticsTrendPoint> points;
+public class StatisticsRangeVo {
+    private StatisticsRangeSummaryVo summary;
+    private List<StatisticsTrendPointVo> points;
 }

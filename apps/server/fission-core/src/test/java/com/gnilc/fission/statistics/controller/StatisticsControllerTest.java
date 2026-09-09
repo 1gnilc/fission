@@ -2,10 +2,10 @@ package com.gnilc.fission.statistics.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.config.LongNumberJacksonConfiguration;
-import com.gnilc.fission.statistics.model.StatisticsOverview;
-import com.gnilc.fission.statistics.model.StatisticsRange;
-import com.gnilc.fission.statistics.model.StatisticsRangeSummary;
-import com.gnilc.fission.statistics.model.StatisticsTrendPoint;
+import com.gnilc.fission.statistics.model.StatisticsOverviewVo;
+import com.gnilc.fission.statistics.model.StatisticsRangeVo;
+import com.gnilc.fission.statistics.model.StatisticsRangeSummaryVo;
+import com.gnilc.fission.statistics.model.StatisticsTrendPointVo;
 import com.gnilc.fission.statistics.service.StatisticsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,7 +44,7 @@ class StatisticsControllerTest {
 
     @Test
     void overviewAndRangeAcceptUtcClosedIntervals() throws Exception {
-        StatisticsOverview overview = new StatisticsOverview();
+        StatisticsOverviewVo overview = new StatisticsOverviewVo();
         overview.setTodayNewCustomerCount(3L);
         overview.setTodayInvitedRegistrationCustomerCount(5L);
         overview.setTotalInvitedRegistrationCustomerCount(25L);
@@ -55,16 +55,16 @@ class StatisticsControllerTest {
                 "2026-08-27T23:00:00Z".equals(query.getFrom().toString())
                         && "2026-08-28T03:47:19Z".equals(query.getTo().toString()))))
                 .thenReturn(overview);
-        StatisticsRangeSummary summary = new StatisticsRangeSummary();
+        StatisticsRangeSummaryVo summary = new StatisticsRangeSummaryVo();
         summary.setDepositCustomerCount(2L);
         summary.setDepositAmount(new BigDecimal("150.123400"));
         summary.setWithdrawalAmount(BigDecimal.ZERO);
-        StatisticsTrendPoint point = new StatisticsTrendPoint();
+        StatisticsTrendPointVo point = new StatisticsTrendPointVo();
         point.setBucketStart(Instant.parse("2026-08-27T23:00:00Z"));
         point.setDepositCustomerCount(2L);
         point.setDepositAmount(new BigDecimal("150.123456"));
         point.setWithdrawalAmount(BigDecimal.ZERO);
-        StatisticsRange range = new StatisticsRange();
+        StatisticsRangeVo range = new StatisticsRangeVo();
         range.setSummary(summary);
         range.setPoints(List.of(point));
         when(statisticsService.getRange(argThat(query ->

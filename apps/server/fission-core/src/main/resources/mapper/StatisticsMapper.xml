@@ -29,7 +29,7 @@
     </sql>
 
     <select id="selectOverview"
-            resultType="com.gnilc.fission.statistics.model.StatisticsOverview">
+            resultType="com.gnilc.fission.statistics.model.StatisticsOverviewVo">
         WITH <include refid="successfulDepositPaymentCtes"/>,
         invited_registration_customers AS (
             SELECT invited_customer.create_time AS registration_time
@@ -164,7 +164,7 @@
     </select>
 
     <select id="selectRangeSummary"
-            resultType="com.gnilc.fission.statistics.model.StatisticsRangeSummary">
+            resultType="com.gnilc.fission.statistics.model.StatisticsRangeSummaryVo">
         WITH <include refid="successfulDepositPaymentCtes"/>
         SELECT (
                    SELECT COUNT(*)
@@ -211,7 +211,7 @@
     </select>
 
     <select id="selectTrend"
-            resultType="com.gnilc.fission.statistics.model.StatisticsTrendPoint">
+            resultType="com.gnilc.fission.statistics.model.StatisticsTrendPointVo">
         WITH buckets AS (
             <foreach collection="buckets" item="bucket" separator=" UNION ALL ">
                 SELECT #{bucket.index} AS bucket_index,

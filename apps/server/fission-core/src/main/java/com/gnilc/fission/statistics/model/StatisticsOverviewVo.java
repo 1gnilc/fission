@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 
 /** 经营概览。 */
 @Data
-public class StatisticsOverview {
+public class StatisticsOverviewVo {
     private Long todayNewCustomerCount;
     private Long totalCustomerCount;
     private Long todayInvitedRegistrationCustomerCount;
