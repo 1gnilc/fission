@@ -7,9 +7,6 @@ import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
-import com.gnilc.fission.admin.entity.bo.AdminBo;
-import com.gnilc.fission.admin.service.AdminService;
-import com.gnilc.fission.context.UserContextService;
 import com.gnilc.fission.setting.SettingKey;
 import com.gnilc.fission.setting.SettingKeys;
 import com.gnilc.fission.setting.dao.SettingDao;
@@ -47,26 +44,23 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** 读取 typed Settings、管理 Reg Setting 并查询不可变 Setting Logs。 */
+/** 读取 typed Settings、编排各 Setting 组并查询不可变 Setting Logs。 */
 @Service
 public class SettingService {
     private final SettingDao settingDao;
     private final SettingLogDao settingLogDao;
-    private final AdminService adminService;
-    private final UserContextService userContextService;
+    private final SettingChangeApplication settingChangeApplication;
     private final I18nMessageService i18nMessageService;
 
     /** 创建 Setting 应用服务。 */
     public SettingService(
             SettingDao settingDao,
             SettingLogDao settingLogDao,
-            AdminService adminService,
-            UserContextService userContextService,
+            SettingChangeApplication settingChangeApplication,
             I18nMessageService i18nMessageService) {
         this.settingDao = settingDao;
         this.settingLogDao = settingLogDao;
-        this.adminService = adminService;
-        this.userContextService = userContextService;
+        this.settingChangeApplication = settingChangeApplication;
         this.i18nMessageService = i18nMessageService;
     }
 
@@ -190,39 +184,37 @@ public class SettingService {
     public void updateWithdrawalSetting(WithdrawalSettingDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.setting.withdrawal.required"));
-        List<SettingKey<?>> keys = List.of(
-                SettingKeys.WITHDRAWAL_FEE_RATE,
-                SettingKeys.WITHDRAWAL_MIN_AMOUNT,
-                SettingKeys.WITHDRAWAL_MAX_AMOUNT,
+        String feeRate = canonicalValue(SettingKeys.WITHDRAWAL_FEE_RATE, dto.getFeeRate());
+        String minAmount = canonicalValue(
+                SettingKeys.WITHDRAWAL_MIN_AMOUNT, dto.getMinAmount());
+        String maxAmount = canonicalValue(
+                SettingKeys.WITHDRAWAL_MAX_AMOUNT, dto.getMaxAmount());
+        String submissionWindowEnabled = canonicalFormattedValue(
                 SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED,
+                dto.getSubmissionWindowEnabled());
+        String submissionWeekdays = canonicalFormattedValue(
                 SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS,
+                dto.getSubmissionWeekdays());
+        String submissionStart = canonicalValue(
                 SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME,
+                dto.getSubmissionStart());
+        String submissionEnd = canonicalValue(
                 SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME,
-                SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE);
-        List<String> values = List.of(
-                canonicalValue(SettingKeys.WITHDRAWAL_FEE_RATE, dto.getFeeRate()),
-                canonicalValue(SettingKeys.WITHDRAWAL_MIN_AMOUNT, dto.getMinAmount()),
-                canonicalValue(SettingKeys.WITHDRAWAL_MAX_AMOUNT, dto.getMaxAmount()),
-                canonicalFormattedValue(SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED,
-                        dto.getSubmissionWindowEnabled()),
-                canonicalFormattedValue(SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS,
-                        dto.getSubmissionWeekdays()),
-                canonicalValue(SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME,
-                        dto.getSubmissionStart()),
-                canonicalValue(SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME,
-                        dto.getSubmissionEnd()),
-                canonicalValue(SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE,
-                        dto.getSubmissionTimeZone()));
-        BigDecimal min = SettingKeys.WITHDRAWAL_MIN_AMOUNT.parse(values.get(1));
-        BigDecimal max = SettingKeys.WITHDRAWAL_MAX_AMOUNT.parse(values.get(2));
+                dto.getSubmissionEnd());
+        String submissionTimeZone = canonicalValue(
+                SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE,
+                dto.getSubmissionTimeZone());
+        BigDecimal min = SettingKeys.WITHDRAWAL_MIN_AMOUNT.parse(minAmount);
+        BigDecimal max = SettingKeys.WITHDRAWAL_MAX_AMOUNT.parse(maxAmount);
         Preconditions.checkArgument(min.signum() > 0 && max.compareTo(min) >= 0,
                 i18nMessageService.get("system.setting.withdrawal.range.invalid"));
         boolean windowEnabled = SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED.parse(
-                values.get(3));
-        Set<DayOfWeek> weekdays = SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS.parse(values.get(4));
-        LocalTime start = SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME.parse(values.get(5));
-        LocalTime end = SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME.parse(values.get(6));
-        ZoneId timeZone = SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE.parse(values.get(7));
+                submissionWindowEnabled);
+        Set<DayOfWeek> weekdays = SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS.parse(
+                submissionWeekdays);
+        LocalTime start = SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME.parse(submissionStart);
+        LocalTime end = SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME.parse(submissionEnd);
+        ZoneId timeZone = SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE.parse(submissionTimeZone);
         try {
             new WithdrawalSubmissionWindow(
                     windowEnabled, weekdays, start, end, timeZone);
@@ -230,7 +222,25 @@ public class SettingService {
             throw new InvalidArgumentException(
                     i18nMessageService.get("system.setting.withdrawal.value.invalid"), exception);
         }
-        updateSettings(keys, values);
+        settingChangeApplication.apply(lockRequiredChanges(List.of(
+                new SettingValueUpdate(SettingKeys.WITHDRAWAL_FEE_RATE, feeRate),
+                new SettingValueUpdate(SettingKeys.WITHDRAWAL_MIN_AMOUNT, minAmount),
+                new SettingValueUpdate(SettingKeys.WITHDRAWAL_MAX_AMOUNT, maxAmount),
+                new SettingValueUpdate(
+                        SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED,
+                        submissionWindowEnabled),
+                new SettingValueUpdate(
+                        SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS,
+                        submissionWeekdays),
+                new SettingValueUpdate(
+                        SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME,
+                        submissionStart),
+                new SettingValueUpdate(
+                        SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME,
+                        submissionEnd),
+                new SettingValueUpdate(
+                        SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE,
+                        submissionTimeZone))));
     }
 
     /** 读取当前 Work Schedule。 */
@@ -256,51 +266,40 @@ public class SettingService {
     public void updateWorkSetting(WorkSettingDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.setting.work.required"));
-        List<SettingKey<?>> keys = List.of(
+        String allowedWeekdays = canonicalWorkFormattedValue(
                 SettingKeys.WORK_SCHEDULE_WEEKDAYS,
-                SettingKeys.WORK_SCHEDULE_TIME_ZONE);
-        List<String> values = List.of(
-                canonicalWorkFormattedValue(SettingKeys.WORK_SCHEDULE_WEEKDAYS,
-                        dto.getAllowedWeekdays()),
-                canonicalWorkValue(SettingKeys.WORK_SCHEDULE_TIME_ZONE,
-                        dto.getTimeZone()));
-        updateSettings(keys, values);
+                dto.getAllowedWeekdays());
+        String timeZone = canonicalWorkValue(
+                SettingKeys.WORK_SCHEDULE_TIME_ZONE,
+                dto.getTimeZone());
+        settingChangeApplication.apply(lockRequiredChanges(List.of(
+                new SettingValueUpdate(SettingKeys.WORK_SCHEDULE_WEEKDAYS, allowedWeekdays),
+                new SettingValueUpdate(SettingKeys.WORK_SCHEDULE_TIME_ZONE, timeZone))));
     }
 
     @Transactional
     public void updateReferralLevelSetting(ReferralLevelSettingDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.setting.referralLevel.required"));
-        List<SettingKey<BigDecimal>> keys = referralLevelKeys();
-        List<String> values = List.of(
-                canonicalRate(keys.get(0), dto.getLevel1Rate()),
-                canonicalRate(keys.get(1), dto.getLevel2Rate()),
-                canonicalRate(keys.get(2), dto.getLevel3Rate()));
-        List<SettingBo> changed = new ArrayList<>();
-        List<String> oldValues = new ArrayList<>();
-        for (int index = 0; index < keys.size(); index++) {
-            SettingKey<BigDecimal> key = keys.get(index);
-            SettingBo setting = settingDao.selectByNameForUpdate(key.getName());
-            String oldValue = key.format(parseStoredRate(key, setting));
-            if (!oldValue.equals(values.get(index))) {
-                oldValues.add(oldValue);
-                setting.setValue(values.get(index));
-                changed.add(setting);
-            }
-        }
-        if (changed.isEmpty()) {
-            return;
-        }
-        AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
-        Preconditions.checkError(admin != null && admin.getId() != null,
-                i18nMessageService.get("system.setting.admin.missing"));
-        for (int index = 0; index < changed.size(); index++) {
-            SettingBo setting = changed.get(index);
-            Preconditions.checkError(settingDao.updateById(setting) == 1,
-                    i18nMessageService.get("system.setting.update.failed"));
-            appendSettingLog(setting.getName(), oldValues.get(index),
-                    setting.getValue(), admin.getId());
-        }
+        String level1Rate = canonicalRate(
+                SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE,
+                dto.getLevel1Rate());
+        String level2Rate = canonicalRate(
+                SettingKeys.REFERRAL_LEVEL_REWARD_L2_RATE,
+                dto.getLevel2Rate());
+        String level3Rate = canonicalRate(
+                SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE,
+                dto.getLevel3Rate());
+        settingChangeApplication.apply(lockRequiredChanges(List.of(
+                new SettingValueUpdate(
+                        SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE,
+                        level1Rate),
+                new SettingValueUpdate(
+                        SettingKeys.REFERRAL_LEVEL_REWARD_L2_RATE,
+                        level2Rate),
+                new SettingValueUpdate(
+                        SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE,
+                        level3Rate))));
     }
 
     /** 更新 Reg Setting 并追加审计日志。 */
@@ -328,36 +327,19 @@ public class SettingService {
         if (!amountChanged && !countryCodesChanged) {
             return;
         }
-
-        AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
-        Preconditions.checkError(admin != null && admin.getId() != null,
-                i18nMessageService.get("system.setting.admin.missing"));
+        List<SettingValueChange> changes = new ArrayList<>();
         if (amountChanged) {
-            amountSetting.setValue(newAmount);
-            Preconditions.checkError(settingDao.updateById(amountSetting) == 1,
-                    i18nMessageService.get("system.setting.update.failed"));
-            appendSettingLog(
-                    amountSetting.getName(), oldAmount, newAmount, admin.getId());
+            changes.add(new SettingValueChange(
+                    SettingKeys.REG_GIFT_AMOUNT, amountSetting, oldAmount, newAmount));
         }
         if (countryCodesChanged) {
-            if (countryCodesSetting == null) {
-                countryCodesSetting = new SettingBo();
-                countryCodesSetting.setName(
-                        SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName());
-                countryCodesSetting.setValue(newCountryCodes);
-                Preconditions.checkError(settingDao.insert(countryCodesSetting) == 1,
-                        i18nMessageService.get("system.setting.update.failed"));
-            } else {
-                countryCodesSetting.setValue(newCountryCodes);
-                Preconditions.checkError(settingDao.updateById(countryCodesSetting) == 1,
-                        i18nMessageService.get("system.setting.update.failed"));
-            }
-            appendSettingLog(
-                    SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES.getName(),
+            changes.add(new SettingValueChange(
+                    SettingKeys.NORMAL_REGISTRATION_COUNTRY_CODES,
+                    countryCodesSetting,
                     oldCountryCodes,
-                    newCountryCodes,
-                    admin.getId());
+                    newCountryCodes));
         }
+        settingChangeApplication.apply(changes);
     }
 
     /** 创建或更新已注册的 Payment Redirect Origins。 */
@@ -372,29 +354,11 @@ public class SettingService {
         if (newValue.equals(oldValue)) {
             return;
         }
-
-        AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
-        Preconditions.checkError(admin != null && admin.getId() != null,
-                i18nMessageService.get("system.setting.admin.missing"));
-        if (setting == null) {
-            setting = new SettingBo();
-            setting.setName(SettingKeys.PAYMENT_REDIRECT_ORIGINS.getName());
-            setting.setValue(newValue);
-            Preconditions.checkError(settingDao.insert(setting) == 1,
-                    i18nMessageService.get("system.setting.update.failed"));
-        } else {
-            setting.setValue(newValue);
-            Preconditions.checkError(settingDao.updateById(setting) == 1,
-                    i18nMessageService.get("system.setting.update.failed"));
-        }
-
-        SettingLogBo log = new SettingLogBo();
-        log.setName(setting.getName());
-        log.setOldValue(oldValue);
-        log.setNewValue(newValue);
-        log.setAdminId(admin.getId());
-        Preconditions.checkError(settingLogDao.insert(log) == 1,
-                i18nMessageService.get("system.setting.update.failed"));
+        settingChangeApplication.apply(List.of(new SettingValueChange(
+                SettingKeys.PAYMENT_REDIRECT_ORIGINS,
+                setting,
+                oldValue,
+                newValue)));
     }
 
     /** Query the fixed Customer Support Settings group. */
@@ -427,36 +391,32 @@ public class SettingService {
                 SettingKeys.TELEGRAM_CHANNEL_LINK.getName());
         SettingBo botLink = settingDao.selectByNameForUpdate(
                 SettingKeys.TELEGRAM_BOT_LINK.getName());
-        if (Objects.equals(valueOf(supportLink), dto.getTelegramSupportLink())
-                && Objects.equals(valueOf(channelLink), dto.getTelegramChannelLink())
-                && Objects.equals(valueOf(botLink), dto.getTelegramBotLink())
-                && Objects.equals(supportHours.getValue(), dto.getSupportHours())) {
-            return;
-        }
-
-        AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
-        Preconditions.checkError(admin != null && admin.getId() != null,
-                i18nMessageService.get("system.setting.admin.missing"));
-        replaceSetting(
+        List<SettingValueChange> changes = new ArrayList<>();
+        addChange(
+                changes,
                 SettingKeys.TELEGRAM_SUPPORT_LINK,
                 supportLink,
-                dto.getTelegramSupportLink(),
-                admin.getId());
-        replaceSetting(
+                valueOf(supportLink),
+                dto.getTelegramSupportLink());
+        addChange(
+                changes,
                 SettingKeys.TELEGRAM_CHANNEL_LINK,
                 channelLink,
-                dto.getTelegramChannelLink(),
-                admin.getId());
-        replaceSetting(
+                valueOf(channelLink),
+                dto.getTelegramChannelLink());
+        addChange(
+                changes,
                 SettingKeys.TELEGRAM_BOT_LINK,
                 botLink,
-                dto.getTelegramBotLink(),
-                admin.getId());
-        replaceSetting(
+                valueOf(botLink),
+                dto.getTelegramBotLink());
+        addChange(
+                changes,
                 SettingKeys.SUPPORT_HOURS,
                 supportHours,
-                dto.getSupportHours(),
-                admin.getId());
+                supportHours.getValue(),
+                dto.getSupportHours());
+        settingChangeApplication.apply(changes);
     }
 
     /** 分页查询不可变 Setting Logs。 */
@@ -622,33 +582,28 @@ public class SettingService {
         }
     }
 
-    private void updateSettings(List<SettingKey<?>> keys, List<String> values) {
-        List<SettingBo> changed = new ArrayList<>();
-        List<String> oldValues = new ArrayList<>();
-        for (int index = 0; index < keys.size(); index++) {
-            SettingKey<?> key = keys.get(index);
+    private List<SettingValueChange> lockRequiredChanges(List<SettingValueUpdate> updates) {
+        List<SettingValueChange> changes = new ArrayList<>();
+        for (SettingValueUpdate update : updates) {
+            SettingKey<?> key = update.getKey();
             SettingBo setting = settingDao.selectByNameForUpdate(key.getName());
             Preconditions.checkError(setting != null,
                     i18nMessageService.get("system.setting.value.missing"));
             String oldValue = canonicalStoredValue(key, setting);
-            if (!oldValue.equals(values.get(index))) {
-                oldValues.add(oldValue);
-                setting.setValue(values.get(index));
-                changed.add(setting);
-            }
+            addChange(changes, key, setting, oldValue, update.getNewValue());
         }
-        if (changed.isEmpty()) {
-            return;
-        }
-        AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
-        Preconditions.checkError(admin != null && admin.getId() != null,
-                i18nMessageService.get("system.setting.admin.missing"));
-        for (int index = 0; index < changed.size(); index++) {
-            SettingBo setting = changed.get(index);
-            Preconditions.checkError(settingDao.updateById(setting) == 1,
-                    i18nMessageService.get("system.setting.update.failed"));
-            appendSettingLog(setting.getName(), oldValues.get(index),
-                    setting.getValue(), admin.getId());
+        return changes;
+    }
+
+    private void addChange(
+            List<SettingValueChange> changes,
+            SettingKey<?> key,
+            SettingBo current,
+            String oldValue,
+            String newValue) {
+        if (!Objects.equals(oldValue, newValue)) {
+            changes.add(new SettingValueChange(
+                    key, current, oldValue, newValue));
         }
     }
 
@@ -669,54 +624,6 @@ public class SettingService {
             throw new IllegalArgumentException("Non-canonical stored Setting value");
         }
         return formatted;
-    }
-
-    private void appendSettingLog(
-            String name,
-            String oldValue,
-            String newValue,
-            Long adminId) {
-        SettingLogBo log = new SettingLogBo();
-        log.setName(name);
-        log.setOldValue(oldValue);
-        log.setNewValue(newValue);
-        log.setAdminId(adminId);
-        Preconditions.checkError(settingLogDao.insert(log) == 1,
-                i18nMessageService.get("system.setting.update.failed"));
-    }
-
-    private void replaceSetting(
-            SettingKey<String> key,
-            SettingBo current,
-            String newValue,
-            Long adminId) {
-        String oldValue = valueOf(current);
-        if (Objects.equals(oldValue, newValue)) {
-            return;
-        }
-        if (newValue == null) {
-            Preconditions.checkError(current != null
-                            && settingDao.deleteById(current.getName()) == 1,
-                    i18nMessageService.get("system.setting.update.failed"));
-        } else if (current == null) {
-            SettingBo created = new SettingBo();
-            created.setName(key.getName());
-            created.setValue(key.format(newValue));
-            Preconditions.checkError(settingDao.insert(created) == 1,
-                    i18nMessageService.get("system.setting.update.failed"));
-        } else {
-            current.setValue(key.format(newValue));
-            Preconditions.checkError(settingDao.updateById(current) == 1,
-                    i18nMessageService.get("system.setting.update.failed"));
-        }
-
-        SettingLogBo log = new SettingLogBo();
-        log.setName(key.getName());
-        log.setOldValue(oldValue);
-        log.setNewValue(newValue);
-        log.setAdminId(adminId);
-        Preconditions.checkError(settingLogDao.insert(log) == 1,
-                i18nMessageService.get("system.setting.update.failed"));
     }
 
     private void validateTelegramLink(String value) {

@@ -35,6 +35,7 @@ import java.util.Locale;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -56,12 +57,18 @@ class SettingServiceTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
-        settings = new SettingService(
+        I18nMessageService messages = new I18nMessageService(source, "en-US");
+        SettingChangeApplication settingChangeApplication = new SettingChangeApplication(
                 settingDao,
                 settingLogDao,
                 adminService,
                 userContextService,
-                new I18nMessageService(source, "en-US"));
+                messages);
+        settings = new SettingService(
+                settingDao,
+                settingLogDao,
+                settingChangeApplication,
+                messages);
     }
 
     @Test
@@ -422,8 +429,25 @@ class SettingServiceTest {
 
         settings.updateWithdrawalSetting(dto);
 
-        verify(settingDao, org.mockito.Mockito.times(2)).updateById(any(SettingBo.class));
-        verify(settingLogDao, org.mockito.Mockito.times(2)).insert(any(SettingLogBo.class));
+        ArgumentCaptor<SettingBo> settingCaptor = ArgumentCaptor.forClass(SettingBo.class);
+        verify(settingDao, times(2)).updateById(settingCaptor.capture());
+        assertThat(settingCaptor.getAllValues())
+                .extracting(SettingBo::getName, SettingBo::getValue)
+                .containsExactly(
+                        tuple("WITHDRAWAL_FEE_RATE", "1.50"),
+                        tuple("WITHDRAWAL_SUBMISSION_END_TIME", "18:30"));
+
+        ArgumentCaptor<SettingLogBo> logCaptor = ArgumentCaptor.forClass(SettingLogBo.class);
+        verify(settingLogDao, times(2)).insert(logCaptor.capture());
+        assertThat(logCaptor.getAllValues())
+                .extracting(
+                        SettingLogBo::getName,
+                        SettingLogBo::getOldValue,
+                        SettingLogBo::getNewValue,
+                        SettingLogBo::getAdminId)
+                .containsExactly(
+                        tuple("WITHDRAWAL_FEE_RATE", "0.00", "1.50", 7L),
+                        tuple("WITHDRAWAL_SUBMISSION_END_TIME", "12:00", "18:30", 7L));
     }
 
     @Test

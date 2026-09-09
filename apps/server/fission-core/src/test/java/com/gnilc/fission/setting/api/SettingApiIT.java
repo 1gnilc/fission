@@ -273,6 +273,47 @@ class SettingApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void settingValueRollsBackWhenItsAuditCannotBeStored() {
+        TokenPair pair = loginAsDefaultAdmin();
+        jdbc.update("""
+                DELETE FROM nv_setting
+                 WHERE name = 'NORMAL_REGISTRATION_COUNTRY_CODES'
+                """);
+        jdbc.execute("""
+                CREATE TRIGGER nv_setting_test_reject_log
+                BEFORE INSERT ON nv_setting_log
+                FOR EACH ROW
+                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'forced Setting Log failure'
+                """);
+        try {
+            given().header("Authorization", bearer(pair.getAccessToken()))
+                    .contentType(ContentType.JSON)
+                    .body("""
+                            {
+                              "regGiftAmount": "25.00",
+                              "normalRegistrationCountryCodes": ["NG"]
+                            }
+                            """)
+                    .post("/api/setting/reg/update")
+                    .then().statusCode(500)
+                    .body("code", equalTo(10000));
+
+            assertThat(jdbc.queryForObject(
+                    "SELECT value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT'",
+                    String.class)).isEqualTo("0.00");
+            assertThat(jdbc.queryForObject("""
+                    SELECT COUNT(*)
+                      FROM nv_setting
+                     WHERE name = 'NORMAL_REGISTRATION_COUNTRY_CODES'
+                    """, Integer.class)).isZero();
+            assertThat(jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM nv_setting_log", Integer.class)).isZero();
+        } finally {
+            jdbc.execute("DROP TRIGGER IF EXISTS nv_setting_test_reject_log");
+        }
+    }
+
+    @Test
     void concurrentRegSettingUpdatesPreserveTheAuditChain() throws Exception {
         TokenPair pair = loginAsDefaultAdmin();
         String authorization = bearer(pair.getAccessToken());

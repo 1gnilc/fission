@@ -949,9 +949,52 @@ Withdrawal 的可空输入描述现有请求形状，不表示 `null` 是 Server
 
 验证结果：`pnpm test:admin` 的 65 个测试文件、337 项测试通过；聚焦文件 13 项通过；Admin typecheck、`pnpm format`、`pnpm lint` 和 `pnpm build:admin` 通过。构建生成四个原路由页面 chunk，未发现旧总组件或 `kind` 引用。
 
+## Setting 值与审计流转 · 第 07 项实施记录
+
+基线为第 06 项提交 `f52c11ba`。用户确认完整实施 spec 后，本项在 Server 的 Setting module 内将“确定变化”与“应用变化”分成两个阶段。各组继续拥有自己的输入、组合规则、规范化、缺行语义和锁定顺序；共同能力使用同一项变化事实完成值写入与审计追加。
+
+### 原问题与设计成果
+
+Withdrawal 和 Work 原先分别维护 `keys`、`values` 两份列表，通过相同下标关联 Setting Key 与规范新值；Withdrawal 的金额和窗口校验又通过 `values.get(n)` 解释位置含义。共同 `updateSettings` 随后维护 `changed` 与 `oldValues` 两份列表，再依靠下标组装审计。Referral Level 复制了一套锁定、判定、Admin 解析、写值和写日志循环，Payment 与 Customer Support 则分别直接构造 `SettingLogBo`。
+
+本批新增两个 package-private 不可变内部类型：[SettingValueUpdate](../../apps/server/fission-core/src/main/java/com/gnilc/fission/setting/service/SettingValueUpdate.java) 将已校验的 typed Key 与规范新值绑定；[SettingValueChange](../../apps/server/fission-core/src/main/java/com/gnilc/fission/setting/service/SettingValueChange.java) 将同一 typed Key、当前持久化记录、审计旧值和新值绑定。共同应用能力只从该 Key 取得持久化与日志名称，并检查已有记录名称相符，避免更新记录与审计名称再次分离。两个类型表达的是更新意图和已确认变化两种不同状态，没有套用 Bo、Dto、Vo、Row、Model 或 Data 后缀。
+
+[SettingChangeApplication](../../apps/server/fission-core/src/main/java/com/gnilc/fission/setting/service/SettingChangeApplication.java) 是具体应用这些变化的共同能力，不配 Java 接口或 Impl。空变化列表直接返回；确有变化时只解析一次当前真实 Admin ID，并按列表顺序依据 `current` 与 `newValue` 创建、更新或删除 Setting。每次持久化后立即从同一个 `SettingValueChange` 构造 Setting Log，DAO 影响行数仍必须为一。它参与各组公共方法已有的事务，没有建立独立事务或新的传播行为。
+
+[SettingService](../../apps/server/fission-core/src/main/java/com/gnilc/fission/setting/service/SettingService.java) 的 `lockRequiredChanges` 按输入顺序锁定必存 Setting、检查规范旧值并只形成实际变化。Withdrawal 的八项规范值和组合校验改为具名局部变量，不再使用数字下标；Work 与 Referral Level 使用显式 `SettingValueUpdate`，Referral Level 的重复循环已删除。原 `updateSettings`、`appendSettingLog` 和 `replaceSetting` 已删除，Payment 也不再直接构造日志。
+
+### 各组差异保持
+
+| Setting 组 | 保持的语义 |
+| --- | --- |
+| Withdrawal / Work / Referral Level | 所有规定 Key 必须存在，旧值必须为对应 typed key 的规范格式；只写实际变化项。 |
+| Reg Gift | 记录必须存在，金额按原规则规范化；仍先锁礼金，再锁正常注册国家列表。 |
+| Reg 国家列表 | 缺行继续等价于 `[]`；提交空集合不创建记录，首次非空创建时日志旧值仍为 `[]`。 |
+| Payment | 缺行继续允许创建，日志旧值为 `null`；既有 origin 解析和规范化比较保持。 |
+| Customer Support 链接 | 缺行可创建，`null` 继续表示删除；有效字符串原样持久化，不增加 trim。 |
+| SUPPORT_HOURS | 必须存在，原非空白和 4,000 codepoint 校验保持；原始空白继续保留。 |
+
+所有六个公共更新方法继续使用原 `@Transactional`。各组先完成全部校验和既有顺序的行锁，再交给共同能力写入。Customer Support 仍先锁 `SUPPORT_HOURS`，再锁 support、channel、bot，实际变化仍按 support、channel、bot、hours 顺序应用。无变化时不查询 Admin、不写 Setting、不写日志。HTTP、DTO、VO、JSON、权限、Role、表结构和日志分页查询路径均未改变。
+
+### 验证依据与当前状态
+
+[SettingServiceTest](../../apps/server/fission-core/src/test/java/com/gnilc/fission/setting/service/SettingServiceTest.java) 继续运行真实 `SettingService`，并接入真实 `SettingChangeApplication`；DAO、身份和消息仍只提供外部事实。Withdrawal 多字段场景现在逐项断言持久化值与日志的 `name / oldValue / newValue / adminId` 对应，能够发现位置错配。聚焦 27 项以及 `pnpm test` 全部通过：workspace 128 个文件／878 项、Mobile 44 个文件／160 项，Server 快速测试中 `fission-core` 为 636 项。`pnpm format` 与 `pnpm lint` 通过；workspace 测试仍输出仓库既有的 Happy DOM teardown `AbortError`，最终退出码为 0。
+
+[SettingApiIT](../../apps/server/fission-core/src/test/java/com/gnilc/fission/setting/api/SettingApiIT.java) 新增日志插入失败场景：先显式删除可选国家列表记录，再由 MySQL 临时触发器在 Setting 已准备更新后拒绝 `nv_setting_log` 写入；真实 HTTP 返回 500／业务码 10000，礼金修改、国家列表创建和日志均没有留下变化。该场景与现有并发 Reg 更新共同验证事务和锁链；触发器在 `finally` 中删除。该测试类 7 项全部通过。
+
+完整 `pnpm verify:server` 通过：RBAC 集成测试 72 项、`fission-core` 集成测试 306 项及应用上下文验证均成功；既有 `E2eServerIT` 1 项按配置跳过。Docker 29 使用仓库既有的 `api.version=1.40` 兼容入口运行。实际命令：
+
+```sh
+env 'api.version=1.40' pnpm verify:server
+```
+
+本项不是已知业务错误修复，因此没有把新增测试描述为旧状态失败／新状态通过的 bug-fix 证据。
+
+本批没有修改 Setting Log 的 Bo→Vo 分页读取路径，没有建立通用 Key/Value CRUD、组级 Processor／Strategy 或缺行行为开关，也没有拆分各 Setting 组的公共业务入口。实现已按用户要求本地提交且未推送，提交标识以 Git 历史为准。
+
 ## 后续工作
 
-标准 v1.3 已确认；总纲第 01–06 项已提交且未推送，其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
+标准 v1.3 已确认；总纲第 01–07 项已提交且未推送。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
 - 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-09 按标准 v1.3 和复评基线 `cc47a006` 重新检查；沿用原文件名，保留有效方向，清除已回滚结果与失效建议，并记录 Team 与 News 批次的实施状态。
