@@ -1,7 +1,167 @@
 <script setup lang="ts">
-import DomainSettingPage from '../components/domain-setting-page.vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { onBeforeRouteLeave } from 'vue-router';
+
+import { Page } from '@vben/common-ui';
+
+import {
+  ElAlert,
+  ElButton,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElMessage,
+} from 'element-plus';
+
+import { getPaymentSetting, updatePaymentSetting } from '#/api';
+import { $t } from '#/locales';
+
+import { confirmSettingPageLeave } from '../confirm-setting-page-leave';
+
+interface PaymentSettingFormValues {
+  redirectOrigins: string;
+}
+
+const loading = ref(false);
+const loadFailed = ref(false);
+const saving = ref(false);
+const redirectOriginsError = ref('');
+const initialValue = ref('');
+const form = reactive<PaymentSettingFormValues>(emptyForm());
+const dirty = computed(() => serialize() !== initialValue.value);
+
+async function load() {
+  loading.value = true;
+  loadFailed.value = false;
+  try {
+    Object.assign(form, emptyForm());
+    const setting = await getPaymentSetting();
+    form.redirectOrigins = setting.redirectOrigins
+      ? setting.redirectOrigins.split(',').join('\n')
+      : '';
+    initialValue.value = serialize();
+  } catch {
+    loadFailed.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function save() {
+  if (!dirty.value) return;
+  const redirectOrigins = normalizeOrigins(form.redirectOrigins);
+  if (redirectOrigins === undefined) {
+    redirectOriginsError.value = $t(
+      'page.finance.validation.redirectOriginsInvalid',
+    );
+    return;
+  }
+
+  saving.value = true;
+  try {
+    await updatePaymentSetting({ redirectOrigins });
+    initialValue.value = serialize();
+    ElMessage.success($t('page.finance.messages.saved'));
+  } finally {
+    saving.value = false;
+  }
+}
+
+function normalizeOrigins(value: string) {
+  const candidates = value
+    .split(/\r?\n/u)
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  if (candidates.length === 0) return undefined;
+
+  const origins = new Set<string>();
+  for (const candidate of candidates) {
+    try {
+      const url = new URL(candidate);
+      const loopback =
+        url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+      const allowedProtocol =
+        url.protocol === 'https:' || (url.protocol === 'http:' && loopback);
+      const isOriginOnly =
+        !url.username && !url.password && !url.search && url.pathname === '/';
+      if (!allowedProtocol || !isOriginOnly || origins.has(url.origin)) {
+        return undefined;
+      }
+      origins.add(url.origin);
+    } catch {
+      return undefined;
+    }
+  }
+  return [...origins].join(',');
+}
+
+function emptyForm(): PaymentSettingFormValues {
+  return { redirectOrigins: '' };
+}
+
+function serialize() {
+  return JSON.stringify(form);
+}
+
+onBeforeRouteLeave(() => confirmSettingPageLeave(dirty.value));
+onMounted(load);
+watch(
+  () => form.redirectOrigins,
+  () => {
+    redirectOriginsError.value = '';
+  },
+);
 </script>
 
 <template>
-  <DomainSettingPage kind="payment" />
+  <Page>
+    <section class="setting-page">
+      <header class="setting-page__header">
+        <h1>{{ $t('page.finance.paymentSetting.title') }}</h1>
+      </header>
+
+      <ElAlert
+        v-if="loadFailed"
+        :title="$t('page.finance.messages.loadFailed')"
+        type="error"
+        show-icon
+      >
+        <ElButton @click="load">{{ $t('page.finance.common.retry') }}</ElButton>
+      </ElAlert>
+
+      <ElForm
+        v-else
+        v-loading="loading"
+        class="setting-page__form"
+        label-position="top"
+        :model="form"
+      >
+        <ElFormItem
+          :error="redirectOriginsError"
+          :label="$t('page.finance.fields.redirectOrigins')"
+        >
+          <ElInput
+            v-model="form.redirectOrigins"
+            :placeholder="$t('page.finance.fields.redirectOriginsHint')"
+            :rows="8"
+            type="textarea"
+          />
+        </ElFormItem>
+
+        <div class="setting-page__actions">
+          <ElButton
+            v-access:code="'setting:payment:update'"
+            type="primary"
+            :disabled="!dirty"
+            :loading="saving"
+            @click="save"
+          >
+            {{ $t('page.rbacCommon.save') }}
+          </ElButton>
+        </div>
+      </ElForm>
+    </section>
+  </Page>
 </template>
+
+<style scoped src="../components/setting-page-layout.css"></style>

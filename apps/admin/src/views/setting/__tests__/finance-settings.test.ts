@@ -4,13 +4,24 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ReferralTierPage from '../../finance/referral-tier/index.vue';
-import DomainSettingPage from '../components/domain-setting-page.vue';
+import PaymentSettingPage from '../payment/index.vue';
+import ReferralLevelSettingPage from '../referral-level/index.vue';
+import WithdrawalSettingPage from '../withdrawal/index.vue';
+import WorkSettingPage from '../work/index.vue';
 
 const runtime = vi.hoisted(() => ({
   accessCodes: [] as string[],
   api: {
     SettingApi: {
-      Weekdays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
+      Weekdays: [
+        'MONDAY',
+        'TUESDAY',
+        'WEDNESDAY',
+        'THURSDAY',
+        'FRIDAY',
+        'SATURDAY',
+        'SUNDAY',
+      ],
     },
     getPaymentSetting: vi.fn(),
     getReferralLevelSetting: vi.fn(),
@@ -111,6 +122,7 @@ vi.mock('@vben/common-ui', async () => {
 vi.mock('element-plus', async () => {
   const { defineComponent, h, inject, onMounted, provide, toRef } =
     await import('vue');
+  const checkboxGroupKey = Symbol('checkboxGroup');
   const container = (name: string) =>
     defineComponent({
       name,
@@ -191,6 +203,110 @@ vi.mock('element-plus', async () => {
         });
     },
   });
+  const ElCheckboxGroup = defineComponent({
+    name: 'ElCheckboxGroup',
+    props: { modelValue: { default: () => [], type: Array } },
+    emits: ['update:modelValue'],
+    setup(props, { emit, slots }) {
+      provide(checkboxGroupKey, {
+        modelValue: toRef(props, 'modelValue'),
+        update: (value: unknown[]) => emit('update:modelValue', value),
+      });
+      return () => h('div', slots.default?.());
+    },
+  });
+  const ElCheckbox = defineComponent({
+    name: 'ElCheckbox',
+    props: { value: { required: true, type: String } },
+    setup(props, { slots }) {
+      const group = inject<{
+        modelValue: { value: unknown[] };
+        update: (value: unknown[]) => void;
+      }>(checkboxGroupKey);
+      if (!group) throw new Error('ElCheckbox requires ElCheckboxGroup');
+      return () =>
+        h('label', [
+          h('input', {
+            checked: group.modelValue.value.includes(props.value),
+            onChange: (event: Event) => {
+              const checked = (event.target as HTMLInputElement).checked;
+              const values = group.modelValue.value.filter(
+                (value) => value !== props.value,
+              );
+              group.update(checked ? [...values, props.value] : values);
+            },
+            type: 'checkbox',
+            value: props.value,
+          }),
+          slots.default?.(),
+        ]);
+    },
+  });
+  const ElOption = defineComponent({
+    name: 'ElOption',
+    props: {
+      label: { default: '', type: String },
+      value: { required: true, type: String },
+    },
+    setup(props) {
+      return () => h('option', { value: props.value }, props.label);
+    },
+  });
+  const ElSelect = defineComponent({
+    name: 'ElSelect',
+    inheritAttrs: false,
+    props: { modelValue: { default: '', type: String } },
+    emits: ['update:modelValue'],
+    setup(props, { attrs, emit, slots }) {
+      return () =>
+        h(
+          'select',
+          {
+            ...attrs,
+            onChange: (event: Event) =>
+              emit(
+                'update:modelValue',
+                (event.target as HTMLSelectElement).value,
+              ),
+            value: props.modelValue,
+          },
+          slots.default?.(),
+        );
+    },
+  });
+  const ElSwitch = defineComponent({
+    name: 'ElSwitch',
+    props: { modelValue: Boolean },
+    emits: ['update:modelValue'],
+    setup(props, { emit }) {
+      return () =>
+        h('input', {
+          checked: props.modelValue,
+          onChange: (event: Event) =>
+            emit(
+              'update:modelValue',
+              (event.target as HTMLInputElement).checked,
+            ),
+          type: 'checkbox',
+        });
+    },
+  });
+  const ElTimePicker = defineComponent({
+    name: 'ElTimePicker',
+    props: { modelValue: { default: null, type: String } },
+    emits: ['update:modelValue'],
+    setup(props, { emit }) {
+      return () =>
+        h('input', {
+          onInput: (event: Event) => {
+            const value = (event.target as HTMLInputElement).value;
+            emit('update:modelValue', value || null);
+          },
+          type: 'time',
+          value: props.modelValue ?? '',
+        });
+    },
+  });
   const ElTable = defineComponent({
     name: 'ElTable',
     props: { data: { default: () => [], type: Array } },
@@ -221,20 +337,20 @@ vi.mock('element-plus', async () => {
   return {
     ElAlert: container('ElAlert'),
     ElButton,
-    ElCheckbox: container('ElCheckbox'),
-    ElCheckboxGroup: container('ElCheckboxGroup'),
+    ElCheckbox,
+    ElCheckboxGroup,
     ElForm: container('ElForm'),
     ElFormItem: container('ElFormItem'),
     ElInput,
     ElInputNumber,
     ElMessage: { error: vi.fn(), success: vi.fn() },
     ElMessageBox: { confirm: runtime.confirm },
-    ElOption: container('ElOption'),
-    ElSelect: container('ElSelect'),
-    ElSwitch: ElInput,
+    ElOption,
+    ElSelect,
+    ElSwitch,
     ElTable,
     ElTableColumn,
-    ElTimePicker: ElInput,
+    ElTimePicker,
   };
 });
 
@@ -253,6 +369,11 @@ describe('finance setting workflows', () => {
     runtime.leaveGuards.length = 0;
     runtime.api.getPaymentSetting.mockResolvedValue({
       redirectOrigins: 'https://one.example.test,https://two.example.test',
+    });
+    runtime.api.getReferralLevelSetting.mockResolvedValue({
+      level1Rate: '3.00',
+      level2Rate: '2.00',
+      level3Rate: '1.00',
     });
     runtime.api.getReferralTierRules.mockResolvedValue([
       { rate: '0.00', threshold: '0', tier: 'REGULAR' },
@@ -275,14 +396,15 @@ describe('finance setting workflows', () => {
       timeZone: 'Africa/Lagos',
     });
     runtime.api.updatePaymentSetting.mockResolvedValue(undefined);
+    runtime.api.updateReferralLevelSetting.mockResolvedValue(undefined);
     runtime.api.updateReferralTierRules.mockResolvedValue(undefined);
+    runtime.api.updateWithdrawalSetting.mockResolvedValue(undefined);
     runtime.api.updateWorkSetting.mockResolvedValue(undefined);
     runtime.confirm.mockResolvedValue(undefined);
   });
 
   it('normalizes one Payment origin per line and protects dirty navigation', async () => {
-    const wrapper = mount(DomainSettingPage, {
-      props: { kind: 'payment' },
+    const wrapper = mount(PaymentSettingPage, {
       global: {
         directives: {
           access: {
@@ -299,13 +421,16 @@ describe('finance setting workflows', () => {
     expect(input.element.value).toBe(
       'https://one.example.test\nhttps://two.example.test',
     );
+    const leave = runtime.leaveGuards[0];
+    if (!leave) throw new Error('Payment Setting leave guard is missing');
+    expect(await leave()).toBe(true);
+    expect(runtime.confirm).not.toHaveBeenCalled();
+
     await input.setValue(
       ' https://ONE.example.test\nhttps://two.example.test:443 ',
     );
     await wrapper.vm.$nextTick();
 
-    const leave = runtime.leaveGuards[0];
-    if (!leave) throw new Error('Payment Setting leave guard is missing');
     runtime.confirm.mockRejectedValueOnce(new Error('cancelled'));
     expect(await leave()).toBe(false);
     await saveButton(wrapper).trigger('click');
@@ -314,13 +439,19 @@ describe('finance setting workflows', () => {
     expect(runtime.api.updatePaymentSetting).toHaveBeenCalledWith({
       redirectOrigins: 'https://one.example.test,https://two.example.test',
     });
+    expect(input.element.value).toBe(
+      ' https://ONE.example.test\nhttps://two.example.test:443 ',
+    );
+    expect(await leave()).toBe(true);
+    expect(runtime.confirm).toHaveBeenCalledOnce();
+    expect(runtime.api.getPaymentSetting).toHaveBeenCalledOnce();
+    expect(runtime.api.getWithdrawalSetting).not.toHaveBeenCalled();
     expect(runtime.accessCodes).toContain('setting:payment:update');
     wrapper.unmount();
   });
 
   it('rejects non-origin Payment URLs before locking or calling the API', async () => {
-    const wrapper = mount(DomainSettingPage, {
-      props: { kind: 'payment' },
+    const wrapper = mount(PaymentSettingPage, {
       global: {
         directives: {
           access: () => undefined,
@@ -343,8 +474,7 @@ describe('finance setting workflows', () => {
   });
 
   it('accepts Payment origins with fragments and submits the origin', async () => {
-    const wrapper = mount(DomainSettingPage, {
-      props: { kind: 'payment' },
+    const wrapper = mount(PaymentSettingPage, {
       global: {
         directives: {
           access: () => undefined,
@@ -366,14 +496,13 @@ describe('finance setting workflows', () => {
   });
 
   it('normalizes Withdrawal amount bounds to whole units', async () => {
-    const wrapper = mount(DomainSettingPage, {
-      props: { kind: 'withdrawal' },
+    const wrapper = mount(WithdrawalSettingPage, {
       global: {
         directives: { access: () => undefined, loading: () => undefined },
       },
     });
     await flushPromises();
-    const numbers = wrapper.findAll('input[type="number"]');
+    const numbers = wrapper.findAll<HTMLInputElement>('input[type="number"]');
     expect(numbers).toHaveLength(3);
     await numbers[0]?.setValue('2.50');
     await numbers[1]?.setValue('10.00');
@@ -391,12 +520,15 @@ describe('finance setting workflows', () => {
       submissionWeekdays: ['MONDAY', 'TUESDAY'],
       submissionWindowEnabled: true,
     });
+    expect(runtime.api.getWithdrawalSetting).toHaveBeenCalledOnce();
+    expect(runtime.api.getPaymentSetting).not.toHaveBeenCalled();
+    expect(numbers[1]?.element.value).toBe('10');
+    expect(numbers[2]?.element.value).toBe('99999999999999999');
     wrapper.unmount();
   });
 
   it('rejects fractional Withdrawal amount bounds before saving', async () => {
-    const wrapper = mount(DomainSettingPage, {
-      props: { kind: 'withdrawal' },
+    const wrapper = mount(WithdrawalSettingPage, {
       global: {
         directives: { access: () => undefined, loading: () => undefined },
       },
@@ -412,9 +544,44 @@ describe('finance setting workflows', () => {
     wrapper.unmount();
   });
 
+  it('keeps a cleared Withdrawal time for server validation when its window is disabled', async () => {
+    const wrapper = mount(WithdrawalSettingPage, {
+      global: {
+        directives: { access: () => undefined, loading: () => undefined },
+      },
+    });
+    await flushPromises();
+    const timeInputs = wrapper.findAll('input[type="time"]');
+    expect(timeInputs).toHaveLength(2);
+    await timeInputs[0]?.setValue('');
+
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(runtime.api.updateWithdrawalSetting).not.toHaveBeenCalled();
+
+    const windowSwitch = wrapper
+      .findAll('input[type="checkbox"]')
+      .find((input) => input.attributes('value') === undefined);
+    if (!windowSwitch) throw new Error('Withdrawal window switch is missing');
+    await windowSwitch.setValue(false);
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.updateWithdrawalSetting).toHaveBeenCalledWith({
+      feeRate: '1.50',
+      maxAmount: '100',
+      minAmount: '10',
+      submissionEnd: '18:00',
+      submissionStart: null,
+      submissionTimeZone: 'Africa/Lagos',
+      submissionWeekdays: ['MONDAY', 'TUESDAY'],
+      submissionWindowEnabled: false,
+    });
+    wrapper.unmount();
+  });
+
   it('keeps Work Setting independent from Withdrawal Setting', async () => {
-    const wrapper = mount(DomainSettingPage, {
-      props: { kind: 'work' },
+    const wrapper = mount(WorkSettingPage, {
       global: {
         directives: { access: () => undefined, loading: () => undefined },
       },
@@ -430,23 +597,17 @@ describe('finance setting workflows', () => {
     runtime.api.updateWorkSetting
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValueOnce(undefined);
-    const wrapper = mount(DomainSettingPage, {
-      props: { kind: 'work' },
+    const wrapper = mount(WorkSettingPage, {
       global: {
         config: { errorHandler: runtime.errorHandler },
         directives: { access: () => undefined, loading: () => undefined },
       },
     });
     await flushPromises();
-    const component = wrapper.vm as unknown as {
-      form: {
-        allowedWeekdays: string[];
-        timeZone: string;
-      };
-    };
-    component.form.allowedWeekdays = ['TUESDAY'];
-    component.form.timeZone = 'Africa/Accra';
-    await wrapper.vm.$nextTick();
+    await wrapper.get('input[value="MONDAY"]').setValue(false);
+    await wrapper.get('input[value="SATURDAY"]').setValue(false);
+    await wrapper.get('input[value="TUESDAY"]').setValue(true);
+    await wrapper.get('select').setValue('Africa/Accra');
 
     const button = saveButton(wrapper);
     await button.trigger('click');
@@ -457,15 +618,105 @@ describe('finance setting workflows', () => {
       timeZone: 'Africa/Accra',
     });
     expect(button.element.disabled).toBe(false);
-    expect(component.form).toMatchObject({
-      allowedWeekdays: ['TUESDAY'],
-      timeZone: 'Africa/Accra',
-    });
+    expect(
+      wrapper.get<HTMLInputElement>('input[value="TUESDAY"]').element.checked,
+    ).toBe(true);
+    expect(wrapper.get<HTMLSelectElement>('select').element.value).toBe(
+      'Africa/Accra',
+    );
 
     await button.trigger('click');
     await flushPromises();
     expect(runtime.api.updateWorkSetting).toHaveBeenCalledTimes(2);
     wrapper.unmount();
+  });
+
+  it('loads and saves only the Referral Level rates', async () => {
+    const wrapper = mount(ReferralLevelSettingPage, {
+      global: {
+        directives: {
+          access: {
+            mounted(_element, binding) {
+              runtime.accessCodes.push(String(binding.value));
+            },
+          },
+          loading: () => undefined,
+        },
+      },
+    });
+    await flushPromises();
+    const inputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+    expect(inputs.map((input) => input.element.value)).toEqual([
+      '3.00',
+      '2.00',
+      '1.00',
+    ]);
+    await inputs[0]?.setValue('4.00');
+    await inputs[1]?.setValue('2.50');
+    await inputs[2]?.setValue('1.25');
+
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.updateReferralLevelSetting).toHaveBeenCalledWith({
+      level1Rate: '4.00',
+      level2Rate: '2.50',
+      level3Rate: '1.25',
+    });
+    expect(runtime.api.getReferralLevelSetting).toHaveBeenCalledOnce();
+    expect(runtime.api.getReferralTierRules).not.toHaveBeenCalled();
+    expect(runtime.accessCodes).toContain('setting:referral-level:update');
+    wrapper.unmount();
+  });
+
+  it('lets every Setting page retry its own failed load', async () => {
+    const cases = [
+      {
+        accessCode: 'setting:payment:update',
+        load: runtime.api.getPaymentSetting,
+        Page: PaymentSettingPage,
+      },
+      {
+        accessCode: 'setting:withdrawal:update',
+        load: runtime.api.getWithdrawalSetting,
+        Page: WithdrawalSettingPage,
+      },
+      {
+        accessCode: 'setting:work:update',
+        load: runtime.api.getWorkSetting,
+        Page: WorkSettingPage,
+      },
+      {
+        accessCode: 'setting:referral-level:update',
+        load: runtime.api.getReferralLevelSetting,
+        Page: ReferralLevelSettingPage,
+      },
+    ];
+
+    for (const { accessCode, load, Page } of cases) {
+      load.mockRejectedValueOnce(new Error('network'));
+      const wrapper = mount(Page, {
+        global: {
+          directives: {
+            access: {
+              mounted(_element, binding) {
+                runtime.accessCodes.push(String(binding.value));
+              },
+            },
+            loading: () => undefined,
+          },
+        },
+      });
+      await flushPromises();
+      expect(wrapper.text()).toContain('page.finance.common.retry');
+
+      await wrapper.get('button').trigger('click');
+      await flushPromises();
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(wrapper.text()).not.toContain('page.finance.common.retry');
+      expect(runtime.accessCodes).toContain(accessCode);
+      wrapper.unmount();
+    }
   });
 
   it('shows every Referral Tier through a localized label', async () => {

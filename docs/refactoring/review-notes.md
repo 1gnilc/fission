@@ -622,7 +622,8 @@ locality：同一门禁只维护一次；leverage：页面不再排序共享机�
 
 - [apps/admin/src/views/content/news/modules/form.vue:57](../../apps/admin/src/views/content/news/modules/form.vue#L57)
 - [apps/admin/src/views/content/announcement/modules/form.vue:72](../../apps/admin/src/views/content/announcement/modules/form.vue#L72)
-- [apps/admin/src/views/setting/components/domain-setting-page.vue:39](../../apps/admin/src/views/setting/components/domain-setting-page.vue#L39)
+- [apps/admin/src/views/setting/withdrawal/index.vue:37](../../apps/admin/src/views/setting/withdrawal/index.vue#L37)
+- [apps/admin/src/views/setting/work/index.vue:29](../../apps/admin/src/views/setting/work/index.vue#L29)
 
 ### Mobile：结合上下文识别集合与生命周期 · Strong
 
@@ -838,9 +839,119 @@ env 'api.version=1.40' mvn -f apps/server/pom.xml --batch-mode --no-transfer-pro
 env 'api.version=1.40' mvn -f apps/server/pom.xml --batch-mode --no-transfer-progress -pl fission-core -am verify -Dit.test=ContentApiIT -Dfailsafe.failIfNoSpecifiedTests=false
 ```
 
+## Setting 分组编辑 · 第 06 项实施记录
+
+基线为第 05 项提交 `0811cd8f`。用户确认完整实施 spec 后，本项已于 2026-09-09 实施并按要求本地提交、未推送。Payment、Withdrawal、Work、Referral Level 四个页面现在各自拥有完整编辑流程；公共能力限于页面样式、星期／时区选项和原未保存离开确认。Element Plus 表单接入、业务行为、HTTP 契约、路由与 access code 保持。
+
+### 现有问题
+
+[Payment](../../apps/admin/src/views/setting/payment/index.vue)、[Withdrawal](../../apps/admin/src/views/setting/withdrawal/index.vue)、[Work](../../apps/admin/src/views/setting/work/index.vue)、[Referral Level](../../apps/admin/src/views/setting/referral-level/index.vue) 四个入口在实施前都只渲染 `DomainSettingPage` 并传入 `kind`。完整编辑逻辑集中在一个现已删除的总组件中：
+
+- `DomainSettingForm` 合并四组共 14 个字段，每个实例都初始化所有组的默认值；
+- 标题、更新 access code、请求加载、输入校验、提交内容和模板分别根据 `kind` 分派；
+- 未保存判断序列化整个总表单，而非只表达当前组的编辑字段；
+- 支付域名的错误状态和 watcher、星期及时区选项，即使不是当前组所需也在同一个组件中初始化。
+
+例如理解 Work 的编辑需要识别它只使用 `allowedWeekdays` 与 `timeZone`，并在总状态、加载、保存和模板的对应分支间对照。Withdrawal 的 8 个字段则分布在总类型、总默认值、时间窗口校验、金额转换、请求组装及保存后回填等位置。当前各组件实例的响应式状态独立；本项没有证据表明页面已经串用数据或请求错误，问题是同一组的完整职责被分散在跨组分派之中。
+
+### 各组已有的实际区别
+
+| 组 | 当前编辑内容与行为 |
+| --- | --- |
+| Payment | 编辑一行一个 redirect origin；加载把逗号串转成多行，保存检查 URL、重复 origin 并转回逗号串。现有规则允许 fragment，提交时取 `url.origin`。 |
+| Withdrawal | 手续费率、最小／最大金额、提交窗口开关、星期、开始／结束时间、提交时区；开启窗口时要求星期与有效时间范围，金额使用已有工具规范化为正整数单位，并仅在保存成功后回填。 |
+| Work | 工作星期与工作时区；工作星期可为空，含义是暂停 Complete Work；时区独立于提现提交时区。 |
+| Referral Level | L1／L2／L3 奖励比例，以字符串提交；现有页面不增加独立的保存前业务校验。它与 Referral Tier 配置是不同职责。 |
+
+这些区别由现有 [Setting API 类型与请求](../../apps/admin/src/api/system/setting.ts) 及各业务契约表达。相同的星期控件或时区选项不表示业务校验相同：Work 的空星期有合法含义，Withdrawal 开启提交窗口时空星期会被拒绝。
+
+### 第一轮已确认的职责方向
+
+已确认将每组完整编辑逻辑放回对应现有 `index.vue`：只持有自己的字段、自己的加载／转换／校验／提交，以及页面标题和更新 access code。撤掉 `DomainSettingPage`、`SettingKind` 和 `DomainSettingForm` 的跨组总分派。目标是从所属页面理解一组完整行为，无需再追踪其他组的分支。
+
+现有公共样式 `setting-page-layout.css`、请求客户端和金额工具继续复用。星期标签和时区选项由 Work／Withdrawal 共用。当前独立的注册与 Customer Support 页面作为相邻实现参考，不扩大到本批修改。
+
+路由组件路径、既有访问目标、Role 归属和 HTTP 数据契约保持；编辑实现拆分不等于拆分管理角色。Payment／Withdrawal 仍属于现有资金规则设置管理能力，Work、Referral Level 继续沿用各自已确立的角色归属。没有新增领域词汇，也没有当前需要新增 ADR 的决定。
+
+### 第二轮已确认：公共能力与表单接入
+
+已确认公共范围限于已有页面样式、Work／Withdrawal 的星期标签和时区选项，以及四页原有的未保存离开确认交互。各页计算自己是否有未保存修改；共同确认能力接收该事实，并按原提示和选项返回能否离开。加载、字段转换、校验、保存、成功后更新比较基准继续由每组负责，不增加按组类型分派的公共加载／保存框架。原 `confirmDrawerClose` 具有不同的按钮配置，不能未经处理直接替换当前 Setting 确认行为。
+
+已确认本批保留既有 Element Plus `ElForm` 和控件接法。当前校验由页面在点击保存时执行，没有调用 `ElForm.validate`；将规则迁入 `useVbenForm` schema 默认会引入 blur／change 校验，以及需要额外核对的字段回调和提交入口。现有 Vben adapter 支持这些控件，技术上可以迁移，但完成此次组职责拆分并不需要同时更换表单接入。这里选择保留已有框架能力，不建立新的动态表单引擎。
+
+数据类型按下方完整 spec 落到具体字段。Payment 多行编辑与逗号传输有实际差异；Work／Referral Level 复用已有请求代码类型。Withdrawal 的时间控件清空产生 `null`，在待校验输入类型中如实表达，保留原提交及服务端拒绝行为，不把 `null` 偷换成空字符串。
+
+### 现有验证与迁移约束
+
+`finance-settings.test.ts` 当前挂载真实总组件，覆盖 Payment 多行转换、非法 pathname 拒绝及 fragment 处理，Withdrawal 金额字符串规范化和小数拒绝，以及 Work 独立读取、保存失败后保留输入并重试。后半的 Referral Tier 测试属于另一项，不能当作 Referral Level 覆盖。现有测试尚未直接覆盖 Referral Level 加载保存、四组加载失败重试及 Withdrawal 窗口校验；本轮不宣称这些行为已验证。
+
+迁移时需要保留当前差异：Payment 成功后仍保留原多行编辑文本；Withdrawal 仅在成功后回填金额规范值，窗口关闭也继续发送现有星期和时间字段；四组的离开确认使用原有选项。相邻注册／客服页具有不同的字段规范化和确认配置，不能作为复制整套流程的依据。
+
+### 第 06 项完整实施 spec 与结果
+
+#### 目标与文件范围
+
+将 Payment、Withdrawal、Work、Referral Level 四组的完整编辑逻辑放回 `apps/admin/src/views/setting/` 下各自现有 `index.vue`。每页拥有本组字段和默认值、标题、更新 access code、加载、校验、转换、保存、比较基准及原控件模板。删除 `components/domain-setting-page.vue`、`SettingKind`、`DomainSettingForm` 及所有关联导入和 `kind` 分派，不保留兼容入口。
+
+涉及四组页面、Setting 内公共选项和确认函数、确需调整的请求输入类型、对应页面测试及评审报告。注册、Customer Support、Referral Tier、Server Setting 实现和审计不属于本批。
+
+#### 每组流程与保持的行为
+
+| 组 | 具体迁移内容 |
+| --- | --- |
+| Payment | 仅持有多行 redirect origins 和本组错误状态；保留逗号／换行转换、逐行 trim、去空行、URL origin 校验和重复判断。HTTPS 与 loopback HTTP 规则、fragment 处理保持。非法输入仍显示本组行内错误，编辑后清除错误；成功后保留原编辑文本并更新基准。 |
+| Withdrawal | 仅持有费率、金额上下限和提交窗口的 8 个字段。保存时仍先判断启用窗口的星期、时间完整性和先后关系，再使用现有精确字符串工具处理金额。成功后才回填规范金额。窗口关闭时仍发送原星期、时间和时区字段。费率等服务端校验继续由 Server 执行，不补入当前页面没有的规则。 |
+| Work | 仅持有 `allowedWeekdays`、`timeZone`，只使用 Work 的读取和更新请求。保留空星期的合法含义，与 Withdrawal 的星期／时区独立。 |
+| Referral Level | 仅持有 `level1Rate`、`level2Rate`、`level3Rate`，以字符串传输。保留原控件限制及请求行为，不添加新的保存前范围校验，不混入 Referral Tier 配置。 |
+
+四页继续使用 Element Plus 表单和原控件。保留点击保存时的校验时机、提示方式和执行顺序；不迁移至 `useVbenForm` schema，不添加默认提交／重置或键盘提交行为。
+
+每页保留自己的 `loading`、`loadFailed`、`saving`、已保存基准和 dirty 计算。dirty 只比较本组字段，继续按原编辑值比较；保留加载时重置本组默认值、成功时更新基准、失败时显示重试及 `finally` 清理。保存失败后保留输入与原基准，不显示成功；保存成功才更新基准。按钮的原禁用／loading 条件和首次加载期间的交互不顺带改动。
+
+#### 公共能力
+
+继续使用现有 `setting-page-layout.css`、请求客户端和 `canonicalizePositiveIntegerAmount`，不复制实现。
+
+在 Setting 内提供星期／时区选项能力，供 Work 和 Withdrawal 使用。星期值仍来自唯一的 `SettingApi.Weekdays`；标签使用原本地化资源；时区仍由 `Intl.supportedValuesOf('timeZone')` 提供，保留原 fallback。共享选项不持有页面所选值，也不决定本组的业务校验。
+
+在 Setting 内集中原未保存离开确认。函数接收页面计算的 `changed: boolean`；没有修改时直接允许离开，有修改时使用原文案和 `{ type: 'warning' }` 选项，确认返回 true、取消返回 false。每页仍自己注册路由离开钩子。此次不改造其他 feature 的确认工具。
+
+#### 数据类型
+
+| 组 | 编辑与请求类型 |
+| --- | --- |
+| Payment | 页面使用 `PaymentSettingFormValues`，`redirectOrigins` 明确表示多行编辑文本；请求继续使用 `SettingApi.PaymentSetting`，表示逗号分隔的传输内容。 |
+| Work | 编辑和提交直接复用 `SettingApi.WorkSetting`，不增加同义 FormValues／Input。 |
+| Referral Level | 编辑和提交直接复用 `SettingApi.ReferralLevelSetting`，不增加同义 FormValues／Input。 |
+| Withdrawal | 读取结果继续使用 `SettingApi.WithdrawalSetting`，时间为非空字符串。请求代码定义 `WithdrawalSettingInput`，沿用其余字段，只将 `submissionStart`、`submissionEnd` 描述为 `string \| null`，如实承接当前控件清空后提交的待校验值；编辑直接复用该输入类型，不再复制一份 FormValues。 |
+
+Withdrawal 的可空输入描述现有请求形状，不表示 `null` 是 Server 可接受的有效时间配置。窗口开启时继续由原页面检查阻止空时间；窗口关闭时按原逻辑提交当前值，Server 继续执行现有校验。该类型调整不改变 JSON 字段、请求内容、可保存配置或错误结果，也不使用断言隐藏类型差异。
+
+#### 路由、权限与契约
+
+四组路由及菜单组件路径保持为现有路径，更新按钮分别使用 `setting:payment:update`、`setting:withdrawal:update`、`setting:work:update`、`setting:referral-level:update`。保留所有 HTTP 方法、路径、字段和原值精度，不修改角色目录或后台业务规则。
+
+#### 验收与交付
+
+将现有四组 workflow 测试改为挂载各自真实页面；同文件中无关的 Referral Tier 测试保持其原职责。验证每组只读取／提交自己的数据，Payment 转换和提示、Withdrawal 精确金额与窗口规则、Work 失败保留输入和重试均保持；补齐拆出的 Referral Level 请求接线，以及受影响的加载失败、未保存确认和时间清空行为。合作者只提供请求结果，断言由真实页面执行产生。
+
+运行 `pnpm test:admin`、Admin typecheck、`pnpm format`、`pnpm lint` 和 `pnpm build:admin`。检查旧类型／总组件／kind 引用清零、四个菜单组件路径仍可解析、最终差异无无关业务修改。
+
+已更新本记录及 `docs/.tmp/architecture-refactoring-overview-20260907.html`，记录实际职责变化、验证结果和限制。本批按用户要求本地提交且未推送，提交标识以 Git 历史为准。
+
+### 实际实施与验证
+
+四个现有 `index.vue` 已分别接管本组的状态、加载、校验、转换、保存、dirty 基准、标题、access code 和模板。总组件已删除，应用源码中不再存在 `DomainSettingPage`、`SettingKind`、`DomainSettingForm` 或四组 `kind` 分派。四个菜单仍指向原组件路径，生产构建确认路径可解析；本项没有新增或改变 Admin access surface，因此 Role 目录、Permission、Menu 和 access code 均无变更。
+
+[confirm-setting-page-leave.ts](../../apps/admin/src/views/setting/confirm-setting-page-leave.ts) 只封装原未保存离开确认，[setting-schedule-options.ts](../../apps/admin/src/views/setting/setting-schedule-options.ts) 只生成 Work／Withdrawal 共用的星期标签与时区选项。加载、保存与业务校验没有进入公共 helper。Payment 使用页面本地多行编辑类型；Work 与 Referral Level 直接使用各自 API 类型；[Setting API](../../apps/admin/src/api/system/setting.ts) 增加 `WithdrawalSettingInput`，只如实表达时间控件可产生的 `null`，读取类型与 Server 规则未放宽。
+
+[finance-settings.test.ts](../../apps/admin/src/views/setting/__tests__/finance-settings.test.ts) 已改为挂载四个真实页面。13 项聚焦测试验证 Payment 转换、错误与 dirty，Withdrawal 精确金额、窗口校验和清空时间，Work 独立请求与失败重试，Referral Level 接线，以及四页各自的加载失败重试。同文件的 Referral Tier 用例保持原职责。
+
+验证结果：`pnpm test:admin` 的 65 个测试文件、337 项测试通过；聚焦文件 13 项通过；Admin typecheck、`pnpm format`、`pnpm lint` 和 `pnpm build:admin` 通过。构建生成四个原路由页面 chunk，未发现旧总组件或 `kind` 引用。
+
 ## 后续工作
 
-标准 v1.3 已确认；总纲第 01 项 Team、第 02 项 News、第 03 项业务入口与编排、第 04 项 Content 正文图片上传状态已提交；第 05 项 Content 子记录 CRUD 包装已完成，提交记录以 Git 历史为准，其余候选继续按标准逐项复评。当前本地工作区的两份参考报告为：
+标准 v1.3 已确认；总纲第 01–06 项已提交且未推送，其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
 - 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-09 按标准 v1.3 和复评基线 `cc47a006` 重新检查；沿用原文件名，保留有效方向，清除已回滚结果与失效建议，并记录 Team 与 News 批次的实施状态。

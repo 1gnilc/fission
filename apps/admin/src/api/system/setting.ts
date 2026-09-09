@@ -64,6 +64,14 @@ export namespace SettingApi {
     submissionWindowEnabled: boolean;
   }
 
+  export type WithdrawalSettingInput = Omit<
+    WithdrawalSetting,
+    'submissionEnd' | 'submissionStart'
+  > & {
+    submissionEnd: null | string;
+    submissionStart: null | string;
+  };
+
   export interface WorkSetting {
     allowedWeekdays: Weekday[];
     timeZone: string;
@@ -111,7 +119,9 @@ export function getWithdrawalSetting() {
   );
 }
 
-export function updateWithdrawalSetting(data: SettingApi.WithdrawalSetting) {
+export function updateWithdrawalSetting(
+  data: SettingApi.WithdrawalSettingInput,
+) {
   return requestClient.post<null>('/setting/withdrawal/update', data);
 }
 
