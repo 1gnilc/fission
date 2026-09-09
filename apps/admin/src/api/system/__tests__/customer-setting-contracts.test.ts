@@ -16,6 +16,7 @@ import {
   replaceCustomerPassword,
   resetCustomerPaymentPassword,
   saveCustomerWithdrawalAccount,
+  updateCustomerAgent,
   updateCustomerDailyEarningRate,
   updateCustomerRealCustomer,
   updateCustomerStatus,
@@ -73,6 +74,8 @@ describe('customer and Setting API contracts', () => {
       telegramBotLink: 'https://t.me/QualitySupportBot',
       telegramChannelLink: null,
       telegramSupportLink: 'https://t.me/Novum009',
+      thirdPartySupportScriptUrl:
+        'https://support.example.test/client.js?tenant=novum',
     };
 
     await getCustomerSupportSettings();
@@ -99,6 +102,7 @@ describe('customer and Setting API contracts', () => {
     await resetCustomerPaymentPassword('7');
     await updateCustomerStatus('7', false);
     await updateCustomerRealCustomer('7', false);
+    await updateCustomerAgent('7', true);
     await getCustomerTeamPage({
       currentPage: 1,
       customerId: '7',
@@ -142,6 +146,7 @@ describe('customer and Setting API contracts', () => {
         '/customer/real-customer/update',
         { customerId: '7', realCustomer: false },
       ],
+      ['/customer/agent/update', { agent: true, customerId: '7' }],
       [
         '/customer/team/page',
         { currentPage: 1, customerId: '7', level: 2, pageSize: 20 },

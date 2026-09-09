@@ -144,6 +144,15 @@ function formatNetwork(
                 }}
               </ElTag>
             </ElDescriptionsItem>
+            <ElDescriptionsItem :label="$t('page.customer.detail.agent')">
+              <ElTag :type="detail.agent ? 'success' : 'info'" effect="plain">
+                {{
+                  detail.agent
+                    ? $t('page.customer.agent.true')
+                    : $t('page.customer.agent.false')
+                }}
+              </ElTag>
+            </ElDescriptionsItem>
             <ElDescriptionsItem
               :label="$t('page.customer.detail.paymentPassword')"
             >

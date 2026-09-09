@@ -44,12 +44,14 @@ class CustomerPresenceServiceTest {
     void touchRecordsTheUtcHourEvenWhenTheCustomerWasAlreadyOnline() {
         CustomerBo customer = new CustomerBo();
         customer.setId(41L);
+        when(customerDao.updateLastActiveTime(41L, NOW)).thenReturn(1);
         when(redis.execute(
                 any(DefaultRedisScript.class), anyList(), any(), any()))
                 .thenReturn(0L);
 
         presence.touch(customer);
 
+        verify(customerDao).updateLastActiveTime(41L, NOW);
         verify(activityHours).insertIgnore(41L, Instant.parse("2026-08-28T03:00:00Z"));
         verify(ip2LocationService, never()).getLocation();
         verify(customerDao, never()).updateActiveNetwork(

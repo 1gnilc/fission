@@ -221,7 +221,8 @@ VALUES
     ('POST:/customer/payment-password/reset', '/customer/payment-password/reset', 'POST'),
     ('POST:/customer/status/update', '/customer/status/update', 'POST'),
     ('POST:/customer/real-customer/update',
-     '/customer/real-customer/update', 'POST');
+     '/customer/real-customer/update', 'POST'),
+    ('POST:/customer/agent/update', '/customer/agent/update', 'POST');
 
 INSERT INTO az_permission (
     del, create_time, update_time, code, name, target_identifier,
@@ -289,7 +290,10 @@ VALUES
      'menu.customer.updateStatus'),
     ('CustomerUpdateRealCustomer', 'CustomerList', 'button',
      'customer:real-customer:update', NULL, NULL, NULL, 4,
-     'menu.customer.updateRealCustomer');
+     'menu.customer.updateRealCustomer'),
+    ('CustomerUpdateAgent', 'CustomerList', 'button',
+     'customer:agent:update', NULL, NULL, NULL, 5,
+     'menu.customer.updateAgent');
 
 UPDATE customer_operation_menu_seed
 SET keep_alive = 1
@@ -456,7 +460,11 @@ VALUES
     ('menu.customer.updateRealCustomer', 'ha-NG',
      'Canja rabe-raben kwastoma na gaske'),
     ('menu.customer.updateRealCustomer', 'yo-NG',
-     'Yí ìsọ̀rí oníbàárà gidi padà');
+     'Yí ìsọ̀rí oníbàárà gidi padà'),
+    ('menu.customer.updateAgent', 'en-US', 'Change agent classification'),
+    ('menu.customer.updateAgent', 'zh-CN', '修改代理标识'),
+    ('menu.customer.updateAgent', 'ha-NG', 'Canja rabe-raben agent'),
+    ('menu.customer.updateAgent', 'yo-NG', 'Yí ìsọ̀rí agent padà');
 
 INSERT INTO sys_i18n (category, message_key, locale, i18n_value, create_time)
 SELECT 'admin', seed.message_key, seed.locale, seed.i18n_value, UTC_TIMESTAMP(6)

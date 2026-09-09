@@ -18,6 +18,7 @@ export namespace CustomerApi {
   }
 
   export interface Summary {
+    agent: boolean;
     activeCity?: string;
     activeCountryCode?: string;
     activeIp?: string;
@@ -35,10 +36,13 @@ export namespace CustomerApi {
     id: string;
     nickname: string;
     online: boolean;
+    lastActiveTime?: string;
     paymentPasswordSet: boolean;
     phone: string;
     qualifiedCount: string;
     realCustomer: boolean;
+    referrerDialCode?: string;
+    referrerPhone?: string;
     countryAbnormal: boolean;
     referralTier: ReferralTier;
     regCity?: string;
@@ -78,6 +82,8 @@ export namespace CustomerApi {
     id: string;
     nickname: string;
     phone: string;
+    referrerDialCode?: string;
+    referrerPhone?: string;
     qualified?: boolean;
     realCustomer: boolean;
     registrationTime: string;
@@ -164,6 +170,13 @@ export function updateCustomerRealCustomer(
   return requestClient.post<null>('/customer/real-customer/update', {
     customerId,
     realCustomer,
+  });
+}
+
+export function updateCustomerAgent(customerId: string, agent: boolean) {
+  return requestClient.post<null>('/customer/agent/update', {
+    agent,
+    customerId,
   });
 }
 

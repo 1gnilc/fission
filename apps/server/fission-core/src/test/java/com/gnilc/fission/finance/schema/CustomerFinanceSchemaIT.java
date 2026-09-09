@@ -934,7 +934,7 @@ class CustomerFinanceSchemaIT {
                 SELECT COUNT(*)
                   FROM sys_i18n
                  WHERE message_key LIKE 'menu.customer.%'
-                """, Integer.class)).isEqualTo(16);
+                """, Integer.class)).isEqualTo(20);
     }
 
     private int operationPermissionCount(String... codes) {

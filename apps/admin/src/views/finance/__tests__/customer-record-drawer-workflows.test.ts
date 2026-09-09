@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DepositCompletion from '../deposit/modules/completion.vue';
 import DepositDetail from '../deposit/modules/detail.vue';
+import WithdrawalBatch from '../withdrawal/modules/batch.vue';
 import WithdrawalDetail from '../withdrawal/modules/detail.vue';
 import WithdrawalOperation from '../withdrawal/modules/operation.vue';
 import Recipient from '../withdrawal/modules/recipient.vue';
@@ -26,6 +27,7 @@ interface GridConfig {
 
 const runtime = vi.hoisted(() => ({
   api: {
+    approveWithdrawal: vi.fn(),
     completeAdminDeposit: vi.fn(),
     confirmWithdrawalTransferAcknowledged: vi.fn(),
     confirmWithdrawalTransferFailed: vi.fn(),
@@ -102,14 +104,15 @@ vi.mock('@vben/common-ui', async () => {
               slots.default?.(),
               options.footer === false
                 ? null
-                : h(
+                : (slots.footer?.() ??
+                  h(
                     'button',
                     {
                       'data-test': 'drawer-confirm',
                       onClick: () => options.onConfirm?.(),
                     },
                     'confirm',
-                  ),
+                  )),
             ]);
         },
       });
@@ -272,6 +275,7 @@ vi.mock('element-plus', async () => {
     ElOptionGroup: OptionGroup,
     ElPopover: Popover,
     ElSelect: Select,
+    ElTag: SlotContainer,
   };
 });
 
@@ -442,6 +446,124 @@ describe('customer record Drawer workflows', () => {
       transactionNo: 'DEP-1',
     });
     expect(wrapper.text()).toContain('callback payload');
+  });
+
+  it('continues a batch approval after one business failure and reports every result', async () => {
+    runtime.drawerData = {
+      operation: 'approve',
+      withdrawals: [
+        {
+          dialCode: '234',
+          id: 'WITH-1',
+          phone: '8000000001',
+          status: 'PENDING',
+        },
+        {
+          dialCode: '234',
+          id: 'WITH-2',
+          phone: '8000000002',
+          status: 'PENDING',
+        },
+        {
+          dialCode: '234',
+          id: 'WITH-3',
+          phone: '8000000003',
+          status: 'PENDING',
+        },
+      ],
+    };
+    runtime.api.approveWithdrawal
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('state changed'))
+      .mockResolvedValueOnce(undefined);
+    const wrapper = mountDrawer(WithdrawalBatch);
+    await drawerOptions().onOpenChange(true);
+
+    await button(
+      wrapper,
+      'page.finance.withdrawal.batch.confirm.approve',
+    ).trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.approveWithdrawal.mock.calls).toEqual([
+      ['WITH-1', false],
+      ['WITH-2', false],
+      ['WITH-3', false],
+    ]);
+    expect(wrapper.text()).toContain('state changed');
+    expect(wrapper.text()).toContain(
+      'page.finance.withdrawal.batch.succeeded.approve',
+    );
+    expect(wrapper.emitted('complete')).toHaveLength(1);
+  });
+
+  it('uses each withdrawal first compatible channel and blocks a missing channel', async () => {
+    runtime.drawerData = {
+      operation: 'transfer',
+      withdrawals: [
+        {
+          dialCode: '234',
+          id: 'WITH-1',
+          phone: '8000000001',
+          status: 'APPROVED',
+        },
+        {
+          dialCode: '234',
+          id: 'WITH-2',
+          phone: '8000000002',
+          status: 'APPROVED',
+        },
+      ],
+    };
+    runtime.api.getWithdrawalTransferChannels
+      .mockResolvedValueOnce([
+        { id: 'CHANNEL-A', provider: 'suppay', title: 'A' },
+      ])
+      .mockResolvedValueOnce([]);
+    const wrapper = mountDrawer(WithdrawalBatch);
+    await drawerOptions().onOpenChange(true);
+    await flushPromises();
+
+    expect(runtime.api.getWithdrawalTransferChannels.mock.calls).toEqual([
+      ['WITH-1', false],
+      ['WITH-2', false],
+    ]);
+    expect(wrapper.text()).toContain('page.finance.withdrawal.batch.noChannel');
+    expect(
+      button(
+        wrapper,
+        'page.finance.withdrawal.batch.confirm.transfer',
+      ).attributes('disabled'),
+    ).toBeDefined();
+    expect(runtime.api.initiateWithdrawalTransfer).not.toHaveBeenCalled();
+  });
+
+  it('submits an empty batch rejection reason as null', async () => {
+    runtime.drawerData = {
+      operation: 'reject',
+      withdrawals: [
+        {
+          dialCode: '234',
+          id: 'WITH-1',
+          phone: '8000000001',
+          status: 'PENDING',
+        },
+      ],
+    };
+    const wrapper = mountDrawer(WithdrawalBatch);
+    await drawerOptions().onOpenChange(true);
+
+    await button(
+      wrapper,
+      'page.finance.withdrawal.batch.confirm.reject',
+    ).trigger('click');
+    await flushPromises();
+
+    expect(runtime.api.rejectWithdrawal).toHaveBeenCalledWith(
+      'WITH-1',
+      null,
+      false,
+    );
   });
 
   it('keeps Callback payloads isolated when requests finish out of order', async () => {

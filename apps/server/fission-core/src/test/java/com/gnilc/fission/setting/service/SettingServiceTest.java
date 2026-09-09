@@ -335,7 +335,7 @@ class SettingServiceTest {
                 invocation.<String>getArgument(0)) {
             case "TELEGRAM_SUPPORT_LINK" -> null;
             case "TELEGRAM_CHANNEL_LINK" -> channel;
-            case "TELEGRAM_BOT_LINK" -> null;
+            case "TELEGRAM_BOT_LINK", "THIRD_PARTY_SUPPORT_SCRIPT_URL" -> null;
             case "SUPPORT_HOURS" -> hours;
             default -> throw new AssertionError("Unexpected Setting name");
         });
@@ -490,7 +490,8 @@ class SettingServiceTest {
         when(settingDao.selectByNameForUpdate(any())).thenAnswer(invocation -> switch (
                 invocation.<String>getArgument(0)) {
             case "SUPPORT_HOURS" -> setting(SettingKeys.SUPPORT_HOURS.getName(), supportHours);
-            case "TELEGRAM_SUPPORT_LINK", "TELEGRAM_CHANNEL_LINK", "TELEGRAM_BOT_LINK" -> null;
+            case "TELEGRAM_SUPPORT_LINK", "TELEGRAM_CHANNEL_LINK", "TELEGRAM_BOT_LINK",
+                    "THIRD_PARTY_SUPPORT_SCRIPT_URL" -> null;
             default -> throw new AssertionError("Unexpected Setting name");
         });
         CustomerSupportSettingsDto dto = customerSupportSettings(null, null, supportHours);
@@ -528,7 +529,7 @@ class SettingServiceTest {
             case "TELEGRAM_SUPPORT_LINK" -> setting(
                     SettingKeys.TELEGRAM_SUPPORT_LINK.getName(), telegramLink);
             case "TELEGRAM_CHANNEL_LINK" -> null;
-            case "TELEGRAM_BOT_LINK" -> null;
+            case "TELEGRAM_BOT_LINK", "THIRD_PARTY_SUPPORT_SCRIPT_URL" -> null;
             case "SUPPORT_HOURS" -> setting(SettingKeys.SUPPORT_HOURS.getName(), "Always open");
             default -> throw new AssertionError("Unexpected Setting name");
         });

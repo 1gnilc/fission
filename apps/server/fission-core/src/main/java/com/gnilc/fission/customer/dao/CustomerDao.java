@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -38,6 +39,11 @@ public interface CustomerDao extends BaseMapper<CustomerBo> {
             @Param("activeCountryCode") String activeCountryCode,
             @Param("activeRegion") String activeRegion,
             @Param("activeCity") String activeCity);
+
+    /** 持久记录 Customer Last Active Time。 */
+    int updateLastActiveTime(
+            @Param("customerId") Long customerId,
+            @Param("lastActiveTime") Instant lastActiveTime);
 
     List<CustomerBo> selectReferralAncestors(
             @Param("teamCustomerId") Long teamCustomerId);

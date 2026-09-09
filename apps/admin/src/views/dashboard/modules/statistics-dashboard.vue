@@ -186,6 +186,20 @@ const overviewCards = computed<StatisticCard[]>(() => {
       'lucide:user-round-check',
       'indigo',
     ),
+    pairCard(
+      'page.statistics.metrics.directRegistrationCustomerCount',
+      data.todayDirectRegistrationCustomerCount,
+      data.totalDirectRegistrationCustomerCount,
+      'lucide:contact-round',
+      'cyan',
+    ),
+    pairCard(
+      'page.statistics.metrics.directEverDepositedCustomerCount',
+      data.todayDirectEverDepositedCustomerCount,
+      data.totalDirectEverDepositedCustomerCount,
+      'lucide:badge-check',
+      'indigo',
+    ),
     moneyPairCard(
       'page.statistics.metrics.depositAmount',
       data.todayDepositAmount,

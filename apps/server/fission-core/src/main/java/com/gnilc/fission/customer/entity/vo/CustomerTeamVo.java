@@ -21,6 +21,12 @@ public class CustomerTeamVo {
     /** Phone Identity 的本地手机号。 */
     private String phone;
 
+    /** 直接邀请人的国家电话区号。 */
+    private String referrerDialCode;
+
+    /** 直接邀请人的本地手机号。 */
+    private String referrerPhone;
+
     /** Team Customer 昵称。 */
     private String nickname;
 

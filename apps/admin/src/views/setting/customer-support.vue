@@ -22,6 +22,7 @@ interface CustomerSupportForm {
   telegramBotLink: string;
   telegramChannelLink: string;
   telegramSupportLink: string;
+  thirdPartySupportScriptUrl: string;
 }
 
 const initialValues = ref<CustomerSupportForm>();
@@ -37,6 +38,15 @@ const telegramLinkRule = z
   });
 
 const schema: VbenFormSchema<CustomerSupportForm>[] = [
+  {
+    component: 'Input',
+    componentProps: { maxlength: 4000 },
+    fieldName: 'thirdPartySupportScriptUrl',
+    label: $t('page.customerSupport.form.thirdPartySupportScriptUrl'),
+    rules: z.string().refine((value) => !value || isHttpUrl(value), {
+      message: $t('page.customerSupport.validation.thirdPartySupportScriptUrl'),
+    }),
+  },
   {
     component: 'Input',
     componentProps: { maxlength: 1000 },
@@ -80,6 +90,7 @@ const [Form, formApi] = useVbenForm<CustomerSupportForm>({
       telegramBotLink: values.telegramBotLink ?? '',
       telegramChannelLink: values.telegramChannelLink ?? '',
       telegramSupportLink: values.telegramSupportLink ?? '',
+      thirdPartySupportScriptUrl: values.thirdPartySupportScriptUrl ?? '',
     };
   },
   schema,
@@ -109,6 +120,20 @@ function isTelegramLink(value: string) {
   }
 }
 
+function isHttpUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === 'http:' || url.protocol === 'https:') &&
+      url.hostname.length > 0 &&
+      url.username === '' &&
+      url.password === ''
+    );
+  } catch {
+    return false;
+  }
+}
+
 function toForm(
   settings: SettingApi.CustomerSupportSettings,
 ): CustomerSupportForm {
@@ -117,6 +142,7 @@ function toForm(
     telegramBotLink: settings.telegramBotLink ?? '',
     telegramChannelLink: settings.telegramChannelLink ?? '',
     telegramSupportLink: settings.telegramSupportLink ?? '',
+    thirdPartySupportScriptUrl: settings.thirdPartySupportScriptUrl ?? '',
   };
 }
 
@@ -148,6 +174,7 @@ async function save() {
       telegramBotLink: values.telegramBotLink || null,
       telegramChannelLink: values.telegramChannelLink || null,
       telegramSupportLink: values.telegramSupportLink || null,
+      thirdPartySupportScriptUrl: values.thirdPartySupportScriptUrl || null,
     });
     initialValues.value = structuredClone(values);
     currentValues.value = structuredClone(values);

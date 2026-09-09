@@ -13,6 +13,10 @@ public class StatisticsOverviewBo {
     private Long totalInvitedRegistrationCustomerCount;
     private Long todayInvitedEverDepositedCustomerCount;
     private Long totalInvitedEverDepositedCustomerCount;
+    private Long todayDirectRegistrationCustomerCount;
+    private Long totalDirectRegistrationCustomerCount;
+    private Long todayDirectEverDepositedCustomerCount;
+    private Long totalDirectEverDepositedCustomerCount;
     private Long todayDepositCustomerCount;
     private Long totalDepositCustomerCount;
     private Long todayFirstDepositCustomerCount;

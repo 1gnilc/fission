@@ -106,8 +106,13 @@
       "true": "真实客户",
       "false": "非真实客户"
     },
+    "agent": {
+      "true": "代理",
+      "false": "非代理"
+    },
     "table": {
       "phone": "手机号",
+      "referrerPhone": "邀请人手机号",
       "countryWarning": "红色为国家/地区异常",
       "nickname": "昵称",
       "balance": "余额",
@@ -120,6 +125,8 @@
       "directCount": "直邀人数",
       "directCountHint": "注册人数 / 达标人数",
       "realCustomer": "真实客户",
+      "agent": "代理",
+      "lastActiveTime": "最后活跃时间",
       "status": "状态",
       "createTime": "注册时间"
     },
@@ -150,6 +157,7 @@
       "email": "邮箱",
       "status": "账户状态",
       "realCustomer": "真实客户",
+      "agent": "代理",
       "paymentPassword": "支付密码",
       "paymentPasswordSet": "已设置",
       "paymentPasswordUnset": "未设置",
@@ -182,6 +190,7 @@
       "level3": "L3（{teamCount}/{everDepositedCustomerCount}）",
       "countHint": "团队人数 / 已充值人数",
       "phone": "手机号",
+      "referrerPhone": "邀请人手机号",
       "nickname": "昵称",
       "realCustomer": "真实客户",
       "status": "账户状态",
@@ -217,6 +226,9 @@
       "realCustomerTitle": "修改真实客户",
       "realCustomerConfirm": "确认修改 {name} 的真实客户标识吗？修改后运营统计将立即重新计算。",
       "realCustomerSuccess": "真实客户标识已更新",
+      "agentTitle": "修改代理标识",
+      "agentConfirm": "确认修改 {name} 的代理标识吗？修改后首页历史获客统计将立即重新归类。",
+      "agentSuccess": "代理标识已更新",
       "statusConfirm": "确定将“{name}”设为{status}吗？",
       "statusTitle": "修改客户状态",
       "statusSuccess": "客户状态已更新",
@@ -234,6 +246,8 @@
       "firstDepositCustomerCount": "首充客户数",
       "invitedEverDepositedCustomerCount": "邀请已充值客户数",
       "invitedRegistrationCustomerCount": "邀请注册客户数",
+      "directEverDepositedCustomerCount": "直属已充值客户数",
+      "directRegistrationCustomerCount": "直属注册客户数",
       "depositAmount": "充值金额",
       "withdrawalAmount": "提现金额",
       "activeCustomerCount": "活跃客户数",
@@ -1011,10 +1025,54 @@
       "recipientChangeImpact": "此操作会修改提现 {id} 的收款人，下一次转账请求将使用新的银行信息，历史转账处理记录保持不变。",
       "recipientInvalid": "请输入有效且首尾无空白的转账收款人银行信息",
       "recipientReasonInvalid": "请输入 1 至 500 个字符且首尾无空白的修改原因",
-      "operationReasonInvalid": "操作原因必须为 1 至 500 个字符；备注可以留空但不能超过 500 个字符",
+      "operationReasonInvalid": "必填原因须为 1 至 500 个字符；驳回原因和备注可留空，填写时须首尾无空白且不超过 500 个字符",
       "reject": "驳回",
       "rejectImpact": "此操作会驳回提现 {id} 并释放占用余额，请核对提现记录后提交。",
       "rejectionReason": "驳回原因",
+      "rejectionReasonOptional": "驳回原因（选填）",
+      "batch": {
+        "action": {
+          "approve": "批量通过",
+          "reject": "批量拒绝",
+          "transfer": "批量发起打款"
+        },
+        "mode": {
+          "approve": "批量通过",
+          "reject": "批量拒绝",
+          "transfer": "批量发起打款"
+        },
+        "title": {
+          "approve": "确认批量通过",
+          "reject": "确认批量拒绝",
+          "transfer": "确认批量发起打款"
+        },
+        "confirm": {
+          "approve": "确认通过（{count}）",
+          "reject": "确认拒绝（{count}）",
+          "transfer": "确认发起打款（{count}）"
+        },
+        "succeeded": {
+          "approve": "已通过",
+          "reject": "已拒绝",
+          "transfer": "转账发起已受理"
+        },
+        "selected": "已选 {count} 笔",
+        "next": "下一步",
+        "cancel": "取消批量操作",
+        "back": "返回选择",
+        "close": "关闭",
+        "resultTitle": "批量操作结果",
+        "amount": "提现金额",
+        "fee": "手续费",
+        "transferAmount": "打款金额",
+        "rejectionReasonOptional": "拒绝原因（选填）",
+        "rejectionReasonInvalid": "拒绝原因填写时须首尾无空白且不超过 500 个字符",
+        "noChannel": "无可用支付通道",
+        "channelLoadFailed": "支付通道加载失败",
+        "channelRequired": "存在无可用支付通道的记录，请返回选择调整",
+        "failed": "操作失败，请以刷新后的提现状态为准",
+        "currentStateUnavailable": "最新状态读取失败"
+      },
       "reconciliationReason": "请输入外部对账原因",
       "remark": "备注",
       "retryTransfer": "重试发起转账",
@@ -1035,11 +1093,13 @@
       "supportLink": "Telegram 客服链接",
       "channelLink": "Telegram 频道链接",
       "botLink": "Telegram 机器人链接",
-      "supportHours": "客服在线时间"
+      "supportHours": "客服在线时间",
+      "thirdPartySupportScriptUrl": "第三方客服脚本地址"
     },
     "validation": {
       "telegramLink": "请输入包含目标路径的安全 t.me 链接",
-      "supportHours": "请输入支持时间展示文本"
+      "supportHours": "请输入支持时间展示文本",
+      "thirdPartySupportScriptUrl": "请输入有效的 HTTP 或 HTTPS 脚本地址"
     },
     "messages": {
       "loadFailed": "客服设置加载失败",

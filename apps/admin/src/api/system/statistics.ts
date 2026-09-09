@@ -19,6 +19,8 @@ export namespace StatisticsApi {
     todayFirstDepositCustomerCount: string;
     todayInvitedEverDepositedCustomerCount: string;
     todayInvitedRegistrationCustomerCount: string;
+    todayDirectEverDepositedCustomerCount: string;
+    todayDirectRegistrationCustomerCount: string;
     todayNewCustomerCount: string;
     todayWithdrawalAmount: Amount;
     todayWorkEarningAmount: Amount;
@@ -27,6 +29,8 @@ export namespace StatisticsApi {
     totalDepositCustomerCount: string;
     totalInvitedEverDepositedCustomerCount: string;
     totalInvitedRegistrationCustomerCount: string;
+    totalDirectEverDepositedCustomerCount: string;
+    totalDirectRegistrationCustomerCount: string;
     totalWithdrawalAmount: Amount;
     totalWorkEarningAmount: Amount;
   }

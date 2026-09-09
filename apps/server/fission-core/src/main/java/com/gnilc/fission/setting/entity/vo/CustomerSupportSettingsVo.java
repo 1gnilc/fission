@@ -9,4 +9,5 @@ public class CustomerSupportSettingsVo {
     private String telegramChannelLink;
     private String telegramBotLink;
     private String supportHours;
+    private String thirdPartySupportScriptUrl;
 }

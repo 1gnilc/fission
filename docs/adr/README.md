@@ -24,7 +24,7 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0016: Restore the default Customer baseline](0016-restore-the-default-customer-baseline.md) | Superseded by 0020 |
 | [0017: Share session mechanics without sharing identity](0017-share-session-mechanics-without-sharing-identity.md) | Accepted |
 | [0018: Inject request error messages at the application boundary](0018-inject-request-error-messages-at-the-application-boundary.md) | Accepted |
-| [0019: Manage images by S3 object key](0019-manage-images-by-s3-object-key.md) | Accepted |
+| [0019: Manage images by S3 object key](0019-manage-images-by-s3-object-key.md) | Accepted; editorial external-image URL exception defined by 0041 |
 | [0020: Require Customer registration](0020-require-customer-registration.md) | Accepted; refined by 0023 |
 | [0021: Use invited Customer Phone Identities](0021-use-invited-customer-phone-identities.md) | Accepted |
 | [0022: Validate client business strings without normalization](0022-validate-client-business-strings-without-normalization.md) | Accepted |
@@ -43,6 +43,8 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0035: Model Provider payments as Payment Sub-Transactions](0035-model-provider-payments-as-payment-sub-transactions.md) | Accepted; partially supersedes 0024 callback-processor seam and 0032 generic Ledger uniqueness |
 | [0036: Store financial amounts at six decimal places](0036-store-financial-amounts-at-six-decimal-places.md) | Accepted |
 | [0037: Enforce Withdrawal Eligibility at submission](0037-enforce-withdrawal-eligibility-at-submission.md) | Accepted |
-| [0038: Derive Operational Statistics from Current Real Customer Classification](0038-derive-operational-statistics-from-current-real-customer-classification.md) | Accepted |
+| [0038: Derive Operational Statistics from Current Real Customer Classification](0038-derive-operational-statistics-from-current-real-customer-classification.md) | Accepted; invitation filtering and acquisition attribution superseded by 0042 |
 | [0039: Keep Market relationships free of database foreign keys](0039-keep-market-relationships-free-of-database-foreign-keys.md) | Accepted |
 | [0040: Prefer module-level Admin management roles](0040-prefer-module-level-admin-management-roles.md) | Accepted |
+| [0041: Unify editorial rich text across Admin and Mobile](0041-unify-editorial-rich-text-across-admin-and-mobile.md) | Accepted |
+| [0042: Separate Customer Agent Classification from statistical inclusion](0042-separate-customer-agent-classification-from-statistical-inclusion.md) | Accepted |

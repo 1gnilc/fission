@@ -48,7 +48,7 @@ const contentMaxHeight = computed(() =>
     : props.maxHeight,
 );
 const tiptapContentClass = cn(
-  'vben-tiptap-content vben-tiptap__content',
+  'content-body vben-tiptap-content vben-tiptap__content',
   'text-foreground max-h-(--vben-tiptap-max-height) min-h-(--vben-tiptap-min-height) overflow-auto leading-7 outline-none',
 );
 const blobUrlTracker = new Set<string>();
@@ -131,6 +131,7 @@ const {
 });
 
 const menuOpenState = reactive<Record<string, boolean>>({});
+const customDrafts = reactive<Record<string, string>>({});
 
 watch(
   editor,
@@ -150,6 +151,45 @@ function getMenuOpen(action: ToolbarAction): boolean {
 
 function setMenuOpen(action: ToolbarAction, open: boolean) {
   menuOpenState[action.label] = open;
+  if (open && action.customInput && editor.value) {
+    const selection = action.customInput.current(editor.value);
+    customDrafts[action.label] =
+      selection.mixed || !selection.value
+        ? ''
+        : (action.customInput.normalize?.(selection.value) ?? selection.value);
+  }
+}
+
+function getCustomDraft(action: ToolbarAction) {
+  return customDrafts[action.label] ?? '';
+}
+
+function setCustomDraft(action: ToolbarAction, value: string) {
+  customDrafts[action.label] = value;
+}
+
+function canApplyCustomInput(action: ToolbarAction) {
+  return Boolean(action.customInput?.validate(getCustomDraft(action)));
+}
+
+function isCustomInputMixed(action: ToolbarAction) {
+  return Boolean(
+    editor.value && action.customInput?.current(editor.value).mixed,
+  );
+}
+
+function applyCustomInput(action: ToolbarAction) {
+  if (!editor.value || !action.customInput || !canApplyCustomInput(action)) {
+    return;
+  }
+  action.customInput.apply(editor.value, getCustomDraft(action));
+  setMenuOpen(action, false);
+}
+
+function restoreCustomInputDefault(action: ToolbarAction) {
+  if (!editor.value || !action.customInput) return;
+  action.customInput.clear(editor.value);
+  setMenuOpen(action, false);
 }
 
 function handleMenuItemClick(action: ToolbarAction, item: ToolbarMenuItem) {
@@ -217,10 +257,10 @@ onBeforeUnmount(() => {
         <template v-for="action in group" :key="action.label">
           <VbenPopover
             v-if="action.menu || action.palette"
-            :open="action.menu ? getMenuOpen(action) : undefined"
+            :open="getMenuOpen(action)"
             :content-props="{ align: 'start', side: 'bottom', sideOffset: 8 }"
             content-class="w-auto p-2"
-            @update:open="action.menu ? setMenuOpen(action, $event) : undefined"
+            @update:open="setMenuOpen(action, $event)"
           >
             <template #trigger>
               <VbenIconButton
@@ -241,6 +281,12 @@ onBeforeUnmount(() => {
                   </span>
                   <ChevronDown class="size-4 opacity-70" />
                 </template>
+                <span
+                  v-else-if="isCustomInputMixed(action)"
+                  class="text-xs font-semibold tracking-wide"
+                >
+                  {{ $t('ui.tiptap.toolbar.mixed') }}
+                </span>
                 <component
                   v-else-if="action.icon"
                   :is="action.icon"
@@ -277,8 +323,70 @@ onBeforeUnmount(() => {
                 type="button"
                 @click="clearPaletteColor(action)"
               >
-                {{ $t('ui.tiptap.toolbar.clear') }}
+                {{ $t('ui.tiptap.toolbar.restoreDefault') }}
               </button>
+              <div
+                v-if="action.customInput"
+                class="mt-1 flex w-full flex-col gap-2 border-t border-border pt-2"
+              >
+                <div class="flex items-center gap-2">
+                  <input
+                    v-if="action.customInput.inputType === 'color'"
+                    :aria-label="action.customInput.placeholder"
+                    :value="
+                      action.customInput.validate(getCustomDraft(action))
+                        ? getCustomDraft(action)
+                        : '#000000'
+                    "
+                    class="h-8 w-10 cursor-pointer rounded border border-border bg-transparent p-1"
+                    type="color"
+                    @input="
+                      setCustomDraft(
+                        action,
+                        ($event.target as HTMLInputElement).value.toUpperCase(),
+                      )
+                    "
+                  />
+                  <input
+                    :aria-label="action.customInput.placeholder"
+                    :placeholder="action.customInput.placeholder"
+                    :type="
+                      action.customInput.inputType === 'number'
+                        ? 'number'
+                        : 'text'
+                    "
+                    :value="getCustomDraft(action)"
+                    class="h-8 min-w-0 flex-1 rounded border border-border bg-background px-2 text-sm text-foreground"
+                    @input="
+                      setCustomDraft(
+                        action,
+                        ($event.target as HTMLInputElement).value,
+                      )
+                    "
+                    @keydown.enter.prevent="applyCustomInput(action)"
+                  />
+                  <span v-if="action.customInput.suffix" class="text-xs">
+                    {{ action.customInput.suffix }}
+                  </span>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button
+                    class="rounded border border-border px-2 py-1 text-xs"
+                    type="button"
+                    @click="setMenuOpen(action, false)"
+                  >
+                    {{ $t('ui.tiptap.toolbar.cancel') }}
+                  </button>
+                  <button
+                    class="rounded bg-primary px-2 py-1 text-xs text-primary-foreground disabled:opacity-45"
+                    :disabled="!canApplyCustomInput(action)"
+                    type="button"
+                    @click="applyCustomInput(action)"
+                  >
+                    {{ $t('ui.tiptap.toolbar.apply') }}
+                  </button>
+                </div>
+              </div>
             </div>
             <div v-else-if="action.menu" class="flex min-w-32 flex-col gap-1">
               <button
@@ -298,6 +406,54 @@ onBeforeUnmount(() => {
                   class="size-4 text-primary"
                 />
               </button>
+              <div
+                v-if="action.customInput"
+                class="mt-1 flex flex-col gap-2 border-t border-border pt-2"
+              >
+                <div class="flex items-center gap-2">
+                  <input
+                    :aria-label="action.customInput.placeholder"
+                    :placeholder="action.customInput.placeholder"
+                    :type="action.customInput.inputType"
+                    :value="getCustomDraft(action)"
+                    class="h-8 min-w-0 flex-1 rounded border border-border bg-background px-2 text-sm text-foreground"
+                    @input="
+                      setCustomDraft(
+                        action,
+                        ($event.target as HTMLInputElement).value,
+                      )
+                    "
+                    @keydown.enter.prevent="applyCustomInput(action)"
+                  />
+                  <span v-if="action.customInput.suffix" class="text-xs">
+                    {{ action.customInput.suffix }}
+                  </span>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button
+                    class="mr-auto rounded border border-border px-2 py-1 text-xs"
+                    type="button"
+                    @click="restoreCustomInputDefault(action)"
+                  >
+                    {{ $t('ui.tiptap.toolbar.restoreDefault') }}
+                  </button>
+                  <button
+                    class="rounded border border-border px-2 py-1 text-xs"
+                    type="button"
+                    @click="setMenuOpen(action, false)"
+                  >
+                    {{ $t('ui.tiptap.toolbar.cancel') }}
+                  </button>
+                  <button
+                    class="rounded bg-primary px-2 py-1 text-xs text-primary-foreground disabled:opacity-45"
+                    :disabled="!canApplyCustomInput(action)"
+                    type="button"
+                    @click="applyCustomInput(action)"
+                  >
+                    {{ $t('ui.tiptap.toolbar.apply') }}
+                  </button>
+                </div>
+              </div>
             </div>
           </VbenPopover>
           <VbenIconButton

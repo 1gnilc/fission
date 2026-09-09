@@ -178,6 +178,14 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .then()
                 .statusCode(200)
                 .body("code", equalTo(0));
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId, "agent", true))
+                .post("/api/customer/agent/update")
+                .then()
+                .statusCode(200)
+                .body("code", equalTo(0));
 
         assertPostStatus(secondAdminAuth, "/api/customer/page", 200);
         int roleGrantCount = jdbc.queryForObject("""
@@ -213,6 +221,14 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .contentType(ContentType.JSON)
                 .body(Map.of("customerId", customerId, "status", true))
                 .post("/api/customer/status/update")
+                .then()
+                .statusCode(403)
+                .body("code", equalTo(20003));
+        given()
+                .header("Authorization", limitedAuth)
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId, "agent", false))
+                .post("/api/customer/agent/update")
                 .then()
                 .statusCode(403)
                 .body("code", equalTo(20003));
@@ -370,6 +386,7 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 "/api/customer/password/replace",
                 "/api/customer/payment-password/reset",
                 "/api/customer/status/update",
+                "/api/customer/agent/update",
                 "/api/customer/balance/add",
                 "/api/customer/balance/deduct",
                 "/api/customer-referral-tier/update/" + customerId,

@@ -77,7 +77,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
     loading.value = true;
     try {
       const result = await getWithdrawalTransferChannels(withdrawal.value.id);
-      if (sequence === loadSequence) channels.value = result;
+      if (sequence === loadSequence) {
+        channels.value = result;
+        selectedPaymentChannelId.value = result[0]?.id ?? '';
+      }
     } finally {
       if (sequence === loadSequence) loading.value = false;
     }

@@ -17,3 +17,9 @@ pnpm add @vben/styles
 ```ts
 import '@vben/styles';
 ```
+
+富文本正文等不依赖应用外壳的样式使用独立入口：
+
+```ts
+import '@vben/styles/content-body';
+```

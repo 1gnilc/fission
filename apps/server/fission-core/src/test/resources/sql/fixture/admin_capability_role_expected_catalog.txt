@@ -32,6 +32,7 @@ M|customer:account:manage|Customer
 M|customer:account:manage|CustomerList
 M|customer:account:manage|CustomerReplacePassword
 M|customer:account:manage|CustomerResetPaymentPassword
+M|customer:account:manage|CustomerUpdateAgent
 M|customer:account:manage|CustomerUpdateRealCustomer
 M|customer:account:manage|CustomerUpdateStatus
 M|customer:balance-and-earning:manage|Customer
@@ -187,6 +188,7 @@ P|content:news:manage|POST:/news/view-count/{id}
 P|customer-ledger:viewer|POST:/customer-ledger-admin/page
 P|customer:account:manage|GET:/customer/info/{id}
 P|customer:account:manage|GET:/customer/team-info/{id}
+P|customer:account:manage|POST:/customer/agent/update
 P|customer:account:manage|POST:/customer/page
 P|customer:account:manage|POST:/customer/password/replace
 P|customer:account:manage|POST:/customer/payment-password/reset

@@ -32,23 +32,43 @@
             resultType="com.gnilc.fission.statistics.entity.bo.StatisticsOverviewBo">
         WITH <include refid="successfulDepositPaymentCtes"/>,
         invited_registration_customers AS (
-            SELECT invited_customer.create_time AS registration_time
+            SELECT invited_customer.id AS customer_id,
+                   invited_customer.create_time AS registration_time
               FROM nv_customer invited_customer
               JOIN nv_customer referrer
                 ON referrer.id = invited_customer.referrer_id
                AND referrer.del = 0
-               AND referrer.real_customer = 1
+               AND referrer.agent = 0
              WHERE invited_customer.del = 0
+               AND invited_customer.real_customer = 1
+        ), direct_registration_customers AS (
+            SELECT direct_customer.id AS customer_id,
+                   direct_customer.create_time AS registration_time
+              FROM nv_customer direct_customer
+              JOIN nv_customer referrer
+                ON referrer.id = direct_customer.referrer_id
+               AND referrer.del = 0
+               AND referrer.agent = 1
+             WHERE direct_customer.del = 0
+               AND direct_customer.real_customer = 1
         ), invited_ever_deposited_customers AS (
             SELECT invited_customer.id AS customer_id
               FROM nv_customer invited_customer
              JOIN nv_customer referrer
-                ON referrer.id = invited_customer.referrer_id
+               ON referrer.id = invited_customer.referrer_id
                AND referrer.del = 0
-               AND referrer.real_customer = 1
+               AND referrer.agent = 0
              WHERE invited_customer.del = 0
                AND invited_customer.real_customer = 1
-               AND invited_customer.ever_deposited = 1
+        ), direct_ever_deposited_customers AS (
+            SELECT direct_customer.id AS customer_id
+              FROM nv_customer direct_customer
+              JOIN nv_customer referrer
+                ON referrer.id = direct_customer.referrer_id
+               AND referrer.del = 0
+               AND referrer.agent = 1
+             WHERE direct_customer.del = 0
+               AND direct_customer.real_customer = 1
         ), first_paid_deposits AS (
             SELECT customer_id, MIN(paid_time) AS first_paid_time
               FROM nv_deposit
@@ -86,8 +106,32 @@
                ) AS today_invited_ever_deposited_customer_count,
                (
                    SELECT COUNT(*)
-                     FROM invited_ever_deposited_customers
+                     FROM invited_ever_deposited_customers invited_customer
+                     JOIN first_paid_deposits first_deposit
+                       ON first_deposit.customer_id = invited_customer.customer_id
                ) AS total_invited_ever_deposited_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM direct_registration_customers
+                    WHERE registration_time BETWEEN #{from} AND #{to}
+               ) AS today_direct_registration_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM direct_registration_customers
+               ) AS total_direct_registration_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM direct_ever_deposited_customers direct_customer
+                     JOIN first_paid_deposits first_deposit
+                       ON first_deposit.customer_id = direct_customer.customer_id
+                    WHERE first_deposit.first_paid_time BETWEEN #{from} AND #{to}
+               ) AS today_direct_ever_deposited_customer_count,
+               (
+                   SELECT COUNT(*)
+                     FROM direct_ever_deposited_customers direct_customer
+                     JOIN first_paid_deposits first_deposit
+                       ON first_deposit.customer_id = direct_customer.customer_id
+               ) AS total_direct_ever_deposited_customer_count,
                (
                    SELECT COUNT(DISTINCT customer_id)
                      FROM successful_deposit_payments

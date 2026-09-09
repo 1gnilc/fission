@@ -148,6 +148,14 @@ public class StatisticsService {
                 source.getTodayInvitedEverDepositedCustomerCount()));
         result.setTotalInvitedEverDepositedCustomerCount(zero(
                 source.getTotalInvitedEverDepositedCustomerCount()));
+        result.setTodayDirectRegistrationCustomerCount(zero(
+                source.getTodayDirectRegistrationCustomerCount()));
+        result.setTotalDirectRegistrationCustomerCount(zero(
+                source.getTotalDirectRegistrationCustomerCount()));
+        result.setTodayDirectEverDepositedCustomerCount(zero(
+                source.getTodayDirectEverDepositedCustomerCount()));
+        result.setTotalDirectEverDepositedCustomerCount(zero(
+                source.getTotalDirectEverDepositedCustomerCount()));
         result.setTodayDepositCustomerCount(zero(source.getTodayDepositCustomerCount()));
         result.setTotalDepositCustomerCount(zero(source.getTotalDepositCustomerCount()));
         result.setTodayFirstDepositCustomerCount(zero(source.getTodayFirstDepositCustomerCount()));

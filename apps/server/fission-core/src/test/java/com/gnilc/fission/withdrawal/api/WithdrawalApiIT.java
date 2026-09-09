@@ -608,10 +608,17 @@ class WithdrawalApiIT extends AdminApiTestSupport {
 
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
-                .body(Map.of("reason", "Account could not receive funds"))
+                .body("{\"reason\":null}")
                 .post("/api/withdrawal-admin/reject/{id}", withdrawalId)
                 .then().statusCode(200).body("code", equalTo(0));
         assertThat(customerBalance()).isEqualByComparingTo("2000.00");
+        assertThat(jdbc.queryForMap("""
+                SELECT status, rejection_reason, review_time
+                  FROM nv_withdrawal
+                 WHERE id = ?
+                """, withdrawalId))
+                .containsEntry("status", "REJECTED")
+                .containsEntry("rejection_reason", null);
         assertThat(jdbc.queryForList(
                 "SELECT type FROM nv_customer_ledger WHERE customer_id = ? "
                         + "AND ref = ? ORDER BY id",
@@ -619,6 +626,18 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 customerId,
                 withdrawalId.toString()))
                 .containsExactly("WITHDRAWAL_HOLD", "WITHDRAWAL_RELEASE");
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{\"reason\":null}")
+                .post("/api/withdrawal-admin/reject/{id}", withdrawalId)
+                .then().statusCode(200).body("code", equalTo(10002));
+        assertThat(customerBalance()).isEqualByComparingTo("2000.00");
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_customer_ledger WHERE customer_id = ? AND ref = ?",
+                Integer.class,
+                customerId,
+                withdrawalId.toString())).isEqualTo(2);
 
         register("8051000020", "123456");
         String otherToken = loginCustomer("8051000020", "Strong#456");

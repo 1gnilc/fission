@@ -16,7 +16,8 @@
   },
   "customerSupport": {
     "form": {
-      "botLink": "Ọ̀nà asopọ̀ Telegram Bot"
+      "botLink": "Ọ̀nà asopọ̀ Telegram Bot",
+      "thirdPartySupportScriptUrl": "Àdírẹ́sì script ìrànlọ́wọ́ ẹnikẹta"
     }
   },
   "aboutUs": {
@@ -124,8 +125,13 @@
       "true": "Oníbàárà gidi",
       "false": "Kì í ṣe oníbàárà gidi"
     },
+    "agent": {
+      "true": "Agent",
+      "false": "Kì í ṣe agent"
+    },
     "table": {
       "phone": "Nọ́mbà fóònù",
+      "referrerPhone": "Nọ́mbà fóònù olùpè",
       "countryWarning": "Pupa túmọ̀ sí orílẹ̀-èdè tàbí agbègbè àjèjì",
       "nickname": "Orúkọ àpèjáde",
       "balance": "Ìwọ̀ntúnwọ̀nsì",
@@ -138,6 +144,8 @@
       "directCount": "Ìpè tààrà",
       "directCountHint": "Ìforúkọsílẹ̀ / tó péye",
       "realCustomer": "Oníbàárà gidi",
+      "agent": "Agent",
+      "lastActiveTime": "Àkókò ìṣiṣẹ́ tó kẹ́yìn",
       "status": "Ipò",
       "createTime": "Àkókò ìforúkọsílẹ̀"
     },
@@ -168,6 +176,7 @@
       "email": "Ímeèlì",
       "status": "Ipò àkọọ́lẹ̀",
       "realCustomer": "Oníbàárà gidi",
+      "agent": "Agent",
       "paymentPassword": "Ọ̀rọ̀ aṣínà ìsanwó",
       "paymentPasswordSet": "A ti ṣètò",
       "paymentPasswordUnset": "A kò tíì ṣètò",
@@ -200,6 +209,7 @@
       "level3": "L3 ({teamCount}/{everDepositedCustomerCount})",
       "countHint": "Àwọn oníbàárà ẹgbẹ́ / àwọn oníbàárà tí wọ́n ti fi owó sílẹ̀",
       "phone": "Nọ́mbà fóònù",
+      "referrerPhone": "Nọ́mbà fóònù olùpè",
       "nickname": "Orúkọ àpèjáde",
       "realCustomer": "Oníbàárà gidi",
       "status": "Ipò àkọọ́lẹ̀",
@@ -235,6 +245,9 @@
       "realCustomerTitle": "Yí oníbàárà gidi padà",
       "realCustomerConfirm": "Yí ìsọ̀rí oníbàárà gidi ti {name} padà? A ó tún ìṣirò iṣẹ́ ṣe lẹ́sẹ̀kẹsẹ̀.",
       "realCustomerSuccess": "A ti ṣàtúnṣe ìsọ̀rí oníbàárà gidi",
+      "agentTitle": "Yí ìsọ̀rí agent padà",
+      "agentConfirm": "Yí ìsọ̀rí agent ti {name} padà?",
+      "agentSuccess": "A ti ṣàtúnṣe ìsọ̀rí agent",
       "statusConfirm": "Ṣètò {name} sí {status}?",
       "statusTitle": "Yí ipò Customer padà",
       "statusSuccess": "A ti ṣàtúnṣe ipò Customer",
@@ -252,6 +265,8 @@
       "firstDepositCustomerCount": "Àwọn oníbàárà ìfowósílẹ̀ àkọ́kọ́",
       "invitedEverDepositedCustomerCount": "Àwọn oníbàárà ìpè tí wọ́n ti fi owó sílẹ̀",
       "invitedRegistrationCustomerCount": "Àwọn oníbàárà tí wọ́n forúkọsílẹ̀ nípasẹ̀ ìpè",
+      "directEverDepositedCustomerCount": "Àwọn oníbàárà direct tí wọ́n ti fi owó sílẹ̀",
+      "directRegistrationCustomerCount": "Àwọn oníbàárà ìforúkọsílẹ̀ direct",
       "depositAmount": "Iye ìfowósílẹ̀",
       "withdrawalAmount": "Iye yíyọ owó",
       "activeCustomerCount": "Àwọn oníbàárà tó ń ṣiṣẹ́",

@@ -9,6 +9,7 @@ import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.dto.CustomerBalanceAdjustmentDto;
+import com.gnilc.fission.customer.entity.dto.CustomerAgentDto;
 import com.gnilc.fission.customer.entity.dto.CustomerDailyEarningRateDto;
 import com.gnilc.fission.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.fission.customer.entity.dto.CustomerLoginPasswordChangeDto;
@@ -95,6 +96,9 @@ public interface CustomerService extends IService<CustomerBo> {
 
     /** 更新指定 Customer 是否参与运营统计。 */
     void updateRealCustomer(CustomerRealCustomerDto dto);
+
+    /** 更新指定 Customer Agent Classification。 */
+    void updateAgent(CustomerAgentDto dto);
 
     /** 设置或清空指定 Customer 的 Daily Earning Rate Override。 */
     void updateDailyEarningRateOverride(CustomerDailyEarningRateDto dto);

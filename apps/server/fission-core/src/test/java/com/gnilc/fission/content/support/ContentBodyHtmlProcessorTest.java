@@ -28,13 +28,13 @@ class ContentBodyHtmlProcessorTest {
     @Test
     void acceptsConfiguredTiptapFormattingWithoutChangingTheInput() {
         String html = """
-                <h2 style="text-align: center">Heading</h2><p><span style="color: hsl(212 100% 45%)"><strong>Body</strong></span> <mark style="background-color: hsl(42 84% 61% / 0.45)" data-color="hsl(42 84% 61% / 0.45)">Highlight</mark> <a href="https://example.com/path" target="_blank" rel="noopener noreferrer nofollow">link</a></p><ul><li>Item</li></ul>
+                <h2 style="text-align: center">Heading</h2><p><span style="color: #123abc; font-size: 22px"><strong>Body</strong></span> <mark style="background-color: hsl(42 84% 61% / 0.45)" data-color="hsl(42 84% 61% / 0.45)">Highlight</mark> <a href="http://example.com/path" target="_blank" rel="noopener noreferrer nofollow">link</a></p><ul><li>Item</li></ul><pre><code class="language-javascript">const answer = 42;</code></pre>
                 """.strip();
 
         assertThatCode(() -> processor.validate(html)).doesNotThrowAnyException();
         assertThat(html).contains(
                 "text-align: center",
-                "hsl(212 100% 45%)",
+                "color: #123abc; font-size: 22px",
                 "hsl(42 84% 61% / 0.45)");
     }
 
@@ -77,12 +77,24 @@ class ContentBodyHtmlProcessorTest {
     }
 
     @Test
+    void acceptsExternalImagesAndValidNumericDimensionsWithoutRewritingTheirSource() {
+        String html = """
+                <img src="https://cdn.example.test/editorial/image.png?size=small" width="320" height="180" alt="Editorial">
+                """.strip();
+
+        assertThatCode(() -> processor.validate(html)).doesNotThrowAnyException();
+        assertThat(processor.present(html)).isEqualTo(html);
+    }
+
+    @Test
     void rejectsActiveContentUnsafeUrlsAndUnmanagedImages() {
         assertInvalid("<p>Body</p><script>alert(1)</script>");
         assertInvalid("<p><a href=\"javascript:alert(1)\">link</a></p>");
         assertInvalid("<p style=\"background-image:url(https://example.com/x)\">Body</p>");
         assertInvalid("<p><span style=\"color: hsl(var(--foreground))\">Body</span></p>");
-        assertInvalid("<img src=\"https://example.com/image.png\">");
+        assertInvalid("<img src=\"javascript:alert(1)\">");
+        assertInvalid("<img src=\"https://example.com/image.png\" width=\"0\">");
+        assertInvalid("<img src=\"https://example.com/image.png\" data-object-key=\"images/body.png\">");
         assertInvalid("<img data-object-key=\"images/missing.png\">");
     }
 

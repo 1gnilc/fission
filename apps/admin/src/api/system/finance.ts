@@ -2,6 +2,8 @@ import type { PageParams, PageResult } from '#/api/types';
 
 import { requestClient } from '#/api/request';
 
+const FINANCE_LONG_OPERATION_TIMEOUT_MS = 130_000;
+
 export namespace FinanceApi {
   export const DepositSources = ['PROVIDER', 'ADMIN'] as const;
   export const DepositStatuses = ['PENDING', 'PAID', 'CANCELLED'] as const;
@@ -569,50 +571,94 @@ export function getAdminWithdrawalPendingCount(signal: AbortSignal) {
   );
 }
 
-export function getAdminWithdrawalDetail(id: string) {
+export function getAdminWithdrawalDetail(id: string, showErrorMessage = true) {
+  if (showErrorMessage) {
+    return requestClient.post<FinanceApi.Withdrawal>(
+      `/withdrawal-admin/info/${encodeURIComponent(id)}`,
+    );
+  }
   return requestClient.post<FinanceApi.Withdrawal>(
     `/withdrawal-admin/info/${encodeURIComponent(id)}`,
+    undefined,
+    { showErrorMessage },
   );
 }
 
-export function getWithdrawalTransferChannels(id: string) {
+export function getWithdrawalTransferChannels(
+  id: string,
+  showErrorMessage = true,
+) {
+  if (showErrorMessage) {
+    return requestClient.post<FinanceApi.TransferChannelOption[]>(
+      `/withdrawal-admin/transfer-channels/${encodeURIComponent(id)}`,
+    );
+  }
   return requestClient.post<FinanceApi.TransferChannelOption[]>(
     `/withdrawal-admin/transfer-channels/${encodeURIComponent(id)}`,
+    undefined,
+    { showErrorMessage },
   );
 }
 
-export function approveWithdrawal(id: string) {
+export function approveWithdrawal(id: string, showErrorMessage = true) {
+  if (showErrorMessage) {
+    return requestClient.post<null>(
+      `/withdrawal-admin/approve/${encodeURIComponent(id)}`,
+    );
+  }
   return requestClient.post<null>(
     `/withdrawal-admin/approve/${encodeURIComponent(id)}`,
+    undefined,
+    { showErrorMessage },
   );
 }
 
-export function rejectWithdrawal(id: string, reason: string) {
+export function rejectWithdrawal(
+  id: string,
+  reason: null | string,
+  showErrorMessage = true,
+) {
+  if (showErrorMessage) {
+    return requestClient.post<null>(
+      `/withdrawal-admin/reject/${encodeURIComponent(id)}`,
+      { reason },
+    );
+  }
   return requestClient.post<null>(
     `/withdrawal-admin/reject/${encodeURIComponent(id)}`,
     { reason },
+    { showErrorMessage },
   );
 }
 
 export function initiateWithdrawalTransfer(
   id: string,
   paymentChannelId: string,
+  showErrorMessage = true,
 ) {
   return requestClient.post<FinanceApi.TransferInitiation>(
     `/withdrawal-admin/initiate-transfer/${encodeURIComponent(id)}`,
     { paymentChannelId },
+    {
+      showErrorMessage,
+      timeout: FINANCE_LONG_OPERATION_TIMEOUT_MS,
+    },
   );
 }
 
 export function retryWithdrawalTransfer(id: string) {
   return requestClient.post<FinanceApi.TransferInitiation>(
     `/withdrawal-admin/retry-transfer/${encodeURIComponent(id)}`,
+    undefined,
+    { timeout: FINANCE_LONG_OPERATION_TIMEOUT_MS },
   );
 }
 
 export function queryAdminWithdrawalTransferOrder(transactionNo: string) {
   return requestClient.post<FinanceApi.TransferOrderQueryResult>(
     `/withdrawal-admin/query-transfer-order/${encodeURIComponent(transactionNo)}`,
+    undefined,
+    { timeout: FINANCE_LONG_OPERATION_TIMEOUT_MS },
   );
 }
 

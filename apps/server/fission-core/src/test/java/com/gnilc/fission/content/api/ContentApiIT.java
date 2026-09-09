@@ -113,8 +113,14 @@ class ContentApiIT extends AdminApiTestSupport {
         seedReadyImage(COVER_KEY);
         seedReadyImage(BODY_KEY);
         TokenPair admin = loginAsDefaultAdmin();
-        String body = "<p><strong>Exact body</strong></p><img data-object-key=\""
-                + BODY_KEY + "\">";
+        String body = "<p><span style=\"color: #123abc; font-size: 22px\"><strong>Exact body</strong></span> <a href=\"http://example.test/help\">HTTP</a></p>"
+                + "<pre><code class=\"language-js\">const answer = 42;</code></pre>"
+                + "<img data-object-key=\"" + BODY_KEY + "\">"
+                + "<img src=\"https://cdn.example.test/external.png?size=small\" width=\"320\" height=\"180\">";
+        String presentedBody = body.replace(
+                "<img data-object-key=\"" + BODY_KEY + "\">",
+                "<img data-object-key=\"" + BODY_KEY
+                        + "\" src=\"https://images.example.test/" + BODY_KEY + "\">");
 
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
@@ -131,10 +137,7 @@ class ContentApiIT extends AdminApiTestSupport {
                 .body("data.list[0].enabled", equalTo(false))
                 .body("data.list[0].viewCount", equalTo("0"))
                 .body("data.list[0].variants[0].title", equalTo(" English title "))
-                .body("data.list[0].variants[0].body", equalTo(
-                        "<p><strong>Exact body</strong></p><img data-object-key=\""
-                                + BODY_KEY + "\" src=\"https://images.example.test/"
-                                + BODY_KEY + "\">"));
+                .body("data.list[0].variants[0].body", equalTo(presentedBody));
         String newsId = page.path("data.list[0].id");
         assertThat(jdbc.queryForObject(
                 "SELECT body FROM nv_news_variant WHERE news_id = ? AND locale = 'en-US'",
@@ -164,8 +167,7 @@ class ContentApiIT extends AdminApiTestSupport {
                 .body("data.title", equalTo(" English title "))
                 .body("data.author", equalTo("Quality Integration"))
                 .body("data.coverImageObjectKey", nullValue())
-                .body("data.body", equalTo("<p><strong>Exact body</strong></p><img data-object-key=\""
-                        + BODY_KEY + "\" src=\"https://images.example.test/" + BODY_KEY + "\">"))
+                .body("data.body", equalTo(presentedBody))
                 .body("data.viewCount", equalTo("1"));
         given().header("Accept-Language", "en-US")
                 .post("/api/news/enabled/detail/" + newsId)

@@ -45,6 +45,15 @@ public class CustomerSummaryVo {
     /** 是否为参与运营统计的真实 Customer。 */
     private Boolean realCustomer;
 
+    /** 是否为代理 Customer。 */
+    private Boolean agent;
+
+    /** 直接邀请人的国家电话区号，不包含加号。 */
+    private String referrerDialCode;
+
+    /** 直接邀请人的本地手机号。 */
+    private String referrerPhone;
+
     /** 是否已设置支付密码；仅表示 set/unset，不包含支付密码凭据。 */
     private Boolean paymentPasswordSet;
 
@@ -74,6 +83,10 @@ public class CustomerSummaryVo {
 
     /** 被管理 Customer 当前是否在线。 */
     private Boolean online;
+
+    /** 最近一次有效 Customer Session 读取当前 Customer 信息的时间。 */
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
+    private Instant lastActiveTime;
 
     /** Customer 注册时解析到的 Client IP。 */
     private String regIp;

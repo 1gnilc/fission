@@ -19,6 +19,12 @@ const props = defineProps<Props>();
 function useColumns(): VxeTableGridColumns<CustomerApi.TeamCustomer> {
   const columns: VxeTableGridColumns<CustomerApi.TeamCustomer> = [
     {
+      field: 'referrerPhone',
+      minWidth: 170,
+      slots: { default: 'referrerPhone' },
+      title: $t('page.customer.team.referrerPhone'),
+    },
+    {
       field: 'phone',
       minWidth: 170,
       slots: { default: 'phone' },
@@ -137,6 +143,15 @@ const [Grid] = useVbenVxeGrid<CustomerApi.TeamCustomer>({
     </template>
     <template #depositTotal="{ row }">
       <span class="tabular-nums">NGN {{ row.depositTotal }}</span>
+    </template>
+    <template #referrerPhone="{ row }">
+      <span class="whitespace-nowrap">
+        {{
+          row.referrerDialCode && row.referrerPhone
+            ? `+${row.referrerDialCode} ${row.referrerPhone}`
+            : '-'
+        }}
+      </span>
     </template>
     <template #withdrawTotal="{ row }">
       <span class="tabular-nums">NGN {{ row.withdrawTotal }}</span>

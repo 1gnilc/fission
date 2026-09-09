@@ -106,8 +106,13 @@
       "true": "Real customer",
       "false": "Non-real customer"
     },
+    "agent": {
+      "true": "Agent",
+      "false": "Non-agent"
+    },
     "table": {
       "phone": "Phone number",
+      "referrerPhone": "Referrer phone",
       "countryWarning": "Red indicates an abnormal country/region",
       "nickname": "Nickname",
       "balance": "Balance",
@@ -120,6 +125,8 @@
       "directCount": "Direct invites",
       "directCountHint": "Registered / qualified",
       "realCustomer": "Real customer",
+      "agent": "Agent",
+      "lastActiveTime": "Last active",
       "status": "Status",
       "createTime": "Registered"
     },
@@ -150,6 +157,7 @@
       "email": "Email",
       "status": "Account status",
       "realCustomer": "Real customer",
+      "agent": "Agent",
       "paymentPassword": "Payment password",
       "paymentPasswordSet": "Set",
       "paymentPasswordUnset": "Not set",
@@ -182,6 +190,7 @@
       "level3": "L3 ({teamCount}/{everDepositedCustomerCount})",
       "countHint": "Team customers / ever-deposited customers",
       "phone": "Phone number",
+      "referrerPhone": "Referrer phone",
       "nickname": "Nickname",
       "realCustomer": "Real customer",
       "status": "Account status",
@@ -217,6 +226,9 @@
       "realCustomerTitle": "Change real customer",
       "realCustomerConfirm": "Change {name}'s real customer classification? Operational statistics will be recalculated immediately.",
       "realCustomerSuccess": "Real customer classification updated",
+      "agentTitle": "Change agent classification",
+      "agentConfirm": "Change {name}'s agent classification? Historical homepage acquisition statistics will be reclassified immediately.",
+      "agentSuccess": "Agent classification updated",
       "statusConfirm": "Set {name} to {status}?",
       "statusTitle": "Change Customer status",
       "statusSuccess": "Customer status updated",
@@ -234,6 +246,8 @@
       "firstDepositCustomerCount": "First-deposit customers",
       "invitedEverDepositedCustomerCount": "Invited ever-deposited customers",
       "invitedRegistrationCustomerCount": "Customers registered by invitation",
+      "directEverDepositedCustomerCount": "Direct ever-deposited customers",
+      "directRegistrationCustomerCount": "Direct registration customers",
       "depositAmount": "Deposit amount",
       "withdrawalAmount": "Withdrawal amount",
       "activeCustomerCount": "Active customers",
@@ -1011,10 +1025,54 @@
       "recipientChangeImpact": "This changes the recipient for withdrawal {id}. The next transfer request uses the new bank details; historical transfer processing records remain unchanged.",
       "recipientInvalid": "Enter valid transfer recipient bank information without leading or trailing whitespace",
       "recipientReasonInvalid": "Enter a change reason of 1 to 500 characters without leading or trailing whitespace",
-      "operationReasonInvalid": "The operation reason must contain 1 to 500 characters. A remark may be empty but cannot exceed 500 characters",
+      "operationReasonInvalid": "Required reasons must contain 1 to 500 characters. Rejection reasons and remarks may be empty; supplied values must have no boundary whitespace and cannot exceed 500 characters",
       "reject": "Reject",
       "rejectImpact": "This rejects Withdrawal {id} and releases its held balance. Verify the Withdrawal before submitting.",
       "rejectionReason": "Rejection reason",
+      "rejectionReasonOptional": "Rejection reason (optional)",
+      "batch": {
+        "action": {
+          "approve": "Batch approve",
+          "reject": "Batch reject",
+          "transfer": "Batch initiate transfers"
+        },
+        "mode": {
+          "approve": "Batch approve",
+          "reject": "Batch reject",
+          "transfer": "Batch initiate transfers"
+        },
+        "title": {
+          "approve": "Confirm batch approval",
+          "reject": "Confirm batch rejection",
+          "transfer": "Confirm batch transfer initiation"
+        },
+        "confirm": {
+          "approve": "Confirm approval ({count})",
+          "reject": "Confirm rejection ({count})",
+          "transfer": "Confirm transfer initiation ({count})"
+        },
+        "succeeded": {
+          "approve": "Approved",
+          "reject": "Rejected",
+          "transfer": "Transfer initiation accepted"
+        },
+        "selected": "{count} selected",
+        "next": "Next",
+        "cancel": "Cancel batch operation",
+        "back": "Back to selection",
+        "close": "Close",
+        "resultTitle": "Batch operation results",
+        "amount": "Withdrawal amount",
+        "fee": "Fee",
+        "transferAmount": "Transfer amount",
+        "rejectionReasonOptional": "Rejection reason (optional)",
+        "rejectionReasonInvalid": "A supplied rejection reason must have no boundary whitespace and cannot exceed 500 characters",
+        "noChannel": "No available payment channel",
+        "channelLoadFailed": "Payment channels could not be loaded",
+        "channelRequired": "Some records have no available payment channel. Return to selection to adjust them.",
+        "failed": "Operation failed. Refer to the refreshed Withdrawal state.",
+        "currentStateUnavailable": "Current state could not be read"
+      },
       "reconciliationReason": "Enter the external reconciliation reason",
       "remark": "Remark",
       "retryTransfer": "Retry transfer initiation",
@@ -1035,11 +1093,13 @@
       "supportLink": "Telegram Support Link",
       "channelLink": "Telegram Channel Link",
       "botLink": "Telegram Bot Link",
-      "supportHours": "Support Hours"
+      "supportHours": "Support Hours",
+      "thirdPartySupportScriptUrl": "Third-party Support Script URL"
     },
     "validation": {
       "telegramLink": "Enter a secure t.me link with a destination path",
-      "supportHours": "Enter the Support Hours display text"
+      "supportHours": "Enter the Support Hours display text",
+      "thirdPartySupportScriptUrl": "Enter a valid HTTP or HTTPS script URL"
     },
     "messages": {
       "loadFailed": "Customer Support Settings could not be loaded",

@@ -16,7 +16,8 @@
   },
   "customerSupport": {
     "form": {
-      "botLink": "Haɗin Telegram Bot"
+      "botLink": "Haɗin Telegram Bot",
+      "thirdPartySupportScriptUrl": "Adireshin script na tallafin ɓangare na uku"
     }
   },
   "aboutUs": {
@@ -124,8 +125,13 @@
       "true": "Kwastoma na gaske",
       "false": "Ba kwastoma na gaske ba"
     },
+    "agent": {
+      "true": "Agent",
+      "false": "Ba agent ba"
+    },
     "table": {
       "phone": "Lambar waya",
+      "referrerPhone": "Lambar wayar mai gayyata",
       "countryWarning": "Ja yana nuna ƙasa ko yanki mara kyau",
       "nickname": "Laƙabi",
       "balance": "Ma'auni",
@@ -138,6 +144,8 @@
       "directCount": "Gayyata kai tsaye",
       "directCountHint": "Rajista / waɗanda suka cancanta",
       "realCustomer": "Kwastoma na gaske",
+      "agent": "Agent",
+      "lastActiveTime": "Lokacin aiki na ƙarshe",
       "status": "Matsayi",
       "createTime": "Lokacin rajista"
     },
@@ -168,6 +176,7 @@
       "email": "Imel",
       "status": "Matsayin asusu",
       "realCustomer": "Kwastoma na gaske",
+      "agent": "Agent",
       "paymentPassword": "Kalmar sirrin biyan kuɗi",
       "paymentPasswordSet": "An saita",
       "paymentPasswordUnset": "Ba a saita ba",
@@ -200,6 +209,7 @@
       "level3": "L3 ({teamCount}/{everDepositedCustomerCount})",
       "countHint": "Kwastomomin ƙungiya / kwastomomin da suka taɓa ajiya",
       "phone": "Lambar waya",
+      "referrerPhone": "Lambar wayar mai gayyata",
       "nickname": "Laƙabi",
       "realCustomer": "Kwastoma na gaske",
       "status": "Matsayin asusu",
@@ -235,6 +245,9 @@
       "realCustomerTitle": "Canja kwastoma na gaske",
       "realCustomerConfirm": "A canja rabe-raben kwastoma na gaske na {name}? Za a sake lissafa ƙididdigar aiki nan take.",
       "realCustomerSuccess": "An sabunta rabe-raben kwastoma na gaske",
+      "agentTitle": "Canja rabe-raben agent",
+      "agentConfirm": "Canja rabe-raben agent na {name}?",
+      "agentSuccess": "An sabunta rabe-raben agent",
       "statusConfirm": "A saita {name} zuwa {status}?",
       "statusTitle": "Canja matsayin Customer",
       "statusSuccess": "An sabunta matsayin Customer",
@@ -252,6 +265,8 @@
       "firstDepositCustomerCount": "Kwastomomin ajiya ta farko",
       "invitedEverDepositedCustomerCount": "Kwastomomin gayyata da suka taɓa ajiya",
       "invitedRegistrationCustomerCount": "Kwastomomin da suka yi rajista ta gayyata",
+      "directEverDepositedCustomerCount": "Kwastomomin direct da suka taɓa ajiya",
+      "directRegistrationCustomerCount": "Kwastomomin rajista direct",
       "depositAmount": "Adadin ajiya",
       "withdrawalAmount": "Adadin cire kuɗi",
       "activeCustomerCount": "Kwastomomi masu aiki",

@@ -143,6 +143,7 @@ describe('setting administration pages', () => {
       telegramBotLink: 'https://t.me/QualitySupportBot',
       telegramChannelLink: 'https://t.me/channel',
       telegramSupportLink: 'https://t.me/support',
+      thirdPartySupportScriptUrl: null,
     });
     runtime.api.getSettingLogPage.mockResolvedValue({
       list: [{ id: '1' }],
@@ -238,6 +239,7 @@ describe('setting administration pages', () => {
       telegramBotLink: 'https://t.me/QualitySupportBot',
       telegramChannelLink: 'https://t.me/channel',
       telegramSupportLink: 'https://t.me/support',
+      thirdPartySupportScriptUrl: null,
     });
     wrapper.unmount();
   });

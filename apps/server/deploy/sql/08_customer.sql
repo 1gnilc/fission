@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     status tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
     real_customer tinyint(1) NOT NULL DEFAULT '1'
         COMMENT '是否为参与运营统计的真实 Customer',
+    agent tinyint(1) NOT NULL DEFAULT '0'
+        COMMENT '是否为代理 Customer',
     balance decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '可用 NGN 余额',
     daily_earning_rate_override decimal(5,2) DEFAULT NULL
         COMMENT '覆盖所有 Product 的 Customer Daily Earning Rate',
@@ -39,6 +41,7 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     active_country_code varchar(16) DEFAULT NULL COMMENT 'Active IP 的国家代码或 unknown',
     active_region varchar(255) DEFAULT NULL COMMENT 'Active IP 的地区或 unknown',
     active_city varchar(255) DEFAULT NULL COMMENT 'Active IP 的城市或 unknown',
+    last_active_time datetime(6) DEFAULT NULL COMMENT '最近 Customer 活跃时间（UTC）',
     PRIMARY KEY (id),
     UNIQUE KEY uk_phone_identity (dial_code, phone),
     UNIQUE KEY uk_user_id (user_id),
@@ -70,6 +73,38 @@ SET @customer_real_customer_ddl := IF(
 PREPARE customer_real_customer_statement FROM @customer_real_customer_ddl;
 EXECUTE customer_real_customer_statement;
 DEALLOCATE PREPARE customer_real_customer_statement;
+
+SET @customer_agent_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'nv_customer'
+      AND column_name = 'agent'
+);
+SET @customer_agent_ddl := IF(
+    @customer_agent_exists = 0,
+    'ALTER TABLE nv_customer ADD COLUMN agent tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否为代理 Customer'' AFTER real_customer',
+    'SELECT 1'
+);
+PREPARE customer_agent_statement FROM @customer_agent_ddl;
+EXECUTE customer_agent_statement;
+DEALLOCATE PREPARE customer_agent_statement;
+
+SET @customer_last_active_time_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'nv_customer'
+      AND column_name = 'last_active_time'
+);
+SET @customer_last_active_time_ddl := IF(
+    @customer_last_active_time_exists = 0,
+    'ALTER TABLE nv_customer ADD COLUMN last_active_time datetime(6) DEFAULT NULL COMMENT ''最近 Customer 活跃时间（UTC）'' AFTER active_city',
+    'SELECT 1'
+);
+PREPARE customer_last_active_time_statement FROM @customer_last_active_time_ddl;
+EXECUTE customer_last_active_time_statement;
+DEALLOCATE PREPARE customer_last_active_time_statement;
 
 SET @customer_real_created_index_exists := (
     SELECT COUNT(*)

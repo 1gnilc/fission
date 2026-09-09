@@ -47,7 +47,7 @@ const editorColorPresets = [
   semanticColorPresets.success,
   semanticColorPresets.destructive,
   ...COLOR_PRESETS.map((item) => item.color),
-];
+].filter((color, index, colors) => colors.indexOf(color) === index);
 const editorHighlightPresets = [
   withAlpha(semanticColorPresets.warning, 0.45),
   withAlpha(semanticColorPresets.success, 0.35),
@@ -106,6 +106,44 @@ function withAlpha(color: string, alpha: number) {
   }
 
   return `hsl(${hslMatch[1]} / ${normalizedAlpha})`;
+}
+
+export function getTextStyleSelection(
+  editor: Editor,
+  attribute: 'color' | 'fontSize',
+) {
+  const { from, to } = editor.state.selection;
+  if (from === to) {
+    const value = editor.getAttributes('textStyle')[attribute] as
+      | string
+      | undefined;
+    return { mixed: false, value };
+  }
+
+  let firstValue: null | string | undefined;
+  let mixed = false;
+  editor.state.doc.nodesBetween(from, to, (node) => {
+    if (!node.isText || mixed) return;
+    const mark = node.marks.find(({ type }) => type.name === 'textStyle');
+    const value = (mark?.attrs[attribute] as string | undefined) ?? null;
+    if (firstValue === undefined) {
+      firstValue = value;
+    } else if (firstValue !== value) {
+      mixed = true;
+    }
+  });
+
+  return {
+    mixed,
+    value: mixed ? undefined : (firstValue ?? undefined),
+  };
+}
+
+function fontSizeTrigger(editor?: Editor) {
+  if (!editor) return $t('ui.tiptap.toolbar.fontSizeShort');
+  const selection = getTextStyleSelection(editor, 'fontSize');
+  if (selection.mixed) return $t('ui.tiptap.toolbar.mixed');
+  return selection.value ?? $t('ui.tiptap.toolbar.fontSizeShort');
 }
 
 async function handleLinkAction(editor: Editor) {
@@ -170,6 +208,7 @@ export function createToolbarGroups(
   imageUpload?: ImageUploadOptions,
 ): ToolbarAction[][] {
   const headingMenuItems = createHeadingMenuItems();
+  const fontSizePresets = ['12px', '14px', '16px', '18px', '24px', '32px'];
 
   return [
     [
@@ -230,6 +269,32 @@ export function createToolbarGroups(
       },
     ],
     [
+      {
+        action: () => {},
+        customInput: {
+          apply: (editor, value) =>
+            editor.chain().focus().setFontSize(`${value}px`).run(),
+          clear: (editor) => editor.chain().focus().unsetFontSize().run(),
+          current: (editor) => getTextStyleSelection(editor, 'fontSize'),
+          inputType: 'number',
+          normalize: (value) => value.replace(/px$/i, ''),
+          placeholder: $t('ui.tiptap.toolbar.customFontSize'),
+          suffix: 'px',
+          validate: (value) => /^[1-9][0-9]{0,2}$/.test(value),
+        },
+        label: $t('ui.tiptap.toolbar.fontSize'),
+        menu: {
+          items: fontSizePresets.map((fontSize) => ({
+            action: (editor: Editor) =>
+              editor.chain().focus().setFontSize(fontSize).run(),
+            isActive: (editor: Editor) =>
+              getTextStyleSelection(editor, 'fontSize').value === fontSize,
+            label: fontSize,
+            shortLabel: fontSize,
+          })),
+        },
+        triggerText: (editor) => fontSizeTrigger(editor),
+      },
       {
         action: () => {},
         can: (editor) =>
@@ -297,6 +362,11 @@ export function createToolbarGroups(
               menu: {
                 items: [
                   {
+                    action: (editor) => handleImageAction(editor),
+                    label: $t('ui.tiptap.toolbar.imageUrl'),
+                    shortLabel: 'URL',
+                  },
+                  {
                     action: (editor) => {
                       if (typeof editor.commands.uploadImage === 'function') {
                         editor.commands.uploadImage();
@@ -315,17 +385,33 @@ export function createToolbarGroups(
       {
         action: () => {},
         icon: Paintbrush,
-        indicatorColor: (editor) =>
-          editor.getAttributes('textStyle').color as string | undefined,
-        isActive: (editor) => Boolean(editor.getAttributes('textStyle').color),
+        indicatorColor: (editor) => {
+          const selection = getTextStyleSelection(editor, 'color');
+          return selection.mixed ? undefined : selection.value;
+        },
+        isActive: (editor) => {
+          const selection = getTextStyleSelection(editor, 'color');
+          return !selection.mixed && Boolean(selection.value);
+        },
         label: $t('ui.tiptap.toolbar.textColor'),
+        customInput: {
+          apply: (editor, value) =>
+            editor.chain().focus().setColor(value).run(),
+          clear: (editor) => editor.chain().focus().unsetColor().run(),
+          current: (editor) => getTextStyleSelection(editor, 'color'),
+          inputType: 'color',
+          placeholder: '#123ABC',
+          validate: (value) => /^#[0-9a-f]{6}$/i.test(value),
+        },
         palette: {
           apply: (editor, color) =>
             editor.chain().focus().setColor(color).run(),
           clear: (editor) => editor.chain().focus().unsetColor().run(),
           colors: editorColorPresets,
-          currentColor: (editor) =>
-            editor.getAttributes('textStyle').color as string | undefined,
+          currentColor: (editor) => {
+            const selection = getTextStyleSelection(editor, 'color');
+            return selection.mixed ? undefined : selection.value;
+          },
         },
       },
       {

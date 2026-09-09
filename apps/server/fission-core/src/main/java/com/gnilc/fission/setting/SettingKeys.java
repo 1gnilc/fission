@@ -57,6 +57,10 @@ public final class SettingKeys {
             "TELEGRAM_BOT_LINK", SettingKeys::parseText, SettingKeys::formatText);
     public static final SettingKey<String> SUPPORT_HOURS = new SettingKey<>(
             "SUPPORT_HOURS", SettingKeys::parseText, SettingKeys::formatText);
+    public static final SettingKey<String> THIRD_PARTY_SUPPORT_SCRIPT_URL = new SettingKey<>(
+            "THIRD_PARTY_SUPPORT_SCRIPT_URL",
+            SettingKeys::parseText,
+            SettingKeys::formatText);
 
     public static final SettingKey<List<URI>> PAYMENT_REDIRECT_ORIGINS = new SettingKey<>(
             "PAYMENT_REDIRECT_ORIGINS",
@@ -99,6 +103,8 @@ public final class SettingKeys {
             Map.entry(TELEGRAM_CHANNEL_LINK.getName(), TELEGRAM_CHANNEL_LINK),
             Map.entry(TELEGRAM_BOT_LINK.getName(), TELEGRAM_BOT_LINK),
             Map.entry(SUPPORT_HOURS.getName(), SUPPORT_HOURS),
+            Map.entry(THIRD_PARTY_SUPPORT_SCRIPT_URL.getName(),
+                    THIRD_PARTY_SUPPORT_SCRIPT_URL),
             Map.entry(PAYMENT_REDIRECT_ORIGINS.getName(), PAYMENT_REDIRECT_ORIGINS),
             Map.entry(REFERRAL_LEVEL_REWARD_L1_RATE.getName(), REFERRAL_LEVEL_REWARD_L1_RATE),
             Map.entry(REFERRAL_LEVEL_REWARD_L2_RATE.getName(), REFERRAL_LEVEL_REWARD_L2_RATE),

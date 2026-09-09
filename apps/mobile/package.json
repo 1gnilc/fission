@@ -16,6 +16,7 @@
   "dependencies": {
     "@vben-core/shared": "workspace:*",
     "@vben/request": "workspace:*",
+    "@vben/styles": "workspace:*",
     "@vben/utils": "workspace:*",
     "@vueuse/core": "catalog:",
     "axios": "catalog:",

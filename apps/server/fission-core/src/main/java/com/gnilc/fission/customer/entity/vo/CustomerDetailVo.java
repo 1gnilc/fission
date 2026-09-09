@@ -47,6 +47,9 @@ public class CustomerDetailVo {
     /** 是否为参与运营统计的真实 Customer。 */
     private Boolean realCustomer;
 
+    /** 是否为代理 Customer。 */
+    private Boolean agent;
+
     /** 是否已设置支付密码；仅表示 set/unset，不包含支付密码凭据。 */
     private Boolean paymentPasswordSet;
 
@@ -123,4 +126,5 @@ public class CustomerDetailVo {
 
     /** 当前是否存在有效的 Online Presence TTL。 */
     private Boolean online;
+
 }

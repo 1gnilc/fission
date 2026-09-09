@@ -670,6 +670,9 @@ importers:
       '@vben/request':
         specifier: workspace:*
         version: link:../../packages/effects/request
+      '@vben/styles':
+        specifier: workspace:*
+        version: link:../../packages/styles
       '@vben/utils':
         specifier: workspace:*
         version: link:../../packages/utils
@@ -1593,6 +1596,9 @@ importers:
       '@vben/preferences':
         specifier: workspace:*
         version: link:../../preferences
+      '@vben/styles':
+        specifier: workspace:*
+        version: link:../../styles
       '@vben/types':
         specifier: workspace:*
         version: link:../../types

@@ -16,6 +16,7 @@ import {
   enableCustomerAutomaticTier,
   getCustomerPage,
   resetCustomerPaymentPassword,
+  updateCustomerAgent,
   updateCustomerRealCustomer,
   updateCustomerStatus,
 } from '#/api';
@@ -74,6 +75,7 @@ const [Grid, gridApi] = useVbenVxeGrid<CustomerApi.Summary>({
       hasAccessByCodes(['customer:real-customer:update'])
         ? onRealCustomerChange
         : undefined,
+      hasAccessByCodes(['customer:agent:update']) ? onAgentChange : undefined,
     ),
     height: 'auto',
     pagerConfig: {},
@@ -208,6 +210,21 @@ async function onRealCustomerChange(
   return true;
 }
 
+async function onAgentChange(agent: boolean, row: CustomerApi.Summary) {
+  try {
+    await ElMessageBox.confirm(
+      $t('page.customer.messages.agentConfirm', { name: row.nickname }),
+      $t('page.customer.messages.agentTitle'),
+      { type: 'warning' },
+    );
+  } catch {
+    return false;
+  }
+  await updateCustomerAgent(row.id, agent);
+  ElMessage.success($t('page.customer.messages.agentSuccess'));
+  return true;
+}
+
 async function resetPaymentPassword(row: CustomerApi.Summary) {
   try {
     await ElMessageBox.confirm(
@@ -262,6 +279,16 @@ function formatNetwork(
 
       <template #balance="{ row }">
         <span class="tabular-nums">{{ row.currency }} {{ row.balance }}</span>
+      </template>
+
+      <template #referrerPhone="{ row }">
+        <span class="whitespace-nowrap">
+          {{
+            row.referrerDialCode && row.referrerPhone
+              ? `+${row.referrerDialCode} ${row.referrerPhone}`
+              : '-'
+          }}
+        </span>
       </template>
 
       <template #depositTotal="{ row }">

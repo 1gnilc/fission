@@ -82,20 +82,18 @@ function rowContaining(page: Page, text: string) {
   return page.locator('.vxe-body--row').filter({ hasText: text });
 }
 
-test('statistics overview renders ten cards as two rows of five', async ({
+test('statistics overview renders the complete acquisition metrics', async ({
   page,
 }) => {
   await loginSuccessfully(page, 'admin', '123456');
   const cards = page.locator('.statistics-dashboard__metric-card');
-  await expect(cards).toHaveCount(10);
-
-  const cardTops = await cards.evaluateAll((elements) =>
-    elements.map((element) => Math.round(element.getBoundingClientRect().top)),
-  );
-
-  expect(new Set(cardTops.slice(0, 5))).toHaveProperty('size', 1);
-  expect(new Set(cardTops.slice(5))).toHaveProperty('size', 1);
-  expect(cardTops[0]).toBeLessThan(cardTops[5] ?? 0);
+  await expect(cards).toHaveCount(12);
+  await expect(
+    page.getByText(/Direct registration customers|直属注册客户数/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Direct ever-deposited customers|直属已充值客户数/),
+  ).toBeVisible();
 
   const numberRightInset = await cards
     .first()
@@ -114,6 +112,97 @@ test('statistics overview renders ten cards as two rows of five', async ({
       );
     });
   expect(numberRightInset).toBeGreaterThanOrEqual(1);
+});
+
+test('withdrawal batch approval selects eligible rows before confirmation', async ({
+  page,
+}) => {
+  await loginSuccessfully(page, 'admin', '123456');
+  let approved = false;
+  const withdrawal = (id: string, phone: string, status: string) => ({
+    accountHolder: `Customer ${id}`,
+    accountNumber: `000000000${id}`,
+    amount: '1000.00',
+    bankName: 'E2E Bank',
+    createTime: '2026-09-09T00:00:00Z',
+    customerId: id,
+    dialCode: '234',
+    errorMsg: null,
+    fee: '10.00',
+    id,
+    netAmount: '990.00',
+    nickname: `Customer ${id}`,
+    paidTime: null,
+    paymentBankId: '1',
+    paymentChannelId: null,
+    phone,
+    provider: null,
+    providerChannelCode: null,
+    rejectionReason: null,
+    remark: null,
+    reviewTime: null,
+    status,
+    terminationReason: null,
+    transactionNo: null,
+  });
+  await page.route('**/api/withdrawal-admin/page', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      json: {
+        code: 0,
+        data: {
+          list: [
+            withdrawal('101', '8000000101', approved ? 'APPROVED' : 'PENDING'),
+            withdrawal('102', '8000000102', 'APPROVED'),
+            withdrawal('103', '8000000103', 'REJECTED'),
+          ],
+          totalCount: 3,
+        },
+      },
+    });
+  });
+  await page.route('**/api/withdrawal-admin/approve/101', async (route) => {
+    approved = true;
+    await route.fulfill({
+      contentType: 'application/json',
+      json: { code: 0, data: null },
+    });
+  });
+  await page.route('**/api/withdrawal-admin/info/101', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      json: {
+        code: 0,
+        data: withdrawal('101', '8000000101', 'APPROVED'),
+      },
+    });
+  });
+  await page.goto('/customer/withdrawal');
+  const row = rowContaining(page, '8000000101').first();
+  await expect(row).toContainText(/Pending|待审核/);
+  await page.getByRole('button', { name: /Batch approve|批量通过/ }).click();
+  await expect(
+    rowContaining(page, '8000000102').first().locator('.vxe-cell--checkbox'),
+  ).toHaveClass(/is--disabled/u);
+  await expect(
+    rowContaining(page, '8000000103').first().locator('.vxe-cell--checkbox'),
+  ).toHaveClass(/is--disabled/u);
+  const checkbox = row.locator('.vxe-cell--checkbox');
+  await expect(checkbox).not.toHaveClass(/is--disabled/u);
+  await checkbox.click();
+  await expect(page.getByText(/1 selected|已选 1 笔/)).toBeVisible();
+  await page.getByRole('button', { name: /Next|下一步/ }).click();
+  const drawer = page.getByRole('dialog').filter({
+    hasText: /Confirm batch approval|确认批量通过/,
+  });
+  await drawer
+    .getByRole('button', { name: /Confirm approval \(1\)|确认通过（1）/ })
+    .click();
+  const resultDrawer = page.getByRole('dialog').filter({
+    hasText: /Batch operation results|批量操作结果/,
+  });
+  await expect(resultDrawer).toContainText(/Approved|已通过/);
+  await expect(row).toContainText(/Approved|已批准/);
 });
 
 test('failed login can be retried and the resulting session can log out', async ({

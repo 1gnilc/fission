@@ -74,6 +74,8 @@ class SettingKeysTest {
                 .containsSame(SettingKeys.TELEGRAM_BOT_LINK);
         assertThat(SettingKeys.find("SUPPORT_HOURS"))
                 .containsSame(SettingKeys.SUPPORT_HOURS);
+        assertThat(SettingKeys.find("THIRD_PARTY_SUPPORT_SCRIPT_URL"))
+                .containsSame(SettingKeys.THIRD_PARTY_SUPPORT_SCRIPT_URL);
         assertThat(SettingKeys.find("reg_gift_amount")).isEmpty();
         assertThat(SettingKeys.find("UNKNOWN")).isEmpty();
         assertThat(SettingKeys.names()).containsExactlyInAnyOrder(
@@ -83,6 +85,7 @@ class SettingKeysTest {
                 "TELEGRAM_CHANNEL_LINK",
                 "TELEGRAM_BOT_LINK",
                 "SUPPORT_HOURS",
+                "THIRD_PARTY_SUPPORT_SCRIPT_URL",
                 "PAYMENT_REDIRECT_ORIGINS",
                 "REFERRAL_LEVEL_REWARD_L1_RATE",
                 "REFERRAL_LEVEL_REWARD_L2_RATE",

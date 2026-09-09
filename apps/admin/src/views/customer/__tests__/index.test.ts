@@ -409,7 +409,9 @@ describe('customer administration page', () => {
     if (!config) throw new Error('Grid configuration not captured');
 
     expect(config.gridOptions.columns.map(({ field }) => field)).toEqual([
+      'referrerPhone',
       'phone',
+      'agent',
       'online',
       'referralTier',
       'directRegistrationCount',
@@ -419,6 +421,7 @@ describe('customer administration page', () => {
       'activeIp',
       'realCustomer',
       'status',
+      'lastActiveTime',
       'createTime',
       'operation',
     ]);

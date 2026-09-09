@@ -163,7 +163,7 @@ public class WithdrawalAdministrationService {
 
     @Transactional
     public void reject(Long id, WithdrawalRejectionDto dto) {
-        String reason = validateRequired(dto == null ? null : dto.getReason(),
+        String reason = validateOptional(dto == null ? null : dto.getReason(),
                 i18nMessageService.get("system.withdrawal.rejection.reason.invalid"));
         WithdrawalBo withdrawal = requireRejectable(id);
         withdrawalReleaseService.release(withdrawal);
@@ -443,6 +443,15 @@ public class WithdrawalAdministrationService {
 
     private String validateRequired(String value, String errorMessage) {
         Preconditions.checkArgument(StringUtils.isNotEmpty(value)
+                        && value.codePointCount(0, value.length()) <= 500
+                        && !ClientBusinessStringRules.hasBoundaryWhitespace(value),
+                errorMessage);
+        return value;
+    }
+
+    private String validateOptional(String value, String errorMessage) {
+        Preconditions.checkArgument(value == null
+                        || !value.isEmpty()
                         && value.codePointCount(0, value.length()) <= 500
                         && !ClientBusinessStringRules.hasBoundaryWhitespace(value),
                 errorMessage);

@@ -41,6 +41,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -404,6 +405,8 @@ public class SettingService {
         result.setTelegramChannelLink(getOptional(SettingKeys.TELEGRAM_CHANNEL_LINK));
         result.setTelegramBotLink(getOptional(SettingKeys.TELEGRAM_BOT_LINK));
         result.setSupportHours(get(SettingKeys.SUPPORT_HOURS));
+        result.setThirdPartySupportScriptUrl(getOptional(
+                SettingKeys.THIRD_PARTY_SUPPORT_SCRIPT_URL));
         return result;
     }
 
@@ -416,6 +419,7 @@ public class SettingService {
         validateTelegramLink(dto.getTelegramChannelLink());
         validateTelegramLink(dto.getTelegramBotLink());
         validateSupportHours(dto.getSupportHours());
+        validateThirdPartySupportScriptUrl(dto.getThirdPartySupportScriptUrl());
 
         SettingBo supportHours = settingDao.selectByNameForUpdate(
                 SettingKeys.SUPPORT_HOURS.getName());
@@ -427,9 +431,13 @@ public class SettingService {
                 SettingKeys.TELEGRAM_CHANNEL_LINK.getName());
         SettingBo botLink = settingDao.selectByNameForUpdate(
                 SettingKeys.TELEGRAM_BOT_LINK.getName());
+        SettingBo thirdPartyScript = settingDao.selectByNameForUpdate(
+                SettingKeys.THIRD_PARTY_SUPPORT_SCRIPT_URL.getName());
         if (Objects.equals(valueOf(supportLink), dto.getTelegramSupportLink())
                 && Objects.equals(valueOf(channelLink), dto.getTelegramChannelLink())
                 && Objects.equals(valueOf(botLink), dto.getTelegramBotLink())
+                && Objects.equals(valueOf(thirdPartyScript),
+                        dto.getThirdPartySupportScriptUrl())
                 && Objects.equals(supportHours.getValue(), dto.getSupportHours())) {
             return;
         }
@@ -451,6 +459,11 @@ public class SettingService {
                 SettingKeys.TELEGRAM_BOT_LINK,
                 botLink,
                 dto.getTelegramBotLink(),
+                admin.getId());
+        replaceSetting(
+                SettingKeys.THIRD_PARTY_SUPPORT_SCRIPT_URL,
+                thirdPartyScript,
+                dto.getThirdPartySupportScriptUrl(),
                 admin.getId());
         replaceSetting(
                 SettingKeys.SUPPORT_HOURS,
@@ -747,6 +760,28 @@ public class SettingService {
                         && !value.isBlank()
                         && value.codePointCount(0, value.length()) <= 4000,
                 i18nMessageService.get("system.setting.supportHours.invalid"));
+    }
+
+    private void validateThirdPartySupportScriptUrl(String value) {
+        if (value == null) {
+            return;
+        }
+        Preconditions.checkArgument(value.codePointCount(0, value.length()) <= 4000,
+                i18nMessageService.get("system.setting.thirdPartySupport.invalid"));
+        try {
+            URI uri = new URI(value);
+            Preconditions.checkArgument(
+                    uri.getScheme() != null
+                            && Set.of("http", "https").contains(
+                            uri.getScheme().toLowerCase(Locale.ROOT))
+                            && uri.getHost() != null
+                            && uri.getUserInfo() == null,
+                    i18nMessageService.get("system.setting.thirdPartySupport.invalid"));
+        } catch (URISyntaxException exception) {
+            throw new InvalidArgumentException(
+                    i18nMessageService.get("system.setting.thirdPartySupport.invalid"),
+                    exception);
+        }
     }
 
     private String valueOf(SettingBo setting) {

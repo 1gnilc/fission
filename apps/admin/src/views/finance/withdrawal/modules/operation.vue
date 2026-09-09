@@ -52,7 +52,10 @@ const canQueryTransfer = computed(() =>
   ),
 );
 const reasonRequired = computed(
-  () => operation.value !== 'retry' && operation.value !== 'remark',
+  () =>
+    operation.value !== 'retry' &&
+    operation.value !== 'remark' &&
+    operation.value !== 'reject',
 );
 const impact = computed(() => {
   const current = data.value;
@@ -83,6 +86,11 @@ const impact = computed(() => {
   }
   return '';
 });
+const reasonPlaceholder = computed(() =>
+  operation.value === 'reject'
+    ? $t('page.finance.withdrawal.rejectionReasonOptional')
+    : $t('page.finance.fields.reason'),
+);
 
 const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
@@ -93,12 +101,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onConfirm() {
     const current = data.value;
     if (!current) return;
-    const normalizedReason = reason.value.trim();
-    if (!validateReason(normalizedReason)) return;
+    if (!validateReason(reason.value)) return;
 
     drawerApi.lock();
     try {
-      await execute(current, normalizedReason);
+      await execute(current, reason.value);
       saved.value = true;
       ElMessage.success($t('page.finance.messages.saved'));
       emit('success');
@@ -149,10 +156,11 @@ function operationTitle(value: WithdrawalOperation) {
   return $t('page.finance.withdrawal.editRemark');
 }
 
-function validateReason(normalizedReason: string) {
+function validateReason(value: string) {
   if (
-    (reasonRequired.value && !normalizedReason) ||
-    [...normalizedReason].length > 500
+    (reasonRequired.value && !value) ||
+    [...value].length > 500 ||
+    value !== value.trim()
   ) {
     validationError.value = $t(
       'page.finance.withdrawal.operationReasonInvalid',
@@ -163,20 +171,20 @@ function validateReason(normalizedReason: string) {
   return true;
 }
 
-function execute(current: WithdrawalOperationData, normalizedReason: string) {
+function execute(current: WithdrawalOperationData, reasonValue: string) {
   const id = current.withdrawal.id;
   if (current.operation === 'retry') return retryWithdrawalTransfer(id);
   if (current.operation === 'succeeded')
-    return confirmWithdrawalTransferSucceeded(id, normalizedReason);
+    return confirmWithdrawalTransferSucceeded(id, reasonValue);
   if (current.operation === 'failed')
-    return confirmWithdrawalTransferFailed(id, normalizedReason);
+    return confirmWithdrawalTransferFailed(id, reasonValue);
   if (current.operation === 'acknowledged')
-    return confirmWithdrawalTransferAcknowledged(id, normalizedReason);
+    return confirmWithdrawalTransferAcknowledged(id, reasonValue);
   if (current.operation === 'reject')
-    return rejectWithdrawal(id, normalizedReason);
+    return rejectWithdrawal(id, reasonValue || null);
   if (current.operation === 'terminate')
-    return terminateWithdrawalTransfer(id, normalizedReason);
-  return updateWithdrawalRemark(id, normalizedReason || null);
+    return terminateWithdrawalTransfer(id, reasonValue);
+  return updateWithdrawalRemark(id, reasonValue || null);
 }
 
 async function queryProviderOrder() {
@@ -248,7 +256,7 @@ async function queryProviderOrder() {
       v-if="operation !== 'retry'"
       v-model="reason"
       class="withdrawal-operation__reason"
-      :placeholder="$t('page.finance.fields.reason')"
+      :placeholder="reasonPlaceholder"
       type="textarea"
       @input="validationError = ''"
     />
