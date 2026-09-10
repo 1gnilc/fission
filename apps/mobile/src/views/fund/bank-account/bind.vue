@@ -5,11 +5,12 @@ import { useRouter } from 'vue-router';
 
 import axios from 'axios';
 
-import { bindWithdrawalAccount } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
 
-import { bankAccountDraft, bankOptions, resetBankAccountDraft } from './model';
+import { binding } from './binding';
+
+const { formValues } = binding;
 
 const { t } = useI18n();
 const router = useRouter();
@@ -18,14 +19,11 @@ const paymentPassword = ref('');
 const submitting = ref(false);
 const showPaymentKeyboard = ref(false);
 const showPaymentPasswordDialog = ref(false);
-const selectedBank = computed(() =>
-  bankOptions.find(({ id }) => id === bankAccountDraft.paymentBankId),
-);
 const canSubmit = computed(
   () =>
-    bankAccountDraft.accountHolder.trim().length > 0 &&
-    bankAccountDraft.accountNumber.trim().length > 0 &&
-    bankAccountDraft.paymentBankId.length > 0,
+    formValues.accountHolder.trim().length > 0 &&
+    formValues.accountNumber.trim().length > 0 &&
+    formValues.paymentBank !== undefined,
 );
 
 function selectBank() {
@@ -50,7 +48,7 @@ function cancelPaymentPassword() {
   showPaymentPasswordDialog.value = false;
 }
 
-async function returnToAccountList() {
+async function returnToAccount() {
   const previousPath = router.options.history.state.back;
   if (
     typeof previousPath === 'string' &&
@@ -69,23 +67,12 @@ async function saveVerifiedAccount() {
   showPaymentKeyboard.value = false;
   const secret = paymentPassword.value;
   try {
-    const data = {
-      accountHolder: bankAccountDraft.accountHolder
-        .trim()
-        .replaceAll(/\s+/gu, ' '),
-      accountNumber: bankAccountDraft.accountNumber
-        .replaceAll(/\s/gu, '')
-        .replaceAll(/[a-z]/g, (value) => value.toUpperCase()),
-      paymentPassword: secret,
-      paymentBankId: bankAccountDraft.paymentBankId,
-    };
-    await bindWithdrawalAccount(data);
+    await binding.submit(secret);
     showToast({ message: t('bankAccount.saved'), type: 'success' });
-    resetBankAccountDraft();
-    await returnToAccountList();
+    await returnToAccount();
   } catch (error: unknown) {
     if (axios.isAxiosError(error) && !error.response) {
-      await returnToAccountList();
+      await returnToAccount();
     } else {
       await auth.getUserInfo().catch(() => undefined);
       if (auth.userInfo?.paymentPasswordSet === false) {
@@ -121,7 +108,7 @@ watch(paymentPassword, (value) => {
       >
         <div class="bank-account-bind__settings">
           <van-field
-            v-model="bankAccountDraft.accountHolder"
+            v-model="formValues.accountHolder"
             class="bank-account-bind__setting"
             autocomplete="name"
             clearable
@@ -135,7 +122,7 @@ watch(paymentPassword, (value) => {
           </van-field>
 
           <van-field
-            v-model="bankAccountDraft.accountNumber"
+            v-model="formValues.accountNumber"
             class="bank-account-bind__setting"
             autocomplete="off"
             clearable
@@ -162,10 +149,11 @@ watch(paymentPassword, (value) => {
             <span
               class="bank-account-bind__setting-value"
               :class="{
-                'bank-account-bind__setting-value--placeholder': !selectedBank,
+                'bank-account-bind__setting-value--placeholder':
+                  !formValues.paymentBank,
               }"
             >
-              {{ selectedBank?.name ?? t('bankAccount.selectBank') }}
+              {{ formValues.paymentBank?.name ?? t('bankAccount.selectBank') }}
             </span>
             <van-icon
               class="bank-account-bind__setting-arrow"

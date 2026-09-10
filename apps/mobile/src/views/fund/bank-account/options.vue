@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { FinanceApi } from '#/api/core/finance';
+
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -6,12 +8,9 @@ import { useRouter } from 'vue-router';
 import { getPaymentBankPage } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
-import {
-  appendBankOptions,
-  bankAccountDraft,
-  bankOptions,
-  replaceBankOptions,
-} from './model';
+import { binding } from './binding';
+
+const bankOptions = ref<FinanceApi.PaymentBank[]>([]);
 
 type LoadMode = 'append' | 'refresh' | 'replace';
 
@@ -31,8 +30,8 @@ let requestSequence = 0;
 let requestController: AbortController | undefined;
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-function selectBank(paymentBankId: string) {
-  bankAccountDraft.paymentBankId = paymentBankId;
+function selectBank(bank: FinanceApi.PaymentBank) {
+  binding.formValues.paymentBank = bank;
   router.back();
 }
 
@@ -72,8 +71,8 @@ async function loadBanks(mode: LoadMode) {
       controller.signal,
     );
     if (requestId !== requestSequence) return;
-    if (replace) replaceBankOptions(page.list);
-    else appendBankOptions(page.list);
+    if (replace) bankOptions.value = page.list;
+    else bankOptions.value.push(...page.list);
     currentPage.value = page.currentPage + 1;
     finished.value = page.currentPage >= page.totalPage;
   } catch {
@@ -104,7 +103,7 @@ watch(query, () => {
   loadingMore.value = false;
   refreshing.value = false;
   error.value = false;
-  replaceBankOptions([]);
+  bankOptions.value = [];
   searchTimer = setTimeout(() => {
     searchTimer = undefined;
     void loadBanks('replace');
@@ -180,10 +179,10 @@ onUnmounted(() => {
                 class="bank-account-options__bank bank-account-options__bank--list"
                 :class="{
                   'bank-account-options__bank--selected':
-                    bank.id === bankAccountDraft.paymentBankId,
+                    bank.id === binding.formValues.paymentBank?.id,
                 }"
                 type="button"
-                @click="selectBank(bank.id)"
+                @click="selectBank(bank)"
               >
                 <span
                   class="bank-account-options__bank-mark"
@@ -197,7 +196,7 @@ onUnmounted(() => {
                   </strong>
                 </span>
                 <van-icon
-                  v-if="bank.id === bankAccountDraft.paymentBankId"
+                  v-if="bank.id === binding.formValues.paymentBank?.id"
                   class="bank-account-options__check"
                   name="success"
                   aria-hidden="true"

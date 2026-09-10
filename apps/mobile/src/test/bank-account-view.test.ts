@@ -1,28 +1,31 @@
 import type { RouterHistory } from 'vue-router';
 
 import { flushPromises, mount } from '@vue/test-utils';
-import { createApp, nextTick } from 'vue';
+import { createApp, defineComponent, h, nextTick } from 'vue';
 import {
   createMemoryHistory,
   createRouter,
   createWebHistory,
+  RouterView,
 } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { Dialog, List, NumberKeyboard, PasswordInput, PullRefresh } from 'vant';
+import {
+  Button,
+  Dialog,
+  List,
+  NumberKeyboard,
+  PasswordInput,
+  PullRefresh,
+} from 'vant';
 import { describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { useAuthStore, usePreferences } from '#/stores';
 import BankAccountBind from '#/views/fund/bank-account/bind.vue';
+import { binding } from '#/views/fund/bank-account/binding';
 import BankAccountView from '#/views/fund/bank-account/index.vue';
-import {
-  bankAccountDraft,
-  bankOptions,
-  replaceBankOptions,
-  replaceSavedBankAccount,
-  resetBankAccountDraft,
-} from '#/views/fund/bank-account/model';
+import { replaceSavedBankAccount } from '#/views/fund/bank-account/model';
 import BankAccountOptions from '#/views/fund/bank-account/options.vue';
 
 const financeApi = vi.hoisted(() => ({
@@ -65,6 +68,85 @@ function paymentBankPage(
 }
 
 describe('bank account views', () => {
+  it.each([
+    { action: 'return', id: '58', name: 'Zenith Bank' },
+    { action: 'search and return', id: '58', name: 'Zenith Bank' },
+    { action: 'select another bank', id: '1', name: 'Bank 1' },
+  ])(
+    'keeps the displayed and submitted bank consistent after $action',
+    async ({ action, id, name }) => {
+      const { router, wrapper } = await mountView(
+        BankAccountBind,
+        '/my/bank-account/bind',
+        [],
+        createMemoryHistory(),
+        true,
+      );
+      await wrapper
+        .get('input[name="accountHolder"]')
+        .setValue(' Amina   Bello ');
+      await wrapper.get('input[name="accountNumber"]').setValue('ab 123');
+      await wrapper.get('.bank-account-bind__bank').trigger('click');
+      await flushPromises();
+      wrapper.findComponent(List).vm.$emit('load');
+      await flushPromises();
+      await wrapper
+        .get('.bank-account-options__bank:last-child')
+        .trigger('click');
+      await flushPromises();
+      expect(wrapper.get('.bank-account-bind__bank').text()).toContain(
+        'Zenith Bank',
+      );
+
+      await wrapper.get('.bank-account-bind__bank').trigger('click');
+      await flushPromises();
+      if (action === 'search and return') {
+        financeApi.getPaymentBankPage.mockResolvedValueOnce(
+          paymentBankPage([{ id: '1', name: 'Bank 1' }], 1, 1),
+        );
+        vi.useFakeTimers();
+        try {
+          await wrapper.get('input[type="search"]').setValue('Bank 1');
+          await vi.advanceTimersByTimeAsync(300);
+          await flushPromises();
+        } finally {
+          vi.useRealTimers();
+        }
+      }
+      if (action === 'select another bank') {
+        await wrapper
+          .get('.bank-account-options__bank:first-child')
+          .trigger('click');
+      } else {
+        router.back();
+      }
+      await flushPromises();
+      expect(wrapper.get('.bank-account-bind__bank').text()).toContain(name);
+      expect(wrapper.get('input[name="accountHolder"]').element).toHaveProperty(
+        'value',
+        ' Amina   Bello ',
+      );
+      await wrapper.get('.bank-account-bind__form').trigger('submit');
+      wrapper
+        .findComponent(NumberKeyboard)
+        .vm.$emit('update:modelValue', '123456');
+      await flushPromises();
+      expect(financeApi.bindWithdrawalAccount).toHaveBeenCalledWith({
+        accountHolder: 'Amina Bello',
+        accountNumber: 'AB123',
+        paymentBankId: id,
+        paymentPassword: '123456',
+      });
+      expect(router.currentRoute.value.name).toBe('bank-account');
+      expect(binding.formValues).toEqual({
+        accountHolder: '',
+        accountNumber: '',
+        paymentBank: undefined,
+      });
+      wrapper.unmount();
+    },
+  );
+
   it('keeps the change action but directs the Customer to their manager', async () => {
     const { router, wrapper } = await mountView(
       BankAccountView,
@@ -97,7 +179,7 @@ describe('bank account views', () => {
     expect(wrapper.text()).toContain('银行账号');
     expect(wrapper.text()).toContain('所属银行');
     expect(wrapper.find('input[name="paymentPassword"]').exists()).toBe(false);
-    expect(bankAccountDraft).not.toHaveProperty('paymentPassword');
+    expect(binding.formValues).not.toHaveProperty('paymentPassword');
     expect(
       wrapper.get('.bank-account-bind__submit').attributes(),
     ).toHaveProperty('disabled');
@@ -111,7 +193,7 @@ describe('bank account views', () => {
 
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.paymentBankId = '58';
+    binding.formValues.paymentBank = { id: '58', name: 'Zenith Bank' };
     await nextTick();
 
     expect(
@@ -146,6 +228,37 @@ describe('bank account views', () => {
     expect(router.currentRoute.value.name).toBe('bank-account');
   });
 
+  it('preserves the draft and clears the password when binding receives no response', async () => {
+    const { router, wrapper } = await mountView(
+      BankAccountBind,
+      '/my/bank-account/bind',
+    );
+    await wrapper
+      .get('input[name="accountHolder"]')
+      .setValue(' Amina   Bello ');
+    await wrapper.get('input[name="accountNumber"]').setValue('ab 123');
+    binding.formValues.paymentBank = { id: '58', name: 'Zenith Bank' };
+    financeApi.bindWithdrawalAccount.mockRejectedValueOnce({
+      isAxiosError: true,
+    });
+    await nextTick();
+    await wrapper.get('.bank-account-bind__form').trigger('submit');
+    wrapper
+      .findComponent(NumberKeyboard)
+      .vm.$emit('update:modelValue', '123456');
+    await flushPromises();
+
+    expect(binding.formValues).toEqual({
+      accountHolder: ' Amina   Bello ',
+      accountNumber: 'ab 123',
+      paymentBank: { id: '58', name: 'Zenith Bank' },
+    });
+    expect(wrapper.findComponent(PasswordInput).props('value')).toBe('');
+    expect(wrapper.findComponent(Dialog).props('show')).toBe(false);
+    expect(wrapper.findComponent(Button).props('loading')).toBe(false);
+    expect(router.currentRoute.value.name).toBe('bank-account');
+  });
+
   it('returns to the account page without retaining the binding form in history', async () => {
     window.history.replaceState({}, '', '/');
     const history = createWebHistory();
@@ -158,7 +271,7 @@ describe('bank account views', () => {
 
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.paymentBankId = '58';
+    binding.formValues.paymentBank = { id: '58', name: 'Zenith Bank' };
     await nextTick();
 
     await wrapper.get('.bank-account-bind__form').trigger('submit');
@@ -191,7 +304,7 @@ describe('bank account views', () => {
     };
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.paymentBankId = '58';
+    binding.formValues.paymentBank = { id: '58', name: 'Zenith Bank' };
     await nextTick();
 
     await wrapper.get('.bank-account-bind__form').trigger('submit');
@@ -228,7 +341,7 @@ describe('bank account views', () => {
     });
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
-    bankAccountDraft.paymentBankId = '58';
+    binding.formValues.paymentBank = { id: '58', name: 'Zenith Bank' };
     await nextTick();
 
     await wrapper.get('.bank-account-bind__form').trigger('submit');
@@ -281,7 +394,7 @@ describe('bank account views', () => {
     if (!lastBank) throw new Error('Expected the last Payment Bank option');
     await lastBank.trigger('click');
 
-    expect(bankAccountDraft.paymentBankId).toBe('58');
+    expect(binding.formValues.paymentBank?.id).toBe('58');
   });
 
   it('stops automatic loading when a later Payment Bank page fails', async () => {
@@ -382,7 +495,7 @@ describe('bank account views', () => {
     }
   });
 
-  it('aborts the active request and ignores its response after unmount', async () => {
+  it('aborts the active Payment Bank request on unmount', async () => {
     let resolvePageTwo:
       | ((value: ReturnType<typeof paymentBankPage>) => void)
       | undefined;
@@ -409,8 +522,6 @@ describe('bank account views', () => {
       paymentBankPage([{ id: '31', name: 'Unmounted Bank' }], 2, 2, 31),
     );
     await flushPromises();
-    expect(bankOptions).toHaveLength(30);
-    expect(bankOptions.map(({ name }) => name)).not.toContain('Unmounted Bank');
   });
 
   it('cancels a pending Bank Name search when unmounted', async () => {
@@ -448,7 +559,7 @@ describe('bank account views', () => {
       BankAccountOptions,
       '/my/bank-account/options',
     );
-    bankAccountDraft.paymentBankId = '8';
+    binding.formValues.paymentBank = { id: '8', name: 'Bank 8' };
     financeApi.getPaymentBankPage
       .mockReturnValueOnce(pageTwo)
       .mockResolvedValueOnce(
@@ -475,7 +586,7 @@ describe('bank account views', () => {
     );
     expect(wrapper.text()).toContain('Refreshed Bank');
     expect(wrapper.findComponent(List).props('finished')).toBe(true);
-    expect(bankAccountDraft.paymentBankId).toBe('8');
+    expect(binding.formValues.paymentBank?.id).toBe('8');
 
     resolvePageTwo?.(
       paymentBankPage([{ id: '31', name: 'Stale Bank' }], 2, 2, 31),
@@ -499,7 +610,7 @@ describe('bank account views', () => {
       BankAccountOptions,
       '/my/bank-account/options',
     );
-    bankAccountDraft.paymentBankId = '8';
+    binding.formValues.paymentBank = { id: '8', name: 'Bank 8' };
     financeApi.getPaymentBankPage
       .mockReturnValueOnce(accessSearch)
       .mockResolvedValueOnce(
@@ -530,7 +641,7 @@ describe('bank account views', () => {
         1,
       );
       expect(wrapper.text()).toContain('Zenith Bank');
-      expect(bankAccountDraft.paymentBankId).toBe('8');
+      expect(binding.formValues.paymentBank?.id).toBe('8');
 
       resolveAccessSearch?.(
         paymentBankPage([{ id: '1', name: 'Access Bank' }], 1, 1),
@@ -549,9 +660,9 @@ describe('bank account views', () => {
     path: string,
     previousPaths: string[] = [],
     history: RouterHistory = createMemoryHistory(),
+    renderRoutes = false,
   ) {
-    resetBankAccountDraft();
-    replaceBankOptions([]);
+    binding.start();
     replaceSavedBankAccount(null);
     financeApi.bindWithdrawalAccount.mockReset().mockResolvedValue(null);
     financeApi.getWithdrawalAccount.mockReset().mockResolvedValue(account);
@@ -607,12 +718,15 @@ describe('bank account views', () => {
     await router.push(path);
     await router.isReady();
     const i18n = await setupI18n(createApp({}));
-    const wrapper = mount(component, {
-      global: {
-        plugins: [pinia, router, i18n],
-        stubs: { teleport: true },
+    const wrapper = mount(
+      renderRoutes ? defineComponent(() => () => h(RouterView)) : component,
+      {
+        global: {
+          plugins: [pinia, router, i18n],
+          stubs: { teleport: true },
+        },
       },
-    });
+    );
     await flushPromises();
 
     return { router, wrapper };

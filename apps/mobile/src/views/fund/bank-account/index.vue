@@ -6,11 +6,8 @@ import { useRouter } from 'vue-router';
 import { getWithdrawalAccount } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
-import {
-  replaceSavedBankAccount,
-  resetBankAccountDraft,
-  savedBankAccount,
-} from './model';
+import { binding } from './binding';
+import { replaceSavedBankAccount, savedBankAccount } from './model';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -38,7 +35,7 @@ async function loadAccount(refresh = false) {
 }
 
 function addAccount() {
-  resetBankAccountDraft();
+  binding.start();
   void router.push({ name: 'bank-account-bind' });
 }
 
