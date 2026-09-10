@@ -65,14 +65,15 @@ public class TeamOverviewVo {
     /** 是否自动进行 Referral Tier Progression。 */
     private Boolean autoTier;
 
-    /** 当前 Referral Tier 已提交的两位小数 rate。 */
-    private String currentTierRate;
+    /** 当前 Referral Tier Reward 比例。 */
+    @FormatBigDecimal(writeAsString = false)
+    private BigDecimal currentTierRate;
 
     /** 下一 Referral Tier；最高 Tier 时为空。 */
     private String nextTier;
 
     /** 下一 Referral Tier 的 Qualified Direct Referral 阈值。 */
-    private Long nextTierThreshold;
+    private Integer nextTierThreshold;
 
     /** 达到下一 Referral Tier 仍需的 Qualified Direct Referral 数量。 */
     private Long nextTierRemaining;

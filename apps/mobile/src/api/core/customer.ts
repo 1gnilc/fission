@@ -47,11 +47,11 @@ export interface TeamOverview {
   level3TotalEarned: string;
   qualifiedDirectReferralCount: string;
   referralTier?: ReferralApi.Tier;
-  currentTierRate?: string;
+  currentTierRate?: number;
   highestTier?: boolean;
   nextTier?: string;
   nextTierRemaining?: string;
-  nextTierThreshold?: string;
+  nextTierThreshold?: number;
   todayTeamSize: string;
   todayNewEverDepositedCustomerCount: string;
   totalTeamSize: string;

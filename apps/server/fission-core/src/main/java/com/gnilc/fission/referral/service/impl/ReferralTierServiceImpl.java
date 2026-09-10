@@ -18,8 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /** Referral Tier 持久化管理实现。 */
 @Service
@@ -35,9 +35,6 @@ public class ReferralTierServiceImpl
             TeamCustomerConstant.REFERRAL_TIER_GOLD,
             TeamCustomerConstant.REFERRAL_TIER_PLATINUM,
             TeamCustomerConstant.REFERRAL_TIER_DIAMOND);
-    private static final Pattern RATE_PATTERN = Pattern.compile(
-            "(?:0|[1-9][0-9]{0,2})\\.[0-9]{2}");
-
     private final ReferralTierDao referralTierDao;
     private final CustomerService customerService;
     private final I18nMessageService i18nMessageService;
@@ -62,8 +59,8 @@ public class ReferralTierServiceImpl
     public List<ReferralTierVo> getTierRules() {
         ReferralTierVo regular = new ReferralTierVo();
         regular.setTier(TeamCustomerConstant.REFERRAL_TIER_REGULAR);
-        regular.setThreshold(0L);
-        regular.setRate("0.00");
+        regular.setThreshold(0);
+        regular.setRate(BigDecimal.ZERO);
         List<ReferralTierVo> result = new java.util.ArrayList<>();
         result.add(regular);
         for (ReferralTierBo tier : getManagedTiers()) {
@@ -81,7 +78,7 @@ public class ReferralTierServiceImpl
         for (int index = 0; index < current.size(); index++) {
             ReferralTierBo tier = current.get(index);
             ReferralTierItemDto value = values.get(index);
-            BigDecimal rate = new BigDecimal(value.getRate());
+            BigDecimal rate = value.getRate().setScale(2, RoundingMode.UNNECESSARY);
             if (tier.getThreshold().equals(value.getThreshold())
                     && tier.getRate().compareTo(rate) == 0) {
                 continue;
@@ -129,7 +126,7 @@ public class ReferralTierServiceImpl
                     i18nMessageService.get("system.referral.tier.group.required"));
         }
         List<ReferralTierItemDto> tiers = dto.getTiers();
-        long previousThreshold = 0;
+        int previousThreshold = 0;
         BigDecimal previousRate = BigDecimal.ZERO;
         for (int index = 0; index < tiers.size(); index++) {
             ReferralTierItemDto tier = tiers.get(index);
@@ -160,11 +157,11 @@ public class ReferralTierServiceImpl
                     i18nMessageService.get(
                             "system.referral.tier.rate.required", position));
             Preconditions.checkArgument(
-                    RATE_PATTERN.matcher(tier.getRate()).matches(),
+                    tier.getRate().stripTrailingZeros().scale() <= 2,
                     i18nMessageService.get(
-                            "system.referral.tier.rate.format.invalid",
+                            "system.referral.tier.rate.scale.invalid",
                             position));
-            BigDecimal rate = new BigDecimal(tier.getRate());
+            BigDecimal rate = tier.getRate();
             Preconditions.checkArgument(
                     rate.compareTo(new BigDecimal("100.00")) < 0,
                     i18nMessageService.get(
@@ -204,7 +201,7 @@ public class ReferralTierServiceImpl
         ReferralTierVo result = new ReferralTierVo();
         result.setTier(tier.getTier());
         result.setThreshold(tier.getThreshold());
-        result.setRate(tier.getRate().setScale(2).toPlainString());
+        result.setRate(tier.getRate());
         return result;
     }
 }

@@ -53,11 +53,11 @@ const todayNewEverDepositedCustomerCount = ref('0');
 const qualifiedReferralCount = ref('0');
 const referralTier = ref('regular');
 const autoTier = ref(false);
-const currentTierRate = ref('0.00');
+const currentTierRate = ref(0);
 const highestTier = ref(false);
 const nextTier = ref('');
 const nextTierRemaining = ref('0');
-const nextTierThreshold = ref('0');
+const nextTierThreshold = ref(0);
 const teamSummary = computed(
   () =>
     [
@@ -84,11 +84,15 @@ const teamSummary = computed(
     ] as const,
 );
 const tierProgressPercentage = computed(() => {
-  const threshold = Number(nextTierThreshold.value);
+  const threshold = nextTierThreshold.value;
   const count = Number(qualifiedReferralCount.value);
   if (highestTier.value || threshold <= 0) return 100;
   return Math.min(100, Math.max(0, Math.round((count / threshold) * 100)));
 });
+
+function formatReferralRate(rate: number) {
+  return rate.toFixed(2);
+}
 const teamLevels = reactive<Record<TeamLevel, TeamLevelSummary>>({
   1: {
     commissionRate: '--',
@@ -171,11 +175,11 @@ async function loadOverview() {
     qualifiedReferralCount.value = overview.qualifiedDirectReferralCount;
     referralTier.value = overview.referralTier ?? 'regular';
     autoTier.value = overview.autoTier ?? false;
-    currentTierRate.value = overview.currentTierRate ?? '0.00';
+    currentTierRate.value = overview.currentTierRate ?? 0;
     highestTier.value = overview.highestTier ?? false;
     nextTier.value = overview.nextTier ?? '';
     nextTierRemaining.value = overview.nextTierRemaining ?? '0';
-    nextTierThreshold.value = overview.nextTierThreshold ?? '0';
+    nextTierThreshold.value = overview.nextTierThreshold ?? 0;
     teamLevels[1].registered = Number(overview.level1Count);
     teamLevels[2].registered = Number(overview.level2Count);
     teamLevels[3].registered = Number(overview.level3Count);
@@ -392,7 +396,7 @@ async function copyInvitation(value: string) {
             <strong>
               {{
                 t('team.summary.currentRate', {
-                  rate: currentTierRate,
+                  rate: formatReferralRate(currentTierRate),
                   tier: formatReferralTier(referralTier),
                 })
               }}

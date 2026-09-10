@@ -8,12 +8,15 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.math.BigDecimal;
 import java.util.List;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,28 +31,36 @@ class ReferralTierControllerTest {
     }
 
     @Test
-    void rulesAndAdminGroupUpdateUseTheFixedTierResource() throws Exception {
+    void rulesAndGroupUpdateUseNumericThresholdsAndRates() throws Exception {
         ReferralTierVo regular = new ReferralTierVo();
         regular.setTier("REGULAR");
-        regular.setThreshold(0L);
-        regular.setRate("0.00");
+        regular.setThreshold(0);
+        regular.setRate(BigDecimal.ZERO);
         when(tiers.getTierRules()).thenReturn(List.of(regular));
 
         mvc.perform(post("/referral-tier/rules"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].tier").value("REGULAR"));
+                .andExpect(jsonPath("$.data[0].tier").value("REGULAR"))
+                .andExpect(jsonPath("$.data[0].threshold").isNumber())
+                .andExpect(jsonPath("$.data[0].rate").isNumber())
+                .andExpect(content().string(containsString("\"rate\":0.00")));
         mvc.perform(post("/referral-tier/update")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"tiers":[
-                                  {"tier":"GOLD","threshold":3,"rate":"13.00"},
-                                  {"tier":"PLATINUM","threshold":10,"rate":"16.00"},
-                                  {"tier":"DIAMOND","threshold":20,"rate":"20.00"}
+                                  {"tier":"GOLD","threshold":3,"rate":13},
+                                  {"tier":"PLATINUM","threshold":10,"rate":16.5},
+                                  {"tier":"DIAMOND","threshold":20,"rate":20.00}
                                 ]}
                                 """))
                 .andExpect(status().isOk());
 
-        verify(tiers).updateGroup(org.mockito.ArgumentMatchers.any());
+        verify(tiers).updateGroup(org.mockito.ArgumentMatchers.argThat(
+                group -> group.getTiers().get(0).getThreshold().equals(3)
+                        && group.getTiers().get(0).getRate()
+                        .compareTo(new BigDecimal("13")) == 0
+                        && group.getTiers().get(1).getRate()
+                        .compareTo(new BigDecimal("16.5")) == 0));
     }
 
 }

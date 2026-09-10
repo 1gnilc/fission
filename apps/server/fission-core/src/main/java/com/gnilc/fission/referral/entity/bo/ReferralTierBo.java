@@ -29,7 +29,7 @@ public class ReferralTierBo implements Serializable {
     private Instant updateTime;
 
     private String tier;
-    private Long threshold;
+    private Integer threshold;
     private BigDecimal rate;
     private Integer sortOrder;
 }

@@ -1,6 +1,6 @@
 # 重构评审记录与代码案例
 
-记录日期：2026-09-08。最近更新日期：2026-09-09。第 1、3 条补齐类型独立性、读取路径及 BO／VO 契约隔离的例子；第 15、16 条保留方案 B 和 Input 说明。其他案例保留早期审视记录，其中已回滚的类型和路径不代表当前实现。
+记录日期：2026-09-08。最近更新日期：2026-09-10。第 1、15 条补齐 Server 字段类型和前后端 JSON 类型贯通要求；方案 B 和 Input 说明继续适用。其他案例保留早期审视记录，其中已回滚的类型和路径不代表当前实现。
 
 本文件保存讨论依据及复评线索，不构成另一套执行规则。正式标准以 [standards.md](standards.md) 为准。案例包含尚未按最终标准调整的源码，不能把现有实现或示例名称直接当作最终方案。
 
@@ -377,23 +377,11 @@ SQL 查询 → StatisticsOverviewVo → 同一份 JSON → StatisticsApi.Overvie
 
 ### 16. 前端编辑字段的命名
 
-项目中的 [ReferralTierRow](../../apps/admin/src/views/finance/referral-tier/data.ts#L6) 当前定义为：
-
-```ts
-export type ReferralTierRow = Omit<
-  SettingApi.ReferralTierRule,
-  'rate' | 'threshold'
-> & {
-  rate: number;
-  threshold: number;
-};
-```
-
-[页面加载](../../apps/admin/src/views/finance/referral-tier/index.vue#L49) 把接口的两个字符串转为数字，随后由 `ElInputNumber` 编辑。若保留这份独立的编辑结构，建议命名为 `ReferralTierRuleFormValues`，准确说明它是 Referral Tier Rule 的编辑值，而不是泛称一行数据。
+[Referral Tier 页面](../../apps/admin/src/views/finance/referral-tier/index.vue) 原先用 `ReferralTierRow` 把响应中的字符串 `rate`、`threshold` 改成可编辑数字，保存时再把 rate 转回字符串。第 08 项确认两个字段本来就是数值，并将 Server、JSON 与前端类型贯通；页面编辑值与请求输入不再有实际差异，因此删除 `ReferralTierRow`，直接复用 `SettingApi.ReferralTierRule`。这里不需要把旧类型机械改名为 `ReferralTierRuleFormValues`。
 
 [NewsFieldsForm](../../apps/admin/src/views/content/news/modules/form.vue#L34) 则包含图片上传控件的 `files` 和日期输入值，可按本条命名为 `NewsFormValues`。它在保存时才提取并转换为请求代码拥有的 `NewsInput`：上传文件转成 `coverImageObjectKey`，日期编辑值转成 UTC `publicationTime`，另加入 `variants`。该类型改名仍属于后续新闻重构；第 04 项只把正文图片上传状态移入 `bodyImages`，`saved` 和该上传状态仍是流程状态，不属于编辑字段类型。
 
-本条职责后缀已确认，具体类型的必要性和名称在实施复评时一并落实；上述类型尚未改名。纯展示或接口数据进入表格时，继续复用按第 15 条命名的接口结果类型；编辑字段与请求输入相同时直接复用已有输入类型，不因显示或编辑在页面里就增加同义 `FormValues`。
+本条职责后缀已确认，具体类型的必要性和名称在实施复评时一并落实。纯展示或接口数据进入表格时，继续复用按第 15 条命名的接口结果类型；编辑字段与请求输入相同时直接复用已有输入类型，不因显示或编辑在页面里就增加同义 `FormValues`。News 的编辑值仍有实际文件与时间含义差异，保留其独立命名目标。
 
 **Input 与表单的关系。**
 
@@ -645,11 +633,10 @@ locality：按事实和生命周期归属；leverage：使用方能由名称和�
 
 ## 当前 Row 用法的复评线索
 
-本次核对当前分支的生产类型声明，找到以下具体用法。这些事实用于应用上方约束，不表示已经决定各类型的新名称或执行代码修改。
+本次核对当前分支的生产类型声明，保留以下仍需后续判断的具体用法。Referral Tier 的 `Row` 已在第 08 项因传输与编辑类型统一而删除。
 
 | 当前类型 | 实际用途 | 后续判断方向 |
 | --- | --- | --- |
-| [ReferralTierRow](../../apps/admin/src/views/finance/referral-tier/data.ts#L6) | 从接口类型派生，将 `rate`、`threshold` 转成数字供页面输入控件编辑。 | 若保留独立类型，名称应明确表达编辑数据；是否保留转换也需依据既有字段契约判断。 |
 | [I18nMessageTableRow](../../apps/admin/src/views/system/i18n-message/index.vue#L28) | 在接口的 `MessageItem` 上增加 `rowKey`；其值直接复制 `messageKey`。 | 先评估表格直接以 `messageKey` 为键、复用原接口类型，避免只给重复类型更换后缀。 |
 | [PaymentBankImportRowDto](../../apps/server/fission-core/src/main/java/com/gnilc/fission/payment/entity/dto/PaymentBankImportRowDto.java#L6) | `PaymentBankImportDto.banks` 中的一项导入输入，包含 `name`、`bankCode`。 | 它是导入输入，不是持久化记录或对外输出；按输入类型的命名标准单独检查，不能归入统一的存储 Row。 |
 
@@ -662,8 +649,6 @@ interface I18nMessageTableRow extends I18nMessageApi.MessageItem {
 ```
 
 其 [数据构造](../../apps/admin/src/views/system/i18n-message/index.vue#L56) 直接将 `messageKey` 赋给 `rowKey`，表格再用 `rowKey` 作为键。这没有增加新的业务事实，是应优先复评类型必要性的实例。
-
-`ReferralTierRow` 的 [页面代码](../../apps/admin/src/views/finance/referral-tier/index.vue#L49) 则把接口字符串转为数字，随后通过 `ElInputNumber` 编辑并保存，实际用途与单纯的响应数据或展示行不同。后续命名应反映这种区别。
 
 前端模板中的局部 `row` 变量、表格框架属性和业务类型后缀分别按其实际含义判断，不做字符串级统一替换。测试辅助类型也不作为生产业务类型的命名依据。
 
@@ -992,11 +977,61 @@ env 'api.version=1.40' pnpm verify:server
 
 本批没有修改 Setting Log 的 Bo→Vo 分页读取路径，没有建立通用 Key/Value CRUD、组级 Processor／Strategy 或缺行行为开关，也没有拆分各 Setting 组的公共业务入口。实现已按用户要求本地提交且未推送，提交标识以 Git 历史为准。
 
+## Referral Tier 数值类型贯通 · 第 08 项实施记录
+
+基线为第 07 项提交 `78212283`。本项放弃旧报告中“区分展示、managed 输入与 FormValues”的方案，按后续确认把同一 Referral Tier Rule 的字段类型从数据库贯通到 Server、JSON、Admin 和 Mobile。REGULAR 与三档 managed rule 继续使用同一条规则类型；响应四档、更新三档由现有操作上下文和 Server 固定顺序校验表达，不新增排除 REGULAR 的类型。
+
+### 类型与数据链
+
+`threshold` 表达 Qualified Direct Referral 人数门槛，业务范围不需要 bigint。`nv_referral_tier.threshold` 已从 `bigint` 改为 `int`，初始化脚本同时修改既有表的字段定义；[ReferralTierBo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/referral/entity/bo/ReferralTierBo.java)、[ReferralTierItemDto](../../apps/server/fission-core/src/main/java/com/gnilc/fission/referral/entity/dto/ReferralTierItemDto.java) 和 [ReferralTierVo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/referral/entity/vo/ReferralTierVo.java) 均使用 `Integer`。JSON 与前端对应使用 number。
+
+`rate` 在上述 Server 模型中统一使用 `BigDecimal`。Vo 通过 `@FormatBigDecimal(writeAsString = false)` 输出至少两位小数的 JSON number；请求 DTO 直接接收 JSON number。Service 不再使用正则校验字符串、`new BigDecimal(String)` 或 `toPlainString()` 复制，改为验证数值最多两位有效小数、严格递增且小于 100，并以 `RoundingMode.UNNECESSARY` 规范为两位后持久化。`13`、`13.5`、`13.50` 均为合法输入，其中 `13.5` 与 `13.50` 表达相同数值，`13.001` 仍被拒绝；对应消息从固定 `0.00` 字符串格式改为最多两位小数。
+
+[SettingApi.ReferralTierRule](../../apps/admin/src/api/system/setting.ts) 的 `threshold`、`rate` 均为 number，并直接承担响应、页面编辑和更新输入。`ReferralTierRuleUpdate` 与 `ReferralTierRow` 已删除；加载不再执行 `Number`，保存不再用 `toFixed` 重组请求，只过滤出原有三档 managed rules 后直接提交。两位小数只在 REGULAR 的最终展示位置格式化。
+
+[ReferralApi.TierRule](../../apps/mobile/src/api/core/referral.ts) 同样使用两个 number；Referral Tier 详情直接使用 threshold 计算进度，只在展示 rate 时保留两位。该持久化规则还进入 Team Overview，因此 [TeamOverviewVo](../../apps/server/fission-core/src/main/java/com/gnilc/fission/customer/entity/vo/TeamOverviewVo.java) 的 `currentTierRate` 同步改为数值 JSON 的 `BigDecimal`，`nextTierThreshold` 同步改为 `Integer`，Mobile 接口和页面使用 number。`qualifiedDirectReferralCount`、`nextTierRemaining` 等仍是 Long 计数和 JSON string，它们不是本次修改的同一字段；精确金额的 decimal string 契约也保持。
+
+### 保持的行为和验证
+
+HTTP 路径、响应的 REGULAR／GOLD／PLATINUM／DIAMOND 顺序、只更新 GOLD／PLATINUM／DIAMOND、门槛及 rate 严格递增、rate 上限、事务、权限、dirty、加载失败和保存状态保持。JavaScript number 不保留 `13.00` 的尾随零，Admin 与 Mobile 只在用户可见的百分比位置格式化为两位；类型转换不再混入传输流程。
+
+聚焦验证结果：四个 Server 单元测试类 25 项通过；Admin 全量 65 个文件／337 项通过；Mobile 两个直接相关文件 10 项通过；Admin 与 Mobile typecheck 通过。真实 MySQL 的 `ReferralTierMapperIT` 与 `CustomerFinanceSchemaIT` 共 14 项通过，后者明确断言 `threshold` 为不可空 `int`。
+
+仓库 `pnpm test` 通过：workspace 128 个文件／878 项、Mobile 44 个文件／160 项，Server 快速测试中 fission-core 636 项。`pnpm format`、`pnpm lint` 和 `git diff --check` 通过。完整 `env 'api.version=1.40' pnpm verify:server` 通过：RBAC 集成 72 项、fission-core 集成 306 项及应用上下文成功，既有 `E2eServerIT` 1 项按配置跳过。
+
+本项同步修订 [标准第 1、15 条](standards.md)，把 Server 同一字段的 Java 类型一致、JSON 实际类型与前端声明一致写为正式要求；Long／bigint 和精确金额的既有例外仍保留。没有新增领域词汇、权限目标、兼容读取器或并行旧类型。
+
+## 16. 前后端字段类型对齐 · 独立重构待办
+
+状态：方向已确认，待全范围排查与逐 feature 制定实施 spec。范围为 `apps/admin`、`apps/mobile`、`apps/server`。正式依据是 [标准第 1 条](standards.md#1-数据类型总原则) 和 [第 15 条](standards.md#15-前后端业务接口数据的命名)，本项记录待办范围与交付成果，不另立一套标准。
+
+第 08 项已完成 Referral Tier 的具体改造，但不能据此认定整个项目已完成字段类型对齐。其他 feature 可能存在类似问题：后端字段经过 Bo、Dto、Vo 时改变类型，JSON 实际类型与前端声明不符，或响应、页面编辑、提交之间反复转换，并为这些转换维护同义类型。其他问题的具体位置尚待排查，不将所有转换一律判为缺陷。
+
+排查与重构沿两条实际数据链展开：
+
+```text
+响应：数据库／查询结果 → Server Bo／Vo → 序列化 → JSON → 前端类型与使用位置
+提交：前端编辑值 → 提交数据 → JSON → Server Dto → 业务处理与持久化
+```
+
+| 待排查点 | 已确认的处理方向 |
+| --- | --- |
+| 同一业务字段在 Server 各模型中的类型不同 | 业务含义、范围和精度相同时尽可能使用相同 Java 类型，传输表示由序列化边界负责。Bo／Vo 是否独立仍按已有职责标准判断。 |
+| JSON 实际类型与前端声明、提交内容不一致 | 对齐真实运行时契约与 TypeScript 类型；类型声明本身不会执行转换。 |
+| 仅为字符串与数字往返转换维护 Row／Update／FormValues 等类型 | 先消除没有业务依据的类型差异，再删除同义类型和调用处转换；确有编辑语义差异的类型继续保留。 |
+| 数据库或 Java 整数类型超出当前业务需要 | 根据已确认的业务范围判断是否收窄；不能为了让 JSON 变成 number 批量把 Long 改成 Integer。 |
+
+Long／bigint／BigInt 的传输按既定例外处理：JavaScript number 不能精确覆盖其完整取值范围，前端以 string 保存、展示和提交；普通 ID 等无需运算的字段无需转 number。确需运算的字段单独核对其范围和计算语义。精确金额的 decimal string、时间协议，以及只为用户展示两位小数等格式化继续按现有契约处理；本项追求消除无必要的转换，不以转换数量清零为验收目标。
+
+交付时按 feature 形成字段清单，逐项记录 Server 类型、实际请求／响应 JSON 类型、前端声明与编辑值类型、差异原因和处理结论；将已对齐字段、必要差异与待修改项标明。每个实施批次同步受影响的数据库、Server、前端消费者和契约验证；完成范围以清单和实际引用链为证，不以第 08 项的测试通过替代其他 feature 的排查。
+
+第 08 项作为已完成案例引用，本轮仅登记本项待办，没有开始其他 feature 的类型迁移，也没有改变它们的 JSON 或数据库契约。
+
 ## 后续工作
 
-标准 v1.3 已确认；总纲第 01–07 项已提交且未推送。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
+标准 v1.4 已确认；总纲第 01–08 项已按用户要求本地提交且未推送。第 16 项“前后端字段类型对齐”的独立待办记录随第 08 项交付，尚未开展全范围排查与迁移；第 08 项仅是它的已完成案例。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
-- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-09 按标准 v1.3 和复评基线 `cc47a006` 重新检查；沿用原文件名，保留有效方向，清除已回滚结果与失效建议，并记录 Team 与 News 批次的实施状态。
+- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-10 按标准 v1.4 更新；沿用原文件名，保留有效方向，清除第 08 项旧的 managed 输入／FormValues 方案并记录实际实施状态。
 
 这两份 HTML 按仓库现有忽略规则仅保存在本地，不随 Git 提交分发；正式标准与本文件可独立阅读，不依赖本地报告存在。

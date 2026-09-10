@@ -39,9 +39,9 @@ class ReferralQualificationServiceTest {
                 TeamCustomerConstant.REFERRAL_TIER_GOLD)).thenReturn(true);
 
         service.qualify(depositor, List.of(
-                tier(TeamCustomerConstant.REFERRAL_TIER_GOLD, 3L, "13.00"),
-                tier(TeamCustomerConstant.REFERRAL_TIER_PLATINUM, 10L, "16.00"),
-                tier(TeamCustomerConstant.REFERRAL_TIER_DIAMOND, 20L, "20.00")));
+                tier(TeamCustomerConstant.REFERRAL_TIER_GOLD, 3, "13.00"),
+                tier(TeamCustomerConstant.REFERRAL_TIER_PLATINUM, 10, "16.00"),
+                tier(TeamCustomerConstant.REFERRAL_TIER_DIAMOND, 20, "20.00")));
 
         verify(customers).updateAutomaticTier(
                 7L,
@@ -84,9 +84,9 @@ class ReferralQualificationServiceTest {
         when(customers.getCustomer(7L, true)).thenReturn(referrer);
 
         service.qualify(depositor, List.of(
-                tier(TeamCustomerConstant.REFERRAL_TIER_GOLD, 3L, "13.00"),
-                tier(TeamCustomerConstant.REFERRAL_TIER_PLATINUM, 10L, "16.00"),
-                tier(TeamCustomerConstant.REFERRAL_TIER_DIAMOND, 20L, "20.00")));
+                tier(TeamCustomerConstant.REFERRAL_TIER_GOLD, 3, "13.00"),
+                tier(TeamCustomerConstant.REFERRAL_TIER_PLATINUM, 10, "16.00"),
+                tier(TeamCustomerConstant.REFERRAL_TIER_DIAMOND, 20, "20.00")));
 
         verify(customers).incrementQualifiedCount(7L);
         verify(customers, never()).updateAutomaticTier(
@@ -95,7 +95,7 @@ class ReferralQualificationServiceTest {
                 org.mockito.ArgumentMatchers.any());
     }
 
-    private ReferralTierBo tier(String tier, long threshold, String rate) {
+    private ReferralTierBo tier(String tier, int threshold, String rate) {
         ReferralTierBo result = new ReferralTierBo();
         result.setTier(tier);
         result.setThreshold(threshold);

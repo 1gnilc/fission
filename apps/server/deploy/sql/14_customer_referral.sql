@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS nv_referral_tier (
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
     tier varchar(16) NOT NULL COMMENT 'GOLD、PLATINUM 或 DIAMOND',
-    threshold bigint NOT NULL COMMENT 'Qualified Direct Referral 阈值',
+    threshold int NOT NULL COMMENT 'Qualified Direct Referral 阈值',
     rate decimal(5,2) NOT NULL COMMENT 'Referral Tier Reward 百分比',
     sort_order int NOT NULL COMMENT '固定 managed tier 顺序',
     PRIMARY KEY (id),
@@ -36,6 +36,9 @@ CREATE TABLE IF NOT EXISTS nv_referral_tier (
     CONSTRAINT ck_referral_tier_order CHECK (sort_order BETWEEN 1 AND 3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='固定 managed Referral Reward Tier';
+
+ALTER TABLE nv_referral_tier
+    MODIFY COLUMN threshold int NOT NULL COMMENT 'Qualified Direct Referral 阈值';
 
 INSERT INTO nv_referral_tier
     (create_time, tier, threshold, rate, sort_order)

@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import type { ReferralTierRow } from './data';
-
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
+import type { SettingApi } from '#/api';
 
 import { computed, ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
@@ -23,7 +22,7 @@ import { $t } from '#/locales';
 import { referralTierMessageKeys } from '../message-keys';
 import { useColumns } from './data';
 
-const rules = ref<ReferralTierRow[]>([]);
+const rules = ref<SettingApi.ReferralTierRule[]>([]);
 const loadFailed = ref(false);
 const saving = ref(false);
 const initialValue = ref('');
@@ -34,7 +33,7 @@ const dirty = computed(
   () => JSON.stringify(rules.value) !== initialValue.value,
 );
 
-const [Grid, gridApi] = useVbenVxeGrid<ReferralTierRow>({
+const [Grid, gridApi] = useVbenVxeGrid<SettingApi.ReferralTierRule>({
   gridOptions: {
     columns: useColumns(),
     height: 'auto',
@@ -45,12 +44,7 @@ const [Grid, gridApi] = useVbenVxeGrid<ReferralTierRow>({
         async query() {
           loadFailed.value = false;
           try {
-            const result = await getReferralTierRules();
-            const list = result.map((rule) => ({
-              ...rule,
-              rate: Number(rule.rate),
-              threshold: Number(rule.threshold),
-            }));
+            const list = await getReferralTierRules();
             rules.value = list;
             initialValue.value = JSON.stringify(list);
             return { list, total: list.length };
@@ -67,18 +61,13 @@ const [Grid, gridApi] = useVbenVxeGrid<ReferralTierRow>({
       custom: true,
       zoom: true,
     },
-  } as VxeTableGridOptions<ReferralTierRow>,
+  } as VxeTableGridOptions<SettingApi.ReferralTierRule>,
 });
 
 async function onSave() {
   saving.value = true;
   try {
-    await updateReferralTierRules(
-      managedRules.value.map((rule) => ({
-        ...rule,
-        rate: rule.rate.toFixed(2),
-      })),
-    );
+    await updateReferralTierRules(managedRules.value);
     initialValue.value = JSON.stringify(rules.value);
     ElMessage.success($t('page.finance.messages.saved'));
   } finally {
@@ -159,7 +148,7 @@ onBeforeRouteLeave(async () => {
           :precision="2"
           :value-on-clear="0"
         />
-        <span v-else>{{ row.rate }}%</span>
+        <span v-else>{{ row.rate.toFixed(2) }}%</span>
       </template>
     </Grid>
   </Page>

@@ -422,6 +422,9 @@ class CustomerFinanceSchemaIT {
 
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_referral_tier", Integer.class)).isEqualTo(3);
+        assertThat(columnDefinition("nv_referral_tier", "threshold"))
+                .containsEntry("data_type", "int")
+                .containsEntry("is_nullable", "NO");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_payment_bank", Integer.class)).isZero();
         assertThat(jdbc.queryForObject(

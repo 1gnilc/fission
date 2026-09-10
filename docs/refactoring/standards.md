@@ -1,6 +1,6 @@
 # Fission 重构标准
 
-版本：1.3。状态：已确认。初次确认日期：2026-09-08。最近修订日期：2026-09-09（第 1、3 条）；方案 B 和 Input 说明继续适用。
+版本：1.4。状态：已确认。初次确认日期：2026-09-08。最近修订日期：2026-09-10（第 1、15 条）；方案 B 和 Input 说明继续适用。
 
 适用范围：`apps/admin`、`apps/mobile`、`apps/server` 中的数据类型、命名、职责组织及其重构。以下 20 条标准由本轮讨论确认；代码案例与现有改动的复评依据见 [review-notes.md](review-notes.md)。
 
@@ -24,6 +24,8 @@
 在同一数据契约内表达相同数据、又没有独立职责的类型默认共用。数据契约按含义、约束和已明确的隔离要求判断，不按接口路径或操作数量机械划分。新增独立类型必须说明当前存在的职责差异；经过不同调用层、来自不同数据来源或需要分步填充，本身不构成新增类型的理由。
 
 本项目按 [Server 的 API Contracts](../../apps/server/AGENTS.md#api-contracts) 分别维护持久化记录与 HTTP 输出契约：承担真实记录读写或生命周期职责的 `Bo` 与对外响应 `Vo`，即使当前字段相同，也分别保留，HTTP 不直接返回 `Bo`。仅承接聚合或投影查询结果、没有独立持久化或业务处理职责的类型，不能仅因名为 `Bo` 就视为必要的持久化类型；若与输出重复，合并到相应结果类型。
+
+类型需要分别保留，不表示同一业务字段可以在层间任意改变数据类型。字段的业务含义、取值范围和精度没有变化时，DAO 查询结果、`Bo`、`Dto`、`Vo` 等 Server 表示应尽可能使用相同的 Java 类型；JSON 格式差异优先由所属序列化边界处理。只有输入意图、输出含义、协议限制或安全过滤确实改变字段责任时，才在明确的边界转换类型，不能以“经过了另一层”作为转换理由。
 
 类型是否保留，与某条读取路径是否需要经过它，分别判断。例如 `NewsBo` 参与新闻创建、修改等持久化操作，有独立存在依据；这不要求新闻列表查询也必须先构造 `NewsBo`。具体读取路径按第 3 条判断，必要的不同契约之间的数据映射可以保留。
 
@@ -121,6 +123,10 @@ Server 的请求输入使用 `Dto`，查询条件采用查询用途名加 `Dto`�
 | 趋势点       | `StatisticsTrendPointVo`     | `StatisticsApi.TrendPoint`    |
 
 名称可以不同，契约对齐具体要求如下：
+
+- 前端类型声明必须与实际 JSON 类型一致；请求也应按声明的类型直接提交。相同业务字段在响应、前端状态和提交请求中的含义、范围与精度没有变化时，原则上使用同一种 JSON／TypeScript 类型，不让页面反复执行 `Number`、`String`、`parseInt` 或用于传输的 `toFixed`。Server 内部的相同字段按第 1 条保持 Java 类型一致。
+- Java `long`／`Long`、数据库 `bigint` 及其他可能超过 JavaScript 安全整数范围的整数通过 JSON string 传输，前端以 `string` 保存和提交。当前业务已确认使用数据库 `int`／Java `Integer` 的字段使用 JSON number 和 TypeScript `number`。精确金额等不能安全表示为 JavaScript 浮点数的十进制值继续使用既定 decimal string 契约；不能因为 Referral Tier Rate 可以安全使用 number，就改变金额契约。
+- Referral Tier Rule 是数值契约的具体例子：`threshold` 的数据库、Server 与前端类型分别为 `int`、`Integer`、`number`；`rate` 的 Server `Bo`／`Dto`／`Vo` 均为 `BigDecimal`，因其范围小于 100 且最多两位小数，JSON 与前端使用 number。Server 可以把 `13.00` 写成 JSON number，JavaScript 接收后保存为数值 `13`；需要显示 `13.00%` 时只在展示边界格式化，不为保持显示位数把传输类型改回字符串。
 
 - `StatisticsOverviewQueryDto.from` 是 Java `Instant`；前端 `OverviewQuery.from` 是承载 UTC 时刻的字符串。请求仍提交 JSON 字段 `from`，例如 `"2026-08-28T00:00:00Z"`，不因类型改名改变字段名称或时间含义。
 - `StatisticsOverviewVo.todayDepositAmount` 是带金额序列化标记的 `BigDecimal`；前端 `Overview.todayDepositAmount` 是精确十进制字符串类型 `StatisticsApi.Amount`。例如 `150.123400` 输出为 `"150.1234"`，前端不能因省略 `Vo` 后缀就将接口金额声明为浮点 `number`。

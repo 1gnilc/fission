@@ -36,22 +36,22 @@ class ReferralTierServiceTest {
         ReferralTierService service = new ReferralTierServiceImpl(
                 dao, customers, mock(I18nMessageService.class));
         List<ReferralTierBo> current = List.of(
-                tier(1L, "GOLD", 3L, "13.00", 1),
-                tier(2L, "PLATINUM", 10L, "16.00", 2),
-                tier(3L, "DIAMOND", 20L, "20.00", 3));
+                tier(1L, "GOLD", 3, "13.00", 1),
+                tier(2L, "PLATINUM", 10, "16.00", 2),
+                tier(3L, "DIAMOND", 20, "20.00", 3));
         when(dao.selectManagedForUpdate()).thenReturn(current);
         when(dao.updateById(org.mockito.ArgumentMatchers.any(ReferralTierBo.class)))
                 .thenReturn(1);
 
         service.updateGroup(group(
-                item("GOLD", 4L, "14.00"),
-                item("PLATINUM", 12L, "17.00"),
-                item("DIAMOND", 25L, "21.00")));
+                item("GOLD", 4, "14"),
+                item("PLATINUM", 12, "17.0"),
+                item("DIAMOND", 25, "21.00")));
 
         verify(dao).updateById(org.mockito.ArgumentMatchers.argThat(
                 (ReferralTierBo value) ->
                 value.getTier().equals("GOLD")
-                        && value.getThreshold() == 4L
+                        && value.getThreshold() == 4
                         && value.getRate().compareTo(new BigDecimal("14.00")) == 0));
     }
 
@@ -87,9 +87,9 @@ class ReferralTierServiceTest {
         customer.setAutoTier(false);
         when(customers.getCustomer(7L, true)).thenReturn(customer);
         when(dao.selectManaged()).thenReturn(List.of(
-                tier(1L, "GOLD", 3L, "13.00", 1),
-                tier(2L, "PLATINUM", 10L, "16.00", 2),
-                tier(3L, "DIAMOND", 20L, "20.00", 3)));
+                tier(1L, "GOLD", 3, "13.00", 1),
+                tier(2L, "PLATINUM", 10, "16.00", 2),
+                tier(3L, "DIAMOND", 20, "20.00", 3)));
         when(customers.updateById(customer)).thenReturn(true);
 
         service.enableAutomaticTier(7L);
@@ -105,64 +105,64 @@ class ReferralTierServiceTest {
                         "missing item",
                         group(Arrays.asList(
                                 null,
-                                item("PLATINUM", 10L, "16.00"),
-                                item("DIAMOND", 20L, "20.00"))),
+                                item("PLATINUM", 10, "16.00"),
+                                item("DIAMOND", 20, "20.00"))),
                         "Referral Tier item 1 is required."),
                 Arguments.of(
                         "fixed order mismatch",
                         group(
-                                item("PLATINUM", 3L, "13.00"),
-                                item("GOLD", 10L, "16.00"),
-                                item("DIAMOND", 20L, "20.00")),
+                                item("PLATINUM", 3, "13.00"),
+                                item("GOLD", 10, "16.00"),
+                                item("DIAMOND", 20, "20.00")),
                         "Referral Tier item 1 must be GOLD."),
                 Arguments.of(
                         "missing Threshold",
                         group(
                                 item("GOLD", null, "13.00"),
-                                item("PLATINUM", 10L, "16.00"),
-                                item("DIAMOND", 20L, "20.00")),
+                                item("PLATINUM", 10, "16.00"),
+                                item("DIAMOND", 20, "20.00")),
                         "Referral Tier item 1 Threshold is required."),
                 Arguments.of(
                         "non-positive Threshold",
                         group(
-                                item("GOLD", 0L, "13.00"),
-                                item("PLATINUM", 10L, "16.00"),
-                                item("DIAMOND", 20L, "20.00")),
+                                item("GOLD", 0, "13.00"),
+                                item("PLATINUM", 10, "16.00"),
+                                item("DIAMOND", 20, "20.00")),
                         "Referral Tier item 1 Threshold must be greater than zero."),
                 Arguments.of(
                         "non-increasing Threshold",
                         group(
-                                item("GOLD", 10L, "13.00"),
-                                item("PLATINUM", 10L, "16.00"),
-                                item("DIAMOND", 20L, "20.00")),
+                                item("GOLD", 10, "13.00"),
+                                item("PLATINUM", 10, "16.00"),
+                                item("DIAMOND", 20, "20.00")),
                         "Referral Tier item 2 Threshold must exceed the previous tier."),
                 Arguments.of(
                         "missing Rate",
                         group(
-                                item("GOLD", 3L, null),
-                                item("PLATINUM", 10L, "16.00"),
-                                item("DIAMOND", 20L, "20.00")),
+                                item("GOLD", 3, null),
+                                item("PLATINUM", 10, "16.00"),
+                                item("DIAMOND", 20, "20.00")),
                         "Referral Tier item 1 Rate is required."),
                 Arguments.of(
-                        "malformed Rate",
+                        "Rate has more than two decimal places",
                         group(
-                                item("GOLD", 3L, "13"),
-                                item("PLATINUM", 10L, "16.00"),
-                                item("DIAMOND", 20L, "20.00")),
-                        "Referral Tier item 1 Rate must use 0.00 format."),
+                                item("GOLD", 3, "13.001"),
+                                item("PLATINUM", 10, "16.00"),
+                                item("DIAMOND", 20, "20.00")),
+                        "Referral Tier item 1 Rate must have at most two decimal places."),
                 Arguments.of(
                         "non-increasing Rate",
                         group(
-                                item("GOLD", 3L, "13.00"),
-                                item("PLATINUM", 10L, "13.00"),
-                                item("DIAMOND", 20L, "20.00")),
+                                item("GOLD", 3, "13.00"),
+                                item("PLATINUM", 10, "13.00"),
+                                item("DIAMOND", 20, "20.00")),
                         "Referral Tier item 2 Rate must exceed the previous tier."),
                 Arguments.of(
                         "Rate reaches one hundred",
                         group(
-                                item("GOLD", 3L, "13.00"),
-                                item("PLATINUM", 10L, "16.00"),
-                                item("DIAMOND", 20L, "100.00")),
+                                item("GOLD", 3, "13.00"),
+                                item("PLATINUM", 10, "16.00"),
+                                item("DIAMOND", 20, "100.00")),
                         "Referral Tier item 3 Rate must be below 100.00."));
     }
 
@@ -186,17 +186,17 @@ class ReferralTierServiceTest {
 
     private static ReferralTierItemDto item(
             String tier,
-            Long threshold,
+            Integer threshold,
             String rate) {
         ReferralTierItemDto result = new ReferralTierItemDto();
         result.setTier(tier);
         result.setThreshold(threshold);
-        result.setRate(rate);
+        result.setRate(rate == null ? null : new BigDecimal(rate));
         return result;
     }
 
     private ReferralTierBo tier(
-            long id, String tier, long threshold, String rate, int sortOrder) {
+            long id, String tier, int threshold, String rate, int sortOrder) {
         ReferralTierBo result = new ReferralTierBo();
         result.setId(id);
         result.setTier(tier);

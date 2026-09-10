@@ -100,7 +100,7 @@ class I18nMessageBundleTest {
                         "system.referral.tier.threshold.positive",
                         "system.referral.tier.threshold.increasing",
                         "system.referral.tier.rate.required",
-                        "system.referral.tier.rate.format.invalid",
+                        "system.referral.tier.rate.scale.invalid",
                         "system.referral.tier.rate.increasing",
                         "system.referral.tier.rate.maximum",
                         "system.withdrawal.recipient.required",

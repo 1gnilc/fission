@@ -45,8 +45,12 @@ const tierName = computed(() => t(description.value.name));
 const rule = computed(() =>
   rules.value.find((item) => item.tier === tier.value.toUpperCase()),
 );
-const rate = computed(() => rule.value?.rate ?? '--');
+const rate = computed(() => formatRate(rule.value?.rate));
 const referrals = computed(() => rule.value?.threshold ?? '--');
+
+function formatRate(value: number | undefined) {
+  return value === undefined ? '--' : value.toFixed(2);
+}
 
 function resolveTierStatus(
   index: number,
@@ -62,7 +66,7 @@ const tierStatuses = computed(() => {
 
   return ReferralApi.Tiers.map((item, index) => {
     const committedRule = rules.value.find((rule) => rule.tier === item);
-    const threshold = Number(committedRule?.threshold ?? 0);
+    const threshold = committedRule?.threshold ?? 0;
     return {
       count: qualifiedDirectReferralCount.value,
       key: item,
@@ -76,7 +80,7 @@ const tierStatuses = computed(() => {
                 (qualifiedDirectReferralCount.value / threshold) * 100,
               ),
             ),
-      rate: committedRule?.rate ?? '--',
+      rate: formatRate(committedRule?.rate),
       status: resolveTierStatus(index, currentIndex),
       threshold,
     } as const;

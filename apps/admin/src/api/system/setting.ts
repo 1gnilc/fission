@@ -80,14 +80,10 @@ export namespace SettingApi {
   export type ReferralTier = 'DIAMOND' | 'GOLD' | 'PLATINUM' | 'REGULAR';
 
   export interface ReferralTierRule {
-    rate: string;
-    threshold: string;
+    rate: number;
+    threshold: number;
     tier: ReferralTier;
   }
-
-  export type ReferralTierRuleUpdate = Omit<ReferralTierRule, 'threshold'> & {
-    threshold: number;
-  };
 }
 
 export function getRegSetting() {
@@ -151,9 +147,7 @@ export function getReferralTierRules() {
   );
 }
 
-export function updateReferralTierRules(
-  tiers: SettingApi.ReferralTierRuleUpdate[],
-) {
+export function updateReferralTierRules(tiers: SettingApi.ReferralTierRule[]) {
   return requestClient.post<null>('/referral-tier/update', { tiers });
 }
 

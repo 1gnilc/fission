@@ -91,9 +91,9 @@ class TeamCustomerServiceTest {
                 Instant.parse("2026-08-13T16:00:00Z"),
                 Instant.parse("2026-08-14T16:00:00Z"))).thenReturn(queriedOverview);
         when(referralTierDao.selectManaged()).thenReturn(List.of(
-                tier("GOLD", 3L, "13.00", 1),
-                tier("PLATINUM", 10L, "16.00", 2),
-                tier("DIAMOND", 20L, "20.00", 3)));
+                tier("GOLD", 3, "13.00", 1),
+                tier("PLATINUM", 10, "16.00", 2),
+                tier("DIAMOND", 20, "20.00", 3)));
         when(settingService.getReferralLevelRates()).thenReturn(
                 new ReferralLevelRates(
                         new BigDecimal("10.00"),
@@ -111,9 +111,10 @@ class TeamCustomerServiceTest {
         assertThat(overview.getTodayTeamSize()).isEqualTo(2L);
         assertThat(overview.getTodayNewEverDepositedCustomerCount()).isEqualTo(1L);
         assertThat(overview.getInvitationCode()).isEqualTo("123456");
-        assertThat(overview.getCurrentTierRate()).isEqualTo("13.00");
+        assertThat(overview.getCurrentTierRate())
+                .isEqualByComparingTo(new BigDecimal("13.00"));
         assertThat(overview.getNextTier()).isEqualTo("PLATINUM");
-        assertThat(overview.getNextTierThreshold()).isEqualTo(10L);
+        assertThat(overview.getNextTierThreshold()).isEqualTo(10);
         assertThat(overview.getNextTierRemaining()).isEqualTo(9L);
         assertThat(overview.getLevel1CommissionRate()).isEqualTo("10.00");
         assertThat(overview.getLevel2CommissionRate()).isEqualTo("2.00");
@@ -381,7 +382,7 @@ class TeamCustomerServiceTest {
     }
 
     private ReferralTierBo tier(
-            String name, long threshold, String rate, int sortOrder) {
+            String name, int threshold, String rate, int sortOrder) {
         ReferralTierBo tier = new ReferralTierBo();
         tier.setTier(name);
         tier.setThreshold(threshold);

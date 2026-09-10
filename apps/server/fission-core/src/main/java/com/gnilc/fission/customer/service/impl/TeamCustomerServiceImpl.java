@@ -269,7 +269,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         Preconditions.checkError(managed != null && managed.size() == 3,
                 i18nMessageService.get("system.referral.tier.configuration.invalid"));
         if ("REGULAR".equals(currentTier)) {
-            overview.setCurrentTierRate("0.00");
+            overview.setCurrentTierRate(BigDecimal.ZERO);
             applyNextTier(overview, managed.get(0), qualifiedCount);
             return;
         }
@@ -278,7 +278,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
             if (!tier.getTier().equals(currentTier)) {
                 continue;
             }
-            overview.setCurrentTierRate(tier.getRate().setScale(2).toPlainString());
+            overview.setCurrentTierRate(tier.getRate());
             if (index == managed.size() - 1) {
                 overview.setHighestTier(true);
             } else {

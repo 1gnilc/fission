@@ -5,8 +5,8 @@ export namespace ReferralApi {
   export type Tier = (typeof Tiers)[number];
 
   export interface TierRule {
-    rate: string;
-    threshold: string;
+    rate: number;
+    threshold: number;
     tier: Tier;
   }
 
