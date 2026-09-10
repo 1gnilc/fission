@@ -13,9 +13,8 @@ import {
   ElTag,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { $t } from '#/locales';
-
-import { confirmDrawerClose } from './dirty';
 
 /** 多选清单中的单个候选项。 */
 export interface ChecklistOption {
@@ -69,7 +68,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     return (
       saved.value ||
-      (await confirmDrawerClose(
+      (await confirmDiscardChanges(
         !isEqual(normalized(selected.value), initialSelected.value),
       ))
     );

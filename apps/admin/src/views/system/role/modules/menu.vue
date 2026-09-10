@@ -10,10 +10,9 @@ import { isEqual } from '@vben/utils';
 
 import { ElMessage, ElTree as ElTreeComponent } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { getMenuTree, getRoleMenuIds, saveRoleMenus } from '#/api';
 import { $t } from '#/locales';
-
-import { confirmDrawerClose } from '../../components/dirty';
 
 interface MenuTreeNode extends Omit<MenuApi.Menu, 'children'> {
   children: MenuTreeNode[];
@@ -52,7 +51,7 @@ function onCheck() {
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(currentSelected.value, initialSelected.value),
     );
   },

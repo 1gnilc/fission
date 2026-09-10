@@ -19,6 +19,7 @@ import {
   ElTimePicker,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import {
   getWithdrawalSetting,
   SettingApi,
@@ -27,7 +28,6 @@ import {
 import { $t } from '#/locales';
 import { canonicalizePositiveIntegerAmount } from '#/utils/amount';
 
-import { confirmSettingPageLeave } from '../confirm-setting-page-leave';
 import { useSettingScheduleOptions } from '../setting-schedule-options';
 
 const loading = ref(false);
@@ -110,7 +110,7 @@ function serialize() {
   return JSON.stringify(form);
 }
 
-onBeforeRouteLeave(() => confirmSettingPageLeave(dirty.value));
+onBeforeRouteLeave(() => confirmDiscardChanges(dirty.value));
 onMounted(load);
 </script>
 

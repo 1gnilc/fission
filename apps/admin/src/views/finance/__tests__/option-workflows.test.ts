@@ -136,8 +136,8 @@ runtime.connectedDrawerApi.setData.mockReturnValue(runtime.connectedDrawerApi);
 
 vi.mock('#/api', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: runtime.translate }));
-vi.mock('#/views/system/components/dirty', () => ({
-  confirmDrawerClose: runtime.confirmClose,
+vi.mock('#/adapter/confirm-discard-changes', () => ({
+  confirmDiscardChanges: runtime.confirmClose,
 }));
 
 vi.mock('#/adapter/form', async () => {

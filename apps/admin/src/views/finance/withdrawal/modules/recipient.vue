@@ -9,10 +9,10 @@ import { isEqual } from '@vben/utils';
 
 import { ElAlert, ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
 import { getPaymentBanks, updateWithdrawalRecipient } from '#/api';
 import { $t } from '#/locales';
-import { confirmDrawerClose } from '#/views/system/components/dirty';
 
 import {
   isValidRecipientDisplayName,
@@ -85,7 +85,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   confirmText: $t('page.rbacCommon.save'),
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialForm.value),
     );
   },

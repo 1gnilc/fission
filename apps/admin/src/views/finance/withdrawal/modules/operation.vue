@@ -19,6 +19,7 @@ import {
   ElMessage,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import {
   confirmWithdrawalTransferAcknowledged,
   confirmWithdrawalTransferFailed,
@@ -30,7 +31,6 @@ import {
   updateWithdrawalRemark,
 } from '#/api';
 import { $t } from '#/locales';
-import { confirmDrawerClose } from '#/views/system/components/dirty';
 
 import { transferOrderStatusMessageKeys } from '../../message-keys';
 
@@ -88,7 +88,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
   async onBeforeClose() {
     if (saved.value || forceClose.value) return true;
-    return confirmDrawerClose(reason.value !== initialReason.value);
+    return confirmDiscardChanges(reason.value !== initialReason.value);
   },
   async onConfirm() {
     const current = data.value;

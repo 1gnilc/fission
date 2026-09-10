@@ -256,15 +256,15 @@ public static String generateTransactionNo() {
 
 [MaskUtils](../../apps/server/fission-core/src/main/java/com/gnilc/fission/utils/MaskUtils.java#L10) 的生产调用目前只出现在 [TeamCustomerServiceImpl](../../apps/server/fission-core/src/main/java/com/gnilc/fission/customer/service/impl/TeamCustomerServiceImpl.java#L183)，用于遮盖 Team Customer 的昵称和电话号码。当前证据支持由 Team Customer 展示代码拥有这套规则，不支持仅因它是无状态函数就将其视为全应用通用规则。
 
-相反，[confirmDrawerClose](../../apps/admin/src/views/system/components/dirty.ts#L6) 虽然放在 `views/system/components/dirty.ts`，实际已被内容、客户、财务、市场等页面共同使用。例如新闻表单实际导入：
+相反，原 `confirmDrawerClose` 虽然放在 `views/system/components/dirty.ts`，实际已被内容、客户、财务、市场等页面共同使用。第 14 项已将它归位为 [confirmDiscardChanges](../../apps/admin/src/adapter/confirm-discard-changes.ts)，新闻表单现在导入：
 
 ```ts
-import { confirmDrawerClose } from '#/views/system/components/dirty';
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 ```
 
 它处理的是 Admin 应用中的未保存确认交互，规则不属于 System 业务。适合的归属是应用公共交互代码，而不是某个业务页面内部。它依赖 Element Plus 和 Admin 的本地化能力，这也不构成让 Mobile 依赖它的理由；两个应用继续遵循 [ADR-0013](../adr/0013-keep-mobile-independent-from-admin-application-infrastructure.md) 的独立性决定。
 
-以上例子用于确认归属判断方法，尚未决定具体文件名、包名或迁移路径，也未修改实现。目标是让规则的拥有者可定位，改善 locality，而不是把所有工具集中到一个目录。
+以上例子用于确认归属判断方法；未保存确认的具体迁移已在第 14 项完成，其余例子按各自批次记录。目标是让规则的拥有者可定位，改善 locality，而不是把所有工具集中到一个目录。
 
 ### 11. 方法参数表达实际需要
 
@@ -928,7 +928,7 @@ Withdrawal 的可空输入描述现有请求形状，不表示 `null` 是 Server
 
 四个现有 `index.vue` 已分别接管本组的状态、加载、校验、转换、保存、dirty 基准、标题、access code 和模板。总组件已删除，应用源码中不再存在 `DomainSettingPage`、`SettingKind`、`DomainSettingForm` 或四组 `kind` 分派。四个菜单仍指向原组件路径，生产构建确认路径可解析；本项没有新增或改变 Admin access surface，因此 Role 目录、Permission、Menu 和 access code 均无变更。
 
-[confirm-setting-page-leave.ts](../../apps/admin/src/views/setting/confirm-setting-page-leave.ts) 只封装原未保存离开确认，[setting-schedule-options.ts](../../apps/admin/src/views/setting/setting-schedule-options.ts) 只生成 Work／Withdrawal 共用的星期标签与时区选项。加载、保存与业务校验没有进入公共 helper。Payment 使用页面本地多行编辑类型；Work 与 Referral Level 直接使用各自 API 类型；[Setting API](../../apps/admin/src/api/system/setting.ts) 增加 `WithdrawalSettingInput`，只如实表达时间控件可产生的 `null`，读取类型与 Server 规则未放宽。
+本批当时的 `confirm-setting-page-leave.ts` 只封装原未保存离开确认，现已在第 14 项由 [公共确认入口](../../apps/admin/src/adapter/confirm-discard-changes.ts) 替代；[setting-schedule-options.ts](../../apps/admin/src/views/setting/setting-schedule-options.ts) 只生成 Work／Withdrawal 共用的星期标签与时区选项。加载、保存与业务校验没有进入公共 helper。Payment 使用页面本地多行编辑类型；Work 与 Referral Level 直接使用各自 API 类型；[Setting API](../../apps/admin/src/api/system/setting.ts) 增加 `WithdrawalSettingInput`，只如实表达时间控件可产生的 `null`，读取类型与 Server 规则未放宽。
 
 [finance-settings.test.ts](../../apps/admin/src/views/setting/__tests__/finance-settings.test.ts) 已改为挂载四个真实页面。13 项聚焦测试验证 Payment 转换、错误与 dirty，Withdrawal 精确金额、窗口校验和清空时间，Work 独立请求与失败重试，Referral Level 接线，以及四页各自的加载失败重试。同文件的 Referral Tier 用例保持原职责。
 
@@ -1093,6 +1093,18 @@ Admin auth Store 在现有接入边界将业务 `avatarUrl` 提供给框架 `ava
 
 最终验证：Admin 全量 66 文件／338 项、Mobile 全量 45 文件／175 项通过；两端 typecheck、仓库 format／lint 与两端生产构建通过。完整 `JAVA_TOOL_OPTIONS='-Dapi.version=1.44' pnpm run verify:server` 通过，包含 fission-core 快速测试 636 项、集成测试 306 项及最终应用启动检查，既有 E2eServerIT 1 项按配置跳过。随后缓存版本收尾的 `AdminCacheServiceTest` 6 项及真实 Redis／MySQL 的 `AdminCacheServiceCacheIT`、`AdminQueryCacheIT` 共 6 项再次通过；未据此声称重新执行了完整 Server suite。专项命令为同一进程变量下 `mvn -f apps/server/pom.xml --batch-mode --no-transfer-progress -pl fission-core -am -Dtest=AdminCacheServiceTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=AdminCacheServiceCacheIT,AdminQueryCacheIT -Dfailsafe.failIfNoSpecifiedTests=false verify`。旧字段运行时引用、注解字符串及所有自定义查询已复核，保留的旧名称仅属于数据库或展示等原契约；文档链接、格式和 diff 检查通过。用户已要求本项本地提交，不推送，提交记录以 Git 历史为准。
 
+## 未保存修改确认 · 第 14 项实施记录
+
+按 [完整 spec](discard-changes-design.md) 实施。公共能力迁至 `apps/admin/src/adapter/confirm-discard-changes.ts`，由 `confirmDiscardChanges(hasUnsavedChanges, options?)` 统一拥有询问、默认文案与布尔结果；`options` 及两个按钮文本字段分别可选，缺省字段各自按调用时的当前语言取值。没有新增通用 MessageBox 配置器、hook、状态 Store、Drawer wrapper 或路由注册器。
+
+26 个 Drawer 调用者和 8 个路由页面已接入同一入口。删除 System 内的 dirty.ts、Setting 的 confirm-setting-page-leave.ts 和四处内联确认；迁移原 helper 测试与调用者 mock。About Us、注册设置、客服设置保持原动作按钮；Payment、Withdrawal、Work、Referral Level 设置和 Finance Referral Tier 按用户确认统一为“放弃修改／继续编辑”。现有入口均使用默认配置，没有人为新增按钮差异。
+
+四个共同文案归入 `page.unsavedChanges`，中英文值保持。页面继续拥有原 dirty 判定、saved 放行、初始快照和保存后重置：News 仍共同比较普通字段和语言 variants，Checklist 仍比较去重排序后的选择。确认入口只返回能否离开，框架 Drawer 和路由继续拥有关闭／导航过程。其他业务确认、HTTP、权限、菜单、角色、数据及 Mobile／Server 保持，无新增 Admin 访问目标。
+
+测试证据：真实 helper 的 10 项测试覆盖无修改不询问、确认允许、取消／关闭阻止、调用时语言、options 省略／空对象以及两个按钮的单项／双项覆盖。MessageBox mock 只提供外部用户选择，翻译 mock 只提供当前文案，默认合并与结果处理由真实 helper 执行。About Us、注册及其他 Setting 的既有真实页面测试验证修改、取消和保存后离开；Drawer workflow 的 helper mock 仅证明页面修改判定接线。没有重复建立框架生命周期测试，本项也不声称修复了已复现故障。
+
+Admin 全量 66 文件／345 项、typecheck、仓库 format／lint 与生产构建均通过。旧名称和旧文案的运行时引用已清理，文档历史事实注明所属批次，失效源码链接已归位。用户已于 2026-09-11 要求本地提交，不推送，提交记录以 Git 历史为准。
+
 ## 16. 前后端字段类型对齐 · 独立重构待办
 
 状态：方向已确认，待全范围排查与逐 feature 制定实施 spec。范围为 `apps/admin`、`apps/mobile`、`apps/server`。正式依据是 [标准第 1 条](standards.md#1-数据类型总原则) 和 [第 15 条](standards.md#15-前后端业务接口数据的命名)，本项记录待办范围与交付成果，不另立一套标准。
@@ -1121,9 +1133,9 @@ Long／bigint／BigInt 的传输按既定例外处理：JavaScript number 不能
 
 ## 后续工作
 
-标准 v1.4 已确认；总纲第 01–12 项已按用户要求本地提交且未推送，第 11 项提交为 8209dbfb，第 12 项提交为 ab282acd。第 13 项已按完整 spec 实施并通过验证，用户已要求本地提交，不推送。第 16 项“前后端字段类型对齐”的独立待办记录随第 08 项交付，尚未开展全范围排查与迁移；第 08 项仅是它的已完成案例。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
+标准 v1.4 已确认；总纲第 01–13 项已按用户要求本地提交且未推送，第 13 项提交为 ea95825a。第 14 项已按完整 spec 实施并通过验证，用户已要求本地提交，不推送。第 16 项“前后端字段类型对齐”的独立待办记录随第 08 项交付，尚未开展全范围排查与迁移；第 08 项仅是它的已完成案例。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
-- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-10 按标准 v1.4 更新；沿用原文件名，保留有效方向，记录第 13 项最终命名、前后流程图与验证证据，并同步第 12 项提交状态。
+- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-10 按标准 v1.4 更新；沿用原文件名，保留有效方向，记录第 14 项公共确认职责、可选参数、前后流程图与验证证据，并同步第 13 项提交状态。
 
 这两份 HTML 按仓库现有忽略规则仅保存在本地，不随 Git 提交分发；正式标准与本文件可独立阅读，不依赖本地报告存在。

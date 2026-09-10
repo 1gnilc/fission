@@ -17,6 +17,7 @@ import {
   ElTabs,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import {
   ContentApi as ContentConstants,
   createAnnouncement,
@@ -24,7 +25,6 @@ import {
   updateAnnouncement,
 } from '#/api';
 import { $t } from '#/locales';
-import { confirmDrawerClose } from '#/views/system/components/dirty';
 
 import { useBodyImageUpload } from '../../body-image-upload';
 import {
@@ -164,7 +164,7 @@ async function loadDetail() {
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       initialState.value !== undefined &&
         !isEqual(createSnapshot(), initialState.value),
     );

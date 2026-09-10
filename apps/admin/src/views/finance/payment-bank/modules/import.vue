@@ -15,9 +15,9 @@ import {
   ElSelect,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { importPaymentBanks } from '#/api';
 import { $t } from '#/locales';
-import { confirmDrawerClose } from '#/views/system/components/dirty';
 
 import {
   defaultPaymentProvider,
@@ -49,7 +49,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   confirmText: $t('page.finance.paymentBank.import'),
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       Boolean(
         selectedFileName.value ||
         selectedProvider.value !== defaultPaymentProvider,

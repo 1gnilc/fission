@@ -67,8 +67,8 @@ vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('#/locales/dynamic', () => ({
   reloadDynamicMessages: runtime.reloadDynamicMessages,
 }));
-vi.mock('../../components/dirty', () => ({
-  confirmDrawerClose: vi.fn(),
+vi.mock('#/adapter/confirm-discard-changes', () => ({
+  confirmDiscardChanges: vi.fn(),
 }));
 vi.mock('element-plus', () => ({ ElMessage: runtime.messages }));
 

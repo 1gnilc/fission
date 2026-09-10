@@ -13,10 +13,9 @@ import {
   ElMessage,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { getPaymentSetting, updatePaymentSetting } from '#/api';
 import { $t } from '#/locales';
-
-import { confirmSettingPageLeave } from '../confirm-setting-page-leave';
 
 interface PaymentSettingFormValues {
   redirectOrigins: string;
@@ -103,7 +102,7 @@ function serialize() {
   return JSON.stringify(form);
 }
 
-onBeforeRouteLeave(() => confirmSettingPageLeave(dirty.value));
+onBeforeRouteLeave(() => confirmDiscardChanges(dirty.value));
 onMounted(load);
 watch(
   () => form.redirectOrigins,

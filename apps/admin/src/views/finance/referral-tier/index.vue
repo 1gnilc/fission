@@ -7,14 +7,9 @@ import { onBeforeRouteLeave } from 'vue-router';
 
 import { Page, VbenButton } from '@vben/common-ui';
 
-import {
-  ElAlert,
-  ElButton,
-  ElInputNumber,
-  ElMessage,
-  ElMessageBox,
-} from 'element-plus';
+import { ElAlert, ElButton, ElInputNumber, ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getReferralTierRules, updateReferralTierRules } from '#/api';
 import { $t } from '#/locales';
@@ -79,19 +74,7 @@ function onRetry() {
   void gridApi.query();
 }
 
-onBeforeRouteLeave(async () => {
-  if (!dirty.value) return true;
-  try {
-    await ElMessageBox.confirm(
-      $t('page.rbacCommon.unsavedConfirm'),
-      $t('page.rbacCommon.unsavedTitle'),
-      { type: 'warning' },
-    );
-    return true;
-  } catch {
-    return false;
-  }
-});
+onBeforeRouteLeave(() => confirmDiscardChanges(dirty.value));
 </script>
 
 <template>

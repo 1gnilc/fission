@@ -14,9 +14,9 @@ import {
   ElMessage,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { completeAdminDeposit, queryAdminDepositOrder } from '#/api';
 import { $t } from '#/locales';
-import { confirmDrawerClose } from '#/views/system/components/dirty';
 
 import { collectionOrderStatusMessageKeys } from '../../message-keys';
 
@@ -35,7 +35,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   confirmText: $t('page.finance.deposit.complete'),
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       Boolean(reason.value.trim()) || amount.value !== deposit.value?.principal,
     );
   },

@@ -13,14 +13,13 @@ import {
   ElMessage,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import {
   getReferralLevelSetting,
   SettingApi,
   updateReferralLevelSetting,
 } from '#/api';
 import { $t } from '#/locales';
-
-import { confirmSettingPageLeave } from '../confirm-setting-page-leave';
 
 const loading = ref(false);
 const loadFailed = ref(false);
@@ -63,7 +62,7 @@ function serialize() {
   return JSON.stringify(form);
 }
 
-onBeforeRouteLeave(() => confirmSettingPageLeave(dirty.value));
+onBeforeRouteLeave(() => confirmDiscardChanges(dirty.value));
 onMounted(load);
 </script>
 

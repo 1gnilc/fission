@@ -12,6 +12,7 @@ import { isEqual } from '@vben/utils';
 
 import { ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
 import { createBanner, updateBanner } from '#/api';
 import {
@@ -20,7 +21,6 @@ import {
   validateImage,
 } from '#/composables/use-image-upload';
 import { $t } from '#/locales';
-import { confirmDrawerClose } from '#/views/system/components/dirty';
 
 export interface BannerFormDrawerData {
   row?: ContentApi.Banner;
@@ -111,7 +111,7 @@ const [Form, formApi] = useVbenForm<BannerForm>({
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialValues.value),
     );
   },

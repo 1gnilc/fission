@@ -34,8 +34,8 @@ vi.mock('#/api', () => ({
   updateCustomerReferralTier: runtime.api.updateCustomerReferralTier,
 }));
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
-vi.mock('#/views/system/components/dirty', () => ({
-  confirmDrawerClose: runtime.confirmClose,
+vi.mock('#/adapter/confirm-discard-changes', () => ({
+  confirmDiscardChanges: runtime.confirmClose,
 }));
 
 vi.mock('#/adapter/form', async () => {

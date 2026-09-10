@@ -9,11 +9,10 @@ import { isEqual, trimToNull } from '@vben/utils';
 
 import { ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
 import { createRole, updateRole } from '#/api';
 import { $t } from '#/locales';
-
-import { confirmDrawerClose } from '../../components/dirty';
 
 const emit = defineEmits<{ success: [] }>();
 
@@ -58,7 +57,7 @@ const [Form, formApi] = useVbenForm({
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialValues.value),
     );
   },

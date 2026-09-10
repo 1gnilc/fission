@@ -32,7 +32,7 @@ const runtime = vi.hoisted(() => ({
     getProductCategoryList: vi.fn(),
     updateProduct: vi.fn(),
   },
-  confirmDrawerClose: vi.fn(),
+  confirmDiscardChanges: vi.fn(),
   drawerApi: {
     close: vi.fn(),
     getData: vi.fn(),
@@ -97,8 +97,8 @@ vi.mock('#/composables/use-image-upload', () => ({
   uploadImage: runtime.uploadImage,
   validateImage: vi.fn(),
 }));
-vi.mock('../../../system/components/dirty', () => ({
-  confirmDrawerClose: runtime.confirmDrawerClose,
+vi.mock('#/adapter/confirm-discard-changes', () => ({
+  confirmDiscardChanges: runtime.confirmDiscardChanges,
 }));
 
 describe('product form workflow', () => {
@@ -129,7 +129,7 @@ describe('product form workflow', () => {
       },
     );
     runtime.formApi.validate.mockResolvedValue({ valid: true });
-    runtime.confirmDrawerClose.mockResolvedValue(true);
+    runtime.confirmDiscardChanges.mockResolvedValue(true);
     runtime.uploadImage.mockResolvedValue({
       objectKey: 'images/uploaded.png',
       url: 'https://images.example.test/images/uploaded.png',
@@ -273,15 +273,15 @@ describe('product form workflow', () => {
     await drawer.onOpenChange(true);
 
     await expect(drawer.onBeforeClose()).resolves.toBe(true);
-    expect(runtime.confirmDrawerClose).toHaveBeenLastCalledWith(false);
+    expect(runtime.confirmDiscardChanges).toHaveBeenLastCalledWith(false);
 
     runtime.formValues = { ...runtime.formValues, name: 'Changed' };
-    runtime.confirmDrawerClose.mockResolvedValueOnce(false);
+    runtime.confirmDiscardChanges.mockResolvedValueOnce(false);
     await expect(drawer.onBeforeClose()).resolves.toBe(false);
-    expect(runtime.confirmDrawerClose).toHaveBeenLastCalledWith(true);
+    expect(runtime.confirmDiscardChanges).toHaveBeenLastCalledWith(true);
 
     await expect(drawer.onBeforeClose()).resolves.toBe(true);
-    expect(runtime.confirmDrawerClose).toHaveBeenLastCalledWith(true);
+    expect(runtime.confirmDiscardChanges).toHaveBeenLastCalledWith(true);
 
     runtime.api.updateProduct.mockRejectedValueOnce(
       new Error('request failed'),

@@ -9,6 +9,7 @@ import { isEqual } from '@vben/utils';
 
 import { ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
 import { createDepositAmountOption, updateDepositAmountOption } from '#/api';
 import { $t } from '#/locales';
@@ -16,8 +17,6 @@ import {
   NON_NEGATIVE_AMOUNT_PATTERN,
   POSITIVE_AMOUNT_PATTERN,
 } from '#/utils/amount';
-
-import { confirmDrawerClose } from '../../../system/components/dirty';
 
 const emit = defineEmits<{ success: [] }>();
 
@@ -74,7 +73,7 @@ const [Form, formApi] = useVbenForm<DepositAmountForm>({
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialValues.value),
     );
   },

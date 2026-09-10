@@ -16,10 +16,10 @@ import {
   ElSelect,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { getWorkSetting, SettingApi, updateWorkSetting } from '#/api';
 import { $t } from '#/locales';
 
-import { confirmSettingPageLeave } from '../confirm-setting-page-leave';
 import { useSettingScheduleOptions } from '../setting-schedule-options';
 
 const loading = ref(false);
@@ -64,7 +64,7 @@ function serialize() {
   return JSON.stringify(form);
 }
 
-onBeforeRouteLeave(() => confirmSettingPageLeave(dirty.value));
+onBeforeRouteLeave(() => confirmDiscardChanges(dirty.value));
 onMounted(load);
 </script>
 

@@ -10,6 +10,7 @@ import { IconifyIcon } from '@vben/icons';
 
 import { ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
 import {
   IMAGE_TYPES,
@@ -17,8 +18,6 @@ import {
   validateImage,
 } from '#/composables/use-image-upload';
 import { $t } from '#/locales';
-
-import { confirmDrawerClose } from '../../components/dirty';
 
 const emit = defineEmits<{ success: [] }>();
 
@@ -119,7 +118,7 @@ const [Form, formApi] = useVbenForm<ImageUploadForm>({
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(selected.value);
+    return confirmDiscardChanges(selected.value);
   },
   async onConfirm() {
     await formApi.validateAndSubmit();

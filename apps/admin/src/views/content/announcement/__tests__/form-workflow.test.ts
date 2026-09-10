@@ -127,8 +127,8 @@ vi.mock('#/composables/use-image-upload', () => ({
   uploadImage: runtime.uploadImage,
 }));
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
-vi.mock('#/views/system/components/dirty', () => ({
-  confirmDrawerClose: runtime.confirmClose,
+vi.mock('#/adapter/confirm-discard-changes', () => ({
+  confirmDiscardChanges: runtime.confirmClose,
 }));
 vi.mock('../modules/recipient-selector.vue', async () => {
   const { defineComponent } = await import('vue');

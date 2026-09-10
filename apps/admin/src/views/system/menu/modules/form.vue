@@ -13,6 +13,7 @@ import { isEqual, trimToNull } from '@vben/utils';
 
 import { ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
 import {
   createMenu,
@@ -24,7 +25,6 @@ import {
 import { $t, SUPPORTED_LOCALES } from '#/locales';
 import { reloadDynamicMessages } from '#/locales/dynamic';
 
-import { confirmDrawerClose } from '../../components/dirty';
 import { createMenuForm, menuTypeMessageKeys } from '../data';
 
 export interface MenuFormDrawerData {
@@ -583,7 +583,7 @@ function clearFieldsForType(values: MenuForm) {
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialValues.value),
     );
   },

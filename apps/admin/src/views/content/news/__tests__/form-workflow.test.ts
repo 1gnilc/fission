@@ -146,8 +146,8 @@ vi.mock('#/composables/use-image-upload', () => ({
   validateImage: vi.fn(),
 }));
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
-vi.mock('#/views/system/components/dirty', () => ({
-  confirmDrawerClose: runtime.confirmClose,
+vi.mock('#/adapter/confirm-discard-changes', () => ({
+  confirmDiscardChanges: runtime.confirmClose,
 }));
 
 describe('news form workflow', () => {

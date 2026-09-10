@@ -10,14 +10,9 @@ import { IconifyIcon } from '@vben/icons';
 import { VbenTiptap } from '@vben/plugins/tiptap';
 import { isEqual } from '@vben/utils';
 
-import {
-  ElAlert,
-  ElMessage,
-  ElMessageBox,
-  ElTabPane,
-  ElTabs,
-} from 'element-plus';
+import { ElAlert, ElMessage, ElTabPane, ElTabs } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import {
   ContentApi as ContentConstants,
   getAboutUsInfo,
@@ -108,23 +103,7 @@ async function save() {
   }
 }
 
-onBeforeRouteLeave(async () => {
-  if (!dirty.value) return true;
-  try {
-    await ElMessageBox.confirm(
-      $t('page.rbacCommon.unsavedConfirm'),
-      $t('page.rbacCommon.unsavedTitle'),
-      {
-        cancelButtonText: $t('page.rbacCommon.keepEditing'),
-        confirmButtonText: $t('page.rbacCommon.discard'),
-        type: 'warning',
-      },
-    );
-    return true;
-  } catch {
-    return false;
-  }
-});
+onBeforeRouteLeave(() => confirmDiscardChanges(dirty.value));
 
 onMounted(load);
 </script>

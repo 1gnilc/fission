@@ -8,11 +8,11 @@ import { isEqual } from '@vben/utils';
 
 import { ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
 import { createPaymentBank, FinanceApi, updatePaymentBank } from '#/api';
 import { $t } from '#/locales';
 
-import { confirmDrawerClose } from '../../../system/components/dirty';
 import { paymentProviderOptions } from '../../payment-provider-options';
 
 const emit = defineEmits<{ success: [] }>();
@@ -65,7 +65,7 @@ const [Form, formApi] = useVbenForm<PaymentBankForm>({
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialValues.value),
     );
   },

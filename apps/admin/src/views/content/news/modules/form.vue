@@ -13,6 +13,7 @@ import { formatDateTime, isEqual, toUtcInstant } from '@vben/utils';
 
 import { ElInput, ElMessage, ElTabPane, ElTabs } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
 import { ContentApi as ContentConstants, createNews, updateNews } from '#/api';
 import {
@@ -21,7 +22,6 @@ import {
   validateImage,
 } from '#/composables/use-image-upload';
 import { $t } from '#/locales';
-import { confirmDrawerClose } from '#/views/system/components/dirty';
 
 import { useBodyImageUpload } from '../../body-image-upload';
 import { contentLocaleMessageKeys } from '../../message-keys';
@@ -151,7 +151,7 @@ function toVariants() {
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialFields.value) ||
         !isEqual(variants.value, initialVariants.value),
     );

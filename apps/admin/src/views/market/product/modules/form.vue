@@ -12,6 +12,7 @@ import { isEqual } from '@vben/utils';
 
 import { ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { createRequiredNumberRule, useVbenForm, z } from '#/adapter/form';
 import { createProduct, getProductCategoryList, updateProduct } from '#/api';
 import {
@@ -21,7 +22,6 @@ import {
 } from '#/composables/use-image-upload';
 import { $t } from '#/locales';
 
-import { confirmDrawerClose } from '../../../system/components/dirty';
 import { isValidMarketName } from '../../validation';
 
 const emit = defineEmits<{ success: [] }>();
@@ -182,7 +182,7 @@ const [Form, formApi] = useVbenForm<ProductFormValues>({
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialValues.value),
     );
   },

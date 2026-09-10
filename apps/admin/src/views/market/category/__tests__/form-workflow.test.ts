@@ -23,7 +23,7 @@ const runtime = vi.hoisted(() => ({
     createProductCategory: vi.fn(),
     updateProductCategory: vi.fn(),
   },
-  confirmDrawerClose: vi.fn(),
+  confirmDiscardChanges: vi.fn(),
   drawerApi: {
     close: vi.fn(),
     getData: vi.fn(),
@@ -69,8 +69,8 @@ vi.mock('#/adapter/form', async () => {
 vi.mock('#/api', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('element-plus', () => ({ ElMessage: { success: vi.fn() } }));
-vi.mock('../../../system/components/dirty', () => ({
-  confirmDrawerClose: runtime.confirmDrawerClose,
+vi.mock('#/adapter/confirm-discard-changes', () => ({
+  confirmDiscardChanges: runtime.confirmDiscardChanges,
 }));
 
 describe('product category form workflow', () => {
@@ -87,7 +87,7 @@ describe('product category form workflow', () => {
       },
     );
     runtime.formApi.validate.mockResolvedValue({ valid: true });
-    runtime.confirmDrawerClose.mockResolvedValue(true);
+    runtime.confirmDiscardChanges.mockResolvedValue(true);
   });
 
   it('creates, edits, and keeps failed input available for retry', async () => {
@@ -153,14 +153,14 @@ describe('product category form workflow', () => {
     expect(runtime.api.createProductCategory).not.toHaveBeenCalled();
 
     await expect(drawer.onBeforeClose()).resolves.toBe(true);
-    expect(runtime.confirmDrawerClose).toHaveBeenLastCalledWith(false);
+    expect(runtime.confirmDiscardChanges).toHaveBeenLastCalledWith(false);
 
     runtime.formValues = { code: 'SOLAR', name: 'Changed' };
-    runtime.confirmDrawerClose.mockResolvedValueOnce(false);
+    runtime.confirmDiscardChanges.mockResolvedValueOnce(false);
     await expect(drawer.onBeforeClose()).resolves.toBe(false);
-    expect(runtime.confirmDrawerClose).toHaveBeenLastCalledWith(true);
+    expect(runtime.confirmDiscardChanges).toHaveBeenLastCalledWith(true);
 
     await expect(drawer.onBeforeClose()).resolves.toBe(true);
-    expect(runtime.confirmDrawerClose).toHaveBeenLastCalledWith(true);
+    expect(runtime.confirmDiscardChanges).toHaveBeenLastCalledWith(true);
   });
 });

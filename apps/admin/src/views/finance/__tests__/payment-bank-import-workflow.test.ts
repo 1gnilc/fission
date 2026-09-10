@@ -30,8 +30,8 @@ vi.mock('#/locales', () => ({
   $t: (key: string, params?: Record<string, unknown>) =>
     params ? `${key}:${JSON.stringify(params)}` : key,
 }));
-vi.mock('#/views/system/components/dirty', () => ({
-  confirmDrawerClose: runtime.confirmClose,
+vi.mock('#/adapter/confirm-discard-changes', () => ({
+  confirmDiscardChanges: runtime.confirmClose,
 }));
 
 vi.mock('@vben/common-ui', async () => {

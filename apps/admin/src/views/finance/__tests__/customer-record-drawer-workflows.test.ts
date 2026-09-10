@@ -70,8 +70,8 @@ const runtime = vi.hoisted(() => ({
 
 vi.mock('#/api', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
-vi.mock('#/views/system/components/dirty', () => ({
-  confirmDrawerClose: runtime.confirmClose,
+vi.mock('#/adapter/confirm-discard-changes', () => ({
+  confirmDiscardChanges: runtime.confirmClose,
 }));
 vi.mock('@vben/utils', () => ({
   isEqual: (left: unknown, right: unknown) =>

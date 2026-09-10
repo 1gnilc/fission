@@ -336,6 +336,12 @@
       "listReloadFailed": "Data changed, but the list could not be refreshed"
     }
   },
+  "unsavedChanges": {
+    "message": "There are unsaved changes. Discard them?",
+    "title": "Unsaved changes",
+    "discard": "Discard changes",
+    "keepEditing": "Keep editing"
+  },
   "rbacCommon": {
     "actions": "Actions",
     "builtIn": "Built-in",
@@ -343,20 +349,16 @@
     "cancel": "Cancel",
     "custom": "Custom",
     "disabled": "Disabled",
-    "discard": "Discard changes",
     "edit": "Edit",
     "enabled": "Enabled",
     "filterPlaceholder": "Filter available items",
-    "keepEditing": "Keep editing",
     "noMatches": "No matching items",
     "noneSelected": "Nothing selected",
     "remove": "Delete",
     "reset": "Reset",
     "save": "Save",
     "search": "Search",
-    "selected": "Selected",
-    "unsavedConfirm": "There are unsaved changes. Discard them?",
-    "unsavedTitle": "Unsaved changes"
+    "selected": "Selected"
   },
   "systemAdmin": {
     "title": "Administrators",

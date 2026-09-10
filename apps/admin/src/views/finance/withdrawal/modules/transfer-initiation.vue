@@ -14,12 +14,12 @@ import {
   ElSelect,
 } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import {
   getWithdrawalTransferChannels,
   initiateWithdrawalTransfer,
 } from '#/api';
 import { $t } from '#/locales';
-import { confirmDrawerClose } from '#/views/system/components/dirty';
 
 const emit = defineEmits<{ refresh: []; success: [] }>();
 
@@ -36,7 +36,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   confirmText: $t('page.finance.withdrawal.initiateTransfer'),
   async onBeforeClose() {
     if (saved.value || forceClose.value) return true;
-    return confirmDrawerClose(Boolean(selectedPaymentChannelId.value));
+    return confirmDiscardChanges(Boolean(selectedPaymentChannelId.value));
   },
   async onConfirm() {
     const current = withdrawal.value;

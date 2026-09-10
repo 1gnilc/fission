@@ -9,12 +9,12 @@ import { isEqual, trimToNull } from '@vben/utils';
 
 import { ElMessage } from 'element-plus';
 
+import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
 import { createI18nMessage, saveI18nMessage } from '#/api';
 import { $t } from '#/locales';
 import { reloadDynamicMessages } from '#/locales/dynamic';
 
-import { confirmDrawerClose } from '../../components/dirty';
 import {
   I18N_MESSAGE_INPUT_MAX_LENGTH,
   I18N_MESSAGE_MAX_CODE_POINTS,
@@ -121,7 +121,7 @@ function valueFor(row: I18nMessageApi.MessageItem, locale: string) {
 const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
-    return confirmDrawerClose(
+    return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialValues.value),
     );
   },
