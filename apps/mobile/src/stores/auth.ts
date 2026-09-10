@@ -44,14 +44,7 @@ export const useAuthStore = defineStore(
         );
         setAccessToken(session.accessToken);
         setRefreshToken(session.refreshToken);
-        try {
-          await getUserInfo();
-        } catch (error) {
-          accessToken.value = previousSession.accessToken;
-          refreshToken.value = previousSession.refreshToken;
-          userInfo.value = previousSession.userInfo;
-          throw error;
-        }
+        await getUserInfo();
       } catch (error) {
         accessToken.value = previousSession.accessToken;
         refreshToken.value = previousSession.refreshToken;

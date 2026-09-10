@@ -1001,6 +1001,16 @@ HTTP 路径、响应的 REGULAR／GOLD／PLATINUM／DIAMOND 顺序、只更新 G
 
 本项同步修订 [标准第 1、15 条](standards.md)，把 Server 同一字段的 Java 类型一致、JSON 实际类型与前端声明一致写为正式要求；Long／bigint 和精确金额的既有例外仍保留。没有新增领域词汇、权限目标、兼容读取器或并行旧类型。
 
+## Customer Session 登录失败恢复 · 第 09 项实施记录
+
+本项只调整 Mobile Store 的本地失败恢复。`auth.login` 与 API `login` 虽然都表达登录，但职责不同：前者拥有取得 token、加载 Customer 信息和维护本地 Session 状态的完整流程，后者只拥有 `/customer/login` 的 HTTP 调用和区号协议转换。因此继续保留 Store 的 `LoginParams` 对象、API 的三个位置参数以及两者之间的对象拆解，不新增 `CustomerLoginInput`。`UserInfo = Customer` 也按已确认方案保留，现有 `userInfo`、`getUserInfo`、`getCustomerUserInfo` 和 `useAuthStore` 名称均未改变。
+
+原 Store 在写入新 token 后用内层 `catch` 恢复 `accessToken`、`refreshToken` 和 `userInfo`，随后抛出的同一错误又进入外层 `catch`，重复恢复相同状态。内层分支已删除，登录请求失败和后续 Customer 信息加载失败现在统一由外层 `catch` 恢复调用前的三个本地状态并重新抛出原错误；`finally` 继续保证 `loginLoading` 复位。恢复没有改成 `$reset()`，因此调用前已有的 Session 仍能保留。
+
+这不是 Server Session 的事务回滚。Server 已在 `/customer/login` 返回前创建 Session，`/customer/user-info` 是随后发起的独立请求；Mobile 的失败恢复只还原本地状态，不新增注销或补偿请求。注册页仍分别处理注册失败和注册成功后自动登录失败，两种不同结果没有合并。
+
+[auth-store.test.ts](../../apps/mobile/src/test/auth-store.test.ts) 新增“原有 Session → 新登录取得 token → Customer 信息加载失败 → 恢复原 Session”的 Store 证据，同时保留从空 Session 失败后恢复为空、成功登录、退出及持久化测试。聚焦测试 1 个文件／6 项通过；Mobile 全量 44 个文件／161 项、typecheck、`pnpm format`、`pnpm lint` 和 `git diff --check` 均通过。恢复代码只有一个分支由源码检查确认，测试用于保护状态结果，不以测试数量证明结构。
+
 ## 16. 前后端字段类型对齐 · 独立重构待办
 
 状态：方向已确认，待全范围排查与逐 feature 制定实施 spec。范围为 `apps/admin`、`apps/mobile`、`apps/server`。正式依据是 [标准第 1 条](standards.md#1-数据类型总原则) 和 [第 15 条](standards.md#15-前后端业务接口数据的命名)，本项记录待办范围与交付成果，不另立一套标准。
@@ -1029,7 +1039,7 @@ Long／bigint／BigInt 的传输按既定例外处理：JavaScript number 不能
 
 ## 后续工作
 
-标准 v1.4 已确认；总纲第 01–08 项已按用户要求本地提交且未推送。第 16 项“前后端字段类型对齐”的独立待办记录随第 08 项交付，尚未开展全范围排查与迁移；第 08 项仅是它的已完成案例。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
+标准 v1.4 已确认；总纲第 01–09 项已按用户要求本地提交且未推送。第 16 项“前后端字段类型对齐”的独立待办记录随第 08 项交付，尚未开展全范围排查与迁移；第 08 项仅是它的已完成案例。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
 - 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-10 按标准 v1.4 更新；沿用原文件名，保留有效方向，清除第 08 项旧的 managed 输入／FormValues 方案并记录实际实施状态。

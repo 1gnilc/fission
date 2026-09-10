@@ -98,6 +98,35 @@ describe('useAuthStore', () => {
     expect(auth.loginLoading).toBe(false);
   });
 
+  it('restores the previous session when current customer loading fails', async () => {
+    mocks.login.mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+    });
+    mocks.getCustomerUserInfo.mockRejectedValue(new Error('user info failed'));
+    const auth = useAuthStore();
+    auth.setAccessToken('previous-access');
+    auth.setRefreshToken('previous-refresh');
+    auth.userInfo = {
+      dialCode: '234',
+      nickname: 'Previous Customer',
+      phone: '8012345678',
+    };
+
+    await expect(
+      auth.login({ dialCode: '+1', password: '123456', phone: '2025550123' }),
+    ).rejects.toThrow('user info failed');
+
+    expect(auth.accessToken).toBe('previous-access');
+    expect(auth.refreshToken).toBe('previous-refresh');
+    expect(auth.userInfo).toEqual({
+      dialCode: '234',
+      nickname: 'Previous Customer',
+      phone: '8012345678',
+    });
+    expect(auth.loginLoading).toBe(false);
+  });
+
   it('clears local state and replaces the route even when remote logout fails', async () => {
     mocks.logout.mockRejectedValue(new Error('offline'));
     const auth = useAuthStore();
