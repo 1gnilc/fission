@@ -5,34 +5,22 @@ defineProps<{
   closeText: string;
   confirmText: string;
   content: string;
-  modelValue: boolean;
   title: string;
 }>();
 
 const emit = defineEmits<{
   acknowledge: [];
-  'update:modelValue': [value: boolean];
 }>();
-
-function updateOpen(value: boolean) {
-  emit('update:modelValue', value);
-  if (!value) emit('acknowledge');
-}
-
-function close() {
-  updateOpen(false);
-}
 </script>
 
 <template>
   <van-popup
-    :show="modelValue"
+    :show="true"
     class="notice-dialog"
     role="dialog"
     aria-modal="true"
     :aria-label="title"
     :close-on-click-overlay="false"
-    @update:show="updateOpen"
   >
     <header class="notice-dialog__header">
       <span class="notice-dialog__mark" aria-hidden="true">
@@ -43,7 +31,7 @@ function close() {
         class="notice-dialog__close"
         type="button"
         :aria-label="closeText"
-        @click="close"
+        @click="emit('acknowledge')"
       >
         <van-icon name="cross" aria-hidden="true" />
       </button>
@@ -59,7 +47,7 @@ function close() {
         class="notice-dialog__confirm"
         block
         type="default"
-        @click="close"
+        @click="emit('acknowledge')"
       >
         {{ confirmText }}
       </van-button>

@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import {
-  getApplicableAnnouncements,
   getCustomerSupportSettings,
   getEnabledBanners,
   getEnabledNewsPage,
@@ -20,34 +19,36 @@ import rechargeImage from '#/assets/images/nav/recharge.png';
 import serviceImage from '#/assets/images/nav/service.png';
 import withdrawalImage from '#/assets/images/nav/withdraw.png';
 import NavBar from '#/components/nav-bar/index.vue';
-import { useHomeStore } from '#/stores';
 import NoticeDialog from '#/views/components/notice/index.vue';
+
+import { useAnnouncementQueue } from './announcement';
 
 const HOME_NEWS_SLOT_COUNT = 4;
 
 const { t } = useI18n();
 const router = useRouter();
-const homeStore = useHomeStore();
+const {
+  acknowledge,
+  current: announcement,
+  failed: announcementFailed,
+  load: loadAnnouncements,
+} = useAnnouncementQueue();
 
-const announcementQueue = ref<ContentApi.AnnouncementDetail[]>([]);
 const banners = ref<ContentApi.BannerCarouselItem[]>([]);
 const news = ref<ContentApi.NewsSummary[]>([]);
 const supportSettings = ref<ContentApi.CustomerSupportSettings | null>(null);
-const announcementOpen = ref(false);
 const supportSheetOpen = ref(false);
 const refreshing = ref(false);
 const bannerLoading = ref(true);
 const bannerFailed = ref(false);
 const newsLoading = ref(true);
 const newsFailed = ref(false);
-const announcementFailed = ref(false);
 const supportLoading = ref(true);
 const supportFailed = ref(false);
 
 const newsSlots = computed(() =>
   Array.from({ length: HOME_NEWS_SLOT_COUNT }, (_, index) => news.value[index]),
 );
-const announcement = computed(() => announcementQueue.value[0] ?? null);
 
 async function loadBanners() {
   bannerLoading.value = true;
@@ -77,29 +78,6 @@ async function loadNews() {
   } finally {
     newsLoading.value = false;
   }
-}
-
-async function loadAnnouncements() {
-  announcementQueue.value = [];
-  announcementOpen.value = false;
-  announcementFailed.value = false;
-  try {
-    const announcements = await getApplicableAnnouncements();
-    announcementQueue.value = announcements.filter(
-      ({ id }) => !homeStore.hasAnnouncementBeenShown(id),
-    );
-    announcementOpen.value = announcementQueue.value.length > 0;
-  } catch {
-    announcementFailed.value = true;
-  }
-}
-
-function onAnnouncementAcknowledged() {
-  const activeQueueItem = announcement.value;
-  if (!activeQueueItem) return;
-  homeStore.markAnnouncementShown(activeQueueItem.id);
-  announcementQueue.value = announcementQueue.value.slice(1);
-  announcementOpen.value = announcementQueue.value.length > 0;
 }
 
 async function loadSupportSettings() {
@@ -348,12 +326,11 @@ onMounted(refreshHome);
 
     <NoticeDialog
       v-if="announcement"
-      v-model="announcementOpen"
       :title="announcement.title"
       :content="announcement.body"
       :close-text="t('home.notice.close')"
       :confirm-text="t('home.notice.confirm')"
-      @acknowledge="onAnnouncementAcknowledged"
+      @acknowledge="acknowledge"
     />
 
     <van-popup

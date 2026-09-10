@@ -54,7 +54,7 @@ export async function initStores(app: App, options: InitStoreOptions) {
   return pinia;
 }
 
+export * from './announcement';
 export * from './auth';
-export * from './home';
 export * from './preferences';
 export * from './theme';

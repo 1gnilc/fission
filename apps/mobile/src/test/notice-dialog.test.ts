@@ -8,13 +8,12 @@ import NoticeDialog from '#/views/components/notice/index.vue';
 const richText = `<p><span style="color: rgb(192, 0, 0);">Important update</span></p><p><a href="https://example.test/support" target="_self">Support</a></p>`;
 
 describe('notice dialog', () => {
-  it('renders externally supplied rich text and closes through v-model', async () => {
+  it('renders rich text and reports the same acknowledgement from both buttons', async () => {
     const wrapper = mount(NoticeDialog, {
       props: {
         closeText: 'Close',
         confirmText: 'Got it',
         content: richText,
-        modelValue: true,
         title: 'Notice',
       },
     });
@@ -37,7 +36,6 @@ describe('notice dialog', () => {
     await wrapper.get('.notice-dialog__close').trigger('click');
     await wrapper.findComponent(Button).trigger('click');
 
-    expect(wrapper.emitted('update:modelValue')).toEqual([[false], [false]]);
     expect(wrapper.emitted('acknowledge')).toEqual([[], []]);
   });
 });

@@ -3,11 +3,11 @@ import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { Swipe, SwipeItem } from 'vant';
+import { Popup, Swipe, SwipeItem } from 'vant';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
-import { useHomeStore, usePreferences } from '#/stores';
+import { useAnnouncementStore, usePreferences } from '#/stores';
 import NoticeDialog from '#/views/components/notice/index.vue';
 import HomeView from '#/views/home/index.vue';
 
@@ -140,11 +140,10 @@ describe('home view', () => {
       closeText: 'Close announcement',
       confirmText: 'Confirm',
       content: announcement.body,
-      modelValue: true,
       title: announcement.title,
     });
 
-    notice.vm.$emit('acknowledge');
+    await notice.get('.notice-dialog__confirm').trigger('click');
     await nextTick();
     expect(wrapper.findComponent(NoticeDialog).exists()).toBe(false);
   });
@@ -156,7 +155,7 @@ describe('home view', () => {
     ]);
     const pinia = createPinia();
     setActivePinia(pinia);
-    const homeStore = useHomeStore();
+    const announcementStore = useAnnouncementStore();
     const i18n = await setupI18n(createApp(HomeView));
     const router = createHomeRouter();
     await router.push('/');
@@ -172,17 +171,19 @@ describe('home view', () => {
 
     const notice = wrapper.findComponent(NoticeDialog);
     expect(notice.props('title')).toBe(announcement.title);
-    expect(homeStore.shownAnnouncementIds).toEqual([]);
+    expect(announcementStore.acknowledgedAnnouncementIds).toEqual([]);
 
-    notice.vm.$emit('acknowledge');
+    await notice.get('.notice-dialog__close').trigger('click');
     await nextTick();
-    expect(homeStore.shownAnnouncementIds).toEqual([announcement.id]);
-    expect(notice.props('modelValue')).toBe(true);
+    expect(announcementStore.acknowledgedAnnouncementIds).toEqual([
+      announcement.id,
+    ]);
+    expect(notice.findComponent(Popup).props('show')).toBe(true);
     expect(notice.props('title')).toBe(secondAnnouncement.title);
 
-    notice.vm.$emit('acknowledge');
+    await notice.get('.notice-dialog__confirm').trigger('click');
     await nextTick();
-    expect(homeStore.shownAnnouncementIds).toEqual([
+    expect(announcementStore.acknowledgedAnnouncementIds).toEqual([
       announcement.id,
       secondAnnouncement.id,
     ]);
@@ -190,13 +191,25 @@ describe('home view', () => {
     expect(api.getApplicableAnnouncements).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the Announcement only once per application runtime', async () => {
+  it('remembers acknowledged Announcements only for the application runtime', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     const i18n = await setupI18n(createApp(HomeView));
     const router = createHomeRouter();
     await router.push('/');
     await router.isReady();
+
+    const unconfirmedVisit = mount(HomeView, {
+      global: {
+        plugins: [pinia, i18n, router],
+        stubs: { NavBar: true },
+      },
+    });
+    await flushPromises();
+    expect(unconfirmedVisit.findComponent(NoticeDialog).props('title')).toBe(
+      announcement.title,
+    );
+    unconfirmedVisit.unmount();
 
     const firstVisit = mount(HomeView, {
       global: {
@@ -206,10 +219,13 @@ describe('home view', () => {
     });
     await flushPromises();
 
-    expect(firstVisit.findComponent(NoticeDialog).props('modelValue')).toBe(
-      true,
-    );
-    firstVisit.findComponent(NoticeDialog).vm.$emit('acknowledge');
+    expect(
+      firstVisit.findComponent(NoticeDialog).findComponent(Popup).props('show'),
+    ).toBe(true);
+    await firstVisit
+      .findComponent(NoticeDialog)
+      .get('.notice-dialog__close')
+      .trigger('click');
     await nextTick();
     firstVisit.unmount();
 
@@ -234,9 +250,12 @@ describe('home view', () => {
     });
     await flushPromises();
 
-    expect(reopenedApp.findComponent(NoticeDialog).props('modelValue')).toBe(
-      true,
-    );
+    expect(
+      reopenedApp
+        .findComponent(NoticeDialog)
+        .findComponent(Popup)
+        .props('show'),
+    ).toBe(true);
   });
 
   it('shows a different Announcement ID during the same application runtime', async () => {
@@ -255,7 +274,10 @@ describe('home view', () => {
     });
     await flushPromises();
     expect(
-      firstAnnouncement.findComponent(NoticeDialog).props('modelValue'),
+      firstAnnouncement
+        .findComponent(NoticeDialog)
+        .findComponent(Popup)
+        .props('show'),
     ).toBe(true);
     firstAnnouncement.unmount();
 
@@ -275,7 +297,10 @@ describe('home view', () => {
     await flushPromises();
 
     expect(
-      targetedAnnouncement.findComponent(NoticeDialog).props('modelValue'),
+      targetedAnnouncement
+        .findComponent(NoticeDialog)
+        .findComponent(Popup)
+        .props('show'),
     ).toBe(true);
     expect(
       targetedAnnouncement.findComponent(NoticeDialog).props('title'),
