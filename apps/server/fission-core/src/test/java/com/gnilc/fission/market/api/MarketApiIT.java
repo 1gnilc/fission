@@ -82,6 +82,11 @@ class MarketApiIT extends AdminApiTestSupport {
         createProduct(admin, categoryId, "Solar One", image, 1, "100.00", "1.00");
         Long productId = productId("Solar One");
 
+        given().post("/api/market/product/list")
+                .then().statusCode(200)
+                .body("data[0].imageObjectKey", equalTo(image))
+                .body("data[0].imageUrl", equalTo("https://images.example.test/" + image));
+
         given().header("Authorization", admin)
                 .contentType(ContentType.JSON)
                 .body(Map.of("id", categoryId, "name", "Solar Renamed", "code", "CHANGED"))
@@ -113,6 +118,8 @@ class MarketApiIT extends AdminApiTestSupport {
         String image = readyImage("images/market-compute.png");
         createProduct(admin, categoryId, "Compute One", image, 1, "100.00", "1.00");
         Long productId = productId("Compute One");
+        assertThat(jdbc.queryForObject("SELECT image FROM nv_product WHERE id = ?",
+                String.class, productId)).isEqualTo(image);
         Long customerId = customerId();
         jdbc.update("UPDATE nv_customer SET balance = 1000.00, payment_password = ? WHERE id = ?",
                 new BCryptPasswordEncoder().encode("123456"), customerId);
@@ -127,6 +134,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 .body("data.status", equalTo("IN_PROGRESS"))
                 .body("data.amount", equalTo("100.00"))
                 .body("data.product.categoryCode", equalTo("COMPUTE"))
+                .body("data.product.imageObjectKey", equalTo(image))
                 .body("data.product.imageUrl", equalTo("https://images.example.test/" + image))
                 .extract().response();
         String orderId = purchase.path("data.id");
@@ -1008,7 +1016,7 @@ class MarketApiIT extends AdminApiTestSupport {
         if (id != null) body.put("id", id);
         body.put("categoryId", categoryId);
         body.put("name", name);
-        body.put("image", image);
+        body.put("imageObjectKey", image);
         body.put("periodDays", 30);
         body.put("amount", amount);
         body.put("dailyEarningRate", rate);

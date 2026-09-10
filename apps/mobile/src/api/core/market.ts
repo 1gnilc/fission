@@ -23,7 +23,7 @@ export interface Product {
   categoryName: string;
   dailyEarningRate: string;
   id: string;
-  image: string;
+  imageObjectKey: string;
   imageUrl: string;
   level: number;
   name: string;

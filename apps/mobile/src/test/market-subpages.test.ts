@@ -175,7 +175,7 @@ const PRODUCT = {
   categoryName: 'Solar Products',
   dailyEarningRate: '0.50',
   id: 'product-1',
-  image: 'images/solar-one.png',
+  imageObjectKey: 'images/solar-one.png',
   imageUrl: 'https://example.test/solar-one.png',
   level: 1,
   name: 'Solar One',

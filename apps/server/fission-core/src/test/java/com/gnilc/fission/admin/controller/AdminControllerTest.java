@@ -67,7 +67,7 @@ class AdminControllerTest {
     void profileAndAuthorizationReadRoutesPreserveResponseShape() throws Exception {
         AdminVo admin = new AdminVo();
         admin.setUsername("alice");
-        admin.setAvatar("images/2026/08/05/alice.png");
+        admin.setAvatarObjectKey("images/2026/08/05/alice.png");
         when(imageService.getUrl("images/2026/08/05/alice.png"))
                 .thenReturn("https://images.example.test/images/2026/08/05/alice.png");
         when(service.getUserInfo()).thenReturn(admin);
@@ -79,7 +79,7 @@ class AdminControllerTest {
 
         mvc.perform(get("/sys/admin/user-info"))
                 .andExpect(jsonPath("$.data.username").value("alice"))
-                .andExpect(jsonPath("$.data.avatar")
+                .andExpect(jsonPath("$.data.avatarObjectKey")
                         .value("images/2026/08/05/alice.png"))
                 .andExpect(jsonPath("$.data.avatarUrl")
                         .value("https://images.example.test/images/2026/08/05/alice.png"));
@@ -100,7 +100,7 @@ class AdminControllerTest {
                           "id": 99,
                           "username": "ignored",
                           "nickname": "Alice",
-                          "avatar": "images/2026/08/05/alice.png",
+                          "avatarObjectKey": "images/2026/08/05/alice.png",
                           "desc": "Platform administrator",
                           "status": false,
                           "roleCodes": ["ignored"]
@@ -112,7 +112,7 @@ class AdminControllerTest {
         var captor = org.mockito.ArgumentCaptor.forClass(AdminDto.class);
         verify(service).updateProfile(captor.capture());
         assertThat(captor.getValue().getNickname()).isEqualTo("Alice");
-        assertThat(captor.getValue().getAvatar()).isEqualTo("images/2026/08/05/alice.png");
+        assertThat(captor.getValue().getAvatarObjectKey()).isEqualTo("images/2026/08/05/alice.png");
         assertThat(captor.getValue().getDesc()).isEqualTo("Platform administrator");
     }
 
@@ -156,17 +156,17 @@ class AdminControllerTest {
     void adminUpdateDistinguishesOmittedAndExplicitNullProperties() throws Exception {
         mvc.perform(jsonPost("/sys/admin/update", "{\"id\":2}"))
                 .andExpect(status().isOk());
-        mvc.perform(jsonPost("/sys/admin/update", "{\"id\":2,\"avatar\":null,\"desc\":null}"))
+        mvc.perform(jsonPost("/sys/admin/update", "{\"id\":2,\"avatarObjectKey\":null,\"desc\":null}"))
                 .andExpect(status().isOk());
 
         var captor = org.mockito.ArgumentCaptor.forClass(AdminDto.class);
         verify(service, org.mockito.Mockito.times(2)).updateAdmin(captor.capture());
         AdminDto omitted = captor.getAllValues().get(0);
-        assertThat(omitted.isAvatarSpecified()).isFalse();
+        assertThat(omitted.isAvatarObjectKeySpecified()).isFalse();
         assertThat(omitted.isDescSpecified()).isFalse();
         AdminDto explicitNull = captor.getAllValues().get(1);
-        assertThat(explicitNull.isAvatarSpecified()).isTrue();
-        assertThat(explicitNull.getAvatar()).isNull();
+        assertThat(explicitNull.isAvatarObjectKeySpecified()).isTrue();
+        assertThat(explicitNull.getAvatarObjectKey()).isNull();
         assertThat(explicitNull.isDescSpecified()).isTrue();
         assertThat(explicitNull.getDesc()).isNull();
     }

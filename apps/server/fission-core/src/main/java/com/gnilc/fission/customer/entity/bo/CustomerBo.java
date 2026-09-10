@@ -62,8 +62,8 @@ public class CustomerBo implements Serializable {
     private String nickname;
 
     /** Customer 头像的 Managed Image Object Key。 */
-    @TableField(updateStrategy = FieldStrategy.ALWAYS)
-    private String avatar;
+    @TableField(value = "avatar", updateStrategy = FieldStrategy.ALWAYS)
+    private String avatarObjectKey;
 
     /** Customer 可选邮箱。 */
     @TableField(updateStrategy = FieldStrategy.ALWAYS)

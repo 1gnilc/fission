@@ -742,7 +742,7 @@ class CustomerServiceImplTest {
     void getUserInfoReturnsOnlyCustomerContractFields() {
         CustomerBo customer = customer();
         String objectKey = "images/2026/08/05/customer.webp";
-        customer.setAvatar(objectKey);
+        customer.setAvatarObjectKey(objectKey);
         customer.setPaymentPassword("payment-password-hash");
         when(customerContextService.findCurrentCustomer()).thenReturn(customer);
         RoleBo baseline = new RoleBo();
@@ -758,7 +758,7 @@ class CustomerServiceImplTest {
         assertThat(info.getDialCode()).isEqualTo("234");
         assertThat(info.getPhone()).isEqualTo("8031234567");
         assertThat(info.getNickname()).isEqualTo("Customer");
-        assertThat(info.getAvatar()).isEqualTo(objectKey);
+        assertThat(info.getAvatarObjectKey()).isEqualTo(objectKey);
         assertThat(info.getAvatarUrl()).isNull();
         assertThat(info.getInvitationCode()).isEqualTo("123456");
         assertThat(info.getPaymentPasswordSet()).isTrue();

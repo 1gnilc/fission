@@ -208,7 +208,7 @@ class AdminManagementApiIT extends AdminApiTestSupport {
         List<Map<String, Object>> invalidUpdates = List.of(
                 Map.of("id", adminId, "username", "u".repeat(256)),
                 Map.of("id", adminId, "nickname", "n".repeat(256)),
-                Map.of("id", adminId, "avatar", "a".repeat(501)),
+                Map.of("id", adminId, "avatarObjectKey", "a".repeat(501)),
                 Map.of("id", adminId, "desc", "d".repeat(501)),
                 Map.of("id", adminId, "homePath", "/" + "h".repeat(500)));
 
@@ -301,7 +301,7 @@ class AdminManagementApiIT extends AdminApiTestSupport {
         request.put("username", username);
         request.put("password", "Strong#123");
         request.put("nickname", nickname);
-        request.put("avatar", avatar);
+        request.put("avatarObjectKey", avatar);
         request.put("desc", description);
         request.put("homePath", homePath);
         request.put("status", true);

@@ -27,7 +27,7 @@ interface ThemeOption {
 }
 
 interface Profile {
-  avatar: string;
+  avatarObjectKey: string;
   avatarUrl: string;
   email: string;
   nickname: string;
@@ -39,7 +39,7 @@ const { t } = useI18n();
 const auth = useAuthStore();
 const themeStore = useThemeStore();
 const profile = reactive<Profile>({
-  avatar: '',
+  avatarObjectKey: '',
   avatarUrl: '',
   dialCode: '',
   email: '',
@@ -101,7 +101,7 @@ const themeMessageKeys = {
 const activeSetting = ref<SettingKey>();
 const showDialog = ref(false);
 const saving = ref(false);
-const savedProfile = reactive({ avatar: '', email: '', nickname: '' });
+const savedProfile = reactive({ avatarObjectKey: '', email: '', nickname: '' });
 const draftText = ref('');
 const avatarFiles = ref<UploaderFileListItem[]>([]);
 const dialogTitle = computed(() => {
@@ -127,13 +127,13 @@ onMounted(() => {
 });
 
 function applyCustomer(customer: NonNullable<typeof auth.userInfo>) {
-  profile.avatar = customer.avatar ?? '';
+  profile.avatarObjectKey = customer.avatarObjectKey ?? '';
   profile.avatarUrl = customer.avatarUrl ?? '';
   profile.dialCode = customer.dialCode;
   profile.email = customer.email ?? '';
   profile.nickname = customer.nickname;
   profile.phone = customer.phone;
-  savedProfile.avatar = profile.avatar;
+  savedProfile.avatarObjectKey = profile.avatarObjectKey;
   savedProfile.email = profile.email;
   savedProfile.nickname = profile.nickname;
 }
@@ -184,13 +184,13 @@ async function confirmSetting() {
     case 'avatar': {
       const [avatar] = avatarFiles.value;
       if (!avatar) {
-        profile.avatar = '';
+        profile.avatarObjectKey = '';
         profile.avatarUrl = '';
       } else if (avatar.file) {
         saving.value = true;
         try {
           const image = await uploadImage(avatar.file);
-          profile.avatar = image.objectKey;
+          profile.avatarObjectKey = image.objectKey;
           profile.avatarUrl = image.url;
         } catch {
           showToast({ message: t('setting.avatarUploadFailed'), type: 'fail' });
@@ -222,7 +222,7 @@ async function saveProfile() {
   if (
     saving.value ||
     !profile.nickname ||
-    (profile.avatar === savedProfile.avatar &&
+    (profile.avatarObjectKey === savedProfile.avatarObjectKey &&
       profile.email === savedProfile.email &&
       profile.nickname === savedProfile.nickname)
   )
@@ -232,7 +232,7 @@ async function saveProfile() {
     const nickname = profile.nickname;
     const email = profile.email;
     await updateCustomerProfile({
-      avatar: profile.avatar || null,
+      avatarObjectKey: profile.avatarObjectKey || null,
       email: email || null,
       nickname,
     });
@@ -247,7 +247,7 @@ async function saveProfile() {
 
 const profileDirty = computed(
   () =>
-    profile.avatar !== savedProfile.avatar ||
+    profile.avatarObjectKey !== savedProfile.avatarObjectKey ||
     profile.email !== savedProfile.email ||
     profile.nickname !== savedProfile.nickname,
 );

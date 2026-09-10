@@ -41,7 +41,7 @@ export async function getAdminUserInfo() {
 }
 
 export async function updateProfile(
-  profile: Pick<AdminApi.Admin, 'avatar' | 'desc' | 'nickname'>,
+  profile: Pick<AdminApi.Admin, 'avatarObjectKey' | 'desc' | 'nickname'>,
 ) {
   return requestClient.post<null>('/sys/admin/user-info/update', profile);
 }

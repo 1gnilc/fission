@@ -119,7 +119,7 @@ class CustomerAccountApiIT extends ApiTestSupport {
                 .body("""
                         {
                           "nickname": "Profile Customer",
-                          "avatar": "images/customer-ready.webp",
+                          "avatarObjectKey": "images/customer-ready.webp",
                           "email": "profile@example.test"
                         }
                         """)
@@ -132,14 +132,15 @@ class CustomerAccountApiIT extends ApiTestSupport {
                 .body("data.dialCode", equalTo("234"))
                 .body("data.phone", equalTo("8031234567"))
                 .body("data.nickname", equalTo("Profile Customer"))
-                .body("data.avatar", equalTo("images/customer-ready.webp"))
+                .body("data.avatarObjectKey", equalTo("images/customer-ready.webp"))
+                .body("data.avatarUrl", equalTo("https://images.example.test/images/customer-ready.webp"))
                 .body("data.email", equalTo("profile@example.test"))
                 .body("data.password", nullValue());
 
         given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
                 .body("""
-                        {"nickname":"Profile Customer","avatar":null,"email":null}
+                        {"nickname":"Profile Customer","avatarObjectKey":null,"email":null}
                         """)
                 .post("/api/customer/profile/update")
                 .then().statusCode(200);
@@ -297,7 +298,7 @@ class CustomerAccountApiIT extends ApiTestSupport {
             String email) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("nickname", nickname);
-        body.put("avatar", avatar);
+        body.put("avatarObjectKey", avatar);
         body.put("email", email);
         return given().header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)

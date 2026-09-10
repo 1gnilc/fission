@@ -12,7 +12,7 @@ export interface CustomerSession {
 }
 
 export interface Customer {
-  avatar?: string;
+  avatarObjectKey?: string;
   avatarUrl?: string;
   balance?: string;
   currency?: string;
@@ -60,7 +60,7 @@ export interface TeamOverview {
 }
 
 export interface TeamCustomer {
-  avatar?: string;
+  avatarObjectKey?: string;
   avatarUrl?: string;
   depositTotal: string;
   nickname: string;
@@ -109,7 +109,7 @@ export function getCustomerUserInfo() {
 }
 
 export function updateCustomerProfile(data: {
-  avatar?: null | string;
+  avatarObjectKey?: null | string;
   email?: null | string;
   nickname: string;
 }) {

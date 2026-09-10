@@ -98,7 +98,7 @@ class CustomerControllerTest {
         customer.setDialCode("234");
         customer.setPhone("8031234567");
         customer.setNickname("Customer");
-        customer.setAvatar("images/2026/08/05/customer.webp");
+        customer.setAvatarObjectKey("images/2026/08/05/customer.webp");
         customer.setRoleCodes(List.of("customer"));
         when(imageService.getUrl("images/2026/08/05/customer.webp"))
                 .thenReturn("https://images.example.test/images/2026/08/05/customer.webp");
@@ -110,7 +110,7 @@ class CustomerControllerTest {
                 .andExpect(jsonPath("$.data.dialCode").value("234"))
                 .andExpect(jsonPath("$.data.phone").value("8031234567"))
                 .andExpect(jsonPath("$.data.username").doesNotExist())
-                .andExpect(jsonPath("$.data.avatar")
+                .andExpect(jsonPath("$.data.avatarObjectKey")
                         .value("images/2026/08/05/customer.webp"))
                 .andExpect(jsonPath("$.data.avatarUrl")
                         .value("https://images.example.test/images/2026/08/05/customer.webp"))

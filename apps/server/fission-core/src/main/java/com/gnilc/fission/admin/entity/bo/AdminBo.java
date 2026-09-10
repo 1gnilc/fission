@@ -67,8 +67,8 @@ public class AdminBo implements Serializable {
     /**
      * 头像 S3 对象键。
      */
-    @TableField(updateStrategy = FieldStrategy.ALWAYS)
-    private String avatar;
+    @TableField(value = "avatar", updateStrategy = FieldStrategy.ALWAYS)
+    private String avatarObjectKey;
 
     /**
      * 管理员描述。

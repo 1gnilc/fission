@@ -454,7 +454,7 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                         "id", productId,
                         "categoryId", categoryId,
                         "name", "Authorization Product",
-                        "image", "images/authz-product.png",
+                        "imageObjectKey", "images/authz-product.png",
                         "periodDays", 30,
                         "amount", "100.00",
                         "dailyEarningRate", "1.00",

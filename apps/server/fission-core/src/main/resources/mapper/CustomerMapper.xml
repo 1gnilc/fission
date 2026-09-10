@@ -62,8 +62,11 @@
            AND del = 0
     </update>
 
-    <select id="selectReferralAncestors"
-            resultType="com.gnilc.fission.customer.entity.bo.CustomerBo">
+    <resultMap id="customer" type="com.gnilc.fission.customer.entity.bo.CustomerBo">
+        <result column="avatar" property="avatarObjectKey"/>
+    </resultMap>
+
+    <select id="selectReferralAncestors" resultMap="customer">
         SELECT ancestor.*
           FROM nv_team_customer relationship
           JOIN nv_customer ancestor

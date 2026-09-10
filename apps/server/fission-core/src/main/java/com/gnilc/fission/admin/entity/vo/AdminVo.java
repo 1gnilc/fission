@@ -43,12 +43,12 @@ public class AdminVo {
     /**
      * 头像 S3 对象键。
      */
-    private String avatar;
+    private String avatarObjectKey;
 
     /**
      * 头像公共地址。
      */
-    @ObjectKeyToUrl("avatar")
+    @ObjectKeyToUrl("avatarObjectKey")
     private String avatarUrl;
 
     /**

@@ -15,10 +15,10 @@ import java.time.Instant;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TeamCustomerVo {
     /** Team Customer 头像 Object Key。 */
-    private String avatar;
+    private String avatarObjectKey;
 
     /** Team Customer 头像公开地址。 */
-    @ObjectKeyToUrl("avatar")
+    @ObjectKeyToUrl("avatarObjectKey")
     private String avatarUrl;
 
     /** 后端脱敏后的 Team Customer 昵称。 */

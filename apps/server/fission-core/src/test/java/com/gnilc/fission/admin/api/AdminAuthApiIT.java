@@ -315,7 +315,7 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                           "username": "hijacked",
                           "password": "Changed#456",
                           "nickname": "Updated Administrator",
-                          "avatar": null,
+                          "avatarObjectKey": null,
                           "desc": null,
                           "homePath": "/hijacked",
                           "status": false,
@@ -336,7 +336,7 @@ class AdminAuthApiIT extends AdminApiTestSupport {
                 .statusCode(200)
                 .body("data.username", equalTo("admin"))
                 .body("data.nickname", equalTo("Updated Administrator"))
-                .body("data.avatar", nullValue())
+                .body("data.avatarObjectKey", nullValue())
                 .body("data.desc", nullValue())
                 .body("data.homePath", equalTo("/dashboard"));
     }
@@ -348,7 +348,7 @@ class AdminAuthApiIT extends AdminApiTestSupport {
         given()
                 .header("Authorization", bearer(pair.getAccessToken()))
                 .contentType(ContentType.JSON)
-                .body("{\"nickname\":\"   \",\"avatar\":\"images/2026/08/05/changed.png\"}")
+                .body("{\"nickname\":\"   \",\"avatarObjectKey\":\"images/2026/08/05/changed.png\"}")
                 .when()
                 .post("/api/sys/admin/user-info/update")
                 .then()

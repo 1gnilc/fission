@@ -24,7 +24,7 @@ describe('market API contracts', () => {
       amount: 100,
       categoryId: '1',
       dailyEarningRate: 1,
-      image: 'images/solar.png',
+      imageObjectKey: 'images/solar.png',
       level: 1,
       name: 'Solar One',
       periodDays: 30,

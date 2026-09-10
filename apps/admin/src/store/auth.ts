@@ -112,7 +112,7 @@ export const useAuthStore = defineStore('auth', () => {
       getAdminUserInfo(),
       getMenuAccessCodes(),
     ]);
-    userStore.setUserInfo(userInfo);
+    userStore.setUserInfo({ ...userInfo, avatar: userInfo.avatarUrl });
     accessStore.setAccessCodes(accessCodes);
     return userInfo;
   }

@@ -177,8 +177,8 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
                 i18nMessageService.get("system.admin.nickname.invalid"));
         Preconditions.checkArgument(nickname.codePointCount(0, nickname.length()) <= NICKNAME_MAX_LENGTH,
                 i18nMessageService.get("system.admin.nickname.tooLong", NICKNAME_MAX_LENGTH));
-        String avatar = dto.getAvatar();
-        validateOptionalText(avatar, TOKEN_VALUE_PATTERN, PROFILE_TEXT_MAX_LENGTH,
+        String avatarObjectKey = dto.getAvatarObjectKey();
+        validateOptionalText(avatarObjectKey, TOKEN_VALUE_PATTERN, PROFILE_TEXT_MAX_LENGTH,
                 "system.admin.avatar.invalid", "system.admin.avatar.tooLong");
         String description = dto.getDesc();
         validateOptionalText(description, TEXT_VALUE_PATTERN, PROFILE_TEXT_MAX_LENGTH,
@@ -189,7 +189,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
                 i18nMessageService.get("system.admin.notFound.signIn"));
         lambdaUpdate()
                 .set(AdminBo::getNickname, nickname)
-                .set(AdminBo::getAvatar, avatar)
+                .set(AdminBo::getAvatarObjectKey, avatarObjectKey)
                 .set(AdminBo::getDescription, description)
                 .eq(AdminBo::getId, bo.getId())
                 .update();
@@ -300,7 +300,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
         bo.setUsername(username);
         bo.setPassword(PASSWORD_ENCODER.encode(password));
         bo.setNickname(dto.getNickname());
-        bo.setAvatar(dto.getAvatar());
+        bo.setAvatarObjectKey(dto.getAvatarObjectKey());
         bo.setDescription(dto.getDesc());
         bo.setHomePath(dto.getHomePath() == null ? DEFAULT_HOME_PATH : dto.getHomePath());
         bo.setStatus(dto.getStatus());
@@ -318,8 +318,8 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
         boolean wasEnabled = Boolean.TRUE.equals(bo.getStatus())
                 && Boolean.FALSE.equals(dto.getStatus());
         BeanPropertyUtils.copyNonNullProperties(dto, bo);
-        if (dto.isAvatarSpecified()) {
-            bo.setAvatar(dto.getAvatar());
+        if (dto.isAvatarObjectKeySpecified()) {
+            bo.setAvatarObjectKey(dto.getAvatarObjectKey());
         }
         if (dto.isDescSpecified()) {
             bo.setDescription(dto.getDesc());
@@ -483,7 +483,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminDao, AdminBo> implements 
         Preconditions.checkArgument(dto.getNickname() == null
                         || dto.getNickname().codePointCount(0, dto.getNickname().length()) <= NICKNAME_MAX_LENGTH,
                 i18nMessageService.get("system.admin.nickname.tooLong", NICKNAME_MAX_LENGTH));
-        validateOptionalText(dto.getAvatar(), TOKEN_VALUE_PATTERN, PROFILE_TEXT_MAX_LENGTH,
+        validateOptionalText(dto.getAvatarObjectKey(), TOKEN_VALUE_PATTERN, PROFILE_TEXT_MAX_LENGTH,
                 "system.admin.avatar.invalid", "system.admin.avatar.tooLong");
         validateOptionalText(dto.getDesc(), TEXT_VALUE_PATTERN, PROFILE_TEXT_MAX_LENGTH,
                 "system.admin.description.invalid", "system.admin.description.tooLong");

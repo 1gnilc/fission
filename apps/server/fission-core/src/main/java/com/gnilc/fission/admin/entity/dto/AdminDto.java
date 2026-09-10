@@ -32,12 +32,12 @@ public class AdminDto {
     private String nickname;
 
     /**
-     * 头像地址。
+     * 头像对象键。
      */
-    private String avatar;
+    private String avatarObjectKey;
 
     @JsonIgnore
-    private boolean avatarSpecified;
+    private boolean avatarObjectKeySpecified;
 
     /**
      * 管理员描述。
@@ -63,9 +63,9 @@ public class AdminDto {
     private List<String> roleCodes;
 
     @JsonSetter
-    public void setAvatar(String avatar) {
-        this.avatar = avatar;
-        this.avatarSpecified = true;
+    public void setAvatarObjectKey(String avatarObjectKey) {
+        this.avatarObjectKey = avatarObjectKey;
+        this.avatarObjectKeySpecified = true;
     }
 
     @JsonSetter

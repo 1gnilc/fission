@@ -31,10 +31,10 @@ public class CustomerInfoVo {
     private String nickname;
 
     /** 当前 Customer 头像的 Managed Image Object Key。 */
-    private String avatar;
+    private String avatarObjectKey;
 
     /** 在输出边界由头像 Object Key 派生的可访问地址。 */
-    @ObjectKeyToUrl("avatar")
+    @ObjectKeyToUrl("avatarObjectKey")
     private String avatarUrl;
 
     /** 当前 Customer 的可选邮箱。 */

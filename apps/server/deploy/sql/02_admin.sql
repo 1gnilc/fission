@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS sys_admin (
     username varchar(320) NOT NULL COMMENT '登录用户名',
     password varchar(100) NOT NULL COMMENT 'BCrypt 密码哈希',
     nickname varchar(255) NOT NULL COMMENT '昵称',
-    avatar varchar(500) DEFAULT NULL COMMENT '头像地址',
+    avatar varchar(500) DEFAULT NULL COMMENT '头像对象键',
     description varchar(500) DEFAULT NULL COMMENT '管理员描述',
     home_path varchar(500) NOT NULL DEFAULT '/dashboard' COMMENT '默认首页路径',
     status tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',

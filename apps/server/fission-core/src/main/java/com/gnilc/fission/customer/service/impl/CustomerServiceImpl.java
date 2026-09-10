@@ -242,7 +242,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         info.setDialCode(customer.getDialCode());
         info.setPhone(customer.getPhone());
         info.setNickname(customer.getNickname());
-        info.setAvatar(customer.getAvatar());
+        info.setAvatarObjectKey(customer.getAvatarObjectKey());
         info.setEmail(customer.getEmail());
         info.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
         info.setBalance(customer.getBalance());
@@ -268,13 +268,13 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 nickname.codePointCount(0, nickname.length()) <= NICKNAME_MAX_LENGTH,
                 i18nMessageService.get("system.customer.nickname.tooLong", NICKNAME_MAX_LENGTH));
 
-        String avatar = dto.getAvatar();
-        Preconditions.checkArgument(avatar == null || StringUtils.isNotEmpty(avatar),
+        String avatarObjectKey = dto.getAvatarObjectKey();
+        Preconditions.checkArgument(avatarObjectKey == null || StringUtils.isNotEmpty(avatarObjectKey),
                 i18nMessageService.get("system.customer.avatar.invalid"));
-        Preconditions.checkArgument(avatar == null
-                        || avatar.codePointCount(0, avatar.length()) <= PROFILE_VALUE_MAX_LENGTH,
+        Preconditions.checkArgument(avatarObjectKey == null
+                        || avatarObjectKey.codePointCount(0, avatarObjectKey.length()) <= PROFILE_VALUE_MAX_LENGTH,
                 i18nMessageService.get("system.customer.avatar.tooLong", PROFILE_VALUE_MAX_LENGTH));
-        Preconditions.checkCondition(avatar == null || imageService.isReady(avatar),
+        Preconditions.checkCondition(avatarObjectKey == null || imageService.isReady(avatarObjectKey),
                 i18nMessageService.get("system.customer.avatar.invalid"));
 
         String email = dto.getEmail();
@@ -288,7 +288,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         CustomerBo customer = customerContextService.requireCurrentCustomer();
         boolean updated = lambdaUpdate()
                 .set(CustomerBo::getNickname, nickname)
-                .set(CustomerBo::getAvatar, avatar)
+                .set(CustomerBo::getAvatarObjectKey, avatarObjectKey)
                 .set(CustomerBo::getEmail, email)
                 .eq(CustomerBo::getId, customer.getId())
                 .update();
@@ -366,7 +366,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             result.setDialCode(customer.getDialCode());
             result.setPhone(customer.getPhone());
             result.setNickname(customer.getNickname());
-            result.setAvatar(customer.getAvatar());
+            result.setAvatarObjectKey(customer.getAvatarObjectKey());
             result.setEmail(customer.getEmail());
             result.setStatus(customer.getStatus());
             result.setRealCustomer(customer.getRealCustomer());
@@ -418,7 +418,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         result.setDialCode(customer.getDialCode());
         result.setPhone(customer.getPhone());
         result.setNickname(customer.getNickname());
-        result.setAvatar(customer.getAvatar());
+        result.setAvatarObjectKey(customer.getAvatarObjectKey());
         result.setEmail(customer.getEmail());
         result.setStatus(customer.getStatus());
         result.setRealCustomer(customer.getRealCustomer());

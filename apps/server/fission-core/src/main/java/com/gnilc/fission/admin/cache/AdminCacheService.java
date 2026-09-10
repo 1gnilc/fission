@@ -31,7 +31,8 @@ import java.util.function.Supplier;
 @Slf4j
 @Service
 public class AdminCacheService {
-    static final String USER_INFO_PREFIX = "sys:admin:user-info:";
+    // The cached JSON now stores avatarObjectKey instead of avatar.
+    static final String USER_INFO_PREFIX = "sys:admin:user-info:v2:";
     static final String ROLE_CODES_PREFIX = "sys:admin:role-codes:";
     static final String MENU_ACCESS_CODES_PREFIX = "sys:admin:menu-access-codes:";
     static final String MENU_ROUTES_PREFIX = "sys:admin:menu-routes:";

@@ -14,7 +14,7 @@
     "form": {
       "nickname": "Nickname",
       "nicknamePlaceholder": "Enter your nickname",
-      "avatarUrl": "Avatar object key",
+      "avatarObjectKey": "Avatar object key",
       "avatarPlaceholder": "Enter an avatar object key, or leave blank to clear it",
       "description": "Bio",
       "oldPassword": "Current Password",

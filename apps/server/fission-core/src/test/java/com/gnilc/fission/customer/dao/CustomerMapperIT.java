@@ -84,6 +84,8 @@ class CustomerMapperIT {
         CustomerBo root = customer("2025550126", "123459", 9006L);
         CustomerBo parent = customer("2025550127", "123460", 9007L);
         CustomerBo member = customer("2025550128", "123461", 9008L);
+        root.setAvatarObjectKey("images/root.png");
+        parent.setAvatarObjectKey("images/parent.png");
         customers.insert(root);
         customers.insert(parent);
         customers.insert(member);
@@ -99,6 +101,8 @@ class CustomerMapperIT {
 
         assertThat(ancestors).extracting(CustomerBo::getId)
                 .containsExactly(parent.getId(), root.getId());
+        assertThat(ancestors).extracting(CustomerBo::getAvatarObjectKey)
+                .containsExactly("images/parent.png", "images/root.png");
     }
 
     private CustomerBo customer(String phone, String invitationCode, Long userId) {

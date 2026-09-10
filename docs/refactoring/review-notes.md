@@ -1069,6 +1069,30 @@ NoticeDialog 的唯一生产调用方是 Home。其 `modelValue`／`update:model
 
 验证结果：Mobile 全量 45 文件／174 项通过；模板格式收尾后的 Finance、Ledger、Fund、locale-setup 与 hook 聚焦 5 文件／18 项再次通过。Mobile typecheck、仓库 format／lint 和最终 Mobile 生产构建均通过。四语言迁移文案与 Git 基线值逐项核对一致；本项报告 9 个源码／设计链接有效，旧运行时代码引用无残留。只读复核发现取消测试原先没有直接证明续页位置，已补充取消后仍请求第 2 页的断言，并补充 reset 清空已有查询数据的验证。本项已获用户授权本地提交，不推送；提交记录以 Git 历史为准。News、银行搜索、Team 和 Market 未迁移；这些页面的已有差异用于约束 hook 契约，不能据此宣称全项目分页重构完成。没有新增 CONTEXT 词条或 ADR。
 
+## 图片对象键命名与 Admin 头像展示 · 第 13 项实施记录
+
+完整范围见 [实施 spec](image-reference-design.md)，实施前事实见 [扫描记录](image-key-scan.md)。用户确认 Product、Customer／Team 与 Admin 一起交付：Product 使用 `imageObjectKey`，头像使用 `avatarObjectKey`；数据库 `nv_product.image`、`sys_admin.avatar`、`nv_customer.avatar` 保持。BO 通过 `@TableField` 显式映射，头像继续保留 `FieldStrategy.ALWAYS`。DDL 仅纠正 Admin 初始化字段注释，没有结构迁移、数据更新或对象搬迁。
+
+Server DTO／VO、Service 读写映射、比较与校验参数，以及 URL 派生注解同步。Product 加锁查询显式配置结果映射，Customer 祖先查询通过 XML resultMap 映射旧列，Team 查询将旧列投影为 `avatar_object_key`。Admin 输入的自定义 setter 与 `avatarObjectKeySpecified` 保留缺省不改／明确清空语义。没有合并持久化与 HTTP 类型，也没有改变原业务校验。
+
+Admin 与 Mobile 请求／响应、表单编辑和回填同步新字段；Product 的独立编辑类型改为 `ProductFormValues`。图片组件、设置入口、CSS、框架展示 `avatar` 及上传 API 的 `objectKey` 保留原职责。Product 测试中的 `ProductForm` 是 Vue 组件导入名，不是被替代的编辑类型。Banner、News、富文本与金额／费率契约不在本项修改范围内。
+
+Admin auth Store 在现有接入边界将业务 `avatarUrl` 提供给框架 `avatar`，同时继续向调用者返回业务信息。个人资料首次加载、保存后回填与再次提交均使用 `avatarObjectKey`，避免展示 URL 回流为输入。修复前的真实接口形状为 `avatar = key`、`avatarUrl = URL`；原 auth 测试却提供 `avatar = URL`，掩盖了错误。使用真实接口事实后，`pnpm exec vitest run --dom apps/admin/src/store/auth.test.ts` 在修复前 1 失败／3 通过，失败是框架得到 key 而非 URL；候选在相同命令及后续全量测试通过。最终 fixture 使用新 JSON 字段 `avatarObjectKey`，仍由真实 auth 完成展示适配。
+
+验证证据按职责区分：真实 MySQL／HTTP 验证旧列读写、Product 加锁更新、Customer 祖先读取、Team 投影和图片 URL 派生；Admin 已有 Controller 与 Service 集成证据分别验证 JSON 缺省标记和持久化清空。新增个人资料工作流测试执行真实页面与 auth，框架表单 stub 只提供表单入口，外部 API 提供对象键与 URL，验证保存后再次提交仍使用对象键。Mobile 真实设置页通过外部上传结果验证原键保留、新键提交与 null 清空。auth 测试证明框架 Store 接收到正确展示值，本轮未进行浏览器截图或线上图片加载复现。
+
+权限复核：本项只改现有 Product、Admin 管理／自服务、Customer 资料／查询与 Team 的字段名称，所有 HTTP 路径、方法、Permission、Page Menu、Button Menu 和角色归属保持；无新增访问目标或授权范围变化。沿用已有 Image Object Key 词汇，没有新增 CONTEXT 词条或 ADR。
+
+标准复评：第 1、13 条的真实 BO 与 HTTP 契约区分保持；第 15 条的新 JSON 字段与两端声明一致；第 16 条的 ProductFormValues 只表达实际编辑差异；第 18 条保留框架及展示上下文中的简洁名称；第 19 条覆盖 SQL、注解、缓存、表单和测试引用链，第 20 条按具体行为及映射证据验收。命名明确和展示修复是本批成果，不以文件数量或测试数量声称 module 深度增加。
+
+实施时进一步确认 AdminCacheService 将 AdminVo JSON 保存 30 分钟，旧键会跨进程保留旧 `avatar` 结构。因此只将用户信息键切换为 `sys:admin:user-info:v2:`；旧键按原 TTL 过期，读取、失效及延迟删除仍共用现有 key 方法，角色和菜单缓存保持。前端用户资料不持久化，不需要对应版本迁移。此项是实际序列化字段改名的关联收尾，没有增加恢复框架或旧 JSON 双读。
+
+缓存隔离测试以 Redis 协作者提供旧键下的旧 JSON，真实 AdminCacheService 决定读取哪个键。保持旧前缀时，现有测试 ObjectMapper 拒绝旧 `avatar` 字段，聚焦命令失败；切换前缀后，相同命令通过并证明使用 loader 的当前信息。该证据证明版本键选择，不将测试 ObjectMapper 的严格策略冒充所有运行环境的配置；运行时忽略未知字段也会丢失原对象键。真实 Redis 集成另验证新字段往返、命中和更新失效，二者证据不同。
+
+缓存红绿命令：`mvn -f apps/server/pom.xml --batch-mode --no-transfer-progress -pl fission-core -am '-Dtest=AdminCacheServiceTest#userInfoWithRenamedFieldsDoesNotReadThePreviousCacheContract' -Dsurefire.failIfNoSpecifiedTests=false test`。初次 Server 验证遇到 Docker 29 与旧客户端默认 API 版本不兼容，通过进程变量 `JAVA_TOOL_OPTIONS='-Dapi.version=1.44'` 运行真实容器；未修改仓库或宿主持久配置。
+
+最终验证：Admin 全量 66 文件／338 项、Mobile 全量 45 文件／175 项通过；两端 typecheck、仓库 format／lint 与两端生产构建通过。完整 `JAVA_TOOL_OPTIONS='-Dapi.version=1.44' pnpm run verify:server` 通过，包含 fission-core 快速测试 636 项、集成测试 306 项及最终应用启动检查，既有 E2eServerIT 1 项按配置跳过。随后缓存版本收尾的 `AdminCacheServiceTest` 6 项及真实 Redis／MySQL 的 `AdminCacheServiceCacheIT`、`AdminQueryCacheIT` 共 6 项再次通过；未据此声称重新执行了完整 Server suite。专项命令为同一进程变量下 `mvn -f apps/server/pom.xml --batch-mode --no-transfer-progress -pl fission-core -am -Dtest=AdminCacheServiceTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=AdminCacheServiceCacheIT,AdminQueryCacheIT -Dfailsafe.failIfNoSpecifiedTests=false verify`。旧字段运行时引用、注解字符串及所有自定义查询已复核，保留的旧名称仅属于数据库或展示等原契约；文档链接、格式和 diff 检查通过。用户已要求本项本地提交，不推送，提交记录以 Git 历史为准。
+
 ## 16. 前后端字段类型对齐 · 独立重构待办
 
 状态：方向已确认，待全范围排查与逐 feature 制定实施 spec。范围为 `apps/admin`、`apps/mobile`、`apps/server`。正式依据是 [标准第 1 条](standards.md#1-数据类型总原则) 和 [第 15 条](standards.md#15-前后端业务接口数据的命名)，本项记录待办范围与交付成果，不另立一套标准。
@@ -1097,9 +1121,9 @@ Long／bigint／BigInt 的传输按既定例外处理：JavaScript number 不能
 
 ## 后续工作
 
-标准 v1.4 已确认；总纲第 01–11 项已按用户要求本地提交且未推送，第 11 项提交为 8209dbfb。第 12 项已实施并通过验证，用户已要求本地提交，不推送。第 16 项“前后端字段类型对齐”的独立待办记录随第 08 项交付，尚未开展全范围排查与迁移；第 08 项仅是它的已完成案例。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
+标准 v1.4 已确认；总纲第 01–12 项已按用户要求本地提交且未推送，第 11 项提交为 8209dbfb，第 12 项提交为 ab282acd。第 13 项已按完整 spec 实施并通过验证，用户已要求本地提交，不推送。第 16 项“前后端字段类型对齐”的独立待办记录随第 08 项交付，尚未开展全范围排查与迁移；第 08 项仅是它的已完成案例。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
-- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-10 按标准 v1.4 更新；沿用原文件名，保留有效方向，记录第 12 项最终职责、前后流程图与验证证据，并同步第 11 项提交状态。
+- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-10 按标准 v1.4 更新；沿用原文件名，保留有效方向，记录第 13 项最终命名、前后流程图与验证证据，并同步第 12 项提交状态。
 
 这两份 HTML 按仓库现有忽略规则仅保存在本地，不随 Git 提交分发；正式标准与本文件可独立阅读，不依赖本地报告存在。

@@ -181,13 +181,13 @@ class AdminServiceTest {
     void getUserInfoKeepsTheCachedAvatarObjectKeyForResponseProcessing() {
         String objectKey = "images/2026/08/05/admin.png";
         AdminVo cached = new AdminVo();
-        cached.setAvatar(objectKey);
+        cached.setAvatarObjectKey(objectKey);
         doReturn(cached).when(cacheService).getUserInfo(any(), any());
         doReturn(List.of("admin")).when(admins).getRoleCodes(USER_ID);
 
         AdminVo result = admins.getUserInfo();
 
-        assertThat(result.getAvatar()).isEqualTo(objectKey);
+        assertThat(result.getAvatarObjectKey()).isEqualTo(objectKey);
         assertThat(result.getAvatarUrl()).isNull();
         assertThat(result.getRoleCodes()).containsExactly("admin");
     }
@@ -240,7 +240,7 @@ class AdminServiceTest {
         profile.setId(999L);
         profile.setUsername("other");
         profile.setNickname("Updated Admin");
-        profile.setAvatar("images/admin.webp");
+        profile.setAvatarObjectKey("images/admin.webp");
         profile.setDesc("Operations lead");
         profile.setHomePath("/other");
         profile.setStatus(false);
@@ -273,12 +273,12 @@ class AdminServiceTest {
                 .hasMessage("Nickname must be at most 255 characters.");
 
         profile.setNickname("Admin");
-        profile.setAvatar("a".repeat(501));
+        profile.setAvatarObjectKey("a".repeat(501));
         assertThatThrownBy(() -> admins.updateProfile(profile))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Avatar object key must be at most 500 characters.");
 
-        profile.setAvatar(null);
+        profile.setAvatarObjectKey(null);
         profile.setDesc("d".repeat(501));
         assertThatThrownBy(() -> admins.updateProfile(profile))
                 .isInstanceOf(InvalidArgumentException.class)
@@ -306,7 +306,7 @@ class AdminServiceTest {
         when(adminDao.update(isNull(), any())).thenReturn(1);
         AdminDto profile = new AdminDto();
         profile.setNickname("Admin");
-        profile.setAvatar("https://images.example.test/avatar.png");
+        profile.setAvatarObjectKey("https://images.example.test/avatar.png");
 
         admins.updateProfile(profile);
 

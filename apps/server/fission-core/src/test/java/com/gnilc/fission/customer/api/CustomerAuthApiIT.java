@@ -127,7 +127,7 @@ class CustomerAuthApiIT extends ApiTestSupport {
                 .body("data.nickname", equalTo("08035550101"))
                 .body("data.invitationCode", equalTo(customer.get("invitation_code")))
                 .body("data.username", nullValue())
-                .body("data.avatar", nullValue())
+                .body("data.avatarObjectKey", nullValue())
                 .body("data.roleCodes", nullValue())
                 .body("data.password", nullValue())
                 .body("data.homePath", nullValue());

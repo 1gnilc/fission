@@ -33,13 +33,13 @@ const formSchema = computed((): VbenFormSchema[] => {
         .min(1, { message: $t('page.profile.form.nicknamePlaceholder') }),
     },
     {
-      fieldName: 'avatar',
+      fieldName: 'avatarObjectKey',
       component: 'Input',
       componentProps: {
         maxlength: 500,
         placeholder: $t('page.profile.form.avatarPlaceholder'),
       },
-      label: $t('page.profile.form.avatarUrl'),
+      label: $t('page.profile.form.avatarObjectKey'),
     },
     {
       fieldName: 'desc',
@@ -56,7 +56,7 @@ const formSchema = computed((): VbenFormSchema[] => {
 
 async function handleSubmit(values: Recordable<any>) {
   await updateProfile({
-    avatar: values.avatar,
+    avatarObjectKey: values.avatarObjectKey,
     desc: values.desc,
     nickname: values.nickname,
   });

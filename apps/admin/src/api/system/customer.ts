@@ -22,7 +22,7 @@ export namespace CustomerApi {
     activeCountryCode?: string;
     activeIp?: string;
     activeRegion?: string;
-    avatar?: string;
+    avatarObjectKey?: string;
     avatarUrl?: string;
     autoTier: boolean;
     balance: string;

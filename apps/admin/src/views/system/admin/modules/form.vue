@@ -82,7 +82,7 @@ const schema: VbenFormSchema<AdminForm>[] = [
   },
   {
     component: 'Input',
-    fieldName: 'avatar',
+    fieldName: 'avatarObjectKey',
     label: $t('page.systemAdmin.form.avatar'),
   },
   {
@@ -134,7 +134,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       trimToNull(values, 'password');
       await (values.id
         ? updateAdmin({
-            avatar: values.avatar,
+            avatarObjectKey: values.avatarObjectKey,
             desc: values.desc,
             homePath: values.homePath,
             id: values.id,
@@ -144,7 +144,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
             username: values.username,
           })
         : createAdmin({
-            avatar: values.avatar,
+            avatarObjectKey: values.avatarObjectKey,
             desc: values.desc,
             homePath: values.homePath ?? '/dashboard',
             nickname: values.nickname ?? '',
@@ -165,7 +165,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     saved.value = false;
     const row = drawerApi.getData<Partial<AdminForm>>();
     const values: AdminForm = {
-      avatar: row.avatar ?? '',
+      avatarObjectKey: row.avatarObjectKey ?? '',
       currentAdmin: row.currentAdmin ?? false,
       desc: row.desc ?? '',
       homePath: row.homePath ?? '/dashboard',

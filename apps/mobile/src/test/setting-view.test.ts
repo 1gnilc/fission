@@ -1,3 +1,5 @@
+import type { Customer } from '#/api/core';
+
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
 import {
@@ -17,6 +19,20 @@ import SettingView from '#/views/my/setting/index.vue';
 
 const dialogMocks = vi.hoisted(() => ({
   showConfirmDialog: vi.fn(),
+}));
+const profileApi = vi.hoisted(() => ({
+  getCustomerUserInfo: vi.fn(),
+  updateCustomerProfile: vi.fn(),
+  uploadImage: vi.fn(),
+}));
+
+vi.mock('#/api/core/customer', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#/api/core/customer')>()),
+  getCustomerUserInfo: profileApi.getCustomerUserInfo,
+  updateCustomerProfile: profileApi.updateCustomerProfile,
+}));
+vi.mock('#/composables/use-image-upload', () => ({
+  uploadImage: profileApi.uploadImage,
 }));
 
 vi.mock('vant/es', async (importOriginal) => ({
@@ -95,6 +111,81 @@ describe('setting view', () => {
     expect(save.attributes('disabled')).toBeUndefined();
   });
 
+  it('submits the retained, uploaded, and cleared avatar object key', async () => {
+    const customer = {
+      avatarObjectKey: 'images/original.png',
+      avatarUrl: 'https://images.example.test/images/original.png',
+      dialCode: '234',
+      nickname: 'Customer',
+      phone: '80666888',
+    };
+    const wrapper = await mountView(customer);
+    profileApi.updateCustomerProfile.mockResolvedValue(undefined);
+    profileApi.getCustomerUserInfo.mockResolvedValue({
+      ...customer,
+      nickname: 'Nova',
+    });
+
+    await wrapper.get('[data-setting="nickname"]').trigger('click');
+    await wrapper.findComponent(Field).setValue('Nova');
+    wrapper.findComponent(Dialog).vm.$emit('confirm');
+    await nextTick();
+    await wrapper.get('.setting-page__save').trigger('click');
+    await flushPromises();
+    expect(profileApi.updateCustomerProfile).toHaveBeenLastCalledWith({
+      avatarObjectKey: customer.avatarObjectKey,
+      email: null,
+      nickname: 'Nova',
+    });
+
+    const file = new File(['photo'], 'avatar.png', { type: 'image/png' });
+    const uploaded = {
+      objectKey: 'images/uploaded.png',
+      url: 'https://images.example.test/images/uploaded.png',
+    };
+    profileApi.uploadImage.mockResolvedValue(uploaded);
+    profileApi.getCustomerUserInfo.mockResolvedValue({
+      ...customer,
+      avatarObjectKey: uploaded.objectKey,
+      avatarUrl: uploaded.url,
+      nickname: 'Nova',
+    });
+    await wrapper.get('[data-setting="avatar"]').trigger('click');
+    wrapper.findComponent(Uploader).vm.$emit('update:modelValue', [{ file }]);
+    wrapper.findComponent(Dialog).vm.$emit('confirm');
+    await flushPromises();
+    expect(profileApi.uploadImage).toHaveBeenCalledWith(file);
+    expect(wrapper.get('.setting-page__avatar-image').attributes('src')).toBe(
+      uploaded.url,
+    );
+    await wrapper.get('.setting-page__save').trigger('click');
+    await flushPromises();
+    expect(profileApi.updateCustomerProfile).toHaveBeenLastCalledWith({
+      avatarObjectKey: uploaded.objectKey,
+      email: null,
+      nickname: 'Nova',
+    });
+
+    profileApi.getCustomerUserInfo.mockResolvedValue({
+      ...customer,
+      avatarObjectKey: undefined,
+      avatarUrl: undefined,
+      nickname: 'Nova',
+    });
+    await wrapper.get('[data-setting="avatar"]').trigger('click');
+    wrapper.findComponent(Uploader).vm.$emit('update:modelValue', []);
+    wrapper.findComponent(Dialog).vm.$emit('confirm');
+    await nextTick();
+    await wrapper.get('.setting-page__save').trigger('click');
+    await flushPromises();
+    expect(profileApi.updateCustomerProfile).toHaveBeenLastCalledWith({
+      avatarObjectKey: null,
+      email: null,
+      nickname: 'Nova',
+    });
+    expect(profileApi.uploadImage).toHaveBeenCalledOnce();
+  });
+
   it('keeps repeated canceled back navigation on the setting route', async () => {
     dialogMocks.showConfirmDialog.mockRejectedValue('cancel');
     const pinia = createPinia();
@@ -148,11 +239,11 @@ describe('setting view', () => {
     router.options.history.destroy();
   });
 
-  async function mountView() {
+  async function mountView(customer?: Customer) {
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');
-    useAuthStore().userInfo = {
+    useAuthStore().userInfo = customer ?? {
       dialCode: '234',
       nickname: 'Customer',
       phone: '80666888',

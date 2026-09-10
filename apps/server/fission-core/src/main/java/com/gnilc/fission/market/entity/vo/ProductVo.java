@@ -17,8 +17,8 @@ public class ProductVo {
     private String categoryName;
     private String categoryCode;
     private String name;
-    private String image;
-    @ObjectKeyToUrl("image")
+    private String imageObjectKey;
+    @ObjectKeyToUrl("imageObjectKey")
     private String imageUrl;
     private Integer periodDays;
     @FormatBigDecimal

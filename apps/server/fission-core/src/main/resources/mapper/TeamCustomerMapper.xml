@@ -113,7 +113,7 @@
 
     <select id="getTeamCustomerPage"
             resultType="com.gnilc.fission.customer.entity.vo.TeamCustomerVo">
-        SELECT member.avatar,
+        SELECT member.avatar AS avatar_object_key,
                member.nickname,
                member.dial_code,
                member.phone,

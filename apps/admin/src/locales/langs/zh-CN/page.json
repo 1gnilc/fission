@@ -14,7 +14,7 @@
     "form": {
       "nickname": "昵称",
       "nicknamePlaceholder": "请输入昵称",
-      "avatarUrl": "头像对象键",
+      "avatarObjectKey": "头像对象键",
       "avatarPlaceholder": "请输入头像对象键，留空可清除",
       "description": "个人简介",
       "oldPassword": "旧密码",

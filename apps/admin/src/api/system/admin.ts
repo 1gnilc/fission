@@ -6,7 +6,7 @@ import { requestClient } from '#/api/request';
 
 export namespace AdminApi {
   export interface Admin {
-    avatar?: string;
+    avatarObjectKey?: string;
     avatarUrl?: string;
     createTime: string;
     desc?: string;

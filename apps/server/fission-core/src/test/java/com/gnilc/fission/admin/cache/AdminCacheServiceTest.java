@@ -13,6 +13,7 @@ import org.springframework.data.redis.core.ValueOperations;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,11 +46,32 @@ class AdminCacheServiceTest {
 
     @Test
     void cacheKeysAreStable() {
-        assertThat(AdminCacheService.userInfoKey(41L)).isEqualTo("sys:admin:user-info:41");
+        assertThat(AdminCacheService.userInfoKey(41L)).isEqualTo("sys:admin:user-info:v2:41");
         assertThat(AdminCacheService.roleCodesKey(41L)).isEqualTo("sys:admin:role-codes:41");
         assertThat(AdminCacheService.menuAccessCodesKey(41L))
                 .isEqualTo("sys:admin:menu-access-codes:41");
         assertThat(AdminCacheService.menuRoutesKey(41L)).isEqualTo("sys:admin:menu-routes:41");
+    }
+
+    @Test
+    void userInfoWithRenamedFieldsDoesNotReadThePreviousCacheContract() {
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(any(String.class))).thenAnswer(invocation ->
+                "sys:admin:user-info:41".equals(invocation.getArgument(0))
+                        ? "{\"userId\":41,\"avatar\":\"images/old.png\"}" : null);
+        AdminVo current = new AdminVo();
+        current.setUserId(41L);
+        current.setAvatarObjectKey("images/current.png");
+        AtomicInteger loads = new AtomicInteger();
+
+        AdminVo result = cache.getUserInfo(41L, () -> {
+            loads.incrementAndGet();
+            return current;
+        });
+
+        assertThat(loads).hasValue(1);
+        assertThat(result.getAvatarObjectKey()).isEqualTo("images/current.png");
+        verify(values, never()).get("sys:admin:user-info:41");
     }
 
     @Test

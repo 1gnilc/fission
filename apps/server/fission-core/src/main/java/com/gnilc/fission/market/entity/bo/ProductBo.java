@@ -28,7 +28,8 @@ public class ProductBo implements Serializable {
     private Instant updateTime;
     private Long categoryId;
     private String name;
-    private String image;
+    @TableField("image")
+    private String imageObjectKey;
     private Integer periodDays;
     private BigDecimal amount;
     private BigDecimal dailyEarningRate;

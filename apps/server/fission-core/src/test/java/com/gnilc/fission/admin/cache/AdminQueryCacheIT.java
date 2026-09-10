@@ -58,6 +58,7 @@ class AdminQueryCacheIT {
         create.setUsername(USERNAME);
         create.setPassword("Strong#123");
         create.setNickname("Cached Before");
+        create.setAvatarObjectKey("images/cached-admin.png");
         create.setStatus(true);
         create.setRoleCodes(List.of("admin"));
         admins.createAdmin(create);
@@ -81,6 +82,7 @@ class AdminQueryCacheIT {
         admins.getMenuRoutes();
 
         assertThat(first.getNickname()).isEqualTo("Cached Before");
+        assertThat(first.getAvatarObjectKey()).isEqualTo("images/cached-admin.png");
         assertThat(redis.hasKey(AdminCacheService.userInfoKey(userId))).isTrue();
         assertThat(redis.hasKey(AdminCacheService.roleCodesKey(userId))).isTrue();
         assertThat(redis.hasKey(AdminCacheService.menuAccessCodesKey(userId))).isTrue();
@@ -88,9 +90,11 @@ class AdminQueryCacheIT {
 
         jdbc.update("update sys_admin set nickname = 'Bypassed Event' where id = ?", adminId);
         assertThat(admins.getUserInfo().getNickname()).isEqualTo("Cached Before");
+        assertThat(admins.getUserInfo().getAvatarObjectKey()).isEqualTo("images/cached-admin.png");
 
         AdminDto profile = new AdminDto();
         profile.setNickname("Updated Through Service");
+        profile.setAvatarObjectKey("images/updated-admin.png");
         admins.updateProfile(profile);
 
         assertThat(redis.hasKey(AdminCacheService.userInfoKey(userId))).isFalse();
@@ -98,6 +102,7 @@ class AdminQueryCacheIT {
         assertThat(redis.hasKey(AdminCacheService.menuAccessCodesKey(userId))).isTrue();
         assertThat(redis.hasKey(AdminCacheService.menuRoutesKey(userId))).isTrue();
         assertThat(admins.getUserInfo().getNickname()).isEqualTo("Updated Through Service");
+        assertThat(admins.getUserInfo().getAvatarObjectKey()).isEqualTo("images/updated-admin.png");
     }
 
     private void ensureAdminRole() {

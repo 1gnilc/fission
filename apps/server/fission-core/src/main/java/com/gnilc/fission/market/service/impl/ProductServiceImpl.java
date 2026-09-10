@@ -59,7 +59,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
     @Transactional
     public void create(ProductDto dto) {
         validate(dto, false);
-        validateReadyImage(dto.getImage());
+        validateReadyImage(dto.getImageObjectKey());
         productCategoryService.requireForUpdate(dto.getCategoryId());
         ProductBo product = new ProductBo();
         apply(product, dto);
@@ -77,8 +77,8 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
     public void update(ProductDto dto) {
         validate(dto, true);
         ProductBo product = requireForUpdate(dto.getId());
-        if (!product.getImage().equals(dto.getImage())) {
-            validateReadyImage(dto.getImage());
+        if (!product.getImageObjectKey().equals(dto.getImageObjectKey())) {
+            validateReadyImage(dto.getImageObjectKey());
         }
         Preconditions.checkCondition(product.getCategoryId().equals(dto.getCategoryId()),
                 i18nMessageService.get("system.market.product.category.immutable"));
@@ -186,7 +186,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
         result.setCategoryName(category.getName());
         result.setCategoryCode(category.getCode());
         result.setName(product.getName());
-        result.setImage(product.getImage());
+        result.setImageObjectKey(product.getImageObjectKey());
         result.setPeriodDays(product.getPeriodDays());
         result.setAmount(product.getAmount());
         result.setDailyEarningRate(product.getDailyEarningRate());
@@ -222,8 +222,8 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
         dto.setDailyEarningRate(dto.getDailyEarningRate().setScale(2, RoundingMode.UNNECESSARY));
     }
 
-    private void validateReadyImage(String image) {
-        Preconditions.checkArgument(imageService.isReady(image),
+    private void validateReadyImage(String imageObjectKey) {
+        Preconditions.checkArgument(imageService.isReady(imageObjectKey),
                 i18nMessageService.get("system.market.product.image.invalid"));
     }
 
@@ -245,7 +245,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
 
     private void apply(ProductBo product, ProductDto dto) {
         product.setName(dto.getName());
-        product.setImage(dto.getImage());
+        product.setImageObjectKey(dto.getImageObjectKey());
         product.setPeriodDays(dto.getPeriodDays());
         product.setAmount(dto.getAmount());
         product.setDailyEarningRate(dto.getDailyEarningRate());

@@ -62,8 +62,8 @@ describe('administrator session state', () => {
 
   it('refreshes button access codes when restoring an existing session', async () => {
     api.getAdminUserInfo.mockResolvedValue({
-      avatar: 'https://images.example.test/images/2026/08/06/admin.png',
       avatarObjectKey: 'images/2026/08/06/admin.png',
+      avatarUrl: 'https://images.example.test/images/2026/08/06/admin.png',
       roleCodes: ['admin', 'rbac:manager'],
       userId: '1',
       username: 'admin',
@@ -72,7 +72,9 @@ describe('administrator session state', () => {
       'system:admin:create',
       'system:role:create',
     ]);
-    await useAuthStore().getUserInfo();
+    const userInfo = await useAuthStore().getUserInfo();
+
+    expect(userInfo.avatarObjectKey).toBe('images/2026/08/06/admin.png');
 
     expect(api.getMenuAccessCodes).toHaveBeenCalledOnce();
     expect(stores.access.accessCodes).toEqual([
@@ -82,7 +84,6 @@ describe('administrator session state', () => {
     expect(stores.user.setUserInfo).toHaveBeenCalledWith(
       expect.objectContaining({
         avatar: 'https://images.example.test/images/2026/08/06/admin.png',
-        avatarObjectKey: 'images/2026/08/06/admin.png',
       }),
     );
   });

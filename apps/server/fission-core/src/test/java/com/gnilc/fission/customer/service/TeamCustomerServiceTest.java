@@ -162,7 +162,7 @@ class TeamCustomerServiceTest {
     void getTeamCustomerPageMasksPrivateFieldsAndOmitsNonL1Qualification() {
         CustomerBo customer = customer();
         TeamCustomerVo row = new TeamCustomerVo();
-        row.setAvatar("images/customer.webp");
+        row.setAvatarObjectKey("images/customer.webp");
         row.setNickname("😀Alpha");
         row.setDialCode("234");
         row.setPhone("8051234582");

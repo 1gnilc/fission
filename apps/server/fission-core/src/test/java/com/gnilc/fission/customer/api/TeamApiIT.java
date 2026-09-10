@@ -103,6 +103,8 @@ class TeamApiIT extends ApiTestSupport {
 
     @Test
     void membersUseRepositoryPaginationStableOrderAndBackendMasking() {
+        jdbc.update("UPDATE nv_customer SET avatar = ? WHERE id = ?",
+                "images/team-member.png", secondLevelOneId);
         String accessToken = login("8031234567", "Strong#123");
 
         given().header("Authorization", bearer(accessToken))
@@ -113,6 +115,8 @@ class TeamApiIT extends ApiTestSupport {
                 .body("data.totalCount", equalTo(2))
                 .body("data.list.size()", equalTo(1))
                 .body("data.list[0].nickname", equalTo("*"))
+                .body("data.list[0].avatarObjectKey", equalTo("images/team-member.png"))
+                .body("data.list[0].avatarUrl", equalTo("https://images.example.test/images/team-member.png"))
                 .body("data.list[0].phone", equalTo("+234 ******4584"))
                 .body("data.list[0].qualified", equalTo(false))
                 .body("data.list[0].id", nullValue())

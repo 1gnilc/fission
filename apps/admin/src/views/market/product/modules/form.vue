@@ -26,13 +26,13 @@ import { isValidMarketName } from '../../validation';
 
 const emit = defineEmits<{ success: [] }>();
 
-type ProductForm = MarketApi.ProductCreateInput & {
+type ProductFormValues = MarketApi.ProductCreateInput & {
   files: UploadUserFile[];
   id?: string;
 };
 
 const categoryOptions = ref<{ label: string; value: string }[]>([]);
-const initialValues = ref<Partial<ProductForm>>();
+const initialValues = ref<Partial<ProductFormValues>>();
 const saved = ref(false);
 
 function onFileChange(file: UploadFile, files: UploadFiles) {
@@ -47,9 +47,9 @@ function onFileChange(file: UploadFile, files: UploadFiles) {
   }
 }
 
-const schema: VbenFormSchema<ProductForm>[] = [
+const schema: VbenFormSchema<ProductFormValues>[] = [
   { component: 'Input', fieldName: 'id', hide: true },
-  { component: 'Input', fieldName: 'image', hide: true },
+  { component: 'Input', fieldName: 'imageObjectKey', hide: true },
   {
     component: 'Select',
     componentProps: () => ({ options: categoryOptions.value }),
@@ -172,7 +172,7 @@ const schema: VbenFormSchema<ProductForm>[] = [
   },
 ];
 
-const [Form, formApi] = useVbenForm<ProductForm>({
+const [Form, formApi] = useVbenForm<ProductFormValues>({
   commonConfig: { componentProps: { class: 'w-full' } },
   schema,
   showDefaultActions: false,
@@ -191,7 +191,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!valid) return;
     const values = await formApi.getValues();
     const file = values.files[0]?.raw;
-    if (!file && !values.image) {
+    if (!file && !values.imageObjectKey) {
       ElMessage.error($t('page.marketProduct.validation.imageRequired'));
       return;
     }
@@ -203,7 +203,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         amount: values.amount,
         categoryId: values.categoryId,
         dailyEarningRate: values.dailyEarningRate,
-        image: uploaded?.objectKey ?? values.image,
+        imageObjectKey: uploaded?.objectKey ?? values.imageObjectKey,
         level: values.level,
         name: values.name,
         periodDays: values.periodDays,
@@ -229,16 +229,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
       value: category.id,
     }));
     const row = drawerApi.getData<Partial<MarketApi.Product>>();
-    const values: Partial<ProductForm> = {
+    const values: Partial<ProductFormValues> = {
       amount: row.amount === undefined ? undefined : Number(row.amount),
       categoryId: row.categoryId ?? '',
       dailyEarningRate:
         row.dailyEarningRate === undefined
           ? undefined
           : Number(row.dailyEarningRate),
-      files: row.imageUrl ? [{ name: row.image ?? '', url: row.imageUrl }] : [],
+      files: row.imageUrl
+        ? [{ name: row.imageObjectKey ?? '', url: row.imageUrl }]
+        : [],
       id: row.id,
-      image: row.image ?? '',
+      imageObjectKey: row.imageObjectKey ?? '',
       name: row.name ?? '',
       status: row.status ?? 'ENABLED',
     };

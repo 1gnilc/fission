@@ -22,7 +22,7 @@ export namespace MarketApi {
     createTime: string;
     dailyEarningRate: string;
     id: string;
-    image: string;
+    imageObjectKey: string;
     imageUrl: string;
     level: number;
     name: string;
@@ -50,7 +50,7 @@ export namespace MarketApi {
       | 'amount'
       | 'categoryId'
       | 'dailyEarningRate'
-      | 'image'
+      | 'imageObjectKey'
       | 'level'
       | 'name'
       | 'periodDays'

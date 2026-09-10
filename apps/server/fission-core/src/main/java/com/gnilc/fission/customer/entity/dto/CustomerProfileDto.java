@@ -10,7 +10,7 @@ public class CustomerProfileDto {
     private String nickname;
 
     /** Customer 头像的 Managed Image Object Key。 */
-    private String avatar;
+    private String avatarObjectKey;
 
     /** Customer 可选邮箱。 */
     @Email

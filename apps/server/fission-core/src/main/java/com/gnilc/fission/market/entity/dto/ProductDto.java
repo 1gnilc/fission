@@ -10,7 +10,7 @@ public class ProductDto {
     private Long id;
     private Long categoryId;
     private String name;
-    private String image;
+    private String imageObjectKey;
     private Integer periodDays;
     private BigDecimal amount;
     private BigDecimal dailyEarningRate;

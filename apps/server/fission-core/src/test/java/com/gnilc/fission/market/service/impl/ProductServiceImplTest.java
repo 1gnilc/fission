@@ -46,7 +46,7 @@ class ProductServiceImplTest {
     @Test
     void createAcceptsOneHundredSupplementaryUnicodeCharacters() {
         ProductDto dto = product("\uD83D\uDE80".repeat(100));
-        when(imageService.isReady(dto.getImage())).thenReturn(true);
+        when(imageService.isReady(dto.getImageObjectKey())).thenReturn(true);
         when(categoryService.requireForUpdate(dto.getCategoryId())).thenReturn(new ProductCategoryBo());
         doReturn(true).when(service).save(any(ProductBo.class));
 
@@ -62,7 +62,7 @@ class ProductServiceImplTest {
         ProductDto dto = product("Product");
         dto.setAmount(new BigDecimal("12.12000"));
         dto.setDailyEarningRate(new BigDecimal("1.00000"));
-        when(imageService.isReady(dto.getImage())).thenReturn(true);
+        when(imageService.isReady(dto.getImageObjectKey())).thenReturn(true);
         when(categoryService.requireForUpdate(dto.getCategoryId())).thenReturn(new ProductCategoryBo());
         doReturn(true).when(service).save(any(ProductBo.class));
 
@@ -105,7 +105,7 @@ class ProductServiceImplTest {
         existing.setId(1L);
         existing.setCategoryId(dto.getCategoryId());
         existing.setName("Original name");
-        existing.setImage(dto.getImage());
+        existing.setImageObjectKey(dto.getImageObjectKey());
         existing.setPeriodDays(dto.getPeriodDays());
         existing.setAmount(dto.getAmount());
         existing.setDailyEarningRate(dto.getDailyEarningRate());
@@ -127,7 +127,7 @@ class ProductServiceImplTest {
         ProductDto dto = new ProductDto();
         dto.setCategoryId(1L);
         dto.setName(name);
-        dto.setImage("images/product.png");
+        dto.setImageObjectKey("images/product.png");
         dto.setPeriodDays(30);
         dto.setAmount(new BigDecimal("100.00"));
         dto.setDailyEarningRate(new BigDecimal("1.00"));
