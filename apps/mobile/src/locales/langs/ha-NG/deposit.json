@@ -15,5 +15,35 @@
   "submitFailed": "Ba a iya fara biyan kuɗi ba. An sabunta zaɓuɓɓuka; duba zaɓinka sannan ka sake gwadawa.",
   "submitUnavailable": "Ba a samun biyan kuɗi a wannan samfuri",
   "title": "Ajiya",
-  "unknownResult": "Ba a san sakamakon ba. Duba tarihin ajiya kafin ka fara wani biyan kuɗi."
+  "unknownResult": "Ba a san sakamakon ba. Duba tarihin ajiya kafin ka fara wani biyan kuɗi.",
+  "record": {
+    "transactionNo": "Payment Transaction Number",
+    "continuePayment": "Ci gaba da biya",
+    "loadError": "An kasa lodi. Danna don sake gwadawa.",
+    "refreshSuccess": "An sabunta",
+    "credit": "Kuɗin da ake sa ran samu",
+    "paidAmount": "Adadin da aka biya",
+    "newDeposit": "Ƙirƙiri sabon ajiya",
+    "loading": "Ana lodi...",
+    "detailError": "Ba a iya loda cikakkun bayanai ba.",
+    "paymentChannel": "Payment Channel",
+    "noDepositRecords": "Babu tarihin ajiya",
+    "noMoreRecords": "Babu sauran bayanai",
+    "depositAmount": "Adadin ajiya",
+    "retry": "Sake gwadawa",
+    "gift": "Kyauta",
+    "deposit": "Ajiya",
+    "close": "Rufe",
+    "paidAt": "Lokacin biya",
+    "status": "Matsayi",
+    "createdAt": "Lokacin ƙirƙira",
+    "principal": "Babban kuɗi",
+    "detailTitle": "Cikakken bayanin ajiya",
+    "statuses": {
+      "all": "Duk matsayi",
+      "PENDING": "Ana jira",
+      "PAID": "An biya",
+      "CANCELLED": "An soke"
+    }
+  }
 }

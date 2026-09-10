@@ -2,6 +2,8 @@ import type { AxiosResponse, HttpResponse } from '@vben/request';
 
 import type { ReferralApi } from './referral';
 
+import type { PageResult } from '#/api/pagination';
+
 import { baseRequestClient, requestClient } from '#/api/request';
 
 export interface CustomerSession {
@@ -66,14 +68,6 @@ export interface TeamCustomer {
   qualified?: boolean;
   registrationTime: string;
   withdrawTotal: string;
-}
-
-export interface PageResult<T> {
-  currentPage: number;
-  list: T[];
-  pageSize: number;
-  totalCount: number;
-  totalPage: number;
 }
 
 const REFRESH_TOKEN_HEADER = 'X-Refresh-Token';

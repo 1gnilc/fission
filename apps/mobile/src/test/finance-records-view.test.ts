@@ -62,23 +62,25 @@ describe('finance record views', () => {
       .mockResolvedValue(page([withdrawal]));
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   it('switches Deposit status with tabs and opens Deposit details', async () => {
     const wrapper = await mountView(
       DepositRecordsView,
       '/fund/deposit/records',
     );
 
-    expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(4);
+    expect(wrapper.findAll('.deposit-records__tab')).toHaveLength(4);
     expect(financeApi.getDepositPage).toHaveBeenCalledWith(1, 10, undefined);
     expect(financeApi.getCustomerLedgerPage).not.toHaveBeenCalled();
-    expect(
-      wrapper.get('.ledger-records__deposit-amount--requested').text(),
-    ).toContain('充值金额₦3,000.00');
-    expect(
-      wrapper.get('.ledger-records__deposit-amount--paid').text(),
-    ).toContain('已支付金额₦1,250.50');
+    expect(wrapper.get('.deposit-records__amount--requested').text()).toContain(
+      '充值金额₦3,000.00',
+    );
+    expect(wrapper.get('.deposit-records__amount--paid').text()).toContain(
+      '已支付金额₦1,250.50',
+    );
 
-    await wrapper.findAll('.ledger-records__tab')[1]?.trigger('click');
+    await wrapper.findAll('.deposit-records__tab')[1]?.trigger('click');
     await vi.waitFor(() => {
       expect(financeApi.getDepositPage).toHaveBeenLastCalledWith(
         1,
@@ -87,7 +89,12 @@ describe('finance record views', () => {
       );
     });
 
-    await wrapper.get('.ledger-records__record').trigger('click');
+    await wrapper.findAll('.deposit-records__tab')[0]?.trigger('click');
+    await wrapper.findAll('.deposit-records__tab')[1]?.trigger('click');
+    expect(financeApi.getDepositPage).toHaveBeenCalledTimes(2);
+    expect(wrapper.findAll('.deposit-records__record')).toHaveLength(1);
+
+    await wrapper.get('.deposit-records__record').trigger('click');
     await vi.waitFor(() => {
       expect(financeApi.getDeposit).toHaveBeenCalledWith(deposit.transactionNo);
     });
@@ -101,7 +108,7 @@ describe('finance record views', () => {
       '/fund/withdraw/records',
     );
 
-    const tabs = wrapper.findAll('.ledger-records__tab');
+    const tabs = wrapper.findAll('.withdrawal-records__tab');
     expect(tabs.map((tab) => tab.text())).toEqual([
       '全部状态',
       '处理中',
@@ -130,24 +137,95 @@ describe('finance record views', () => {
       ]);
     });
 
-    await wrapper.get('.ledger-records__record').trigger('click');
+    await tabs[0]?.trigger('click');
+    await tabs[1]?.trigger('click');
+    expect(financeApi.getWithdrawalPage).toHaveBeenCalledTimes(3);
+    expect(wrapper.findAll('.withdrawal-records__record')).toHaveLength(1);
+
+    await wrapper.get('.withdrawal-records__record').trigger('click');
     await vi.waitFor(() => {
       expect(financeApi.getWithdrawal).toHaveBeenCalledWith(withdrawal.id);
     });
     expect(wrapper.text()).toContain('提现详情');
     expect(wrapper.text()).toContain(withdrawal.accountNumber);
-    expect(wrapper.get('.ledger-records__detail-list').text()).toContain(
+    expect(wrapper.get('.withdrawal-records__detail-list').text()).toContain(
       withdrawal.bankName,
     );
-    expect(wrapper.get('.ledger-records__detail-list').text()).toContain(
+    expect(wrapper.get('.withdrawal-records__detail-list').text()).toContain(
       '处理中',
     );
     expect(wrapper.text()).toContain('₦1,000');
     expect(wrapper.text()).not.toContain('₦1,000.00');
     expect(wrapper.text()).toContain('您的提现正在处理中。');
-    expect(wrapper.get('.ledger-records__detail-list').text()).not.toContain(
-      '已通过',
+    expect(
+      wrapper.get('.withdrawal-records__detail-list').text(),
+    ).not.toContain('已通过');
+  });
+
+  it('opens the routed Deposit, retries its detail and continues its existing payment', async () => {
+    const assign = vi
+      .spyOn(window.location, 'assign')
+      .mockImplementation(() => {});
+    financeApi.getDeposit
+      .mockRejectedValueOnce(new Error('detail failed'))
+      .mockResolvedValueOnce({
+        ...deposit,
+        canContinue: true,
+        status: 'PENDING',
+      });
+    financeApi.continueDeposit.mockResolvedValue({
+      checkoutUrl: 'https://checkout.example/existing',
+    });
+    const wrapper = await mountView(
+      DepositRecordsView,
+      `/fund/deposit/records?transactionNo=${deposit.transactionNo}`,
     );
+    expect(financeApi.getDeposit).toHaveBeenCalledWith(deposit.transactionNo);
+    expect(wrapper.get('.deposit-records__detail-error').text()).toContain(
+      '详情加载失败',
+    );
+    await wrapper.get('.deposit-records__detail-error button').trigger('click');
+    await vi.waitFor(() => {
+      expect(wrapper.find('.deposit-records__detail-list').exists()).toBe(true);
+    });
+    const continueButton = wrapper.get('.deposit-records__detail button');
+    expect(continueButton.text()).toBe('继续支付');
+    await continueButton.trigger('click');
+    await vi.waitFor(() => {
+      expect(assign).toHaveBeenCalledWith('https://checkout.example/existing');
+    });
+    expect(financeApi.continueDeposit).toHaveBeenCalledWith(
+      deposit.transactionNo,
+    );
+    expect(financeApi.getDeposit).toHaveBeenCalledTimes(2);
+    expect(financeApi.getWithdrawal).not.toHaveBeenCalled();
+  });
+
+  it('retries Withdrawal detail without changing the selected Withdrawal', async () => {
+    financeApi.getWithdrawal.mockRejectedValueOnce(new Error('detail failed'));
+    const wrapper = await mountView(
+      WithdrawalRecordsView,
+      '/fund/withdraw/records',
+    );
+    await wrapper.get('.withdrawal-records__record').trigger('keydown.enter');
+    await vi.waitFor(() => {
+      expect(wrapper.find('.withdrawal-records__detail-error').exists()).toBe(
+        true,
+      );
+    });
+    await wrapper
+      .get('.withdrawal-records__detail-error button')
+      .trigger('click');
+    await vi.waitFor(() => {
+      expect(wrapper.get('.withdrawal-records__detail-list').text()).toContain(
+        withdrawal.accountNumber,
+      );
+    });
+    expect(financeApi.getWithdrawal.mock.calls).toEqual([
+      [withdrawal.id],
+      [withdrawal.id],
+    ]);
+    expect(financeApi.getDeposit).not.toHaveBeenCalled();
   });
 
   async function mountView(component: typeof DepositRecordsView, path: string) {
@@ -185,7 +263,11 @@ describe('finance record views', () => {
       },
     });
     await vi.waitFor(() => {
-      expect(wrapper.findAll('.ledger-records__record')).toHaveLength(1);
+      expect(
+        wrapper.findAll(
+          '.deposit-records__record, .withdrawal-records__record',
+        ),
+      ).toHaveLength(1);
     });
     return wrapper;
   }

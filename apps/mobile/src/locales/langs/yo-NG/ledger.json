@@ -1,59 +1,12 @@
 {
-  "account": "Àkọọ́lẹ̀",
-  "amount": "Iye tí a béèrè",
-  "appliedAt": "Àkókò ìbéèrè",
+  "noMoreRecords": "Kò sí àkọsílẹ̀ mọ́",
+  "loading": "Ń kójọpọ̀...",
+  "title": "Àlàyé ìwọ̀ntúnwọ̀nsì",
+  "loadError": "Ìkójọpọ̀ kùnà. Fọwọ́ kàn láti tún gbìyànjú.",
+  "noBalanceRecords": "Kò sí àkọsílẹ̀ ìwọ̀ntúnwọ̀nsì",
+  "refreshSuccess": "A ti sọ di tuntun",
   "balanceAfter": "Ìwọ̀ntúnwọ̀nsì lẹ́yìn àyípadà",
   "balanceDetails": "Àlàyé ìwọ̀ntúnwọ̀nsì",
-  "bank": "Banki",
-  "paymentChannel": "Payment Channel",
-  "close": "Pa",
-  "continuePayment": "Tẹ̀síwájú sísan",
-  "createdAt": "Àkókò ìṣẹ̀dá",
-  "credit": "Owó tí a ń retí",
-  "deposit": "Fífi owó kún",
-  "depositAmount": "Iye fífi owó kún",
-  "detailError": "A kò le ko àlàyé wọlé.",
-  "details": {
-    "deposit": "Àlàyé fífi owó kún",
-    "withdrawal": "Àlàyé yíyọ owó"
-  },
-  "fee": "Owó iṣẹ́",
-  "gift": "Ẹ̀bùn",
-  "loadError": "Ìkójọpọ̀ kùnà. Fọwọ́ kàn láti tún gbìyànjú.",
-  "loading": "Ń kójọpọ̀...",
-  "noBalanceRecords": "Kò sí àkọsílẹ̀ ìwọ̀ntúnwọ̀nsì",
-  "noDepositRecords": "Kò sí àkọsílẹ̀ fífi owó kún àkọọ́lẹ̀",
-  "noWithdrawalRecords": "Kò sí àkọsílẹ̀ yíyọ owó",
-  "noMoreRecords": "Kò sí àkọsílẹ̀ mọ́",
-  "netAmount": "Iye tí a ó san",
-  "newDeposit": "Ṣẹ̀dá fífi owó kún tuntun",
-  "paidAt": "Àkókò sísan",
-  "paidAmount": "Iye tí a san",
-  "principal": "Owó fífi kún",
-  "processingNotice": "A ń ṣiṣẹ́ lórí yíyọ owó rẹ.",
-  "refreshSuccess": "A ti sọ di tuntun",
-  "registrationGift": "Ẹ̀bùn ìforúkọsílẹ̀",
-  "rejectedNotice": "A ti dá gbogbo iye tí a dì mú {amount} padà.",
-  "rejectionReason": "Idi ìkọ̀sílẹ̀",
-  "retry": "Gbìyànjú lẹ́ẹ̀kansi",
-  "reviewedAt": "Àkókò àyẹ̀wò",
-  "status": "Ipò",
-  "statusGroups": {
-    "processing": "Ń ṣiṣẹ́"
-  },
-  "statuses": {
-    "all": "Gbogbo ipò",
-    "APPROVED": "A fọwọ́ sí",
-    "CANCELLED": "A fagilé",
-    "PAID": "A ti san",
-    "PENDING": "Ń dúró",
-    "REJECTED": "A kọ̀",
-    "TRANSFER_FAILED": "Transfer kùnà",
-    "TRANSFERRING": "Transfer ń lọ"
-  },
-  "title": "Àlàyé ìwọ̀ntúnwọ̀nsì",
-  "transactionNo": "Payment Transaction Number",
-  "transferFailedNotice": "Transfer kùnà, a sì ti tú gbogbo iye tí a dì mú {amount} sílẹ̀.",
   "types": {
     "COMPANY_REWARD": "Ẹ̀san ilé-iṣẹ́",
     "DEPOSIT": "Owó fífi kún",
@@ -67,6 +20,5 @@
     "WITHDRAWAL_HOLD": "Dídì owó yíyọ",
     "WITHDRAWAL_RELEASE": "Ìdásílẹ̀ owó yíyọ",
     "WORK_EARNING": "Èrè iṣẹ́"
-  },
-  "withdrawal": "Yíyọ owó"
+  }
 }

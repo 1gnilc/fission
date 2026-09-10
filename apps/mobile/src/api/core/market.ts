@@ -1,5 +1,6 @@
-import type { PageResult } from './customer';
 import type { Weekday } from './schedule';
+
+import type { PageResult } from '#/api/pagination';
 
 import { requestClient } from '#/api/request';
 

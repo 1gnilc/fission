@@ -15,5 +15,35 @@
   "submitFailed": "A kò lè bẹ̀rẹ̀ ìsanwó. A ti tún àwọn àṣàyàn ṣe; ṣàyẹ̀wò àṣàyàn rẹ kí o sì tún gbìyànjú.",
   "submitUnavailable": "Ìsanwó kò sí nínú àwòtẹ́lẹ̀ yìí",
   "title": "Fi owó kún àkọọ́lẹ̀",
-  "unknownResult": "A kò mọ̀ àbájáde. Ṣàyẹ̀wò ìtàn ìfowósílẹ̀ kí o tó bẹ̀rẹ̀ ìsanwó mìíràn."
+  "unknownResult": "A kò mọ̀ àbájáde. Ṣàyẹ̀wò ìtàn ìfowósílẹ̀ kí o tó bẹ̀rẹ̀ ìsanwó mìíràn.",
+  "record": {
+    "transactionNo": "Payment Transaction Number",
+    "continuePayment": "Tẹ̀síwájú sísan",
+    "loadError": "Ìkójọpọ̀ kùnà. Fọwọ́ kàn láti tún gbìyànjú.",
+    "refreshSuccess": "A ti sọ di tuntun",
+    "credit": "Owó tí a ń retí",
+    "paidAmount": "Iye tí a san",
+    "newDeposit": "Ṣẹ̀dá fífi owó kún tuntun",
+    "loading": "Ń kójọpọ̀...",
+    "detailError": "A kò le ko àlàyé wọlé.",
+    "paymentChannel": "Payment Channel",
+    "noDepositRecords": "Kò sí àkọsílẹ̀ fífi owó kún àkọọ́lẹ̀",
+    "noMoreRecords": "Kò sí àkọsílẹ̀ mọ́",
+    "depositAmount": "Iye fífi owó kún",
+    "retry": "Gbìyànjú lẹ́ẹ̀kansi",
+    "gift": "Ẹ̀bùn",
+    "deposit": "Fífi owó kún",
+    "close": "Pa",
+    "paidAt": "Àkókò sísan",
+    "status": "Ipò",
+    "createdAt": "Àkókò ìṣẹ̀dá",
+    "principal": "Owó fífi kún",
+    "detailTitle": "Àlàyé fífi owó kún",
+    "statuses": {
+      "all": "Gbogbo ipò",
+      "PENDING": "Ń dúró",
+      "PAID": "A ti san",
+      "CANCELLED": "A fagilé"
+    }
+  }
 }

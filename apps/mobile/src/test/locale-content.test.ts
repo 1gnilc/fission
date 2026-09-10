@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import inviteEnUS from '#/locales/langs/en-US/invite.json';
-import ledgerEnUS from '#/locales/langs/en-US/ledger.json';
 import teamEnUS from '#/locales/langs/en-US/team.json';
+import withdrawEnUS from '#/locales/langs/en-US/withdraw.json';
 import privacyPolicyHaNG from '#/locales/langs/ha-NG/privacyPolicy.json';
 import teamHaNG from '#/locales/langs/ha-NG/team.json';
 import privacyPolicyYoNG from '#/locales/langs/yo-NG/privacyPolicy.json';
@@ -23,8 +23,8 @@ describe('locale business copy', () => {
   });
 
   it('uses concise finance status labels', () => {
-    expect(ledgerEnUS.statuses.all).toBe('All');
-    expect(ledgerEnUS.statuses.TRANSFER_FAILED).toBe('Failed');
+    expect(withdrawEnUS.record.statuses.all).toBe('All');
+    expect(withdrawEnUS.record.statuses.TRANSFER_FAILED).toBe('Failed');
   });
 
   it('does not expose internal English domain terms in local policies', () => {

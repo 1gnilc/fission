@@ -28,5 +28,39 @@
   "submit": "Aika buƙatar cire kuɗi",
   "submitted": "An aika buƙatar cire kuɗi",
   "unknownResult": "Ba a san sakamakon ba. Duba tarihin cire kuɗi kafin sake gwadawa.",
-  "title": "Cire kuɗi"
+  "title": "Cire kuɗi",
+  "record": {
+    "bank": "Banki",
+    "loadError": "An kasa lodi. Danna don sake gwadawa.",
+    "rejectedNotice": "An mayar da cikakken adadin da aka riƙe {amount}.",
+    "refreshSuccess": "An sabunta",
+    "withdrawal": "Cire kuɗi",
+    "appliedAt": "Lokacin nema",
+    "loading": "Ana lodi...",
+    "transferFailedNotice": "Transfer ya gaza kuma an saki cikakken adadin da aka riƙe {amount}.",
+    "amount": "Adadin da aka nema",
+    "fee": "Kudin aiki",
+    "processingNotice": "Ana sarrafa cire kuɗin ku.",
+    "detailError": "Ba a iya loda cikakkun bayanai ba.",
+    "noMoreRecords": "Babu sauran bayanai",
+    "netAmount": "Adadin da za a biya",
+    "retry": "Sake gwadawa",
+    "account": "Asusu",
+    "close": "Rufe",
+    "rejectionReason": "Dalilin ƙin amincewa",
+    "paidAt": "Lokacin biya",
+    "reviewedAt": "Lokacin dubawa",
+    "noWithdrawalRecords": "Babu tarihin cire kuɗi",
+    "status": "Matsayi",
+    "detailTitle": "Cikakken bayanin cire kuɗi",
+    "statuses": {
+      "all": "Duk matsayi",
+      "PAID": "An biya",
+      "REJECTED": "An ƙi",
+      "TRANSFER_FAILED": "Transfer ya gaza"
+    },
+    "statusGroups": {
+      "processing": "Ana sarrafawa"
+    }
+  }
 }

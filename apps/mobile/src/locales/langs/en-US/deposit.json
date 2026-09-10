@@ -15,5 +15,35 @@
   "submitFailed": "Payment could not be started. The available options have been refreshed; review your selection and try again.",
   "submitUnavailable": "Payment is unavailable in this preview",
   "title": "Deposit",
-  "unknownResult": "The result is unknown. Check Deposit history before starting another payment."
+  "unknownResult": "The result is unknown. Check Deposit history before starting another payment.",
+  "record": {
+    "transactionNo": "Payment transaction number",
+    "continuePayment": "Continue payment",
+    "loadError": "Load failed. Tap to retry.",
+    "refreshSuccess": "Refreshed",
+    "credit": "Expected credit",
+    "paidAmount": "Paid amount",
+    "newDeposit": "Create a new deposit",
+    "loading": "Loading...",
+    "detailError": "Details could not be loaded.",
+    "paymentChannel": "Payment channel",
+    "noDepositRecords": "No deposit records",
+    "noMoreRecords": "No more records",
+    "depositAmount": "Deposit amount",
+    "retry": "Retry",
+    "gift": "Gift",
+    "deposit": "Deposit",
+    "close": "Close",
+    "paidAt": "Paid at",
+    "status": "Status",
+    "createdAt": "Created at",
+    "principal": "Principal",
+    "detailTitle": "Deposit details",
+    "statuses": {
+      "all": "All",
+      "PENDING": "Pending",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled"
+    }
+  }
 }

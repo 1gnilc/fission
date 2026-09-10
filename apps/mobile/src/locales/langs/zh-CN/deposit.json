@@ -15,5 +15,35 @@
   "submitFailed": "支付未能发起。可用选项已刷新，请确认选择后再试。",
   "submitUnavailable": "当前预览暂不发起支付",
   "title": "充值",
-  "unknownResult": "请求结果未知，请先查看充值记录后再发起新的支付。"
+  "unknownResult": "请求结果未知，请先查看充值记录后再发起新的支付。",
+  "record": {
+    "transactionNo": "支付交易号",
+    "continuePayment": "继续支付",
+    "loadError": "加载失败，点击重试",
+    "refreshSuccess": "刷新成功",
+    "credit": "预计入账",
+    "paidAmount": "已支付金额",
+    "newDeposit": "新建充值",
+    "loading": "加载中...",
+    "detailError": "详情加载失败。",
+    "paymentChannel": "支付通道",
+    "noDepositRecords": "暂无充值记录",
+    "noMoreRecords": "没有更多记录了",
+    "depositAmount": "充值金额",
+    "retry": "重试",
+    "gift": "赠送金额",
+    "deposit": "充值",
+    "close": "关闭",
+    "paidAt": "付款时间",
+    "status": "状态",
+    "createdAt": "创建时间",
+    "principal": "充值本金",
+    "detailTitle": "充值详情",
+    "statuses": {
+      "all": "全部状态",
+      "PENDING": "待处理",
+      "PAID": "已支付",
+      "CANCELLED": "已取消"
+    }
+  }
 }

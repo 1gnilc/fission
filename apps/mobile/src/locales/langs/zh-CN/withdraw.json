@@ -28,5 +28,39 @@
   "submit": "提交提现",
   "submitted": "提现申请已提交",
   "unknownResult": "提交结果未知，请先查看提现记录后再尝试。",
-  "title": "提现"
+  "title": "提现",
+  "record": {
+    "bank": "银行",
+    "loadError": "加载失败，点击重试",
+    "rejectedNotice": "已释放全部预扣金额 {amount}。",
+    "refreshSuccess": "刷新成功",
+    "withdrawal": "提现",
+    "appliedAt": "申请时间",
+    "loading": "加载中...",
+    "transferFailedNotice": "转账失败，已释放全部预扣金额 {amount}。",
+    "amount": "申请金额",
+    "fee": "手续费",
+    "processingNotice": "您的提现正在处理中。",
+    "detailError": "详情加载失败。",
+    "noMoreRecords": "没有更多记录了",
+    "netAmount": "实际到账",
+    "retry": "重试",
+    "account": "收款账户",
+    "close": "关闭",
+    "rejectionReason": "驳回原因",
+    "paidAt": "付款时间",
+    "reviewedAt": "审核时间",
+    "noWithdrawalRecords": "暂无提现记录",
+    "status": "状态",
+    "detailTitle": "提现详情",
+    "statuses": {
+      "all": "全部状态",
+      "PAID": "已支付",
+      "REJECTED": "已驳回",
+      "TRANSFER_FAILED": "转账失败"
+    },
+    "statusGroups": {
+      "processing": "处理中"
+    }
+  }
 }

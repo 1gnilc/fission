@@ -1,4 +1,4 @@
-import type { PageResult } from './customer';
+import type { PageResult } from '#/api/pagination';
 
 import { requestClient } from '#/api/request';
 

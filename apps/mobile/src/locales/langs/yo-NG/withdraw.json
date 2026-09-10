@@ -28,5 +28,39 @@
   "submit": "Fi ìbéèrè yíyọ owó ránṣẹ́",
   "submitted": "A ti fi ìbéèrè yíyọ owó ránṣẹ́",
   "unknownResult": "A kò mọ èsì náà. Ṣàyẹ̀wò ìtàn yíyọ owó kí o tó gbìyànjú lẹ́ẹ̀kansi.",
-  "title": "Yọ owó"
+  "title": "Yọ owó",
+  "record": {
+    "bank": "Banki",
+    "loadError": "Ìkójọpọ̀ kùnà. Fọwọ́ kàn láti tún gbìyànjú.",
+    "rejectedNotice": "A ti dá gbogbo iye tí a dì mú {amount} padà.",
+    "refreshSuccess": "A ti sọ di tuntun",
+    "withdrawal": "Yíyọ owó",
+    "appliedAt": "Àkókò ìbéèrè",
+    "loading": "Ń kójọpọ̀...",
+    "transferFailedNotice": "Transfer kùnà, a sì ti tú gbogbo iye tí a dì mú {amount} sílẹ̀.",
+    "amount": "Iye tí a béèrè",
+    "fee": "Owó iṣẹ́",
+    "processingNotice": "A ń ṣiṣẹ́ lórí yíyọ owó rẹ.",
+    "detailError": "A kò le ko àlàyé wọlé.",
+    "noMoreRecords": "Kò sí àkọsílẹ̀ mọ́",
+    "netAmount": "Iye tí a ó san",
+    "retry": "Gbìyànjú lẹ́ẹ̀kansi",
+    "account": "Àkọọ́lẹ̀",
+    "close": "Pa",
+    "rejectionReason": "Idi ìkọ̀sílẹ̀",
+    "paidAt": "Àkókò sísan",
+    "reviewedAt": "Àkókò àyẹ̀wò",
+    "noWithdrawalRecords": "Kò sí àkọsílẹ̀ yíyọ owó",
+    "status": "Ipò",
+    "detailTitle": "Àlàyé yíyọ owó",
+    "statuses": {
+      "all": "Gbogbo ipò",
+      "PAID": "A ti san",
+      "REJECTED": "A kọ̀",
+      "TRANSFER_FAILED": "Transfer kùnà"
+    },
+    "statusGroups": {
+      "processing": "Ń ṣiṣẹ́"
+    }
+  }
 }

@@ -28,5 +28,39 @@
   "submit": "Submit withdrawal",
   "submitted": "Withdrawal submitted",
   "unknownResult": "The result is unknown. Check withdrawal history before trying again.",
-  "title": "Withdraw"
+  "title": "Withdraw",
+  "record": {
+    "bank": "Bank",
+    "loadError": "Load failed. Tap to retry.",
+    "rejectedNotice": "The full held amount {amount} has been released.",
+    "refreshSuccess": "Refreshed",
+    "withdrawal": "Withdrawal",
+    "appliedAt": "Applied at",
+    "loading": "Loading...",
+    "transferFailedNotice": "The transfer failed and the full held amount {amount} has been released.",
+    "amount": "Requested amount",
+    "fee": "Fee",
+    "processingNotice": "Your withdrawal is being processed.",
+    "detailError": "Details could not be loaded.",
+    "noMoreRecords": "No more records",
+    "netAmount": "Net amount",
+    "retry": "Retry",
+    "account": "Account",
+    "close": "Close",
+    "rejectionReason": "Rejection reason",
+    "paidAt": "Paid at",
+    "reviewedAt": "Reviewed at",
+    "noWithdrawalRecords": "No withdrawal records",
+    "status": "Status",
+    "detailTitle": "Withdrawal details",
+    "statuses": {
+      "all": "All",
+      "PAID": "Paid",
+      "REJECTED": "Rejected",
+      "TRANSFER_FAILED": "Failed"
+    },
+    "statusGroups": {
+      "processing": "Processing"
+    }
+  }
 }

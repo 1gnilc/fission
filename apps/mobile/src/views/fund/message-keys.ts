@@ -1,20 +1,20 @@
 import type { FinanceApi } from '#/api/core';
 
 const depositStatusMessageKeys = {
-  CANCELLED: 'ledger.statuses.CANCELLED',
-  PAID: 'ledger.statuses.PAID',
-  PENDING: 'ledger.statuses.PENDING',
+  CANCELLED: 'deposit.record.statuses.CANCELLED',
+  PAID: 'deposit.record.statuses.PAID',
+  PENDING: 'deposit.record.statuses.PENDING',
 } as const satisfies Record<FinanceApi.DepositStatus, string>;
 
 const withdrawalStatusMessageKeys = {
-  APPROVED: 'ledger.statusGroups.processing',
-  PAID: 'ledger.statuses.PAID',
-  PENDING: 'ledger.statusGroups.processing',
-  REJECTED: 'ledger.statuses.REJECTED',
-  TRANSFER_FAILED: 'ledger.statuses.TRANSFER_FAILED',
-  TRANSFER_INITIATING: 'ledger.statusGroups.processing',
-  TRANSFER_RETRY_PENDING: 'ledger.statusGroups.processing',
-  TRANSFERRING: 'ledger.statusGroups.processing',
+  APPROVED: 'withdraw.record.statusGroups.processing',
+  PAID: 'withdraw.record.statuses.PAID',
+  PENDING: 'withdraw.record.statusGroups.processing',
+  REJECTED: 'withdraw.record.statuses.REJECTED',
+  TRANSFER_FAILED: 'withdraw.record.statuses.TRANSFER_FAILED',
+  TRANSFER_INITIATING: 'withdraw.record.statusGroups.processing',
+  TRANSFER_RETRY_PENDING: 'withdraw.record.statusGroups.processing',
+  TRANSFERRING: 'withdraw.record.statusGroups.processing',
 } as const satisfies Record<FinanceApi.WithdrawalStatus, string>;
 
 const ledgerTypeMessageKeys = {
@@ -32,14 +32,8 @@ const ledgerTypeMessageKeys = {
   WORK_EARNING: 'ledger.types.WORK_EARNING',
 } as const satisfies Record<FinanceApi.LedgerType, string>;
 
-const financeRecordDetailMessageKeys = {
-  deposit: 'ledger.details.deposit',
-  withdrawal: 'ledger.details.withdrawal',
-} as const;
-
 export {
   depositStatusMessageKeys,
-  financeRecordDetailMessageKeys,
   ledgerTypeMessageKeys,
   withdrawalStatusMessageKeys,
 };

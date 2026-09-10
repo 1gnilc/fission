@@ -1,59 +1,12 @@
 {
-  "account": "Account",
-  "amount": "Requested amount",
-  "appliedAt": "Applied at",
+  "noMoreRecords": "No more records",
+  "loading": "Loading...",
+  "title": "Balance details",
+  "loadError": "Load failed. Tap to retry.",
+  "noBalanceRecords": "No balance records",
+  "refreshSuccess": "Refreshed",
   "balanceAfter": "Balance after change",
   "balanceDetails": "Balance details",
-  "bank": "Bank",
-  "paymentChannel": "Payment channel",
-  "close": "Close",
-  "continuePayment": "Continue payment",
-  "createdAt": "Created at",
-  "credit": "Expected credit",
-  "deposit": "Deposit",
-  "depositAmount": "Deposit amount",
-  "detailError": "Details could not be loaded.",
-  "details": {
-    "deposit": "Deposit details",
-    "withdrawal": "Withdrawal details"
-  },
-  "fee": "Fee",
-  "gift": "Gift",
-  "loadError": "Load failed. Tap to retry.",
-  "loading": "Loading...",
-  "noBalanceRecords": "No balance records",
-  "noDepositRecords": "No deposit records",
-  "noWithdrawalRecords": "No withdrawal records",
-  "noMoreRecords": "No more records",
-  "netAmount": "Net amount",
-  "newDeposit": "Create a new deposit",
-  "paidAt": "Paid at",
-  "paidAmount": "Paid amount",
-  "principal": "Principal",
-  "processingNotice": "Your withdrawal is being processed.",
-  "refreshSuccess": "Refreshed",
-  "registrationGift": "Registration gift",
-  "rejectedNotice": "The full held amount {amount} has been released.",
-  "rejectionReason": "Rejection reason",
-  "retry": "Retry",
-  "reviewedAt": "Reviewed at",
-  "status": "Status",
-  "statusGroups": {
-    "processing": "Processing"
-  },
-  "statuses": {
-    "all": "All",
-    "APPROVED": "Approved",
-    "CANCELLED": "Cancelled",
-    "PAID": "Paid",
-    "PENDING": "Pending",
-    "REJECTED": "Rejected",
-    "TRANSFER_FAILED": "Failed",
-    "TRANSFERRING": "Transferring"
-  },
-  "title": "Balance details",
-  "transactionNo": "Payment transaction number",
-  "transferFailedNotice": "The transfer failed and the full held amount {amount} has been released.",
   "types": {
     "COMPANY_REWARD": "Company reward",
     "DEPOSIT": "Deposit principal",
@@ -67,6 +20,5 @@
     "WITHDRAWAL_HOLD": "Withdrawal hold",
     "WITHDRAWAL_RELEASE": "Withdrawal release",
     "WORK_EARNING": "Work earning"
-  },
-  "withdrawal": "Withdrawal"
+  }
 }
