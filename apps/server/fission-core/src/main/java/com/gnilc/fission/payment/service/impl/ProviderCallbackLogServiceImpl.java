@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
+import com.gnilc.fission.payment.PaymentTransactionNumbers;
 import com.gnilc.fission.payment.dao.ProviderCallbackLogDao;
 import com.gnilc.fission.payment.entity.bo.ProviderCallbackLogBo;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
@@ -14,7 +15,6 @@ import com.gnilc.fission.payment.entity.vo.ProviderCallbackLogVo;
 import com.gnilc.fission.payment.entity.vo.ProviderCallbackPayloadVo;
 import com.gnilc.fission.payment.service.ProviderCallbackLogService;
 import com.gnilc.fission.payment.service.PaymentSubTransactionService;
-import com.gnilc.fission.utils.IdUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,7 +48,7 @@ public class ProviderCallbackLogServiceImpl
     public PageResult<ProviderCallbackLogVo> getPage(
             ProviderCallbackLogPageDto dto) {
         Preconditions.checkArgument(dto != null
-                        && IdUtils.isValidTransactionNo(dto.getTransactionNo()),
+                        && PaymentTransactionNumbers.isValidFormat(dto.getTransactionNo()),
                 i18nMessageService.get("system.payment.callbackLog.query.invalid"));
         IPage<?> requested = dto.getPage();
         long pageSize = Math.min(requested.getSize(), 100L);

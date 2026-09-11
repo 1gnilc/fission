@@ -24,6 +24,7 @@ import com.gnilc.fission.deposit.entity.vo.DepositDetailVo;
 import com.gnilc.fission.deposit.entity.vo.DepositInitiateVo;
 import com.gnilc.fission.deposit.entity.vo.DepositSummaryVo;
 import com.gnilc.fission.deposit.entity.vo.DepositVo;
+import com.gnilc.fission.payment.PaymentTransactionNumbers;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
@@ -50,7 +51,6 @@ import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.utils.DecimalRules;
 import com.gnilc.fission.utils.FinancialAmountRules;
-import com.gnilc.fission.utils.IdUtils;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -226,7 +226,7 @@ public class DepositService {
             URI redirectUrl) {
         DuplicateKeyException collision = null;
         for (int attempt = 0; attempt < 3; attempt++) {
-            String transactionNo = IdUtils.generateTransactionNo();
+            String transactionNo = PaymentTransactionNumbers.generate();
             PaymentTransactionBo transaction = buildTransaction(
                     transactionNo, channel, deposit.getPrincipal(), redirectUrl);
             try {
@@ -241,7 +241,7 @@ public class DepositService {
     }
 
     private DepositRecords requireCustomerRecords(String transactionNo) {
-        Preconditions.checkArgument(IdUtils.isValidTransactionNo(transactionNo),
+        Preconditions.checkArgument(PaymentTransactionNumbers.isValidFormat(transactionNo),
                 i18nMessageService.get("system.deposit.notFound"));
         PaymentTransactionBo transaction = paymentTransactionService
                 .getByTransactionNo(transactionNo, false);
@@ -449,7 +449,7 @@ public class DepositService {
     }
 
     public DepositDetailVo getDetail(String transactionNo) {
-        Preconditions.checkArgument(IdUtils.isValidTransactionNo(transactionNo),
+        Preconditions.checkArgument(PaymentTransactionNumbers.isValidFormat(transactionNo),
                 i18nMessageService.get("system.deposit.notFound"));
         DepositDetailVo result = depositDao.selectDepositDetail(transactionNo);
         Preconditions.checkCondition(result != null,

@@ -9,6 +9,7 @@ import com.gnilc.fission.deposit.entity.enums.DepositStatus;
 import com.gnilc.fission.deposit.service.DepositRecordService;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
 import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
+import com.gnilc.fission.payment.PaymentTransactionNumbers;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
@@ -21,7 +22,6 @@ import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContra
 import com.gnilc.fission.referral.service.ReferralSettlementService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.utils.FinancialAmountRules;
-import com.gnilc.fission.utils.IdUtils;
 import com.gnilc.fission.withdrawal.service.WithdrawalTransferService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -177,7 +177,7 @@ public class PaymentSubTransactionApplication {
         requireContract(command.getOperation() != null,
                 "Payment Sub-Transaction Payment Operation is missing");
         requireContract(
-                IdUtils.isValidTransactionNo(command.getTransactionNo()),
+                PaymentTransactionNumbers.isValidFormat(command.getTransactionNo()),
                 "Payment Sub-Transaction Payment Transaction Number is invalid");
         requireContract(command.getOutcome() != null,
                 "Payment Sub-Transaction Outcome is missing");

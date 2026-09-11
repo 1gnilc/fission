@@ -1,4 +1,4 @@
-package com.gnilc.fission.utils;
+package com.gnilc.fission.payment;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -11,7 +11,7 @@ import java.time.format.ResolverStyle;
 import java.util.Locale;
 
 /** Payment Transaction Number 生成与格式校验。 */
-public final class IdUtils {
+public final class PaymentTransactionNumbers {
     private static final DateTimeFormatter TRANSACTION_TIME_FORMATTER =
             new DateTimeFormatterBuilder()
                     .appendPattern("uuuuMMddHHmmssSSS")
@@ -19,16 +19,16 @@ public final class IdUtils {
                     .withResolverStyle(ResolverStyle.STRICT);
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private IdUtils() {
+    private PaymentTransactionNumbers() {
     }
 
-    public static String generateTransactionNo() {
+    public static String generate() {
         String timestamp = TRANSACTION_TIME_FORMATTER.format(
                 LocalDateTime.ofInstant(Instant.now(), ZoneOffset.UTC));
         return "PT" + timestamp + String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
     }
 
-    public static boolean isValidTransactionNo(String transactionNo) {
+    public static boolean isValidFormat(String transactionNo) {
         if (transactionNo == null || transactionNo.length() != 25
                 || !transactionNo.startsWith("PT")
                 || !transactionNo.substring(2).chars().allMatch(Character::isDigit)) {

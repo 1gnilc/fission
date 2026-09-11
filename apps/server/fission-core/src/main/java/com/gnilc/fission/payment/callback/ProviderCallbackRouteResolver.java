@@ -1,12 +1,12 @@
 package com.gnilc.fission.payment.callback;
 
 import com.gnilc.fission.payment.PaymentErrorSanitizer;
+import com.gnilc.fission.payment.PaymentTransactionNumbers;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
-import com.gnilc.fission.utils.IdUtils;
 import lombok.Value;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -31,7 +31,7 @@ final class ProviderCallbackRouteResolver {
     Resolution resolve(
             String transactionNo,
             PaymentOperation expectedOperation) {
-        if (!IdUtils.isValidTransactionNo(transactionNo)) {
+        if (!PaymentTransactionNumbers.isValidFormat(transactionNo)) {
             LOGGER.warn(
                     "Provider callback rejected before routing: operation={}, reason=invalid transaction number",
                     expectedOperation);

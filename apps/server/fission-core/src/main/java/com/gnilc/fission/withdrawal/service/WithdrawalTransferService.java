@@ -5,6 +5,7 @@ import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.payment.PaymentErrorSanitizer;
+import com.gnilc.fission.payment.PaymentTransactionNumbers;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
@@ -31,7 +32,6 @@ import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
 import com.gnilc.fission.utils.DecimalRules;
 import com.gnilc.fission.utils.FinancialAmountRules;
-import com.gnilc.fission.utils.IdUtils;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalRecipientChangeLogBo;
@@ -749,7 +749,7 @@ public class WithdrawalTransferService {
     }
 
     private LockedAttempt lockAttempt(String transactionNo) {
-        Preconditions.checkArgument(IdUtils.isValidTransactionNo(transactionNo),
+        Preconditions.checkArgument(PaymentTransactionNumbers.isValidFormat(transactionNo),
                 messages.get("system.withdrawal.transfer.result.invalid"));
         PaymentTransactionBo transaction = paymentTransactions
                 .getByTransactionNo(transactionNo, true);
@@ -768,7 +768,7 @@ public class WithdrawalTransferService {
 
     private String requireTransactionNo(AttemptHandle handle) {
         Preconditions.checkArgument(handle != null
-                        && IdUtils.isValidTransactionNo(
+                        && PaymentTransactionNumbers.isValidFormat(
                         handle.getTransactionNo()),
                 messages.get("system.withdrawal.transfer.result.invalid"));
         return handle.getTransactionNo();
@@ -789,7 +789,7 @@ public class WithdrawalTransferService {
             WithdrawalBo withdrawal,
             PaymentChannelBo channel,
             String providerBankCode) {
-        String transactionNo = IdUtils.generateTransactionNo();
+        String transactionNo = PaymentTransactionNumbers.generate();
         PaymentTransactionBo transaction = new PaymentTransactionBo();
         transaction.setType(PaymentTransactionType.WITHDRAWAL);
         transaction.setRefId(withdrawal.getId());

@@ -242,10 +242,10 @@ export function finalizeImageUpload(objectKey: string) {
 
 ### 10. 工具与共享代码的归属
 
-当前 [IdUtils](../../apps/server/fission-core/src/main/java/com/gnilc/fission/utils/IdUtils.java#L25) 的生成方法是：
+原 `utils.IdUtils` 已在第 15 项归位为 [PaymentTransactionNumbers](../../apps/server/fission-core/src/main/java/com/gnilc/fission/payment/PaymentTransactionNumbers.java#L25)，生成方法是：
 
 ```java
-public static String generateTransactionNo() {
+public static String generate() {
     String timestamp = TRANSACTION_TIME_FORMATTER.format(
             LocalDateTime.ofInstant(Instant.now(), ZoneOffset.UTC));
     return "PT" + timestamp + String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
@@ -1131,11 +1131,17 @@ Long／bigint／BigInt 的传输按既定例外处理：JavaScript number 不能
 
 第 08 项作为已完成案例引用，本轮仅登记本项待办，没有开始其他 feature 的类型迁移，也没有改变它们的 JSON 或数据库契约。
 
+## 支付交易号 · 第 15 项实施记录
+
+按已确认方案，将 `utils.IdUtils` 归位为 `payment.PaymentTransactionNumbers`，公开方法为 `generate()`、`isValidFormat(String)`。5 个生产调用类的 2 处生成、7 处格式校验，以及现有两项真实规则测试一起迁移；旧类与旧测试路径删除。校验名称明确只检查格式，交易查询、客户归属、回调验签和数据库唯一性继续由原拥有者负责。
+
+聚焦两项测试和 `pnpm test:server` 全部 821 项通过，生产与测试源码编译通过；方法体与基线保持，旧运行时引用、文档格式及 diff 检查通过。未运行 Docker 集成或浏览器验证。完整契约与证据见 [第 15 项实施记录](payment-transaction-number-design.md)。用户已要求本地提交，不推送；提交记录以 Git 历史为准。
+
 ## 后续工作
 
-标准 v1.4 已确认；总纲第 01–13 项已按用户要求本地提交且未推送，第 13 项提交为 ea95825a。第 14 项已按完整 spec 实施并通过验证，用户已要求本地提交，不推送。第 16 项“前后端字段类型对齐”的独立待办记录随第 08 项交付，尚未开展全范围排查与迁移；第 08 项仅是它的已完成案例。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
+标准 v1.4 已确认；总纲第 01–13 项已按用户要求本地提交且未推送，第 13 项提交为 ea95825a。第 14 项已本地提交为 32671f63，未推送。第 15 项已实施并通过验证，用户已要求本地提交，不推送。第 16 项“前后端字段类型对齐”的独立待办记录随第 08 项交付，尚未开展全范围排查与迁移；第 08 项仅是它的已完成案例。其余候选继续按标准逐项复评。提交记录以 Git 历史为准。当前本地工作区的两份参考报告为：
 
 - 新版复评：`docs/.tmp/architecture-review-20260907-071117.html`，记录统计批次的实施与验证状态。
-- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-10 按标准 v1.4 更新；沿用原文件名，保留有效方向，记录第 14 项公共确认职责、可选参数、前后流程图与验证证据，并同步第 13 项提交状态。
+- 重构总纲：`docs/.tmp/architecture-refactoring-overview-20260907.html`，已于 2026-09-11 按标准 v1.4 更新；沿用原文件名，保留有效方向，记录第 15 项支付交易号归属、命名与验证证据，并同步第 14 项提交状态。
 
 这两份 HTML 按仓库现有忽略规则仅保存在本地，不随 Git 提交分发；正式标准与本文件可独立阅读，不依赖本地报告存在。
