@@ -1,5 +1,7 @@
 package com.gnilc.fission.market.service.impl;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
@@ -36,7 +38,6 @@ import com.gnilc.fission.market.service.ProductOrderService;
 import com.gnilc.fission.market.service.ProductService;
 import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.setting.service.WorkSchedule;
-import com.gnilc.fission.utils.DecimalRules;
 import com.google.common.util.concurrent.Striped;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -127,7 +128,6 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
                 i18nMessageService.get("system.market.order.selection.required"));
         Preconditions.checkArgument(validTransferAmount(dto.getAmount()),
                 i18nMessageService.get("system.market.order.transfer.amount.invalid"));
-        dto.setAmount(dto.getAmount().setScale(2, RoundingMode.UNNECESSARY));
         transactionTemplate.executeWithoutResult(status -> transferOutInTransaction(dto));
     }
 
@@ -246,9 +246,9 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         order.setEndTime(workSchedule.resolveOrderEndTime(now, product.getPeriodDays()));
         order.setCompletedDays(0);
         order.setAmount(product.getAmount());
-        order.setEarnedAmount(BigDecimal.ZERO.setScale(2));
-        order.setEarningBalance(BigDecimal.ZERO.setScale(2));
-        order.setLastEarning(BigDecimal.ZERO.setScale(2));
+        order.setEarnedAmount(BigDecimal.ZERO);
+        order.setEarningBalance(BigDecimal.ZERO);
+        order.setLastEarning(BigDecimal.ZERO);
         save(order);
 
         ProductLedgerBo productLedger = productLedger(
@@ -387,7 +387,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
 
     private boolean validTransferAmount(BigDecimal amount) {
         return amount != null
-                && DecimalRules.hasAtMostTwoDecimalPlaces(amount)
+                && DecimalUtils.hasAtMostDecimalPlaces(amount)
                 && amount.compareTo(MIN_AMOUNT) >= 0;
     }
 }

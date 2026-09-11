@@ -1,6 +1,7 @@
 package com.gnilc.common.jackson;
 
 import com.fasterxml.jackson.annotation.JacksonAnnotationsInside;
+import com.gnilc.common.utils.DecimalUtils;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
 import java.lang.annotation.Documented;
@@ -21,12 +22,7 @@ import java.lang.annotation.Target;
         ElementType.RECORD_COMPONENT
 })
 public @interface FormatBigDecimal {
-    int DEFAULT_MIN_SCALE = 2;
-    boolean DEFAULT_WRITE_AS_STRING = true;
-
     /** Minimum number of fractional digits retained in the JSON value. */
-    int minScale() default DEFAULT_MIN_SCALE;
+    int minScale() default DecimalUtils.DEFAULT_DECIMAL_PLACES;
 
-    /** Writes a JSON string by default to preserve decimal precision in clients. */
-    boolean writeAsString() default DEFAULT_WRITE_AS_STRING;
 }

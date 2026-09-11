@@ -80,7 +80,7 @@ export namespace SettingApi {
   export type ReferralTier = 'DIAMOND' | 'GOLD' | 'PLATINUM' | 'REGULAR';
 
   export interface ReferralTierRule {
-    rate: number;
+    rate: string;
     threshold: number;
     tier: ReferralTier;
   }

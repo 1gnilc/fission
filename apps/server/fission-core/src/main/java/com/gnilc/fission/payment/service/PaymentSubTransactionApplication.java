@@ -1,5 +1,7 @@
 package com.gnilc.fission.payment.service;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
@@ -21,7 +23,6 @@ import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.referral.service.ReferralSettlementService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
-import com.gnilc.fission.utils.FinancialAmountRules;
 import com.gnilc.fission.withdrawal.service.WithdrawalTransferService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -114,17 +115,13 @@ public class PaymentSubTransactionApplication {
         DepositBo deposit = deposits.getById(transaction.getRefId(), true);
         Preconditions.checkCondition(deposit != null,
                 messages.get("system.payment.subTransaction.transaction.notFound"));
-        BigDecimal beforePaid = FinancialAmountRules.normalizeStorage(
-                deposit.getPaidAmount() == null
-                        ? BigDecimal.ZERO : deposit.getPaidAmount());
-        BigDecimal amount = FinancialAmountRules.normalizeStorage(
-                command.getAmount());
-        BigDecimal afterPaid = FinancialAmountRules.normalizeStorage(
-                beforePaid.add(amount));
-        BigDecimal principal = FinancialAmountRules.normalizeStorage(
-                deposit.getPrincipal());
-        BigDecimal gift = FinancialAmountRules.normalizeStorage(
-                deposit.getGift());
+        BigDecimal beforePaid = deposit.getPaidAmount() == null
+                        ? BigDecimal.ZERO : deposit.getPaidAmount();
+        BigDecimal amount = command.getProviderAmount().setScale(
+                DecimalUtils.DEFAULT_DECIMAL_PLACES, java.math.RoundingMode.HALF_UP);
+        BigDecimal afterPaid = beforePaid.add(amount);
+        BigDecimal principal = deposit.getPrincipal();
+        BigDecimal gift = deposit.getGift();
         boolean giftDue = beforePaid.compareTo(principal) < 0
                 && afterPaid.compareTo(principal) >= 0
                 && gift.signum() > 0;
@@ -137,10 +134,11 @@ public class PaymentSubTransactionApplication {
 
         Long customerId = deposit.getCustomerId();
         String depositReference = deposit.getId().toString();
-        balanceMovements.apply(
-                customerId, LedgerType.DEPOSIT, amount, depositReference);
-        Preconditions.checkError(customers.increaseDepositTotal(customerId, amount),
-                messages.get("system.payment.subTransaction.balance.update.failed"));
+        if (amount.signum() > 0) {
+            balanceMovements.apply(customerId, LedgerType.DEPOSIT, amount, depositReference);
+            Preconditions.checkError(customers.increaseDepositTotal(customerId, amount),
+                    messages.get("system.payment.subTransaction.balance.update.failed"));
+        }
         if (giftDue) {
             balanceMovements.apply(
                     customerId, LedgerType.DEPOSIT_GIFT, gift, depositReference);
@@ -181,10 +179,9 @@ public class PaymentSubTransactionApplication {
                 "Payment Sub-Transaction Payment Transaction Number is invalid");
         requireContract(command.getOutcome() != null,
                 "Payment Sub-Transaction Outcome is missing");
-        requireContract(command.getAmount() != null
-                        && command.getAmount().signum() > 0
-                        && FinancialAmountRules.hasAtMostStorageScale(
-                        command.getAmount()),
+        requireContract(command.getProviderAmount() != null
+                        && command.getProviderAmount().signum() > 0
+                        && (DecimalUtils.hasAtMostDecimalPlaces(command.getProviderAmount(), 6) && command.getProviderAmount().precision() - command.getProviderAmount().scale() <= 17),
                 "Payment Sub-Transaction Amount is invalid");
         requireContract(command.getSource() != null,
                 "Payment Sub-Transaction Completion Source is missing");
@@ -273,6 +270,7 @@ public class PaymentSubTransactionApplication {
         result.setOutcome(command.getOutcome());
         result.setPaymentNo(command.getPaymentNo());
         result.setAmount(amount);
+        result.setProviderAmount(command.getProviderAmount());
         return result;
     }
 
@@ -288,7 +286,7 @@ public class PaymentSubTransactionApplication {
                 && command.getSource() == PaymentCompletionSource.PROVIDER;
         return existing.getPaymentType() == command.getPaymentType()
                 && existing.getOutcome() == command.getOutcome()
-                && existing.getAmount().compareTo(command.getAmount()) == 0
+                && existing.getProviderAmount().compareTo(command.getProviderAmount()) == 0
                 && (exactPaymentNumber || providerConfirmationAfterAdmin);
     }
 

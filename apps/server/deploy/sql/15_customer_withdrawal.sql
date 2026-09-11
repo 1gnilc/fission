@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal_amount_option (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Withdrawal Amount Option ID',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    amount decimal(23,6) NOT NULL COMMENT '预定义 Withdrawal amount',
+    amount decimal(19,2) NOT NULL COMMENT '预定义 Withdrawal amount',
     PRIMARY KEY (id),
     UNIQUE KEY uk_withdrawal_amount_option (amount),
     CONSTRAINT ck_withdrawal_amount_option CHECK (
@@ -77,9 +77,9 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal (
     account_holder varchar(100) NOT NULL COMMENT 'Account Holder snapshot',
     account_number varchar(191) NOT NULL COMMENT '完整 account number snapshot',
     bank_name varchar(100) NOT NULL COMMENT 'Bank Name snapshot',
-    amount decimal(23,6) NOT NULL COMMENT 'Requested amount',
-    fee decimal(23,6) NOT NULL COMMENT 'Fee snapshot',
-    net_amount decimal(23,6) NOT NULL COMMENT 'Withdrawal Net Amount snapshot',
+    amount decimal(19,2) NOT NULL COMMENT 'Requested amount',
+    fee decimal(19,2) NOT NULL COMMENT 'Fee snapshot',
+    net_amount decimal(19,2) NOT NULL COMMENT 'Withdrawal Net Amount snapshot',
     status varchar(32) NOT NULL COMMENT
         'PENDING、APPROVED、TRANSFER_INITIATING、TRANSFERRING、TRANSFER_RETRY_PENDING、REJECTED、PAID 或 TRANSFER_FAILED',
     review_time datetime(6) DEFAULT NULL COMMENT '审核时间（UTC）',

@@ -41,7 +41,7 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0033: Separate Authentication, Authorization, and Access Denied Handling](0033-separate-authentication-authorization-and-denied-handling.md) | Accepted |
 | [0034: Separate Payment Bank identity from Provider routing codes](0034-separate-payment-bank-identity-from-provider-routing-codes.md) | Accepted |
 | [0035: Model Provider payments as Payment Sub-Transactions](0035-model-provider-payments-as-payment-sub-transactions.md) | Accepted; partially supersedes 0024 callback-processor seam and 0032 generic Ledger uniqueness |
-| [0036: Store financial amounts at six decimal places](0036-store-financial-amounts-at-six-decimal-places.md) | Accepted |
+| [0036: Store financial amounts at six decimal places](0036-separate-platform-amounts-from-provider-amounts.md) | Accepted |
 | [0037: Enforce Withdrawal Eligibility at submission](0037-enforce-withdrawal-eligibility-at-submission.md) | Accepted |
 | [0038: Derive Operational Statistics from Current Real Customer Classification](0038-derive-operational-statistics-from-current-real-customer-classification.md) | Accepted |
 | [0039: Keep Market relationships free of database foreign keys](0039-keep-market-relationships-free-of-database-foreign-keys.md) | Accepted |

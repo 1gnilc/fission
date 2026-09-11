@@ -376,10 +376,10 @@ describe('finance setting workflows', () => {
       level3Rate: '1.00',
     });
     runtime.api.getReferralTierRules.mockResolvedValue([
-      { rate: 0, threshold: 0, tier: 'REGULAR' },
-      { rate: 13, threshold: 3, tier: 'GOLD' },
-      { rate: 16, threshold: 10, tier: 'PLATINUM' },
-      { rate: 20, threshold: 20, tier: 'DIAMOND' },
+      { rate: '0.00', threshold: 0, tier: 'REGULAR' },
+      { rate: '13', threshold: 3, tier: 'GOLD' },
+      { rate: '16', threshold: 10, tier: 'PLATINUM' },
+      { rate: '20', threshold: 20, tier: 'DIAMOND' },
     ]);
     runtime.api.getWithdrawalSetting.mockResolvedValue({
       feeRate: '1.50',
@@ -764,9 +764,9 @@ describe('finance setting workflows', () => {
     await flushPromises();
 
     expect(runtime.api.updateReferralTierRules).toHaveBeenCalledWith([
-      { rate: 14, threshold: 4, tier: 'GOLD' },
-      { rate: 16, threshold: 10, tier: 'PLATINUM' },
-      { rate: 20, threshold: 20, tier: 'DIAMOND' },
+      { rate: '14.00', threshold: 4, tier: 'GOLD' },
+      { rate: '16', threshold: 10, tier: 'PLATINUM' },
+      { rate: '20', threshold: 20, tier: 'DIAMOND' },
     ]);
     wrapper.unmount();
   });

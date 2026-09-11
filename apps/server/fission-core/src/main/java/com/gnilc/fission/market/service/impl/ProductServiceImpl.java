@@ -1,5 +1,7 @@
 package com.gnilc.fission.market.service.impl;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
@@ -18,14 +20,12 @@ import com.gnilc.fission.market.entity.enums.ProductStatus;
 import com.gnilc.fission.market.entity.vo.ProductVo;
 import com.gnilc.fission.market.service.ProductCategoryService;
 import com.gnilc.fission.market.service.ProductService;
-import com.gnilc.fission.utils.DecimalRules;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -218,8 +218,6 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
                 i18nMessageService.get("system.market.product.level.invalid"));
         Preconditions.checkArgument(dto.getStatus() != null,
                 i18nMessageService.get("system.market.product.status.required"));
-        dto.setAmount(dto.getAmount().setScale(2, RoundingMode.UNNECESSARY));
-        dto.setDailyEarningRate(dto.getDailyEarningRate().setScale(2, RoundingMode.UNNECESSARY));
     }
 
     private void validateReadyImage(String imageObjectKey) {
@@ -238,7 +236,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
 
     private boolean validDecimal(BigDecimal value, BigDecimal minimum, BigDecimal maximum) {
         return value != null
-                && DecimalRules.hasAtMostTwoDecimalPlaces(value)
+                && DecimalUtils.hasAtMostDecimalPlaces(value)
                 && value.compareTo(minimum) >= 0
                 && value.compareTo(maximum) <= 0;
     }

@@ -620,14 +620,15 @@ class WithdrawalTransferServiceIT {
                     .isEqualTo(PaymentSubTransactionStatus.CONFLICT);
         }
         assertThat(jdbc.queryForMap("""
-                SELECT outcome, payment_no, amount
+                SELECT outcome, payment_no, amount, provider_amount
                   FROM nv_payment_sub_transaction
                  WHERE transaction_no = ?
                 """, handle.getTransactionNo()))
                 .containsEntry("outcome", "SUCCEEDED")
                 .containsEntry("payment_no", "PROVIDER-PAYMENT-47")
                 .containsEntry(
-                        "amount", new java.math.BigDecimal("900.000000"));
+                        "amount", new java.math.BigDecimal("900.00"))
+                .containsEntry("provider_amount", new java.math.BigDecimal("900.000000"));
         assertThat(jdbc.queryForObject("""
                 SELECT provider_transaction_no
                   FROM nv_payment_transaction

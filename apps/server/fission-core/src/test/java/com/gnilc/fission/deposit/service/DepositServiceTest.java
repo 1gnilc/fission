@@ -101,7 +101,7 @@ class DepositServiceTest {
 
     private DepositCompletionDto completion(String amount, String reason) {
         DepositCompletionDto command = new DepositCompletionDto();
-        command.setAmount(amount);
+        command.setProviderAmount(amount);
         command.setReason(reason);
         return command;
     }

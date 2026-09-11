@@ -27,7 +27,7 @@ class ReferralLevelControllerTest {
     @Test
     void customerRatesReturnOnlyTheReferralLevelSettingContract() throws Exception {
         ReferralLevelSettingVo rates = new ReferralLevelSettingVo();
-        rates.setLevel1Rate("10.00");
+        rates.setLevel1Rate(new java.math.BigDecimal("10.00"));
         when(settings.getReferralLevelSetting()).thenReturn(rates);
 
         mvc.perform(post("/referral-level/rates"))

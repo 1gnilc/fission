@@ -153,7 +153,7 @@ class WithdrawalTransferServiceTest {
     }
 
     @Test
-    void wholeProviderOutcomeAmountIsNormalizedBeforePersistence() {
+    void wholeProviderOutcomePreservesItsNumericAmount() {
         PaymentTransactionBo transaction = activeAttempt();
         transaction.setAmount(new BigDecimal("100.000000"));
         WithdrawalBo withdrawal = initiatingWithdrawal();
@@ -186,8 +186,8 @@ class WithdrawalTransferServiceTest {
         ArgumentCaptor<PaymentSubTransactionBo> saved =
                 ArgumentCaptor.forClass(PaymentSubTransactionBo.class);
         verify(paymentSubTransactions).insert(saved.capture());
-        assertThat(saved.getValue().getAmount().toPlainString())
-                .isEqualTo("100.000000");
+        assertThat(saved.getValue().getProviderAmount()).isEqualByComparingTo("100.00");
+        assertThat(saved.getValue().getAmount()).isEqualByComparingTo("100.00");
     }
 
     @Test

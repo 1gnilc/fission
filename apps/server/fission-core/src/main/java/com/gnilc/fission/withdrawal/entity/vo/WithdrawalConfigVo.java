@@ -13,7 +13,8 @@ import java.util.Set;
 /** Mobile Withdrawal 一致配置响应。 */
 @Data
 public class WithdrawalConfigVo {
-    private String feeRate;
+    @FormatBigDecimal
+    private BigDecimal feeRate;
     @FormatBigDecimal
     private BigDecimal minAmount;
     @FormatBigDecimal

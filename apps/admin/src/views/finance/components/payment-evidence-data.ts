@@ -33,8 +33,13 @@ export function useCallbackColumns(): VxeTableGridColumns<FinanceApi.ProviderCal
       width: '22%',
     },
     {
+      field: 'providerAmount',
+      title: $t('page.finance.fields.providerAmount'),
+      width: '10%',
+    },
+    {
       field: 'amount',
-      title: $t('page.finance.fields.amount'),
+      title: $t('page.finance.fields.platformAmount'),
       width: '10%',
     },
     {

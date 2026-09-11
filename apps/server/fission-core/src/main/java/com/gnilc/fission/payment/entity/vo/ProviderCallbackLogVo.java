@@ -18,6 +18,8 @@ public class ProviderCallbackLogVo {
     private String paymentNo;
     @FormatBigDecimal
     private BigDecimal amount;
+    @FormatBigDecimal
+    private BigDecimal providerAmount;
     private Instant createTime;
     private String transactionNo;
     private String contentType;

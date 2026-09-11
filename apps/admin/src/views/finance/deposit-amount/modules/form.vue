@@ -6,6 +6,8 @@ import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
+import { Decimal } from '@vben/utils/decimal';
+import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
 
 import { ElMessage } from 'element-plus';
 
@@ -13,10 +15,7 @@ import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
 import { createDepositAmountOption, updateDepositAmountOption } from '#/api';
 import { $t } from '#/locales';
-import {
-  NON_NEGATIVE_AMOUNT_PATTERN,
-  POSITIVE_AMOUNT_PATTERN,
-} from '#/utils/amount';
+import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
 const emit = defineEmits<{ success: [] }>();
 
@@ -42,9 +41,17 @@ const schema: VbenFormSchema<DepositAmountForm>[] = [
     defaultValue: '0.00',
     fieldName: 'amount',
     label: $t('page.finance.fields.amount'),
-    rules: z.string().regex(POSITIVE_AMOUNT_PATTERN, {
-      message: $t('page.finance.validation.positiveAmount'),
-    }),
+    rules: z
+      .string()
+      .refine(
+        (value) =>
+          AMOUNT_INPUT_PATTERN.test(value) &&
+          hasAtMostDecimalPlaces(new Decimal(value)) &&
+          new Decimal(value).gt(0),
+        {
+          message: $t('page.finance.validation.positiveAmount'),
+        },
+      ),
   },
   {
     component: 'Input',
@@ -57,9 +64,16 @@ const schema: VbenFormSchema<DepositAmountForm>[] = [
     defaultValue: '0.00',
     fieldName: 'gift',
     label: $t('page.finance.fields.gift'),
-    rules: z.string().regex(NON_NEGATIVE_AMOUNT_PATTERN, {
-      message: $t('page.finance.validation.nonNegativeAmount'),
-    }),
+    rules: z
+      .string()
+      .refine(
+        (value) =>
+          AMOUNT_INPUT_PATTERN.test(value) &&
+          hasAtMostDecimalPlaces(new Decimal(value)),
+        {
+          message: $t('page.finance.validation.nonNegativeAmount'),
+        },
+      ),
   },
 ];
 

@@ -1,5 +1,7 @@
 package com.gnilc.fission.withdrawal.service.impl;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
@@ -7,7 +9,6 @@ import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.setting.service.WithdrawalSettings;
-import com.gnilc.fission.withdrawal.WithdrawalAmountRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalAmountOptionDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalAmountOptionDto;
@@ -90,7 +91,14 @@ public class WithdrawalAmountOptionServiceImpl
                 i18nMessageService.get("system.withdrawal.amountOption.required"));
         BigDecimal amount;
         try {
-            amount = WithdrawalAmountRules.parse(dto.getAmount());
+            String value = dto.getAmount();
+            if (value == null || !value.matches("(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]+)?")) {
+                throw new IllegalArgumentException("Invalid Withdrawal amount");
+            }
+            amount = new BigDecimal(value);
+            if (amount.signum() <= 0 || !DecimalUtils.hasAtMostDecimalPlaces(amount, 0)) {
+                throw new IllegalArgumentException("Invalid Withdrawal amount");
+            }
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     i18nMessageService.get("system.withdrawal.amount.invalid"), exception);

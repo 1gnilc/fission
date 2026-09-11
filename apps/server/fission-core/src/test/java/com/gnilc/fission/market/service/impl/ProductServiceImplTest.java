@@ -70,8 +70,8 @@ class ProductServiceImplTest {
 
         var product = org.mockito.ArgumentCaptor.forClass(ProductBo.class);
         verify(service).save(product.capture());
-        assertThat(product.getValue().getAmount()).isEqualTo(new BigDecimal("12.12"));
-        assertThat(product.getValue().getDailyEarningRate()).isEqualTo(new BigDecimal("1.00"));
+        assertThat(product.getValue().getAmount()).isEqualByComparingTo("12.12");
+        assertThat(product.getValue().getDailyEarningRate()).isEqualByComparingTo("1.00");
     }
 
     @Test

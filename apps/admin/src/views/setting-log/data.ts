@@ -33,8 +33,8 @@ export function useGridFormSchema(): VbenFormSchema[] {
       label: $t('page.settingLog.filters.name'),
     },
     {
-      component: 'InputNumber',
-      componentProps: { controls: false, min: 1, precision: 0 },
+      component: 'Input',
+      componentProps: { inputmode: 'numeric' },
       fieldName: 'adminId',
       label: $t('page.settingLog.filters.adminId'),
     },

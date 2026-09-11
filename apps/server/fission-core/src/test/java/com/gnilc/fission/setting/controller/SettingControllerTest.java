@@ -34,7 +34,7 @@ class SettingControllerTest {
     @Test
     void financeSettingRoutesExposeTypedGroupsAndDelegateWholeUpdates() throws Exception {
         WithdrawalSettingVo withdrawal = new WithdrawalSettingVo();
-        withdrawal.setFeeRate("1.50");
+        withdrawal.setFeeRate(new java.math.BigDecimal("1.50"));
         withdrawal.setMinAmount(new BigDecimal("1000.000000"));
         withdrawal.setMaxAmount(new BigDecimal("5000.000000"));
         withdrawal.setSubmissionWindowEnabled(true);
@@ -45,7 +45,7 @@ class SettingControllerTest {
         withdrawal.setSubmissionTimeZone("Africa/Lagos");
         when(settings.getWithdrawalSetting()).thenReturn(withdrawal);
         ReferralLevelSettingVo referral = new ReferralLevelSettingVo();
-        referral.setLevel1Rate("10.00");
+        referral.setLevel1Rate(new java.math.BigDecimal("10.00"));
         when(settings.getReferralLevelSetting()).thenReturn(referral);
 
         mvc.perform(post("/setting/withdrawal"))

@@ -39,7 +39,7 @@ class WithdrawalControllerTest {
     @Test
     void customerConfigSubmitHistoryAndDetailStayOnCustomerRoutes() throws Exception {
         WithdrawalConfigVo config = new WithdrawalConfigVo();
-        config.setFeeRate("1.00");
+        config.setFeeRate(new java.math.BigDecimal("1.00"));
         WithdrawalSummaryVo withdrawal = new WithdrawalSummaryVo();
         withdrawal.setId(9L);
         when(withdrawals.getConfig()).thenReturn(config);

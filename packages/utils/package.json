@@ -18,6 +18,14 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./decimal": {
+      "types": "./src/decimal.ts",
+      "default": "./src/decimal.ts"
+    },
+    "./decimal-utils": {
+      "types": "./src/decimal-utils.ts",
+      "default": "./src/decimal-utils.ts"
+    },
     "./cache": {
       "types": "./src/cache.ts",
       "default": "./src/cache.ts"
@@ -30,6 +38,7 @@
   "dependencies": {
     "@vben-core/shared": "workspace:*",
     "@vben-core/typings": "workspace:*",
+    "decimal.js": "catalog:",
     "vue-router": "catalog:"
   }
 }

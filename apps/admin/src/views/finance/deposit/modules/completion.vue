@@ -4,6 +4,8 @@ import type { FinanceApi } from '#/api';
 import { ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { Decimal } from '@vben/utils/decimal';
+import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
 
 import {
   ElAlert,
@@ -23,7 +25,7 @@ import { collectionOrderStatusMessageKeys } from '../../message-keys';
 const emit = defineEmits<{ success: [] }>();
 
 const deposit = ref<FinanceApi.Deposit>();
-const amount = ref('');
+const providerAmount = ref('');
 const reason = ref('');
 const queryResult = ref<FinanceApi.CollectionOrderQueryResult>();
 const querying = ref(false);
@@ -36,12 +38,13 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onBeforeClose() {
     if (saved.value) return true;
     return confirmDiscardChanges(
-      Boolean(reason.value.trim()) || amount.value !== deposit.value?.principal,
+      Boolean(reason.value.trim()) ||
+        providerAmount.value !== deposit.value?.principal,
     );
   },
   async onConfirm() {
     const current = deposit.value;
-    const completionAmount = amount.value;
+    const completionAmount = providerAmount.value;
     const completionReason = reason.value.trim();
     if (!current) return;
     if (!completionReason || [...completionReason].length > 500) {
@@ -74,7 +77,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     deposit.value = drawerApi.getData<FinanceApi.Deposit>();
-    amount.value = deposit.value.principal;
+    providerAmount.value = deposit.value.principal;
     reason.value = '';
     validationError.value = '';
     queryResult.value = undefined;
@@ -90,17 +93,18 @@ async function queryProviderOrder() {
   try {
     queryResult.value = await queryAdminDepositOrder(current.transactionNo);
     if (queryResult.value.paidAmount)
-      amount.value = queryResult.value.paidAmount;
+      providerAmount.value = queryResult.value.paidAmount;
   } finally {
     querying.value = false;
   }
 }
 
 function isPositiveAmount(value: string) {
-  if (!/^(?:0|[1-9][0-9]{0,16})(?:\.[0-9]{1,6})?$/u.test(value)) {
+  if (!/^(?:0|[1-9][0-9]{0,16})(?:\.[0-9]+)?$/u.test(value)) {
     return false;
   }
-  return !/^0(?:\.0+)?$/u.test(value);
+  const amount = new Decimal(value);
+  return amount.gt(0) && hasAtMostDecimalPlaces(amount, 6);
 }
 </script>
 
@@ -159,7 +163,7 @@ function isPositiveAmount(value: string) {
     </ElDescriptions>
 
     <ElInput
-      v-model="amount"
+      v-model="providerAmount"
       class="deposit-completion__amount"
       :placeholder="$t('page.finance.deposit.completeAmount')"
       @input="validationError = ''"

@@ -4,7 +4,7 @@ import { requestClient } from '#/api/request';
 
 export namespace ImageApi {
   export interface Image {
-    contentLength: number;
+    contentLength: string;
     contentType: string;
     createTime: string;
     id: string;
@@ -22,9 +22,10 @@ export namespace ImageApi {
   }
 }
 
-export function presignImageUpload(
-  data: Pick<ImageApi.Image, 'contentLength' | 'contentType'>,
-) {
+export function presignImageUpload(data: {
+  contentLength: number;
+  contentType: string;
+}) {
   return requestClient.post<ImageApi.Presign>('/image/presign', data);
 }
 

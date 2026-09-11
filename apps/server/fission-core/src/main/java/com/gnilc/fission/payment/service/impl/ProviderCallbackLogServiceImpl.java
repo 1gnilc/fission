@@ -107,6 +107,7 @@ public class ProviderCallbackLogServiceImpl
             result.setOutcome(subTransaction.getOutcome());
             result.setPaymentNo(subTransaction.getPaymentNo());
             result.setAmount(subTransaction.getAmount());
+            result.setProviderAmount(subTransaction.getProviderAmount());
         }
         result.setCreateTime(log.getCreateTime());
         result.setTransactionNo(log.getTransactionNo());

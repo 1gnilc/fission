@@ -5,6 +5,8 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { formatDateTime } from '@vben/utils';
+import { Decimal } from '@vben/utils/decimal';
+import { toPlainString } from '@vben/utils/decimal-utils';
 
 import { getProductOrderPage } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
@@ -56,14 +58,9 @@ function statusLabel(order: ProductOrder) {
 }
 
 function sumAmounts(values: ProductOrder[]) {
-  let total = 0n;
-  for (const order of values) {
-    const [integer = '0', fraction = ''] = order.earnedAmount.split('.');
-    total += BigInt(integer) * 100n + BigInt(fraction.padEnd(2, '0'));
-  }
-  const integer = total / 100n;
-  const fraction = String(total % 100n).padStart(2, '0');
-  return `${integer}.${fraction}`;
+  let total = new Decimal(0);
+  for (const order of values) total = total.plus(order.earnedAmount);
+  return toPlainString(total);
 }
 </script>
 

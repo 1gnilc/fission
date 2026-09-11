@@ -43,7 +43,10 @@ interface FormField {
 }
 
 interface StringValidationRule {
-  safeParse: (value: string) => { success: boolean };
+  safeParse: (value: string) => {
+    error?: { issues: Array<{ message: string }> };
+    success: boolean;
+  };
 }
 
 interface FormOptions {
@@ -128,7 +131,6 @@ const runtime = vi.hoisted(() => ({
   gridConfigs: [] as GridConfig[],
   messageError: vi.fn(),
   query: vi.fn(),
-  regexMessages: [] as Array<string | undefined>,
   translate: vi.fn((key: string) => key),
 }));
 
@@ -142,34 +144,14 @@ vi.mock('#/adapter/confirm-discard-changes', () => ({
 
 vi.mock('#/adapter/form', async () => {
   const { defineComponent } = await import('vue');
-  const createStringRule = () => {
-    const checks: Array<(value: string) => boolean> = [];
-    const stringRule = {
-      refine: (check: (value: string) => boolean) => {
-        checks.push(check);
-        return stringRule;
-      },
-      regex: (pattern: RegExp, options?: { message?: string }) => {
-        runtime.regexMessages.push(options?.message);
-        checks.push((value: string) => pattern.test(value));
-        return stringRule;
-      },
-      safeParse: (value: string) => ({
-        success: checks.every((check) => check(value)),
-      }),
-    };
-    return stringRule;
-  };
-  const numberRule = {
-    min: () => numberRule,
-    positive: () => numberRule,
-  };
+  const { z } =
+    await vi.importActual<typeof import('@vben/common-ui')>('@vben/common-ui');
   return {
     useVbenForm: (options: FormOptions) => {
       runtime.formOptions = options;
       return [defineComponent({ render: () => null }), runtime.formApi];
     },
-    z: { number: () => numberRule, string: createStringRule },
+    z,
   };
 });
 
@@ -348,20 +330,31 @@ function actionWithAuth(auth: string) {
 }
 
 describe('finance option resource workflows', () => {
-  it('provides user-facing messages for every Decimal regex rule', () => {
-    const wrappers = [
-      mountForm(DepositAmountForm),
-      mountForm(WithdrawalAmountForm),
-    ];
-    expect(runtime.regexMessages).not.toContain(undefined);
-    expect(new Set(runtime.regexMessages)).toEqual(
+  it('validates decimal inputs through real schemas with localized messages', () => {
+    const messages: string[] = [];
+    for (const component of [DepositAmountForm, WithdrawalAmountForm]) {
+      const wrapper = mountForm(component);
+      for (const field of runtime.formOptions?.schema ?? []) {
+        if (!['amount', 'gift'].includes(field.fieldName)) continue;
+        const rule = field.rules;
+        if (!rule || typeof rule === 'string')
+          throw new Error('Decimal schema missing');
+        const invalid = rule.safeParse('0.001');
+        expect(invalid.success).toBe(false);
+        const message = invalid.error?.issues[0]?.message;
+        if (!message) throw new Error('Validation message missing');
+        messages.push(message);
+        expect(rule.safeParse('100.0000').success).toBe(true);
+      }
+      wrapper.unmount();
+    }
+    expect(new Set(messages)).toEqual(
       new Set([
         'page.finance.validation.nonNegativeAmount',
         'page.finance.validation.positiveAmount',
         'page.finance.validation.positiveIntegerAmount',
       ]),
     );
-    wrappers.forEach((wrapper) => wrapper.unmount());
   });
 
   it('uses the configured Payment Channel label width', () => {
@@ -410,7 +403,6 @@ describe('finance option resource workflows', () => {
     runtime.formOptions = undefined;
     runtime.formValues = {};
     runtime.gridConfigs.length = 0;
-    runtime.regexMessages.length = 0;
     runtime.connectedDrawerApi.setData.mockReturnValue(
       runtime.connectedDrawerApi,
     );

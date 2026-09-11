@@ -1,5 +1,7 @@
 package com.gnilc.fission.finance.service;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -63,9 +65,9 @@ public class CustomerLedgerQueryService {
         Preconditions.checkArgument((dto.getDialCode() == null) == (dto.getPhone() == null),
                 i18nMessageService.get("system.customer.phone.complete.required"));
         validateDirectionType(dto.getDirection(), dto.getType());
-        Preconditions.checkArgument(dto.getAmountMin() == null || dto.getAmountMin().signum() >= 0,
+        Preconditions.checkArgument(dto.getAmountMin() == null || (dto.getAmountMin().signum() >= 0 && DecimalUtils.hasAtMostDecimalPlaces(dto.getAmountMin())),
                 i18nMessageService.get("system.ledger.amount.range.invalid"));
-        Preconditions.checkArgument(dto.getAmountMax() == null || dto.getAmountMax().signum() >= 0,
+        Preconditions.checkArgument(dto.getAmountMax() == null || (dto.getAmountMax().signum() >= 0 && DecimalUtils.hasAtMostDecimalPlaces(dto.getAmountMax())),
                 i18nMessageService.get("system.ledger.amount.range.invalid"));
         Preconditions.checkArgument(dto.getAmountMin() == null
                         || dto.getAmountMax() == null

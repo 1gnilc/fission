@@ -15,8 +15,8 @@ import {
 describe('statistics time range contracts', () => {
   it('formats NGN amounts with locale grouping without losing decimal precision', () => {
     expect(
-      createNgnFormatter('en-US').format('12345678901234567.123456'),
-    ).toContain('12,345,678,901,234,567.123456');
+      createNgnFormatter('en-US').format('12345678901234567.12'),
+    ).toContain('12,345,678,901,234,567.12');
     expect(isStatisticsAmount('123.456')).toBe(true);
     expect(isStatisticsAmount('not-an-amount')).toBe(false);
   });

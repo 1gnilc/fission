@@ -26,7 +26,7 @@ class FormatBigDecimalSerializerTest {
     }
 
     @Test
-    void supportsPropertySpecificMinimumScaleAndJsonNumberOutput()
+    void supportsPropertySpecificMinimumScaleForDecimalStrings()
             throws Exception {
         ConfiguredDecimals values = new ConfiguredDecimals(
                 new BigDecimal("1E+3"),
@@ -34,7 +34,7 @@ class FormatBigDecimalSerializerTest {
 
         assertThat(objectMapper.writeValueAsString(values))
                 .isEqualTo("{\"fourPlaces\":\"1000.0000\","
-                        + "\"jsonNumber\":12.34}");
+                        + "\"rate\":\"12.34\"}");
     }
 
     @Test
@@ -54,7 +54,7 @@ class FormatBigDecimalSerializerTest {
 
     private record ConfiguredDecimals(
             @FormatBigDecimal(minScale = 4) BigDecimal fourPlaces,
-            @FormatBigDecimal(writeAsString = false) BigDecimal jsonNumber) {
+            @FormatBigDecimal BigDecimal rate) {
     }
 
     private record UnformattedDecimal(BigDecimal value) {

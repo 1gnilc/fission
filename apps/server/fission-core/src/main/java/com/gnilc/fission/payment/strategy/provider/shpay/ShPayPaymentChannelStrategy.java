@@ -1,5 +1,7 @@
 package com.gnilc.fission.payment.strategy.provider.shpay;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,7 +30,6 @@ import com.gnilc.fission.payment.strategy.query.MchBalanceQueryResult;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.fission.payment.strategy.query.PaymentOrderQueryRateLimiter;
 import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
-import com.gnilc.fission.payment.strategy.amount.ProviderAmountFormatter;
 import com.gnilc.fission.payment.strategy.callback.ProviderCallbackExecutor;
 import com.gnilc.fission.payment.strategy.callback.ProviderCallbackRequestSnapshot;
 import com.gnilc.fission.payment.strategy.initiation.ProviderInitiationExchange;
@@ -47,8 +48,6 @@ import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContra
 import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimitedException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
-import com.gnilc.fission.utils.DecimalRules;
-import com.gnilc.fission.utils.FinancialAmountRules;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
@@ -182,7 +181,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         String body;
         try {
             requireProviderEndpoint(request.getConfig().getEndpoint());
-            if (!DecimalRules.isPositiveInteger(request.getAmount())) {
+            if (!(request.getAmount() != null && request.getAmount().signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(request.getAmount(), 0))) {
                 throw new ShPayProtocolException("TRANSFER_AMOUNT_NOT_INTEGER");
             }
             LinkedHashMap<String, String> fields = commonInitiationFields(
@@ -279,7 +278,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                         "QUERY_STATUS_INVALID");
             };
             BigDecimal amount = decimal(result, "transAmt", 6);
-            if (!DecimalRules.isPositiveInteger(amount)) {
+            if (!(amount != null && amount.signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(amount, 0))) {
                 throw new ShPayProtocolException(
                         "TRANSFER_QUERY_AMOUNT_NOT_INTEGER");
             }
@@ -439,7 +438,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             default -> throw invalid("TRANSFER_CALLBACK_STATUS_INVALID", null);
         };
         BigDecimal amount = callbackAmount(required(fields, "transAmt"));
-        if (!DecimalRules.isPositiveInteger(amount)) {
+        if (!(amount != null && amount.signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(amount, 0))) {
             throw invalid("TRANSFER_CALLBACK_AMOUNT_NOT_INTEGER", null);
         }
         if (amount.compareTo(context.getAmount()) != 0) {
@@ -549,7 +548,9 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             throw new ShPayProtocolException(
                     "SHPay Initiation Callback URL is invalid");
         }
-        if (amount == null || amount.signum() <= 0) {
+        if (amount == null || amount.signum() <= 0
+                || !DecimalUtils.hasAtMostDecimalPlaces(amount)
+                || amount.precision() - amount.scale() > 17) {
             throw new ShPayProtocolException(
                     "SHPay Initiation Amount is invalid");
         }
@@ -563,7 +564,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         signed.put("requestTime", DATE_FORMATTER.format(clock.instant()));
         signed.put("notifyUrl", callbackUrl.toString());
         signed.put("signType", SIGN_TYPE);
-        signed.put("transAmt", ProviderAmountFormatter.trimmed(amount, 2));
+        signed.put("transAmt", DecimalUtils.toTrimmedString(amount, 2));
         signed.put("outTradeNo", transactionNo);
         signed.put("subject", description);
         return signed;
@@ -829,10 +830,11 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         try {
             BigDecimal amount = new BigDecimal(value);
             if (amount.signum() <= 0
-                    || Math.max(amount.stripTrailingZeros().scale(), 0) > 4) {
+                    || !DecimalUtils.hasAtMostDecimalPlaces(amount, 4)
+                    || amount.precision() - amount.scale() > 17) {
                 throw new NumberFormatException("SHPay amount precision invalid");
             }
-            return FinancialAmountRules.normalizeStorage(amount);
+            return amount;
         } catch (IllegalArgumentException exception) {
             throw invalid("CALLBACK_AMOUNT_INVALID", exception);
         }
@@ -843,11 +845,11 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         try {
             BigDecimal value = new BigDecimal(requiredText(node, name));
             if (value.signum() < 0
-                    || Math.max(value.stripTrailingZeros().scale(), 0)
-                    > maximumScale) {
+                    || !DecimalUtils.hasAtMostDecimalPlaces(value, maximumScale)
+                    || value.precision() - value.scale() > 17) {
                 throw new NumberFormatException("Amount precision invalid");
             }
-            return FinancialAmountRules.normalizeStorage(value);
+            return value;
         } catch (IllegalArgumentException exception) {
             throw new ShPayProtocolException(
                     "PROVIDER_AMOUNT_INVALID_" + name, exception);

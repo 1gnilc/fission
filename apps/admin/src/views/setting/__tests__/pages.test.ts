@@ -250,7 +250,7 @@ describe('setting administration pages', () => {
       query(
         { page: { currentPage: 2, pageSize: 20 } },
         {
-          adminId: 7,
+          adminId: '9223372036854775807',
           createTimeRange: ['2026-08-01 08:00:00', '2026-09-01 08:00:00'],
           name: ' REG_GIFT_AMOUNT ',
         },
@@ -258,7 +258,7 @@ describe('setting administration pages', () => {
     ).resolves.toEqual({ list: [{ id: '1' }], total: 1 });
 
     expect(runtime.api.getSettingLogPage).toHaveBeenCalledWith({
-      adminId: '7',
+      adminId: '9223372036854775807',
       createTimeFrom: new Date('2026-08-01T08:00:00').toISOString(),
       createTimeTo: new Date('2026-09-01T08:00:00').toISOString(),
       currentPage: 2,
@@ -286,7 +286,7 @@ describe('setting administration pages', () => {
           fieldName: string;
         }) => [fieldName, component],
       ),
-    ).toContainEqual(['adminId', 'InputNumber']);
+    ).toContainEqual(['adminId', 'Input']);
     wrapper.unmount();
   });
 

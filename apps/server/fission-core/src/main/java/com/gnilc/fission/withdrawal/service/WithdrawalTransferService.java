@@ -1,5 +1,7 @@
 package com.gnilc.fission.withdrawal.service;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
@@ -30,8 +32,6 @@ import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContra
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
-import com.gnilc.fission.utils.DecimalRules;
-import com.gnilc.fission.utils.FinancialAmountRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalRecipientChangeLogBo;
@@ -369,7 +369,7 @@ public class WithdrawalTransferService {
                 "Transfer outcome Payment Type must be absent");
         requireProviderOutcome(command.getOutcome() != null,
                 "Transfer outcome is missing");
-        requireProviderOutcome(command.getAmount() != null,
+        requireProviderOutcome(command.getProviderAmount() != null,
                 "Transfer outcome Amount is missing");
         requireProviderOutcome(
                 command.getSource() == PaymentCompletionSource.PROVIDER,
@@ -435,14 +435,14 @@ public class WithdrawalTransferService {
             VerifiedPaymentSubTransaction command) {
         PaymentTransactionBo transaction = attempt.getTransaction();
         WithdrawalBo withdrawal = attempt.getWithdrawal();
-        BigDecimal amount;
+        BigDecimal amount = command.getProviderAmount();
         try {
-            if (!DecimalRules.isPositiveInteger(command.getAmount())) {
+            if (amount == null || amount.signum() <= 0
+                    || !DecimalUtils.hasAtMostDecimalPlaces(amount, 0)
+                    || amount.precision() - amount.scale() > 17) {
                 throw new IllegalArgumentException(
                         "Transfer amount must be a positive integer");
             }
-            amount = FinancialAmountRules.normalizeStorage(
-                    command.getAmount());
         } catch (IllegalArgumentException exception) {
             throw invalidFinalOutcome(
                     command, "Transfer outcome Amount is invalid", exception);
@@ -524,6 +524,7 @@ public class WithdrawalTransferService {
         subTransaction.setOutcome(command.getOutcome());
         subTransaction.setPaymentNo(command.getPaymentNo());
         subTransaction.setAmount(amount);
+        subTransaction.setProviderAmount(command.getProviderAmount());
         insertFinalOutcome(subTransaction);
 
         Instant completedAt = clock.instant();
@@ -637,7 +638,7 @@ public class WithdrawalTransferService {
                 && command.getSource() == PaymentCompletionSource.PROVIDER;
         return existing.getPaymentType() == null
                 && existing.getOutcome() == command.getOutcome()
-                && existing.getAmount().compareTo(command.getAmount()) == 0
+                && existing.getProviderAmount().compareTo(command.getProviderAmount()) == 0
                 && (exactPaymentNumber || providerConfirmationAfterAdmin);
     }
 

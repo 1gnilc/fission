@@ -286,3 +286,7 @@ mvn verify
 - 不要在共享数据库或未备份的现有数据库上试运行初始化脚本。
 - 自动化测试只能连接由 Testcontainers 管理的临时数据库。
 - 本目录只处理 MySQL 结构和基础数据，不负责 Redis 初始化。
+
+## Two-place platform amounts
+
+For an existing six-place database, use the read-only preflight and guarded migration in [deploy/migrations](../migrations/README.md) before starting the new application. Replaying CREATE TABLE IF NOT EXISTS does not change existing monetary columns or add provider_amount.

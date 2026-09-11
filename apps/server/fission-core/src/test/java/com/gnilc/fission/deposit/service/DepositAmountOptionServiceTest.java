@@ -49,8 +49,8 @@ class DepositAmountOptionServiceTest {
 
         assertThat(id).isEqualTo(7L);
         verify(amountOptions).save(org.mockito.ArgumentMatchers.argThat(option ->
-                new BigDecimal("3000.000000").equals(option.getAmount())
-                        && new BigDecimal("200.000000").equals(option.getGift())));
+                new BigDecimal("3000.000000").compareTo(option.getAmount()) == 0
+                        && new BigDecimal("200.000000").compareTo(option.getGift()) == 0));
     }
 
     @Test
@@ -66,8 +66,8 @@ class DepositAmountOptionServiceTest {
 
         assertThat(amountOptions.create(dto)).isEqualTo(7L);
         verify(amountOptions).save(org.mockito.ArgumentMatchers.argThat(option ->
-                new BigDecimal("12.120000").equals(option.getAmount())
-                        && new BigDecimal("0.010000").equals(option.getGift())));
+                new BigDecimal("12.120000").compareTo(option.getAmount()) == 0
+                        && new BigDecimal("0.010000").compareTo(option.getGift()) == 0));
 
         dto.setAmount("12.12100");
         assertThatThrownBy(() -> amountOptions.create(dto))

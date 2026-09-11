@@ -30,7 +30,7 @@
 
 ## Money
 
-- Keep API monetary values as decimal strings. Reuse the integer helpers in `src/utils/money.ts` for comparison, arithmetic, and formatting; do not convert money to floating-point `Number` values.
+- Keep amount and percentage API/editing values as decimal strings. Calculate with `Decimal` from `@vben/utils/decimal` and use `@vben/utils/decimal-utils` for lossless formatting. `src/utils/money.ts` owns currency presentation only; final chart/progress coordinates may convert to number, while business calculation retains Decimal precision.
 
 ## Styling
 

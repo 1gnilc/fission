@@ -856,7 +856,9 @@
       "transactionStatus": "交易状态",
       "type": "类型",
       "title": "通道名称",
-      "updated": "更新时间"
+      "updated": "更新时间",
+      "providerAmount": "渠道原始金额",
+      "platformAmount": "平台金额"
     },
     "messages": {
       "actionConfirm": "确定执行该操作吗？",
@@ -1032,7 +1034,9 @@
   },
   "customerSupport": {
     "title": "客服设置",
-    "actions": { "retry": "重试" },
+    "actions": {
+      "retry": "重试"
+    },
     "form": {
       "supportLink": "Telegram 客服链接",
       "channelLink": "Telegram 频道链接",

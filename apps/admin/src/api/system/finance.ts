@@ -127,26 +127,26 @@ export namespace FinanceApi {
     id: string;
     nickname: string;
     paymentChannelId: string;
-    paidTime?: string;
+    paidTime?: null | string;
     paidAmount: string;
     phone: string;
     principal: string;
     provider: PaymentProvider;
     providerChannelCode: null | string;
-    source?: DepositSource;
+    source?: DepositSource | null;
     status: DepositStatus;
     transactionNo: string;
   }
 
   export interface DepositDetail {
     callbackUrl: string;
-    checkoutUrl?: string;
+    checkoutUrl?: null | string;
     collectionRedirectUrl: string;
-    completionReason?: string;
+    completionReason?: null | string;
     paymentTransactionId: string;
     provider: PaymentProvider;
     providerChannelCode: null | string;
-    providerTransactionNo?: string;
+    providerTransactionNo?: null | string;
     transactionStatus: 'CLOSED' | 'COMPLETED' | 'IN_PROGRESS';
   }
 
@@ -166,16 +166,17 @@ export namespace FinanceApi {
   }
 
   export interface ProviderCallbackLog {
-    amount?: string;
-    contentType?: string;
+    amount?: null | string;
+    providerAmount?: null | string;
+    contentType?: null | string;
     createTime: string;
     httpStatus: number;
     id: string;
     message: string;
-    paymentSubTransactionId?: string;
-    paymentNo?: string;
-    paymentType?: PaymentSubTransactionType;
-    outcome?: PaymentSubTransactionOutcome;
+    paymentSubTransactionId?: null | string;
+    paymentNo?: null | string;
+    paymentType?: null | PaymentSubTransactionType;
+    outcome?: null | PaymentSubTransactionOutcome;
     result: ProviderCallbackLogResult;
     truncated: boolean;
     transactionNo: string;
@@ -231,7 +232,7 @@ export namespace FinanceApi {
     accountHolder: string;
     accountNumber: string;
     amount: string;
-    bankName: string;
+    bankName: null | string;
     createTime: string;
     customerId: string;
     dialCode: string;
@@ -464,12 +465,12 @@ export function getAdminDepositDetail(transactionNo: string) {
 
 export function completeAdminDeposit(
   transactionNo: string,
-  amount: string,
+  providerAmount: string,
   reason: string,
 ) {
   return requestClient.post<null>(
     `/deposit-admin/complete/${encodeURIComponent(transactionNo)}`,
-    { amount, reason },
+    { providerAmount, reason },
   );
 }
 
@@ -490,7 +491,7 @@ export function getProviderCallbackLogPage(
 
 export function getProviderCallbackPayload(id: string) {
   return requestClient.post<{
-    contentType?: string;
+    contentType?: null | string;
     id: string;
     payload: string;
     truncated: boolean;

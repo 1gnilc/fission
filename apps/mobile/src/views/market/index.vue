@@ -10,6 +10,9 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
+import { Decimal } from '@vben/utils/decimal';
+import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
+
 import {
   completeWork,
   getProductList,
@@ -21,7 +24,7 @@ import {
 import NavBar from '#/components/nav-bar/index.vue';
 import { weekdayMessageKeys } from '#/locales/message-keys';
 import { useAuthStore } from '#/stores';
-import { formatNairaString, parseNairaMinorUnits } from '#/utils/money';
+import { formatNairaString } from '#/utils/money';
 
 type ProductActionStatus =
   | 'available'
@@ -215,16 +218,15 @@ async function openTransfer(product: Product) {
 
 function confirmTransfer() {
   const order = selectedOrder.value;
-  const amount = parseNairaMinorUnits(transferAmount.value);
-  const earningBalance = order
-    ? parseNairaMinorUnits(order.earningBalance)
+  const amount = /^\d+(?:\.\d+)?$/u.test(transferAmount.value)
+    ? new Decimal(transferAmount.value)
     : undefined;
   if (
     !order ||
-    amount === undefined ||
-    amount < 1n ||
-    earningBalance === undefined ||
-    amount > earningBalance
+    !amount ||
+    !hasAtMostDecimalPlaces(amount) ||
+    amount.lt('0.01') ||
+    amount.gt(order.earningBalance)
   ) {
     showToast({ message: t('market.invalidTransferAmount'), type: 'fail' });
     return;

@@ -5,6 +5,9 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
+import { Decimal } from '@vben/utils/decimal';
+import { toPlainString, toTrimmedString } from '@vben/utils/decimal-utils';
+
 import axios from 'axios';
 
 import {
@@ -15,13 +18,7 @@ import {
 import NavBar from '#/components/nav-bar/index.vue';
 import { weekdayMessageKeys } from '#/locales/message-keys';
 import { useAuthStore } from '#/stores';
-import {
-  compareMoneyStrings,
-  formatNairaString,
-  formatWholeNairaString,
-  multiplyMoneyByPercentageToWholeUnits,
-  subtractWholeMoneyStrings,
-} from '#/utils/money';
+import { formatNairaString, formatWholeNairaString } from '#/utils/money';
 
 const { locale, t } = useI18n();
 const router = useRouter();
@@ -45,16 +42,11 @@ const withdrawalNoticeMessageKeys = [
 ] as const;
 const availableBalance = computed(() => auth.userInfo?.balance ?? '0.00');
 const feeAmount = computed(() =>
-  config.value
-    ? multiplyMoneyByPercentageToWholeUnits(
-        selectedAmount.value,
-        config.value.feeRate,
-      )
-    : '0',
+  config.value ? calculateFee(selectedAmount.value, config.value.feeRate) : '0',
 );
 const netAmount = computed(() =>
-  compareMoneyStrings(selectedAmount.value, feeAmount.value) > 0
-    ? subtractWholeMoneyStrings(selectedAmount.value, feeAmount.value)
+  new Decimal(selectedAmount.value).gt(feeAmount.value)
+    ? toPlainString(new Decimal(selectedAmount.value).minus(feeAmount.value), 0)
     : '0',
 );
 const canSubmit = computed(
@@ -65,13 +57,12 @@ const canSubmit = computed(
     !submitting.value &&
     !isAmountUnavailable(selectedAmount.value),
 );
-const percentFormatter = computed(
-  () =>
-    new Intl.NumberFormat(locale.value, {
-      maximumFractionDigits: 2,
-      style: 'percent',
-    }),
-);
+function calculateFee(amount: string, rate: string) {
+  return new Decimal(amount)
+    .times(rate)
+    .dividedBy(100)
+    .toFixed(0, Decimal.ROUND_HALF_UP);
+}
 
 function formatBalance(amount: string) {
   return formatNairaString(amount, locale.value);
@@ -102,13 +93,10 @@ function cancelPaymentPassword() {
 
 function isAmountUnavailable(amount: string) {
   if (!config.value) return true;
-  const fee = multiplyMoneyByPercentageToWholeUnits(
-    amount,
-    config.value.feeRate,
-  );
+  const fee = calculateFee(amount, config.value.feeRate);
   return (
-    compareMoneyStrings(amount, availableBalance.value) > 0 ||
-    compareMoneyStrings(amount, fee) <= 0
+    new Decimal(amount).gt(availableBalance.value) ||
+    new Decimal(amount).lte(fee)
   );
 }
 
@@ -321,9 +309,7 @@ watch(paymentPassword, (value) => {
             <div class="withdraw-page__summary-row">
               <dt>{{ t('withdraw.feeRate') }}</dt>
               <dd>
-                {{
-                  percentFormatter.format(Number(config?.feeRate ?? 0) / 100)
-                }}
+                {{ `${toTrimmedString(new Decimal(config?.feeRate ?? '0'))}%` }}
               </dd>
             </div>
             <div class="withdraw-page__summary-row">

@@ -13,6 +13,8 @@ import { IconifyIcon } from '@vben/icons';
 import { useI18n } from '@vben/locales';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 import { getCurrentTimezone } from '@vben/utils';
+import { Decimal } from '@vben/utils/decimal';
+import { toPlainString } from '@vben/utils/decimal-utils';
 
 import {
   ElAlert,
@@ -333,14 +335,16 @@ function summaryCard(
 }
 
 function money(value: StatisticsApi.Amount): string {
-  return moneyFormatter.value.format(value);
+  return moneyFormatter.value.format(toPlainString(new Decimal(value)));
 }
 
 function primaryMoneyParts(value: StatisticsApi.Amount): {
   currency: string;
   value: string;
 } {
-  const parts = moneyFormatter.value.formatToParts(value);
+  const parts = moneyFormatter.value.formatToParts(
+    toPlainString(new Decimal(value)),
+  );
   return {
     currency: parts.find(({ type }) => type === 'currency')?.value ?? 'NGN',
     value: parts

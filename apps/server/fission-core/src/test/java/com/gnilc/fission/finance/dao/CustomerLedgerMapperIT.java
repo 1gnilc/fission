@@ -56,7 +56,7 @@ class CustomerLedgerMapperIT {
         assertThat(ledgers.selectLedgerPage(Page.of(1, 20), query).getRecords())
                 .singleElement()
                 .extracting(CustomerLedgerVo::getAmount)
-                .isEqualTo(new BigDecimal("10.000000"));
+                .isEqualTo(new BigDecimal("10.00"));
     }
 
     private CustomerBo insertCustomer() {

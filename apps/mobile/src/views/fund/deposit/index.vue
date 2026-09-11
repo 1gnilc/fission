@@ -5,16 +5,15 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
+import { Decimal } from '@vben/utils/decimal';
+import { toPlainString } from '@vben/utils/decimal-utils';
+
 import axios from 'axios';
 
 import { getDepositCatalog, initiateDeposit } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
-import {
-  addMoneyStrings,
-  compareMoneyStrings,
-  formatNairaString,
-} from '#/utils/money';
+import { formatNairaString } from '#/utils/money';
 
 const { locale, t } = useI18n();
 const auth = useAuthStore();
@@ -37,9 +36,10 @@ const selectedPaymentChannel = computed(() =>
   paymentChannels.value.find(({ id }) => id === selectedPaymentChannelId.value),
 );
 const depositCredit = computed(() =>
-  addMoneyStrings(
-    selectedOption.value?.amount ?? '0.00',
-    selectedOption.value?.gift ?? '0.00',
+  toPlainString(
+    new Decimal(selectedOption.value?.amount ?? '0.00').plus(
+      selectedOption.value?.gift ?? '0.00',
+    ),
   ),
 );
 const canSubmit = computed(
@@ -54,7 +54,7 @@ function formatMoney(amount: string) {
 }
 
 function hasPositiveGift(gift: string) {
-  return compareMoneyStrings(gift, '0.00') > 0;
+  return new Decimal(gift).gt(0);
 }
 
 async function loadCatalog() {

@@ -856,7 +856,9 @@
       "transactionStatus": "Transaction status",
       "type": "Type",
       "title": "Channel name",
-      "updated": "Updated"
+      "updated": "Updated",
+      "providerAmount": "Original channel amount",
+      "platformAmount": "Platform amount"
     },
     "messages": {
       "actionConfirm": "Confirm this operation?",
@@ -1032,7 +1034,9 @@
   },
   "customerSupport": {
     "title": "Customer Support Settings",
-    "actions": { "retry": "Retry" },
+    "actions": {
+      "retry": "Retry"
+    },
     "form": {
       "supportLink": "Telegram Support Link",
       "channelLink": "Telegram Channel Link",

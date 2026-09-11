@@ -5,6 +5,9 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
+import { Decimal } from '@vben/utils/decimal';
+import { toPlainString } from '@vben/utils/decimal-utils';
+
 import { getReferralTierRules, getTeamOverview, ReferralApi } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
@@ -21,7 +24,7 @@ const loading = ref(false);
 const loadError = ref(false);
 const rules = ref<ReferralApi.TierRule[]>([]);
 const currentTier = ref<ReferralApi.Tier>('REGULAR');
-const qualifiedDirectReferralCount = ref(0);
+const qualifiedDirectReferralCount = ref('0');
 type TierProgressStatus = 'current' | 'reached' | 'unreached';
 const referralTierMessageKeys = {
   DIAMOND: 'team.referralTier.diamond',
@@ -48,8 +51,8 @@ const rule = computed(() =>
 const rate = computed(() => formatRate(rule.value?.rate));
 const referrals = computed(() => rule.value?.threshold ?? '--');
 
-function formatRate(value: number | undefined) {
-  return value === undefined ? '--' : value.toFixed(2);
+function formatRate(value: string | undefined) {
+  return value === undefined ? '--' : toPlainString(new Decimal(value));
 }
 
 function resolveTierStatus(
@@ -74,12 +77,13 @@ const tierStatuses = computed(() => {
       progress:
         threshold === 0
           ? 100
-          : Math.min(
+          : Decimal.min(
               100,
-              Math.round(
-                (qualifiedDirectReferralCount.value / threshold) * 100,
-              ),
-            ),
+              new Decimal(qualifiedDirectReferralCount.value)
+                .dividedBy(threshold)
+                .times(100)
+                .toDecimalPlaces(0, Decimal.ROUND_HALF_UP),
+            ).toNumber(),
       rate: formatRate(committedRule?.rate),
       status: resolveTierStatus(index, currentIndex),
       threshold,
@@ -98,9 +102,7 @@ async function loadRules() {
     ]);
     rules.value = committedRules;
     currentTier.value = overview.referralTier ?? 'REGULAR';
-    qualifiedDirectReferralCount.value = Number(
-      overview.qualifiedDirectReferralCount,
-    );
+    qualifiedDirectReferralCount.value = overview.qualifiedDirectReferralCount;
   } catch {
     loadError.value = true;
   } finally {

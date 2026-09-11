@@ -623,7 +623,7 @@ class CustomerServiceImplTest {
         verify(balanceMovements).apply(
                 99L,
                 LedgerType.REGISTRATION_GIFT,
-                new BigDecimal("25.000000"),
+                new BigDecimal("25.00"),
                 "99");
     }
 
@@ -634,13 +634,13 @@ class CustomerServiceImplTest {
         verify(balanceMovements).apply(
                 org.mockito.ArgumentMatchers.eq(CUSTOMER_ID),
                 org.mockito.ArgumentMatchers.eq(LedgerType.COMPANY_REWARD),
-                org.mockito.ArgumentMatchers.eq(new BigDecimal("25.500000")),
+                org.mockito.ArgumentMatchers.argThat(value -> value.compareTo(new BigDecimal("25.500000")) == 0),
                 argThat(reference -> reference.matches("[0-9a-f]{32}")));
     }
 
     @Test
     void adminBalanceAdjustmentAcceptsSeventeenIntegerDigits() {
-        BigDecimal maximumAmount = new BigDecimal("99999999999999999.990000");
+        BigDecimal maximumAmount = new BigDecimal("99999999999999999.99");
 
         customers.addBalance(balanceAdjustment("99999999999999999.99"));
 
@@ -658,7 +658,7 @@ class CustomerServiceImplTest {
         verify(balanceMovements).apply(
                 org.mockito.ArgumentMatchers.eq(CUSTOMER_ID),
                 org.mockito.ArgumentMatchers.eq(LedgerType.PENALTY),
-                org.mockito.ArgumentMatchers.eq(new BigDecimal("25.500000")),
+                org.mockito.ArgumentMatchers.argThat(value -> value.compareTo(new BigDecimal("25.500000")) == 0),
                 argThat(reference -> reference.matches("[0-9a-f]{32}")));
     }
 

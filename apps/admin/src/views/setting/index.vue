@@ -6,6 +6,11 @@ import { onBeforeRouteLeave } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
+import { Decimal } from '@vben/utils/decimal';
+import {
+  hasAtMostDecimalPlaces,
+  toPlainString,
+} from '@vben/utils/decimal-utils';
 
 import { ElAlert, ElButton, ElMessage } from 'element-plus';
 
@@ -13,10 +18,7 @@ import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
 import { getRegSetting, updateRegSetting } from '#/api';
 import { $t } from '#/locales';
-import {
-  canonicalizeAmount,
-  NON_NEGATIVE_AMOUNT_PATTERN,
-} from '#/utils/amount';
+import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
 interface SettingForm {
   normalRegistrationCountryCodes: string[];
@@ -61,9 +63,16 @@ const schema: VbenFormSchema<SettingForm>[] = [
     },
     fieldName: 'regGiftAmount',
     label: $t('page.regSetting.form.giftAmount'),
-    rules: z.string().regex(NON_NEGATIVE_AMOUNT_PATTERN, {
-      message: $t('page.regSetting.validation.giftAmount'),
-    }),
+    rules: z
+      .string()
+      .refine(
+        (value) =>
+          AMOUNT_INPUT_PATTERN.test(value) &&
+          hasAtMostDecimalPlaces(new Decimal(value)),
+        {
+          message: $t('page.regSetting.validation.giftAmount'),
+        },
+      ),
   },
 ];
 
@@ -96,7 +105,10 @@ function canonicalizeForm(values: SettingForm): SettingForm {
       values.normalRegistrationCountryCodes,
     ),
     regGiftAmount:
-      canonicalizeAmount(values.regGiftAmount) ?? values.regGiftAmount,
+      (AMOUNT_INPUT_PATTERN.test(values.regGiftAmount) &&
+      hasAtMostDecimalPlaces(new Decimal(values.regGiftAmount))
+        ? toPlainString(new Decimal(values.regGiftAmount))
+        : undefined) ?? values.regGiftAmount,
   };
 }
 
@@ -122,7 +134,10 @@ async function save() {
   const values = await formApi.getValues<SettingForm>();
   const candidate = canonicalizeForm(values);
   if (
-    !canonicalizeAmount(values.regGiftAmount) ||
+    !(AMOUNT_INPUT_PATTERN.test(values.regGiftAmount) &&
+    hasAtMostDecimalPlaces(new Decimal(values.regGiftAmount))
+      ? toPlainString(new Decimal(values.regGiftAmount))
+      : undefined) ||
     isEqual(candidate, initialValues.value)
   )
     return;

@@ -10,30 +10,26 @@ import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+import com.gnilc.common.utils.DecimalUtils;
 
 /** Serializes an annotated {@link BigDecimal} without rounding or exponent notation. */
 public final class FormatBigDecimalSerializer
         extends StdSerializer<BigDecimal>
         implements ContextualSerializer {
     private final int minScale;
-    private final boolean writeAsString;
 
     public FormatBigDecimalSerializer() {
-        this(FormatBigDecimal.DEFAULT_MIN_SCALE,
-                FormatBigDecimal.DEFAULT_WRITE_AS_STRING);
+        this(DecimalUtils.DEFAULT_DECIMAL_PLACES);
     }
 
     private FormatBigDecimalSerializer(
-            int minScale,
-            boolean writeAsString) {
+            int minScale) {
         super(BigDecimal.class);
         if (minScale < 0) {
             throw new IllegalArgumentException(
                     "BigDecimal JSON minimum scale cannot be negative");
         }
         this.minScale = minScale;
-        this.writeAsString = writeAsString;
     }
 
     @Override
@@ -41,12 +37,7 @@ public final class FormatBigDecimalSerializer
             BigDecimal value,
             JsonGenerator generator,
             SerializerProvider serializers) throws IOException {
-        String formatted = format(value);
-        if (writeAsString) {
-            generator.writeString(formatted);
-        } else {
-            generator.writeNumber(formatted);
-        }
+        generator.writeString(format(value));
     }
 
     @Override
@@ -64,14 +55,12 @@ public final class FormatBigDecimalSerializer
         return format == null
                 ? this
                 : new FormatBigDecimalSerializer(
-                        format.minScale(), format.writeAsString());
+                        format.minScale());
     }
 
     private String format(BigDecimal value) {
         int meaningfulScale = Math.max(
                 value.stripTrailingZeros().scale(), 0);
-        return value.setScale(
-                Math.max(minScale, meaningfulScale),
-                RoundingMode.UNNECESSARY).toPlainString();
+        return DecimalUtils.toPlainString(value, Math.max(minScale, meaningfulScale));
     }
 }

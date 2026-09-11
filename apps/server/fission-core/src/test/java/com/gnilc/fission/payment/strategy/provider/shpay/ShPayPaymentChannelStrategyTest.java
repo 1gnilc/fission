@@ -315,7 +315,7 @@ class ShPayPaymentChannelStrategyTest {
         assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
         assertThat(command.getValue().getProviderTransactionNo())
                 .isEqualTo("SHPAY-ORDER-1");
-        assertThat(command.getValue().getAmount())
+        assertThat(command.getValue().getProviderAmount())
                 .isEqualByComparingTo("40.123400");
         assertThat(response.getContentAsString()).isEqualTo("SUCCESS");
     }
@@ -355,7 +355,7 @@ class ShPayPaymentChannelStrategyTest {
         assertThat(command.getValue().getPaymentType())
                 .isEqualTo(PaymentSubTransactionType.REPEAT);
         assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
-        assertThat(command.getValue().getAmount())
+        assertThat(command.getValue().getProviderAmount())
                 .isEqualByComparingTo("60.000100");
     }
 
@@ -402,6 +402,20 @@ class ShPayPaymentChannelStrategyTest {
         assertThat(command.getValue().getPaymentNo()).isEqualTo("PAYMENT-REF-1");
         assertThat(command.getValue().getOutcome())
                 .isEqualTo(PaymentSubTransactionOutcome.SUCCEEDED);
+    }
+
+    @Test
+    void rejectsUnrepresentableInitiationAmountsBeforeSendingHttp() {
+        CollectionInitiationRequest request = collectionRequest();
+        for (String amount : java.util.List.of("100.001", "100000000000000000")) {
+            assertThatThrownBy(() -> strategy.initiateCollection(
+                    new CollectionInitiationRequest(request.getConfig(), request.getTransactionNo(),
+                            new BigDecimal(amount), request.getInitiatedAt(), request.getCallbackUrl(),
+                            request.getRedirectUrl(), request.getDescription())))
+                    .isInstanceOf(PaymentInitiationNotSentException.class)
+                    .hasMessage("SHPAY_COLLECTION_REQUEST_INVALID");
+        }
+        org.mockito.Mockito.verifyNoInteractions(httpClient);
     }
 
     @Test

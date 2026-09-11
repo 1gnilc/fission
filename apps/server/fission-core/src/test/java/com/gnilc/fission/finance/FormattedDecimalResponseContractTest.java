@@ -19,11 +19,11 @@ class FormattedDecimalResponseContractTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    void formatsResponseAmountsWithoutChangingDecimalRateContracts()
+    void formatsAmountsAndRatesAsDecimalStrings()
             throws Exception {
         CustomerInfoVo customer = new CustomerInfoVo();
         customer.setBalance(new BigDecimal("100.000000"));
-        customer.setDepositTotal(new BigDecimal("100.123400"));
+        customer.setDepositTotal(new BigDecimal("100.120000"));
         customer.setWithdrawTotal(new BigDecimal("0.000000"));
         ProductVo product = new ProductVo();
         product.setAmount(new BigDecimal("3000.100000"));
@@ -31,15 +31,16 @@ class FormattedDecimalResponseContractTest {
 
         JsonNode customerJson = objectMapper.valueToTree(customer);
         JsonNode productJson = objectMapper.valueToTree(product);
+        assertThat(productJson.path("dailyEarningRate").isTextual()).isTrue();
 
         assertThat(customerJson.path("balance").asText()).isEqualTo("100.00");
         assertThat(customerJson.path("depositTotal").asText())
-                .isEqualTo("100.1234");
+                .isEqualTo("100.12");
         assertThat(customerJson.path("withdrawTotal").asText())
                 .isEqualTo("0.00");
         assertThat(productJson.path("amount").asText()).isEqualTo("3000.10");
         assertThat(productJson.path("dailyEarningRate").asText())
-                .isEqualTo("1.00000");
+                .isEqualTo("1.00");
     }
 
     @Test
@@ -48,15 +49,15 @@ class FormattedDecimalResponseContractTest {
         DepositVo deposit = new DepositVo();
         deposit.setPrincipal(new BigDecimal("100.000000"));
         deposit.setGift(new BigDecimal("5.100000"));
-        deposit.setPaidAmount(new BigDecimal("100.123400"));
-        deposit.setCredit(new BigDecimal("105.223400"));
+        deposit.setPaidAmount(new BigDecimal("100.120000"));
+        deposit.setCredit(new BigDecimal("105.220000"));
 
         JsonNode json = objectMapper.valueToTree(deposit);
 
         assertThat(json.path("principal").asText()).isEqualTo("100.00");
         assertThat(json.path("gift").asText()).isEqualTo("5.10");
-        assertThat(json.path("paidAmount").asText()).isEqualTo("100.1234");
-        assertThat(json.path("credit").asText()).isEqualTo("105.2234");
+        assertThat(json.path("paidAmount").asText()).isEqualTo("100.12");
+        assertThat(json.path("credit").asText()).isEqualTo("105.22");
     }
 
     @Test
@@ -93,12 +94,12 @@ class FormattedDecimalResponseContractTest {
         WithdrawalConfigVo config = new WithdrawalConfigVo();
         config.setAmounts(List.of(
                 new BigDecimal("1000.000000"),
-                new BigDecimal("2000.123400")));
+                new BigDecimal("2000.000000")));
 
         JsonNode json = objectMapper.valueToTree(config);
 
         assertThat(json.path("amounts").get(0).asText()).isEqualTo("1000.00");
         assertThat(json.path("amounts").get(1).asText())
-                .isEqualTo("2000.1234");
+                .isEqualTo("2000.00");
     }
 }

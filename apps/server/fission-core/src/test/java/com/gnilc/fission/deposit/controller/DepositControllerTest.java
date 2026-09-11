@@ -141,7 +141,7 @@ class DepositControllerTest {
                 .andExpect(jsonPath("$.data.secret").doesNotExist());
         mvc.perform(post("/deposit-admin/complete/{transactionNo}", TRANSACTION_NO)
                         .contentType("application/json")
-                        .content("{\"amount\":\"100.123456\","
+                        .content("{\"providerAmount\":\"100.123456\","
                                 + "\"reason\":\"Bank confirmation\"}"))
                 .andExpect(status().isOk());
         verify(deposits).complete(

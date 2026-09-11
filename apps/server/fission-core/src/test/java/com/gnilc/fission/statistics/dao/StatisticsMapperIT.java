@@ -416,9 +416,9 @@ class StatisticsMapperIT {
         jdbc.update("""
                 INSERT INTO nv_payment_sub_transaction (
                     create_time, transaction_no, payment_type, outcome,
-                    payment_no, amount
-                ) VALUES (?, ?, ?, 'SUCCEEDED', UUID(), ?)
-                """, createTime, transactionNo, paymentType, amount);
+                    payment_no, amount, provider_amount
+                ) VALUES (?, ?, ?, 'SUCCEEDED', UUID(), ?, ?)
+                """, createTime, transactionNo, paymentType, amount, amount);
     }
 
     private void insertWithdrawal(Long customerId, String amount, String paidTime) {

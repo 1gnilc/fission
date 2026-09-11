@@ -76,7 +76,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Platform Currency**: The single currency used for Customer Balance and financial records. The current Platform Currency is Nigerian naira (`NGN`) for every Customer, independent of Country Calling Code.
 
-**Financial Amount Rule**: Platform Currency amounts use exact fixed-point values with a six-fractional-digit canonical storage scale, never binary floating-point values. Frontend JSON uses exact decimal strings with insignificant trailing zeroes removed and at least two fractional digits retained; storage scale is never exposed as presentation padding. Each owning workflow independently restricts its business precision: Deposit requests use at most two fractional digits, Provider Collection payments may use up to six, and Withdrawal and Transfer amounts use whole NGN.
+**Platform Amount**: An amount of Platform Currency used in platform balances and financial records, expressed in whole cents. It is distinct from an external Collected Amount, which may retain greater precision; Withdrawal and Transfer additionally require whole NGN amounts.
 
 **Customer Balance**: The authoritative current amount available to a Customer for supported Customer operations. It is a snapshot rather than a value reconstructed from the Customer Balance Ledger; see [ADR-0032](../../docs/adr/0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md).
 
@@ -93,6 +93,8 @@ The Customer Platform defines the Customer-facing business model delivered throu
 **Collection Amount**: The amount requested from the Customer by Collection Initiation. It equals Deposit Principal and excludes Deposit Gift and Deposit Credit.
 
 **Collected Amount**: The exact amount that one successful Collection Callback reports the Provider received. It may differ from the Collection Amount and is applied as one Payment Sub-Transaction; current NekPay, WatchPay, and Suppay require equality, while SHPay may report a different amount. _Avoid_: Requested Amount
+
+**Collection Posting Amount**: The Platform Currency amount assigned to one unique successful Collection payment under the confirmed two-decimal posting policy: its Collected Amount rounded independently to the nearest cent, with half-cent ties rounded up. It remains distinct from the exact Collected Amount; repeated delivery of the same payment does not create another posting amount.
 
 **Collection Outcome**: The Provider-reported result of a Collection. Current actionable payment processing applies `SUCCEEDED`; non-actionable processing, failure, and refund notifications remain distinct durable Callback Deliveries and do not create a Payment Sub-Transaction.
 
@@ -152,15 +154,15 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Deposit Principal**: The Customer-selected target amount of a Deposit. It determines the Deposit Gift threshold but does not cap Collected Amount or cumulative Paid Amount.
 
-**Paid Amount**: The exact cumulative amount of all successful Collection Payment Sub-Transactions belonging to one Deposit. It may be below, equal to, or above Deposit Principal and never includes Deposit Gift.
+**Paid Amount**: The sum of the Collection Posting Amounts of all successful Collection Payment Sub-Transactions belonging to one Deposit. It may be below, equal to, or above Deposit Principal and never includes Deposit Gift or unposted fractional differences in Collected Amount.
 
-**Ever-Deposited Customer**: A Customer with at least one Deposit whose status is `PAID`. The earliest such Deposit's Paid Time establishes when the Customer first became Ever-Deposited. This is a permanent historical Customer fact independent of Customer Account Status, Real Customer Classification, and Referral Relationships. _Avoid_: Qualified Customer, Valid Customer, Customer Who Has Deposited
+**Ever-Deposited Customer**: A Customer with at least one Deposit whose status is `PAID`, including a confirmed Collection whose Collection Posting Amount rounds to zero. The earliest such Deposit's Paid Time establishes this permanent historical fact, independent of Customer Account Status, Real Customer Classification, and Referral Relationships. _Avoid_: Qualified Customer, Valid Customer, Customer Who Has Deposited
 
 **Deposit Gift**: The platform-funded amount applied exactly once when Paid Amount first reaches or exceeds Deposit Principal. It contributes to Deposit Credit but not Customer Deposit Total.
 
 **Deposit Credit**: The cumulative amount added to Customer Balance for a Deposit, consisting of Paid Amount plus the Deposit Gift after its threshold has been reached.
 
-**Customer Deposit Total**: The cumulative successful Collection Payment Sub-Transaction amount of a Customer. It excludes Deposit Gift, Registration Gift, Referral Rewards, and every other balance movement.
+**Customer Deposit Total**: The sum of a Customer's successful Collection Posting Amounts. It excludes Deposit Gift, Registration Gift, Referral Rewards, unposted fractional differences in Collected Amount, and every other balance movement.
 
 **Customer Withdrawal Total**: The cumulative requested amount of a Customer's paid Withdrawals. It excludes rejected or transfer-failed Withdrawals and never decreases while paid Withdrawals remain final.
 
@@ -314,9 +316,9 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Team**: The aggregate of Team Customers owned by one Customer across L1, L2, and L3. _Distinct from_: Team Customer
 
-**Referral Level Reward**: A Deposit-funded reward independently calculated for the depositor's L1, L2, and L3 referrers using the configured rate for each relationship level. _Avoid_: Level Rebate, Level Commission
+**Referral Level Reward**: A Deposit-funded reward independently calculated from each Collection Posting Amount for the depositor's L1, L2, and L3 referrers using the configured rate for each relationship level. _Avoid_: Level Rebate, Level Commission
 
-**Referral Tier Reward**: A Deposit-funded reward calculated only for the depositor's direct referrer using that referrer's current Referral Tier rate. _Avoid_: Tier Rebate, Benefit Reward
+**Referral Tier Reward**: A Deposit-funded reward calculated from each Collection Posting Amount only for the depositor's direct referrer using that referrer's current Referral Tier rate. _Avoid_: Tier Rebate, Benefit Reward
 
 **Deposit Payment Application**: The atomic application of one new successful Collection Payment Sub-Transaction: it increases Paid Amount, Customer Balance, Customer Deposit Total, and Ledger evidence; settles Referral Rewards; conditionally applies Deposit Gift; and changes parent states only for INITIAL payment. The Sub-Transaction identity prevents repeated effects.
 

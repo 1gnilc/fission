@@ -36,13 +36,16 @@ public class TeamOverviewVo {
     private Long todayNewEverDepositedCustomerCount;
 
     /** L1 Referral Level Reward 当前佣金率。 */
-    private String level1CommissionRate;
+    @FormatBigDecimal
+    private BigDecimal level1CommissionRate;
 
     /** L2 Referral Level Reward 当前佣金率。 */
-    private String level2CommissionRate;
+    @FormatBigDecimal
+    private BigDecimal level2CommissionRate;
 
     /** L3 Referral Level Reward 当前佣金率。 */
-    private String level3CommissionRate;
+    @FormatBigDecimal
+    private BigDecimal level3CommissionRate;
 
     /** L1 Referral Level Reward 累计收益。 */
     @FormatBigDecimal
@@ -66,7 +69,7 @@ public class TeamOverviewVo {
     private Boolean autoTier;
 
     /** 当前 Referral Tier Reward 比例。 */
-    @FormatBigDecimal(writeAsString = false)
+    @FormatBigDecimal
     private BigDecimal currentTierRate;
 
     /** 下一 Referral Tier；最高 Tier 时为空。 */

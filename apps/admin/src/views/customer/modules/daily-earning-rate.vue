@@ -5,6 +5,8 @@ import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
+import { Decimal } from '@vben/utils/decimal';
+import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
 
 import { ElAlert, ElMessage } from 'element-plus';
 
@@ -110,11 +112,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
 function validRate(value: string) {
   if (value === '') return true;
   if (!/^(?:0|[1-9][0-9]{0,2})(?:\.[0-9]+)?$/u.test(value)) return false;
-  const rate = Number(value);
-  const decimals = value.includes('.')
-    ? (value.split('.')[1]?.replace(/0+$/u, '').length ?? 0)
-    : 0;
-  return rate >= 0.01 && rate <= 100 && decimals <= 2;
+  const rate = new Decimal(value);
+  return hasAtMostDecimalPlaces(rate) && rate.gte('0.01') && rate.lte('100');
 }
 </script>
 

@@ -151,6 +151,10 @@
                     <include>21_admin_capability_roles.sql</include>
                 </includes>
             </testResource>
+            <testResource>
+                <directory>${maven.multiModuleProjectDirectory}/deploy/migrations</directory>
+                <targetPath>sql/migrations</targetPath>
+            </testResource>
         </testResources>
     </build>
 

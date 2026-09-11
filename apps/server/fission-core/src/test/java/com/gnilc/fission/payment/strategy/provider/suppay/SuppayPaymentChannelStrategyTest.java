@@ -319,7 +319,7 @@ class SuppayPaymentChannelStrategyTest {
                 .isEqualTo(TRANSACTION_NO);
         assertThat(callback.getValue().getProviderTransactionNo())
                 .isEqualTo("pt123456789");
-        assertThat(callback.getValue().getAmount())
+        assertThat(callback.getValue().getProviderAmount())
                 .isEqualByComparingTo("100.00");
         assertThat(callback.getValue().getPaymentType())
                 .isEqualTo(PaymentSubTransactionType.INITIAL);
@@ -350,7 +350,7 @@ class SuppayPaymentChannelStrategyTest {
         ArgumentCaptor<VerifiedPaymentSubTransaction> callback =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
         verify(subTransactions).apply(callback.capture());
-        assertThat(callback.getValue().getAmount())
+        assertThat(callback.getValue().getProviderAmount())
                 .isEqualByComparingTo("3000.00");
     }
 
@@ -413,7 +413,7 @@ class SuppayPaymentChannelStrategyTest {
                 .isEqualTo("test123456");
         assertThat(callback.getValue().getProviderTransactionNo())
                 .isEqualTo("pt123456789");
-        assertThat(callback.getValue().getAmount())
+        assertThat(callback.getValue().getProviderAmount())
                 .isEqualByComparingTo("100");
         assertThat(callback.getValue().getOutcome())
                 .isEqualTo(PaymentSubTransactionOutcome.SUCCEEDED);

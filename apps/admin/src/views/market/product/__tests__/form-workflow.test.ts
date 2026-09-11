@@ -196,8 +196,8 @@ describe('product form workflow', () => {
       ).toBeUndefined();
     }
     expect(runtime.formValues).toMatchObject({
-      amount: 100,
-      dailyEarningRate: 1,
+      amount: '100.00',
+      dailyEarningRate: '1.00',
       files: [
         {
           name: 'images/solar.png',
@@ -212,7 +212,7 @@ describe('product form workflow', () => {
     for (const fieldName of ['amount', 'dailyEarningRate']) {
       expect(
         form.schema.find((field) => field.fieldName === fieldName)?.component,
-      ).toBe('InputNumber');
+      ).toBe('Input');
     }
     expect(runtime.api).not.toHaveProperty('getImagePage');
 
@@ -240,9 +240,9 @@ describe('product form workflow', () => {
 
     runtime.formApi.validate.mockResolvedValueOnce({ valid: true });
     runtime.formValues = {
-      amount: 100,
+      amount: '100.00',
       categoryId: '1',
-      dailyEarningRate: 1,
+      dailyEarningRate: '1',
       files: [{ raw: new File(['image'], 'product.png') }],
       imageObjectKey: '',
       level: 1,
@@ -253,9 +253,9 @@ describe('product form workflow', () => {
     await drawer.onConfirm();
     expect(runtime.uploadImage).toHaveBeenCalledOnce();
     expect(runtime.api.createProduct).toHaveBeenCalledWith({
-      amount: 100,
+      amount: '100.00',
       categoryId: '1',
-      dailyEarningRate: 1,
+      dailyEarningRate: '1',
       imageObjectKey: 'images/uploaded.png',
       level: 1,
       name: 'Solar One',

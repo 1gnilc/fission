@@ -11,6 +11,6 @@ public class ReferralTierVo {
     private String tier;
     private Integer threshold;
 
-    @FormatBigDecimal(writeAsString = false)
+    @FormatBigDecimal
     private BigDecimal rate;
 }

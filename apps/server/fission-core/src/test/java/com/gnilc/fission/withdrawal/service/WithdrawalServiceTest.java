@@ -211,7 +211,7 @@ class WithdrawalServiceTest {
             when(banks.getEnabled(44L)).thenReturn(bank);
             WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
             option.setAmount(new BigDecimal("3000"));
-            when(amountOptions.getByAmount(new BigDecimal("3000"))).thenReturn(option);
+            when(amountOptions.getByAmount(org.mockito.ArgumentMatchers.argThat(value -> value != null && value.compareTo(new BigDecimal("3000")) == 0))).thenReturn(option);
             when(settings.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
                     BigDecimal.ZERO.setScale(2),
                     new BigDecimal("1000.00"),
@@ -259,7 +259,7 @@ class WithdrawalServiceTest {
             when(banks.getEnabled(44L)).thenReturn(bank);
             WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
             option.setAmount(new BigDecimal("30001"));
-            when(amountOptions.getByAmount(new BigDecimal("30001"))).thenReturn(option);
+            when(amountOptions.getByAmount(org.mockito.ArgumentMatchers.argThat(value -> value != null && value.compareTo(new BigDecimal("30001")) == 0))).thenReturn(option);
             when(settings.getWithdrawalSettings()).thenReturn(new WithdrawalSettings(
                     new BigDecimal("1.00"),
                     new BigDecimal("1000"),
@@ -288,9 +288,9 @@ class WithdrawalServiceTest {
             assertThat(result.getNetAmount()).isEqualByComparingTo("29701");
             verify(withdrawalRecordService).save(
                     org.mockito.ArgumentMatchers.argThat(withdrawal ->
-                            new BigDecimal("300").equals(withdrawal.getFee())
+                            new BigDecimal("300").compareTo(withdrawal.getFee()) == 0
                                     && new BigDecimal("29701")
-                                            .equals(withdrawal.getNetAmount())
+                                            .compareTo(withdrawal.getNetAmount()) == 0
                                     && Long.valueOf(44L).equals(
                                     withdrawal.getPaymentBankId())
                                     && "Example Bank".equals(
@@ -298,7 +298,7 @@ class WithdrawalServiceTest {
             verify(balanceMovements).apply(
                     7L,
                     LedgerType.WITHDRAWAL_HOLD,
-                    new BigDecimal("30001"),
+                    new BigDecimal("30001.00"),
                     "91");
         }
     }

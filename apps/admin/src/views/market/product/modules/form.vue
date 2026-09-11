@@ -9,6 +9,8 @@ import { h, nextTick, ref } from 'vue';
 import { useVbenDrawer } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 import { isEqual } from '@vben/utils';
+import { Decimal } from '@vben/utils/decimal';
+import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
 
 import { ElMessage } from 'element-plus';
 
@@ -45,6 +47,16 @@ function onFileChange(file: UploadFile, files: UploadFiles) {
     void formApi.setFieldValue('files', [], false);
     ElMessage.error($t('page.marketProduct.validation.imageInvalid'));
   }
+}
+
+function validDecimal(value: string, maximum: string) {
+  if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/u.test(value)) return false;
+  const decimal = new Decimal(value);
+  return (
+    hasAtMostDecimalPlaces(decimal) &&
+    decimal.gte('0.01') &&
+    decimal.lte(maximum)
+  );
 }
 
 const schema: VbenFormSchema<ProductFormValues>[] = [
@@ -137,31 +149,26 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
     }),
   },
   {
-    component: 'InputNumber',
-    componentProps: {
-      controls: false,
-      max: 9_999_999_999.99,
-      min: 0.01,
-      precision: 2,
-    },
+    component: 'Input',
+    componentProps: { inputmode: 'decimal' },
     fieldName: 'amount',
     label: $t('page.marketProduct.form.amount'),
-    rules: createRequiredNumberRule({
-      max: 9_999_999_999.99,
-      message: $t('page.marketProduct.validation.amount'),
-      min: 0.01,
-    }),
+    rules: z
+      .string({ error: $t('page.marketProduct.validation.amount') })
+      .refine((value) => validDecimal(value, '9999999999.99'), {
+        message: $t('page.marketProduct.validation.amount'),
+      }),
   },
   {
-    component: 'InputNumber',
-    componentProps: { controls: false, max: 100, min: 0.01, precision: 2 },
+    component: 'Input',
+    componentProps: { inputmode: 'decimal' },
     fieldName: 'dailyEarningRate',
     label: $t('page.marketProduct.form.dailyEarningRate'),
-    rules: createRequiredNumberRule({
-      max: 100,
-      message: $t('page.marketProduct.validation.dailyEarningRate'),
-      min: 0.01,
-    }),
+    rules: z
+      .string({ error: $t('page.marketProduct.validation.dailyEarningRate') })
+      .refine((value) => validDecimal(value, '100'), {
+        message: $t('page.marketProduct.validation.dailyEarningRate'),
+      }),
   },
   {
     component: 'Switch',
@@ -230,12 +237,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }));
     const row = drawerApi.getData<Partial<MarketApi.Product>>();
     const values: Partial<ProductFormValues> = {
-      amount: row.amount === undefined ? undefined : Number(row.amount),
+      amount: row.amount,
       categoryId: row.categoryId ?? '',
-      dailyEarningRate:
-        row.dailyEarningRate === undefined
-          ? undefined
-          : Number(row.dailyEarningRate),
+      dailyEarningRate: row.dailyEarningRate,
       files: row.imageUrl
         ? [{ name: row.imageObjectKey ?? '', url: row.imageUrl }]
         : [],

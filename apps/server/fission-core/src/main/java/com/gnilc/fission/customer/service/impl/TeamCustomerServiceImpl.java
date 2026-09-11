@@ -140,9 +140,9 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         TeamOverviewVo result = teamCustomerDao.selectOverview(
                 customer.getId(), todayStart, tomorrowStart);
         ReferralLevelRates levelRates = settingService.getReferralLevelRates();
-        result.setLevel1CommissionRate(formatDecimal(levelRates.getLevel1()));
-        result.setLevel2CommissionRate(formatDecimal(levelRates.getLevel2()));
-        result.setLevel3CommissionRate(formatDecimal(levelRates.getLevel3()));
+        result.setLevel1CommissionRate(zeroIfNull(levelRates.getLevel1()));
+        result.setLevel2CommissionRate(zeroIfNull(levelRates.getLevel2()));
+        result.setLevel3CommissionRate(zeroIfNull(levelRates.getLevel3()));
         result.setInvitationCode(customer.getInvitationCode());
         result.setReferralTier(customer.getReferralTier());
         result.setAutoTier(customer.getAutoTier());
@@ -301,9 +301,6 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         overview.setNextTierRemaining(Math.max(0, nextTier.getThreshold() - count));
     }
 
-    private String formatDecimal(BigDecimal value) {
-        return zeroIfNull(value).setScale(2).toPlainString();
-    }
 
     private BigDecimal zeroIfNull(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;

@@ -289,7 +289,7 @@ class CustomerBalanceMovementServiceIT {
         assertThatThrownBy(() -> transactions.executeWithoutResult(ignored -> movements.apply(
                 customer.getId(),
                 type,
-                new BigDecimal("100.000001"),
+                new BigDecimal("100.01"),
                 reference)))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage(expectedMessage);
@@ -302,19 +302,19 @@ class CustomerBalanceMovementServiceIT {
     @Test
     void incomeThatExceedsTheStorageRangeLeavesNoWrites() {
         CustomerBo customer = insertCustomer(
-                "8052000010", "520010", "99999999999999999.999999");
+                "8052000010", "520010", "99999999999999999.99");
         String reference = "OVERFLOW-520010";
 
         assertThatThrownBy(() -> transactions.executeWithoutResult(ignored -> movements.apply(
                 customer.getId(),
                 LedgerType.COMPANY_REWARD,
-                new BigDecimal("0.000001"),
+                new BigDecimal("0.01"),
                 reference)))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The Customer balance limit would be exceeded.");
 
         assertThat(customers.getCustomer(customer.getId()).getBalance())
-                .isEqualByComparingTo("99999999999999999.999999");
+                .isEqualByComparingTo("99999999999999999.99");
         assertThat(findLedger(customer, reference).getList()).isEmpty();
     }
 
@@ -427,7 +427,7 @@ class CustomerBalanceMovementServiceIT {
                 Arguments.of(LedgerType.COMPANY_REWARD, new BigDecimal("-0.01"), "INVALID-NEGATIVE"),
                 Arguments.of(
                         LedgerType.COMPANY_REWARD,
-                        new BigDecimal("1.0000001"),
+                        new BigDecimal("1.001"),
                         "INVALID-SCALE"),
                 Arguments.of(
                         LedgerType.COMPANY_REWARD,

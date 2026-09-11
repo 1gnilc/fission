@@ -7,7 +7,13 @@ import { onBeforeRouteLeave } from 'vue-router';
 
 import { Page, VbenButton } from '@vben/common-ui';
 
-import { ElAlert, ElButton, ElInputNumber, ElMessage } from 'element-plus';
+import {
+  ElAlert,
+  ElButton,
+  ElInput,
+  ElInputNumber,
+  ElMessage,
+} from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
@@ -121,17 +127,13 @@ onBeforeRouteLeave(() => confirmDiscardChanges(dirty.value));
       </template>
 
       <template #rate="{ row }">
-        <ElInputNumber
+        <ElInput
           v-if="row.tier !== 'REGULAR'"
           v-model="row.rate"
           class="w-full"
-          :controls="false"
-          :max="100"
-          :min="0"
-          :precision="2"
-          :value-on-clear="0"
+          inputmode="decimal"
         />
-        <span v-else>{{ row.rate.toFixed(2) }}%</span>
+        <span v-else>{{ row.rate }}%</span>
       </template>
     </Grid>
   </Page>

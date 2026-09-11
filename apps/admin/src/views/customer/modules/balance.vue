@@ -7,6 +7,8 @@ import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
+import { Decimal } from '@vben/utils/decimal';
+import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
 
 import { ElDescriptions, ElDescriptionsItem, ElMessage } from 'element-plus';
 
@@ -14,7 +16,7 @@ import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
 import { addCustomerBalance, deductCustomerBalance } from '#/api';
 import { $t } from '#/locales';
-import { POSITIVE_AMOUNT_PATTERN } from '#/utils/amount';
+import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
 const emit = defineEmits<{ success: [] }>();
 
@@ -46,9 +48,17 @@ const schema: VbenFormSchema<BalanceForm>[] = [
     defaultValue: INITIAL_BALANCE_AMOUNT,
     fieldName: 'amount',
     label: $t('page.customer.form.balanceAmount'),
-    rules: z.string().regex(POSITIVE_AMOUNT_PATTERN, {
-      message: $t('page.customer.validation.balanceAmount'),
-    }),
+    rules: z
+      .string()
+      .refine(
+        (value) =>
+          AMOUNT_INPUT_PATTERN.test(value) &&
+          hasAtMostDecimalPlaces(new Decimal(value)) &&
+          new Decimal(value).gt(0),
+        {
+          message: $t('page.customer.validation.balanceAmount'),
+        },
+      ),
   },
 ];
 

@@ -32,4 +32,5 @@ public class PaymentSubTransactionBo implements Serializable {
     private PaymentSubTransactionOutcome outcome;
     private String paymentNo;
     private BigDecimal amount;
+    private BigDecimal providerAmount;
 }

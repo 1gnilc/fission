@@ -1,7 +1,7 @@
 import { requestClient } from '#/api/request';
 
 export interface Image {
-  contentLength: number;
+  contentLength: string;
   contentType: string;
   createTime: string;
   id: string;

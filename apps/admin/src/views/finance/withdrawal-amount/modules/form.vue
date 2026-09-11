@@ -6,6 +6,11 @@ import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
+import { Decimal } from '@vben/utils/decimal';
+import {
+  hasAtMostDecimalPlaces,
+  toPlainString,
+} from '@vben/utils/decimal-utils';
 
 import { ElMessage } from 'element-plus';
 
@@ -16,10 +21,7 @@ import {
   updateWithdrawalAmountOption,
 } from '#/api';
 import { $t } from '#/locales';
-import {
-  canonicalizePositiveIntegerAmount,
-  POSITIVE_INTEGER_AMOUNT_PATTERN,
-} from '#/utils/amount';
+import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
 const emit = defineEmits<{ success: [] }>();
 
@@ -44,9 +46,17 @@ const schema: VbenFormSchema<WithdrawalAmountForm>[] = [
     defaultValue: '0',
     fieldName: 'amount',
     label: $t('page.finance.fields.amount'),
-    rules: z.string().regex(POSITIVE_INTEGER_AMOUNT_PATTERN, {
-      message: $t('page.finance.validation.positiveIntegerAmount'),
-    }),
+    rules: z
+      .string()
+      .refine(
+        (value) =>
+          AMOUNT_INPUT_PATTERN.test(value) &&
+          hasAtMostDecimalPlaces(new Decimal(value), 0) &&
+          new Decimal(value).gt(0),
+        {
+          message: $t('page.finance.validation.positiveIntegerAmount'),
+        },
+      ),
   },
 ];
 
@@ -68,7 +78,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
-    const amount = canonicalizePositiveIntegerAmount(values.amount);
+    const amount =
+      AMOUNT_INPUT_PATTERN.test(values.amount) &&
+      hasAtMostDecimalPlaces(new Decimal(values.amount), 0) &&
+      new Decimal(values.amount).gt(0)
+        ? toPlainString(new Decimal(values.amount), 0)
+        : undefined;
     if (amount === undefined) return;
     drawerApi.lock();
     try {

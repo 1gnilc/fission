@@ -1,5 +1,7 @@
 package com.gnilc.fission.withdrawal.service;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.base.Preconditions;
@@ -29,8 +31,6 @@ import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.setting.service.WithdrawalSettings;
 import com.gnilc.fission.setting.service.WithdrawalSubmissionWindow;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
-import com.gnilc.fission.utils.DecimalRules;
-import com.gnilc.fission.withdrawal.WithdrawalAmountRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAccountBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAmountOptionBo;
@@ -152,7 +152,14 @@ public class WithdrawalService {
                 i18nMessageService.get("system.payment.bank.unavailable"));
         BigDecimal amount;
         try {
-            amount = WithdrawalAmountRules.parse(dto.getAmount());
+            String value = dto.getAmount();
+            if (value == null || !value.matches("(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]+)?")) {
+                throw new IllegalArgumentException("Invalid Withdrawal amount");
+            }
+            amount = new BigDecimal(value);
+            if (amount.signum() <= 0 || !DecimalUtils.hasAtMostDecimalPlaces(amount, 0)) {
+                throw new IllegalArgumentException("Invalid Withdrawal amount");
+            }
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     i18nMessageService.get("system.withdrawal.amount.invalid"), exception);
@@ -167,8 +174,11 @@ public class WithdrawalService {
         Preconditions.checkArgument(amount.compareTo(configuration.getMinAmount()) >= 0
                         && amount.compareTo(configuration.getMaxAmount()) <= 0,
                 i18nMessageService.get("system.withdrawal.amount.range.invalid"));
-        BigDecimal fee = WithdrawalAmountRules.calculateFee(
-                amount, configuration.getFeeRate());
+        BigDecimal feeRate = configuration.getFeeRate();
+        Preconditions.checkArgument(feeRate != null && feeRate.signum() >= 0,
+                i18nMessageService.get("system.withdrawal.amount.invalid"));
+        BigDecimal fee = amount.multiply(feeRate)
+                .divide(new BigDecimal("100"), 0, java.math.RoundingMode.HALF_UP);
         BigDecimal netAmount = amount.subtract(fee);
         Preconditions.checkArgument(netAmount.signum() > 0,
                 i18nMessageService.get("system.withdrawal.netAmount.invalid"));
@@ -196,7 +206,7 @@ public class WithdrawalService {
     public WithdrawalConfigVo getConfig() {
         WithdrawalSettings configuration = settingService.getWithdrawalSettings();
         WithdrawalConfigVo result = new WithdrawalConfigVo();
-        result.setFeeRate(configuration.getFeeRate().setScale(2).toPlainString());
+        result.setFeeRate(configuration.getFeeRate());
         result.setMinAmount(configuration.getMinAmount());
         result.setMaxAmount(configuration.getMaxAmount());
         WithdrawalSubmissionWindow window = configuration.getSubmissionWindow();
@@ -595,7 +605,7 @@ public class WithdrawalService {
     private void validateAmount(BigDecimal amount) {
         Preconditions.checkArgument(amount == null
                         || amount.signum() == 0
-                        || DecimalRules.isPositiveInteger(amount),
+                        || (amount != null && amount.signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(amount, 0)),
                 i18nMessageService.get("system.withdrawal.amount.range.invalid"));
     }
 

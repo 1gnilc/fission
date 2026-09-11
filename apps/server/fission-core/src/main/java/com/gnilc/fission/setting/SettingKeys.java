@@ -1,9 +1,9 @@
 package com.gnilc.fission.setting;
 
-import com.gnilc.fission.utils.DecimalRules;
+import com.gnilc.common.utils.DecimalUtils;
+
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.DayOfWeek;
@@ -150,11 +150,11 @@ public final class SettingKeys {
     /** 校验并规范化金额 Setting 业务值。 */
     private static BigDecimal validateAmount(BigDecimal value) {
         if (value == null || value.signum() < 0
-                || !DecimalRules.hasAtMostTwoDecimalPlaces(value)
+                || !DecimalUtils.hasAtMostDecimalPlaces(value)
                 || value.compareTo(MAX_AMOUNT) > 0) {
             throw new IllegalArgumentException("Invalid Setting amount");
         }
-        return value.setScale(2, RoundingMode.UNNECESSARY);
+        return DecimalUtils.format(value);
     }
 
     private static List<String> parseCountryCodes(String value) {
@@ -213,11 +213,11 @@ public final class SettingKeys {
     }
 
     private static BigDecimal validatePositiveIntegerAmount(BigDecimal value) {
-        if (!DecimalRules.isPositiveInteger(value)
+        if (!(value != null && value.signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(value, 0))
                 || value.compareTo(MAX_AMOUNT) > 0) {
             throw new IllegalArgumentException("Invalid Setting amount");
         }
-        return DecimalRules.normalizePositiveInteger(value);
+        return DecimalUtils.format(value, 0);
     }
 
     private static SettingKey<BigDecimal> percentageKey(String name) {
@@ -240,10 +240,10 @@ public final class SettingKeys {
     private static BigDecimal validatePercentage(BigDecimal value) {
         if (value == null || value.signum() < 0
                 || value.compareTo(new BigDecimal("100.00")) >= 0
-                || !DecimalRules.hasAtMostTwoDecimalPlaces(value)) {
+                || !DecimalUtils.hasAtMostDecimalPlaces(value)) {
             throw new IllegalArgumentException("Invalid Setting percentage");
         }
-        return value.setScale(2, RoundingMode.UNNECESSARY);
+        return DecimalUtils.format(value);
     }
 
     private static SettingKey<LocalTime> timeKey(String name) {

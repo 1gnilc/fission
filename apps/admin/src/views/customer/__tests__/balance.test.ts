@@ -30,8 +30,6 @@ const runtime = vi.hoisted(() => ({
   },
   formOptions: undefined as Record<string, any> | undefined,
   formValues: {} as Record<string, unknown>,
-  regexMessage: undefined as string | undefined,
-  regexPattern: undefined as RegExp | undefined,
 }));
 
 vi.mock('#/api', () => runtime.api);
@@ -45,19 +43,14 @@ vi.mock('#/adapter/confirm-discard-changes', () => ({
 
 vi.mock('#/adapter/form', async () => {
   const { defineComponent } = await import('vue');
-  const stringRule = {
-    regex: (pattern: RegExp, options: { message: string }) => {
-      runtime.regexPattern = pattern;
-      runtime.regexMessage = options.message;
-      return stringRule;
-    },
-  };
+  const { z } =
+    await vi.importActual<typeof import('@vben/common-ui')>('@vben/common-ui');
   return {
     useVbenForm: (options: Record<string, any>) => {
       runtime.formOptions = options;
       return [defineComponent({ render: () => null }), runtime.formApi];
     },
-    z: { string: () => stringRule },
+    z,
   };
 });
 
@@ -114,12 +107,16 @@ describe('customer balance adjustment', () => {
     const field = runtime.formOptions?.schema?.[0];
 
     expect(field.component).toBe('Input');
-    expect(runtime.regexMessage).toBe('page.customer.validation.balanceAmount');
-    expect(runtime.regexPattern?.test('0.00')).toBe(false);
-    expect(runtime.regexPattern?.test('25.50')).toBe(true);
-    expect(runtime.regexPattern?.test('25.50000')).toBe(true);
-    expect(runtime.regexPattern?.test('25.501')).toBe(false);
-    expect(runtime.regexPattern?.test('25.50100')).toBe(false);
+    for (const value of ['25.50', '25.50000', '99999999999999999.99']) {
+      expect(field.rules.safeParse(value).success).toBe(true);
+    }
+    for (const value of ['0.00', '25.501', '25.50100', '100000000000000000']) {
+      const result = field.rules.safeParse(value);
+      expect(result.success).toBe(false);
+      expect(result.error.issues[0].message).toBe(
+        'page.customer.validation.balanceAmount',
+      );
+    }
     wrapper.unmount();
   });
 

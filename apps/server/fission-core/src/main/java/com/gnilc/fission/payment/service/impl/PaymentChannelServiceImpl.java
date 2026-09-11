@@ -1,5 +1,7 @@
 package com.gnilc.fission.payment.service.impl;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -14,7 +16,6 @@ import com.gnilc.fission.payment.entity.vo.PaymentChannelVo;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
-import com.gnilc.fission.utils.FinancialAmountRules;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -135,12 +136,11 @@ public class PaymentChannelServiceImpl
             BigDecimal availableBalance) {
         Preconditions.checkArgument(availableBalance != null
                         && availableBalance.signum() >= 0
-                        && FinancialAmountRules.hasAtMostStorageScale(
-                                availableBalance),
+                        && (DecimalUtils.hasAtMostDecimalPlaces(availableBalance, 6) && availableBalance.precision() - availableBalance.scale() <= 17),
                 i18nMessageService.get("system.payment.channel.balance.invalid"));
         PaymentChannelBo channel = require(id);
         channel.setAvailableBalance(
-                FinancialAmountRules.normalizeStorage(availableBalance));
+                availableBalance);
         Preconditions.checkError(updateById(channel),
                 i18nMessageService.get(
                         "system.payment.channel.save.failed"));

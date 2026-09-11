@@ -1,5 +1,7 @@
 package com.gnilc.fission.payment.strategy.provider.mchmd5;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,7 +29,6 @@ import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.payment.strategy.callback.InvalidPaymentCallbackException;
 import com.gnilc.fission.payment.strategy.query.PaymentOrderQueryRateLimiter;
-import com.gnilc.fission.payment.strategy.amount.ProviderAmountFormatter;
 import com.gnilc.fission.payment.strategy.callback.ProviderCallbackExecutor;
 import com.gnilc.fission.payment.strategy.callback.ProviderCallbackRequestSnapshot;
 import com.gnilc.fission.payment.strategy.initiation.ProviderInitiationExchange;
@@ -50,7 +51,6 @@ import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
 import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
 import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
-import com.gnilc.fission.utils.DecimalRules;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AccessLevel;
@@ -1590,13 +1590,13 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
 
     private String formatCollectionAmount(BigDecimal value)
             throws MchMd5RequestValidationException {
-        if (value == null || value.signum() <= 0) {
+        if (value == null || value.signum() <= 0 || value.precision() - value.scale() > 17) {
             throw new MchMd5RequestValidationException(
                     "PAYMENT_AMOUNT_INVALID");
         }
         try {
-            return ProviderAmountFormatter.fixed(value, 2);
-        } catch (IllegalArgumentException exception) {
+            return DecimalUtils.toPlainString(value, 2);
+        } catch (ArithmeticException exception) {
             throw new MchMd5RequestValidationException(
                     "PAYMENT_AMOUNT_PRECISION_INVALID", exception);
         }
@@ -1605,11 +1605,11 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     /** 代付金额必须可无损规范化为整数元。 */
     private String formatTransferAmount(BigDecimal value)
             throws MchMd5RequestValidationException {
-        if (!DecimalRules.isPositiveInteger(value)) {
+        if (!(value != null && value.signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(value, 0))) {
             throw new MchMd5RequestValidationException(
                     "PAYMENT_TRANSFER_AMOUNT_NOT_INTEGER");
         }
-        return DecimalRules.normalizePositiveInteger(value).toPlainString();
+        return DecimalUtils.format(value, 0).toPlainString();
     }
 
     private String date(Instant value)

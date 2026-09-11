@@ -1,11 +1,12 @@
 package com.gnilc.fission.deposit.service.impl;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
-import com.gnilc.fission.deposit.DepositAmountRules;
 import com.gnilc.fission.deposit.dao.DepositAmountOptionDao;
 import com.gnilc.fission.deposit.entity.bo.DepositAmountOptionBo;
 import com.gnilc.fission.deposit.entity.dto.DepositAmountOptionDto;
@@ -88,14 +89,23 @@ public class DepositAmountOptionServiceImpl
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.deposit.amountOption.required"));
         DepositAmountOptionBo option = new DepositAmountOptionBo();
-        option.setAmount(parse(dto.getAmount(), true));
-        option.setGift(parse(dto.getGift(), false));
+        option.setAmount(parse(dto.getAmount()));
+        Preconditions.checkArgument(option.getAmount().signum() > 0,
+                i18nMessageService.get("system.deposit.amount.invalid"));
+        option.setGift(parse(dto.getGift()));
         return option;
     }
 
-    private BigDecimal parse(String value, boolean positive) {
+    private BigDecimal parse(String value) {
         try {
-            return DepositAmountRules.parse(value, positive);
+            if (value == null || !value.matches("(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]+)?")) {
+                throw new IllegalArgumentException("Invalid Deposit amount");
+            }
+            BigDecimal amount = new BigDecimal(value);
+            if (amount.signum() < 0 || !DecimalUtils.hasAtMostDecimalPlaces(amount)) {
+                throw new IllegalArgumentException("Invalid Deposit amount");
+            }
+            return amount;
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     i18nMessageService.get("system.deposit.amount.invalid"), exception);

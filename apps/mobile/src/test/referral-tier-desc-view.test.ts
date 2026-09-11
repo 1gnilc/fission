@@ -24,7 +24,7 @@ enableAutoUnmount(afterEach);
 
 const TEAM_OVERVIEW = {
   autoTier: true,
-  currentTierRate: 13,
+  currentTierRate: '13',
   everDepositedCustomerCount: '4',
   directRegistrationCount: '4',
   highestTier: false,
@@ -51,10 +51,10 @@ const TEAM_OVERVIEW = {
 describe('referral tier description view', () => {
   beforeEach(() => {
     vi.mocked(getReferralTierRules).mockResolvedValue([
-      { rate: 0, threshold: 0, tier: 'REGULAR' },
-      { rate: 13, threshold: 3, tier: 'GOLD' },
-      { rate: 16, threshold: 10, tier: 'PLATINUM' },
-      { rate: 20, threshold: 20, tier: 'DIAMOND' },
+      { rate: '0', threshold: 0, tier: 'REGULAR' },
+      { rate: '13', threshold: 3, tier: 'GOLD' },
+      { rate: '16', threshold: 10, tier: 'PLATINUM' },
+      { rate: '20', threshold: 20, tier: 'DIAMOND' },
     ]);
     vi.mocked(getTeamOverview).mockResolvedValue(TEAM_OVERVIEW);
   });
@@ -108,7 +108,7 @@ describe('referral tier description view', () => {
   it('keeps zero-referral progress valid with numeric thresholds', async () => {
     vi.mocked(getTeamOverview).mockResolvedValue({
       ...TEAM_OVERVIEW,
-      currentTierRate: 0,
+      currentTierRate: '0',
       nextTier: 'GOLD',
       nextTierRemaining: '3',
       nextTierThreshold: 3,

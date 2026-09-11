@@ -1,6 +1,7 @@
 import type { StatisticsApi } from '#/api';
 
 import { toUtcInstant } from '@vben/utils';
+import { DEFAULT_DECIMAL_PLACES } from '@vben/utils/decimal-utils';
 
 import dayjs from 'dayjs';
 import timezonePlugin from 'dayjs/plugin/timezone.js';
@@ -35,8 +36,8 @@ export function createNgnFormatter(locale: string): Intl.NumberFormat {
   return new Intl.NumberFormat(locale, {
     currency: 'NGN',
     currencyDisplay: 'code',
-    maximumFractionDigits: 6,
-    minimumFractionDigits: 2,
+    maximumFractionDigits: DEFAULT_DECIMAL_PLACES,
+    minimumFractionDigits: DEFAULT_DECIMAL_PLACES,
     style: 'currency',
   });
 }

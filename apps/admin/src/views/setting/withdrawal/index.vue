@@ -3,6 +3,11 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
+import { Decimal } from '@vben/utils/decimal';
+import {
+  hasAtMostDecimalPlaces,
+  toPlainString,
+} from '@vben/utils/decimal-utils';
 
 import {
   ElAlert,
@@ -26,7 +31,7 @@ import {
   updateWithdrawalSetting,
 } from '#/api';
 import { $t } from '#/locales';
-import { canonicalizePositiveIntegerAmount } from '#/utils/amount';
+import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
 import { useSettingScheduleOptions } from '../setting-schedule-options';
 
@@ -65,8 +70,18 @@ async function save() {
     return;
   }
 
-  const minAmount = canonicalizePositiveIntegerAmount(form.minAmount);
-  const maxAmount = canonicalizePositiveIntegerAmount(form.maxAmount);
+  const minAmount =
+    AMOUNT_INPUT_PATTERN.test(form.minAmount) &&
+    hasAtMostDecimalPlaces(new Decimal(form.minAmount), 0) &&
+    new Decimal(form.minAmount).gt(0)
+      ? toPlainString(new Decimal(form.minAmount), 0)
+      : undefined;
+  const maxAmount =
+    AMOUNT_INPUT_PATTERN.test(form.maxAmount) &&
+    hasAtMostDecimalPlaces(new Decimal(form.maxAmount), 0) &&
+    new Decimal(form.maxAmount).gt(0)
+      ? toPlainString(new Decimal(form.maxAmount), 0)
+      : undefined;
   if (minAmount === undefined || maxAmount === undefined) {
     ElMessage.error($t('page.finance.validation.positiveIntegerAmount'));
     return;

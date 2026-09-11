@@ -1,9 +1,10 @@
 package com.gnilc.fission.deposit.service;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
-import com.gnilc.fission.deposit.DepositAmountRules;
 import com.gnilc.fission.deposit.entity.bo.DepositAmountOptionBo;
 import com.gnilc.fission.deposit.entity.vo.DepositCatalogVo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
@@ -64,7 +65,14 @@ public class DepositCatalogService {
 
     private BigDecimal parseAmount(String value) {
         try {
-            return DepositAmountRules.parse(value, true);
+            if (value == null || !value.matches("(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]+)?")) {
+                throw new IllegalArgumentException("Invalid Deposit amount");
+            }
+            BigDecimal amount = new BigDecimal(value);
+            if (amount.signum() <= 0 || !DecimalUtils.hasAtMostDecimalPlaces(amount)) {
+                throw new IllegalArgumentException("Invalid Deposit amount");
+            }
+            return amount;
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     i18nMessageService.get("system.deposit.amount.unavailable"), exception);

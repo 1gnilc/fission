@@ -508,7 +508,7 @@ class DepositApiIT extends AdminApiTestSupport {
 
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
-                .body(Map.of("amount", "100.123456", "reason", "Verified payment"))
+                .body(Map.of("providerAmount", "100.123456", "reason", "Verified payment"))
                 .post("/api/deposit-admin/complete/{transactionNo}", transactionNo)
                 .then().statusCode(200).body("code", equalTo(0));
 
@@ -517,8 +517,8 @@ class DepositApiIT extends AdminApiTestSupport {
                 .then().statusCode(200).body("code", equalTo(0))
                 .body("data.status", equalTo("PAID"))
                 .body("data.source", equalTo("ADMIN"))
-                .body("data.paidAmount", equalTo("100.123456"))
-                .body("data.credit", equalTo("105.123456"))
+                .body("data.paidAmount", equalTo("100.12"))
+                .body("data.credit", equalTo("105.12"))
                 .body("data.completionReason", equalTo("Verified payment"));
         given().header("Authorization", bearer(customerToken))
                 .post("/api/deposit/info/{transactionNo}", transactionNo)
@@ -528,7 +528,7 @@ class DepositApiIT extends AdminApiTestSupport {
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?",
                 BigDecimal.class, customerId("8031234567")))
-                .isEqualByComparingTo("105.123456");
+                .isEqualByComparingTo("105.12");
         assertThat(jdbc.queryForObject(
                 "SELECT payment_type FROM nv_payment_sub_transaction WHERE transaction_no = ?",
                 String.class, transactionNo)).isEqualTo("INITIAL");
@@ -538,6 +538,70 @@ class DepositApiIT extends AdminApiTestSupport {
         assertThat(jdbc.queryForObject(
                 "SELECT completion_admin_id FROM nv_payment_transaction WHERE transaction_no = ?",
                 Long.class, transactionNo)).isEqualTo(operatorId);
+    }
+
+
+    @Test
+    void subCentCollectionKeepsSuccessAndQualificationWithoutMoneyMovement() throws Exception {
+        register("8051000020", "123456");
+        String token = login("8051000020", "Strong#456");
+        Long customer = customerId("8051000020");
+        Long referrer = customerId("8031234567");
+        Long beforeQualified = jdbc.queryForObject("SELECT qualified_count FROM nv_customer WHERE id = ?", Long.class, referrer);
+        String transactionNo = given().header("Authorization", bearer(token))
+                .contentType(ContentType.JSON)
+                .body(Map.of("amount", "100.00", "paymentChannelId", shpayChannelId(),
+                        "redirectUrl", "http://localhost:6088/#/fund/deposit"))
+                .post("/api/deposit/initiate").then().statusCode(200).body("code", equalTo(0))
+                .extract().path("data.transactionNo");
+        Map<String, String> payment = shpayCallback(transactionNo, "ZERO-POSTING", "transAmt", "0.0049");
+        sendShpayCallback(transactionNo, payment).statusCode(200).body(equalTo("SUCCESS"));
+        sendShpayCallback(transactionNo, payment).statusCode(200).body(equalTo("SUCCESS"));
+        sendShpayCallback(transactionNo, shpayCallback(transactionNo, "ZERO-POSTING", "transAmt", "0.0048"))
+                .statusCode(409).body(equalTo("FAIL"));
+        assertThat(jdbc.queryForObject("SELECT provider_amount FROM nv_payment_sub_transaction WHERE transaction_no = ?",
+                BigDecimal.class, transactionNo)).isEqualByComparingTo("0.0049");
+        assertThat(jdbc.queryForObject("SELECT amount FROM nv_payment_sub_transaction WHERE transaction_no = ?",
+                BigDecimal.class, transactionNo)).isEqualByComparingTo("0.00");
+        assertThat(jdbc.queryForObject("SELECT status FROM nv_payment_transaction WHERE transaction_no = ?",
+                String.class, transactionNo)).isEqualTo("COMPLETED");
+        assertThat(jdbc.queryForObject("SELECT balance FROM nv_customer WHERE id = ?",
+                BigDecimal.class, customer)).isEqualByComparingTo("0.00");
+        assertThat(jdbc.queryForObject("SELECT deposit_total FROM nv_customer WHERE id = ?",
+                BigDecimal.class, customer)).isEqualByComparingTo("0.00");
+        assertThat(jdbc.queryForObject("SELECT ever_deposited FROM nv_customer WHERE id = ?",
+                Boolean.class, customer)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT qualified_count FROM nv_customer WHERE id = ?",
+                Long.class, referrer)).isEqualTo(beforeQualified + 1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_customer_ledger",
+                Integer.class)).isZero();
+        given().header("Authorization", bearer(token)).post("/api/deposit/info/{transactionNo}", transactionNo)
+                .then().statusCode(200).body("data.status", equalTo("PAID"))
+                .body("data.paidAmount", equalTo("0.00"));
+    }
+
+    @Test
+    void collectionRoundingControlsGiftAndReferralBases() throws Exception {
+        register("8051000021", "123456");
+        jdbc.update("UPDATE nv_setting SET value = '5.00' WHERE name = 'REFERRAL_LEVEL_REWARD_L1_RATE'");
+        String token = login("8051000021", "Strong#456");
+        String transactionNo = given().header("Authorization", bearer(token))
+                .contentType(ContentType.JSON)
+                .body(Map.of("amount", "100.00", "paymentChannelId", shpayChannelId(),
+                        "redirectUrl", "http://localhost:6088/#/fund/deposit"))
+                .post("/api/deposit/initiate").then().statusCode(200).body("code", equalTo(0))
+                .extract().path("data.transactionNo");
+        sendShpayCallback(transactionNo, shpayCallback(transactionNo, "ROUNDED-INITIAL", "transAmt", "99.9950"))
+                .statusCode(200).body(equalTo("SUCCESS"));
+        assertThat(jdbc.queryForObject("SELECT balance FROM nv_customer WHERE id = ?",
+                BigDecimal.class, customerId("8051000021"))).isEqualByComparingTo("105.00");
+        sendShpayCallback(transactionNo, shpayCallback(transactionNo, "ROUNDED-REPEAT", "paymentAmount", "100.0950"))
+                .statusCode(200).body(equalTo("SUCCESS"));
+        assertThat(jdbc.queryForObject("SELECT deposit_total FROM nv_customer WHERE id = ?",
+                BigDecimal.class, customerId("8051000021"))).isEqualByComparingTo("200.10");
+        assertThat(jdbc.queryForList("SELECT amount FROM nv_customer_ledger WHERE type = 'REFERRAL_LEVEL_REWARD' ORDER BY id",
+                BigDecimal.class)).usingComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+                .containsExactly(new BigDecimal("5.00"), new BigDecimal("5.01"));
     }
 
     private Map<String, String> collectionCallback(

@@ -24,6 +24,7 @@ public class ProductVo {
     @FormatBigDecimal
     private BigDecimal amount;
     @JsonSerialize(using = ToStringSerializer.class)
+    @FormatBigDecimal
     private BigDecimal dailyEarningRate;
     private Integer level;
     private ProductStatus status;

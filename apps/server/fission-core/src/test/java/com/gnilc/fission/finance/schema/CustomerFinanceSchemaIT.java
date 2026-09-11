@@ -94,18 +94,18 @@ class CustomerFinanceSchemaIT {
     }
 
     @Test
-    void customerAndLedgerAmountsUseSixDecimalStorage() {
+    void customerAndLedgerAmountsUseTwoDecimalStorage() {
         runScript("sql/schema/11_customer_finance.sql");
 
         assertThat(decimalDefinition("nv_customer", "balance"))
-                .containsEntry("numeric_precision", 23L)
-                .containsEntry("numeric_scale", 6L);
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
         assertThat(decimalDefinition("nv_customer_ledger", "amount"))
-                .containsEntry("numeric_precision", 23L)
-                .containsEntry("numeric_scale", 6L);
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
         assertThat(decimalDefinition("nv_customer_ledger", "balance_after"))
-                .containsEntry("numeric_precision", 23L)
-                .containsEntry("numeric_scale", 6L);
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
     }
 
     @Test
@@ -152,11 +152,11 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/13_customer_deposit.sql");
 
         assertThat(decimalDefinition("nv_deposit_amount_option", "amount"))
-                .containsEntry("numeric_precision", 23L)
-                .containsEntry("numeric_scale", 6L);
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
         assertThat(decimalDefinition("nv_deposit", "principal"))
-                .containsEntry("numeric_precision", 23L)
-                .containsEntry("numeric_scale", 6L);
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
         assertThat(columnDefinition("nv_payment_channel", "provider"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "NO");
@@ -164,8 +164,8 @@ class CustomerFinanceSchemaIT {
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "YES");
         assertThat(decimalDefinition("nv_deposit", "paid_amount"))
-                .containsEntry("numeric_precision", 23L)
-                .containsEntry("numeric_scale", 6L);
+                .containsEntry("numeric_precision", 19L)
+                .containsEntry("numeric_scale", 2L);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                 FROM information_schema.columns

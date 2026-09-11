@@ -77,7 +77,7 @@ class PaymentSubTransactionApplicationTest {
                         messages);
 
         PaymentTransactionBo transaction = collectionTransaction();
-        DepositBo deposit = deposit("100.000000", "5.000000", "0.000000");
+        DepositBo deposit = deposit("100.00", "5.00", "0.00");
         CustomerBo customer = new CustomerBo();
         customer.setId(30L);
         when(transactions.getByTransactionNo(TRANSACTION_NO, true))
@@ -87,7 +87,7 @@ class PaymentSubTransactionApplicationTest {
         when(customers.getCustomer(30L)).thenReturn(customer);
         when(subTransactions.insert(any())).thenReturn(true);
         when(customers.increaseDepositTotal(
-                30L, new BigDecimal("40.000000"))).thenReturn(true);
+                30L, new BigDecimal("40.00"))).thenReturn(true);
         when(transactions.updateById(transaction)).thenReturn(true);
         when(deposits.updateById(deposit)).thenReturn(true);
 
@@ -106,7 +106,7 @@ class PaymentSubTransactionApplicationTest {
 
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.APPLIED);
-        assertThat(deposit.getPaidAmount()).isEqualByComparingTo("40.000000");
+        assertThat(deposit.getPaidAmount()).isEqualByComparingTo("40.00");
         assertThat(deposit.getStatus()).isEqualTo(DepositStatus.PAID);
         assertThat(deposit.getPaidTime()).isEqualTo(APPLIED_AT);
         assertThat(transaction.getStatus())
@@ -114,12 +114,12 @@ class PaymentSubTransactionApplicationTest {
         verify(movements).apply(
                 30L,
                 LedgerType.DEPOSIT,
-                new BigDecimal("40.000000"),
+                new BigDecimal("40.00"),
                 "20");
         verify(customers).increaseDepositTotal(
-                30L, new BigDecimal("40.000000"));
+                30L, new BigDecimal("40.00"));
         verify(referrals).settle(
-                customer, new BigDecimal("40.000000"), "20");
+                customer, new BigDecimal("40.00"), "20");
     }
 
     @Test
@@ -148,7 +148,7 @@ class PaymentSubTransactionApplicationTest {
         PaymentTransactionBo transaction = collectionTransaction();
         transaction.setStatus(PaymentTransactionStatus.COMPLETED);
         transaction.setProviderTransactionNo("PROVIDER-ORDER-1");
-        DepositBo deposit = deposit("100.000000", "5.000000", "40.000000");
+        DepositBo deposit = deposit("100.00", "5.00", "40.00");
         deposit.setStatus(DepositStatus.PAID);
         CustomerBo customer = new CustomerBo();
         customer.setId(30L);
@@ -160,25 +160,25 @@ class PaymentSubTransactionApplicationTest {
         when(customers.getCustomer(30L)).thenReturn(customer);
         when(subTransactions.insert(any())).thenReturn(true);
         when(customers.increaseDepositTotal(
-                30L, new BigDecimal("60.000000"))).thenReturn(true);
+                30L, new BigDecimal("60.00"))).thenReturn(true);
         when(deposits.updateById(deposit)).thenReturn(true);
 
         PaymentSubTransactionResult result = application.apply(
                 providerCollection(
                         PaymentSubTransactionType.REPEAT,
                         "REPEAT-PAYMENT-1",
-                        "60.000000"));
+                        "60.00"));
 
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.APPLIED);
-        assertThat(deposit.getPaidAmount()).isEqualByComparingTo("100.000000");
+        assertThat(deposit.getPaidAmount()).isEqualByComparingTo("100.00");
         org.mockito.InOrder movementOrder = inOrder(movements);
         movementOrder.verify(movements).apply(
-                30L, LedgerType.DEPOSIT, new BigDecimal("60.000000"), "20");
+                30L, LedgerType.DEPOSIT, new BigDecimal("60.00"), "20");
         movementOrder.verify(movements).apply(
-                30L, LedgerType.DEPOSIT_GIFT, new BigDecimal("5.000000"), "20");
+                30L, LedgerType.DEPOSIT_GIFT, new BigDecimal("5.00"), "20");
         verify(customers).increaseDepositTotal(
-                30L, new BigDecimal("60.000000"));
+                30L, new BigDecimal("60.00"));
         verify(transactions, never()).updateById(transaction);
     }
 
@@ -206,7 +206,7 @@ class PaymentSubTransactionApplicationTest {
                 withdrawals);
 
         PaymentTransactionBo transaction = collectionTransaction();
-        DepositBo deposit = deposit("100.000000", "5.000000", "0.000000");
+        DepositBo deposit = deposit("100.00", "5.00", "0.00");
         CustomerBo customer = new CustomerBo();
         customer.setId(30L);
         when(transactions.getByTransactionNo(TRANSACTION_NO, true))
@@ -217,7 +217,7 @@ class PaymentSubTransactionApplicationTest {
         when(customers.getCustomer(30L)).thenReturn(customer);
         when(subTransactions.insert(any())).thenReturn(true);
         when(customers.increaseDepositTotal(
-                30L, new BigDecimal("40.000000"))).thenReturn(true);
+                30L, new BigDecimal("40.00"))).thenReturn(true);
         when(transactions.updateById(transaction)).thenReturn(true);
         when(deposits.updateById(deposit)).thenReturn(true);
 
@@ -225,7 +225,7 @@ class PaymentSubTransactionApplicationTest {
                 providerCollection(
                         PaymentSubTransactionType.REPEAT,
                         "REPEAT-PAYMENT-1",
-                        "40.000000"));
+                        "40.00"));
 
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.APPLIED);
@@ -234,11 +234,11 @@ class PaymentSubTransactionApplicationTest {
         assertThat(transaction.getStatus())
                 .isEqualTo(PaymentTransactionStatus.IN_PROGRESS);
         assertThat(deposit.getStatus()).isEqualTo(DepositStatus.PENDING);
-        assertThat(deposit.getPaidAmount()).isEqualByComparingTo("40.000000");
+        assertThat(deposit.getPaidAmount()).isEqualByComparingTo("40.00");
         verify(movements).apply(
-                30L, LedgerType.DEPOSIT, new BigDecimal("40.000000"), "20");
+                30L, LedgerType.DEPOSIT, new BigDecimal("40.00"), "20");
         verify(customers).increaseDepositTotal(
-                30L, new BigDecimal("40.000000"));
+                30L, new BigDecimal("40.00"));
         verify(transactions).updateById(transaction);
     }
 
@@ -273,7 +273,8 @@ class PaymentSubTransactionApplicationTest {
         existing.setPaymentType(PaymentSubTransactionType.REPEAT);
         existing.setOutcome(PaymentSubTransactionOutcome.SUCCEEDED);
         existing.setPaymentNo("REPEAT-PAYMENT-1");
-        existing.setAmount(new BigDecimal("60.000000"));
+        existing.setAmount(new BigDecimal("60.00"));
+        existing.setProviderAmount(new BigDecimal("60.00"));
         when(transactions.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
         when(subTransactions.getByPaymentNo(
@@ -283,7 +284,7 @@ class PaymentSubTransactionApplicationTest {
                 providerCollection(
                         PaymentSubTransactionType.REPEAT,
                         "REPEAT-PAYMENT-1",
-                        "60.000000"));
+                        "60.00"));
 
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.DUPLICATE);
@@ -316,7 +317,8 @@ class PaymentSubTransactionApplicationTest {
         existing.setTransactionNo(TRANSACTION_NO);
         existing.setPaymentType(PaymentSubTransactionType.INITIAL);
         existing.setOutcome(PaymentSubTransactionOutcome.SUCCEEDED);
-        existing.setAmount(new BigDecimal("40.000000"));
+        existing.setAmount(new BigDecimal("40.00"));
+        existing.setProviderAmount(new BigDecimal("40.00"));
         when(transactions.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
         when(subTransactions.getInitial(TRANSACTION_NO)).thenReturn(existing);
@@ -326,7 +328,7 @@ class PaymentSubTransactionApplicationTest {
                 providerCollection(
                         PaymentSubTransactionType.INITIAL,
                         "PROVIDER-PAYMENT-1",
-                        "40.000000"));
+                        "40.00"));
 
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.DUPLICATE);
@@ -363,7 +365,8 @@ class PaymentSubTransactionApplicationTest {
         existing.setPaymentType(PaymentSubTransactionType.INITIAL);
         existing.setOutcome(PaymentSubTransactionOutcome.SUCCEEDED);
         existing.setPaymentNo("PROVIDER-PAYMENT-1");
-        existing.setAmount(new BigDecimal("40.000000"));
+        existing.setAmount(new BigDecimal("40.00"));
+        existing.setProviderAmount(new BigDecimal("40.00"));
         when(transactions.getByTransactionNo(TRANSACTION_NO, true))
                 .thenReturn(transaction);
         when(subTransactions.getInitial(TRANSACTION_NO)).thenReturn(existing);
@@ -372,7 +375,7 @@ class PaymentSubTransactionApplicationTest {
                 providerCollection(
                         PaymentSubTransactionType.INITIAL,
                         "PROVIDER-PAYMENT-2",
-                        "40.000000"));
+                        "40.00"));
 
         assertThat(result.getStatus())
                 .isEqualTo(PaymentSubTransactionStatus.CONFLICT);
@@ -406,7 +409,7 @@ class PaymentSubTransactionApplicationTest {
                         PaymentSubTransactionOutcome.SUCCEEDED,
                         "PROVIDER-ORDER-1",
                         "PROVIDER-PAYMENT-1",
-                        new BigDecimal("100.000000"),
+                        new BigDecimal("100.00"),
                         PaymentCompletionSource.PROVIDER,
                         null,
                         null);
@@ -741,7 +744,7 @@ class PaymentSubTransactionApplicationTest {
         transaction.setOperation(PaymentOperation.COLLECTION);
         transaction.setTransactionNo(TRANSACTION_NO);
         transaction.setStatus(PaymentTransactionStatus.IN_PROGRESS);
-        transaction.setAmount(new BigDecimal("100.000000"));
+        transaction.setAmount(new BigDecimal("100.00"));
         return transaction;
     }
 

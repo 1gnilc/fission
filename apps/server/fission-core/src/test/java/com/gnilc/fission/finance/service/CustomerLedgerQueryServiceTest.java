@@ -84,6 +84,19 @@ class CustomerLedgerQueryServiceTest {
     }
 
     @Test
+    void rejectsSubCentQueryBoundsBeforeReadingTheLedger() {
+        CustomerLedgerQueryDto minimum = new CustomerLedgerQueryDto();
+        minimum.setAmountMin(new BigDecimal("1.001"));
+        CustomerLedgerQueryDto maximum = new CustomerLedgerQueryDto();
+        maximum.setAmountMax(new BigDecimal("1.001"));
+        for (CustomerLedgerQueryDto request : List.of(minimum, maximum)) {
+            assertThatThrownBy(() -> queries.getPage(request))
+                    .isInstanceOf(InvalidArgumentException.class);
+        }
+        verify(ledgerDao, never()).selectLedgerPage(any(), any());
+    }
+
+    @Test
     void adminPageRejectsATimeRangeWhoseStartIsAfterItsEnd() {
         CustomerLedgerQueryDto request = new CustomerLedgerQueryDto();
         request.setCreatedFrom(Instant.parse("2026-08-14T12:00:01Z"));

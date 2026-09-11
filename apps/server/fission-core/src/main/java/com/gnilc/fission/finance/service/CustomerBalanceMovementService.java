@@ -1,5 +1,7 @@
 package com.gnilc.fission.finance.service;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
@@ -8,7 +10,6 @@ import com.gnilc.fission.finance.dao.CustomerLedgerDao;
 import com.gnilc.fission.finance.entity.bo.CustomerLedgerBo;
 import com.gnilc.fission.finance.entity.enums.LedgerDirection;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
-import com.gnilc.fission.utils.FinancialAmountRules;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -43,7 +44,7 @@ public class CustomerBalanceMovementService {
                 messages.get("system.customer.balance.movement.type.required"));
         Preconditions.checkArgument(amount != null
                         && amount.signum() > 0
-                        && FinancialAmountRules.hasAtMostStorageScale(amount),
+                        && (DecimalUtils.hasAtMostDecimalPlaces(amount) && amount.precision() - amount.scale() <= 17),
                 messages.get("system.customer.balance.movement.amount.invalid"));
         Preconditions.checkArgument(reference != null
                         && !reference.isEmpty()
@@ -68,35 +69,32 @@ public class CustomerBalanceMovementService {
         Preconditions.checkCondition(balanceBefore != null,
                 messages.get("system.customer.notFound"));
         Preconditions.checkError(balanceBefore.signum() >= 0
-                        && FinancialAmountRules.hasAtMostStorageScale(balanceBefore),
+                        && (DecimalUtils.hasAtMostDecimalPlaces(balanceBefore) && balanceBefore.precision() - balanceBefore.scale() <= 17),
                 messages.get("system.customer.balance.invalid"));
 
-        BigDecimal normalizedAmount = FinancialAmountRules.normalizeStorage(amount);
-        BigDecimal normalizedBefore = FinancialAmountRules.normalizeStorage(balanceBefore);
         LedgerDirection direction = type.direction();
         BigDecimal balanceAfter;
         if (direction == LedgerDirection.INCOME) {
-            balanceAfter = normalizedBefore.add(normalizedAmount);
-            Preconditions.checkCondition(FinancialAmountRules.hasAtMostStorageScale(balanceAfter),
+            balanceAfter = balanceBefore.add(amount);
+            Preconditions.checkCondition((DecimalUtils.hasAtMostDecimalPlaces(balanceAfter) && balanceAfter.precision() - balanceAfter.scale() <= 17),
                     messages.get("system.customer.balance.limit.exceeded"));
         } else {
-            Preconditions.checkCondition(normalizedBefore.compareTo(normalizedAmount) >= 0,
+            Preconditions.checkCondition(balanceBefore.compareTo(amount) >= 0,
                     messages.get(insufficientBalanceMessage(type)));
-            balanceAfter = normalizedBefore.subtract(normalizedAmount);
+            balanceAfter = balanceBefore.subtract(amount);
         }
-        balanceAfter = FinancialAmountRules.normalizeStorage(balanceAfter);
 
         Preconditions.checkError(balanceMovementDao.updateBalance(
-                        customerId, normalizedBefore, balanceAfter) == 1,
+                        customerId, balanceBefore, balanceAfter) == 1,
                 messages.get("system.customer.balance.update.failed"));
 
         CustomerLedgerBo entry = new CustomerLedgerBo();
         entry.setCustomerId(customerId);
-        entry.setAmount(normalizedAmount);
+        entry.setAmount(amount);
         entry.setDirection(direction);
         entry.setType(type);
         entry.setRef(reference);
-        entry.setBalanceBefore(normalizedBefore);
+        entry.setBalanceBefore(balanceBefore);
         entry.setBalanceAfter(balanceAfter);
         Preconditions.checkError(customerLedgerDao.insert(entry) == 1,
                 messages.get("system.customer.balance.update.failed"));

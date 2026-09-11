@@ -137,9 +137,9 @@ public class SettingService {
     public ReferralLevelSettingVo getReferralLevelSetting() {
         ReferralLevelRates rates = getReferralLevelRates();
         ReferralLevelSettingVo result = new ReferralLevelSettingVo();
-        result.setLevel1Rate(SettingKeys.REFERRAL_LEVEL_REWARD_L1_RATE.format(rates.getLevel1()));
-        result.setLevel2Rate(SettingKeys.REFERRAL_LEVEL_REWARD_L2_RATE.format(rates.getLevel2()));
-        result.setLevel3Rate(SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE.format(rates.getLevel3()));
+        result.setLevel1Rate(rates.getLevel1());
+        result.setLevel2Rate(rates.getLevel2());
+        result.setLevel3Rate(rates.getLevel3());
         return result;
     }
 
@@ -165,7 +165,7 @@ public class SettingService {
     public WithdrawalSettingVo getWithdrawalSetting() {
         WithdrawalSettings values = getWithdrawalSettings();
         WithdrawalSettingVo result = new WithdrawalSettingVo();
-        result.setFeeRate(SettingKeys.WITHDRAWAL_FEE_RATE.format(values.getFeeRate()));
+        result.setFeeRate(values.getFeeRate());
         result.setMinAmount(values.getMinAmount());
         result.setMaxAmount(values.getMaxAmount());
         WithdrawalSubmissionWindow window = values.getSubmissionWindow();

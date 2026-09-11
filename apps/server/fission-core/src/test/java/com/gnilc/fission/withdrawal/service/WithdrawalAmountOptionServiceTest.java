@@ -66,7 +66,7 @@ class WithdrawalAmountOptionServiceTest {
 
         assertThat(amountOptions.create(dto)).isEqualTo(7L);
         verify(amountOptions).save(org.mockito.ArgumentMatchers.argThat(option ->
-                new BigDecimal("3000").equals(option.getAmount())));
+                new BigDecimal("3000").compareTo(option.getAmount()) == 0));
 
         dto.setAmount("3000.00000");
         assertThat(amountOptions.create(dto)).isEqualTo(7L);

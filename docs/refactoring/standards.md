@@ -1,6 +1,6 @@
 # Fission 重构标准
 
-版本：1.4。状态：已确认。初次确认日期：2026-09-08。最近修订日期：2026-09-10（第 1、15 条）；方案 B 和 Input 说明继续适用。
+版本：1.5。状态：已确认。初次确认日期：2026-09-08。最近修订日期：2026-09-11（第 15 条：金额与比例统一字符串传输，前端小数计算采用 decimal.js）；方案 B 和 Input 说明继续适用。此修订记录已确认目标，不表示现有代码已完成迁移。
 
 适用范围：`apps/admin`、`apps/mobile`、`apps/server` 中的数据类型、命名、职责组织及其重构。以下 20 条标准由本轮讨论确认；代码案例与现有改动的复评依据见 [review-notes.md](review-notes.md)。
 
@@ -125,11 +125,12 @@ Server 的请求输入使用 `Dto`，查询条件采用查询用途名加 `Dto`�
 名称可以不同，契约对齐具体要求如下：
 
 - 前端类型声明必须与实际 JSON 类型一致；请求也应按声明的类型直接提交。相同业务字段在响应、前端状态和提交请求中的含义、范围与精度没有变化时，原则上使用同一种 JSON／TypeScript 类型，不让页面反复执行 `Number`、`String`、`parseInt` 或用于传输的 `toFixed`。Server 内部的相同字段按第 1 条保持 Java 类型一致。
-- Java `long`／`Long`、数据库 `bigint` 及其他可能超过 JavaScript 安全整数范围的整数通过 JSON string 传输，前端以 `string` 保存和提交。当前业务已确认使用数据库 `int`／Java `Integer` 的字段使用 JSON number 和 TypeScript `number`。精确金额等不能安全表示为 JavaScript 浮点数的十进制值继续使用既定 decimal string 契约；不能因为 Referral Tier Rate 可以安全使用 number，就改变金额契约。
-- Referral Tier Rule 是数值契约的具体例子：`threshold` 的数据库、Server 与前端类型分别为 `int`、`Integer`、`number`；`rate` 的 Server `Bo`／`Dto`／`Vo` 均为 `BigDecimal`，因其范围小于 100 且最多两位小数，JSON 与前端使用 number。Server 可以把 `13.00` 写成 JSON number，JavaScript 接收后保存为数值 `13`；需要显示 `13.00%` 时只在展示边界格式化，不为保持显示位数把传输类型改回字符串。
+- Java `long`／`Long`、数据库 `bigint` 及其他可能超过 JavaScript 安全整数范围的整数通过 JSON string 传输，前端以 `string` 保存和提交。纯整数计数、分页及已确认使用数据库 `int`／Java `Integer` 的字段使用 JSON number 和 TypeScript `number`。金额、比例、手续费率和收益率按业务含义统一为 Server `BigDecimal`，Vo通过注解自动输出 decimal string，前端请求、响应、状态和完整编辑值使用 `string`。金额属于整数值时也遵循金额契约，不因值为整数改用number。
+- Referral Tier Rule 是目标契约的具体例子：`threshold` 的数据库、Server 与前端类型仍为 `int`、`Integer`、`number`；`rate` 的 Server `Bo`／`Dto`／`Vo` 均为 `BigDecimal`，JSON和前端改为string，如 `"13.00"`。Vo通过注解输出字符串，前端以decimal.js计算，显示百分号由展示负责。此前已实施的rate:number作为历史基线，第16/17项同步迁移。
+- 前端项目自有浮点计算统一采用decimal.js，从十进制字符串构造，业务状态与传输结果保持字符串；不先用Number、parseFloat或原生浮点运算处理金额/比例，再交给库修复。库的总有效数字配置与业务两位小数规则分别管理，使用足够覆盖当前计算范围的统一配置。图表/框架必须接收number的显示adapter在最终位置转换，不再将其用于业务计算。
 
 - `StatisticsOverviewQueryDto.from` 是 Java `Instant`；前端 `OverviewQuery.from` 是承载 UTC 时刻的字符串。请求仍提交 JSON 字段 `from`，例如 `"2026-08-28T00:00:00Z"`，不因类型改名改变字段名称或时间含义。
-- `StatisticsOverviewVo.todayDepositAmount` 是带金额序列化标记的 `BigDecimal`；前端 `Overview.todayDepositAmount` 是精确十进制字符串类型 `StatisticsApi.Amount`。例如 `150.123400` 输出为 `"150.1234"`，前端不能因省略 `Vo` 后缀就将接口金额声明为浮点 `number`。
+- `StatisticsOverviewVo.todayDepositAmount` 是带金额序列化标记的 `BigDecimal`；前端 `Overview.todayDepositAmount` 是精确十进制字符串类型 `StatisticsApi.Amount`。平台两位目标下，例如 `150.12` 输出为 `"150.12"`，前端不能因省略 `Vo` 后缀就将接口金额声明为浮点 `number`。
 - `StatisticsApi.Range` 在 `getStatisticsRange` 的返回位置表示 `{ summary, points }`；查询条件由 `RangeQuery` 表示，日期控件的范围由 `StatisticsDateTimeRange` 表示。按这三种实际内容区分类型，不能仅因都涉及时间范围而合并。离开这些可见上下文时按第 18 条复核名称。
 - 新闻请求使用 `NewsInput`，字段为 `coverImageObjectKey`、`publicationTime`、`variants`；含上传文件的编辑值有实际差异，按第 16 条使用独立 `FormValues`。当前类型名 `NewsFieldsForm` 的规范目标是 `NewsFormValues`，该案例不表示新闻代码已完成重构。保存中、上传中等流程状态继续由各自状态变量表达。
 

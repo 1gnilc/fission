@@ -1,5 +1,7 @@
 package com.gnilc.fission.deposit.service;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.base.Preconditions;
@@ -10,7 +12,6 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.context.UserContextService;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerContextService;
-import com.gnilc.fission.deposit.DepositAmountRules;
 import com.gnilc.fission.deposit.dao.DepositDao;
 import com.gnilc.fission.deposit.entity.bo.DepositAmountOptionBo;
 import com.gnilc.fission.deposit.entity.bo.DepositBo;
@@ -49,8 +50,6 @@ import com.gnilc.fission.payment.strategy.exception.PaymentInitiationException;
 import com.gnilc.fission.setting.SettingKeys;
 import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
-import com.gnilc.fission.utils.DecimalRules;
-import com.gnilc.fission.utils.FinancialAmountRules;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -264,8 +263,7 @@ public class DepositService {
             result.setTransactionNo(transaction.getTransactionNo());
             result.setChannelTitle(transaction.getChannelTitle());
         }
-        BigDecimal paidAmount = FinancialAmountRules.normalizeStorage(
-                deposit.getPaidAmount());
+        BigDecimal paidAmount = deposit.getPaidAmount();
         BigDecimal credit = paidAmount.compareTo(deposit.getPrincipal()) >= 0
                 ? paidAmount.add(deposit.getGift()) : paidAmount;
         result.setPrincipal(deposit.getPrincipal());
@@ -286,8 +284,7 @@ public class DepositService {
         deposit.setCustomerId(customer.getId());
         deposit.setPrincipal(option.getAmount());
         deposit.setGift(option.getGift());
-        deposit.setPaidAmount(FinancialAmountRules.normalizeStorage(
-                BigDecimal.ZERO));
+        deposit.setPaidAmount(BigDecimal.ZERO);
         deposit.setStatus(DepositStatus.PENDING);
         return deposit;
     }
@@ -403,7 +400,14 @@ public class DepositService {
 
     private BigDecimal parseAmount(String value) {
         try {
-            return DepositAmountRules.parse(value, true);
+            if (value == null || !value.matches("(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]+)?")) {
+                throw new IllegalArgumentException("Invalid Deposit amount");
+            }
+            BigDecimal amount = new BigDecimal(value);
+            if (amount.signum() <= 0 || !DecimalUtils.hasAtMostDecimalPlaces(amount)) {
+                throw new IllegalArgumentException("Invalid Deposit amount");
+            }
+            return amount;
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     i18nMessageService.get("system.deposit.amount.unavailable"), exception);
@@ -462,7 +466,14 @@ public class DepositService {
                 i18nMessageService.get("system.deposit.completion.required"));
         BigDecimal amount;
         try {
-            amount = DepositAmountRules.parseProviderAmount(dto.getAmount());
+            String value = dto.getProviderAmount();
+            if (value == null || !value.matches("(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]+)?")) {
+                throw new IllegalArgumentException("Invalid Collection amount");
+            }
+            amount = new BigDecimal(value);
+            if (amount.signum() <= 0 || !DecimalUtils.hasAtMostDecimalPlaces(amount, 6)) {
+                throw new IllegalArgumentException("Invalid Collection amount");
+            }
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException(
                     i18nMessageService.get(
@@ -523,7 +534,7 @@ public class DepositService {
     private void validateAmount(BigDecimal amount) {
         Preconditions.checkArgument(amount == null
                         || amount.signum() >= 0
-                        && DecimalRules.hasAtMostTwoDecimalPlaces(amount),
+                        && DecimalUtils.hasAtMostDecimalPlaces(amount),
                 i18nMessageService.get("system.deposit.principal.range.invalid"));
     }
 

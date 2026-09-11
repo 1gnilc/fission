@@ -64,7 +64,7 @@ describe('finance operation API contracts', () => {
       ['/deposit-admin/info/TXN%2F1'],
       [
         '/deposit-admin/complete/TXN%2F1',
-        { amount: '100.123456', reason: 'Confirmed by provider' },
+        { providerAmount: '100.123456', reason: 'Confirmed by provider' },
       ],
       [
         '/provider-callback-log/page',

@@ -1,5 +1,7 @@
 package com.gnilc.fission.referral.service.impl;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
@@ -18,7 +20,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 
 /** Referral Tier 持久化管理实现。 */
@@ -78,7 +79,7 @@ public class ReferralTierServiceImpl
         for (int index = 0; index < current.size(); index++) {
             ReferralTierBo tier = current.get(index);
             ReferralTierItemDto value = values.get(index);
-            BigDecimal rate = value.getRate().setScale(2, RoundingMode.UNNECESSARY);
+            BigDecimal rate = value.getRate();
             if (tier.getThreshold().equals(value.getThreshold())
                     && tier.getRate().compareTo(rate) == 0) {
                 continue;
@@ -157,7 +158,7 @@ public class ReferralTierServiceImpl
                     i18nMessageService.get(
                             "system.referral.tier.rate.required", position));
             Preconditions.checkArgument(
-                    tier.getRate().stripTrailingZeros().scale() <= 2,
+                    DecimalUtils.hasAtMostDecimalPlaces(tier.getRate()),
                     i18nMessageService.get(
                             "system.referral.tier.rate.scale.invalid",
                             position));

@@ -17,7 +17,7 @@ public class VerifiedPaymentSubTransaction {
     PaymentSubTransactionOutcome outcome;
     String providerTransactionNo;
     String paymentNo;
-    BigDecimal amount;
+    BigDecimal providerAmount;
     PaymentCompletionSource source;
     Long adminId;
     String reason;

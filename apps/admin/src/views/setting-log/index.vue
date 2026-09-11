@@ -30,8 +30,8 @@ const [Grid] = useVbenVxeGrid<SettingApi.SettingLog>({
           });
           const result = await getSettingLogPage({
             adminId:
-              typeof args.adminId === 'number'
-                ? String(args.adminId)
+              typeof args.adminId === 'string' && args.adminId !== ''
+                ? args.adminId
                 : undefined,
             createTimeFrom: createTimeRange.from,
             createTimeTo: createTimeRange.to,

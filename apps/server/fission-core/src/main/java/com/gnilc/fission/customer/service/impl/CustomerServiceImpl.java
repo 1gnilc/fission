@@ -1,5 +1,7 @@
 package com.gnilc.fission.customer.service.impl;
 
+import com.gnilc.common.utils.DecimalUtils;
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.auth.authz.rbac.entity.bo.RoleBo;
@@ -42,8 +44,6 @@ import com.gnilc.fission.session.CustomerSessionManager;
 import com.gnilc.fission.session.SessionTokenPair;
 import com.gnilc.fission.setting.SettingKeys;
 import com.gnilc.fission.setting.service.SettingService;
-import com.gnilc.fission.utils.DecimalRules;
-import com.gnilc.fission.utils.FinancialAmountRules;
 import jakarta.validation.Validator;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
@@ -52,7 +52,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -548,7 +547,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     public boolean increaseDepositTotal(Long customerId, BigDecimal paidAmount) {
         validateCustomerId(customerId);
         return customerDao.increaseDepositTotal(
-                customerId, formatAmount(paidAmount)) == 1;
+                customerId, requireAmount(paidAmount)) == 1;
     }
 
     @Override
@@ -592,7 +591,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     @Override
     public boolean increaseWithdrawTotal(Long customerId, BigDecimal amount) {
         validateCustomerId(customerId);
-        return customerDao.increaseWithdrawTotal(customerId, formatAmount(amount)) == 1;
+        return customerDao.increaseWithdrawTotal(customerId, requireAmount(amount)) == 1;
     }
 
     /**
@@ -672,11 +671,11 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
 
     /** 记录注册赠送余额和对应 Customer Balance Ledger Entry。 */
     private void creditRegistrationGift(Long customerId, BigDecimal amount) {
-        BigDecimal formattedAmount = formatAmount(amount);
+        requireAmount(amount);
         balanceMovements.apply(
                 customerId,
                 LedgerType.REGISTRATION_GIFT,
-                formattedAmount,
+                amount,
                 customerId.toString());
     }
 
@@ -684,7 +683,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     private void adjustBalance(CustomerBalanceAdjustmentDto dto, LedgerType type) {
         Long customerId = dto == null ? null : dto.getCustomerId();
         validateCustomerId(customerId);
-        BigDecimal amount = formatPositiveAdjustmentAmount(dto.getAmount());
+        BigDecimal amount = requirePositiveAdjustmentAmount(dto.getAmount());
         balanceMovements.apply(
                 customerId,
                 type,
@@ -698,23 +697,23 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 i18nMessageService.get("system.customer.selection.required"));
     }
 
-    /** 校验统一存储精度并格式化非负金额。 */
-    private BigDecimal formatAmount(BigDecimal amount) {
+    /** 校验累计与赠金的非负金额。 */
+    private BigDecimal requireAmount(BigDecimal amount) {
         Preconditions.checkArgument(amount != null
                         && amount.signum() >= 0
-                        && FinancialAmountRules.hasAtMostStorageScale(amount),
+                        && (DecimalUtils.hasAtMostDecimalPlaces(amount) && amount.precision() - amount.scale() <= 17),
                 i18nMessageService.get("system.customer.balance.amount.invalid"));
-        return FinancialAmountRules.normalizeStorage(amount);
+        return amount;
     }
 
-    /** 校验并格式化 Admin 余额调整的正数金额。 */
-    private BigDecimal formatPositiveAdjustmentAmount(BigDecimal amount) {
+    /** 校验余额调整的正数金额。 */
+    private BigDecimal requirePositiveAdjustmentAmount(BigDecimal amount) {
         Preconditions.checkArgument(amount != null
                         && amount.signum() > 0
-                        && DecimalRules.hasAtMostTwoDecimalPlaces(amount)
+                        && DecimalUtils.hasAtMostDecimalPlaces(amount)
                         && amount.precision() - amount.scale() <= 17,
                 i18nMessageService.get("system.customer.balance.adjustment.amount.invalid"));
-        return FinancialAmountRules.normalizeStorage(amount);
+        return amount;
     }
 
     /** 解析可为空的 Customer Daily Earning Rate Override。 */
@@ -725,11 +724,11 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         Preconditions.checkArgument(DAILY_EARNING_RATE_PATTERN.matcher(value).matches(),
                 i18nMessageService.get("system.customer.dailyEarningRate.invalid"));
         BigDecimal rate = new BigDecimal(value);
-        Preconditions.checkArgument(DecimalRules.hasAtMostTwoDecimalPlaces(rate)
+        Preconditions.checkArgument(DecimalUtils.hasAtMostDecimalPlaces(rate)
                         && rate.compareTo(MIN_DAILY_EARNING_RATE) >= 0
                         && rate.compareTo(MAX_DAILY_EARNING_RATE) <= 0,
                 i18nMessageService.get("system.customer.dailyEarningRate.invalid"));
-        return rate.setScale(2, RoundingMode.UNNECESSARY);
+        return rate;
     }
 
     private boolean sameDecimal(BigDecimal left, BigDecimal right) {

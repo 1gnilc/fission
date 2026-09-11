@@ -6,10 +6,11 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { formatDateTime } from '@vben/utils';
+import { Decimal } from '@vben/utils/decimal';
+import { toPlainString } from '@vben/utils/decimal-utils';
 
 import { getTeamCustomers, getTeamOverview } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
-import { formatNairaString } from '#/utils/money';
 
 type TeamLevel = 1 | 2 | 3;
 
@@ -28,9 +29,9 @@ interface TeamCustomer {
 interface TeamLevelSummary {
   commissionRate: string;
   level: TeamLevel;
-  registered: number;
+  registered: string;
   totalEarned: string;
-  valid: null | number;
+  valid: null | string;
 }
 
 const activeLevel = ref<TeamLevel>(1);
@@ -53,7 +54,7 @@ const todayNewEverDepositedCustomerCount = ref('0');
 const qualifiedReferralCount = ref('0');
 const referralTier = ref('regular');
 const autoTier = ref(false);
-const currentTierRate = ref(0);
+const currentTierRate = ref('0.00');
 const highestTier = ref(false);
 const nextTier = ref('');
 const nextTierRemaining = ref('0');
@@ -85,33 +86,42 @@ const teamSummary = computed(
 );
 const tierProgressPercentage = computed(() => {
   const threshold = nextTierThreshold.value;
-  const count = Number(qualifiedReferralCount.value);
+  const count = new Decimal(qualifiedReferralCount.value);
   if (highestTier.value || threshold <= 0) return 100;
-  return Math.min(100, Math.max(0, Math.round((count / threshold) * 100)));
+  return Decimal.min(
+    100,
+    Decimal.max(
+      0,
+      count
+        .dividedBy(threshold)
+        .times(100)
+        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP),
+    ),
+  ).toNumber();
 });
 
-function formatReferralRate(rate: number) {
-  return rate.toFixed(2);
+function formatReferralRate(rate: string) {
+  return toPlainString(new Decimal(rate));
 }
 const teamLevels = reactive<Record<TeamLevel, TeamLevelSummary>>({
   1: {
     commissionRate: '--',
     level: 1,
-    registered: 0,
+    registered: '0',
     totalEarned: '--',
-    valid: 0,
+    valid: '0',
   },
   2: {
     commissionRate: '--',
     level: 2,
-    registered: 0,
+    registered: '0',
     totalEarned: '--',
     valid: null,
   },
   3: {
     commissionRate: '--',
     level: 3,
-    registered: 0,
+    registered: '0',
     totalEarned: '--',
     valid: null,
   },
@@ -148,7 +158,10 @@ function mapCustomer(
 }
 
 function formatAmount(value: string) {
-  return formatNairaString(value, locale.value).replace(/^\D+/u, '');
+  return new Intl.NumberFormat(locale.value, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(toPlainString(new Decimal(value)));
 }
 
 function formatReferralTier(value: string) {
@@ -175,21 +188,21 @@ async function loadOverview() {
     qualifiedReferralCount.value = overview.qualifiedDirectReferralCount;
     referralTier.value = overview.referralTier ?? 'regular';
     autoTier.value = overview.autoTier ?? false;
-    currentTierRate.value = overview.currentTierRate ?? 0;
+    currentTierRate.value = overview.currentTierRate ?? '0.00';
     highestTier.value = overview.highestTier ?? false;
     nextTier.value = overview.nextTier ?? '';
     nextTierRemaining.value = overview.nextTierRemaining ?? '0';
     nextTierThreshold.value = overview.nextTierThreshold ?? 0;
-    teamLevels[1].registered = Number(overview.level1Count);
-    teamLevels[2].registered = Number(overview.level2Count);
-    teamLevels[3].registered = Number(overview.level3Count);
+    teamLevels[1].registered = overview.level1Count;
+    teamLevels[2].registered = overview.level2Count;
+    teamLevels[3].registered = overview.level3Count;
     teamLevels[1].commissionRate = overview.level1CommissionRate;
     teamLevels[2].commissionRate = overview.level2CommissionRate;
     teamLevels[3].commissionRate = overview.level3CommissionRate;
     teamLevels[1].totalEarned = formatAmount(overview.level1TotalEarned);
     teamLevels[2].totalEarned = formatAmount(overview.level2TotalEarned);
     teamLevels[3].totalEarned = formatAmount(overview.level3TotalEarned);
-    teamLevels[1].valid = Number(overview.qualifiedDirectReferralCount);
+    teamLevels[1].valid = overview.qualifiedDirectReferralCount;
     overviewAvailable.value = true;
   } catch {
     // The shared request interceptor owns API failure feedback.

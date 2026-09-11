@@ -83,8 +83,8 @@ CREATE TABLE IF NOT EXISTS nv_deposit_amount_option (
     id bigint NOT NULL AUTO_INCREMENT COMMENT 'Deposit Amount Option ID',
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    amount decimal(23,6) NOT NULL COMMENT 'Deposit Principal',
-    gift decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT 'Deposit Gift',
+    amount decimal(19,2) NOT NULL COMMENT 'Deposit Principal',
+    gift decimal(19,2) NOT NULL DEFAULT '0.00' COMMENT 'Deposit Gift',
     PRIMARY KEY (id),
     UNIQUE KEY uk_deposit_amount_option_amount (amount),
     CONSTRAINT ck_deposit_amount_option_amount CHECK (amount > 0),
@@ -116,9 +116,9 @@ CREATE TABLE IF NOT EXISTS nv_deposit (
     create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
     update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
     customer_id bigint NOT NULL COMMENT 'Customer ID',
-    principal decimal(23,6) NOT NULL COMMENT 'Deposit Principal 快照',
-    gift decimal(23,6) NOT NULL COMMENT 'Deposit Gift 快照',
-    paid_amount decimal(23,6) NOT NULL DEFAULT '0.000000'
+    principal decimal(19,2) NOT NULL COMMENT 'Deposit Principal 快照',
+    gift decimal(19,2) NOT NULL COMMENT 'Deposit Gift 快照',
+    paid_amount decimal(19,2) NOT NULL DEFAULT '0.00'
         COMMENT '累计已应用 Collection 金额',
     status varchar(16) NOT NULL COMMENT 'PENDING、PAID 或 CANCELLED',
     paid_time datetime(6) DEFAULT NULL COMMENT '完成时间（UTC）',
@@ -142,7 +142,7 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
         COMMENT 'Payment Transaction Number',
     status varchar(16) NOT NULL COMMENT
         'IN_PROGRESS、COMPLETED、FAILED 或 CLOSED',
-    amount decimal(23,6) NOT NULL COMMENT 'Payment Transaction Amount',
+    amount decimal(19,2) NOT NULL COMMENT 'Payment Transaction Amount',
     initiated_at datetime(6) NOT NULL COMMENT '发起时间（UTC，整秒）',
     provider_transaction_no varchar(191) DEFAULT NULL
         COMMENT 'Provider Transaction Number',
@@ -231,7 +231,8 @@ CREATE TABLE IF NOT EXISTS nv_payment_sub_transaction (
     outcome varchar(16) NOT NULL COMMENT 'SUCCEEDED 或 FAILED',
     payment_no varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
         DEFAULT NULL COMMENT 'Provider Payment Number',
-    amount decimal(23,6) NOT NULL COMMENT '实际支付或 Transfer 金额',
+    amount decimal(19,2) NOT NULL COMMENT '平台入账或 Transfer 金额',
+    provider_amount decimal(23,6) NOT NULL COMMENT '原始外部付款金额',
     PRIMARY KEY (id),
     UNIQUE KEY uk_payment_sub_transaction_payment_no
         (transaction_no, payment_no),
@@ -245,7 +246,11 @@ CREATE TABLE IF NOT EXISTS nv_payment_sub_transaction (
     CONSTRAINT ck_payment_sub_transaction_outcome CHECK (
         outcome IN ('SUCCEEDED', 'FAILED')
     ),
-    CONSTRAINT ck_payment_sub_transaction_amount CHECK (amount > 0)
+    CONSTRAINT ck_payment_sub_transaction_amount CHECK (
+        amount > 0 OR (amount = 0 AND payment_type IS NOT NULL
+            AND payment_type IN ('INITIAL', 'REPEAT') AND outcome = 'SUCCEEDED')
+    ),
+    CONSTRAINT ck_payment_sub_transaction_provider_amount CHECK (provider_amount > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Payment Sub-Transaction';
 

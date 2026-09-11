@@ -21,9 +21,9 @@ describe('market API contracts', () => {
   it('uses distinct category and product administration operations', async () => {
     const category = { code: 'SOLAR', name: 'Solar' };
     const product = {
-      amount: 100,
+      amount: '100',
       categoryId: '1',
-      dailyEarningRate: 1,
+      dailyEarningRate: '1',
       imageObjectKey: 'images/solar.png',
       level: 1,
       name: 'Solar One',

@@ -31,7 +31,7 @@ class ReferralTierControllerTest {
     }
 
     @Test
-    void rulesAndGroupUpdateUseNumericThresholdsAndRates() throws Exception {
+    void rulesAndGroupUpdateUseIntegerThresholdsAndDecimalStrings() throws Exception {
         ReferralTierVo regular = new ReferralTierVo();
         regular.setTier("REGULAR");
         regular.setThreshold(0);
@@ -42,15 +42,15 @@ class ReferralTierControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].tier").value("REGULAR"))
                 .andExpect(jsonPath("$.data[0].threshold").isNumber())
-                .andExpect(jsonPath("$.data[0].rate").isNumber())
-                .andExpect(content().string(containsString("\"rate\":0.00")));
+                .andExpect(jsonPath("$.data[0].rate").value("0.00"))
+                .andExpect(content().string(containsString("\"rate\":\"0.00\"")));
         mvc.perform(post("/referral-tier/update")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"tiers":[
-                                  {"tier":"GOLD","threshold":3,"rate":13},
-                                  {"tier":"PLATINUM","threshold":10,"rate":16.5},
-                                  {"tier":"DIAMOND","threshold":20,"rate":20.00}
+                                  {"tier":"GOLD","threshold":3,"rate":"13"},
+                                  {"tier":"PLATINUM","threshold":10,"rate":"16.5"},
+                                  {"tier":"DIAMOND","threshold":20,"rate":"20.00"}
                                 ]}
                                 """))
                 .andExpect(status().isOk());
