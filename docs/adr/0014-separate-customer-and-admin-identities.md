@@ -1,5 +1,5 @@
 # Separate Customer and Admin identities
 
-Treat Customers and Admin Users as distinct identities. The Customer Platform must not reuse Admin Session endpoints, and Customers do not inherit Admin roles, permissions, or menus merely by being able to sign in.
+Customers and Admin Users have distinct account records, endpoints, token formats, Redis sessions, and default roles. Customer login does not grant administrator identity or default access.
 
-Keep one global RBAC authorization domain. `sys_admin` and `nv_customer` each reference their own `az_user` record and receive different default roles, but any role explicitly bound to either RBAC user is an authoritative grant regardless of whether the request carries an Admin or Customer token. Do not add identity-domain columns, role-domain columns, principal type attributes, or token-based path filters. Identity separation applies to account records, endpoints, token formats, Redis sessions, and default role bindings; it does not create separate RBAC universes.
+Both account types reference separate subjects in one global RBAC domain. Any explicitly bound role is an authoritative grant, independent of the token's identity domain. Identity separation therefore avoids separate role universes or token-based path filtering while preserving independent session contracts.

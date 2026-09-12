@@ -39,7 +39,7 @@ describe('ci change classification', () => {
   it('routes documentation-only changes away from application jobs', () => {
     expect(
       classifyChanges({
-        changes: modified('README.md', 'docs/agents/instruction-files.md'),
+        changes: modified('README.md', 'docs/adr/README.md'),
         eventName: 'pull_request',
       }),
     ).toEqual({
@@ -95,7 +95,7 @@ describe('ci change classification', () => {
   it('does not treat mixed documentation and application changes as docs-only', () => {
     expect(
       classifyScopes(
-        modified('docs/test/testing-guide.md', 'apps/admin/src/main.ts'),
+        modified('docs/test/test-strategy.md', 'apps/admin/src/main.ts'),
       ),
     ).toEqual(expectedScopes({ admin: true, e2e: true }));
   });

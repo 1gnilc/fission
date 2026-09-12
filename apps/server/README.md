@@ -80,7 +80,7 @@ The tracked `application-dev.yml` uses environment-backed, non-sensitive develop
 
 Production Customer location lookup requires `IP2LOCATION_DB_PATH` to reference a readable IP2Location LITE DB3 IPv6 BIN. The BIN is deployment data and must not be committed; development and tests may omit it and will still record Client IP without location fields.
 
-All tests live under the owning module's `src/test`; there is no `src/intg-test` source set. Integration tests use disposable Testcontainers services, never H2, local services, or shared services. See the mandatory [testing guide](../../docs/test/testing-guide.md) for naming, module selection, cleanup, and HTTP assertion policy.
+Tests live under the owning module's `src/test`. Integration tests use disposable Testcontainers services. [Server test infrastructure](../../docs/test/test-strategy.md) describes the execution lanes and cleanup setup.
 
 ## Commit convention
 

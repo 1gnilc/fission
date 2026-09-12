@@ -1,131 +1,81 @@
 # Admin System
 
-The Admin System is the operator-facing surface for identity and access, editorial content, Customers, finance, market resources, and runtime Settings. The Server remains authoritative for permissions and business invariants.
+Admin is the operator-facing application for identity, access, content, Customers, finance, market resources, and Settings. The [Customer Platform](../mobile/CONTEXT.md) owns the underlying Customer business concepts.
 
-## Administrators
+## Identity And Access
 
-**Admin User**: A person identity that can sign in to the administration system and owns mutable profile data. Each Admin User has a corresponding RBAC subject. _Avoid_: User, backend user
+**Admin User**: An administrator identity, distinct from a Customer, with its own session and RBAC subject.
 
-**Current Admin User**: The Admin User represented by the active administrator session. Self-service operations always derive their target from this identity.
+**Current Admin User**: The administrator represented by the active session; self-service targets this identity rather than a selected account.
 
-**Admin Credentials**: The username and password used to prove an Admin User's identity. Credentials are not the session or tokens issued after authentication.
+**Admin User Administration**: Management of another administrator's profile and role assignments, distinct from self-service; the current operator cannot disable or delete their own account.
 
-**Admin Session**: The authenticated login state of an Admin User. It can be refreshed or revoked independently of the user's profile.
+**Default Admin Baseline**: The recoverable bootstrap administrator and mandatory access bindings. Reinitialization preserves existing credentials and profile data.
 
-**Current Admin Self-Service**: The ability of the Current Admin User to read or update their own profile and password without selecting another Admin User.
+**Admin Access Baseline Role**: The mandatory `admin` role for shell and self-service access, without ordinary business management.
 
-**Admin User Administration**: Management of a selected Admin User's account data and role assignments. It is distinct from Current Admin Self-Service and cannot disable or delete the current operator.
+**Administration Module**: A complete resource or workflow that forms a useful unit of operator responsibility.
 
-**Default Admin Baseline**: The recoverable bootstrap Admin User, RBAC subject, baseline role, and mandatory binding required after system initialization. Recovery preserves operator-managed profile and credential data.
+**Management Role**: An independently assignable set of access for a module or an established separation of duties; it describes a capability rather than a job or person.
 
-## Roles And Resources
+**Custom Role**: An operator-owned access combination for an environment-specific need.
 
-**Admin Access Baseline Role**: The mandatory built-in `admin` role retained by every Admin User. It provides self-service and basic administration-shell access; specialized roles add management capabilities.
+**Built-in RBAC Resource**: A system-maintained Role, Permission, or Menu whose protected identity is independent of its assignments. The [role catalog](../../docs/role/role-design.md) explains the current access model.
 
-**Administration Module**: A bounded Admin-managed resource or complete workflow that forms one useful unit of responsibility. It is broader than an individual operation and narrower than a job or a bundle of unrelated business domains. _Avoid_: Endpoint Capability, Job Function
+## Navigation And Messages
 
-**Management Role**: A role that grants one Administration Module or one confirmed separation-of-duty subset beyond the Admin Access Baseline Role. Built-in Management Roles provide the common capability catalog, while Custom Roles support environment-specific combinations. Management Roles describe what an Admin User may do rather than a job, person, or primary user type; they are independently assignable and do not become part of baseline sign-in access. _Also_: Capability Role. _Avoid_: Job Role, Primary Role, Action Role
+**Current Admin Navigation Route Tree**: The enabled, reachable menus available to the current administrator, including ancestors needed to reach usable pages.
 
-**Custom Role**: An operator-owned role for an environment-specific access combination that is not part of the common built-in Management Role catalog. It describes reusable access rather than one named Admin User and is not system-maintained. _Avoid_: Personal Role, User-Specific Role
+**Menu Authorization Closure**: Granted menus plus their required ancestors; disabled menus can remain granted while absent from navigation.
 
-**Built-in Role**: A role whose identity, permissions, and menus are maintained by the system. It may be assigned according to its rules but cannot be redefined or deleted through administration.
+**Button Menu**: A frontend action whose access code controls visibility independently of backend API enforcement.
 
-**Built-in RBAC Resource**: A role, permission, or menu whose built-in status is intrinsic and system-maintained. Assignment does not make an ordinary resource built in.
+**Message Key**: The globally unique identity of a dynamic message across locales and categories.
 
-**RBAC Manager**: The built-in `rbac:manager` role that may administer Admin Users, roles, permissions, menus, and their assignments.
+**I18n Message Category**: The mutable grouping used for message administration and runtime bundles, independent of message identity. Dynamic messages provide optional display text to business resources; [ADR-0010](../../docs/adr/0010-keep-dynamic-i18n-auxiliary-to-business-resources.md) explains their separate lifecycle.
 
-**I18n Manager**: The built-in `i18n:manager` role that may query and maintain dynamic internationalization messages across categories.
+## Operator Capabilities
 
-## Navigation
+**Customer Administration**: Management of existing Customers through dedicated account, access, referral, earning-rate, withdrawal-account, and balance operations; it has no generic Customer create, delete, or profile-edit operation.
 
-**Current Admin Navigation Route Tree**: The enabled, reachable navigation hierarchy available to the Current Admin User. It excludes orphaned nodes and directories without a usable navigation descendant.
+**Customer Credential Administration**: Replacement of a selected Customer's login password without the old password, preserving existing sessions.
 
-**Menu Hierarchy**: An acyclic tree of root menus and non-root menus with exactly one parent. Parent and child types constrain which relationships are valid.
+**Customer Payment Password Administration**: Reset of the Customer's shared payment password to unset, clearing its failure/lock state without assigning a replacement or ending sessions.
 
-**Menu Type**: The immutable classification that defines a menu's hierarchy and runtime behavior. Changing type creates a new menu identity rather than mutating the existing one.
+**Customer Balance Administration**: A Company Reward or Penalty that changes balance with matching Ledger evidence, without changing Deposit or Withdrawal totals.
 
-**Menu Authorization Closure**: A role's valid menu grants plus every ancestor required to connect those menus to the root. Disabled menus may remain granted even while absent from navigation.
+**Pending Work**: The count of actionable records displayed by an accessible menu's badge, without claiming or transitioning those records.
 
-**Menu Disablement**: Temporary exclusion of a menu and its descendants from navigation without removing existing grants.
+**Pending Withdrawal**: A non-final Withdrawal counted as Pending Work, covering review, initiation, active Transfer, and retry-pending states.
 
-**Menu Subtree Removal**: Removal of a menu, all descendants, and their role-menu grants as one operation.
+**Announcement Recipient Search**: A bounded phone-prefix lookup exposing Customer identity and qualified phone details for recipient selection, independently of Customer management access.
 
-**Button Menu**: A leaf menu representing a frontend action. Its access code controls action visibility but is never a substitute for backend permission enforcement.
+**Setting Administration**: Grouped editing of fixed runtime business rules rather than arbitrary key/value creation.
 
-## Dynamic Internationalization
+## Payment Operations
 
-**I18n Message Administration**: Cross-category management of dynamic internationalization messages. Messages provide display text and do not own resources that reference them.
+**Withdrawal Remark**: An internal operator note, separate from the Provider-facing Transfer Description and immutable completion reasons.
 
-**Message Key**: The immutable, globally unique identity of one dynamic message across locales and categories.
+**Transfer Reconciliation**: An audited operator resolution of an active Transfer Attempt after external verification; it can confirm acknowledgement, success, or failure.
 
-**I18n Message Category**: A required, mutable grouping that controls administration filters and runtime bundle scope. Category is not part of message identity.
+**Provider Order Query**: A read-only Provider check supplying optional evidence for reconciliation, without applying a business status change.
 
-**I18n Fallback Locale**: The locale used when the active locale has no message text. The fallback is `en-US`, whose value is required for every dynamic message.
+**Mch Balance Query**: An explicitly requested Provider merchant-balance query, distinct from Customer Balance.
 
-## Editorial Content Administration
+**Payment Channel Available Balance**: The potentially stale snapshot from the latest successful Mch Balance Query, used for operator information rather than Transfer eligibility.
 
-**About Us Content Administration**: The Admin capability to read and update the singleton About Us Content body. It provides no create, delete, enable, disable, or version operation.
+**Admin Deposit Completion**: An audited INITIAL payment recorded through the same payment application as a verified callback, using an explicit original Provider Amount; it creates no Provider Callback Log.
 
-**Announcement Recipient Search**: The bounded national-phone-prefix lookup used to add Customers to a Targeted Announcement without enumerating the Customer population; each result is qualified by Country Calling Code. It is authorized independently from Customer Administration, retains Customer ID only as the recipient identity, exposes Country Calling Code and phone only, and does not use Customer Account Status. _Avoid_: Customer List, User Picker
+**Provider Callback Log**: Diagnostic evidence of one Provider HTTP delivery, independent of whether it applies, duplicates, conflicts with, or fails to establish a payment fact.
 
-## Customer Finance
+**Payment Transaction Diagnostics**: The permission-controlled view of transaction summaries and on-demand initiation data and callback evidence.
 
-**Pending Work**: A transient count of Admin-actionable business records, queried only after the Current Admin Navigation Route Tree is ready and presented through the owning menu's Badge. It is not a durable task queue or notification, and an Admin User without that menu does not query its count. _Avoid_: Work Queue, Notification Count
+## Statistics
 
-**Pending Withdrawal**: A Withdrawal counted as Pending Work while its Withdrawal Status is `PENDING`, `APPROVED`, `TRANSFER_INITIATING`, `TRANSFERRING`, or `TRANSFER_RETRY_PENDING`. The count does not claim, lock, or transition a Withdrawal. _Avoid_: Unpaid Withdrawal, Failed Withdrawal
+**Operational Statistics**: Read models derived from business facts using the current Real Customer Classification; [ADR-0038](../../docs/adr/0038-derive-operational-statistics-from-current-real-customer-classification.md) owns the metric definitions.
 
-### Settings
+**Invited Registration Customer**: A referred Customer counted against a currently real Referrer, independently of the referred Customer's own real classification.
 
-**Setting Administration**: Admin management of the fixed runtime business rules through Registration, Withdrawal, Payment, Referral Level Reward, Work Schedule, and Customer Support groups. It does not expose arbitrary key/value creation or deletion. _Avoid_: Generic Setting CRUD
+**Invited Ever-Deposited Customer**: A referred Customer with a paid Deposit, counted only when both that Customer and the direct Referrer are currently real.
 
-**Setting Log**: The historical record of one Admin change to a Setting, retaining its previous value, new value, Admin identity, and creation time.
-
-### Payments And Providers
-
-**Withdrawal Remark**: An internal Admin note attached to a Withdrawal. It is never sent to the Payment Provider as a Transfer Description. _Avoid_: Admin Remark, Transfer Remark
-
-**Transfer Reconciliation**: A single-Withdrawal Admin operation used when an active Transfer Attempt lacks a conclusive callback. After external verification, Admin may confirm acknowledgement, success, or failure with a required reason; final outcomes retain the Admin audit, while Provider Order Query is optional evidence rather than a prerequisite. _Avoid_: Mark Paid, Batch Paid, Manual Callback
-
-**Provider Order Query**: An Admin-triggered, read-only verification of one Collection or Transfer Payment Transaction against its snapshotted Payment Provider. It supplies optional evidence and is not Transfer Reconciliation or automatic status synchronization. _Avoid_: Reconciliation, Manual Callback, Automatic Status Sync
-
-**Mch Balance Query**: An Admin-triggered query of the Provider balance associated with one Payment Channel's Merchant ID. It is never executed automatically while loading a list and does not inspect a Customer Balance. _Avoid_: Customer Balance Query, Automatic Channel Health Check
-
-**Payment Channel Available Balance**: The nullable, potentially stale operational snapshot saved from the latest successful Mch Balance Query. It assists Admin channel selection but does not filter channels, reject Transfers, or establish Provider availability. _Avoid_: Customer Available Balance, Transfer Limit, Channel Health
-
-**Admin Deposit Completion**: An Admin financial operation that records one INITIAL successful Payment Sub-Transaction with an explicit actual amount through the same Deposit Payment Application used after a validated Provider callback. It is not a Provider Callback Delivery. _Avoid_: Manual Callback, Callback Repair
-
-**Provider Callback Log**: The append-only diagnostic record of one Provider HTTP callback delivery for a Payment Transaction. Its Payment Operation distinguishes a Collection Callback from a Transfer Callback; each delivery is independent, while Admin Deposit Completion never creates one. _Avoid_: Payment Callback Log
-
-**Provider Callback Log Result**: The diagnostic classification of one logged delivery: `APPLIED`, `RECORDED`, `DUPLICATE`, `INVALID`, `CONFLICT`, or `PROCESSING_FAILED`. _Distinct from_: Payment Sub-Transaction Outcome. _Avoid_: Provider Outcome
-
-**Callback Payload**: The Provider input used to parse and verify one callback delivery and retained as diagnostic evidence by its Provider Callback Log. It is not necessarily an HTTP request body. _Avoid_: Raw Body
-
-**Payment Bank Import**: The atomic Admin batch operation for one Payment Provider. Each row derives a Payment Bank Symbol from its submitted Bank Name; a new Symbol creates an enabled Payment Bank and its Provider Bank Code, while an existing Symbol retains the current Bank Name and enabled state and adds the missing Provider Bank Code. Identical mappings remain unchanged, conflicting mappings reject the whole batch, and no row is matched by a Provider Bank Code from another Provider. _Avoid_: Partial Payment Bank Import, Bank Name Normalization, Batch Enable
-
-**Provider Bank Code Administration**: Admin management of the Payment Provider-scoped routing codes owned by one Payment Bank. An enabled Payment Bank requires at least one mapping; each Provider has at most one code for that bank, and each code identifies at most one bank within that Provider. _Avoid_: Global Bank Code, Channel Tag
-
-**Transfer Attempt History**: The Admin view of the sequential Transfer Attempts belonging to one Withdrawal, including each attempt's Payment Channel Snapshot, transaction references, status, error, and completion audit. _Avoid_: Withdrawal History, Provider Log, Transfer Retry Log
-
-**Payment Transaction Data**: The Admin diagnostic view of the latest Provider initiation request and synchronous response recorded for one Payment Transaction. It is distinct from asynchronous Callback Payload. _Avoid_: Command DTO, API Response
-
-**Payment Transaction Diagnostics**: The role-protected Admin diagnostic view of safe Payment Transaction summaries across Collection and Transfer, with diagnostic data, Provider Callback Logs, and Callback Payload loaded only on demand. A Withdrawal's sequential Transfer Attempts remain separate Payment Transactions, while secrets, endpoints, and diagnostic bodies never enter the list response. _Avoid_: Payment Transaction Administration, Deposit List, Withdrawal List, Payment Transaction Export
-
-### Customer Operations
-
-**Customer Credential Administration**: The Admin capability to replace a selected Customer's login password without knowing the old password. It enforces the Customer Password Rule, never reveals credential data, and keeps that Customer's existing sessions after the change commits. _Avoid_: Customer Password Recovery
-
-**Customer Payment Password Administration**: The Admin capability to reset a selected Customer's Customer Payment Password to the unset state. It never accepts or generates a replacement, clears the Customer's shared payment-password failure and lock state, and keeps existing Customer Sessions. _Avoid_: Payment Password Replacement, Payment Password Recovery
-
-**Customer Access Administration**: The Admin capability to enable or disable a Customer without deleting the identity. Disablement revokes Customer Sessions and blocks active Customer operations while leaving existing financial records, Provider callbacks, Admin processing, and passive referral effects intact. _Avoid_: Customer Deletion, Financial Freeze
-
-**Customer Administration**: Read-mostly management of existing Customers through a paginated list, detail view, independent Team Info, and L1-L3 Team Customer pages, with dedicated operations for credentials, access status, Real Customer Classification, Referral Tier, enabling automatic Referral Tier Progression, Customer Daily Earning Rate Override, the saved Withdrawal Account, and Customer Balance Administration. It cannot create or delete Customers or generically edit identity, Customer Profile, referral, or financial data. _Avoid_: Customer CRUD
-
-**Operational Statistics**: The role-protected Admin read model presented by the Statistics Dashboard component for Customer acquisition, Invited Registration Customers, Invited Ever-Deposited Customers, successful Deposit activity and amounts, paid Withdrawal amounts, current and historical Customer activity, and generated Work Earnings. The shared `/dashboard` entry loads this component for a Statistics Viewer and the Default Dashboard otherwise. Every query uses the current Real Customer Classification at the Customer whose contribution the metric attributes; it never rewrites the business records from which the metrics are derived. _Avoid_: Financial Ledger, Customer Summary, Stored Dashboard Total
-
-**Invited Registration Customer**: A current, non-deleted Customer whose current, non-deleted direct Referrer is classified as a Real Customer, counted once by the referred Customer's creation time. The referred Customer's own Real Customer Classification and Customer Account Status do not affect this invitation contribution. _Avoid_: Qualified Direct Referral, Team Customer, Referral Relationship Count
-
-**Invited Ever-Deposited Customer**: An Ever-Deposited Customer whose current direct Referrer and own current Customer identity are both classified as real, counted once by the referred Customer's earliest paid Deposit. Both current Real Customer Classifications retroactively include or exclude the complete invitation contribution. _Avoid_: Invited Registration Customer, Qualified Direct Referral, Deposit Record Count
-
-**First Deposit Customer**: A Customer whose earliest successful Collection Payment Sub-Transaction falls in the queried Operational Statistics interval. Provider success and Admin Deposit Completion participate equally. A Customer can be a First Deposit Customer only once. _Avoid_: First Deposit Record, INITIAL Payment Type, Qualified Direct Referral
-
-**Customer Balance Administration**: The Admin capability to add a positive amount to a selected Customer as a Company Reward or deduct a positive amount as a Penalty. Each operation atomically changes Customer Balance and appends the matching immutable Customer Balance Ledger Entry without changing Deposit or Withdrawal totals. _Avoid_: Balance Edit, Manual Deposit, Manual Withdrawal
+**First Deposit Customer**: A Customer counted once by the earliest successful Collection payment, including Admin Deposit Completion.

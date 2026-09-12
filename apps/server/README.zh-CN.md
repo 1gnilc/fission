@@ -80,7 +80,7 @@ Git 跟踪的 `application-dev.yml` 使用环境变量和非敏感开发占位�
 
 生产环境的 Customer 位置解析要求 `IP2LOCATION_DB_PATH` 指向可读的 IP2Location LITE DB3 IPv6 BIN。BIN 属于部署数据，不得提交到仓库；开发和测试环境可以不配置，此时仍记录 Client IP，但位置字段为空。
 
-所有测试都放在所属模块的 `src/test` 下，不使用 `src/intg-test` source set。集成测试只使用一次性的 Testcontainers 服务，不使用 H2、本地服务或共享服务。测试命名、模块选择、数据清理和 HTTP 断言规则见必须遵循的[测试指南](../../docs/test/testing-guide.md)。
+测试位于所属模块的 `src/test`，集成测试使用临时 Testcontainers 服务。执行入口与清理机制见[服务端测试设施](../../docs/test/test-strategy.md)。
 
 ## 提交规范
 

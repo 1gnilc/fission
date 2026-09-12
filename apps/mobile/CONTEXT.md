@@ -1,345 +1,205 @@
 # Customer Platform
 
-The Customer Platform defines the Customer-facing business model delivered through the Mobile Application and operated in part through the Admin System. Customer identity and sessions remain independent from Admin identity and sessions.
+The Customer Platform covers identity, content, finance, earning products, and referrals across Mobile, Server, and Admin. Customer and Admin accounts have independent sessions.
 
 ## Identity
 
-**Customer**: A person identity that uses the Customer Platform through the Mobile Application and does not inherit administrator roles, navigation, or session contracts. _Distinct from_: Admin User. _Avoid_: Mobile User, End User, App User
+**Customer**: A person using the Customer Platform, with the mandatory `customer` access role and no implicit administrator privileges.
 
-**Customer Session**: The authenticated login state of a Customer. It is independent of an Admin Session and can be refreshed or revoked without changing the Customer identity.
+**Customer Phone Identity**: The unique pair of Country Calling Code and national phone number used for registration and login, with no separate username. Invitation-based creation is described in [ADR-0021](../../docs/adr/0021-use-invited-customer-phone-identities.md).
 
-**Customer Online Presence**: The Customer-level indication that a Customer Session accessed current Customer information within the previous 15 minutes, shared by all Customer Sessions. Qualifying activity renews it, while ending one Session does not clear presence created by another Session.
+**Customer Session**: One authenticated Customer login, independently refreshable and revocable; one Customer may have multiple sessions.
 
-**Client IP**: The network address attributed to a Customer request for presence, registration, and audit. It may be a valid forwarded address, the direct peer address, or unknown when neither is available. _Avoid_: Proxy IP
+**Customer Online Presence**: Customer-level activity within the previous fifteen minutes, shared across sessions.
 
-**Customer Access Baseline Role**: The mandatory built-in `customer` role retained by every non-deleted Customer, including a Customer whose account status is disabled. _Avoid_: Customer Admin Role, Mobile User Role
+**Customer Activity Hour**: A durable Customer/UTC-hour activity fact used for historical statistics, distinct from current presence.
 
-**Country Calling Code**: The international telephone prefix that qualifies a Customer's national phone number. Customer registration and login submit only the string codes `"1"` and `"234"`; interface language is independent of this value. _Avoid_: Area Code, Registration Market, Language Code
+**Customer Profile**: The Customer-maintained nickname, avatar, and optional email, separate from identity, referral, credentials, and finance data.
 
-**Customer Phone Identity**: The unique pairing of Country Calling Code and national phone number used for registration and login. A Customer has no separate username or concatenated full-phone identity. _Avoid_: Username, Full Phone String
+**Customer Password Rule**: The login-password contract: 8–64 characters, at least three of uppercase, lowercase, digit, and special-character categories, with no whitespace. Password changes retain existing sessions.
 
-**Phone Validation**: Validation that Country Calling Code and national phone number contain only the permitted digits and lengths, without trimming or inferring a national numbering plan. Mobile limits selection to supported Country Calling Codes, while the backend owns the final validity decision.
+**Customer Payment Password**: A shared six-digit credential for protected finance operations, with a shared five-failure/thirty-minute lock. Initial setup establishes it; later changes verify the old value, while an Admin reset returns it to unset.
 
-**Customer Password Rule**: A Customer password is 8-64 characters, contains at least three of uppercase letters, lowercase letters, digits, and special characters, and contains no whitespace. The rule applies at registration and every password change; changing it keeps existing Customer Sessions.
+**Customer Account Status**: Enabled or disabled access; disablement revokes sessions and blocks Customer-initiated operations while retaining financial records, Provider processing, and passive referral effects.
 
-**Customer Payment Password**: One nullable six-digit ASCII credential owned by a Customer and shared by every protected finance operation; initial setup requires a new value, while later changes require the current value. Five consecutive failures lock it for 30 minutes, while successful verification or an Admin reset clears the shared failure state and an Admin reset returns it to unset. _Avoid_: Withdrawal Account Payment Password, Withdrawal PIN
-
-**Customer Profile**: The Customer-maintained nickname, avatar, and optional email. It excludes Customer Phone Identity, Invitation Code, Referral Relationships, Referral Tier, Customer Account Status, financial values, and login password.
-
-**Customer Account Status**: The enabled or disabled access state of a Customer, distinct from any financial restriction. Disabled status revokes Customer Sessions and blocks Customer-initiated access while preserving identity, financial records, Referral Relationships, passive rewards, qualification counting, and tier progression; re-enabling requires a new login. _Avoid_: Reward Status, Financial Freeze
-
-**Real Customer Classification**: The Admin-managed classification of whether a Customer contributes to Operational Statistics, defaulting to real. The current classification retroactively includes or excludes that Customer's historical statistical contribution without changing Customer access, Referral Relationships, qualifications, rewards, financial processing, or durable business records. _Avoid_: Customer Account Status, Financial Eligibility, Reward Status
-
-**Customer Activity Hour**: The durable fact that the existing Customer Online Presence touch flow ran for one Customer in one UTC hour. At most one fact exists per Customer and UTC hour; it supports historical activity statistics but does not replace current Redis-backed Customer Online Presence. _Avoid_: Customer Session, Login Record, Current Online Status
-
-## Scheduling
-
-**Allowed Weekdays**: The Admin-selected set of weekdays on which an owning weekly schedule permits its operation. Withdrawal submission and Complete Work have separate Allowed Weekdays configurations. _Avoid_: Weekday Range, Start Weekday, End Weekday
+**Real Customer Classification**: An operator-managed statistics classification, independent of access and financial eligibility. Its current value can exclude or restore historical statistical contribution without altering business records.
 
 ## Editorial Content
 
-**Banner**: An Admin-managed carousel resource that references a Managed Image and is presented by Mobile while enabled. Its ordering is explicit and independent of creation time.
+**Banner**: An enabled carousel item with a Managed Image and explicit display order.
 
-**News**: A localized editorial article with a cover image, publication time, and view count. Mobile exposes only enabled News resources.
+**News**: A localized article with a cover image, publication time, and view count; Mobile exposes enabled articles.
 
-**Customer Support Settings**: The Admin-managed support hours, direct Telegram support link, Telegram Bot support link, and broadcast Telegram channel link presented by Mobile. Direct support, Bot support, and the broadcast channel are distinct destinations; Mobile owns the fixed localized guidance explaining when to contact the Bot.
+**About Us Content**: The optional singleton localized rich-text body, edited in place rather than published as separate versions.
 
-**About Us Content**: The optional singleton localized rich-text body maintained by Admin and presented by Mobile. Admin updates it in place without create, delete, enable, disable, or version lifecycles. _Avoid_: About Us Setting, About Us Publication
+**Content Variant**: One locale's editorial content; English is required, with optional Hausa and Yoruba falling back to English.
 
-**Editorial Content Locale**: One of the three locales available for Admin-authored business content: `en-US`, `ha-NG`, or `yo-NG`.
+**Announcement**: A localized message enabled for all Customers or explicit recipients, without scheduled start or expiry.
 
-**Content Variant**: The version of an editorial content resource authored for one Editorial Content Locale. The English variant is required; Hausa and Yoruba variants are optional and fall back to English when absent.
+**Announcement Scope**: All Customers or a specific recipient set; the scope changes while disabled, while a targeted recipient set can be edited immediately.
 
-**Announcement**: A localized editorial message that can be enabled for all Customers or an explicit recipient set. Announcements have no scheduled start or expiry.
+**Targeted Announcement**: An Announcement for 1–1,000 explicit Customers, independent of their enabled status; overlapping recipient sets and multiple enabled announcements are supported.
 
-**Announcement Scope**: The applicability rule of an Announcement: `ALL_CUSTOMERS` or `SPECIFIC_CUSTOMERS`. It may change only while the Announcement is disabled; selecting all Customers clears explicit recipients, while selecting specific Customers requires a non-empty recipient set. _Avoid_: Announcement Audience, User Type, Announcement Type
+**Announcement Publication Time**: Its latest enablement time, distinct from creation or editing time.
 
-**Announcement Enablement**: The manually controlled state that determines whether an Announcement is eligible for presentation; any number of Announcements in either scope may be enabled concurrently, and Announcements have no scheduled start or expiry.
+**Applicable Announcement**: An enabled message eligible for the current visitor; anonymous visitors receive all-Customer messages, while signed-in Customers also receive matching targeted messages.
 
-**All-Customer Announcement**: An Announcement addressed to every Customer. Multiple All-Customer Announcements may be enabled concurrently.
+**Announcement Presentation Queue**: The ordered applicable messages loaded for one Mobile runtime, with confirm and close sharing the same temporary acknowledgement. [ADR-0031](../../docs/adr/0031-present-applicable-announcements-as-a-runtime-queue.md) explains why this replaced single-message resolution.
 
-**Targeted Announcement**: An Announcement addressed to an explicit, immediately mutable set of 1 through 1,000 Customers. Multiple Targeted Announcements may be enabled concurrently, their recipient sets may overlap, and every matching Announcement is independently applicable to a Customer. _Avoid_: User Announcement, Personal Announcement
+## Money And Deposits
 
-**Announcement Recipient**: A Customer explicitly included in a Targeted Announcement. Recipient membership is independent of Customer Account Status; disabling a Customer preserves the membership but prevents access until the Customer is re-enabled and signs in.
+**Platform Currency**: Nigerian naira (`NGN`), independent of a Customer's calling code.
 
-**Announcement Publication Time**: The most recent UTC instant at which an Announcement changed from disabled to enabled. It determines presentation order, remains present when the Announcement is disabled, and is `null` only before the first known publication; re-enabling refreshes it, while content editing does not. _Avoid_: Announcement Create Time, Announcement Update Time
+**Platform Amount**: A platform balance or financial-record amount expressed in cents; Withdrawal and Transfer additionally require whole NGN. Precision and original Provider amounts are separated by [ADR-0036](../../docs/adr/0036-separate-platform-amounts-from-provider-amounts.md).
 
-**Applicable Announcement**: An enabled Announcement eligible for one Mobile access. An authenticated Customer receives every Targeted Announcement for which they are a recipient plus every All-Customer Announcement, while anonymous access receives only All-Customer Announcements; Server resolution never accepts a Customer identifier from Mobile. _Avoid_: Current Announcement
+**Customer Balance**: The authoritative available balance snapshot, accompanied by immutable Customer Balance Ledger evidence; it is not derived by replaying the Ledger.
 
-**Announcement Presentation Queue**: The ordered collection of Applicable Announcements fixed for one Mobile load and presented one item at a time; see [ADR-0031](../../docs/adr/0031-present-applicable-announcements-as-a-runtime-queue.md). Announcement Acknowledgement advances through the queue until it is exhausted.
+**Deposit**: The Customer's request to add funds (“充值”), fulfilled by Provider-facing Collection.
 
-**Announcement Acknowledgement**: The single Customer-facing outcome shared by confirming or closing an Announcement. It is identified by Announcement ID and exists only for the current Mobile application runtime; the two controls do not create distinct business states, and the outcome is not a persistent or identity-scoped receipt. _Avoid_: Announcement Read Receipt, Announcement Close Result, Announcement Confirm Result
+**Collection**: The external operation that receives funds for a Deposit; initiation and the Customer's return from checkout do not establish successful payment.
 
-## Finance
+**Collected Amount**: The exact amount reported for one successful Provider payment, also called Provider Amount in the payment record.
 
-### Money And Deposits
+**Collection Posting Amount**: That payment's platform amount after independent two-place `HALF_UP` rounding, distinct from the original Collected Amount.
 
-**Platform Currency**: The single currency used for Customer Balance and financial records. The current Platform Currency is Nigerian naira (`NGN`) for every Customer, independent of Country Calling Code.
+**Deposit Amount Option**: A selectable Deposit amount and associated gift, snapshotted when the Deposit is created.
 
-**Platform Amount**: An amount of Platform Currency used in platform balances and financial records, expressed in whole cents. It is distinct from an external Collected Amount, which may retain greater precision; Withdrawal and Transfer additionally require whole NGN amounts.
+**Deposit Principal**: The selected target amount, used as the gift threshold rather than a cap on received funds.
 
-**Customer Balance**: The authoritative current amount available to a Customer for supported Customer operations. It is a snapshot rather than a value reconstructed from the Customer Balance Ledger; see [ADR-0032](../../docs/adr/0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md).
+**Paid Amount**: The cumulative Collection Posting Amounts for a Deposit, excluding Gift.
 
-**Deposit**: A Customer's request to add funds, including its pending, paid, or cancelled lifecycle, funded by a successful Collection. The Chinese product label remains “充值”. _Distinct from_: Collection. _Avoid_: Recharge, Top Up
+**Deposit Gift**: Platform-funded credit applied once when Paid Amount first reaches the Deposit Principal.
 
-**Collection**: The Provider-facing operation that receives external funds for a Deposit through a Payment Channel and is carried by a Payment Transaction. _Distinct from_: Deposit. _Avoid_: Provider Payment, Pay-in
+**Deposit Credit**: Paid Amount plus an earned Deposit Gift.
 
-**Collection Initiation**: Submission of a new Collection request to the Provider. It does not mean that external funds have been received. _Avoid_: Collect, Pay, Create Payment
+**Customer Deposit Total**: The Customer's cumulative successful posting amounts, excluding gifts and referral rewards.
 
-**Collection Initiation Result**: The synchronous, validated creation result containing Checkout URL and Provider Transaction Number. It exists only when the Provider confirms that the Collection order was created; failed or uncertain initiation closes the local transaction, while a late verified success callback may still complete it. _Avoid_: Collection Status, Collection Success, Payment Result
+**Ever-Deposited Customer**: A Customer with at least one paid Deposit, even when its positive Provider payment rounds to zero; it is distinct from direct-referral qualification.
 
-**Collection Description**: The deterministic Provider-facing value `Deposit {transactionNo}` generated by the Deposit boundary. It does not imply that a Deposit represents a product. _Avoid_: Goods Name, Product Name, Subject, Customer Input
+**Registration Gift**: The one-time configured balance credit belonging to successful Customer registration.
 
-**Collection Amount**: The amount requested from the Customer by Collection Initiation. It equals Deposit Principal and excludes Deposit Gift and Deposit Credit.
+**Deposit Continuation**: Reopening a pending Deposit's existing Checkout URL without initiating another payment.
 
-**Collected Amount**: The exact amount that one successful Collection Callback reports the Provider received. It may differ from the Collection Amount and is applied as one Payment Sub-Transaction; current NekPay, WatchPay, and Suppay require equality, while SHPay may report a different amount. _Avoid_: Requested Amount
+## Payments And Banks
 
-**Collection Posting Amount**: The Platform Currency amount assigned to one unique successful Collection payment under the confirmed two-decimal posting policy: its Collected Amount rounded independently to the nearest cent, with half-cent ties rounded up. It remains distinct from the exact Collected Amount; repeated delivery of the same payment does not create another posting amount.
+**Payment Provider**: The protocol integration, currently NekPay, WatchPay, Suppay, or SHPay.
 
-**Collection Outcome**: The Provider-reported result of a Collection. Current actionable payment processing applies `SUCCEEDED`; non-actionable processing, failure, and refund notifications remain distinct durable Callback Deliveries and do not create a Payment Sub-Transaction.
+**Payment Channel**: A merchant integration with a Provider, disabled rather than deleted; current credentials and endpoints affect new transactions.
 
-**Checkout URL**: The Provider URL returned by Collection Initiation and opened by the Customer to complete payment. It is distinct from the Collection Redirect URL. _Avoid_: Pay URL, Payment URL, Redirect URL
+**Payment Channel Snapshot**: The immutable channel identity and execution configuration retained by a Payment Transaction, insulating in-flight work from later channel edits.
 
-**Deposit Continuation**: Reopening the existing Checkout URL of a pending Deposit whose Collection remains in progress. It does not create a new Deposit, Payment Transaction, or Collection Initiation.
+**Payment Channel Priority**: The current channel ordering, with higher values first and channel ID breaking ties; it is not a historical snapshot value.
 
-### Payment Channels And Transactions
+**Provider Channel Code**: A Provider-qualified channel identity, separate from bank routing codes; SHPay uses Provider App ID instead.
 
-**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Provider-specific execution identity and disabled rather than deleted. NekPay, WatchPay, and Suppay use Provider Channel Code; SHPay uses Provider App ID. Mutable credentials, endpoints, and title affect only new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
+**Merchant ID**: The Provider-assigned merchant identity, abbreviated `Mch` in existing technical names.
 
-**Payment Channel Title**: The single human-readable name of a Payment Channel used by both Customer and Admin views. A Payment Channel has no separate internal name. _Avoid_: Display Name, Internal Name, Channel Name
+**Payment Channel Query Capability**: An optional order or merchant-balance query with its own endpoint and secret, using current query configuration rather than the execution snapshot.
 
-**Payment Channel Priority**: The non-negative integer that orders current Payment Channel lists, with larger values first and equal values resolved by Payment Channel ID ascending. It defaults to zero, may be shared by multiple Payment Channels, is not part of a Payment Channel Snapshot, determines Mobile's initial Collection choice through the existing first-option behavior, and orders Provider-compatible Transfer Channel Options. _Avoid_: Payment Channel Order, Sort Order, List Priority
+**Payment Transaction**: A Deposit's Collection or one Withdrawal Transfer Attempt; it is separate from the owning business record.
 
-**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, and `shpay`, displayed as NekPay, WatchPay, Suppay, and SHPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
+**Payment Operation**: The Provider-facing `COLLECTION` or `TRANSFER`, distinct from the owning resource's `DEPOSIT` or `WITHDRAWAL` type.
 
-**Provider Channel Code**: The code assigned by a Payment Provider to a Payment Channel. Together with Payment Provider it identifies a Payment Channel and does not belong to a Payment Bank. _Avoid_: Provider Code, Payment Channel Code, Channel Code
+**Payment Transaction Number**: Fission's immutable merchant reference, reused for retries of that transaction.
 
-**Provider App ID**: The SHPay-assigned application identity configured beside Merchant ID and frozen into each SHPay Payment Transaction Snapshot. It is distinct from Provider Channel Code.
+**Provider Transaction Number**: The Provider's reference for the parent transaction.
 
-**SHPay Provider Configuration**: An SHPay Payment Channel exposes Merchant ID, Provider App ID, operation endpoints, and operation secrets. The Adapter maps Merchant ID to protocol `mchtId`, maps Provider App ID to `appId`, and owns the fixed protocol values `countryCode=NG` and Collection `email=quality888@gmail.com`; those constants are not Admin configuration.
+**Payment Sub-Transaction**: An immutable verified payment result under a transaction, reused by duplicate deliveries. [ADR-0035](../../docs/adr/0035-model-provider-payments-as-payment-sub-transactions.md) defines identity and application semantics.
 
-**Payment Bank Symbol**: The server-derived, globally unique merge key of a Payment Bank. It removes every ASCII space from the Bank Name and applies `Locale.ROOT` uppercase while preserving all other characters. It is never accepted from a client and is distinct from both Bank Name and Provider Bank Code. _Avoid_: Normalized Bank Name, Bank Code
+**Payment Number**: The Provider's payment-level identity, which can differ from its parent transaction number.
 
-**Provider Bank Code**: The Payment Provider-scoped routing code mapped to one Payment Bank. Its identity is qualified by Payment Provider, it determines whether that Provider supports the Payment Bank, and it is frozen into a Transfer Attempt's Payment Transaction when a Payment Channel is selected. It is distinct from Provider Channel Code and is never inferred from another Provider's code. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Bank Code, Payment Bank Code
+**Collection Payment Type**: `INITIAL` completes the parent transaction and marks the Deposit paid; `REPEAT` adds another payment without changing those parent states.
 
-**Bank Name**: The human-readable name of a Payment Bank, retained in Payment Transaction and Withdrawal snapshots to identify the bank used by that operation.
+**Provider Callback Delivery**: One asynchronous Provider notification, independently logged even when repeated or non-actionable.
 
-**Merchant ID**: The Provider-assigned merchant identity shared by a Payment Channel's Collection and Transfer operations. `Mch` is the canonical technical abbreviation for Merchant. _Avoid_: Merchant Account, Merchant Code
+**Callback Acknowledgement**: The Provider-protocol response to a delivery, distinct from the diagnostic processing result and business payment outcome.
 
-**Collection Endpoint**: The Provider API address to which a Payment Channel submits Collection requests. _Avoid_: Collection Gateway, Deposit Gateway
+**Collection Redirect URL**: The Customer browser's destination after checkout, distinct from a backend callback URL.
 
-**Collection Secret**: The Payment Channel credential used only to sign and verify Collection protocol messages. _Avoid_: Collection Key, Deposit Secret
+**Payment Bank**: A bank identity shared across Providers; disabling it prevents new bindings and Withdrawals without changing existing snapshots.
 
-**Transfer Endpoint**: The Provider API address to which a Payment Channel submits Transfer requests. _Avoid_: Transfer Gateway, Payout Gateway
+**Payment Bank Symbol**: The server-derived bank merge identity, distinct from its display name and Provider routing codes.
 
-**Transfer Secret**: The Payment Channel credential used only to sign and verify Transfer protocol messages. _Avoid_: Transfer Key, Payout Secret
+**Provider Bank Code**: A routing code qualified by both Payment Bank and Provider, frozen when a Transfer Attempt selects its channel. [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md) explains compatibility and import behavior.
 
-**Payment Channel Query Capability**: One optional Provider query operation supported by a Payment Channel: Collection Order Query, Transfer Order Query, or Mch Balance Query. Each capability exists only when both its Endpoint and Secret are configured; absent capabilities are unsupported, and current capability configuration is read when a query runs rather than derived, reused from another operation, or copied into a Payment Transaction Snapshot. _Avoid_: Derived Query URL, Shared Query Key
+## Withdrawals
 
-**Collection Order Query Endpoint**: The optional Provider API address to which a Payment Channel submits Collection Order Queries. It is configured together with the Collection Order Query Secret. _Avoid_: Collection Query URL, Collection Endpoint
+**Withdrawal**: A Customer's whole-NGN request to withdraw funds (“提现”), held and reviewed before a Provider Transfer.
 
-**Collection Order Query Secret**: The optional Payment Channel credential used only to sign and verify Collection Order Query protocol messages. It is configured together with the Collection Order Query Endpoint. _Avoid_: Collection Secret, Collection Query Key
+**Withdrawal Eligibility**: A permanent qualification gained by purchasing an Earning Product, unaffected by order expiry; [ADR-0037](../../docs/adr/0037-enforce-withdrawal-eligibility-at-submission.md) explains submission-time enforcement.
 
-**Transfer Order Query Endpoint**: The optional Provider API address to which a Payment Channel submits Transfer Order Queries. It is configured together with the Transfer Order Query Secret. _Avoid_: Transfer Query URL, Transfer Endpoint
+**Withdrawal Status**: The business request's review, execution, or final state, distinct from a Provider transaction's state. [ADR-0027](../../docs/adr/0027-allow-sequential-transfer-attempts-per-withdrawal.md) describes attempts and retry transitions.
 
-**Transfer Order Query Secret**: The optional Payment Channel credential used only to sign and verify Transfer Order Query protocol messages. It is configured together with the Transfer Order Query Endpoint. _Avoid_: Transfer Secret, Transfer Query Key
+**Transfer**: The external operation that sends the Withdrawal's net amount to its recipient; acknowledgement of initiation does not establish payment.
 
-**Mch Balance Query Endpoint**: The optional Provider API address to which a Payment Channel submits Mch Balance Queries. It is configured together with the Mch Balance Query Secret. _Avoid_: Balance Query URL, Transfer Endpoint
+**Transfer Attempt**: One execution with its own transaction number and immutable snapshot; a Withdrawal can have sequential attempts but at most one active attempt.
 
-**Mch Balance Query Secret**: The optional Payment Channel credential used only to sign and verify Mch Balance Query protocol messages. It is configured together with the Mch Balance Query Endpoint. _Avoid_: Collection Secret, Transfer Secret, Balance Query Key
+**Withdrawal Account**: The Customer's single optional saved bank account, bound once by the Customer with payment-password verification and replaceable by Admin; it has no delete/unbind workflow.
 
-**Payment Channel Snapshot**: The immutable Payment Channel display and operation-specific execution configuration copied into a Payment Transaction at creation. Collection, Transfer, their callbacks, and history use this snapshot rather than later channel state; Payment Channel Query Capability configuration is not part of the snapshot. _Avoid_: Deposit Channel Snapshot, Operation Endpoint, Operation Secret
+**Bank Account Identity**: The globally unique pair of Payment Bank and Account Number; identical account numbers at different banks remain different identities.
 
-**Deposit Amount Option**: A predefined amount a Customer must select when initiating a Deposit, with its associated gift amount. The selected amount and gift are snapshotted into the Deposit and do not change with later option administration.
+**Withdrawal Transfer Recipient**: The bank and account details retained for one Withdrawal, separate from the saved Withdrawal Account and audited independently when Admin changes them.
 
-**Deposit Principal**: The Customer-selected target amount of a Deposit. It determines the Deposit Gift threshold but does not cap Collected Amount or cumulative Paid Amount.
+**Withdrawal Amount Option**: A predefined amount selectable within the configured Withdrawal range.
 
-**Paid Amount**: The sum of the Collection Posting Amounts of all successful Collection Payment Sub-Transactions belonging to one Deposit. It may be below, equal to, or above Deposit Principal and never includes Deposit Gift or unposted fractional differences in Collected Amount.
+**Withdrawal Fee**: The requested amount's percentage fee, rounded `HALF_UP` to whole NGN and fixed at submission.
 
-**Ever-Deposited Customer**: A Customer with at least one Deposit whose status is `PAID`, including a confirmed Collection whose Collection Posting Amount rounds to zero. The earliest such Deposit's Paid Time establishes this permanent historical fact, independent of Customer Account Status, Real Customer Classification, and Referral Relationships. _Avoid_: Qualified Customer, Valid Customer, Customer Who Has Deposited
+**Transfer Amount**: The requested Withdrawal amount minus its fixed fee.
 
-**Deposit Gift**: The platform-funded amount applied exactly once when Paid Amount first reaches or exceeds Deposit Principal. It contributes to Deposit Credit but not Customer Deposit Total.
+**Withdrawal Submission Window**: An optional weekly schedule evaluated in its own configured time zone, independent of the Work Schedule; clearing it removes the restriction.
 
-**Deposit Credit**: The cumulative amount added to Customer Balance for a Deposit, consisting of Paid Amount plus the Deposit Gift after its threshold has been reached.
+**Withdrawal Hold**: The full requested amount removed from available balance at submission.
 
-**Customer Deposit Total**: The sum of a Customer's successful Collection Posting Amounts. It excludes Deposit Gift, Registration Gift, Referral Rewards, unposted fractional differences in Collected Amount, and every other balance movement.
+**Withdrawal Release**: One-time restoration of held funds after rejection or final Transfer failure.
 
-**Customer Withdrawal Total**: The cumulative requested amount of a Customer's paid Withdrawals. It excludes rejected or transfer-failed Withdrawals and never decreases while paid Withdrawals remain final.
-
-**Registration Gift**: A one-time income credited to a newly registered Customer from the configured Setting. It is recorded as its own ledger type and exists only when the registration transaction commits.
-
-**Payment Transaction**: The shared Provider-facing transaction carrying either a Deposit's Collection or one Withdrawal Transfer Attempt; each Deposit has at most one, while a Withdrawal may have sequential transactions but at most one active attempt. It is distinct from both owning business records. _Avoid_: Deposit Transaction, Withdrawal Transaction, Recharge Transaction
-
-**Payment Transaction Amount**: The operation-dependent amount of a Payment Transaction: a Collection snapshots Collection Amount, while a Transfer snapshots Transfer Amount. _Avoid_: Trade Amount, Provider Amount
-
-**Payment Transaction Number**: The globally unique, immutable merchant reference generated by Fission for a Payment Transaction. Retrying the same transaction reuses it, while a later Transfer Attempt receives a new number. _Avoid_: Transaction ID, Txn ID
-
-**Payment Sub-Transaction**: One immutable, verified business result beneath a Payment Transaction. A Collection Sub-Transaction is one `INITIAL` or `REPEAT` successful payment; a Transfer Sub-Transaction is the single final `SUCCEEDED` or `FAILED` result. Callback retries reuse the same Sub-Transaction.
-
-**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, and Suppay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
-
-**Collection Payment Type**: The classification of a successful Collection Payment Sub-Transaction as `INITIAL` or `REPEAT`. INITIAL success completes the parent Payment Transaction and marks the Deposit paid; REPEAT success adds funds without changing those states.
-
-**Payment Transaction Type**: The business-resource classification of a Payment Transaction: `DEPOSIT` or `WITHDRAWAL`. Together with the owning business record's identity, it forms the Payment Transaction Reference. _Distinct from_: Payment Operation. _Avoid_: Provider Type
-
-**Payment Transaction Reference**: The polymorphic pairing of Payment Transaction Type and the owning Deposit or Withdrawal identity; see [ADR-0025](../../docs/adr/0025-use-a-polymorphic-payment-transaction-reference.md). It is unique for a Deposit's Collection but repeatable across a Withdrawal's sequential Transfer Attempts.
-
-**Provider Transaction Number**: The Provider-assigned reference for a Payment Transaction. _Distinct from_: Payment Transaction Number
-
-**Initiated At**: The UTC instant at which Fission initiates a Payment Transaction with the Provider. _Avoid_: Order Date, Apply Date, Requested At
-
-**Payment Operation**: The Provider operation carried by a Payment Transaction: `COLLECTION` receives funds for a Deposit, while `TRANSFER` sends funds for a Withdrawal. It is distinct from Payment Provider and Payment Transaction Type. _Avoid_: Business Type, Provider Type
-
-**Payment Transaction Status**: The Provider-transaction lifecycle state: `IN_PROGRESS` has no applied initial or final outcome, `COMPLETED` has applied INITIAL Collection success or Transfer success, `FAILED` has conclusive Transfer failure, and Collection-only `CLOSED` prevents local continuation while accepting a late INITIAL success. COMPLETED Collection transactions continue to accept distinct REPEAT Sub-Transactions.
-
-### Provider Callbacks
-
-**Collection Redirect URL**: The Mobile destination to which the Provider redirects the Customer after Checkout. Mobile supplies it for a Deposit request, subject to the backend's configured Mobile-origin boundary. _Avoid_: Payment Redirect URL, Return URL, Callback URL
-
-**Collection Callback**: The asynchronous Provider notification reporting a Collection result. It is handled independently from a Transfer Callback. _Avoid_: Payment Callback, Deposit Callback, Pay-in Callback
-
-**Collection Callback URL**: The backend-generated endpoint through which the Provider sends a Collection Callback. It is distinct from the Customer browser's Collection Redirect URL. _Avoid_: Payment Callback URL, Return URL
-
-**Transfer Callback**: The asynchronous Provider notification reporting a Transfer result. It is handled independently from a Collection Callback. _Avoid_: Payment Callback, Withdrawal Callback, Payout Callback
-
-**Transfer Callback URL**: The backend-generated endpoint through which the Provider sends a Transfer Callback. _Avoid_: Payment Callback URL, Return URL
-
-**Callback Processing Result**: The diagnostic result of one Provider Callback Delivery: `APPLIED`, `RECORDED`, `DUPLICATE`, `INVALID`, `CONFLICT`, or `PROCESSING_FAILED`. It is distinct from Payment Sub-Transaction Outcome and Payment Transaction Status.
-
-**Callback Acknowledgement**: The Provider-protocol response written after Fission processes a Collection Callback or Transfer Callback. _Distinct from_: Callback Processing Result. _Avoid_: Callback Response, Ack Result
-
-### Withdrawals And Transfers
-
-**Withdrawal**: A Customer request to remove whole NGN funds through a Withdrawal Account, represented by one held and reviewed business record and fulfilled by a successful Transfer. The Chinese product label remains “提现”. _Distinct from_: Transfer. _Avoid_: Customer Withdrawal, Cash Out
-
-**Withdrawal Eligibility**: The permanent Customer qualification acquired by completing at least one Purchase. Product Order expiry does not remove it, and a Customer without the qualification is guided to become a VIP. _Avoid_: Active Product Requirement, Product Expiry Requirement
-
-**Withdrawal Status**: The lifecycle state of a Withdrawal: `PENDING`, `APPROVED`, `TRANSFER_INITIATING`, `TRANSFERRING`, `TRANSFER_RETRY_PENDING`, `REJECTED`, `PAID`, or `TRANSFER_FAILED`. `TRANSFER_INITIATING` permits retry only within its fixed Transfer Attempt before Provider acknowledgement, `TRANSFERRING` means acknowledged but not paid, and conclusive failure enters `TRANSFER_RETRY_PENDING` while retaining the Withdrawal Hold and permitting another Payment Channel and attempt; Admin may reject only `PENDING` or `APPROVED` and may terminate retry pending only without an active attempt, while `REJECTED`, `PAID`, and `TRANSFER_FAILED` are final and Customers cannot cancel a Withdrawal. _Avoid_: Transfer Status
-
-**Withdrawal Termination Reason**: The required immutable Admin reason recorded when a `TRANSFER_RETRY_PENDING` Withdrawal is finally terminated as `TRANSFER_FAILED`. It is distinct from an attempt-completion reason, review-rejection reason, and editable Withdrawal Remark. _Avoid_: Transfer Error, Rejection Reason, Remark
-
-**Transfer**: The Provider-facing operation that sends funds for a Withdrawal to its bank account through a Payment Channel and is carried by a Payment Transaction whose Payment Operation is `TRANSFER`. _Distinct from_: Withdrawal. _Avoid_: Provider Payment, Pay-out
-
-**Transfer Attempt**: One execution of a Withdrawal's Transfer, identified by its Payment Transaction, immutable Payment Channel Snapshot, and Payment Transaction Number; see [ADR-0027](../../docs/adr/0027-allow-sequential-transfer-attempts-per-withdrawal.md). A Withdrawal may have sequential attempts but at most one active attempt. _Distinct from_: Withdrawal. _Avoid_: Transfer Retry Record
-
-**Transfer Attempt Error**: The sanitized most recent Transfer Initiation error of one Transfer Attempt. A retry may replace it and Provider acknowledgement clears it; final outcomes and reconciliation reasons remain separate facts. _Distinct from_: Transfer Outcome. _Avoid_: Withdrawal Error, Completion Reason
-
-**Transfer Initiation**: Submission of a new Transfer request to the Provider. It does not mean that funds have reached the bank account. _Avoid_: Payout, Pay, Mark Paid
-
-**Transfer Initiation Result**: The non-null synchronous, verified Provider acknowledgement containing a Provider Transaction Number; it exists only for accepted initiation and contains no failure or uncertainty state. It is not a final Transfer Outcome. _Avoid_: Transfer Initiation Status, Transfer Status, Transfer Success, Transfer Failure
-
-**Transfer Description**: The deterministic Provider-facing description generated by the Withdrawal boundary for a Transfer. _Distinct from_: Withdrawal Remark. _Avoid_: Admin Remark, Customer Input
-
-**Transfer Amount**: The whole NGN amount sent to the Withdrawal Transfer Recipient. It equals the requested Withdrawal amount minus Withdrawal Fee.
-
-**Transfer Outcome**: The Provider-reported business result `SUCCEEDED` or `FAILED`, with both Provider failure and rejection mapped to `FAILED`. It is distinct from Fission's Callback Processing Result and Payment Transaction Status.
-
-**Withdrawal Transfer Recipient**: The Payment Bank identity, Bank Name, Account Holder, and Account Number owned by one Withdrawal for its active or next Transfer Attempt. Admin may replace it only with no active Transfer Attempt while Withdrawal Status is `PENDING`, `APPROVED`, or `TRANSFER_RETRY_PENDING`; the change never updates the saved Withdrawal Account. Provider Bank Code is resolved and frozen only when a Payment Channel creates a Transfer Attempt. _Distinct from_: Withdrawal Account. _Avoid_: Transfer Beneficiary, Receiver
-
-**Withdrawal Account**: A Customer's optional saved Account Holder, Payment Bank, and Account Number combination. A Customer may bind the single record once with Customer Payment Password, while Admin may create it when absent or replace it without that password; it cannot be deleted or unbound. _Avoid_: Customer Withdrawal Account List, Multiple Withdrawal Accounts, Customer Withdrawal Account Update
-
-**Bank Account Identity**: The pairing of a Payment Bank and a country-neutral Account Number, globally unique among Withdrawal Accounts. The same Account Number under different Payment Banks forms different identities. _Avoid_: Account Number alone, Bank Code plus Account Number
-
-**Withdrawal Recipient Change Log**: The append-only evidence created when Admin replaces a Withdrawal Transfer Recipient, retaining the reason, Admin identity, time, and complete before-and-after values. Changing a saved Withdrawal Account does not create this log. _Avoid_: Withdrawal Account Change Log, Withdrawal Bank Information Change, Bank Edit History
-
-**Payment Bank**: An enabled-or-disabled bank identity with one Bank Name and server-derived Payment Bank Symbol. Provider Bank Code mappings determine which Payment Providers support it; enabled compatible Payment Channels are ordered by Payment Channel Priority. Disablement blocks new account bindings and Withdrawals but does not alter existing Withdrawal bank snapshots or Transfer Attempt snapshots. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
-
-**Withdrawal Amount Option**: A predefined amount a Customer may select when submitting a Withdrawal. Customers cannot enter an arbitrary amount, and each option must remain within the configured Withdrawal range.
-
-**Withdrawal Fee**: The percentage-based charge calculated from the requested Withdrawal amount and rounded `HALF_UP` to a whole NGN amount. The fee and resulting net payout are fixed at submission.
-
-**Withdrawal Submission Time Zone**: The Admin-configured IANA Time Zone ID in which the Withdrawal Submission Window is evaluated, defaulting to `Africa/Lagos`. It is independent of the Work Schedule Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
-
-**Withdrawal Submission Window**: The optional weekly schedule that determines when a Customer may submit a Withdrawal, evaluated in the Withdrawal Submission Time Zone. The same configured Allowed Weekdays and daily time range drive backend enforcement and Mobile presentation; clearing the schedule removes the restriction. _Avoid_: Withdrawal Processing Window, Withdrawal Time Limit
-
-**Withdrawal Hold**: The full requested Withdrawal amount removed from Customer Balance when a pending Withdrawal is created. The non-final Withdrawal represents the held funds; approval and Transfer do not deduct them again.
-
-**Withdrawal Release**: The one-time restoration of the full Withdrawal Hold when a Withdrawal reaches `REJECTED` or `TRANSFER_FAILED`. It atomically restores Customer Balance and appends a `WITHDRAWAL_RELEASE` ledger entry without increasing Customer Withdrawal Total. _Avoid_: Withdrawal Refund, Transfer Refund
-
-**Withdrawal Completion**: The one-time business transition triggered by a verified successful Transfer Callback or Transfer Reconciliation. It completes the Payment Transaction, marks the Withdrawal paid, and increases Customer Withdrawal Total without allowing repeated effects. _Avoid_: Mark Paid, Payout Completion
+**Customer Withdrawal Total**: The cumulative requested amount of paid Withdrawals, excluding rejected or failed requests.
 
 ## Market
 
-**Earning Product**: A purchasable Market offering with a Product Category, Product Level, period, principal amount, Daily Earning Rate, Managed Image, and enabled or disabled state. _Avoid_: Device, Device Plan, Investment Product
+**Earning Product**: A purchasable offering with a category, level, principal amount, duration, and Daily Earning Rate; Product Level is distinct from Referral Level.
 
-**Product Category**: The grouping that owns and organizes Earning Products. Its globally unique business identifier is the Product Category Code; an Earning Product has no independent code. _Avoid_: Product Type, Category Type
+**Customer Earning Product Order**: A time-bounded purchase whose principal remains committed; only generated Earning Balance can be transferred out.
 
-**Product Level**: The Earning Product's integer level within one Product Category. It is distinct from Referral Level. _Avoid_: VIP Level, Device Level
+**Daily Earning Rate**: The percentage of an order's principal earned for one Work Date, with a `0.01` NGN minimum earning.
 
-**Daily Earning Rate**: The percentage used to calculate one Work Date's earning from an order's principal amount. The result follows the Financial Amount Rule and has a `0.01` NGN minimum.
+**Customer Daily Earning Rate Override**: An optional Admin-assigned rate of `0.01%`–`100.00%` at two-place precision, applied to future earning calculations including existing orders. Null restores each product's rate without rewriting previous earnings.
 
-**Customer Daily Earning Rate Override**: An optional, Admin-managed Customer-level Daily Earning Rate from `0.01%` through `100.00%`, with at most two fractional digits, resolved whenever Complete Work generates an earning; it replaces every Earning Product's rate for that Customer, including existing orders, without changing previously generated earnings. An authorized Admin may set, replace, or clear it; only `null` means absent, each Earning Product's own rate then applies, and the Customer cannot edit it. _Avoid_: Customer Earning Ratio, Customer Product Rate
+**Earning Balance**: An order's accumulated earnings not yet transferred to Customer Balance, excluding principal.
 
-**Customer Earning Product Order**: The Customer's time-bounded purchase record for one Earning Product. Its principal remains in the order permanently; only generated Earning Balance can be transferred out. _Avoid_: Device Order, Investment Order
+**Purchase**: Payment from Customer Balance for an order, protected by the shared payment password and permanently granting Withdrawal Eligibility.
 
-**Product Order Number**: The globally unique, immutable, server-generated display identity of a Customer Earning Product Order. It encodes no Customer, Product, or date semantics. _Avoid_: Transaction Number
+**Product Earnings Transfer**: A payment-password-protected move of positive Earning Balance into Customer Balance with matching evidence in both ledgers.
 
-**Customer Earning Product Ledger Entry**: An append-only record of one order-related `TRANSFER_IN`, `EARNING`, or `TRANSFER_OUT`. It retains immutable order, Customer, Product, and Product Level associations and remains distinct from the Customer Balance Ledger. _Avoid_: Device Fund Activity, Generic Transaction
+**Complete Work**: Claiming an in-progress order's earning once per permitted Work Date.
 
-**Earning Balance**: The cumulative earning amount belonging to an order that has not been transferred into Customer Balance. It excludes the order principal. _Avoid_: Wallet Balance, Withdrawal Balance
+**Work Date**: A calendar date in the configured Work Schedule time zone, rather than a rolling 24-hour period. A claim requires a date later than the order's previous claim, including after time-zone changes.
 
-**Product Earnings Transfer**: The Customer operation that verifies Customer Payment Password and atomically moves a positive amount from one order's Earning Balance into Customer Balance with matching Customer Earning Product Ledger Entry and Customer Balance Ledger Entry evidence. It never returns or reduces the order principal. _Distinct from_: Withdrawal. _Avoid_: Principal Redemption
+**Work Schedule**: The global allowed weekdays for Complete Work, defaulting to Monday–Saturday in `Africa/Lagos`; an empty set pauses work. Disallowed dates still consume the order's duration and provide no catch-up earning.
 
-**Purchase**: The Customer operation that verifies Customer Payment Password, deducts the Earning Product amount from Customer Balance, creates a Customer Earning Product Order, and permanently grants Withdrawal Eligibility. _Avoid_: Join, Activate, Subscribe
+**Used Product**: A product with at least one successful order; it cannot be deleted, and its duration, amount, and earning rate are immutable. Name, image, and enabled state remain editable.
 
-**Complete Work**: The Customer operation that claims the current Work Date's earning for one in-progress order. It can succeed once per order and Work Date when the global Work Schedule permits it. _Avoid_: Start Device, Activate Plan, Daily Check-in
+**Customer Earning Product Ledger Entry**: Immutable order evidence for principal transfer-in, earning, or earnings transfer-out, distinct from the Customer Balance Ledger.
 
-**Work Schedule Time Zone**: The Admin-configured IANA Time Zone ID used to evaluate Work Schedule availability and Work Date, calculate new order expiry, and date Complete Work earnings, defaulting to `Africa/Lagos`. It is independent of the Withdrawal Submission Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
+## Referrals And Ledger
 
-**Work Date**: The calendar date in the Work Schedule Time Zone on which one Customer Earning Product Order can Complete Work at most once, with no rolling 24-hour interval between adjacent dates. A new earning requires its Work Date to be strictly later than the order's last earning date, so a Time Zone rollback cannot recreate an earlier earning. _Avoid_: UTC Date, Rolling 24-hour Window, Customer Local Work Date
+**Invitation Code**: A Customer's immutable, unique six-digit registration code, with significant leading zeroes and `000000` excluded.
 
-**Work Schedule**: The single global Allowed Weekdays configuration, defaulting to Monday through Saturday, that permits Complete Work for each selected full calendar day from local midnight to the next local midnight in the Work Schedule Time Zone. Selecting all weekdays permits every day, while an empty set pauses all Complete Work; a disallowed date earns nothing, cannot be made up later, and still consumes the order's continuous period. _Avoid_: Product Work Schedule, Customer Work Schedule
+**Referrer**: The immutable direct inviter from whom the L1–L3 Referral Relationships are derived.
 
-**Used Product**: An Earning Product for which at least one Customer Earning Product Order has been successfully created. Use is permanent, prevents Product deletion, and makes its period, amount, and Daily Earning Rate immutable while name, image, and status remain editable.
+**Team Customer**: A referred Customer viewed from one ancestor and referral level; a Customer Team is the collection across the three levels.
 
-**Product Order Status**: The lifecycle state of a Customer Earning Product Order: `IN_PROGRESS` while its earning period remains open and `EXPIRED` after that period ends. _Avoid_: Order Status
+**Qualified Direct Referral**: A direct referral whose first successful payment applied qualification once for its Referrer, distinct from a statistics classification.
 
-## Referrals
+**Referral Tier**: Regular, gold, platinum, or diamond, determining the direct-referral reward rate; regular is the implicit zero-rate default.
 
-**Referral Tier**: A Customer's reward-rate tier, advanced by the number of Qualified Direct Referrals and used to calculate rewards on a direct referral's Deposits. The tiers are regular, gold, platinum, and diamond; regular has a zero Referral Tier Reward rate. _Avoid_: Referral Reward Tier, Membership Tier, Benefit Tier, Invitation Benefit Tier
+**Referral Tier Progression**: Advancement based on Qualified Direct Referrals; a manual tier change disables automatic progression. Re-enabling catches up without downgrading, after which each new qualification advances at most one tier.
 
-**Referral Tier Progression**: The regular-to-gold-to-platinum-to-diamond advancement driven by Qualified Direct Referral count; an Admin manual tier change disables automatic progression. Automatic progression remains disabled until Admin enables it, immediately catches up to the highest eligible Referral Tier without downgrading an existing higher tier, and thereafter advances by at most one tier for each newly Qualified Direct Referral. _Avoid_: Automatic Tier by Default
+**Referral Level Reward**: Independently calculated rewards to L1, L2, and L3 referrers, based on the payment's posting amount and configured rates.
 
-**Managed Referral Tier**: One of the three Admin-maintained Referral Tiers: gold, platinum, or diamond. Regular is the Customer's implicit default and is not a managed tier record.
+**Referral Tier Reward**: An additional posting-amount-based reward to the direct Referrer using the current tier, after that payment's qualification and progression.
 
-**Qualified Direct Referral**: An Ever-Deposited Customer whose first successful Collection Payment Sub-Transaction has applied the qualification belonging to its direct Referrer, contributing at most once to that Referrer's qualification count. _Avoid_: Ever-Deposited Customer, Qualified Customer
+**Platform-Funded Referral Reward**: Additional platform credit that never reduces the depositor's principal or Gift and is not gated by a separate platform balance.
 
-**Invitation Code**: A globally unique six-digit numeric code assigned to a Customer for registration binding. Leading zeroes are significant; `000000` is invalid. _Avoid_: Referral Code, Invite Token
+**Customer Balance Ledger**: Immutable evidence of available-balance movements, maintained atomically with the authoritative snapshot; see [ADR-0032](../../docs/adr/0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md).
 
-**Invitation Code Immutability**: A Customer's Invitation Code is assigned at creation and cannot be changed through Customer or Admin workflows. Only an audited exceptional data repair may correct an invalid assignment.
-
-**Referrer**: The immutable direct inviter of a Customer and the source of truth for direct invitation ownership. The three-level Referral Relationships are derived from it. _Avoid_: Parent Account
-
-**Referral Relationship**: One derived ancestry record from an ancestor Customer to a referred Customer at exactly L1, L2, or L3. The ancestor/referred pair is unique and supports team and reward queries without recursive traversal.
-
-**Team Customer**: A referred Customer viewed from one ancestor Customer's team. It is one Referral Relationship projection identified by the ancestor, referred Customer, and level. _Distinct from_: Customer Team
-
-**Customer Team**: The aggregate of Team Customers owned by one Customer across L1, L2, and L3. _Distinct from_: Team Customer
-
-**Referral Level Reward**: A Deposit-funded reward independently calculated from each Collection Posting Amount for the depositor's L1, L2, and L3 referrers using the configured rate for each relationship level. _Avoid_: Level Rebate, Level Commission
-
-**Referral Tier Reward**: A Deposit-funded reward calculated from each Collection Posting Amount only for the depositor's direct referrer using that referrer's current Referral Tier rate. _Avoid_: Tier Rebate, Benefit Reward
-
-**Deposit Payment Application**: The atomic application of one new successful Collection Payment Sub-Transaction: it increases Paid Amount, Customer Balance, Customer Deposit Total, and Ledger evidence; settles Referral Rewards; conditionally applies Deposit Gift; and changes parent states only for INITIAL payment. The Sub-Transaction identity prevents repeated effects.
-
-**Final Deposit**: A Deposit whose applied payments, qualification effects, Gift, and Referral Rewards are final in the current scope. Provider refund notifications are retained diagnostically but no Deposit refund or reversal workflow is currently applied.
-
-**Platform-Funded Referral Reward**: A Referral Level Reward or Referral Tier Reward credited by the platform in addition to the depositor's Deposit Credit. It never reduces the depositor's principal, gift, or balance credit, and no separate platform-funds balance gates its settlement.
-
-**Reward Settlement Order**: During each Deposit Payment Application, the system credits the payment, records first-payment qualification, upgrades the direct referrer's Referral Tier when a threshold is reached, and then calculates Referral Level Reward and Referral Tier Reward from that Sub-Transaction amount using the resulting current tier and latest committed rates.
-
-**Referral Level Reward Rate**: One of the backend-owned Setting values that determines the L1, L2, or L3 rate for Referral Level Reward calculation.
-
-## Customer Balance Ledger
-
-**Customer Balance Movement**: One atomic positive or negative change to the authoritative Customer Balance snapshot, evidenced by exactly one immutable Customer Balance Ledger Entry.
-
-**Customer Balance Ledger**: The append-only evidence of Customer Balance movements. Customer Balance remains authoritative rather than being reconstructed by replay; see [ADR-0032](../../docs/adr/0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md).
-
-**Customer Balance Ledger Entry**: One immutable piece of evidence for a Customer Balance movement, retaining its amount, direction, business type, Ledger Reference, and before-and-after balances.
-
-**Ledger Reference**: The identity of the owning business record that caused a Customer Balance Ledger Entry. The entry type determines the referenced resource; idempotency belongs to that owning workflow rather than to a generic Ledger uniqueness rule. _Avoid_: Payment Transaction Number, Generic Source
-
-**Deposit Ledger Entry**: An income entry linked by Ledger Reference to the owning Deposit. Every applied Collection Payment Sub-Transaction uses type `DEPOSIT`; the one-time Deposit Gift uses a separate type `DEPOSIT_GIFT` with the same Deposit reference.
-
-**Referral Reward Ledger Entry**: An independent income entry for one Referral Level Reward or Referral Tier Reward, linked to the Deposit that caused it. The two programs are never merged into one ledger entry.
+**Ledger Reference**: The owning business record, such as Deposit or Withdrawal, rather than the payment transaction number; workflow identity prevents duplicate effects.

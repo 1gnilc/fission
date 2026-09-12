@@ -44,6 +44,6 @@ pnpm verify:server
 
 `pnpm test` 会运行工作区前端测试、Mobile 测试和无需 Docker 的 Server 测试。`pnpm verify` 会运行完整验证阶段，包括依赖 Docker 的 Server 集成测试和全栈浏览器测试。可使用各 scoped 命令加快迭代。
 
-服务端说明见 [apps/server/README.zh-CN.md](apps/server/README.zh-CN.md)，强制测试规范见 [docs/test/testing-guide.md](docs/test/testing-guide.md)。
+服务端说明见 [apps/server/README.zh-CN.md](apps/server/README.zh-CN.md)，Maven 测试入口与临时数据库环境见[服务端测试设施](docs/test/test-strategy.md)。
 
-共享 Agent 指令位于根目录 `AGENTS.md`。领域发现从根目录的[上下文索引](CONTEXT.md)开始，持久决策则查阅集中的 [ADR 索引](docs/adr/README.md)；加载规则见 [docs/agents/instruction-files.md](docs/agents/instruction-files.md)。
+[AGENTS.md](AGENTS.md) 记录协作习惯与代码风格；[上下文索引](CONTEXT.md) 介绍业务模型；[ADR 索引](docs/adr/README.md) 分别列出当前决策与已替代的历史方案。这些资料可按需查阅。

@@ -1,3 +1,5 @@
 # Inject request error messages at the application boundary
 
-Remove the direct `@vben/locales` dependency from `@vben/request`. The shared `errorMessageResponseInterceptor` classifies failures as `bad-request`, `forbidden`, `internal-server-error`, `network-error`, `not-found`, `request-timeout`, or `unauthorized`, then calls a required `resolveMessage(type, error)` callback and passes its result to `onError(message, error)`. Admin and Mobile each map those types to their own current-locale message keys and UI feedback component, so changing locale affects subsequent errors without rebuilding the interceptor.
+The shared request package classifies failures and delegates message resolution and feedback to the consuming application. Admin and Mobile use their own current locale and UI component, so locale changes affect subsequent errors.
+
+This keeps request mechanics reusable without coupling Mobile to Admin localization or presentation.

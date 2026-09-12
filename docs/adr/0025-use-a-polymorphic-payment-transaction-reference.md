@@ -4,10 +4,8 @@ status: accepted
 
 # Use a polymorphic Payment Transaction reference
 
-Relate a Payment Transaction to its owning business record through non-null `type` and `ref_id` fields rather than separate `deposit_id` and `withdrawal_id` columns. Payment Transaction Type is `DEPOSIT` or `WITHDRAWAL`; Payment Operation remains the independent Provider-facing classification `COLLECTION` or `TRANSFER`. Enforce the current mappings `DEPOSIT -> COLLECTION` and `WITHDRAWAL -> TRANSFER`. A Deposit still has at most one Collection Payment Transaction through its application workflow, while ADR-0027 permits sequential Transfer Attempts for one Withdrawal.
+A Payment Transaction identifies its owning record through `type` and `ref_id`. Business type (`DEPOSIT` or `WITHDRAWAL`) is distinct from Provider operation (`COLLECTION` or `TRANSFER`), with the corresponding mapping enforced in the database.
 
-This polymorphic reference intentionally removes database foreign keys from `nv_payment_transaction` to the two business tables. The application must validate that the referenced business record exists and has the matching type before creating or processing a Payment Transaction. The database remains authoritative for the type-operation mapping and the globally unique Payment Transaction Number. ADR-0027 removed database uniqueness for `(type, ref_id)`, so application workflows own Deposit cardinality and the single-active-attempt invariant for Withdrawal.
+The reference has no foreign key to the two possible owner tables. Application workflows validate the owner and enforce at most one Collection transaction per Deposit and one active Transfer Attempt per Withdrawal. This gives payments one common reference shape at the cost of application-owned relationship validation.
 
-Keep the full `operation` field name in Java, TypeScript, APIs, and SQL; do not abbreviate it as `opt`. Payment Transaction Type describes which business resource owns the transaction, while Payment Operation describes what the Payment Provider does.
-
-ADR-0027 supersedes this ADR's database `(type, ref_id)` uniqueness decision for both Payment Transaction Types and its one-transaction-per-Withdrawal decision. The polymorphic `type + ref_id` reference and independent Payment Operation remain accepted.
+[ADR-0027](0027-allow-sequential-transfer-attempts-per-withdrawal.md) removed the former database `(type, ref_id)` uniqueness to allow sequential Withdrawal attempts.

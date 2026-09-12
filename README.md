@@ -46,8 +46,8 @@ pnpm verify:server
 
 `pnpm test` runs the workspace frontend suite, Mobile tests, and Docker-free Server tests. `pnpm verify` runs the complete verification stage: the Docker-backed Server integration suite followed by full-stack browser tests. Use the scoped commands for faster iteration.
 
-See [apps/server/README.md](apps/server/README.md) for the server architecture and [docs/test/testing-guide.md](docs/test/testing-guide.md) for mandatory server test conventions.
+See [apps/server/README.md](apps/server/README.md) for the server architecture and [Server test infrastructure](docs/test/test-strategy.md) for Maven lanes and disposable services.
 
 ## Repository guidance
 
-Shared agent instructions live in `AGENTS.md`. Start domain discovery from the root [context index](CONTEXT.md), then use the centralized [ADR index](docs/adr/README.md) for durable decisions. See [docs/agents/instruction-files.md](docs/agents/instruction-files.md).
+[AGENTS.md](AGENTS.md) records collaboration and code-style preferences. The [context index](CONTEXT.md) introduces the business model, and the [ADR index](docs/adr/README.md) separates current decisions from superseded history. Consult these references as needed.
