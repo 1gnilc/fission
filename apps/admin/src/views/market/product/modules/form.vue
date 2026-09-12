@@ -9,8 +9,7 @@ import { h, nextTick, ref } from 'vue';
 import { useVbenDrawer } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 import { isEqual } from '@vben/utils';
-import { Decimal } from '@vben/utils/decimal';
-import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
+import { Decimal, hasAtMostDecimalPlaces } from '@vben/utils/decimal';
 
 import { ElMessage } from 'element-plus';
 

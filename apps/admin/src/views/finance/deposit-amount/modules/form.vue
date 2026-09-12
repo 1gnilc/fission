@@ -6,8 +6,7 @@ import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
-import { Decimal } from '@vben/utils/decimal';
-import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
+import { Decimal, hasAtMostDecimalPlaces } from '@vben/utils/decimal';
 
 import { ElMessage } from 'element-plus';
 
@@ -46,7 +45,7 @@ const schema: VbenFormSchema<DepositAmountForm>[] = [
       .refine(
         (value) =>
           AMOUNT_INPUT_PATTERN.test(value) &&
-          hasAtMostDecimalPlaces(new Decimal(value)) &&
+          hasAtMostDecimalPlaces(value) &&
           new Decimal(value).gt(0),
         {
           message: $t('page.finance.validation.positiveAmount'),
@@ -68,8 +67,7 @@ const schema: VbenFormSchema<DepositAmountForm>[] = [
       .string()
       .refine(
         (value) =>
-          AMOUNT_INPUT_PATTERN.test(value) &&
-          hasAtMostDecimalPlaces(new Decimal(value)),
+          AMOUNT_INPUT_PATTERN.test(value) && hasAtMostDecimalPlaces(value),
         {
           message: $t('page.finance.validation.nonNegativeAmount'),
         },

@@ -4,8 +4,7 @@ import type { FinanceApi } from '#/api';
 import { ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
-import { Decimal } from '@vben/utils/decimal';
-import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
+import { Decimal, hasAtMostDecimalPlaces } from '@vben/utils/decimal';
 
 import {
   ElAlert,

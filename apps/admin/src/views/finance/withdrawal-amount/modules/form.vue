@@ -6,11 +6,11 @@ import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
-import { Decimal } from '@vben/utils/decimal';
 import {
+  Decimal,
   hasAtMostDecimalPlaces,
   toPlainString,
-} from '@vben/utils/decimal-utils';
+} from '@vben/utils/decimal';
 
 import { ElMessage } from 'element-plus';
 
@@ -51,7 +51,7 @@ const schema: VbenFormSchema<WithdrawalAmountForm>[] = [
       .refine(
         (value) =>
           AMOUNT_INPUT_PATTERN.test(value) &&
-          hasAtMostDecimalPlaces(new Decimal(value), 0) &&
+          hasAtMostDecimalPlaces(value, 0) &&
           new Decimal(value).gt(0),
         {
           message: $t('page.finance.validation.positiveIntegerAmount'),
@@ -80,7 +80,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const values = await formApi.getValues();
     const amount =
       AMOUNT_INPUT_PATTERN.test(values.amount) &&
-      hasAtMostDecimalPlaces(new Decimal(values.amount), 0) &&
+      hasAtMostDecimalPlaces(values.amount, 0) &&
       new Decimal(values.amount).gt(0)
         ? toPlainString(new Decimal(values.amount), 0)
         : undefined;

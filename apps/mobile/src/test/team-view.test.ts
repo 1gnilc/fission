@@ -213,6 +213,29 @@ describe('team view', () => {
     );
   });
 
+  it('shows the highest tier without a next-tier target', async () => {
+    const overview = await getTeamOverview();
+    vi.mocked(getTeamOverview).mockResolvedValue({
+      ...overview,
+      referralTier: 'DIAMOND',
+      currentTierRate: '20.00',
+      highestTier: true,
+      nextTier: null,
+      nextTierRemaining: null,
+      nextTierThreshold: null,
+    });
+
+    const wrapper = await mountView();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Diamond');
+    expect(wrapper.text()).toContain('20.00%');
+    expect(wrapper.get('.team-page__tier-terminal').text()).toBe(
+      'Highest referral tier reached',
+    );
+    expect(wrapper.find('.team-page__tier-progress-copy').exists()).toBe(false);
+  });
+
   it('loads one member page at a time and retries without losing members', async () => {
     vi.mocked(getTeamCustomers)
       .mockResolvedValueOnce({

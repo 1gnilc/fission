@@ -5,8 +5,7 @@ import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
-import { Decimal } from '@vben/utils/decimal';
-import { hasAtMostDecimalPlaces } from '@vben/utils/decimal-utils';
+import { Decimal, hasAtMostDecimalPlaces } from '@vben/utils/decimal';
 
 import { ElAlert, ElMessage } from 'element-plus';
 
@@ -82,9 +81,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!open) return;
     loaded.value = false;
     saved.value = false;
-    customerId.value = String(
-      drawerApi.getData<{ customerId: string }>().customerId,
-    );
+    customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
     drawerApi.setState({
       loading: true,
       title: $t('page.customer.drawer.dailyEarningRateTitle'),

@@ -1,7 +1,7 @@
 import type { StatisticsApi } from '#/api';
 
 import { toUtcInstant } from '@vben/utils';
-import { DEFAULT_DECIMAL_PLACES } from '@vben/utils/decimal-utils';
+import { DEFAULT_DECIMAL_PLACES } from '@vben/utils/decimal';
 
 import dayjs from 'dayjs';
 import timezonePlugin from 'dayjs/plugin/timezone.js';

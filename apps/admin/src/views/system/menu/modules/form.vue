@@ -54,16 +54,16 @@ function flatten(items: MenuApi.Menu[], result: MenuApi.Menu[] = []) {
   return result;
 }
 
-function findMenu(id: unknown) {
-  return flatten(menus.value).find((item) => String(item.id) === String(id));
+function findMenu(id: string | undefined) {
+  return flatten(menus.value).find((item) => item.id === id);
 }
 
-function collectBlocked(id: unknown) {
+function collectBlocked(id: string | undefined) {
   const blocked = new Set<string>();
   const visit = (items: MenuApi.Menu[], inside = false) => {
     for (const item of items) {
-      const current = inside || String(item.id) === String(id);
-      if (current) blocked.add(String(item.id));
+      const current = inside || item.id === id;
+      if (current) blocked.add(item.id);
       visit(item.children ?? [], current);
     }
   };
@@ -90,9 +90,9 @@ function parentOptions(values: Partial<MenuForm>): ParentOption[] {
       )
       .map((item) => ({
         children: map(item.children ?? []),
-        disabled: blocked.has(String(item.id)),
+        disabled: blocked.has(item.id),
         label: $t(item.title),
-        value: String(item.id),
+        value: item.id,
       }));
   const options = map(menus.value);
   return childType === 'button'
@@ -645,7 +645,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           openInNewWindow: row.openInNewWindow,
           order: row.order,
           path: row.path ?? null,
-          pid: String(row.pid),
+          pid: row.pid,
           query: row.query ?? null,
           redirect: row.redirect ?? null,
           status: row.status,

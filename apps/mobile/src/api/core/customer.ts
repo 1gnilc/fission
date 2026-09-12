@@ -14,16 +14,16 @@ export interface CustomerSession {
 export interface Customer {
   avatarObjectKey?: string;
   avatarUrl?: string;
-  balance?: string;
-  currency?: string;
-  depositTotal?: string;
+  balance: string;
+  currency: string;
+  depositTotal: string;
   dialCode: string;
   email?: string;
-  invitationCode?: string;
+  invitationCode: string;
   nickname: string;
-  paymentPasswordSet?: boolean;
+  paymentPasswordSet: boolean;
   phone: string;
-  withdrawTotal?: string;
+  withdrawTotal: string;
 }
 
 export interface CustomerRegistration {
@@ -34,7 +34,7 @@ export interface CustomerRegistration {
 }
 
 export interface TeamOverview {
-  autoTier?: boolean;
+  autoTier: boolean;
   everDepositedCustomerCount: string;
   directRegistrationCount: string;
   invitationCode: string;
@@ -48,12 +48,12 @@ export interface TeamOverview {
   level3CommissionRate: string;
   level3TotalEarned: string;
   qualifiedDirectReferralCount: string;
-  referralTier?: ReferralApi.Tier;
-  currentTierRate?: string;
-  highestTier?: boolean;
-  nextTier?: null | string;
-  nextTierRemaining?: null | string;
-  nextTierThreshold?: null | number;
+  referralTier: ReferralApi.Tier;
+  currentTierRate: string;
+  highestTier: boolean;
+  nextTier: null | ReferralApi.Tier;
+  nextTierRemaining: null | string;
+  nextTierThreshold: null | number;
   todayTeamSize: string;
   todayNewEverDepositedCustomerCount: string;
   totalTeamSize: string;

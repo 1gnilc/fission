@@ -61,9 +61,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
 
-    const customerId = String(
-      drawerApi.getData<{ customerId: string }>().customerId,
-    );
+    const customerId = drawerApi.getData<{ customerId: string }>().customerId;
     drawerApi.lock();
     try {
       await replaceCustomerPassword(customerId, values.newPassword);

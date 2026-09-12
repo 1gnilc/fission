@@ -22,10 +22,6 @@
       "types": "./src/decimal.ts",
       "default": "./src/decimal.ts"
     },
-    "./decimal-utils": {
-      "types": "./src/decimal-utils.ts",
-      "default": "./src/decimal-utils.ts"
-    },
     "./cache": {
       "types": "./src/cache.ts",
       "default": "./src/cache.ts"

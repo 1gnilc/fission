@@ -297,6 +297,11 @@ describe('bank account views', () => {
     );
     const push = vi.spyOn(router, 'push').mockResolvedValue(undefined);
     useAuthStore().userInfo = {
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      withdrawTotal: '0.00',
       dialCode: '234',
       nickname: 'Amina',
       paymentPasswordSet: false,
@@ -321,6 +326,11 @@ describe('bank account views', () => {
     );
     const auth = useAuthStore();
     const currentCustomer = {
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      withdrawTotal: '0.00',
       dialCode: '234',
       nickname: 'Amina',
       paymentPasswordSet: true,

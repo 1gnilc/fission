@@ -277,6 +277,12 @@ const PRODUCTS: Product[] = [
 ];
 
 const CUSTOMER = {
+  balance: '0.00',
+  currency: 'NGN',
+  depositTotal: '0.00',
+  invitationCode: '123456',
+  paymentPasswordSet: false,
+  withdrawTotal: '0.00',
   dialCode: '234',
   nickname: 'Customer',
   phone: '8012345678',

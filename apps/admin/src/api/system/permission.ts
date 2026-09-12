@@ -8,10 +8,13 @@ export namespace PermissionApi {
     id: string;
     name: string;
     publicAccess: boolean;
-    remark?: string;
+    remark: null | string;
     targetIdentifier: string;
-    targetQualifier?: string;
+    targetQualifier: null | string;
   }
+
+  export type Input = Partial<Pick<Permission, 'remark' | 'targetQualifier'>> &
+    Pick<Permission, 'code' | 'name' | 'publicAccess' | 'targetIdentifier'>;
 }
 
 export async function getPermissionList(
@@ -28,15 +31,12 @@ export async function getPermissionList(
   );
 }
 
-export async function createPermission(
-  data: Omit<PermissionApi.Permission, 'builtIn' | 'createTime' | 'id'>,
-) {
+export async function createPermission(data: PermissionApi.Input) {
   return requestClient.post<null>('/authz/permission/create', data);
 }
 
 export async function updatePermission(
-  data: Omit<PermissionApi.Permission, 'builtIn' | 'createTime' | 'id'> &
-    Pick<PermissionApi.Permission, 'id'>,
+  data: PermissionApi.Input & Pick<PermissionApi.Permission, 'id'>,
 ) {
   return requestClient.post<null>('/authz/permission/update', data);
 }

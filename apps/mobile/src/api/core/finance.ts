@@ -58,7 +58,7 @@ export namespace FinanceApi {
     createTime: string;
     credit: string;
     gift: string;
-    paidTime?: null | string;
+    paidTime: null | string;
     paidAmount: string;
     principal: string;
     status: DepositStatus;
@@ -106,10 +106,10 @@ export namespace FinanceApi {
     fee: string;
     id: string;
     netAmount: string;
-    paidTime?: null | string;
+    paidTime: null | string;
     paymentBankId: string;
-    rejectionReason?: null | string;
-    reviewTime?: null | string;
+    rejectionReason: null | string;
+    reviewTime: null | string;
     status: WithdrawalStatus;
   }
 

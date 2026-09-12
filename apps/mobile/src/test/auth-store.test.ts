@@ -55,6 +55,12 @@ describe('useAuthStore', () => {
       refreshToken: 'refresh',
     });
     mocks.getCustomerUserInfo.mockResolvedValue({
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      paymentPasswordSet: false,
+      withdrawTotal: '0.00',
       nickname: 'Customer',
       dialCode: '234',
       phone: '8012345678',
@@ -108,6 +114,12 @@ describe('useAuthStore', () => {
     auth.setAccessToken('previous-access');
     auth.setRefreshToken('previous-refresh');
     auth.userInfo = {
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      paymentPasswordSet: false,
+      withdrawTotal: '0.00',
       dialCode: '234',
       nickname: 'Previous Customer',
       phone: '8012345678',
@@ -120,6 +132,12 @@ describe('useAuthStore', () => {
     expect(auth.accessToken).toBe('previous-access');
     expect(auth.refreshToken).toBe('previous-refresh');
     expect(auth.userInfo).toEqual({
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      paymentPasswordSet: false,
+      withdrawTotal: '0.00',
       dialCode: '234',
       nickname: 'Previous Customer',
       phone: '8012345678',
@@ -151,6 +169,12 @@ describe('useAuthStore', () => {
     auth.setRefreshToken('refresh');
     auth.loginLoading = true;
     auth.userInfo = {
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      paymentPasswordSet: false,
+      withdrawTotal: '0.00',
       nickname: 'Customer',
       dialCode: '234',
       phone: '8012345678',

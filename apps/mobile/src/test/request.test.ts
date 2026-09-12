@@ -225,6 +225,12 @@ describe('mobile request client', () => {
 
   function customer() {
     return {
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      paymentPasswordSet: false,
+      withdrawTotal: '0.00',
       createTime: '2026-08-03T00:00:00Z',
       id: '7',
       nickname: 'Customer',

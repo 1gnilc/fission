@@ -51,7 +51,7 @@ export namespace CustomerApi {
 
   export interface Detail extends Omit<Summary, 'countryAbnormal'> {
     dailyEarningRateOverride: null | string;
-    invitationCode?: string;
+    invitationCode: string;
     level1TeamCount: string;
     level2TeamCount: string;
     level3TeamCount: string;
@@ -94,7 +94,7 @@ export namespace CustomerApi {
     accountHolder: string;
     accountNumber: string;
     available: boolean;
-    bankName?: null | string;
+    bankName: null | string;
     id: string;
     paymentBankId: string;
   }

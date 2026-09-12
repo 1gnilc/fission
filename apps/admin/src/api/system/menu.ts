@@ -51,7 +51,7 @@ export namespace MenuApi {
     status: boolean;
     title: string;
     type: (typeof MenuTypes)[number];
-    updateTime?: string;
+    updateTime: null | string;
   }
 }
 

@@ -84,7 +84,7 @@ function openForm(data: Omit<MenuFormDrawerData, 'menus'>) {
 }
 
 function onCreate(parentId = '0') {
-  openForm({ parentId: String(parentId) });
+  openForm({ parentId });
 }
 
 function onEdit(row: MenuApi.Menu) {

@@ -6,8 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { formatDateTime } from '@vben/utils';
-import { Decimal } from '@vben/utils/decimal';
-import { toPlainString } from '@vben/utils/decimal-utils';
+import { Decimal, toPlainString } from '@vben/utils/decimal';
 
 import { getTeamCustomers, getTeamOverview } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
@@ -186,10 +185,10 @@ async function loadOverview() {
     todayNewEverDepositedCustomerCount.value =
       overview.todayNewEverDepositedCustomerCount;
     qualifiedReferralCount.value = overview.qualifiedDirectReferralCount;
-    referralTier.value = overview.referralTier ?? 'regular';
-    autoTier.value = overview.autoTier ?? false;
-    currentTierRate.value = overview.currentTierRate ?? '0.00';
-    highestTier.value = overview.highestTier ?? false;
+    referralTier.value = overview.referralTier;
+    autoTier.value = overview.autoTier;
+    currentTierRate.value = overview.currentTierRate;
+    highestTier.value = overview.highestTier;
     nextTier.value = overview.nextTier ?? '';
     nextTierRemaining.value = overview.nextTierRemaining ?? '0';
     nextTierThreshold.value = overview.nextTierThreshold ?? 0;

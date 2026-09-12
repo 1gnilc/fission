@@ -113,6 +113,12 @@ describe('setting view', () => {
 
   it('submits the retained, uploaded, and cleared avatar object key', async () => {
     const customer = {
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      paymentPasswordSet: false,
+      withdrawTotal: '0.00',
       avatarObjectKey: 'images/original.png',
       avatarUrl: 'https://images.example.test/images/original.png',
       dialCode: '234',
@@ -192,6 +198,12 @@ describe('setting view', () => {
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');
     useAuthStore().userInfo = {
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      paymentPasswordSet: false,
+      withdrawTotal: '0.00',
       dialCode: '234',
       nickname: 'Customer',
       phone: '80666888',
@@ -244,6 +256,12 @@ describe('setting view', () => {
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');
     useAuthStore().userInfo = customer ?? {
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      paymentPasswordSet: false,
+      withdrawTotal: '0.00',
       dialCode: '234',
       nickname: 'Customer',
       phone: '80666888',

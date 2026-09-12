@@ -119,6 +119,19 @@ class CustomerControllerTest {
                 .andExpect(jsonPath("$.data.status").doesNotExist());
     }
 
+    @Test
+    void missingRateOverrideRemainsExplicitNullWhileOptionalFieldsAreOmitted() throws Exception {
+        CustomerDetailVo customer = new CustomerDetailVo();
+        customer.setId(7L);
+        when(service.getCustomerInfo(7L)).thenReturn(customer);
+
+        mvc.perform(get("/customer/info/7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.dailyEarningRateOverride").hasJsonPath())
+                .andExpect(jsonPath("$.data.dailyEarningRateOverride").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.email").doesNotHaveJsonPath());
+    }
+
     /** Customer 支付密码修改路由绑定独立操作 DTO。 */
     @Test
     void paymentPasswordUpdateUsesDedicatedChangeDto() throws Exception {
@@ -139,7 +152,7 @@ class CustomerControllerTest {
     void selectedCustomerOperationsUseTheirResponseAndWriteContracts() throws Exception {
         CustomerDetailVo customer = new CustomerDetailVo();
         customer.setId(7L);
-        customer.setDailyEarningRateOverride(new java.math.BigDecimal("12.50"));
+        customer.setDailyEarningRateOverride(new java.math.BigDecimal("12.5"));
         when(service.getCustomerInfo(7L)).thenReturn(customer);
 
         mvc.perform(get("/customer/info/7"))

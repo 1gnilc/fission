@@ -13,8 +13,7 @@ import { IconifyIcon } from '@vben/icons';
 import { useI18n } from '@vben/locales';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 import { getCurrentTimezone } from '@vben/utils';
-import { Decimal } from '@vben/utils/decimal';
-import { toPlainString } from '@vben/utils/decimal-utils';
+import { Decimal, toPlainString } from '@vben/utils/decimal';
 
 import {
   ElAlert,

@@ -4,7 +4,7 @@
 
 ## 1. 目标结构
 
-删除FinancialAmountRules、DecimalRules、DepositAmountRules、WithdrawalAmountRules、ProviderAmountFormatter五个类及旧导出引用；不建立对应的五个替代类。前后端各提供一份DecimalUtils/decimal-utils：默认小数位常量、两个精度校验调用入口、六个无损格式化调用入口（指定或默认位数，返回数值或字符串）。完整代码统一记录于[工具代码与使用前后对照](decimal-utils-design.md)。
+删除FinancialAmountRules、DecimalRules、DepositAmountRules、WithdrawalAmountRules、ProviderAmountFormatter五个类及旧导出引用；不建立对应的五个替代类。前后端各提供一份DecimalUtils/decimal：默认小数位常量、两个精度校验调用入口、六个无损格式化调用入口（指定或默认位数，返回数值或字符串）。完整代码统一记录于[工具代码与使用前后对照](decimal-utils-design.md)。
 
 所有普通金额默认最多两位有效小数。运算与业务舍入直接使用BigDecimal/decimal.js；无损格式化与plain字符串输出通过用户指定的小工具复用原生API。原有业务上下限、整数提现、权限、事务和错误处理继续在已有业务方法内负责。
 
@@ -12,7 +12,7 @@
 
 本轮明确新增format(value[,places])、toPlainString(value[,places])、toTrimmedString(value[,places])六种格式调用；两种hasAtMostDecimalPlaces校验继续保留。见 [完整Java/TypeScript代码](decimal-utils-design.md)，不在此重复维护代码样本。
 
-后端工具调整到gnilc-common-core，供同模块JSON序列化器和业务模块共同使用，避免基础模块依赖fission-core。前端采用共享decimal-utils.ts，默认参数表达重载。Decimal对象不保留尾零，固定小数位文本必须通过toPlainString取得；两端均拒绝超精度，不能静默舍入。
+后端工具调整到gnilc-common-core，供同模块JSON序列化器和业务模块共同使用，避免基础模块依赖fission-core。前端统一采用共享decimal.ts，配置、常量和辅助函数在同一出口，默认参数表达重载。Decimal对象不保留尾零，固定小数位文本必须通过toPlainString取得；两端均拒绝超精度，不能静默舍入。
 
 ## 3. 五个旧类具体去向
 

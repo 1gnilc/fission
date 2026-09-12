@@ -46,6 +46,13 @@ describe('invite view', () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     vi.mocked(getTeamOverview).mockResolvedValue({
+      autoTier: true,
+      referralTier: 'REGULAR',
+      currentTierRate: '0.00',
+      highestTier: false,
+      nextTier: 'GOLD',
+      nextTierRemaining: '10',
+      nextTierThreshold: 10,
       directRegistrationCount: '0',
       everDepositedCustomerCount: '12',
       invitationCode: '123456',

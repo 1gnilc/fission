@@ -131,6 +131,11 @@ describe('deposit view', () => {
     setActivePinia(pinia);
     usePreferences().setLocale('en-US');
     vi.spyOn(useAuthStore(), 'getUserInfo').mockResolvedValue({
+      balance: '0.00',
+      currency: 'NGN',
+      depositTotal: '0.00',
+      invitationCode: '123456',
+      withdrawTotal: '0.00',
       dialCode: '234',
       nickname: 'Amina',
       paymentPasswordSet: true,

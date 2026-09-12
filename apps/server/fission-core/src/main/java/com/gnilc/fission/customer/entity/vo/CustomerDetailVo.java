@@ -2,8 +2,6 @@ package com.gnilc.fission.customer.entity.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.gnilc.common.jackson.FormatBigDecimal;
 import com.gnilc.fission.image.annotation.ObjectKeyToUrl;
 import lombok.Data;
@@ -56,7 +54,6 @@ public class CustomerDetailVo {
 
     /** 覆盖所有 Product 的 Customer Daily Earning Rate；未指定时为空。 */
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    @JsonSerialize(using = ToStringSerializer.class)
     @FormatBigDecimal
     private BigDecimal dailyEarningRateOverride;
 

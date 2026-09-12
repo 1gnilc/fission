@@ -6,11 +6,11 @@ import { onBeforeRouteLeave } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
-import { Decimal } from '@vben/utils/decimal';
 import {
+  Decimal,
   hasAtMostDecimalPlaces,
   toPlainString,
-} from '@vben/utils/decimal-utils';
+} from '@vben/utils/decimal';
 
 import { ElAlert, ElButton, ElMessage } from 'element-plus';
 
@@ -67,8 +67,7 @@ const schema: VbenFormSchema<SettingForm>[] = [
       .string()
       .refine(
         (value) =>
-          AMOUNT_INPUT_PATTERN.test(value) &&
-          hasAtMostDecimalPlaces(new Decimal(value)),
+          AMOUNT_INPUT_PATTERN.test(value) && hasAtMostDecimalPlaces(value),
         {
           message: $t('page.regSetting.validation.giftAmount'),
         },
@@ -106,7 +105,7 @@ function canonicalizeForm(values: SettingForm): SettingForm {
     ),
     regGiftAmount:
       (AMOUNT_INPUT_PATTERN.test(values.regGiftAmount) &&
-      hasAtMostDecimalPlaces(new Decimal(values.regGiftAmount))
+      hasAtMostDecimalPlaces(values.regGiftAmount)
         ? toPlainString(new Decimal(values.regGiftAmount))
         : undefined) ?? values.regGiftAmount,
   };
@@ -135,7 +134,7 @@ async function save() {
   const candidate = canonicalizeForm(values);
   if (
     !(AMOUNT_INPUT_PATTERN.test(values.regGiftAmount) &&
-    hasAtMostDecimalPlaces(new Decimal(values.regGiftAmount))
+    hasAtMostDecimalPlaces(values.regGiftAmount)
       ? toPlainString(new Decimal(values.regGiftAmount))
       : undefined) ||
     isEqual(candidate, initialValues.value)

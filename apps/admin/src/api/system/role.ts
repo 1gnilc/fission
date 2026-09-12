@@ -7,8 +7,11 @@ export namespace RoleApi {
     createTime: string;
     id: string;
     name: string;
-    remark?: string;
+    remark: null | string;
   }
+
+  export type Input = Partial<Pick<Role, 'remark'>> &
+    Pick<Role, 'code' | 'name'>;
 }
 
 export async function getRoleList(
@@ -17,15 +20,12 @@ export async function getRoleList(
   return requestClient.post<RoleApi.Role[]>('/authz/role/list', params);
 }
 
-export async function createRole(
-  data: Omit<RoleApi.Role, 'builtIn' | 'createTime' | 'id'>,
-) {
+export async function createRole(data: RoleApi.Input) {
   return requestClient.post<null>('/authz/role/create', data);
 }
 
 export async function updateRole(
-  data: Omit<RoleApi.Role, 'builtIn' | 'createTime' | 'id'> &
-    Pick<RoleApi.Role, 'id'>,
+  data: Pick<RoleApi.Role, 'id'> & RoleApi.Input,
 ) {
   return requestClient.post<null>('/authz/role/update', data);
 }

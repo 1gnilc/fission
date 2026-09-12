@@ -108,7 +108,7 @@ export namespace FinanceApi {
     createTime: string;
     gift: string;
     id: string;
-    updateTime?: string;
+    updateTime: null | string;
   }
 
   export type DepositAmountOptionInput = Pick<
@@ -127,26 +127,26 @@ export namespace FinanceApi {
     id: string;
     nickname: string;
     paymentChannelId: string;
-    paidTime?: null | string;
+    paidTime: null | string;
     paidAmount: string;
     phone: string;
     principal: string;
     provider: PaymentProvider;
     providerChannelCode: null | string;
-    source?: DepositSource | null;
+    source: DepositSource | null;
     status: DepositStatus;
     transactionNo: string;
   }
 
   export interface DepositDetail {
     callbackUrl: string;
-    checkoutUrl?: null | string;
+    checkoutUrl: null | string;
     collectionRedirectUrl: string;
-    completionReason?: null | string;
+    completionReason: null | string;
     paymentTransactionId: string;
     provider: PaymentProvider;
     providerChannelCode: null | string;
-    providerTransactionNo?: null | string;
+    providerTransactionNo: null | string;
     transactionStatus: 'CLOSED' | 'COMPLETED' | 'IN_PROGRESS';
   }
 
@@ -166,17 +166,17 @@ export namespace FinanceApi {
   }
 
   export interface ProviderCallbackLog {
-    amount?: null | string;
-    providerAmount?: null | string;
-    contentType?: null | string;
+    amount: null | string;
+    providerAmount: null | string;
+    contentType: null | string;
     createTime: string;
     httpStatus: number;
     id: string;
     message: string;
-    paymentSubTransactionId?: null | string;
-    paymentNo?: null | string;
-    paymentType?: null | PaymentSubTransactionType;
-    outcome?: null | PaymentSubTransactionOutcome;
+    paymentSubTransactionId: null | string;
+    paymentNo: null | string;
+    paymentType: null | PaymentSubTransactionType;
+    outcome: null | PaymentSubTransactionOutcome;
     result: ProviderCallbackLogResult;
     truncated: boolean;
     transactionNo: string;
@@ -221,7 +221,7 @@ export namespace FinanceApi {
     amount: string;
     createTime: string;
     id: string;
-    updateTime?: string;
+    updateTime: null | string;
   }
 
   export interface WithdrawalPendingCount {
@@ -373,7 +373,7 @@ export namespace FinanceApi {
     nickname: string;
     phone: string;
     ref: string;
-    remark?: string;
+    remark: null | string;
     type: LedgerType;
   }
 
@@ -491,7 +491,7 @@ export function getProviderCallbackLogPage(
 
 export function getProviderCallbackPayload(id: string) {
   return requestClient.post<{
-    contentType?: null | string;
+    contentType: null | string;
     id: string;
     payload: string;
     truncated: boolean;

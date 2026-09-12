@@ -31,9 +31,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       detail.value = undefined;
       return;
     }
-    customerId.value = String(
-      drawerApi.getData<{ customerId: string }>().customerId,
-    );
+    customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
     drawerApi.setState({ title: $t('page.customer.drawer.detailTitle') });
     await load();
   },

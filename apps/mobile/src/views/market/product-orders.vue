@@ -5,8 +5,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { formatDateTime } from '@vben/utils';
-import { Decimal } from '@vben/utils/decimal';
-import { toPlainString } from '@vben/utils/decimal-utils';
+import { Decimal, toPlainString } from '@vben/utils/decimal';
 
 import { getProductOrderPage } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';

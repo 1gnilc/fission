@@ -5,8 +5,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
-import { Decimal } from '@vben/utils/decimal';
-import { toPlainString } from '@vben/utils/decimal-utils';
+import { Decimal, toPlainString } from '@vben/utils/decimal';
 
 import axios from 'axios';
 

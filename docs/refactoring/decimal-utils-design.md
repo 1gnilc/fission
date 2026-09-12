@@ -1,6 +1,6 @@
-# DecimalUtils / decimal-utils · 校验与无损格式化设计代码
+# DecimalUtils / decimal · 校验与无损格式化设计代码
 
-状态：2026-09-11。两个精度校验重载，以及format、toPlainString、toTrimmedString各自指定/默认位数的六个格式化重载。以下是设计代码，没有创建运行时Java/TS文件、安装依赖或执行重构。
+状态：已实施；2026-09-12追加前端hasAtMostDecimalPlaces支持string输入，无法解析时抛出Decimal构造异常。Java接口保持原有BigDecimal参数。前端配置、常量及辅助函数已合并到decimal.ts，统一从@vben/utils/decimal导入。
 
 ## 1. 对外能力
 
@@ -15,7 +15,7 @@
 | toTrimmedString(value) | toTrimmedString(value) | 默认最多2位，去尾零的普通十进制字符串 |
 | toTrimmedString(value, places) | toTrimmedString(value, places) | 指定最多位数，去尾零的普通十进制字符串 |
 
-TypeScript用默认参数表达Java的重载调用方式，不复制相同实现。数值入参只使用BigDecimal/Decimal，不添加String/Number等重载；字符串在调用处构造数值对象。普通金额、比例默认2位；外部原金额和协议文本在实际使用位置显式给位数。
+TypeScript用默认参数表达Java的重载调用方式，不复制相同实现。Java入参保持BigDecimal；前端hasAtMostDecimalPlaces接受Decimal或string，字符串在函数内部构造Decimal。其他格式化函数仍只接受Decimal，不增加number参数。普通金额、比例默认2位；外部原金额和协议文本在实际使用位置显式给位数。
 
 ## 2. 后端完整代码
 
@@ -87,26 +87,27 @@ format不负责正数、业务范围和语法；Java的UNNECESSARY拒绝非零�
 
 ## 3. 前端完整代码
 
-共享出口为packages/utils/src/decimal-utils.ts；两个应用使用同一份实现。代码使用统一Decimal出口；本工具不修改全局Decimal.set。
+共享实现为packages/utils/src/decimal.ts，统一出口@vben/utils/decimal；两个应用从同一入口取得配置好的Decimal、默认位数常量及四个辅助函数。旧辅助文件和导出入口已删除，不保留兼容转发；仍使用独立clone，不修改全局Decimal.set。
 
 ```ts
-import { Decimal } from './decimal';
+import DecimalJs from 'decimal.js';
+
+// Covers SQL DECIMAL aggregates (65 digits) and the current percentage products.
+export const Decimal = DecimalJs.clone({ precision: 80 });
+export type Decimal = DecimalJs;
 
 export const DEFAULT_DECIMAL_PLACES = 2;
 
 export function hasAtMostDecimalPlaces(
-  value: Decimal | null | undefined,
+  value: Decimal | null | string | undefined,
   decimalPlaces = DEFAULT_DECIMAL_PLACES,
 ): boolean {
   if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0) {
     throw new RangeError('Decimal places must be a non-negative integer.');
   }
-  return (
-    value !== null &&
-    value !== undefined &&
-    value.isFinite() &&
-    value.decimalPlaces() <= decimalPlaces
-  );
+  if (value === null || value === undefined) return false;
+  const decimal = typeof value === 'string' ? new Decimal(value) : value;
+  return decimal.isFinite() && decimal.decimalPlaces() <= decimalPlaces;
 }
 
 export function format(
@@ -136,6 +137,10 @@ export function toTrimmedString(
   return decimal.toFixed(decimal.decimalPlaces()) as `${number}`;
 }
 ```
+
+字符串输入如 `hasAtMostDecimalPlaces('100.1200')` 返回true，`hasAtMostDecimalPlaces('100.123')` 返回false；`hasAtMostDecimalPlaces('aaa124')`抛出Decimal原生解析异常，不捕获并改成false。null/undefined保持返回false；可解析的NaN/Infinity仍因非有限值返回false。非负整数位数检查保持，0位合法。
+
+该函数只处理Decimal可解析性、有限性与有效小数位。金额原有十进制文本语法、正数/范围校验仍由业务输入拥有；不能因Decimal能够解析某种文本而放宽已有业务输入合同。调用处已有Decimal并还需比较或计算时继续传入该对象，避免重复解析。
 
 decimal.js没有UNNECESSARY模式，先检查有限性和有效小数位，再调用toDecimalPlaces；ROUND_DOWN不会产生数值变化，因为超精度已经拒绝。toPlainString通过toFixed补尾零，不输出科学计数法。
 
@@ -303,3 +308,13 @@ const feeText = toPlainString(fee);
 | 100.1256 | 4 | 100.1256 | 100.1256 | 100.1256 |
 
 两端异常类型按语言惯例不同，但均拒绝数值损失；不宣称Decimal对象能保留BigDecimal.scale。所有普通两位/特殊指定调用复用同一常量和方法，无新增Amount Rules体系。
+
+## 字符串入参追加验证
+
+2026-09-12：直接字符串、默认两位、指定0/6位、尾零、大额精确值和非法字符串异常由真实Decimal工具测试验证，14项通过。两应用typecheck、formatter、lint及仓库pnpm test通过。调用处只删除为精度检查临时构造Decimal的步骤，保留原有业务语法/范围验证及已解析对象复用；未修改Java接口。本次未提交、未推送。
+
+## 前端单入口合并
+
+2026-09-12按用户确认，将配置好的Decimal、DEFAULT_DECIMAL_PLACES及四个辅助函数统一到packages/utils/src/decimal.ts，调用者只使用@vben/utils/decimal。删除旧辅助文件和package export；测试迁到decimal.test.ts。同一文件的导入合并，不保留兼容转发。函数体、默认两位、字符串解析异常和无损格式化合同保持。
+
+工具14项测试、两端类型检查、formatter、lint及Admin/Mobile生产构建通过；pnpm test完整通过，验证结果已同步本地复评报告。本批未提交、未推送。

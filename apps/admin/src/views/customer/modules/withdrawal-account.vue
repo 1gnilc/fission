@@ -106,9 +106,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   async onOpenChange(open) {
     if (!open) return;
-    customerId.value = String(
-      drawerApi.getData<{ customerId: string }>().customerId,
-    );
+    customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
     drawerApi.setState({
       loading: true,
       title: $t('page.customer.drawer.withdrawalAccountTitle'),

@@ -3,11 +3,11 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
-import { Decimal } from '@vben/utils/decimal';
 import {
+  Decimal,
   hasAtMostDecimalPlaces,
   toPlainString,
-} from '@vben/utils/decimal-utils';
+} from '@vben/utils/decimal';
 
 import {
   ElAlert,
@@ -72,13 +72,13 @@ async function save() {
 
   const minAmount =
     AMOUNT_INPUT_PATTERN.test(form.minAmount) &&
-    hasAtMostDecimalPlaces(new Decimal(form.minAmount), 0) &&
+    hasAtMostDecimalPlaces(form.minAmount, 0) &&
     new Decimal(form.minAmount).gt(0)
       ? toPlainString(new Decimal(form.minAmount), 0)
       : undefined;
   const maxAmount =
     AMOUNT_INPUT_PATTERN.test(form.maxAmount) &&
-    hasAtMostDecimalPlaces(new Decimal(form.maxAmount), 0) &&
+    hasAtMostDecimalPlaces(form.maxAmount, 0) &&
     new Decimal(form.maxAmount).gt(0)
       ? toPlainString(new Decimal(form.maxAmount), 0)
       : undefined;

@@ -1,8 +1,8 @@
-import { Decimal } from '@vben/utils/decimal';
 import {
+  Decimal,
   DEFAULT_DECIMAL_PLACES,
   toPlainString,
-} from '@vben/utils/decimal-utils';
+} from '@vben/utils/decimal';
 
 /** Currency display only; numeric validation and calculation belong to callers. */
 export function formatNairaString(value: string, locale: string) {

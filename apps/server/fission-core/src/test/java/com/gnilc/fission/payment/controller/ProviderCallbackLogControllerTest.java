@@ -49,6 +49,12 @@ class ProviderCallbackLogControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.list[0].result").value("INVALID"))
+                .andExpect(jsonPath("$.data.list[0].amount").hasJsonPath())
+                .andExpect(jsonPath("$.data.list[0].amount").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.list[0].providerAmount").hasJsonPath())
+                .andExpect(jsonPath("$.data.list[0].providerAmount").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.list[0].paymentNo").hasJsonPath())
+                .andExpect(jsonPath("$.data.list[0].paymentNo").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.data.list[0].payload").doesNotExist());
         mvc.perform(post("/provider-callback-log/payload/{id}", 9))
                 .andExpect(status().isOk())

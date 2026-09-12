@@ -11,7 +11,7 @@
 3. 前端项目自有浮点计算使用decimal.js；不先用Number/parseFloat/原生浮点计算，再交给Decimal修复。纯整数计数、分页和ID沿既定契约。
 4. providerAmount独立落库保存外部真实付款数值，amount为两位平台入账数值，两者同事务保存，差额不冗余存储。
 5. 删除FinancialAmountRules、DecimalRules、DepositAmountRules、WithdrawalAmountRules、ProviderAmountFormatter，不创建相同数量的替代规则类。
-6. 前后端各一份小型DecimalUtils/decimal-utils，提供默认小数位常量、两种校验调用及六种无损格式调用。加减乘除、业务舍入直接用BigDecimal/decimal.js。
+6. 前后端各一份小型DecimalUtils/decimal，提供默认小数位常量、两种校验调用及六种无损格式调用。加减乘除、业务舍入直接用BigDecimal/decimal.js。
 7. 第16/17项重合字段在同一交付中同步处理数据库、Java类型、JSON、前端类型、控件、计算、展示和验证。
 8. 命名表达业务用途，减少normalized等仅描述处理过程的名字；能直接赋值时不新增临时变量。
 
@@ -47,7 +47,7 @@ P3不采用0.01兜底。0.0049舍入后保持0.00；0.0050按HALF_UP自然入账
 
 前端String编辑与提交不反复Number/String转换；只有确有编辑内容差异才保留独立FormValues。外部Provider请求/回调类型以其真实协议为准，不擅自修改外部JSON number。
 
-## 4. DecimalUtils / decimal-utils确定接口
+## 4. DecimalUtils / decimal确定接口
 
 | 能力 | 默认调用 | 指定调用 |
 | --- | --- | --- |
@@ -58,19 +58,19 @@ P3不采用0.01兜底。0.0049舍入后保持0.00；0.0050按HALF_UP自然入账
 
 - DEFAULT_DECIMAL_PLACES=2。Java八个public方法；TypeScript四个导出函数以默认参数支持八种调用形式。
 - 后端放gnilc-common-core/src/main/java/com/gnilc/common/utils/DecimalUtils.java，使同模块serializer及fission-core共用，不反向依赖业务模块。
-- 前端放packages/utils/src/decimal-utils.ts，通过独立的@vben/utils/decimal-utils出口供两个应用使用；不引入Admin Store、locale或UI依赖。
+- 前端统一放packages/utils/src/decimal.ts，通过@vben/utils/decimal供两个应用使用。2026-09-12确认将配置与小型辅助函数合并；删除旧辅助文件及导出，不保留兼容转发，不引入Admin Store、locale或UI依赖。
 - Java格式化使用setScale(places,UNNECESSARY)；前端先检查isFinite/decimalPlaces，再调用toDecimalPlaces，不允许任何数值损失。
 - toPlainString前端调用toFixed(places)；toTrimmedString前端调用toFixed(decimal.decimalPlaces())，以当前有效位数输出全部小数，输出普通文本且不保留尾零。
 - Decimal对象不保留BigDecimal.scale：format(100.1)的前端对象.toString()仍是100.1，固定两位文本必须使用toPlainString。
 - 校验null返回false；格式化要求非空；负位数为非法参数；金额正负/容量/业务范围不放入工具。
-- 不增加String/Number/Double参数重载、业务策略注册表、通用百分比运算器或Money包装对象。
+- Java不增加String/Number/Double参数重载。2026-09-12追加确认：前端hasAtMostDecimalPlaces接受Decimal或string，内部构造Decimal，非法字符串直接抛出解析异常；超精度返回false。其他格式化函数仍只接受Decimal。不增加业务策略注册表、通用百分比运算器或Money包装对象。
 - 不机械给每次读取/赋值/算术/入库增加format。只有输出或实际使用需要固定scale时使用。
 
 完整代码与调用前后见附件，不再在多个文档复制实现。
 
 ## 5. decimal.js依赖与计算配置
 
-在workspace catalog登记一个decimal.js版本并由共享包显式依赖；Admin/Mobile经统一共享出口使用配置好的Decimal。packages/utils/src/decimal.ts集中Decimal.clone配置，decimal-utils从该出口导入，不在页面调用Decimal.set。
+在workspace catalog登记一个decimal.js版本并由共享包显式依赖；Admin/Mobile经统一共享出口使用配置好的Decimal。packages/utils/src/decimal.ts集中Decimal.clone配置、常量和辅助函数，不在页面调用Decimal.set。
 
 本spec技术提案采用precision=80作为当前运算的总有效数字预算：普通输入最多19位，比例最多5位，其乘积不超过24位；外部金额23位与比例乘积不超过28位。对来自SQL的更大汇总，以数据库DECIMAL计算上限65位及当前有限比例运算预留余量。实施前后用真实计算链最大值验证，不称为无限精确，不把precision设为2。若实际表达式超过该推导范围，需明确调整统一配置及其证据，不静默截断。
 
@@ -152,8 +152,7 @@ Provider渠道余额及原始查询结果的精度是明确外部事实特例，
 
 | 文件 / 范围 | 实施动作 |
 | --- | --- |
-| packages/utils/src/decimal.ts | 集中Decimal配置与出口，使用独立clone，不改应用以外的全局配置 |
-| packages/utils/src/decimal-utils.ts | 实现附件四个函数及默认参数，返回Decimal/字符串，禁止舍入；两应用共享 |
+| packages/utils/src/decimal.ts | 统一Decimal配置、常量、四个辅助函数与出口；使用独立clone，格式化禁止舍入，两应用共享 |
 | packages/utils/package.json、workspace catalog/lock | 依赖与独立导出同步；不把新依赖仅放根目录依靠偶然提升 |
 | Admin utils/amount.ts | 迁移实际调用后删除手写拆分/补零实现；语法与范围反馈留原表单，数值检查用Decimal/小工具 |
 | Admin统计formatter | 默认普通金额两位；保持负值、大额汇总、币种parts和图表显示adapter；不把字符串先转Number做格式化 |
@@ -173,7 +172,7 @@ Provider渠道余额及原始查询结果的精度是明确外部事实特例，
 | 阶段 | 产物 | 进入条件 |
 | --- | --- | --- |
 | S0 方案定稿 | P1–P3答案已写入本文，用户确认执行 | 已确认执行 |
-| S1 基础能力与类型 | DecimalUtils、decimal-utils、统一Decimal配置；一组端到端比例字段迁移 | S0完成 |
+| S1 基础能力与类型 | DecimalUtils、统一decimal模块；一组端到端比例字段迁移 | S0完成 |
 | S2 数据预检与迁移准备 | 明确无损范围，DDL/迁移脚本与数据库验证 | 不做未批准有损历史数据变更 |
 | S3 Payment与普通金额 | providerAmount链、P1–P3处理、23列普通金额与相应业务链 | 数据策略与业务政策均已定稿 |
 | S4 前端全范围联动 | Admin/Mobile输入、计算、展示、API类型与后端对应 | 每个被改字段同批次可用 |

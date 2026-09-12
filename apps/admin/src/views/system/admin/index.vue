@@ -92,7 +92,7 @@ function onRoles(row: AdminApi.Admin) {
       const roles = await getRoleList();
       return {
         options: roles.map((role) => ({
-          description: role.remark,
+          description: role.remark ?? undefined,
           disabled: role.code === ADMIN_ROLE_CODE,
           label: role.name,
           value: role.code,

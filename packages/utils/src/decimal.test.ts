@@ -1,14 +1,36 @@
 import { describe, expect, it } from 'vitest';
 
-import { Decimal } from './decimal';
 import {
+  Decimal,
   format,
   hasAtMostDecimalPlaces,
   toPlainString,
   toTrimmedString,
-} from './decimal-utils';
+} from './decimal';
 
 describe('exact decimal formatting', () => {
+  it.each([
+    ['100.1200', undefined, true],
+    ['100.123', undefined, false],
+    ['100.000', 0, true],
+    ['100.1', 0, false],
+    ['100.123456', 6, true],
+    ['100.1234567', 6, false],
+    ['99999999999999999.99', undefined, true],
+  ])('checks decimal places directly from %s', (value, places, expected) => {
+    expect(hasAtMostDecimalPlaces(value, places)).toBe(expected);
+  });
+
+  it('propagates string parsing errors without turning them into precision failures', () => {
+    expect(() => hasAtMostDecimalPlaces('aaa124')).toThrow(
+      '[DecimalError] Invalid argument: aaa124',
+    );
+    expect(hasAtMostDecimalPlaces('NaN')).toBe(false);
+    expect(hasAtMostDecimalPlaces('Infinity')).toBe(false);
+    expect(hasAtMostDecimalPlaces(undefined)).toBe(false);
+    expect(() => hasAtMostDecimalPlaces('1', -1)).toThrow(RangeError);
+  });
+
   it.each([
     ['100.1200', 2, '100.12', '100.12'],
     ['100.000', 0, '100', '100'],
