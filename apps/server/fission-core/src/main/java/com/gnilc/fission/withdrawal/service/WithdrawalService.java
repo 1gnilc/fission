@@ -29,6 +29,7 @@ import com.gnilc.fission.withdrawal.entity.vo.WithdrawalConfigVo;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -72,7 +73,8 @@ public class WithdrawalService {
         this.i18nMessageService = i18nMessageService;
     }
 
-    @Transactional
+    // Customer serialization plus fresh reads avoids an earlier RR snapshot bypassing the daily limit.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public WithdrawalVo submit(WithdrawalSubmitDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.withdrawal.request.required"));
@@ -107,13 +109,21 @@ public class WithdrawalService {
         Preconditions.checkArgument(amount.compareTo(configuration.getMinAmount()) >= 0
                         && amount.compareTo(configuration.getMaxAmount()) <= 0,
                 i18nMessageService.get("system.withdrawal.amount.range.invalid"));
+        var submittedAt = clock.instant();
+        var timeZone = configuration.getSubmissionWindow().getTimeZone();
+        var submissionDay = submittedAt.atZone(timeZone).toLocalDate();
+        long dailyApplications = withdrawalRecordService.countDailyApplications(
+                customer.getId(), submissionDay.atStartOfDay(timeZone).toInstant(),
+                submissionDay.plusDays(1).atStartOfDay(timeZone).toInstant());
+        Preconditions.checkCondition(dailyApplications < configuration.getDailyLimit(),
+                i18nMessageService.get("system.withdrawal.dailyLimit.reached"));
         BigDecimal fee = WithdrawalAmountRules.calculateFee(
                 amount, configuration.getFeeRate());
         BigDecimal netAmount = amount.subtract(fee);
         Preconditions.checkArgument(netAmount.signum() > 0,
                 i18nMessageService.get("system.withdrawal.netAmount.invalid"));
         WithdrawalBo withdrawal = new WithdrawalBo();
-        withdrawal.setCreateTime(clock.instant());
+        withdrawal.setCreateTime(submittedAt);
         withdrawal.setCustomerId(customer.getId());
         withdrawal.setPaymentBankId(bank.getId());
         withdrawal.setAccountHolder(account.getAccountHolder());

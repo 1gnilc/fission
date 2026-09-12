@@ -89,10 +89,14 @@ test('statistics overview renders the complete acquisition metrics', async ({
   const cards = page.locator('.statistics-dashboard__metric-card');
   await expect(cards).toHaveCount(12);
   await expect(
-    page.getByText(/Direct registration customers|直属注册客户数/),
+    page
+      .locator('.statistics-dashboard__metrics')
+      .getByText(/Direct registration customers|直属注册客户数/),
   ).toBeVisible();
   await expect(
-    page.getByText(/Direct ever-deposited customers|直属充值客户数/),
+    page
+      .locator('.statistics-dashboard__metrics')
+      .getByText(/Direct ever-deposited customers|直属充值客户数/),
   ).toBeVisible();
 
   const overviewLayout = await page
@@ -113,6 +117,23 @@ test('statistics overview renders the complete acquisition metrics', async ({
     });
   expect(overviewLayout).toMatchObject({ columns: 4, rows: 3 });
   expect(overviewLayout.iconSize).toBeLessThanOrEqual(32);
+  const rangeCards = page.locator('.statistics-dashboard__range-card');
+  await expect(rangeCards).toHaveCount(10);
+  const rangeLayout = await rangeCards.evaluateAll((elements) => {
+    const boxes = elements.map((e) => e.getBoundingClientRect());
+    return {
+      columns: new Set(boxes.map((b) => Math.round(b.left))).size,
+      rows: new Set(boxes.map((b) => Math.round(b.top))).size,
+    };
+  });
+  expect(rangeLayout).toEqual({ columns: 5, rows: 2 });
+  await expect(
+    page.locator('.statistics-dashboard__charts canvas').first(),
+  ).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('statistics-range.png'),
+    fullPage: true,
+  });
 
   const numberRightInset = await cards
     .first()
@@ -487,6 +508,89 @@ test('baseline administrators cannot see or call management capabilities', async
   expect(removeBody.code).toBe(0);
 });
 
+test('Customer filters and deposit phone colors use the agreed presentation', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await loginSuccessfully(page, 'admin', '123456');
+  await page.goto('/customer/list');
+  await expect(page.locator('.customer-list__phone').first()).toBeVisible({
+    timeout: 30_000,
+  });
+  let source: Record<string, unknown> | undefined;
+  await page.route('**/api/customer/page', async (route) => {
+    const response = await route.fetch();
+    const body = await readApiResponse<{
+      list: Array<Record<string, unknown>>;
+      totalCount: number;
+    }>(response);
+    source ??= body.data.list[0];
+    if (!source) throw new Error('Customer fixture is missing');
+    body.data.list = [
+      {
+        ...source,
+        id: '9069001',
+        phone: '9069001',
+        countryAbnormal: false,
+        everDeposited: true,
+      },
+      {
+        ...source,
+        id: '9069002',
+        phone: '9069002',
+        countryAbnormal: true,
+        everDeposited: true,
+      },
+      {
+        ...source,
+        id: '9069003',
+        phone: '9069003',
+        countryAbnormal: false,
+        everDeposited: false,
+      },
+    ];
+    body.data.totalCount = 3;
+    await route.fulfill({ response, json: body });
+  });
+  await page.getByRole('button', { name: /^(Search|搜索)$/ }).click();
+  const yellow = page
+    .locator('.customer-list__phone')
+    .filter({ hasText: '9069001' });
+  const red = page
+    .locator('.customer-list__phone')
+    .filter({ hasText: '9069002' });
+  await expect(yellow).toBeVisible();
+  await expect(yellow).toHaveClass(/--warning/);
+  await expect(red).toHaveClass(/--danger/);
+  expect(await yellow.evaluate((e) => getComputedStyle(e).color)).not.toBe(
+    await red.evaluate((e) => getComputedStyle(e).color),
+  );
+  await expect(page.locator('input[name="nickname"]')).toHaveCount(0);
+  const expand = page.getByText(/^(Expand|展开)$/);
+  if (await expand.isVisible()) await expand.click();
+  const activeStart = page.locator('input[name="activeRange"]');
+  await expect(activeStart).toBeVisible();
+  await activeStart.fill('2026-08-11 13:00:00');
+  await activeStart.press('Tab');
+  const registeredEnd = page.locator('input[name="registeredRange_end"]');
+  await registeredEnd.fill('2026-08-10 11:00:00');
+  await registeredEnd.press('Tab');
+  const query = page.waitForRequest(
+    (r) => r.url().endsWith('/api/customer/page') && r.method() === 'POST',
+  );
+  await page.getByRole('button', { name: /^(Search|搜索)$/ }).click();
+  const request = await query;
+  const params = request.postDataJSON();
+  expect(params.activeTimeFrom).toBeTruthy();
+  expect(params.createTimeTo).toBeTruthy();
+  expect(params).not.toHaveProperty('nickname');
+  expect(params).not.toHaveProperty('activeRange');
+  await page.screenshot({
+    path: test.info().outputPath('customer-filters.png'),
+    fullPage: true,
+  });
+});
+
 test('Customer administration stays read-only and handles credential and detail workflows', async ({
   page,
 }) => {
@@ -555,7 +659,7 @@ test('Customer administration stays read-only and handles credential and detail 
   const resetDialog = page.getByRole('dialog').filter({
     hasText: /Reset payment password|重置支付密码/,
   });
-  await expect(resetDialog).toContainText(
+  await expect(resetDialog).not.toContainText(
     /No replacement password will be generated|系统不会生成替代密码/,
   );
   const resetResponsePromise = page.waitForResponse((response) =>

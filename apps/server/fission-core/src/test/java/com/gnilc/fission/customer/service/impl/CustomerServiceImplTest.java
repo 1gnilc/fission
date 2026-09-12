@@ -250,11 +250,6 @@ class CustomerServiceImplTest {
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Phone number must contain digits only.");
 
-        query.setPhone(null);
-        query.setNickname(" Invalid Nickname ");
-        assertThatThrownBy(() -> customers.getCustomerPage(query))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Nickname format is invalid.");
     }
 
     @Test
@@ -274,7 +269,6 @@ class CustomerServiceImplTest {
         query.setPageSize(20L);
         query.setDialCode("");
         query.setPhone("");
-        query.setNickname("");
 
         customers.getCustomerPage(query);
 
@@ -292,14 +286,6 @@ class CustomerServiceImplTest {
                     CustomerBo probe = new CustomerBo();
                     probe.setPhone("8031234567");
                     return "8031234567".equals(field.apply(probe));
-                }),
-                org.mockito.ArgumentMatchers.eq(""));
-        verify(customerQuery).like(
-                org.mockito.ArgumentMatchers.eq(false),
-                argThat(field -> {
-                    CustomerBo probe = new CustomerBo();
-                    probe.setNickname("Ada");
-                    return "Ada".equals(field.apply(probe));
                 }),
                 org.mockito.ArgumentMatchers.eq(""));
     }

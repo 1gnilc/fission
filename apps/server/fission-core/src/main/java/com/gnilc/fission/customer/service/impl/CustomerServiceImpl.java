@@ -327,24 +327,28 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 i18nMessageService.get("system.customer.query.required"));
         String dialCode = dto.getDialCode();
         String phone = dto.getPhone();
-        String nickname = dto.getNickname();
         boolean dialCodeSpecified = StringUtils.isNotBlank(dialCode);
         boolean phoneSpecified = StringUtils.isNotBlank(phone);
-        boolean nicknameSpecified = StringUtils.isNotBlank(nickname);
         Preconditions.checkArgument(
                 !dialCodeSpecified || SUPPORTED_DIAL_CODES.contains(dialCode),
                 i18nMessageService.get(
                         "system.customer.countryCallingCode.unsupported"));
         Preconditions.checkArgument(!phoneSpecified || phone.matches("[0-9]{1,15}"),
                 i18nMessageService.get("system.customer.phone.invalid"));
-        Preconditions.checkArgument(!nicknameSpecified
-                        || (TEXT_VALUE_PATTERN.matcher(nickname).matches()
-                            && nickname.codePointCount(0, nickname.length()) <= NICKNAME_MAX_LENGTH),
-                i18nMessageService.get("system.customer.nickname.invalid"));
+        Preconditions.checkArgument(
+                (dto.getActiveTimeFrom() == null || dto.getActiveTimeTo() == null
+                    || !dto.getActiveTimeFrom().isAfter(dto.getActiveTimeTo()))
+                && (dto.getCreateTimeFrom() == null || dto.getCreateTimeTo() == null
+                    || !dto.getCreateTimeFrom().isAfter(dto.getCreateTimeTo())),
+                i18nMessageService.get("system.customer.time.range.invalid"));
         IPage<CustomerBo> page = lambdaQuery()
                 .eq(dialCodeSpecified, CustomerBo::getDialCode, dialCode)
                 .eq(phoneSpecified, CustomerBo::getPhone, phone)
-                .like(nicknameSpecified, CustomerBo::getNickname, nickname)
+                .eq(dto.getEverDeposited() != null, CustomerBo::getEverDeposited, dto.getEverDeposited())
+                .ge(dto.getActiveTimeFrom() != null, CustomerBo::getActiveTime, dto.getActiveTimeFrom())
+                .le(dto.getActiveTimeTo() != null, CustomerBo::getActiveTime, dto.getActiveTimeTo())
+                .ge(dto.getCreateTimeFrom() != null, CustomerBo::getCreateTime, dto.getCreateTimeFrom())
+                .le(dto.getCreateTimeTo() != null, CustomerBo::getCreateTime, dto.getCreateTimeTo())
                 .eq(dto.getStatus() != null, CustomerBo::getStatus, dto.getStatus())
                 .eq(dto.getRealCustomer() != null,
                         CustomerBo::getRealCustomer, dto.getRealCustomer())
@@ -376,6 +380,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             result.setAvatar(customer.getAvatar());
             result.setEmail(customer.getEmail());
             result.setStatus(customer.getStatus());
+            result.setEverDeposited(customer.getEverDeposited());
             result.setRealCustomer(customer.getRealCustomer());
             result.setAgent(customer.getAgent());
             CustomerBo referrer = customer.getReferrerId() == null
@@ -436,6 +441,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         result.setAvatar(customer.getAvatar());
         result.setEmail(customer.getEmail());
         result.setStatus(customer.getStatus());
+        result.setEverDeposited(customer.getEverDeposited());
         result.setRealCustomer(customer.getRealCustomer());
         result.setAgent(customer.getAgent());
         result.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));

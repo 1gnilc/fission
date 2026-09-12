@@ -191,6 +191,10 @@ describe('statistics page', () => {
           depositAmount: '100.25',
           depositCustomerCount: '2',
           firstDepositCustomerCount: '1',
+          invitedRegistrationCustomerCount: '2',
+          invitedEverDepositedCustomerCount: '1',
+          directRegistrationCustomerCount: '1',
+          directEverDepositedCustomerCount: '0',
           newCustomerCount: '3',
           withdrawalAmount: '40.00',
         },
@@ -200,6 +204,10 @@ describe('statistics page', () => {
         depositAmount: '700.25',
         depositCustomerCount: '7',
         firstDepositCustomerCount: '3',
+        invitedRegistrationCustomerCount: '6',
+        invitedEverDepositedCustomerCount: '3',
+        directRegistrationCustomerCount: '4',
+        directEverDepositedCustomerCount: '2',
         newCustomerCount: '10',
         withdrawalAmount: '300.00',
       },
@@ -224,7 +232,7 @@ describe('statistics page', () => {
     ).toHaveLength(12);
     expect(
       wrapper.findAll('.statistics-dashboard__range-card--loading'),
-    ).toHaveLength(6);
+    ).toHaveLength(10);
     expect(wrapper.findAll('.statistics-dashboard__chart-card')).toHaveLength(
       2,
     );
@@ -338,17 +346,34 @@ describe('statistics page', () => {
       wrapper.find('.statistics-dashboard__granularity-select').exists(),
     ).toBe(true);
     expect(wrapper.findAll('.statistics-dashboard__range-card')).toHaveLength(
-      6,
+      10,
     );
     expect(wrapper.findAll('.statistics-dashboard__chart-card')).toHaveLength(
       2,
     );
     expect(runtime.chartRenders).toHaveLength(2);
+    expect(runtime.chartRenders[0]).toHaveProperty('series.length', 8);
+    expect(runtime.chartRenders[0]).toMatchObject({
+      series: expect.arrayContaining([
+        expect.objectContaining({
+          name: 'page.statistics.metrics.invitedRegistrationCustomerCount',
+          data: ['2'],
+        }),
+        expect.objectContaining({
+          name: 'page.statistics.metrics.directEverDepositedCustomerCount',
+          data: ['0'],
+        }),
+      ]),
+    });
     expect((runtime.chartRenders[0] as { color?: string[] }).color).toEqual([
       '#3b82f6',
       '#10b981',
       '#8b5cf6',
       '#06b6d4',
+      '#f59e0b',
+      '#f43f5e',
+      '#6366f1',
+      '#84cc16',
     ]);
     expect((runtime.chartRenders[1] as { color?: string[] }).color).toEqual([
       '#10b981',
@@ -491,7 +516,7 @@ describe('statistics page', () => {
         .attributes('aria-busy'),
     ).toBe('true');
     expect(wrapper.findAll('.statistics-dashboard__range-card')).toHaveLength(
-      6,
+      10,
     );
     expect(wrapper.text()).toContain('700.25');
     expect(runtime.chartClears).toBe(previousClearCount);

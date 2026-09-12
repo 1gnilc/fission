@@ -10,6 +10,7 @@ import java.util.Set;
 /** Withdrawal Setting 组输出。 */
 @Data
 public class WithdrawalSettingVo {
+    private String dailyLimit;
     private String feeRate;
     @FormatBigDecimal
     private BigDecimal minAmount;

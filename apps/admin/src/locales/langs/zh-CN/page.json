@@ -85,9 +85,11 @@
     "filters": {
       "dialCode": "区号",
       "phone": "手机号",
-      "nickname": "昵称",
       "status": "账户状态",
-      "realCustomer": "真实客户"
+      "realCustomer": "真实客户",
+      "everDeposited": "充值状态",
+      "activeRange": "活跃时间范围",
+      "registeredRange": "注册时间范围"
     },
     "actions": {
       "addBalance": "添加余额",
@@ -115,7 +117,6 @@
     "table": {
       "phone": "手机号",
       "referrerPhone": "邀请人",
-      "countryWarning": "红色为国家/地区异常",
       "nickname": "昵称",
       "balance": "余额",
       "depositTotal": "累计充值金额",
@@ -130,7 +131,8 @@
       "agent": "代理",
       "activeTime": "活跃时间",
       "status": "状态",
-      "createTime": "注册时间"
+      "createTime": "注册时间",
+      "phoneHint": "红色表示国家/地区异常；黄色表示已充值；同时满足时优先显示红色。"
     },
     "drawer": {
       "balanceAddTitle": "为客户添加余额",
@@ -184,7 +186,8 @@
         "referral": "邀请与推荐",
         "team": "团队",
         "network": "网络信息"
-      }
+      },
+      "everDeposited": "充值状态"
     },
     "team": {
       "level1": "L1（{teamCount}/{everDepositedCustomerCount}）",
@@ -221,7 +224,7 @@
       "teamInfoFailed": "客户团队信息加载失败",
       "dailyEarningRateSuccess": "客户每日收益率已更新",
       "passwordSuccess": "客户密码已重置",
-      "paymentPasswordResetConfirm": "确定将“{name}”的支付密码重置为未设置吗？系统不会生成替代密码，客户现有会话保持有效。",
+      "paymentPasswordResetConfirm": "确定将“{name}”的支付密码重置为未设置吗？",
       "paymentPasswordResetTitle": "重置支付密码",
       "paymentPasswordResetSuccess": "客户支付密码已重置",
       "referralTierSuccess": "客户推荐等级已更新",
@@ -235,6 +238,10 @@
       "statusTitle": "修改客户状态",
       "statusSuccess": "客户状态已更新",
       "withdrawalAccountSuccess": "客户提现账户已保存"
+    },
+    "depositStatus": {
+      "deposited": "已充值",
+      "notDeposited": "未充值"
     }
   },
   "statistics": {
@@ -870,7 +877,8 @@
       "transactionStatus": "交易状态",
       "type": "类型",
       "title": "通道名称",
-      "updated": "更新时间"
+      "updated": "更新时间",
+      "dailyLimit": "每日提现次数上限"
     },
     "messages": {
       "actionConfirm": "确定执行该操作吗？",
@@ -915,7 +923,8 @@
       "positiveAmount": "请输入大于 0 的金额，整数最多 17 位、小数最多 2 位",
       "positiveIntegerAmount": "请输入大于 0 的整数金额，允许使用 1000.00 这类零小数形式",
       "redirectOriginsInvalid": "请输入不重复的 HTTPS 来源；仅 localhost 可使用 HTTP",
-      "submissionWindowInvalid": "请至少选择一个星期，并确保同一天内开始时间早于结束时间"
+      "submissionWindowInvalid": "请至少选择一个星期，并确保同一天内开始时间早于结束时间",
+      "dailyLimit": "每日提现次数上限须为大于等于 1 的整数"
     },
     "withdrawalAmount": {
       "title": "提现金额选项"
@@ -1090,7 +1099,9 @@
   },
   "customerSupport": {
     "title": "客服设置",
-    "actions": { "retry": "重试" },
+    "actions": {
+      "retry": "重试"
+    },
     "form": {
       "supportLink": "Telegram 客服链接",
       "channelLink": "Telegram 频道链接",

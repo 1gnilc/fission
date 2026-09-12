@@ -2,12 +2,14 @@
 
 本目录是当前版本数据库结构和基础数据的部署入口。应用启动时不会自动执行这些脚本；生产或本地首次部署需要由运维人员按顺序执行。集成测试会将同一组脚本加载到 Testcontainers 创建的临时 MySQL 8 数据库，以校验部署脚本与代码的一致性。
 
-历史生产库使用 `upgrade/` 下与其明确基线匹配的增量脚本升级，不能用当前空库初始化序列代替。Issue #68 从 `qint_0909_1` 结构升级时执行：
+历史生产库使用 `upgrade/` 下与其明确基线匹配的增量脚本升级，不能用当前空库初始化序列代替。Issue #68–#69 从 `qint_0909_1` 结构升级时执行：
 
 ```bash
 mysql --host=<host> --user=<user> --password --database=<database> \
-  < deploy/sql/upgrade/2026-09-10-qint-0909-1-to-issue-68.sql
+  < deploy/sql/upgrade/2026-09-12-qint-0909-1-to-issue-69.sql
 ```
+
+脚本同时补入每日提现次数上限，缺失时默认 1；重复执行不会覆盖已调整的配置。
 
 执行时停止应用并先完成数据库备份。SQL 成功后、重新启动应用前，使用部署环境的 Redis 运维工具清除 `sys:admin:menu-access-codes:*` 和 `sys:admin:menu-routes:*`，避免最长 30 分钟的旧 Admin 菜单缓存隐藏新增的代理维护入口。
 

@@ -80,6 +80,8 @@ public final class SettingKeys {
             positiveIntegerAmountKey("WITHDRAWAL_MIN_AMOUNT");
     public static final SettingKey<BigDecimal> WITHDRAWAL_MAX_AMOUNT =
             positiveIntegerAmountKey("WITHDRAWAL_MAX_AMOUNT");
+    public static final SettingKey<Integer> WITHDRAWAL_DAILY_LIMIT = new SettingKey<>(
+            "WITHDRAWAL_DAILY_LIMIT", SettingKeys::parsePositiveCount, SettingKeys::formatPositiveCount);
     public static final SettingKey<Boolean> WITHDRAWAL_SUBMISSION_WINDOW_ENABLED = booleanKey(
             "WITHDRAWAL_SUBMISSION_WINDOW_ENABLED");
     public static final SettingKey<Set<DayOfWeek>> WITHDRAWAL_SUBMISSION_WEEKDAYS = weekdaysKey(
@@ -110,6 +112,7 @@ public final class SettingKeys {
             Map.entry(REFERRAL_LEVEL_REWARD_L2_RATE.getName(), REFERRAL_LEVEL_REWARD_L2_RATE),
             Map.entry(REFERRAL_LEVEL_REWARD_L3_RATE.getName(), REFERRAL_LEVEL_REWARD_L3_RATE),
             Map.entry(WITHDRAWAL_FEE_RATE.getName(), WITHDRAWAL_FEE_RATE),
+            Map.entry(WITHDRAWAL_DAILY_LIMIT.getName(), WITHDRAWAL_DAILY_LIMIT),
             Map.entry(WITHDRAWAL_MIN_AMOUNT.getName(), WITHDRAWAL_MIN_AMOUNT),
             Map.entry(WITHDRAWAL_MAX_AMOUNT.getName(), WITHDRAWAL_MAX_AMOUNT),
             Map.entry(WITHDRAWAL_SUBMISSION_WINDOW_ENABLED.getName(),
@@ -224,6 +227,20 @@ public final class SettingKeys {
             throw new IllegalArgumentException("Invalid Setting amount");
         }
         return DecimalRules.normalizePositiveInteger(value);
+    }
+
+    private static Integer parsePositiveCount(String value) {
+        if (value == null || !value.matches("[1-9][0-9]*")) {
+            throw new IllegalArgumentException("Invalid Setting count");
+        }
+        return Integer.valueOf(value);
+    }
+
+    private static String formatPositiveCount(Integer value) {
+        if (value == null || value < 1) {
+            throw new IllegalArgumentException("Invalid Setting count");
+        }
+        return value.toString();
     }
 
     private static SettingKey<BigDecimal> percentageKey(String name) {

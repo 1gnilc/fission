@@ -18,6 +18,7 @@ export namespace CustomerApi {
   }
 
   export interface Summary {
+    everDeposited: boolean;
     agent: boolean;
     activeCity?: string;
     activeCountryCode?: string;
@@ -114,7 +115,11 @@ export namespace CustomerApi {
 
   export interface Query extends PageParams {
     dialCode?: string;
-    nickname?: string;
+    everDeposited?: boolean;
+    activeTimeFrom?: string;
+    activeTimeTo?: string;
+    createTimeFrom?: string;
+    createTimeTo?: string;
     phone?: string;
     realCustomer?: boolean;
     status?: boolean;

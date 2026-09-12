@@ -173,6 +173,10 @@ public class StatisticsService {
         StatisticsRangeSummaryBo source = stored == null
                 ? new StatisticsRangeSummaryBo() : stored;
         StatisticsRangeSummaryVo result = new StatisticsRangeSummaryVo();
+        result.setInvitedRegistrationCustomerCount(zero(source.getInvitedRegistrationCustomerCount()));
+        result.setInvitedEverDepositedCustomerCount(zero(source.getInvitedEverDepositedCustomerCount()));
+        result.setDirectRegistrationCustomerCount(zero(source.getDirectRegistrationCustomerCount()));
+        result.setDirectEverDepositedCustomerCount(zero(source.getDirectEverDepositedCustomerCount()));
         result.setNewCustomerCount(zero(source.getNewCustomerCount()));
         result.setDepositCustomerCount(zero(source.getDepositCustomerCount()));
         result.setFirstDepositCustomerCount(zero(source.getFirstDepositCustomerCount()));
@@ -185,6 +189,10 @@ public class StatisticsService {
     private StatisticsTrendPointVo toTrendPoint(StatisticsTrendPointBo stored) {
         StatisticsTrendPointVo result = new StatisticsTrendPointVo();
         result.setBucketStart(stored.getBucketStart());
+        result.setInvitedRegistrationCustomerCount(zero(stored.getInvitedRegistrationCustomerCount()));
+        result.setInvitedEverDepositedCustomerCount(zero(stored.getInvitedEverDepositedCustomerCount()));
+        result.setDirectRegistrationCustomerCount(zero(stored.getDirectRegistrationCustomerCount()));
+        result.setDirectEverDepositedCustomerCount(zero(stored.getDirectEverDepositedCustomerCount()));
         result.setNewCustomerCount(zero(stored.getNewCustomerCount()));
         result.setDepositCustomerCount(zero(stored.getDepositCustomerCount()));
         result.setFirstDepositCustomerCount(zero(stored.getFirstDepositCustomerCount()));

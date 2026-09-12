@@ -35,6 +35,9 @@ class StatisticsMapperIT {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private org.mybatis.spring.SqlSessionTemplate sqlSession;
+
     @Test
     void aggregatesCurrentRealCustomersAndKeepsDisabledCustomerHistory() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
@@ -154,6 +157,9 @@ class StatisticsMapperIT {
 
         assertThat(included.getTodayInvitedRegistrationCustomerCount()).isEqualTo(2L);
         assertThat(included.getTotalInvitedRegistrationCustomerCount()).isEqualTo(3L);
+        assertThat(statistics.selectRangeSummary(FROM, TO).getInvitedRegistrationCustomerCount()).isEqualTo(2L);
+        assertThat(statistics.selectTrend(List.of(new StatisticsBucketBoundary(0, FROM, FROM, TO, true)))
+                .get(0).getInvitedRegistrationCustomerCount()).isEqualTo(2L);
         assertThat(included.getTodayDirectRegistrationCustomerCount()).isZero();
         assertThat(included.getTotalDirectRegistrationCustomerCount()).isZero();
 
@@ -177,6 +183,11 @@ class StatisticsMapperIT {
         assertThat(restored.getTotalInvitedRegistrationCustomerCount()).isEqualTo(1L);
         assertThat(restored.getTodayDirectRegistrationCustomerCount()).isEqualTo(1L);
         assertThat(restored.getTotalDirectRegistrationCustomerCount()).isEqualTo(2L);
+        // JDBC fixture changes bypass MyBatis session-cache invalidation.
+        sqlSession.clearCache();
+        var reclassified = statistics.selectRangeSummary(FROM, TO);
+        assertThat(reclassified.getInvitedRegistrationCustomerCount()).isEqualTo(1L);
+        assertThat(reclassified.getDirectRegistrationCustomerCount()).isEqualTo(1L);
     }
 
     @Test
@@ -234,6 +245,13 @@ class StatisticsMapperIT {
 
         assertThat(included.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(3L);
         assertThat(included.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(4L);
+        assertThat(statistics.selectRangeSummary(FROM, TO).getInvitedEverDepositedCustomerCount()).isEqualTo(3L);
+        var noon = Instant.parse("2026-08-28T12:00:00Z");
+        var trend = statistics.selectTrend(List.of(
+                new StatisticsBucketBoundary(0, FROM, FROM, noon, false),
+                new StatisticsBucketBoundary(1, noon, noon, TO, true)));
+        assertThat(trend).extracting(StatisticsTrendPointBo::getInvitedEverDepositedCustomerCount)
+                .containsExactly(3L, 0L);
         assertThat(included.getTodayDirectEverDepositedCustomerCount()).isZero();
         assertThat(included.getTotalDirectEverDepositedCustomerCount()).isZero();
 
@@ -267,6 +285,13 @@ class StatisticsMapperIT {
         assertThat(restored.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(1L);
         assertThat(restored.getTodayDirectEverDepositedCustomerCount()).isEqualTo(2L);
         assertThat(restored.getTotalDirectEverDepositedCustomerCount()).isEqualTo(3L);
+        // JDBC fixture changes bypass MyBatis session-cache invalidation.
+        sqlSession.clearCache();
+        var reclassified = statistics.selectRangeSummary(FROM, TO);
+        assertThat(reclassified.getInvitedEverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(reclassified.getDirectEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(statistics.selectTrend(List.of(new StatisticsBucketBoundary(0, FROM, FROM, TO, true)))
+                .get(0).getDirectEverDepositedCustomerCount()).isEqualTo(2L);
     }
 
     @Test

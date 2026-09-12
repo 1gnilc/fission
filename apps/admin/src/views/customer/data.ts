@@ -37,10 +37,30 @@ export function useGridFormSchema(): VbenFormSchema[] {
       label: $t('page.customer.filters.phone'),
     },
     {
-      component: 'Input',
-      fieldName: 'nickname',
-      label: $t('page.customer.filters.nickname'),
+      component: 'Select',
+      componentProps: {
+        clearable: true,
+        options: [
+          { label: $t('page.customer.depositStatus.deposited'), value: true },
+          {
+            label: $t('page.customer.depositStatus.notDeposited'),
+            value: false,
+          },
+        ],
+      },
+      fieldName: 'everDeposited',
+      label: $t('page.customer.filters.everDeposited'),
     },
+    ...(['activeRange', 'registeredRange'] as const).map((fieldName) => ({
+      component: 'DateTimeRange',
+      componentProps: {
+        clearable: true,
+        startPlaceholder: $t('page.finance.fields.rangeStart'),
+        endPlaceholder: $t('page.finance.fields.rangeEnd'),
+      },
+      fieldName,
+      label: $t(`page.customer.filters.${fieldName}`),
+    })),
     {
       component: 'Select',
       componentProps: {
@@ -85,7 +105,7 @@ export function useColumns(
       slots: { default: 'phone' },
       title: $t('page.customer.table.phone'),
       titleSuffix: {
-        content: $t('page.customer.table.countryWarning'),
+        content: $t('page.customer.table.phoneHint'),
       },
     },
     {

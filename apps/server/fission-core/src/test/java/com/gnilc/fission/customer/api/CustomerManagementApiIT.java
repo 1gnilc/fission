@@ -50,6 +50,57 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void customerFiltersCombineDepositFactAndInclusiveRegistrationAndActiveRanges() {
+        TokenPair admin = loginAsDefaultAdmin();
+        Long id = customerId();
+        jdbc.update("UPDATE nv_customer SET create_time = '2026-08-10 10:00:00', "
+                + "active_time = '2026-08-11 12:00:00', ever_deposited = 1, balance = 0 WHERE id = ?", id);
+        Map<String, Object> query = new java.util.HashMap<>(Map.of(
+                "currentPage", 1, "pageSize", 20, "phone", "8031234567",
+                "everDeposited", true,
+                "createTimeFrom", "2026-08-10T10:00:00Z", "createTimeTo", "2026-08-10T10:00:00Z",
+                "activeTimeFrom", "2026-08-11T12:00:00Z", "activeTimeTo", "2026-08-11T12:00:00Z"));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().statusCode(200).body("code", equalTo(0))
+                .body("data.totalCount", equalTo(1)).body("data.list[0].everDeposited", equalTo(true));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .get("/api/customer/info/{id}", id).then().statusCode(200)
+                .body("data.everDeposited", equalTo(true));
+        for (var boundary : Map.of(
+                "createTimeFrom", "2026-08-10T10:00:01Z",
+                "createTimeTo", "2026-08-10T09:59:59Z",
+                "activeTimeFrom", "2026-08-11T12:00:01Z",
+                "activeTimeTo", "2026-08-11T11:59:59Z").entrySet()) {
+            var outside = new java.util.HashMap<>(query);
+            outside.put(boundary.getKey(), boundary.getValue());
+            String opposite = boundary.getKey().endsWith("From")
+                    ? boundary.getKey().replace("From", "To") : boundary.getKey().replace("To", "From");
+            outside.remove(opposite);
+            given().header("Authorization", bearer(admin.getAccessToken()))
+                    .contentType(ContentType.JSON).body(outside).post("/api/customer/page")
+                    .then().body("code", equalTo(0)).body("data.totalCount", equalTo(0));
+        }
+        query.put("everDeposited", false);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().body("data.totalCount", equalTo(0));
+        query.remove("everDeposited");
+        jdbc.update("UPDATE nv_customer SET active_time = NULL WHERE id = ?", id);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().body("data.totalCount", equalTo(0));
+        query.remove("activeTimeFrom"); query.remove("activeTimeTo");
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().body("data.totalCount", equalTo(1));
+        query.put("createTimeFrom", "2026-08-12T00:00:00Z");
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().body("code", equalTo(10001));
+    }
+
+    @Test
     void authorizedAdminReadsCustomerListAndNetworkDetailWithoutCredentials() {
         TokenPair admin = loginAsDefaultAdmin();
         Long customerId = customerId();

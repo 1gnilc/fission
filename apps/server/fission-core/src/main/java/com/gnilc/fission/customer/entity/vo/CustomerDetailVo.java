@@ -44,6 +44,8 @@ public class CustomerDetailVo {
     /** Customer Account Status；{@code true} 表示 enabled，{@code false} 表示 disabled。 */
     private Boolean status;
 
+    private Boolean everDeposited;
+
     /** 是否为参与运营统计的真实 Customer。 */
     private Boolean realCustomer;
 

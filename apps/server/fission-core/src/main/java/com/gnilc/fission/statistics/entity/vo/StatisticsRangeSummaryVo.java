@@ -8,6 +8,10 @@ import java.math.BigDecimal;
 /** 区间汇总。 */
 @Data
 public class StatisticsRangeSummaryVo {
+    private Long invitedRegistrationCustomerCount;
+    private Long invitedEverDepositedCustomerCount;
+    private Long directRegistrationCustomerCount;
+    private Long directEverDepositedCustomerCount;
     private Long newCustomerCount;
     private Long depositCustomerCount;
     private Long firstDepositCustomerCount;

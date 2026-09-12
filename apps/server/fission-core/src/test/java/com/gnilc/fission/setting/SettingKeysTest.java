@@ -90,6 +90,7 @@ class SettingKeysTest {
                 "REFERRAL_LEVEL_REWARD_L1_RATE",
                 "REFERRAL_LEVEL_REWARD_L2_RATE",
                 "REFERRAL_LEVEL_REWARD_L3_RATE",
+                "WITHDRAWAL_DAILY_LIMIT",
                 "WITHDRAWAL_FEE_RATE",
                 "WITHDRAWAL_MIN_AMOUNT",
                 "WITHDRAWAL_MAX_AMOUNT",

@@ -9,6 +9,10 @@ import java.time.Instant;
 @Data
 public class StatisticsTrendPointBo {
     private Instant bucketStart;
+    private Long invitedRegistrationCustomerCount;
+    private Long invitedEverDepositedCustomerCount;
+    private Long directRegistrationCustomerCount;
+    private Long directEverDepositedCustomerCount;
     private Long newCustomerCount;
     private Long depositCustomerCount;
     private Long firstDepositCustomerCount;

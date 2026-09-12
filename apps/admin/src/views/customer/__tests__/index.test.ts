@@ -1,6 +1,8 @@
 /* eslint-disable vue/one-component-per-file -- Inline stubs keep the page behavior test self-contained. */
 import { flushPromises, mount } from '@vue/test-utils';
 
+import { getCurrentTimezone, setCurrentTimezone } from '@vben/utils';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CustomerPage from '../index.vue';
@@ -20,8 +22,17 @@ interface CustomerColumn {
 }
 
 interface CustomerGridConfig {
+  formOptions: { schema: Array<{ fieldName: string }> };
   gridOptions: {
     columns: CustomerColumn[];
+    proxyConfig: {
+      ajax: {
+        query: (
+          context: { page: { currentPage: number; pageSize: number } },
+          args: Record<string, unknown>,
+        ) => Promise<unknown>;
+      };
+    };
   };
 }
 
@@ -100,6 +111,7 @@ const runtime = vi.hoisted(() => ({
     qualifiedCount: '3',
     realCustomer: true,
     countryAbnormal: true,
+    everDeposited: true,
     referralTier: 'REGULAR',
   },
 }));
@@ -503,6 +515,61 @@ describe('customer administration page', () => {
     agentWrapper.unmount();
   });
 
+  it('submits deposit and independent date filters as UTC instants and clears them', async () => {
+    const previousTimezone = getCurrentTimezone();
+    setCurrentTimezone('Africa/Lagos');
+    const wrapper = mount(CustomerPage);
+    const config = runtime.gridConfigs.at(-1);
+    if (!config) throw new Error('Grid configuration not captured');
+    expect(
+      config.formOptions.schema.map((field) => field.fieldName),
+    ).not.toContain('nickname');
+    runtime.api.getCustomerPage.mockResolvedValue({ list: [], totalCount: 0 });
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 1, pageSize: 20 } },
+      {
+        everDeposited: false,
+        activeRange: ['2026-08-11 13:00:00', undefined],
+        registeredRange: [undefined, '2026-08-10 11:00:00'],
+      },
+    );
+    expect(runtime.api.getCustomerPage).toHaveBeenLastCalledWith({
+      currentPage: 1,
+      pageSize: 20,
+      everDeposited: false,
+      activeTimeFrom: '2026-08-11T12:00:00.000Z',
+      activeTimeTo: undefined,
+      createTimeFrom: undefined,
+      createTimeTo: '2026-08-10T10:00:00.000Z',
+    });
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 1, pageSize: 20 } },
+      {
+        activeRange: [],
+        registeredRange: [],
+      },
+    );
+    expect(runtime.api.getCustomerPage).toHaveBeenLastCalledWith({
+      currentPage: 1,
+      pageSize: 20,
+      activeTimeFrom: undefined,
+      activeTimeTo: undefined,
+      createTimeFrom: undefined,
+      createTimeTo: undefined,
+    });
+    wrapper.unmount();
+    setCurrentTimezone(previousTimezone);
+  });
+
+  it('highlights a deposited Customer in warning yellow when the country is normal', async () => {
+    runtime.row.countryAbnormal = false;
+    const wrapper = mount(CustomerPage);
+    expect(wrapper.find('.customer-list__phone--warning').exists()).toBe(true);
+    expect(wrapper.find('.customer-list__phone--danger').exists()).toBe(false);
+    wrapper.unmount();
+    runtime.row.countryAbnormal = true;
+  });
+
   it('warns on abnormal registration countries and gates the real Customer switch', async () => {
     const wrapper = mount(CustomerPage);
     const config = runtime.gridConfigs.at(-1);
@@ -512,10 +579,9 @@ describe('customer administration page', () => {
     );
     const realCustomer = realCustomerColumn(config);
 
-    expect(phone?.titleSuffix?.content).toBe(
-      'page.customer.table.countryWarning',
-    );
-    expect(wrapper.find('.customer-list__phone--warning').exists()).toBe(true);
+    expect(phone?.titleSuffix?.content).toBe('page.customer.table.phoneHint');
+    expect(wrapper.find('.customer-list__phone--danger').exists()).toBe(true);
+    expect(wrapper.find('.customer-list__phone--warning').exists()).toBe(false);
     expect(realCustomer.cellRender.name).toBe('CellSwitch');
     const beforeChange = realCustomer.cellRender.attrs?.beforeChange;
     if (!beforeChange)

@@ -1,4 +1,4 @@
--- Issue #68 production upgrade from the qint_0909_1 schema baseline.
+-- Issues #68 and #69 production upgrade from the qint_0909_1 schema baseline.
 --
 -- Run this script while the application is stopped and after taking a backup.
 -- Select the target database in the mysql client; this script deliberately has
@@ -496,3 +496,7 @@ SELECT role.code AS role_code,
    AND menu.del = 0
  WHERE role.code = 'customer:account:manage'
    AND role.del = 0;
+
+INSERT INTO nv_setting (name, value)
+SELECT 'WITHDRAWAL_DAILY_LIMIT', '1'
+WHERE NOT EXISTS (SELECT 1 FROM nv_setting WHERE name = 'WITHDRAWAL_DAILY_LIMIT');

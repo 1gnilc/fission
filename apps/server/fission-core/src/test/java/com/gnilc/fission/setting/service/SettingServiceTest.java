@@ -636,6 +636,8 @@ class SettingServiceTest {
     }
 
     private void stubWithdrawalSettings() {
+        when(settingDao.selectByNameForUpdate("WITHDRAWAL_DAILY_LIMIT"))
+                .thenReturn(setting("WITHDRAWAL_DAILY_LIMIT", "1"));
         when(settingDao.selectByNameForUpdate("WITHDRAWAL_FEE_RATE"))
                 .thenReturn(setting("WITHDRAWAL_FEE_RATE", "0.00"));
         when(settingDao.selectByNameForUpdate("WITHDRAWAL_MIN_AMOUNT"))
@@ -657,6 +659,7 @@ class SettingServiceTest {
 
     private WithdrawalSettingDto withdrawalSetting() {
         WithdrawalSettingDto dto = new WithdrawalSettingDto();
+        dto.setDailyLimit("1");
         dto.setFeeRate("0.00");
         dto.setMinAmount("1000.00");
         dto.setMaxAmount("1000000.00");

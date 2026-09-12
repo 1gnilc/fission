@@ -22,6 +22,7 @@ import {
 } from '#/api';
 import { $t } from '#/locales';
 
+import { toUtcRange } from '../query';
 import { formatReferralTier, useColumns, useGridFormSchema } from './data';
 import Balance from './modules/balance.vue';
 import DailyEarningRate from './modules/daily-earning-rate.vue';
@@ -81,10 +82,17 @@ const [Grid, gridApi] = useVbenVxeGrid<CustomerApi.Summary>({
     proxyConfig: {
       ajax: {
         async query({ page }, args) {
+          const { activeRange, registeredRange, ...filters } = args;
+          const active = toUtcRange(activeRange);
+          const registered = toUtcRange(registeredRange);
           const result = await getCustomerPage({
+            ...filters,
             currentPage: page.currentPage,
             pageSize: page.pageSize,
-            ...args,
+            activeTimeFrom: active.from,
+            activeTimeTo: active.to,
+            createTimeFrom: registered.from,
+            createTimeTo: registered.to,
           });
           return { list: result.list, total: result.totalCount };
         },
@@ -270,7 +278,9 @@ function formatNetwork(
         <span
           class="customer-list__phone"
           :class="{
-            'customer-list__phone--warning': row.countryAbnormal,
+            'customer-list__phone--danger': row.countryAbnormal,
+            'customer-list__phone--warning':
+              !row.countryAbnormal && row.everDeposited,
           }"
         >
           +{{ row.dialCode }} {{ row.phone }}
@@ -411,8 +421,13 @@ function formatNetwork(
   white-space: nowrap;
 }
 
-.customer-list__phone--warning {
+.customer-list__phone--danger {
   font-weight: 600;
   color: var(--el-color-danger);
+}
+
+.customer-list__phone--warning {
+  font-weight: 600;
+  color: var(--el-color-warning);
 }
 </style>

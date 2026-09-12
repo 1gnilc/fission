@@ -121,6 +121,22 @@ function formatNetwork(
                 }}
               </ElTag>
             </ElDescriptionsItem>
+            <ElDescriptionsItem
+              :label="$t('page.customer.detail.everDeposited')"
+            >
+              <ElTag
+                :type="detail.everDeposited ? 'warning' : 'info'"
+                effect="plain"
+              >
+                {{
+                  $t(
+                    detail.everDeposited
+                      ? 'page.customer.depositStatus.deposited'
+                      : 'page.customer.depositStatus.notDeposited',
+                  )
+                }}
+              </ElTag>
+            </ElDescriptionsItem>
             <ElDescriptionsItem :label="$t('page.customer.detail.online')">
               <ElTag :type="detail.online ? 'success' : 'info'" effect="plain">
                 {{

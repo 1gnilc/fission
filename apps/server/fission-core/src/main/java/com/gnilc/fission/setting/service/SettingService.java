@@ -73,19 +73,7 @@ public class SettingService {
 
     /** 读取并解析指定 typed Setting。 */
     public <T> T get(SettingKey<T> key) {
-        SettingBo setting = settingDao.selectById(key.getName());
-        Preconditions.checkError(setting != null,
-                i18nMessageService.get("system.setting.value.missing"));
-        try {
-            T value = key.parse(setting.getValue());
-            if (!key.format(value).equals(setting.getValue())) {
-                throw new IllegalArgumentException("Non-canonical stored Setting value");
-            }
-            return value;
-        } catch (IllegalArgumentException exception) {
-            throw new UnknownErrorException(
-                    i18nMessageService.get("system.setting.value.invalid"), exception);
-        }
+        return parseStoredValue(key, settingDao.selectById(key.getName()));
     }
 
     /** 查询 Reg Setting。 */
@@ -136,9 +124,9 @@ public class SettingService {
                         keys.stream().map(SettingKey::getName).toList()).stream()
                 .collect(Collectors.toMap(SettingBo::getName, Function.identity()));
         return new ReferralLevelRates(
-                parseStoredRate(keys.get(0), byName.get(keys.get(0).getName())),
-                parseStoredRate(keys.get(1), byName.get(keys.get(1).getName())),
-                parseStoredRate(keys.get(2), byName.get(keys.get(2).getName())));
+                parseStoredValue(keys.get(0), byName.get(keys.get(0).getName())),
+                parseStoredValue(keys.get(1), byName.get(keys.get(1).getName())),
+                parseStoredValue(keys.get(2), byName.get(keys.get(2).getName())));
     }
 
     public ReferralLevelSettingVo getReferralLevelSetting() {
@@ -150,19 +138,37 @@ public class SettingService {
         return result;
     }
 
+    private List<SettingKey<?>> withdrawalKeys() {
+        return List.of(
+                SettingKeys.WITHDRAWAL_FEE_RATE,
+                SettingKeys.WITHDRAWAL_MIN_AMOUNT,
+                SettingKeys.WITHDRAWAL_MAX_AMOUNT,
+                SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED,
+                SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS,
+                SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME,
+                SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME,
+                SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE,
+                SettingKeys.WITHDRAWAL_DAILY_LIMIT);
+    }
+
     @Transactional(readOnly = true)
     public WithdrawalSettings getWithdrawalSettings() {
+        // One statement preserves the setting group's snapshot inside READ_COMMITTED callers.
+        Map<String, SettingBo> byName = settingDao.selectByIds(withdrawalKeys().stream()
+                        .map(SettingKey::getName).toList()).stream()
+                .collect(Collectors.toMap(SettingBo::getName, Function.identity()));
         try {
             return new WithdrawalSettings(
-                    get(SettingKeys.WITHDRAWAL_FEE_RATE),
-                    get(SettingKeys.WITHDRAWAL_MIN_AMOUNT),
-                    get(SettingKeys.WITHDRAWAL_MAX_AMOUNT),
+                    parseStoredValue(SettingKeys.WITHDRAWAL_FEE_RATE, byName.get(SettingKeys.WITHDRAWAL_FEE_RATE.getName())),
+                    parseStoredValue(SettingKeys.WITHDRAWAL_MIN_AMOUNT, byName.get(SettingKeys.WITHDRAWAL_MIN_AMOUNT.getName())),
+                    parseStoredValue(SettingKeys.WITHDRAWAL_MAX_AMOUNT, byName.get(SettingKeys.WITHDRAWAL_MAX_AMOUNT.getName())),
                     new WithdrawalSubmissionWindow(
-                            get(SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED),
-                            get(SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS),
-                            get(SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME),
-                            get(SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME),
-                            get(SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE)));
+                            parseStoredValue(SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED, byName.get(SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED.getName())),
+                            parseStoredValue(SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS, byName.get(SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS.getName())),
+                            parseStoredValue(SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME, byName.get(SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME.getName())),
+                            parseStoredValue(SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME, byName.get(SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME.getName())),
+                            parseStoredValue(SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE, byName.get(SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE.getName()))),
+                    parseStoredValue(SettingKeys.WITHDRAWAL_DAILY_LIMIT, byName.get(SettingKeys.WITHDRAWAL_DAILY_LIMIT.getName())));
         } catch (IllegalArgumentException exception) {
             throw new UnknownErrorException(
                     i18nMessageService.get("system.setting.value.invalid"), exception);
@@ -172,6 +178,7 @@ public class SettingService {
     public WithdrawalSettingVo getWithdrawalSetting() {
         WithdrawalSettings values = getWithdrawalSettings();
         WithdrawalSettingVo result = new WithdrawalSettingVo();
+        result.setDailyLimit(SettingKeys.WITHDRAWAL_DAILY_LIMIT.format(values.getDailyLimit()));
         result.setFeeRate(SettingKeys.WITHDRAWAL_FEE_RATE.format(values.getFeeRate()));
         result.setMinAmount(values.getMinAmount());
         result.setMaxAmount(values.getMaxAmount());
@@ -191,15 +198,7 @@ public class SettingService {
     public void updateWithdrawalSetting(WithdrawalSettingDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.setting.withdrawal.required"));
-        List<SettingKey<?>> keys = List.of(
-                SettingKeys.WITHDRAWAL_FEE_RATE,
-                SettingKeys.WITHDRAWAL_MIN_AMOUNT,
-                SettingKeys.WITHDRAWAL_MAX_AMOUNT,
-                SettingKeys.WITHDRAWAL_SUBMISSION_WINDOW_ENABLED,
-                SettingKeys.WITHDRAWAL_SUBMISSION_WEEKDAYS,
-                SettingKeys.WITHDRAWAL_SUBMISSION_START_TIME,
-                SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME,
-                SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE);
+        List<SettingKey<?>> keys = withdrawalKeys();
         List<String> values = List.of(
                 canonicalValue(SettingKeys.WITHDRAWAL_FEE_RATE, dto.getFeeRate()),
                 canonicalValue(SettingKeys.WITHDRAWAL_MIN_AMOUNT, dto.getMinAmount()),
@@ -213,7 +212,8 @@ public class SettingService {
                 canonicalValue(SettingKeys.WITHDRAWAL_SUBMISSION_END_TIME,
                         dto.getSubmissionEnd()),
                 canonicalValue(SettingKeys.WITHDRAWAL_SUBMISSION_TIME_ZONE,
-                        dto.getSubmissionTimeZone()));
+                        dto.getSubmissionTimeZone()),
+                canonicalValue(SettingKeys.WITHDRAWAL_DAILY_LIMIT, dto.getDailyLimit()));
         BigDecimal min = SettingKeys.WITHDRAWAL_MIN_AMOUNT.parse(values.get(1));
         BigDecimal max = SettingKeys.WITHDRAWAL_MAX_AMOUNT.parse(values.get(2));
         Preconditions.checkArgument(min.signum() > 0 && max.compareTo(min) >= 0,
@@ -282,7 +282,7 @@ public class SettingService {
         for (int index = 0; index < keys.size(); index++) {
             SettingKey<BigDecimal> key = keys.get(index);
             SettingBo setting = settingDao.selectByNameForUpdate(key.getName());
-            String oldValue = key.format(parseStoredRate(key, setting));
+            String oldValue = key.format(parseStoredValue(key, setting));
             if (!oldValue.equals(values.get(index))) {
                 oldValues.add(oldValue);
                 setting.setValue(values.get(index));
@@ -556,15 +556,15 @@ public class SettingService {
                 SettingKeys.REFERRAL_LEVEL_REWARD_L3_RATE);
     }
 
-    private BigDecimal parseStoredRate(
-            SettingKey<BigDecimal> key,
+    private <T> T parseStoredValue(
+            SettingKey<T> key,
             SettingBo setting) {
         Preconditions.checkError(setting != null,
                 i18nMessageService.get("system.setting.value.missing"));
         try {
-            BigDecimal value = key.parse(setting.getValue());
+            T value = key.parse(setting.getValue());
             if (!key.format(value).equals(setting.getValue())) {
-                throw new IllegalArgumentException("Non-canonical stored Setting percentage");
+                throw new IllegalArgumentException("Non-canonical stored Setting value");
             }
             return value;
         } catch (IllegalArgumentException exception) {

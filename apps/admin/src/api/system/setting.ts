@@ -55,6 +55,7 @@ export namespace SettingApi {
   }
 
   export interface WithdrawalSetting {
+    dailyLimit: string;
     feeRate: string;
     maxAmount: string;
     minAmount: string;

@@ -28,9 +28,7 @@
         )
     </sql>
 
-    <select id="selectOverview"
-            resultType="com.gnilc.fission.statistics.entity.bo.StatisticsOverviewBo">
-        WITH <include refid="successfulDepositPaymentCtes"/>,
+    <sql id="acquisitionCustomerCtes">
         invited_registration_customers AS (
             SELECT invited_customer.id AS customer_id,
                    invited_customer.create_time AS registration_time
@@ -75,6 +73,12 @@
              WHERE status = 'PAID'
              GROUP BY customer_id
         )
+    </sql>
+
+    <select id="selectOverview"
+            resultType="com.gnilc.fission.statistics.entity.bo.StatisticsOverviewBo">
+        WITH <include refid="successfulDepositPaymentCtes"/>,
+        <include refid="acquisitionCustomerCtes"/>
         SELECT (
                    SELECT COUNT(*)
                      FROM nv_customer customer
@@ -209,8 +213,19 @@
 
     <select id="selectRangeSummary"
             resultType="com.gnilc.fission.statistics.entity.bo.StatisticsRangeSummaryBo">
-        WITH <include refid="successfulDepositPaymentCtes"/>
-        SELECT (
+        WITH <include refid="successfulDepositPaymentCtes"/>,
+             <include refid="acquisitionCustomerCtes"/>
+        SELECT (SELECT COUNT(*) FROM invited_registration_customers source
+                    WHERE source.registration_time BETWEEN #{from} AND #{to}) AS invited_registration_customer_count,
+               (SELECT COUNT(*) FROM invited_ever_deposited_customers source
+                     JOIN first_paid_deposits deposit ON deposit.customer_id = source.customer_id
+                    WHERE deposit.first_paid_time BETWEEN #{from} AND #{to}) AS invited_ever_deposited_customer_count,
+               (SELECT COUNT(*) FROM direct_registration_customers source
+                    WHERE source.registration_time BETWEEN #{from} AND #{to}) AS direct_registration_customer_count,
+               (SELECT COUNT(*) FROM direct_ever_deposited_customers source
+                     JOIN first_paid_deposits deposit ON deposit.customer_id = source.customer_id
+                    WHERE deposit.first_paid_time BETWEEN #{from} AND #{to}) AS direct_ever_deposited_customer_count,
+               (
                    SELECT COUNT(*)
                      FROM nv_customer customer
                     WHERE customer.del = 0
@@ -264,7 +279,8 @@
                        #{bucket.end} AS bucket_end,
                        #{bucket.last} AS last_bucket
             </foreach>
-        ), <include refid="successfulDepositPaymentCtes"/>, new_customer_buckets AS (
+        ), <include refid="successfulDepositPaymentCtes"/>,
+        <include refid="acquisitionCustomerCtes"/>, new_customer_buckets AS (
             SELECT bucket.bucket_index, COUNT(*) AS customer_count
               FROM buckets bucket
               JOIN nv_customer customer
@@ -326,6 +342,24 @@
              GROUP BY bucket.bucket_index
         )
         SELECT bucket.bucket_start,
+               (SELECT COUNT(*) FROM invited_registration_customers source
+                    WHERE source.registration_time &gt;= bucket.range_start
+                      AND (source.registration_time &lt; bucket.bucket_end
+                           OR (bucket.last_bucket = 1 AND source.registration_time &lt;= bucket.bucket_end))) AS invited_registration_customer_count,
+               (SELECT COUNT(*) FROM invited_ever_deposited_customers source
+                     JOIN first_paid_deposits deposit ON deposit.customer_id = source.customer_id
+                    WHERE deposit.first_paid_time &gt;= bucket.range_start
+                      AND (deposit.first_paid_time &lt; bucket.bucket_end
+                           OR (bucket.last_bucket = 1 AND deposit.first_paid_time &lt;= bucket.bucket_end))) AS invited_ever_deposited_customer_count,
+               (SELECT COUNT(*) FROM direct_registration_customers source
+                    WHERE source.registration_time &gt;= bucket.range_start
+                      AND (source.registration_time &lt; bucket.bucket_end
+                           OR (bucket.last_bucket = 1 AND source.registration_time &lt;= bucket.bucket_end))) AS direct_registration_customer_count,
+               (SELECT COUNT(*) FROM direct_ever_deposited_customers source
+                     JOIN first_paid_deposits deposit ON deposit.customer_id = source.customer_id
+                    WHERE deposit.first_paid_time &gt;= bucket.range_start
+                      AND (deposit.first_paid_time &lt; bucket.bucket_end
+                           OR (bucket.last_bucket = 1 AND deposit.first_paid_time &lt;= bucket.bucket_end))) AS direct_ever_deposited_customer_count,
                COALESCE(new_customers.customer_count, 0) AS new_customer_count,
                COALESCE(deposits.customer_count, 0) AS deposit_customer_count,
                COALESCE(first_deposits_by_bucket.customer_count, 0)

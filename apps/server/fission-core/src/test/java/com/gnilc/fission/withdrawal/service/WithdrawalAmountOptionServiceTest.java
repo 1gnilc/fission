@@ -50,7 +50,7 @@ class WithdrawalAmountOptionServiceTest {
                         EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
                         LocalTime.of(9, 0),
                         LocalTime.of(12, 0),
-                        ZoneId.of("Africa/Lagos"))));
+                        ZoneId.of("Africa/Lagos")), 1));
         doReturn(0L).when(amountOptions).count(any());
     }
 

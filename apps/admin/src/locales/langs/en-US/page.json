@@ -85,9 +85,11 @@
     "filters": {
       "dialCode": "Calling code",
       "phone": "Phone number",
-      "nickname": "Nickname",
       "status": "Account status",
-      "realCustomer": "Real customer"
+      "realCustomer": "Real customer",
+      "everDeposited": "Deposit status",
+      "activeRange": "Active time range",
+      "registeredRange": "Registration time range"
     },
     "actions": {
       "addBalance": "Add balance",
@@ -115,7 +117,6 @@
     "table": {
       "phone": "Phone number",
       "referrerPhone": "Referrer",
-      "countryWarning": "Red indicates an abnormal country/region",
       "nickname": "Nickname",
       "balance": "Balance",
       "depositTotal": "Total deposit amount",
@@ -130,7 +131,8 @@
       "agent": "Agent",
       "activeTime": "Active time",
       "status": "Status",
-      "createTime": "Registered"
+      "createTime": "Registered",
+      "phoneHint": "Red indicates a country/region abnormality; yellow indicates a deposited Customer. Red takes priority when both apply."
     },
     "drawer": {
       "balanceAddTitle": "Add Customer balance",
@@ -184,7 +186,8 @@
         "referral": "Invitation and referrals",
         "team": "Team",
         "network": "Network information"
-      }
+      },
+      "everDeposited": "Deposit status"
     },
     "team": {
       "level1": "L1 ({teamCount}/{everDepositedCustomerCount})",
@@ -221,7 +224,7 @@
       "teamInfoFailed": "Customer team information could not be loaded",
       "dailyEarningRateSuccess": "Customer daily earning rate updated",
       "passwordSuccess": "Customer password replaced",
-      "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set? No replacement password will be generated and Customer Sessions remain active.",
+      "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set?",
       "paymentPasswordResetTitle": "Reset payment password",
       "paymentPasswordResetSuccess": "Customer payment password reset",
       "referralTierSuccess": "Customer referral tier updated",
@@ -235,6 +238,10 @@
       "statusTitle": "Change Customer status",
       "statusSuccess": "Customer status updated",
       "withdrawalAccountSuccess": "Customer withdrawal account saved"
+    },
+    "depositStatus": {
+      "deposited": "Deposited",
+      "notDeposited": "Not deposited"
     }
   },
   "statistics": {
@@ -870,7 +877,8 @@
       "transactionStatus": "Transaction status",
       "type": "Type",
       "title": "Channel name",
-      "updated": "Updated"
+      "updated": "Updated",
+      "dailyLimit": "Daily withdrawal limit"
     },
     "messages": {
       "actionConfirm": "Confirm this operation?",
@@ -915,7 +923,8 @@
       "positiveAmount": "Enter an amount greater than 0, using at most 17 integer digits and 2 decimal places",
       "positiveIntegerAmount": "Enter a whole-unit amount greater than 0; zero decimals such as 1000.00 are accepted",
       "redirectOriginsInvalid": "Enter unique HTTPS origins only; HTTP is allowed only for localhost",
-      "submissionWindowInvalid": "Select at least one weekday and a same-day start time before the end time"
+      "submissionWindowInvalid": "Select at least one weekday and a same-day start time before the end time",
+      "dailyLimit": "Daily withdrawal limit must be a positive integer"
     },
     "withdrawalAmount": {
       "title": "Withdrawal amount options"
@@ -1090,7 +1099,9 @@
   },
   "customerSupport": {
     "title": "Customer Support Settings",
-    "actions": { "retry": "Retry" },
+    "actions": {
+      "retry": "Retry"
+    },
     "form": {
       "supportLink": "Telegram Support Link",
       "channelLink": "Telegram Channel Link",

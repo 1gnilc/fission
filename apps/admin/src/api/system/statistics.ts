@@ -41,6 +41,10 @@ export namespace StatisticsApi {
   }
 
   export interface RangeSummary {
+    invitedRegistrationCustomerCount: string;
+    invitedEverDepositedCustomerCount: string;
+    directRegistrationCustomerCount: string;
+    directEverDepositedCustomerCount: string;
     activeCustomerCount: string;
     depositAmount: Amount;
     depositCustomerCount: string;

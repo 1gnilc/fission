@@ -418,6 +418,12 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/13_customer_deposit.sql");
         runScript("sql/schema/14_customer_referral.sql");
         runScript("sql/schema/15_customer_withdrawal.sql");
+        assertThat(jdbc.queryForObject("SELECT value FROM nv_setting WHERE name = 'WITHDRAWAL_DAILY_LIMIT'",
+                String.class)).isEqualTo("1");
+        jdbc.update("UPDATE nv_setting SET value = '3' WHERE name = 'WITHDRAWAL_DAILY_LIMIT'");
+        runScript("sql/schema/15_customer_withdrawal.sql");
+        assertThat(jdbc.queryForObject("SELECT value FROM nv_setting WHERE name = 'WITHDRAWAL_DAILY_LIMIT'",
+                String.class)).isEqualTo("3");
         runScript("sql/schema/16_payment_banks.sql");
 
         assertThat(jdbc.queryForObject(
@@ -564,7 +570,7 @@ class CustomerFinanceSchemaIT {
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM nv_setting
                  WHERE name IN (
-                    'WITHDRAWAL_FEE_RATE', 'WITHDRAWAL_MIN_AMOUNT',
+                    'WITHDRAWAL_DAILY_LIMIT', 'WITHDRAWAL_FEE_RATE', 'WITHDRAWAL_MIN_AMOUNT',
                     'WITHDRAWAL_MAX_AMOUNT',
                     'WITHDRAWAL_SUBMISSION_WINDOW_ENABLED',
                     'WITHDRAWAL_SUBMISSION_WEEKDAYS',
@@ -573,7 +579,7 @@ class CustomerFinanceSchemaIT {
                     'WITHDRAWAL_SUBMISSION_TIME_ZONE',
                     'WORK_SCHEDULE_WEEKDAYS', 'WORK_SCHEDULE_TIME_ZONE'
                  )
-                """, Integer.class)).isEqualTo(10);
+                """, Integer.class)).isEqualTo(11);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM nv_setting
                  WHERE name IN (

@@ -243,6 +243,30 @@ const rangeCards = computed<StatisticCard[]>(() => {
   if (!data) return [];
   return [
     summaryCard(
+      'page.statistics.metrics.invitedRegistrationCustomerCount',
+      data.invitedRegistrationCustomerCount,
+      'lucide:users-round',
+      'cyan',
+    ),
+    summaryCard(
+      'page.statistics.metrics.invitedEverDepositedCustomerCount',
+      data.invitedEverDepositedCustomerCount,
+      'lucide:user-round-check',
+      'emerald',
+    ),
+    summaryCard(
+      'page.statistics.metrics.directRegistrationCustomerCount',
+      data.directRegistrationCustomerCount,
+      'lucide:network',
+      'amber',
+    ),
+    summaryCard(
+      'page.statistics.metrics.directEverDepositedCustomerCount',
+      data.directEverDepositedCustomerCount,
+      'lucide:badge-check',
+      'rose',
+    ),
+    summaryCard(
       'page.statistics.metrics.newCustomerCount',
       data.newCustomerCount,
       'lucide:user-plus',
@@ -498,7 +522,16 @@ async function renderTrends(
   };
   const customerOptions: ECOption = {
     ...shared,
-    color: ['#3b82f6', '#10b981', '#8b5cf6', '#06b6d4'],
+    color: [
+      '#3b82f6',
+      '#10b981',
+      '#8b5cf6',
+      '#06b6d4',
+      '#f59e0b',
+      '#f43f5e',
+      '#6366f1',
+      '#84cc16',
+    ],
     series: [
       lineSeries(
         'page.statistics.metrics.newCustomerCount',
@@ -519,6 +552,26 @@ async function renderTrends(
         'page.statistics.metrics.activeCustomerCount',
         points,
         'activeCustomerCount',
+      ),
+      lineSeries(
+        'page.statistics.metrics.invitedRegistrationCustomerCount',
+        points,
+        'invitedRegistrationCustomerCount',
+      ),
+      lineSeries(
+        'page.statistics.metrics.invitedEverDepositedCustomerCount',
+        points,
+        'invitedEverDepositedCustomerCount',
+      ),
+      lineSeries(
+        'page.statistics.metrics.directRegistrationCustomerCount',
+        points,
+        'directRegistrationCustomerCount',
+      ),
+      lineSeries(
+        'page.statistics.metrics.directEverDepositedCustomerCount',
+        points,
+        'directEverDepositedCustomerCount',
       ),
     ],
   };
@@ -810,7 +863,7 @@ onMounted(() => {
             </div>
           </article>
           <article
-            v-for="placeholderIndex in rangeLoading && !rangeResult ? 6 : 0"
+            v-for="placeholderIndex in rangeLoading && !rangeResult ? 10 : 0"
             :key="`range-loading-${placeholderIndex}`"
             aria-hidden="true"
             class="statistics-dashboard__range-card statistics-dashboard__range-card--loading"
@@ -1354,7 +1407,7 @@ onMounted(() => {
 
 .statistics-dashboard__range-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.75rem;
   padding-top: 1rem;
   margin-top: 1rem;
@@ -1477,7 +1530,7 @@ onMounted(() => {
   line-height: 1rem;
 }
 
-@media (max-width: 1399px) {
+@media (max-width: 1199px) {
   .statistics-dashboard__range-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
