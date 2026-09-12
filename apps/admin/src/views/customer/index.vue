@@ -75,7 +75,6 @@ const [Grid, gridApi] = useVbenVxeGrid<CustomerApi.Summary>({
       hasAccessByCodes(['customer:real-customer:update'])
         ? onRealCustomerChange
         : undefined,
-      hasAccessByCodes(['customer:agent:update']) ? onAgentChange : undefined,
     ),
     height: 'auto',
     pagerConfig: {},
@@ -210,7 +209,8 @@ async function onRealCustomerChange(
   return true;
 }
 
-async function onAgentChange(agent: boolean, row: CustomerApi.Summary) {
+async function toggleAgent(row: CustomerApi.Summary) {
+  const agent = !row.agent;
   try {
     await ElMessageBox.confirm(
       $t('page.customer.messages.agentConfirm', { name: row.nickname }),
@@ -222,7 +222,7 @@ async function onAgentChange(agent: boolean, row: CustomerApi.Summary) {
   }
   await updateCustomerAgent(row.id, agent);
   ElMessage.success($t('page.customer.messages.agentSuccess'));
-  return true;
+  refresh();
 }
 
 async function resetPaymentPassword(row: CustomerApi.Summary) {
@@ -358,6 +358,13 @@ function formatNetwork(
               auth: 'customer:payment-password:reset',
               text: $t('page.customer.actions.resetPaymentPassword'),
               onClick: () => resetPaymentPassword(row),
+            },
+            {
+              auth: 'customer:agent:update',
+              text: row.agent
+                ? $t('page.customer.actions.setNonAgent')
+                : $t('page.customer.actions.setAgent'),
+              onClick: () => toggleAgent(row),
             },
             {
               auth: 'customer:balance:add',

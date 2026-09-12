@@ -394,7 +394,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             result.setReferralTier(customer.getReferralTier());
             result.setAutoTier(customer.getAutoTier());
             result.setOnline(customerPresenceService.isOnline(customer.getId()));
-            result.setLastActiveTime(customer.getLastActiveTime());
+            result.setActiveTime(customer.getActiveTime());
             result.setRegIp(customer.getRegIp());
             result.setRegCountryCode(customer.getRegCountryCode());
             result.setCountryAbnormal(

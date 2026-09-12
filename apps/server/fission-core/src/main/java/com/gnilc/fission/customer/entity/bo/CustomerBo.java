@@ -136,6 +136,6 @@ public class CustomerBo implements Serializable {
     /** Active IP 的城市或 unknown。 */
     private String activeCity;
 
-    /** 最近一次有效 Customer Session 读取当前 Customer 信息的时间。 */
-    private Instant lastActiveTime;
+    /** 最近一次离线到在线转换的时间。 */
+    private Instant activeTime;
 }

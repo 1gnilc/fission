@@ -33,8 +33,10 @@ interface GridConfig {
     checkboxChange?: (params: {
       records: Array<Record<string, unknown>>;
     }) => void;
+    pageChange?: () => void;
   };
   gridOptions: {
+    checkboxConfig?: { reserve?: boolean };
     columns: Array<{ field?: string }>;
     proxyConfig: {
       ajax: {
@@ -114,6 +116,10 @@ const runtime = vi.hoisted(() => ({
     ],
   },
   confirm: vi.fn(),
+  checkboxRecords: [] as Array<Record<string, unknown>>,
+  checkboxReserveRecords: [] as Array<Record<string, unknown>>,
+  clearCheckboxReserve: vi.fn(),
+  clearCheckboxRow: vi.fn(),
   drawerOpens: [] as Array<Record<string, unknown>>,
   errorHandler: vi.fn(),
   gridConfigs: [] as GridConfig[],
@@ -205,7 +211,24 @@ vi.mock('#/adapter/vxe-table', async () => {
             ]);
         },
       });
-      return [Grid, { query }];
+      return [
+        Grid,
+        {
+          grid: {
+            clearCheckboxReserve: () => {
+              runtime.checkboxReserveRecords = [];
+              runtime.clearCheckboxReserve();
+            },
+            clearCheckboxRow: () => {
+              runtime.checkboxRecords = [];
+              runtime.clearCheckboxRow();
+            },
+            getCheckboxRecords: () => runtime.checkboxRecords,
+            getCheckboxReserveRecords: () => runtime.checkboxReserveRecords,
+          },
+          query,
+        },
+      ];
     },
   };
 });
@@ -398,6 +421,8 @@ describe('finance record workflows', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     runtime.gridConfigs.length = 0;
+    runtime.checkboxRecords = [];
+    runtime.checkboxReserveRecords = [];
     runtime.drawerOpens.length = 0;
     runtime.api.getAdminDepositPage.mockResolvedValue({
       list: [{ id: '1', status: 'PENDING', transactionNo: 'DEP-1' }],
@@ -616,6 +641,61 @@ describe('finance record workflows', () => {
       status: 'APPROVED',
       transactionNo: 'HISTORICAL-PT-1',
     });
+    wrapper.unmount();
+  });
+
+  it('preserves the active Withdrawal batch and selected rows across pages', async () => {
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
+    const config = gridConfigWithField('bankName');
+    const first = { id: 'WITH-1', status: 'PENDING' };
+    const second = { id: 'WITH-2', status: 'PENDING' };
+
+    await button(
+      wrapper,
+      'page.finance.withdrawal.batch.action.approve',
+    ).trigger('click');
+    runtime.checkboxRecords = [first];
+    config.gridEvents?.checkboxChange?.({ records: [first] });
+    await wrapper.vm.$nextTick();
+
+    expect(config.gridOptions.checkboxConfig?.reserve).toBe(true);
+    expect(
+      button(wrapper, 'page.finance.withdrawal.batch.next').attributes(
+        'disabled',
+      ),
+    ).toBeUndefined();
+
+    config.gridEvents?.pageChange?.();
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 2, pageSize: 20 } },
+      {},
+    );
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(
+      'page.finance.withdrawal.batch.mode.approve',
+    );
+    expect(runtime.clearCheckboxRow).not.toHaveBeenCalled();
+    expect(runtime.clearCheckboxReserve).not.toHaveBeenCalled();
+
+    runtime.checkboxRecords = [second];
+    runtime.checkboxReserveRecords = [first];
+    config.gridEvents?.checkboxChange?.({ records: [second] });
+    await button(wrapper, 'page.finance.withdrawal.batch.next').trigger(
+      'click',
+    );
+
+    expect(runtime.drawerOpens.at(-1)).toEqual({
+      operation: 'approve',
+      withdrawals: [first, second],
+    });
+
+    await button(wrapper, 'page.finance.withdrawal.batch.cancel').trigger(
+      'click',
+    );
+    expect(runtime.clearCheckboxRow).toHaveBeenCalledOnce();
+    expect(runtime.clearCheckboxReserve).toHaveBeenCalledOnce();
     wrapper.unmount();
   });
 

@@ -224,6 +224,10 @@ test('shared rich text and third-party support preserve authored content across 
     '<h1>Primary heading</h1><h4>Fourth heading</h4>' +
     '<p><span style="color: #123abc; font-size: 22px"><strong>Authored emphasis</strong></span></p>' +
     '<p>Authored  whitespace</p>' +
+    '<p>First line</p><p>Second line</p><p></p><p>After blank line</p>' +
+    '<p>Soft first<br>Soft second</p>' +
+    '<blockquote>Native quotation</blockquote>' +
+    '<p><a href="https://example.com/native">Native link</a></p>' +
     '<ol start="3"><li>Third item</li><li>Fourth item</li></ol>' +
     `<pre><code class="language-js">${longCode}</code></pre>` +
     `<img src="${imageUrl}" width="32" height="18" alt="Small editorial image">`;
@@ -279,6 +283,37 @@ test('shared rich text and third-party support preserve authored content across 
     );
     expect(await richText.locator('p').nth(1).innerText()).toBe(
       'Authored  whitespace',
+    );
+    const firstLine = await richText
+      .getByText('First line', { exact: true })
+      .boundingBox();
+    const secondLine = await richText
+      .getByText('Second line', { exact: true })
+      .boundingBox();
+    const afterBlankLine = await richText
+      .getByText('After blank line', { exact: true })
+      .boundingBox();
+    expect(firstLine).not.toBeNull();
+    expect(secondLine).not.toBeNull();
+    expect(afterBlankLine).not.toBeNull();
+    if (firstLine && secondLine && afterBlankLine) {
+      expect(secondLine.y - firstLine.y).toBe(firstLine.height);
+      expect(afterBlankLine.y - secondLine.y).toBe(firstLine.height * 2);
+      const softBreak = await richText.getByText('Soft first').boundingBox();
+      expect(softBreak?.height).toBe(firstLine.height * 2);
+    }
+    await expect(richText.locator('blockquote')).toHaveCSS(
+      'border-left-width',
+      '0px',
+    );
+    await expect(richText.locator('pre')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    );
+    await expect(richText.locator('pre')).toHaveCSS('border-radius', '0px');
+    await expect(richText.locator('a')).toHaveCSS(
+      'text-decoration-line',
+      'underline',
     );
     const imageBox = await richText
       .getByAltText('Small editorial image')

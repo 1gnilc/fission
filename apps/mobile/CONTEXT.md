@@ -10,7 +10,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Online Presence**: The Customer-level indication that a Customer Session accessed current Customer information within the previous 15 minutes, shared by all Customer Sessions. Qualifying activity renews it, while ending one Session does not clear presence created by another Session.
 
-**Customer Last Active Time**: The latest recorded instant at which a Customer Session accessed current Customer information, shared by all of that Customer's Sessions and retained after Customer Online Presence expires. It is unknown before the first recorded qualifying activity and is distinct from login time and Customer Activity Hour.
+**Customer Active Time**: The instant captured with the most recent Customer Active Network snapshot when Customer Online Presence changes from offline to online. It is shared by all Customer Sessions, retained after presence expires, unknown before the first transition, and distinct from login time and Customer Activity Hour.
 
 **Client IP**: The network address attributed to a Customer request for presence, registration, and audit. It may be a valid forwarded address, the direct peer address, or unknown when neither is available. _Avoid_: Proxy IP
 
@@ -256,9 +256,11 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Withdrawal Fee**: The percentage-based charge calculated from the requested Withdrawal amount and rounded `HALF_UP` to a whole NGN amount. The fee and resulting net payout are fixed at submission.
 
-**Withdrawal Submission Time Zone**: The Admin-configured IANA Time Zone ID in which the Withdrawal Submission Window is evaluated, defaulting to `Africa/Lagos`. It is independent of the Work Schedule Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
+**Withdrawal Submission Time Zone**: The Admin-configured IANA Time Zone ID used to evaluate the Withdrawal Submission Window and the Customer's daily Withdrawal limit, defaulting to `Africa/Lagos`. It is independent of the Work Schedule Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
 
 **Withdrawal Submission Window**: The optional weekly schedule that determines when a Customer may submit a Withdrawal, evaluated in the Withdrawal Submission Time Zone. The same configured Allowed Weekdays and daily time range drive backend enforcement and Mobile presentation; clearing the schedule removes the restriction. _Avoid_: Withdrawal Processing Window, Withdrawal Time Limit
+
+**Daily Withdrawal Limit**: The current Admin-configured positive integer allowance governing new Withdrawals per Customer per natural calendar day in the Withdrawal Submission Time Zone, defaulting to one and attributed to submission date rather than payment date. A rejected Withdrawal or a finally failed Withdrawal whose held funds have been released no longer consumes that day's allowance; a Withdrawal awaiting another Transfer Attempt still does.
 
 **Withdrawal Hold**: The full requested Withdrawal amount removed from Customer Balance when a pending Withdrawal is created. The non-final Withdrawal represents the held funds; approval and Transfer do not deduct them again.
 

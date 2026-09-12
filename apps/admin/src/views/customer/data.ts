@@ -77,18 +77,8 @@ export function useColumns(
     realCustomer: boolean,
     row: CustomerApi.Summary,
   ) => PromiseLike<boolean | undefined>,
-  onAgentChange?: (
-    agent: boolean,
-    row: CustomerApi.Summary,
-  ) => PromiseLike<boolean | undefined>,
 ): VxeTableGridColumns<CustomerApi.Summary> {
   return [
-    {
-      field: 'referrerPhone',
-      minWidth: 170,
-      slots: { default: 'referrerPhone' },
-      title: $t('page.customer.table.referrerPhone'),
-    },
     {
       field: 'phone',
       minWidth: 170,
@@ -97,35 +87,6 @@ export function useColumns(
       titleSuffix: {
         content: $t('page.customer.table.countryWarning'),
       },
-    },
-    {
-      align: 'center',
-      cellRender: {
-        attrs: { beforeChange: onAgentChange },
-        name: onAgentChange ? 'CellSwitch' : 'CellTag',
-        options: [
-          {
-            effect: 'plain',
-            label: $t('page.customer.agent.true'),
-            type: 'success',
-            value: true,
-          },
-          {
-            effect: 'plain',
-            label: $t('page.customer.agent.false'),
-            type: 'info',
-            value: false,
-          },
-        ],
-        props: {
-          activeText: $t('page.customer.agent.true'),
-          'aria-label': $t('page.customer.table.agent'),
-          inactiveText: $t('page.customer.agent.false'),
-        },
-      },
-      field: 'agent',
-      title: $t('page.customer.table.agent'),
-      width: 100,
     },
     {
       align: 'center',
@@ -150,6 +111,12 @@ export function useColumns(
       },
     },
     {
+      field: 'referrerPhone',
+      minWidth: 170,
+      slots: { default: 'referrerPhone' },
+      title: $t('page.customer.table.referrerPhone'),
+    },
+    {
       field: 'balance',
       minWidth: 130,
       slots: { default: 'balance' },
@@ -166,6 +133,12 @@ export function useColumns(
       minWidth: 140,
       slots: { default: 'withdrawTotal' },
       title: $t('page.customer.table.withdrawTotal'),
+    },
+    {
+      field: 'activeTime',
+      formatter: 'formatDateTime',
+      title: $t('page.customer.table.activeTime'),
+      width: 180,
     },
     {
       field: 'activeIp',
@@ -215,12 +188,6 @@ export function useColumns(
       field: 'status',
       title: $t('page.customer.table.status'),
       width: 100,
-    },
-    {
-      field: 'lastActiveTime',
-      formatter: 'formatDateTime',
-      title: $t('page.customer.table.lastActiveTime'),
-      width: 180,
     },
     {
       field: 'createTime',

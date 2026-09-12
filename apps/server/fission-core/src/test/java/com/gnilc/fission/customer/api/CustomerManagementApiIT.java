@@ -250,7 +250,7 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 .post("/api/customer/page")
                 .then().statusCode(200)
                 .body("data.list[0].online", equalTo(false))
-                .body("data.list[0].lastActiveTime", notNullValue())
+                .body("data.list[0].activeTime", notNullValue())
                 .body("data.list[0].referrerDialCode", equalTo("234"))
                 .body("data.list[0].referrerPhone", equalTo("8051234591"));
 

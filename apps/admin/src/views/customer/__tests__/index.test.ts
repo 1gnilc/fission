@@ -62,6 +62,7 @@ function realCustomerColumn(config: CustomerGridConfig): StatusColumn {
 
 const runtime = vi.hoisted(() => ({
   grantedCodes: new Set([
+    'customer:agent:update',
     'customer:balance:add',
     'customer:balance:deduct',
     'customer:daily-earning-rate:update',
@@ -80,6 +81,7 @@ const runtime = vi.hoisted(() => ({
     enableCustomerAutomaticTier: vi.fn(),
     getCustomerPage: vi.fn(),
     resetCustomerPaymentPassword: vi.fn(),
+    updateCustomerAgent: vi.fn(),
     updateCustomerStatus: vi.fn(),
     updateCustomerRealCustomer: vi.fn(),
   },
@@ -89,6 +91,7 @@ const runtime = vi.hoisted(() => ({
   query: vi.fn(),
   row: {
     autoTier: false,
+    agent: false,
     directRegistrationCount: '8' as string | undefined,
     id: '7',
     nickname: 'Ada',
@@ -224,6 +227,7 @@ vi.mock('element-plus', async () => {
 describe('customer administration page', () => {
   beforeEach(() => {
     runtime.grantedCodes = new Set([
+      'customer:agent:update',
       'customer:balance:add',
       'customer:balance:deduct',
       'customer:daily-earning-rate:update',
@@ -239,12 +243,14 @@ describe('customer administration page', () => {
     runtime.drawerApis.length = 0;
     runtime.gridConfigs.length = 0;
     runtime.row.autoTier = false;
+    runtime.row.agent = false;
     runtime.row.directRegistrationCount = '8';
     runtime.row.referralTier = 'REGULAR';
     vi.clearAllMocks();
     runtime.api.enableCustomerAutomaticTier.mockResolvedValue(undefined);
     runtime.api.getCustomerPage.mockResolvedValue({ list: [], totalCount: 0 });
     runtime.api.resetCustomerPaymentPassword.mockResolvedValue(undefined);
+    runtime.api.updateCustomerAgent.mockResolvedValue(undefined);
     runtime.api.updateCustomerStatus.mockResolvedValue(undefined);
     runtime.api.updateCustomerRealCustomer.mockResolvedValue(undefined);
     runtime.confirm.mockResolvedValue(undefined);
@@ -261,6 +267,7 @@ describe('customer administration page', () => {
       'page.customer.actions.team',
       'page.customer.actions.replacePassword',
       'page.customer.actions.resetPaymentPassword',
+      'page.customer.actions.setAgent',
       'page.customer.actions.addBalance',
       'page.customer.actions.deductBalance',
       'page.customer.actions.updateReferralTier',
@@ -270,12 +277,15 @@ describe('customer administration page', () => {
     ]);
     expect(runtime.actions[2]?.auth).toBe('customer:password:replace');
     expect(runtime.actions[3]?.auth).toBe('customer:payment-password:reset');
-    expect(runtime.actions[4]?.auth).toBe('customer:balance:add');
-    expect(runtime.actions[5]?.auth).toBe('customer:balance:deduct');
-    expect(runtime.actions[6]?.auth).toBe('customer:referral-tier:update');
-    expect(runtime.actions[7]?.auth).toBe('customer:referral-tier:automatic');
-    expect(runtime.actions[8]?.auth).toBe('customer:daily-earning-rate:update');
-    expect(runtime.actions[9]?.auth).toBe('customer:withdrawal-account:manage');
+    expect(runtime.actions[4]?.auth).toBe('customer:agent:update');
+    expect(runtime.actions[5]?.auth).toBe('customer:balance:add');
+    expect(runtime.actions[6]?.auth).toBe('customer:balance:deduct');
+    expect(runtime.actions[7]?.auth).toBe('customer:referral-tier:update');
+    expect(runtime.actions[8]?.auth).toBe('customer:referral-tier:automatic');
+    expect(runtime.actions[9]?.auth).toBe('customer:daily-earning-rate:update');
+    expect(runtime.actions[10]?.auth).toBe(
+      'customer:withdrawal-account:manage',
+    );
 
     await runtime.actions[0]?.onClick();
     expect(runtime.drawerApis[0]?.setData).toHaveBeenCalledWith({
@@ -334,6 +344,17 @@ describe('customer administration page', () => {
     const thirdConfig = runtime.gridConfigs.at(-1);
     if (!thirdConfig) throw new Error('Grid configuration is missing');
     expect(statusColumn(thirdConfig).cellRender.name).toBe('CellSwitch');
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.grantedCodes = new Set(['customer:agent:update']);
+    wrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(runtime.actions.map((action) => action.text)).toEqual([
+      'page.customer.actions.detail',
+      'page.customer.actions.team',
+      'page.customer.actions.setAgent',
+    ]);
     wrapper.unmount();
 
     runtime.actions.length = 0;
@@ -409,22 +430,28 @@ describe('customer administration page', () => {
     if (!config) throw new Error('Grid configuration not captured');
 
     expect(config.gridOptions.columns.map(({ field }) => field)).toEqual([
-      'referrerPhone',
       'phone',
-      'agent',
       'online',
       'referralTier',
       'directRegistrationCount',
+      'referrerPhone',
       'balance',
       'depositTotal',
       'withdrawTotal',
+      'activeTime',
       'activeIp',
       'realCustomer',
       'status',
-      'lastActiveTime',
       'createTime',
       'operation',
     ]);
+    expect(
+      config.gridOptions.columns.find(({ field }) => field === 'agent'),
+    ).toBeUndefined();
+    expect(
+      config.gridOptions.columns.find(({ field }) => field === 'referrerPhone')
+        ?.title,
+    ).toBe('page.customer.table.referrerPhone');
     expect(realCustomerColumn(config).cellRender.props).toMatchObject({
       'aria-label': 'page.customer.table.realCustomer',
     });
@@ -448,6 +475,32 @@ describe('customer administration page', () => {
     const missingCountWrapper = mount(CustomerPage);
     expect(missingCountWrapper.text()).toContain('0/3');
     missingCountWrapper.unmount();
+  });
+
+  it('changes agent classification from the Customer action menu', async () => {
+    runtime.grantedCodes = new Set(['customer:agent:update']);
+    const wrapper = mount(CustomerPage);
+    await flushPromises();
+    const action = runtime.actions.find(
+      ({ auth }) => auth === 'customer:agent:update',
+    );
+    if (!action) throw new Error('Agent classification action is missing');
+
+    await action.onClick();
+
+    expect(runtime.api.updateCustomerAgent).toHaveBeenCalledWith('7', true);
+    expect(runtime.query).toHaveBeenCalledOnce();
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.row.agent = true;
+    const agentWrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(
+      runtime.actions.find(({ auth }) => auth === 'customer:agent:update')
+        ?.text,
+    ).toBe('page.customer.actions.setNonAgent');
+    agentWrapper.unmount();
   });
 
   it('warns on abnormal registration countries and gates the real Customer switch', async () => {

@@ -84,9 +84,9 @@ public class CustomerSummaryVo {
     /** 被管理 Customer 当前是否在线。 */
     private Boolean online;
 
-    /** 最近一次有效 Customer Session 读取当前 Customer 信息的时间。 */
+    /** 最近一次离线到在线转换的时间。 */
     @JsonFormat(shape = JsonFormat.Shape.STRING)
-    private Instant lastActiveTime;
+    private Instant activeTime;
 
     /** Customer 注册时解析到的 Client IP。 */
     private String regIp;

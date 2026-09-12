@@ -1,3 +1,5 @@
+import * as popup from '@vben-core/popup-ui';
+
 import { Editor } from '@tiptap/core';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -47,7 +49,7 @@ describe('tiptap toolbar image contract', () => {
     editor.commands.setTextSelection({ from: 1, to: 5 });
     const fontSize = createToolbarGroups()
       .flat()
-      .find((action) => action.customInput?.suffix === 'px');
+      .find((action) => action.customInput?.inputType === 'number');
 
     fontSize?.customInput?.apply(editor, '22');
 
@@ -70,5 +72,70 @@ describe('tiptap toolbar image contract', () => {
     const colors = textColor?.palette?.colors ?? [];
 
     expect(new Set(colors).size).toBe(colors.length);
+  });
+});
+
+describe('tiptap color selection', () => {
+  it('uses the same editable HEX value for presets and equivalent stored colors', () => {
+    const editor = new Editor({
+      content: '<p>Red</p>',
+      extensions: createDefaultTiptapExtensions(),
+    });
+    const color = createToolbarGroups()
+      .flat()
+      .find((action) => action.customInput?.inputType === 'color');
+    if (!color?.palette || !color.customInput)
+      throw new Error('Missing text color control');
+    editor.commands.selectAll();
+    for (const preset of color.palette.colors) {
+      color.palette.apply(editor, preset);
+      const current = color.customInput.current(editor).value ?? '';
+      expect(current).toMatch(/^#[0-9A-F]{6}$/);
+      expect(color.customInput.validate(current)).toBe(true);
+    }
+    editor.commands.setContent(
+      '<p><span style="color:#ff0000">Red</span><span style="color:rgb(255, 0, 0)">Red</span></p>',
+    );
+    editor.commands.selectAll();
+    expect(getTextStyleSelection(editor, 'color')).toEqual({
+      mixed: false,
+      value: '#FF0000',
+    });
+    editor.destroy();
+  });
+});
+
+describe('tiptap link selection', () => {
+  it('requires selected text for a new link and changes only the selected part of an existing link', async () => {
+    const editor = new Editor({
+      content:
+        '<p>Before <a href="https://old.example">Selected remainder</a> after</p>',
+      extensions: createDefaultTiptapExtensions(),
+    });
+    const link = createToolbarGroups()
+      .flat()
+      .find((action) => action.active?.name === 'link');
+    if (!link) throw new Error('Missing link control');
+    editor.commands.setTextSelection(1);
+    expect.soft(link.can?.(editor)).toBe(false);
+    editor.commands.setTextSelection({ from: 8, to: 16 });
+    expect(link.can?.(editor)).toBe(true);
+    const input = vi
+      .spyOn(popup, 'prompt')
+      .mockResolvedValue('https://new.example');
+    try {
+      await link.action(editor);
+      const html = document.createElement('div');
+      html.innerHTML = editor.getHTML();
+      expect(
+        html.querySelector('a[href="https://new.example"]')?.textContent,
+      ).toBe('Selected');
+      expect(
+        html.querySelector('a[href="https://old.example"]')?.textContent,
+      ).toBe(' remainder');
+    } finally {
+      input.mockRestore();
+      editor.destroy();
+    }
   });
 });

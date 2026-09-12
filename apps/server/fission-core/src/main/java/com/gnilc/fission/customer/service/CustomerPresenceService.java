@@ -62,11 +62,6 @@ public class CustomerPresenceService {
     public void touch(CustomerBo customer) {
         Long customerId = customer.getId();
         Instant activeTime = clock.instant();
-        int lastActiveUpdated = customerDao.updateLastActiveTime(customerId, activeTime);
-        if (lastActiveUpdated != 1) {
-            throw new UnknownErrorException(
-                    i18nMessageService.get("system.customer.presence.update.failed"));
-        }
         Instant activeHour = activeTime.truncatedTo(ChronoUnit.HOURS);
         activityHourDao.insertIgnore(customerId, activeHour);
         String key = key(customerId);
@@ -86,7 +81,8 @@ public class CustomerPresenceService {
                     network.getIp(),
                     network.getCountryCode(),
                     network.getRegion(),
-                    network.getCity());
+                    network.getCity(),
+                    activeTime);
             if (updated != 1) {
                 throw new UnknownErrorException(
                         i18nMessageService.get("system.customer.presence.update.failed"));

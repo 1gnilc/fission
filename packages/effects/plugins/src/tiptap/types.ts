@@ -92,7 +92,6 @@ export interface ToolbarCustomInput {
   inputType: 'color' | 'number';
   normalize?: (value: string) => string;
   placeholder: string;
-  suffix?: string;
   validate: (value: string) => boolean;
 }
 

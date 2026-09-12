@@ -32,18 +32,14 @@ public interface CustomerDao extends BaseMapper<CustomerBo> {
             @Param("customerId") Long customerId,
             @Param("amount") BigDecimal amount);
 
-    /** 更新 Customer Active Network 元数据。 */
+    /** 同步更新 Customer Active Network 与 Active Time 元数据。 */
     int updateActiveNetwork(
             @Param("customerId") Long customerId,
             @Param("activeIp") String activeIp,
             @Param("activeCountryCode") String activeCountryCode,
             @Param("activeRegion") String activeRegion,
-            @Param("activeCity") String activeCity);
-
-    /** 持久记录 Customer Last Active Time。 */
-    int updateLastActiveTime(
-            @Param("customerId") Long customerId,
-            @Param("lastActiveTime") Instant lastActiveTime);
+            @Param("activeCity") String activeCity,
+            @Param("activeTime") Instant activeTime);
 
     List<CustomerBo> selectReferralAncestors(
             @Param("teamCustomerId") Long teamCustomerId);

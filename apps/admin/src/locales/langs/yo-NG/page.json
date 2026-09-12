@@ -118,6 +118,8 @@
       "replacePassword": "Rọ́pò ọ̀rọ̀ aṣínà",
       "resetPaymentPassword": "Tun ọ̀rọ̀ aṣínà ìsanwó ṣe",
       "retry": "Tún gbìyànjú",
+      "setAgent": "Ṣètò gẹ́gẹ́ bí agent",
+      "setNonAgent": "Ṣètò gẹ́gẹ́ bí kì í ṣe agent",
       "updateDailyEarningRate": "Ṣàtúnṣe daily earning rate",
       "updateReferralTier": "Yí ìpele referral padà"
     },
@@ -131,7 +133,7 @@
     },
     "table": {
       "phone": "Nọ́mbà fóònù",
-      "referrerPhone": "Nọ́mbà fóònù olùpè",
+      "referrerPhone": "Olùpè",
       "countryWarning": "Pupa túmọ̀ sí orílẹ̀-èdè tàbí agbègbè àjèjì",
       "nickname": "Orúkọ àpèjáde",
       "balance": "Ìwọ̀ntúnwọ̀nsì",
@@ -145,7 +147,7 @@
       "directCountHint": "Ìforúkọsílẹ̀ / tó péye",
       "realCustomer": "Oníbàárà gidi",
       "agent": "Agent",
-      "lastActiveTime": "Àkókò ìṣiṣẹ́ tó kẹ́yìn",
+      "activeTime": "Àkókò ìṣiṣẹ́",
       "status": "Ipò",
       "createTime": "Àkókò ìforúkọsílẹ̀"
     },

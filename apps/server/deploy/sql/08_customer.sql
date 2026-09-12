@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     active_country_code varchar(16) DEFAULT NULL COMMENT 'Active IP 的国家代码或 unknown',
     active_region varchar(255) DEFAULT NULL COMMENT 'Active IP 的地区或 unknown',
     active_city varchar(255) DEFAULT NULL COMMENT 'Active IP 的城市或 unknown',
-    last_active_time datetime(6) DEFAULT NULL COMMENT '最近 Customer 活跃时间（UTC）',
+    active_time datetime(6) DEFAULT NULL COMMENT '最近离线到在线转换时间（UTC）',
     PRIMARY KEY (id),
     UNIQUE KEY uk_phone_identity (dial_code, phone),
     UNIQUE KEY uk_user_id (user_id),
@@ -90,21 +90,31 @@ PREPARE customer_agent_statement FROM @customer_agent_ddl;
 EXECUTE customer_agent_statement;
 DEALLOCATE PREPARE customer_agent_statement;
 
-SET @customer_last_active_time_exists := (
+SET @customer_active_time_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'nv_customer'
+      AND column_name = 'active_time'
+);
+SET @customer_legacy_active_time_exists := (
     SELECT COUNT(*)
     FROM information_schema.columns
     WHERE table_schema = DATABASE()
       AND table_name = 'nv_customer'
       AND column_name = 'last_active_time'
 );
-SET @customer_last_active_time_ddl := IF(
-    @customer_last_active_time_exists = 0,
-    'ALTER TABLE nv_customer ADD COLUMN last_active_time datetime(6) DEFAULT NULL COMMENT ''最近 Customer 活跃时间（UTC）'' AFTER active_city',
-    'SELECT 1'
-);
-PREPARE customer_last_active_time_statement FROM @customer_last_active_time_ddl;
-EXECUTE customer_last_active_time_statement;
-DEALLOCATE PREPARE customer_last_active_time_statement;
+SET @customer_active_time_ddl := CASE
+    WHEN @customer_active_time_exists = 0
+     AND @customer_legacy_active_time_exists = 1
+    THEN 'ALTER TABLE nv_customer CHANGE COLUMN last_active_time active_time datetime(6) DEFAULT NULL COMMENT ''最近离线到在线转换时间（UTC）'''
+    WHEN @customer_active_time_exists = 0
+    THEN 'ALTER TABLE nv_customer ADD COLUMN active_time datetime(6) DEFAULT NULL COMMENT ''最近离线到在线转换时间（UTC）'' AFTER active_city'
+    ELSE 'SELECT 1'
+END;
+PREPARE customer_active_time_statement FROM @customer_active_time_ddl;
+EXECUTE customer_active_time_statement;
+DEALLOCATE PREPARE customer_active_time_statement;
 
 SET @customer_real_created_index_exists := (
     SELECT COUNT(*)

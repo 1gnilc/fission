@@ -81,17 +81,22 @@ class CustomerMapperIT {
     }
 
     @Test
-    void lastActiveTimeNeverMovesBackwardAcrossCustomerSessions() {
+    void activeNetworkAndTimeNeverMoveBackwardAcrossCustomerSessions() {
         CustomerBo customer = customer("2025550129", "123462", 9009L);
         customers.insert(customer);
         Instant latest = Instant.parse("2026-09-09T08:15:30.123456Z");
         Instant stale = latest.minusSeconds(30);
 
-        assertThat(customers.updateLastActiveTime(customer.getId(), latest)).isEqualTo(1);
-        assertThat(customers.updateLastActiveTime(customer.getId(), stale)).isEqualTo(1);
+        assertThat(customers.updateActiveNetwork(
+                customer.getId(), "203.0.113.7", "NG", "Lagos", "Ikeja", latest))
+                .isEqualTo(1);
+        assertThat(customers.updateActiveNetwork(
+                customer.getId(), "198.51.100.9", "US", "Texas", "Austin", stale))
+                .isEqualTo(1);
 
-        assertThat(customers.selectById(customer.getId()).getLastActiveTime())
-                .isEqualTo(latest);
+        CustomerBo stored = customers.selectById(customer.getId());
+        assertThat(stored.getActiveTime()).isEqualTo(latest);
+        assertThat(stored.getActiveIp()).isEqualTo("203.0.113.7");
     }
 
     @Test

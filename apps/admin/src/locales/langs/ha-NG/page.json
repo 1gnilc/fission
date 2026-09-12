@@ -118,6 +118,8 @@
       "replacePassword": "Sauya kalmar sirri",
       "resetPaymentPassword": "Sake saita kalmar sirrin biyan kuɗi",
       "retry": "Sake gwadawa",
+      "setAgent": "Saita a matsayin agent",
+      "setNonAgent": "Saita a matsayin ba agent ba",
       "updateDailyEarningRate": "Gyara daily earning rate",
       "updateReferralTier": "Canja matakin referral"
     },
@@ -131,7 +133,7 @@
     },
     "table": {
       "phone": "Lambar waya",
-      "referrerPhone": "Lambar wayar mai gayyata",
+      "referrerPhone": "Mai gayyata",
       "countryWarning": "Ja yana nuna ƙasa ko yanki mara kyau",
       "nickname": "Laƙabi",
       "balance": "Ma'auni",
@@ -145,7 +147,7 @@
       "directCountHint": "Rajista / waɗanda suka cancanta",
       "realCustomer": "Kwastoma na gaske",
       "agent": "Agent",
-      "lastActiveTime": "Lokacin aiki na ƙarshe",
+      "activeTime": "Lokacin aiki",
       "status": "Matsayi",
       "createTime": "Lokacin rajista"
     },

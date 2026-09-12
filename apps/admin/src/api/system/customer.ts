@@ -36,7 +36,7 @@ export namespace CustomerApi {
     id: string;
     nickname: string;
     online: boolean;
-    lastActiveTime?: string;
+    activeTime?: string;
     paymentPasswordSet: boolean;
     phone: string;
     qualifiedCount: string;

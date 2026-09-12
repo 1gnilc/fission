@@ -221,7 +221,7 @@ describe('statistics page', () => {
 
     expect(
       wrapper.findAll('.statistics-dashboard__metric-card--loading'),
-    ).toHaveLength(10);
+    ).toHaveLength(12);
     expect(
       wrapper.findAll('.statistics-dashboard__range-card--loading'),
     ).toHaveLength(6);

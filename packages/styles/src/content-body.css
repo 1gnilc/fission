@@ -1,132 +1,75 @@
+/* Document flow follows Quill core: https://github.com/slab/quill/blob/main/packages/quill/src/assets/core.styl */
 .content-body {
   max-width: 100%;
   font-family: inherit;
   font-size: 16px;
-  line-height: 1.75;
+  line-height: 1.42;
   color: inherit;
   word-break: normal;
   overflow-wrap: anywhere;
-  white-space: break-spaces;
+  white-space: pre-wrap;
 }
 
-.content-body h1,
-.content-body h2,
-.content-body h3,
-.content-body h4 {
-  margin: 1.25em 0 0.55em;
-  font-weight: 700;
-  color: inherit;
+/* Enter creates a paragraph in Tiptap; spacing belongs to authored blank lines. */
+.content-body :where(h1, h2, h3, h4, h5, h6, p, blockquote, pre, ul, ol, li) {
+  padding: 0;
+  margin: 0;
 }
 
-.content-body h1 {
-  font-size: 2em;
-  line-height: 1.35;
+.content-body :where(h1, h2, h3, h4, h5, h6) {
+  font-size: revert;
+  font-weight: revert;
 }
 
-.content-body h2 {
-  font-size: 1.5em;
-  line-height: 1.4;
+.content-body :where(ul, ol) {
+  padding-inline-start: 1.5em;
+  list-style: revert;
 }
 
-.content-body h3 {
-  font-size: 1.25em;
-  line-height: 1.45;
+.content-body blockquote {
+  padding-inline-start: 1em;
 }
 
-.content-body h4 {
-  font-size: 1.125em;
-  line-height: 1.5;
+.content-body :where(strong, b) {
+  font-weight: revert;
 }
 
-.content-body p {
-  min-height: 1em;
-  margin: 0 0 0.875em;
+.content-body :where(em, i) {
+  font-style: revert;
 }
 
+/* Tiptap stores an author-inserted blank line as an empty paragraph. */
 .content-body p:empty::after {
   content: '\00a0';
 }
 
-.content-body ul,
-.content-body ol {
-  padding-left: 1.75em;
-  margin: 0.75em 0;
-}
-
-.content-body ul {
-  list-style: disc outside;
-}
-
-.content-body ol {
-  list-style: decimal outside;
-}
-
-.content-body ul ul {
-  list-style-type: circle;
-}
-
-.content-body ul ul ul {
-  list-style-type: square;
-}
-
-.content-body li {
-  margin: 0.25em 0;
-}
-
-.content-body strong,
-.content-body b {
-  font-weight: 700;
-  color: inherit;
-}
-
 .content-body a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
+  color: revert;
+  text-decoration: revert;
 }
 
-.content-body blockquote {
-  padding-left: 1em;
-  margin: 1em 0;
-  color: inherit;
-  border-left: 4px solid #94a3b8;
-}
-
-.content-body code {
-  padding: 0.12em 0.35em;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.9em;
-  background: rgb(148 163 184 / 18%);
-  border: 1px solid rgb(148 163 184 / 30%);
-  border-radius: 0.35em;
+.content-body :where(code, pre) {
+  font-family: revert;
+  font-size: revert;
 }
 
 .content-body pre {
   max-width: 100%;
-  padding: 1em;
-  margin: 1em 0;
   overflow-x: auto;
-  background: rgb(148 163 184 / 14%);
-  border: 1px solid rgb(148 163 184 / 30%);
-  border-radius: 0.65em;
-}
-
-.content-body pre code {
-  padding: 0;
+  overflow-wrap: normal;
   white-space: pre;
-  background: transparent;
-  border: 0;
 }
 
 .content-body hr {
-  margin: 1.25em 0;
-  border: 0;
-  border-top: 1px solid rgb(148 163 184 / 45%);
+  height: revert;
+  margin: 0.5em 0;
+  color: revert;
+  border: revert;
 }
 
 .content-body img {
-  display: block;
+  display: revert;
   max-width: 100%;
   height: auto;
-  margin: 1em 0;
+  vertical-align: revert;
 }

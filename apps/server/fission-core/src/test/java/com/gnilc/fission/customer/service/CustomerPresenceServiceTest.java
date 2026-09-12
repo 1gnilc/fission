@@ -1,6 +1,7 @@
 package com.gnilc.fission.customer.service;
 
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.fission.common.ip2.Ip2LocationResult;
 import com.gnilc.fission.common.ip2.Ip2LocationService;
 import com.gnilc.fission.customer.dao.CustomerActivityHourDao;
 import com.gnilc.fission.customer.dao.CustomerDao;
@@ -44,18 +45,35 @@ class CustomerPresenceServiceTest {
     void touchRecordsTheUtcHourEvenWhenTheCustomerWasAlreadyOnline() {
         CustomerBo customer = new CustomerBo();
         customer.setId(41L);
-        when(customerDao.updateLastActiveTime(41L, NOW)).thenReturn(1);
         when(redis.execute(
                 any(DefaultRedisScript.class), anyList(), any(), any()))
                 .thenReturn(0L);
 
         presence.touch(customer);
 
-        verify(customerDao).updateLastActiveTime(41L, NOW);
         verify(activityHours).insertIgnore(41L, Instant.parse("2026-08-28T03:00:00Z"));
         verify(ip2LocationService, never()).getLocation();
         verify(customerDao, never()).updateActiveNetwork(
-                any(), any(), any(), any(), any());
+                any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void offlineToOnlineTransitionRecordsNetworkAndActiveTimeTogether() {
+        CustomerBo customer = new CustomerBo();
+        customer.setId(41L);
+        when(redis.execute(
+                any(DefaultRedisScript.class), anyList(), any(), any()))
+                .thenReturn(1L);
+        when(ip2LocationService.getLocation()).thenReturn(
+                new Ip2LocationResult("203.0.113.7", "NG", "Lagos", "Ikeja"));
+        when(customerDao.updateActiveNetwork(
+                41L, "203.0.113.7", "NG", "Lagos", "Ikeja", NOW))
+                .thenReturn(1);
+
+        presence.touch(customer);
+
+        verify(customerDao).updateActiveNetwork(
+                41L, "203.0.113.7", "NG", "Lagos", "Ikeja", NOW);
     }
 
     @Test

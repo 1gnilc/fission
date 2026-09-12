@@ -2,6 +2,15 @@
 
 本目录是当前版本数据库结构和基础数据的部署入口。应用启动时不会自动执行这些脚本；生产或本地首次部署需要由运维人员按顺序执行。集成测试会将同一组脚本加载到 Testcontainers 创建的临时 MySQL 8 数据库，以校验部署脚本与代码的一致性。
 
+历史生产库使用 `upgrade/` 下与其明确基线匹配的增量脚本升级，不能用当前空库初始化序列代替。Issue #68 从 `qint_0909_1` 结构升级时执行：
+
+```bash
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/upgrade/2026-09-10-qint-0909-1-to-issue-68.sql
+```
+
+执行时停止应用并先完成数据库备份。SQL 成功后、重新启动应用前，使用部署环境的 Redis 运维工具清除 `sys:admin:menu-access-codes:*` 和 `sys:admin:menu-routes:*`，避免最长 30 分钟的旧 Admin 菜单缓存隐藏新增的代理维护入口。
+
 ## 脚本说明
 
 ### `01_rbac.sql`
@@ -69,7 +78,7 @@
 
 ### `08_customer.sql`
 
-创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持可空的全产品 Daily Earning Rate Override，并持久记录是否曾成功购买过 Earning Product。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点，并为每个未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效 `customer` 角色绑定；Customer 是否启用不影响该基线绑定。
+创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持独立的真实客户和代理分类、可空的全产品 Daily Earning Rate Override，并在离线转在线时同步持久记录活跃时间和网络信息，以及是否曾成功购买过 Earning Product。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点，并为每个未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效 `customer` 角色绑定；Customer 是否启用不影响该基线绑定。
 
 默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、初始密码不在仓库文档中记录、邀请码 `666888`。邀请码只在首次创建该顶层 Customer 时赋值，后续重跑保留其既有不可变值。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
 
@@ -87,7 +96,7 @@
 
 ### `12_customer_operations.sql`
 
-初始化 Reg Setting、Setting Log 和 Customer 管理的后端权限、菜单、按钮访问码及中英文动态菜单标题，并补齐 Customer 自助、在线状态和 Team API 权限。Customer 管理作为顶层 `/customer` 目录，客户列表位于 `/customer/list`；旧的 Customer 根页面身份会按菜单类型不可变规则退出使用。管理角色及其 grants 统一由 `21_admin_capability_roles.sql` 维护。
+初始化 Reg Setting、Setting Log 和 Customer 管理的后端权限、菜单、按钮访问码及动态菜单标题，包括独立的代理分类维护入口；并补齐 Customer 自助、在线状态和 Team API 权限。Customer 管理作为顶层 `/customer` 目录，客户列表位于 `/customer/list`；旧的 Customer 根页面身份会按菜单类型不可变规则退出使用。管理角色及其 grants 统一由 `21_admin_capability_roles.sql` 维护。
 
 ### `13_customer_deposit.sql`
 
@@ -131,7 +140,7 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `21_admin_capability_roles.sql`
 
-作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、207 条 Role-Permission 和 153 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 28 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
+作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、208 条 Role-Permission 和 154 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 28 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
 
 ## 首次部署
 
@@ -239,7 +248,7 @@ ORDER BY name;
 - `05_admin_permissions.sql` 会规范化 6 项当前用户权限的公开状态并补齐有效 `admin` 角色绑定，其他已有权限字段保持不变；
 - `06_i18n.sql` 会恢复国际化内置角色和菜单，但不会为 Admin User 恢复该角色，也不会覆盖已有翻译值；
 - `07_rbac_admin.sql` 会补齐 `built_in` 字段、恢复 RBAC 管理内置资源与关系并收紧管理接口公开状态，但不会为 Default Admin 恢复 `rbac:manager`；
-- `08_customer.sql` 会创建 Customer、客户团队成员关系、每小时活动事实及其约束，补齐默认真实客户字段和统计索引，初始化或恢复顶层 Customer `234/80666888`，恢复内置 `customer` 角色，并为所有未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效角色绑定；
+- `08_customer.sql` 会创建 Customer、客户团队成员关系、每小时活动事实及其约束，补齐真实客户、代理和活跃时间字段及统计索引，初始化或恢复顶层 Customer `234/80666888`，恢复内置 `customer` 角色，并为所有未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效角色绑定；
 - `09_customer_permissions.sql` 会恢复四条 Customer 权限和当前信息角色绑定，不创建菜单；
 - `10_image.sql` 会恢复图片表和内置图片管理资源，但不会为 Admin User 恢复 `image:manager`，并清理头像字段中的开发阶段绝对 URL；
 - `11_customer_finance.sql` 会恢复 Reg Gift 与正常注册国家/地区 Setting，但不会覆盖已有 Setting 值或 Customer Balance Ledger；
@@ -250,7 +259,7 @@ ORDER BY name;
 - `19_market.sql` 会恢复 Market Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或删除 Market 业务数据；
 - `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 21 个顶层分页列表页启用页面缓存；
 - `20_admin_operations.sql` 会恢复运营统计 Permission、三个指定 Admin User 及其 mandatory `admin`，但不维护普通 Role assignments；
-- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、207 条 Role-Permission 和 153 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 28 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
+- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、208 条 Role-Permission 和 154 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 28 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 

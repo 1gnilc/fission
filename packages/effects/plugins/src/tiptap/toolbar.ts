@@ -7,6 +7,7 @@ import type {
 } from './types';
 
 import {
+  ALargeSmall,
   AlignCenter,
   AlignLeft,
   AlignRight,
@@ -32,6 +33,7 @@ import { $t } from '@vben/locales';
 import { COLOR_PRESETS } from '@vben/preferences';
 
 import { prompt } from '@vben-core/popup-ui';
+import { TinyColor } from '@vben-core/shared/color';
 
 const headingLevels = [1, 2, 3, 4] as const;
 const semanticColorPresets = {
@@ -47,7 +49,9 @@ const editorColorPresets = [
   semanticColorPresets.success,
   semanticColorPresets.destructive,
   ...COLOR_PRESETS.map((item) => item.color),
-].filter((color, index, colors) => colors.indexOf(color) === index);
+]
+  .map((color) => new TinyColor(color).toHexString().toUpperCase())
+  .filter((color, index, colors) => colors.indexOf(color) === index);
 const editorHighlightPresets = [
   withAlpha(semanticColorPresets.warning, 0.45),
   withAlpha(semanticColorPresets.success, 0.35),
@@ -112,12 +116,16 @@ export function getTextStyleSelection(
   editor: Editor,
   attribute: 'color' | 'fontSize',
 ) {
+  const normalize = (value?: string) =>
+    attribute === 'color' && value
+      ? new TinyColor(value).toHexString().toUpperCase()
+      : value;
   const { from, to } = editor.state.selection;
   if (from === to) {
     const value = editor.getAttributes('textStyle')[attribute] as
       | string
       | undefined;
-    return { mixed: false, value };
+    return { mixed: false, value: normalize(value) };
   }
 
   let firstValue: null | string | undefined;
@@ -125,7 +133,8 @@ export function getTextStyleSelection(
   editor.state.doc.nodesBetween(from, to, (node) => {
     if (!node.isText || mixed) return;
     const mark = node.marks.find(({ type }) => type.name === 'textStyle');
-    const value = (mark?.attrs[attribute] as string | undefined) ?? null;
+    const value =
+      normalize(mark?.attrs[attribute] as string | undefined) ?? null;
     if (firstValue === undefined) {
       firstValue = value;
     } else if (firstValue !== value) {
@@ -140,13 +149,14 @@ export function getTextStyleSelection(
 }
 
 function fontSizeTrigger(editor?: Editor) {
-  if (!editor) return $t('ui.tiptap.toolbar.fontSizeShort');
+  if (!editor) return '';
   const selection = getTextStyleSelection(editor, 'fontSize');
-  if (selection.mixed) return $t('ui.tiptap.toolbar.mixed');
-  return selection.value ?? $t('ui.tiptap.toolbar.fontSizeShort');
+  return selection.mixed ? '' : (selection.value?.replace(/px$/i, '') ?? '');
 }
 
 async function handleLinkAction(editor: Editor) {
+  const { from, to, empty } = editor.state.selection;
+  if (empty && !editor.isActive('link')) return;
   const currentHref = editor.getAttributes('link').href as string | undefined;
 
   let url: string | undefined;
@@ -164,20 +174,15 @@ async function handleLinkAction(editor: Editor) {
   }
 
   const nextUrl = (url ?? '').trim();
+  // The URL dialog owns focus; apply to the text selected before it opened.
+  const chain = editor.chain().setTextSelection({ from, to }).focus();
+  if (empty) chain.extendMarkRange('link');
 
-  if (!nextUrl) {
-    editor.chain().focus().extendMarkRange('link').unsetLink().run();
-    return;
+  if (nextUrl) {
+    chain.setLink({ href: normalizeLinkUrl(nextUrl) }).run();
+  } else {
+    chain.unsetLink().run();
   }
-
-  editor
-    .chain()
-    .focus()
-    .extendMarkRange('link')
-    .setLink({
-      href: normalizeLinkUrl(nextUrl),
-    })
-    .run();
 }
 
 async function handleImageAction(editor: Editor) {
@@ -208,7 +213,9 @@ export function createToolbarGroups(
   imageUpload?: ImageUploadOptions,
 ): ToolbarAction[][] {
   const headingMenuItems = createHeadingMenuItems();
-  const fontSizePresets = ['12px', '14px', '16px', '18px', '24px', '32px'];
+  const fontSizePresets = [
+    8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 60, 72, 96,
+  ];
 
   return [
     [
@@ -279,18 +286,19 @@ export function createToolbarGroups(
           inputType: 'number',
           normalize: (value) => value.replace(/px$/i, ''),
           placeholder: $t('ui.tiptap.toolbar.customFontSize'),
-          suffix: 'px',
           validate: (value) => /^[1-9][0-9]{0,2}$/.test(value),
         },
+        icon: ALargeSmall,
         label: $t('ui.tiptap.toolbar.fontSize'),
         menu: {
           items: fontSizePresets.map((fontSize) => ({
             action: (editor: Editor) =>
-              editor.chain().focus().setFontSize(fontSize).run(),
+              editor.chain().focus().setFontSize(`${fontSize}px`).run(),
             isActive: (editor: Editor) =>
-              getTextStyleSelection(editor, 'fontSize').value === fontSize,
-            label: fontSize,
-            shortLabel: fontSize,
+              getTextStyleSelection(editor, 'fontSize').value ===
+              `${fontSize}px`,
+            label: String(fontSize),
+            shortLabel: String(fontSize),
           })),
         },
         triggerText: (editor) => fontSizeTrigger(editor),
@@ -341,7 +349,7 @@ export function createToolbarGroups(
         action: (editor) => handleLinkAction(editor),
         active: { name: 'link' },
         can: (editor) =>
-          editor.can().chain().focus().extendMarkRange('link').run(),
+          !editor.state.selection.empty || editor.isActive('link'),
         icon: Link2,
         label: $t('ui.tiptap.toolbar.link'),
       },
@@ -396,7 +404,7 @@ export function createToolbarGroups(
         label: $t('ui.tiptap.toolbar.textColor'),
         customInput: {
           apply: (editor, value) =>
-            editor.chain().focus().setColor(value).run(),
+            editor.chain().focus().setColor(value.toUpperCase()).run(),
           clear: (editor) => editor.chain().focus().unsetColor().run(),
           current: (editor) => getTextStyleSelection(editor, 'color'),
           inputType: 'color',

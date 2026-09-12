@@ -64,7 +64,7 @@ class CustomerSchemaIT {
                 "invitation_code", "referrer_id", "reg_ip",
                 "reg_country_code", "reg_region", "reg_city", "active_ip",
                 "active_country_code", "active_region", "active_city",
-                "last_active_time");
+                "active_time");
         assertThat(indexNames("nv_customer")).containsExactlyInAnyOrder(
                 "PRIMARY", "uk_phone_identity", "uk_user_id", "uk_invitation_code",
                 "idx_referrer", "idx_status", "idx_customer_real_created");
@@ -100,7 +100,7 @@ class CustomerSchemaIT {
         assertThat(count("nv_customer", "1 = 1")).isEqualTo(1);
         assertThat(jdbc.queryForMap("""
                 SELECT dial_code, phone, nickname, invitation_code, referrer_id,
-                       status, agent, last_active_time, del, password
+                       status, agent, active_time, del, password
                   FROM nv_customer
                  WHERE dial_code = '234' AND phone = '80666888'
                 """))
@@ -111,7 +111,7 @@ class CustomerSchemaIT {
                 .containsEntry("referrer_id", null)
                 .containsEntry("status", true)
                 .containsEntry("agent", false)
-                .containsEntry("last_active_time", null)
+                .containsEntry("active_time", null)
                 .containsEntry("del", 0)
                 .containsEntry(
                         "password",

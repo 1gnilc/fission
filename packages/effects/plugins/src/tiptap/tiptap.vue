@@ -49,7 +49,7 @@ const contentMaxHeight = computed(() =>
 );
 const tiptapContentClass = cn(
   'content-body vben-tiptap-content vben-tiptap__content',
-  'text-foreground max-h-(--vben-tiptap-max-height) min-h-(--vben-tiptap-min-height) overflow-auto leading-7 outline-none',
+  'text-foreground max-h-(--vben-tiptap-max-height) min-h-(--vben-tiptap-min-height) overflow-auto outline-none',
 );
 const blobUrlTracker = new Set<string>();
 
@@ -172,10 +172,21 @@ function canApplyCustomInput(action: ToolbarAction) {
   return Boolean(action.customInput?.validate(getCustomDraft(action)));
 }
 
-function isCustomInputMixed(action: ToolbarAction) {
-  return Boolean(
-    editor.value && action.customInput?.current(editor.value).mixed,
-  );
+function getTriggerText(action: ToolbarAction) {
+  return typeof action.triggerText === 'function'
+    ? action.triggerText(editor.value)
+    : action.triggerText;
+}
+
+function getIndicatorBackground(action: ToolbarAction) {
+  if (
+    action.palette &&
+    editor.value &&
+    action.customInput?.current(editor.value).mixed
+  ) {
+    return 'linear-gradient(to right, #ef4444, #f59e0b, #eab308, #22c55e, #3b82f6, #8b5cf6)';
+  }
+  return getActionIndicatorColor(action);
 }
 
 function applyCustomInput(action: ToolbarAction) {
@@ -259,42 +270,39 @@ onBeforeUnmount(() => {
             v-if="action.menu || action.palette"
             :open="getMenuOpen(action)"
             :content-props="{ align: 'start', side: 'bottom', sideOffset: 8 }"
-            content-class="w-auto p-2"
+            :content-class="
+              action.customInput?.inputType === 'number'
+                ? 'w-36 p-2'
+                : 'w-auto p-2'
+            "
             @update:open="setMenuOpen(action, $event)"
           >
             <template #trigger>
               <VbenIconButton
                 :aria-label="action.label"
+                tabindex="0"
+                @mousedown.prevent
                 :class="getToolbarButtonClass(action)"
                 :disabled="!canRunAction(action)"
                 :tooltip="action.label"
                 tooltip-side="top"
                 variant="ghost"
               >
-                <template v-if="action.triggerText">
-                  <span class="text-xs font-semibold tracking-wide">
-                    {{
-                      typeof action.triggerText === 'function'
-                        ? action.triggerText(editor)
-                        : action.triggerText
-                    }}
-                  </span>
-                  <ChevronDown class="size-4 opacity-70" />
-                </template>
                 <span
-                  v-else-if="isCustomInputMixed(action)"
-                  class="text-xs font-semibold tracking-wide"
+                  v-if="getTriggerText(action)"
+                  class="text-xs font-semibold tabular-nums"
                 >
-                  {{ $t('ui.tiptap.toolbar.mixed') }}
+                  {{ getTriggerText(action) }}
                 </span>
                 <component
                   v-else-if="action.icon"
                   :is="action.icon"
                   class="size-4"
                 />
+                <ChevronDown v-if="action.menu" class="size-3 opacity-70" />
                 <span
-                  v-if="getActionIndicatorColor(action)"
-                  :style="{ backgroundColor: getActionIndicatorColor(action) }"
+                  v-if="getIndicatorBackground(action)"
+                  :style="{ background: getIndicatorBackground(action) }"
                   class="absolute bottom-1 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full shadow-[0_0_0_1px_hsl(var(--card)/0.7)]"
                 ></span>
               </VbenIconButton>
@@ -365,9 +373,6 @@ onBeforeUnmount(() => {
                     "
                     @keydown.enter.prevent="applyCustomInput(action)"
                   />
-                  <span v-if="action.customInput.suffix" class="text-xs">
-                    {{ action.customInput.suffix }}
-                  </span>
                 </div>
                 <div class="flex justify-end gap-2">
                   <button
@@ -388,24 +393,38 @@ onBeforeUnmount(() => {
                 </div>
               </div>
             </div>
-            <div v-else-if="action.menu" class="flex min-w-32 flex-col gap-1">
-              <button
-                v-for="item in action.menu.items"
-                :key="item.shortLabel"
-                :class="getMenuItemClass(item)"
-                :disabled="!canRunMenuItem(item)"
-                type="button"
-                @click="handleMenuItemClick(action, item)"
+            <div
+              v-else-if="action.menu"
+              class="flex flex-col"
+              :class="action.customInput ? 'gap-0' : 'min-w-32 gap-1'"
+            >
+              <div
+                class="vben-tiptap__menu-list flex max-h-64 flex-col overflow-y-auto"
               >
-                <span class="w-7 text-xs font-semibold tracking-wide">
-                  {{ item.shortLabel }}
-                </span>
-                <span class="flex-1">{{ item.label }}</span>
-                <Check
-                  v-if="isMenuItemActive(item)"
-                  class="size-4 text-primary"
-                />
-              </button>
+                <button
+                  v-for="item in action.menu.items"
+                  :key="item.shortLabel"
+                  :class="[
+                    getMenuItemClass(item),
+                    action.customInput && 'px-2 py-1',
+                  ]"
+                  :disabled="!canRunMenuItem(item)"
+                  type="button"
+                  @click="handleMenuItemClick(action, item)"
+                >
+                  <span
+                    v-if="item.shortLabel !== item.label"
+                    class="w-7 text-xs font-semibold tracking-wide"
+                  >
+                    {{ item.shortLabel }}
+                  </span>
+                  <span class="flex-1">{{ item.label }}</span>
+                  <Check
+                    v-if="isMenuItemActive(item)"
+                    class="size-4 text-primary"
+                  />
+                </button>
+              </div>
               <div
                 v-if="action.customInput"
                 class="mt-1 flex flex-col gap-2 border-t border-border pt-2"
@@ -425,9 +444,6 @@ onBeforeUnmount(() => {
                     "
                     @keydown.enter.prevent="applyCustomInput(action)"
                   />
-                  <span v-if="action.customInput.suffix" class="text-xs">
-                    {{ action.customInput.suffix }}
-                  </span>
                 </div>
                 <div class="flex justify-end gap-2">
                   <button
@@ -436,13 +452,6 @@ onBeforeUnmount(() => {
                     @click="restoreCustomInputDefault(action)"
                   >
                     {{ $t('ui.tiptap.toolbar.restoreDefault') }}
-                  </button>
-                  <button
-                    class="rounded border border-border px-2 py-1 text-xs"
-                    type="button"
-                    @click="setMenuOpen(action, false)"
-                  >
-                    {{ $t('ui.tiptap.toolbar.cancel') }}
                   </button>
                   <button
                     class="rounded bg-primary px-2 py-1 text-xs text-primary-foreground disabled:opacity-45"
@@ -459,6 +468,8 @@ onBeforeUnmount(() => {
           <VbenIconButton
             v-else
             :aria-label="action.label"
+            tabindex="0"
+            @mousedown.prevent
             :class="getToolbarButtonClass(action)"
             :disabled="!canRunAction(action)"
             :tooltip="action.label"
@@ -467,8 +478,8 @@ onBeforeUnmount(() => {
           >
             <component :is="action.icon" class="size-4" />
             <span
-              v-if="getActionIndicatorColor(action)"
-              :style="{ backgroundColor: getActionIndicatorColor(action) }"
+              v-if="getIndicatorBackground(action)"
+              :style="{ background: getIndicatorBackground(action) }"
               class="absolute bottom-1 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full shadow-[0_0_0_1px_hsl(var(--card)/0.7)]"
             ></span>
           </VbenIconButton>
@@ -508,6 +519,34 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.vben-tiptap__menu-list {
+  scrollbar-width: thin;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .vben-tiptap__menu-list {
+    /* Native `thin` overrides explicit scrollbar sizing in Chromium. */
+    scrollbar-width: auto;
+  }
+
+  .vben-tiptap__menu-list::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .vben-tiptap__menu-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .vben-tiptap__menu-list::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 35%);
+    border-radius: 999px;
+  }
+
+  .vben-tiptap__menu-list::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
 .vben-tiptap
   :deep(.vben-tiptap__content p.is-editor-empty:first-child::before) {
   float: left;
