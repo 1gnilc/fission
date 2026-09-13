@@ -32,11 +32,23 @@ class WithdrawalEvidenceMigrationIT {
                 .isEqualTo("Existing evidence");
         jdbc.update("INSERT INTO nv_withdrawal_recipient_change_log VALUES (2, NULL)");
         assertThat(jdbc.queryForObject("SELECT reason FROM nv_withdrawal_recipient_change_log WHERE id = 2", String.class)).isNull();
-        jdbc.update("""
-                INSERT INTO nv_withdrawal_transfer_acknowledgement
-                    (transaction_no, withdrawal_id, admin_id, acknowledged_at, reason)
-                VALUES ('PT20260814010203004000000', 1, 77, UTC_TIMESTAMP(6), NULL)
-                """);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal_transfer_acknowledgement", Long.class)).isEqualTo(1L);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.tables
+                 WHERE table_schema = DATABASE() AND table_name = 'nv_withdrawal_transfer_acknowledgement'
+                """, Long.class)).isZero();
+    }
+
+    @Test
+    void removesTheUnneededAcknowledgementTableFromExistingDeployments() {
+        JdbcTemplate jdbc = new JdbcTemplate(new DriverManagerDataSource(
+                MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword()));
+        jdbc.execute("CREATE TABLE nv_withdrawal_transfer_acknowledgement (transaction_no varchar(64) PRIMARY KEY)");
+        var migration = new ClassPathResource("sql/migrations/20260913-remove-transfer-acknowledgement.sql");
+        DatabaseSchemaTestSupport.runMysqlScript(jdbc, migration);
+        DatabaseSchemaTestSupport.runMysqlScript(jdbc, migration);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.tables
+                 WHERE table_schema = DATABASE() AND table_name = 'nv_withdrawal_transfer_acknowledgement'
+                """, Long.class)).isZero();
     }
 }

@@ -4,6 +4,7 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.fission.payment.entity.vo.TransferOrderQueryVo;
 import com.gnilc.fission.payment.service.PaymentQueryService;
+import com.gnilc.fission.withdrawal.entity.dto.TransferAcknowledgementDto;
 import com.gnilc.fission.withdrawal.entity.dto.TransferInitiationDto;
 import com.gnilc.fission.withdrawal.entity.dto.TransferReconciliationDto;
 import com.gnilc.fission.withdrawal.entity.dto.TransferRetryDto;
@@ -125,7 +126,7 @@ public class WithdrawalController {
     @PostMapping("/withdrawal-admin/confirm-transfer-acknowledged/{id}")
     public R<?> confirmTransferAcknowledged(
             @PathVariable("id") Long id,
-            @RequestBody TransferReconciliationDto dto) {
+            @RequestBody TransferAcknowledgementDto dto) {
         withdrawalService.confirmTransferAcknowledged(id, dto);
         return R.success();
     }

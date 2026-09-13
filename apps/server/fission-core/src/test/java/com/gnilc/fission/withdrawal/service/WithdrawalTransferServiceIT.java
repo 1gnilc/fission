@@ -74,7 +74,6 @@ class WithdrawalTransferServiceIT {
                         "DELETE FROM nv_payment_sub_transaction WHERE transaction_no = ?",
                         transactionNo);
             }
-            jdbc.update("DELETE FROM nv_withdrawal_transfer_acknowledgement WHERE withdrawal_id = ?", withdrawalId);
             jdbc.update(
                     "DELETE FROM nv_withdrawal_recipient_change_log WHERE withdrawal_id = ?",
                     withdrawalId);
@@ -120,7 +119,7 @@ class WithdrawalTransferServiceIT {
         assertThatThrownBy(() -> transfers.resumeAttempt(withdrawalId, first.getTransactionNo()))
                 .isInstanceOf(IllegalConditionException.class);
         assertThatThrownBy(() -> transfers.acknowledge(
-                withdrawalId, first.getTransactionNo(), 77L, null))
+                withdrawalId, first.getTransactionNo()))
                 .isInstanceOf(IllegalConditionException.class);
         assertThat(jdbc.queryForObject(
                 "SELECT status FROM nv_payment_transaction WHERE transaction_no = ?",
@@ -390,14 +389,8 @@ class WithdrawalTransferServiceIT {
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
 
-        transfers.acknowledge(withdrawalId, handle.getTransactionNo(), 77L, null);
-        transfers.acknowledge(withdrawalId, handle.getTransactionNo(), 88L, "Later explanation");
-
-        assertThat(jdbc.queryForMap("""
-                SELECT admin_id, reason FROM nv_withdrawal_transfer_acknowledgement
-                 WHERE transaction_no = ?
-                """, handle.getTransactionNo()))
-                .containsEntry("admin_id", 77L).containsEntry("reason", null);
+        transfers.acknowledge(withdrawalId, handle.getTransactionNo());
+        transfers.acknowledge(withdrawalId, handle.getTransactionNo());
 
         assertThat(jdbc.queryForObject(
                 "SELECT status FROM nv_withdrawal WHERE id = ?",

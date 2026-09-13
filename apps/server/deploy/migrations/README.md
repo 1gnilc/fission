@@ -10,6 +10,8 @@ The scripts do not change the external merchant balance precision or percentage 
 
 # Withdrawal operation evidence
 
-Before deploying the Admin and Server changes for ADR-0041 together, run `20260913-withdrawal-operation-evidence.sql`. It permits absent recipient-change reasons and creates a separate first-manual-acknowledgement record keyed by Transfer transaction number. Existing reasons and history are preserved; no acknowledgement history is inferred or backfilled. The DDL can be rerun and does not modify Withdrawal rejection or termination reasons.
+Before deploying the Admin and Server changes for ADR-0041 together, run `20260913-withdrawal-operation-evidence.sql`. It permits absent recipient-change reasons and preserves existing recipient-change history. The DDL can be rerun and does not modify Withdrawal rejection or termination reasons.
 
 Retry and manual-confirmation requests now require `expectedTransactionNo`; older clients must be upgraded with the Server. The application does not run this migration automatically.
+
+For environments that applied the earlier acknowledgement-table implementation, deploy the updated Server instances first, then run `20260913-remove-transfer-acknowledgement.sql` so no older instance can still write to the removed table. It drops the unneeded acknowledgement table and its contents; the corrected current schema never creates that table. Manual acknowledgement no longer accepts a reason or persists a separate audit record. It still requires the expected transaction number and retains its state-transition and idempotency checks.

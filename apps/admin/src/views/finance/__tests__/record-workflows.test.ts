@@ -532,6 +532,38 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
+  it('confirms acknowledgement without displaying or submitting a reason', async () => {
+    runtime.realDrawers = true;
+    runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+      list: [
+        {
+          id: 'WITH-1',
+          status: 'TRANSFER_INITIATING',
+          transactionNo: 'PT-1',
+          amount: '100',
+        },
+      ],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
+    await button(
+      wrapper,
+      'page.finance.withdrawal.confirmTransferAcknowledged',
+    ).trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(true);
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    await button(wrapper, 'Submit drawer').trigger('click');
+    await flushPromises();
+    expect(
+      runtime.api.confirmWithdrawalTransferAcknowledged,
+    ).toHaveBeenCalledWith('WITH-1', 'PT-1');
+    expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('connects a page action through the real Drawer to the targeted API and refresh', async () => {
     runtime.realDrawers = true;
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({

@@ -19,7 +19,6 @@ describe('withdrawal command contracts', () => {
   });
 
   it.each([
-    [confirmWithdrawalTransferAcknowledged, 'acknowledged'],
     [confirmWithdrawalTransferSucceeded, 'succeeded'],
     [confirmWithdrawalTransferFailed, 'failed'],
   ] as const)(
@@ -32,6 +31,14 @@ describe('withdrawal command contracts', () => {
       );
     },
   );
+
+  it('acknowledges the selected transaction without a reason field', async () => {
+    await confirmWithdrawalTransferAcknowledged('WITH/1', 'PT-1');
+    expect(request.post).toHaveBeenCalledWith(
+      '/withdrawal-admin/confirm-transfer-acknowledged/WITH%2F1',
+      { expectedTransactionNo: 'PT-1' },
+    );
+  });
 
   it('retries the selected transaction and preserves distinct initiation and termination inputs', async () => {
     await retryWithdrawalTransfer('WITH/1', 'PT-1');

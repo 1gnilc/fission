@@ -66,7 +66,6 @@ class WithdrawalTransferServiceTest {
         source.setDefaultEncoding("UTF-8");
         transfers = new WithdrawalTransferService(
                 withdrawalDao,
-                mock(com.gnilc.fission.withdrawal.dao.WithdrawalTransferAcknowledgementDao.class),
                 mock(PaymentBankService.class),
                 mock(PaymentChannelService.class),
                 paymentSubTransactions,

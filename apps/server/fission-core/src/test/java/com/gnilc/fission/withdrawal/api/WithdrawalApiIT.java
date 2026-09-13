@@ -484,10 +484,6 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .body(Map.of("expectedTransactionNo", first))
                 .post("/api/withdrawal-admin/confirm-transfer-acknowledged/{id}", withdrawalId)
                 .then().body("code", equalTo(0));
-        assertThat(jdbc.queryForMap("""
-                SELECT reason, admin_id FROM nv_withdrawal_transfer_acknowledgement
-                 WHERE transaction_no = ?
-                """, first)).containsEntry("reason", null).containsKey("admin_id");
         given().header("Authorization", authorization).contentType(ContentType.JSON)
                 .body(Map.of("expectedTransactionNo", first))
                 .post("/api/withdrawal-admin/confirm-transfer-failed/{id}", withdrawalId)

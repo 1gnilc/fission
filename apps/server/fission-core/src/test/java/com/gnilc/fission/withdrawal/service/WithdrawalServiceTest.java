@@ -35,6 +35,7 @@ import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAccountBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.dto.TransferReconciliationDto;
+import com.gnilc.fission.withdrawal.entity.dto.TransferAcknowledgementDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalQueryDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalRecipientDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalRejectionDto;
@@ -461,16 +462,14 @@ class WithdrawalServiceTest {
         }
 
         @Test
-        void acknowledgementValidatesTheCurrentAdminIntentBeforeDelegating() {
-            when(userContext.getUserId()).thenReturn(77L);
-            TransferReconciliationDto dto = new TransferReconciliationDto();
+        void acknowledgementOnlyRequiresTheExpectedAttempt() {
+            TransferAcknowledgementDto dto = new TransferAcknowledgementDto();
             dto.setExpectedTransactionNo("PT20260814010203004000000");
-            dto.setReason("Provider portal confirmed");
 
             withdrawalService.confirmTransferAcknowledged(9L, dto);
 
-            verify(transfers).acknowledge(9L, "PT20260814010203004000000", 77L, "Provider portal confirmed");
-            verifyNoInteractions(paymentTransactionService);
+            verify(transfers).acknowledge(9L, "PT20260814010203004000000");
+            verifyNoInteractions(paymentTransactionService, userContext);
         }
 
         @Test

@@ -178,11 +178,10 @@ export function queryAdminWithdrawalTransferOrder(transactionNo: string) {
 export function confirmWithdrawalTransferAcknowledged(
   id: string,
   expectedTransactionNo: string,
-  reason: null | string,
 ) {
   return requestClient.post<null>(
     `/withdrawal-admin/confirm-transfer-acknowledged/${encodeURIComponent(id)}`,
-    { expectedTransactionNo, reason },
+    { expectedTransactionNo },
   );
 }
 

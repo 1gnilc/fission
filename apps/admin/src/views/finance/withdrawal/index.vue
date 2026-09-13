@@ -3,6 +3,7 @@ import type {
   ReasonConfirmationData,
   RecipientData,
   RemarkData,
+  TransferAcknowledgementData,
   TransferInitiationData,
   TransferReconciliationData,
   TransferRetryData,
@@ -50,6 +51,7 @@ import Detail from './modules/detail.vue';
 import ReasonConfirmation from './modules/reason-confirmation.vue';
 import Recipient from './modules/recipient.vue';
 import Remark from './modules/remark.vue';
+import TransferAcknowledgement from './modules/transfer-acknowledgement.vue';
 import TransferInitiation from './modules/transfer-initiation.vue';
 import TransferReconciliation from './modules/transfer-reconciliation.vue';
 import TransferRetry from './modules/transfer-retry.vue';
@@ -68,6 +70,11 @@ const [ReasonConfirmationDrawer, reasonConfirmationDrawerApi] = useVbenDrawer({
   connectedComponent: ReasonConfirmation,
   destroyOnClose: true,
 });
+const [TransferAcknowledgementDrawer, transferAcknowledgementDrawerApi] =
+  useVbenDrawer({
+    connectedComponent: TransferAcknowledgement,
+    destroyOnClose: true,
+  });
 const [TransferReconciliationDrawer, transferReconciliationDrawerApi] =
   useVbenDrawer({
     connectedComponent: TransferReconciliation,
@@ -202,14 +209,12 @@ function onConfirmTransferAcknowledged(row: WithdrawalApi.WithdrawalRecord) {
   // TRANSFERRING also permits an idempotent acknowledgement; its button stays hidden there.
   if (!canReconcileTransfer(row.status)) return;
   const { id, transactionNo } = row;
-  transferReconciliationDrawerApi
+  transferAcknowledgementDrawerApi
     .setData({
       withdrawal: { ...row },
-      title: $t('page.finance.withdrawal.confirmTransferAcknowledged'),
-      impact: $t('page.finance.withdrawal.confirmTransferAcknowledgedImpact'),
-      submit: (reason) =>
-        confirmWithdrawalTransferAcknowledged(id, transactionNo ?? '', reason),
-    } satisfies TransferReconciliationData)
+      submit: () =>
+        confirmWithdrawalTransferAcknowledged(id, transactionNo ?? ''),
+    } satisfies TransferAcknowledgementData)
     .open();
 }
 
@@ -291,6 +296,7 @@ function refreshWithdrawals() {
   <Page auto-content-height>
     <DetailDrawer />
     <ReasonConfirmationDrawer @success="refreshWithdrawals" />
+    <TransferAcknowledgementDrawer @success="refreshWithdrawals" />
     <TransferReconciliationDrawer @success="refreshWithdrawals" />
     <TransferRetryDrawer
       @refresh="refreshWithdrawals"

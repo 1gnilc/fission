@@ -35,6 +35,7 @@ import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAccountBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
+import com.gnilc.fission.withdrawal.entity.dto.TransferAcknowledgementDto;
 import com.gnilc.fission.withdrawal.entity.dto.TransferInitiationDto;
 import com.gnilc.fission.withdrawal.entity.dto.TransferReconciliationDto;
 import com.gnilc.fission.withdrawal.entity.dto.TransferRetryDto;
@@ -388,10 +389,11 @@ public class WithdrawalService {
 
     @Transactional(propagation = Propagation.NEVER)
     public void confirmTransferAcknowledged(
-            Long id, TransferReconciliationDto dto) {
-        String reason = validateReconciliation(dto);
+            Long id, TransferAcknowledgementDto dto) {
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.withdrawal.transfer.target.invalid"));
         withdrawalTransfers.acknowledge(
-                id, dto.getExpectedTransactionNo(), requireCurrentAdmin(), reason);
+                id, dto.getExpectedTransactionNo());
     }
 
     @Transactional(propagation = Propagation.NEVER)

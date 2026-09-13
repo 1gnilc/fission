@@ -8,6 +8,7 @@ import WithdrawalDetail from '../withdrawal/modules/detail.vue';
 import ReasonConfirmation from '../withdrawal/modules/reason-confirmation.vue';
 import Recipient from '../withdrawal/modules/recipient.vue';
 import Remark from '../withdrawal/modules/remark.vue';
+import TransferAcknowledgement from '../withdrawal/modules/transfer-acknowledgement.vue';
 import TransferInitiation from '../withdrawal/modules/transfer-initiation.vue';
 import TransferOrderQuery from '../withdrawal/modules/transfer-order-query.vue';
 import TransferReconciliation from '../withdrawal/modules/transfer-reconciliation.vue';
@@ -233,6 +234,25 @@ describe('withdrawal Drawer workflows', () => {
     expect(runtime.drawerApi.close).not.toHaveBeenCalled();
     expect(runtime.drawerApi.unlock).toHaveBeenCalledOnce();
     expect(wrapper.find('textarea').element.value).toBe('Verified');
+  });
+
+  it('keeps acknowledgement open on failure without collecting a reason', async () => {
+    const error = new Error('Attempt state changed');
+    runtime.drawerData = {
+      withdrawal: withdrawal(),
+      submit: vi.fn().mockRejectedValue(error),
+    };
+    const wrapper = mountDrawer(TransferAcknowledgement);
+    await drawerOptions().onOpenChange(true);
+    await flushPromises();
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    expect(
+      button(wrapper, 'page.finance.withdrawal.queryTransferOrder').exists(),
+    ).toBe(true);
+    await expect(drawerOptions().onConfirm()).rejects.toBe(error);
+    expect(runtime.drawerApi.close).not.toHaveBeenCalled();
+    expect(runtime.drawerApi.unlock).toHaveBeenCalledOnce();
+    expect(wrapper.emitted('success')).toBeUndefined();
   });
 
   it('closes and requests a refresh after an uncertain retry', async () => {

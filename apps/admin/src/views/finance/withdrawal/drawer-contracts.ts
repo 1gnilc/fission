@@ -20,6 +20,11 @@ export interface TransferReconciliationData {
   submit: (reason: null | string) => Promise<unknown>;
 }
 
+export interface TransferAcknowledgementData {
+  withdrawal: WithdrawalSummary;
+  submit: () => Promise<unknown>;
+}
+
 export interface TransferRetryData {
   withdrawal: WithdrawalSummary;
   submit: () => Promise<unknown>;

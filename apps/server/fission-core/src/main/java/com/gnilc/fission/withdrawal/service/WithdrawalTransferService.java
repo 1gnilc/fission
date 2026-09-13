@@ -33,7 +33,6 @@ import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
-import com.gnilc.fission.withdrawal.dao.WithdrawalTransferAcknowledgementDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalRecipientChangeLogBo;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
@@ -53,7 +52,6 @@ import java.util.Objects;
 @Service
 public class WithdrawalTransferService {
     private final WithdrawalDao withdrawalDao;
-    private final WithdrawalTransferAcknowledgementDao acknowledgements;
     private final PaymentBankService paymentBanks;
     private final PaymentChannelService paymentChannels;
     private final PaymentSubTransactionService paymentSubTransactions;
@@ -68,7 +66,6 @@ public class WithdrawalTransferService {
 
     public WithdrawalTransferService(
             WithdrawalDao withdrawalDao,
-            WithdrawalTransferAcknowledgementDao acknowledgements,
             PaymentBankService paymentBanks,
             PaymentChannelService paymentChannels,
             PaymentSubTransactionService paymentSubTransactions,
@@ -81,7 +78,6 @@ public class WithdrawalTransferService {
             Clock clock,
             I18nMessageService messages) {
         this.withdrawalDao = withdrawalDao;
-        this.acknowledgements = acknowledgements;
         this.paymentBanks = paymentBanks;
         this.paymentChannels = paymentChannels;
         this.paymentSubTransactions = paymentSubTransactions;
@@ -235,11 +231,7 @@ public class WithdrawalTransferService {
     @Transactional
     public void acknowledge(
             Long withdrawalId,
-            String expectedTransactionNo,
-            Long adminId,
-            String reason) {
-        Preconditions.checkArgument(adminId != null && adminId > 0,
-                messages.get("system.withdrawal.transfer.reconciliation.invalid"));
+            String expectedTransactionNo) {
         LockedAttempt attempt = lockExpectedAttempt(withdrawalId, expectedTransactionNo);
         Preconditions.checkCondition(attempt.getTransaction().getStatus()
                         == PaymentTransactionStatus.IN_PROGRESS
@@ -259,8 +251,6 @@ public class WithdrawalTransferService {
                             null) == 1,
                     messages.get("system.withdrawal.state.changed"));
         }
-        acknowledgements.recordFirst(
-                expectedTransactionNo, withdrawalId, adminId, clock.instant(), reason);
     }
 
     @Transactional
