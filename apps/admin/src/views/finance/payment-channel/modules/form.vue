@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { FinanceApi } from '#/api';
+import type { PaymentChannelApi } from '#/api/finance';
 
 import { nextTick, ref } from 'vue';
 
@@ -11,7 +11,7 @@ import { ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
-import { createPaymentChannel, updatePaymentChannel } from '#/api';
+import { createPaymentChannel, updatePaymentChannel } from '#/api/finance';
 import { $t } from '#/locales';
 
 import {
@@ -22,7 +22,7 @@ import {
 const emit = defineEmits<{ success: [] }>();
 
 type PaymentChannelForm = Omit<
-  FinanceApi.PaymentChannelInput,
+  PaymentChannelApi.PaymentChannelInput,
   | 'collectionOrderQueryEndpoint'
   | 'mchBalanceQueryEndpoint'
   | 'transferOrderQueryEndpoint'
@@ -295,7 +295,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
     drawerApi.lock();
     try {
-      const data: FinanceApi.PaymentChannelInput = {
+      const data: PaymentChannelApi.PaymentChannelInput = {
         collectionEndpoint: values.collectionEndpoint.trim(),
         collectionOrderQueryEndpoint,
         enabled: values.enabled,
@@ -339,7 +339,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onOpenChange(open) {
     if (!open) return;
     saved.value = false;
-    const row = drawerApi.getData<Partial<FinanceApi.PaymentChannel>>();
+    const row = drawerApi.getData<Partial<PaymentChannelApi.PaymentChannel>>();
     const values: PaymentChannelForm = {
       collectionEndpoint: row.collectionEndpoint ?? '',
       appId: row.appId ?? '',

@@ -17,7 +17,7 @@ import {
 } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
-import { getWorkSetting, SettingApi, updateWorkSetting } from '#/api';
+import { getWorkSetting, SettingApi, updateWorkSetting } from '#/api/setting';
 import { $t } from '#/locales';
 
 import { useSettingScheduleOptions } from '../setting-schedule-options';

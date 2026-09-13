@@ -1,9 +1,9 @@
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type { DepositAmountOptionApi } from '#/api/finance';
 
 import { $t } from '#/locales';
 
-export function useColumns(): VxeTableGridColumns<FinanceApi.DepositAmountOption> {
+export function useColumns(): VxeTableGridColumns<DepositAmountOptionApi.DepositAmountOption> {
   return [
     {
       field: 'id',

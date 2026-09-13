@@ -16,7 +16,7 @@ import { ElAlert, ElButton, ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
-import { getRegSetting, updateRegSetting } from '#/api';
+import { getRegSetting, updateRegSetting } from '#/api/setting';
 import { $t } from '#/locales';
 import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 

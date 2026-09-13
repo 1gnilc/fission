@@ -12,7 +12,7 @@ import { ElAlert, ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
-import { getPaymentBanks, updateWithdrawalRecipient } from '#/api';
+import { getPaymentBanks, updateWithdrawalRecipient } from '#/api/finance';
 import { $t } from '#/locales';
 
 import {

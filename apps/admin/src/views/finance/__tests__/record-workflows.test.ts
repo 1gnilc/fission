@@ -80,44 +80,6 @@ const runtime = vi.hoisted(() => ({
     updateWithdrawalRecipient: vi.fn(),
     updateWithdrawalRemark: vi.fn(),
   },
-  financeApi: {
-    DepositSources: ['PROVIDER', 'ADMIN'],
-    DepositStatuses: ['PENDING', 'PAID', 'CANCELLED'],
-    LedgerDirections: ['INCOME', 'EXPENSE'],
-    LedgerTypes: [
-      'COMPANY_REWARD',
-      'DEPOSIT',
-      'DEPOSIT_GIFT',
-      'WITHDRAWAL_HOLD',
-      'WITHDRAWAL_RELEASE',
-      'PENALTY',
-      'REGISTRATION_GIFT',
-      'WORK_EARNING',
-      'REFERRAL_LEVEL_REWARD',
-      'REFERRAL_TIER_REWARD',
-      'PRODUCT_PURCHASE',
-      'PRODUCT_EARNING_TRANSFER',
-    ],
-    PaymentOperations: ['COLLECTION', 'TRANSFER'],
-    PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'],
-    PaymentTransactionStatuses: [
-      'IN_PROGRESS',
-      'COMPLETED',
-      'FAILED',
-      'CLOSED',
-    ],
-    PaymentTransactionTypes: ['DEPOSIT', 'WITHDRAWAL'],
-    WithdrawalStatuses: [
-      'PENDING',
-      'APPROVED',
-      'TRANSFER_INITIATING',
-      'TRANSFERRING',
-      'TRANSFER_RETRY_PENDING',
-      'REJECTED',
-      'PAID',
-      'TRANSFER_FAILED',
-    ],
-  },
   confirm: vi.fn(),
   realDrawers: false,
   drawerOpens: [] as Array<Record<string, unknown>>,
@@ -132,10 +94,9 @@ const runtime = vi.hoisted(() => ({
   query: vi.fn(),
 }));
 
-vi.mock('#/api', () => ({
+vi.mock('#/api/finance', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#/api/finance')>()),
   ...runtime.api,
-  FinanceApi: runtime.financeApi,
-  WithdrawalApi: runtime.financeApi,
 }));
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 

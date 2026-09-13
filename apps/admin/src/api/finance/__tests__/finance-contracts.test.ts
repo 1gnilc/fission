@@ -25,7 +25,7 @@ import {
   rejectWithdrawal,
   updatePaymentChannel,
   updateWithdrawalRemark,
-} from '..';
+} from '#/api/finance';
 
 const request = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 

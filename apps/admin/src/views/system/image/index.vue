@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { ImageApi } from '#/api';
+import type { ImageApi } from '#/api/system';
 
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
@@ -9,7 +9,7 @@ import { useClipboard } from '@vueuse/core';
 import { ElButton, ElImage, ElMessage, ElTooltip } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getImagePage, removeImage } from '#/api';
+import { getImagePage, removeImage } from '#/api/system';
 import { $t } from '#/locales';
 
 import { useColumns } from './data';

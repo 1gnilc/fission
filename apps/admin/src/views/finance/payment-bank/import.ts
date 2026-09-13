@@ -1,4 +1,4 @@
-import type { FinanceApi } from '#/api';
+import type { PaymentBankApi } from '#/api/finance';
 
 import { read, utils } from 'xlsx';
 
@@ -7,7 +7,7 @@ export const MAX_PAYMENT_BANK_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_PAYMENT_BANK_WORKSHEET_ROWS = 5000;
 
 export interface PaymentBankImportParseResult {
-  banks: FinanceApi.PaymentBankImport['banks'];
+  banks: PaymentBankApi.PaymentBankImport['banks'];
   blankRowCount: number;
   invalidRows: number[];
   tooMany: boolean;
@@ -77,7 +77,7 @@ export function parsePaymentBankWorkbook(
 export function validatePaymentBankRows(
   rows: unknown[][],
 ): PaymentBankImportParseResult {
-  const banks: FinanceApi.PaymentBankImport['banks'] = [];
+  const banks: PaymentBankApi.PaymentBankImport['banks'] = [];
   const invalidRows: number[] = [];
   let blankRowCount = 0;
   const headerIndex = rows.findIndex((row) => !isBlankRow(row));

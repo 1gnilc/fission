@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FinanceApi } from '#/api';
+import type { DepositApi } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -16,17 +16,17 @@ import {
 } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
-import { completeAdminDeposit, queryAdminDepositOrder } from '#/api';
+import { completeAdminDeposit, queryAdminDepositOrder } from '#/api/finance';
 import { $t } from '#/locales';
 
 import { collectionOrderStatusMessageKeys } from '../../message-keys';
 
 const emit = defineEmits<{ success: [] }>();
 
-const deposit = ref<FinanceApi.Deposit>();
+const deposit = ref<DepositApi.Deposit>();
 const providerAmount = ref('');
 const reason = ref('');
-const queryResult = ref<FinanceApi.CollectionOrderQueryResult>();
+const queryResult = ref<DepositApi.CollectionOrderQueryResult>();
 const querying = ref(false);
 const saved = ref(false);
 const validationError = ref('');
@@ -75,7 +75,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       deposit.value = undefined;
       return;
     }
-    deposit.value = drawerApi.getData<FinanceApi.Deposit>();
+    deposit.value = drawerApi.getData<DepositApi.Deposit>();
     providerAmount.value = deposit.value.principal;
     reason.value = '';
     validationError.value = '';

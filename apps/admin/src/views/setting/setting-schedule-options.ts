@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 
-import { SettingApi } from '#/api';
+import { SettingApi } from '#/api/setting';
 import { $t } from '#/locales';
 
 const weekdayMessageKeys = {

@@ -2,7 +2,7 @@
 import type { CustomerBalanceOperation } from './data';
 
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { CustomerApi } from '#/api';
+import type { CustomerApi } from '#/api/customer';
 
 import { ref } from 'vue';
 
@@ -18,7 +18,7 @@ import {
   resetCustomerPaymentPassword,
   updateCustomerRealCustomer,
   updateCustomerStatus,
-} from '#/api';
+} from '#/api/customer';
 import { $t } from '#/locales';
 
 import { formatReferralTier, useColumns, useGridFormSchema } from './data';

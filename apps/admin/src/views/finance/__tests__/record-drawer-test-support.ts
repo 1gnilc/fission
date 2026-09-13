@@ -1,7 +1,7 @@
 /* eslint-disable vue/one-component-per-file -- Behavioral test fixtures for the shared UI adapters. */
 import type { Component } from 'vue';
 
-import type { WithdrawalApi } from '#/api';
+import type { WithdrawalApi } from '#/api/finance';
 
 import { mount } from '@vue/test-utils';
 
@@ -63,7 +63,7 @@ const runtime = vi.hoisted(() => ({
   messages: { success: vi.fn() },
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/finance', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('#/adapter/confirm-discard-changes', () => ({
   confirmDiscardChanges: runtime.confirmClose,

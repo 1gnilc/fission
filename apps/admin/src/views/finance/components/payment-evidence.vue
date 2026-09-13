@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type {
+  PaymentTransactionApi,
+  ProviderCallbackLogApi,
+} from '#/api/finance';
 
 import { nextTick, onBeforeUnmount, ref } from 'vue';
 
@@ -11,7 +14,7 @@ import {
   getPaymentTransactionData,
   getProviderCallbackLogPage,
   getProviderCallbackPayload,
-} from '#/api';
+} from '#/api/finance';
 import { $t } from '#/locales';
 
 import {
@@ -26,7 +29,7 @@ const props = defineProps<{
   transactionNo: string;
 }>();
 
-const transactionData = ref<FinanceApi.PaymentTransactionData>();
+const transactionData = ref<PaymentTransactionApi.PaymentTransactionData>();
 const transactionDataVisible = ref(false);
 const transactionDataLoading = ref(false);
 const transactionDataLoadFailed = ref(false);
@@ -42,7 +45,7 @@ onBeforeUnmount(() => {
 });
 
 const [CallbackGrid, callbackGridApi] =
-  useVbenVxeGrid<FinanceApi.ProviderCallbackLog>({
+  useVbenVxeGrid<ProviderCallbackLogApi.ProviderCallbackLog>({
     gridOptions: {
       columns: useCallbackColumns(),
       height: 360,
@@ -69,7 +72,7 @@ const [CallbackGrid, callbackGridApi] =
       },
       rowConfig: { height: 56, keyField: 'id' },
       toolbarConfig: { custom: true, zoom: true },
-    } as VxeTableGridOptions<FinanceApi.ProviderCallbackLog>,
+    } as VxeTableGridOptions<ProviderCallbackLogApi.ProviderCallbackLog>,
   });
 
 async function loadTransactionData() {
@@ -116,7 +119,7 @@ async function refreshCallbackLogs() {
   }
 }
 
-async function loadPayload(row: FinanceApi.ProviderCallbackLog) {
+async function loadPayload(row: ProviderCallbackLogApi.ProviderCallbackLog) {
   if (payloadLoadingIds.value.has(row.id)) return;
   payloadByLogId.value = { ...payloadByLogId.value, [row.id]: '' };
   payloadLoadingIds.value = new Set([...payloadLoadingIds.value, row.id]);

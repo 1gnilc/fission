@@ -8,7 +8,7 @@ import { preferences } from '@vben/preferences';
 
 import { ElMessage } from 'element-plus';
 
-import { getAllMenus } from '#/api';
+import { getAllMenus } from '#/api/core';
 import { BasicLayout, IFrameView } from '#/layouts';
 import { $t } from '#/locales';
 

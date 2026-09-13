@@ -65,7 +65,7 @@ vi.mock('#/adapter/vxe-table', async () => {
   };
 });
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/setting', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
 vi.mock('@vben/common-ui', async () => {

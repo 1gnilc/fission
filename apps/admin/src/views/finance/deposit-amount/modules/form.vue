@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { FinanceApi } from '#/api';
+import type { DepositAmountOptionApi } from '#/api/finance';
 
 import { nextTick, ref } from 'vue';
 
@@ -12,7 +12,10 @@ import { ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
-import { createDepositAmountOption, updateDepositAmountOption } from '#/api';
+import {
+  createDepositAmountOption,
+  updateDepositAmountOption,
+} from '#/api/finance';
 import { $t } from '#/locales';
 import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
@@ -93,7 +96,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
-    const data: FinanceApi.DepositAmountOptionInput = {
+    const data: DepositAmountOptionApi.DepositAmountOptionInput = {
       amount: values.amount,
       gift: values.gift,
     };
@@ -113,7 +116,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onOpenChange(open) {
     if (!open) return;
     saved.value = false;
-    const row = drawerApi.getData<Partial<FinanceApi.DepositAmountOption>>();
+    const row =
+      drawerApi.getData<Partial<DepositAmountOptionApi.DepositAmountOption>>();
     const values: DepositAmountForm = {
       amount: row.amount ?? '0.00',
       gift: row.gift ?? '0.00',

@@ -18,7 +18,7 @@ import {
   getReferralLevelSetting,
   SettingApi,
   updateReferralLevelSetting,
-} from '#/api';
+} from '#/api/setting';
 import { $t } from '#/locales';
 
 const loading = ref(false);

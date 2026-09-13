@@ -2,7 +2,7 @@
 import type { ChecklistDrawerData } from '../components/checklist-drawer.vue';
 
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { AdminApi } from '#/api';
+import type { AdminApi } from '#/api/system';
 
 import { useAccess } from '@vben/access';
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
@@ -18,7 +18,7 @@ import {
   removeAdmin,
   saveAdminRoles,
   updateAdmin,
-} from '#/api';
+} from '#/api/system';
 import { $t } from '#/locales';
 
 import ChecklistDrawer from '../components/checklist-drawer.vue';

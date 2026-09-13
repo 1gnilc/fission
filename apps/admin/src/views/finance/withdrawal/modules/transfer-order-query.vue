@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { WithdrawalApi } from '#/api';
+import type { WithdrawalApi } from '#/api/finance';
 
 import { onBeforeUnmount, ref, watch } from 'vue';
 
 import { ElButton, ElDescriptions, ElDescriptionsItem } from 'element-plus';
 
-import { queryAdminWithdrawalTransferOrder } from '#/api';
+import { queryAdminWithdrawalTransferOrder } from '#/api/finance';
 import { $t } from '#/locales';
 
 import { transferOrderStatusMessageKeys } from '../../message-keys';

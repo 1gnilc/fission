@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FinanceApi } from '#/api';
+import type { PaymentTransactionApi } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -16,7 +16,7 @@ import {
   paymentTransactionTypeMessageKeys,
 } from '../../message-keys';
 
-const transaction = ref<FinanceApi.PaymentTransaction>();
+const transaction = ref<PaymentTransactionApi.PaymentTransaction>();
 
 const [Drawer, drawerApi] = useVbenDrawer({
   footer: false,
@@ -25,7 +25,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       transaction.value = undefined;
       return;
     }
-    transaction.value = drawerApi.getData<FinanceApi.PaymentTransaction>();
+    transaction.value =
+      drawerApi.getData<PaymentTransactionApi.PaymentTransaction>();
     drawerApi.setState({ title: $t('page.finance.paymentTransaction.detail') });
   },
 });

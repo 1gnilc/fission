@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TransferInitiationData } from '../drawer-contracts';
 
-import type { WithdrawalApi } from '#/api';
+import type { WithdrawalApi } from '#/api/finance';
 
 import { onBeforeUnmount, ref } from 'vue';
 
@@ -20,7 +20,7 @@ import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import {
   getWithdrawalTransferChannels,
   initiateWithdrawalTransfer,
-} from '#/api';
+} from '#/api/finance';
 import { $t } from '#/locales';
 
 const emit = defineEmits<{ refresh: []; success: [] }>();

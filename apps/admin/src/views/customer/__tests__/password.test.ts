@@ -35,7 +35,7 @@ vi.mock('#/adapter/form', async () => {
   };
 });
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/customer', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
 vi.mock('@vben/common-ui', async () => {

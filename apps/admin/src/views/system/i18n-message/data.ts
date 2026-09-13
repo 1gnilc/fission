@@ -2,7 +2,7 @@ import type { Ref } from 'vue';
 
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { I18nMessageApi } from '#/api';
+import type { I18nMessageApi } from '#/api/system';
 
 import { $t, SUPPORTED_LOCALES } from '#/locales';
 

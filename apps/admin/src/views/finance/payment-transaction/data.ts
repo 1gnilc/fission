@@ -1,8 +1,7 @@
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
 
-import { FinanceApi as FinanceApiValues } from '#/api';
+import { PaymentTransactionApi } from '#/api/finance';
 import { $t } from '#/locales';
 
 import {
@@ -34,7 +33,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
       component: 'Select',
       componentProps: {
         clearable: true,
-        options: FinanceApiValues.PaymentTransactionTypes.map((value) => ({
+        options: PaymentTransactionApi.PaymentTransactionTypes.map((value) => ({
           label: $t(paymentTransactionTypeMessageKeys[value]),
           value,
         })),
@@ -46,10 +45,12 @@ export function useGridFormSchema(): VbenFormSchema[] {
       component: 'Select',
       componentProps: {
         clearable: true,
-        options: FinanceApiValues.PaymentTransactionStatuses.map((value) => ({
-          label: $t(paymentTransactionStatusMessageKeys[value]),
-          value,
-        })),
+        options: PaymentTransactionApi.PaymentTransactionStatuses.map(
+          (value) => ({
+            label: $t(paymentTransactionStatusMessageKeys[value]),
+            value,
+          }),
+        ),
       },
       fieldName: 'status',
       label: $t('page.finance.fields.status'),
@@ -72,7 +73,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
   ];
 }
 
-export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentTransaction> {
+export function useColumns(): VxeTableGridColumns<PaymentTransactionApi.PaymentTransaction> {
   return [
     {
       field: 'transactionNo',
@@ -147,6 +148,8 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentTransaction>
   ];
 }
 
-export function paymentOperationLabel(operation: FinanceApi.PaymentOperation) {
+export function paymentOperationLabel(
+  operation: PaymentTransactionApi.PaymentOperation,
+) {
   return $t(paymentOperationMessageKeys[operation]);
 }

@@ -84,9 +84,7 @@ const runtime = vi.hoisted(() => ({
   actions: [] as FinanceAction[],
   alert: vi.fn(),
   api: {
-    FinanceApi: {
-      PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'] as const,
-    },
+    PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'] as const,
     createDepositAmountOption: vi.fn(),
     createPaymentBank: vi.fn(),
     createPaymentChannel: vi.fn(),
@@ -136,7 +134,7 @@ const runtime = vi.hoisted(() => ({
 
 runtime.connectedDrawerApi.setData.mockReturnValue(runtime.connectedDrawerApi);
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/finance', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: runtime.translate }));
 vi.mock('#/adapter/confirm-discard-changes', () => ({
   confirmDiscardChanges: runtime.confirmClose,

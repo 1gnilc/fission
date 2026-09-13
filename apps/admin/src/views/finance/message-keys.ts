@@ -1,4 +1,11 @@
-import type { FinanceApi, SettingApi } from '#/api';
+import type {
+  DepositApi,
+  LedgerApi,
+  PaymentTransactionApi,
+  ProviderCallbackLogApi,
+  WithdrawalApi,
+} from '#/api/finance';
+import type { SettingApi } from '#/api/setting';
 
 export const referralTierMessageKeys = {
   DIAMOND: 'page.referralTiers.DIAMOND',
@@ -10,7 +17,7 @@ export const referralTierMessageKeys = {
 export const ledgerDirectionMessageKeys = {
   EXPENSE: 'page.finance.ledgerDirections.EXPENSE',
   INCOME: 'page.finance.ledgerDirections.INCOME',
-} satisfies Record<FinanceApi.LedgerDirection, string>;
+} satisfies Record<LedgerApi.LedgerDirection, string>;
 
 export const ledgerTypeMessageKeys = {
   COMPANY_REWARD: 'page.finance.ledgerTypes.COMPANY_REWARD',
@@ -25,13 +32,13 @@ export const ledgerTypeMessageKeys = {
   WITHDRAWAL_HOLD: 'page.finance.ledgerTypes.WITHDRAWAL_HOLD',
   WITHDRAWAL_RELEASE: 'page.finance.ledgerTypes.WITHDRAWAL_RELEASE',
   WORK_EARNING: 'page.finance.ledgerTypes.WORK_EARNING',
-} satisfies Record<FinanceApi.LedgerType, string>;
+} satisfies Record<LedgerApi.LedgerType, string>;
 
 export const collectionOrderStatusMessageKeys = {
   FAILED: 'page.finance.collectionOrderStatuses.FAILED',
   SUCCEEDED: 'page.finance.collectionOrderStatuses.SUCCEEDED',
   UNPAID: 'page.finance.collectionOrderStatuses.UNPAID',
-} satisfies Record<FinanceApi.CollectionOrderStatus, string>;
+} satisfies Record<DepositApi.CollectionOrderStatus, string>;
 
 export const transferOrderStatusMessageKeys = {
   ACCEPTED: 'page.finance.transferOrderStatuses.ACCEPTED',
@@ -39,18 +46,18 @@ export const transferOrderStatusMessageKeys = {
   PROCESSING: 'page.finance.transferOrderStatuses.PROCESSING',
   REJECTED: 'page.finance.transferOrderStatuses.REJECTED',
   SUCCEEDED: 'page.finance.transferOrderStatuses.SUCCEEDED',
-} satisfies Record<FinanceApi.TransferOrderStatus, string>;
+} satisfies Record<WithdrawalApi.TransferOrderStatus, string>;
 
 export const depositStatusMessageKeys = {
   CANCELLED: 'page.finance.depositStatuses.CANCELLED',
   PAID: 'page.finance.depositStatuses.PAID',
   PENDING: 'page.finance.depositStatuses.PENDING',
-} satisfies Record<FinanceApi.DepositStatus, string>;
+} satisfies Record<DepositApi.DepositStatus, string>;
 
 export const depositSourceMessageKeys = {
   ADMIN: 'page.finance.depositSources.ADMIN',
   PROVIDER: 'page.finance.depositSources.PROVIDER',
-} satisfies Record<FinanceApi.DepositSource, string>;
+} satisfies Record<DepositApi.DepositSource, string>;
 
 export const withdrawalStatusMessageKeys = {
   APPROVED: 'page.finance.withdrawalStatuses.APPROVED',
@@ -62,31 +69,31 @@ export const withdrawalStatusMessageKeys = {
   TRANSFER_RETRY_PENDING:
     'page.finance.withdrawalStatuses.TRANSFER_RETRY_PENDING',
   TRANSFERRING: 'page.finance.withdrawalStatuses.TRANSFERRING',
-} satisfies Record<FinanceApi.WithdrawalStatus, string>;
+} satisfies Record<WithdrawalApi.WithdrawalStatus, string>;
 
 export const paymentTransactionStatusMessageKeys = {
   CLOSED: 'page.finance.paymentTransactionStatuses.CLOSED',
   COMPLETED: 'page.finance.paymentTransactionStatuses.COMPLETED',
   FAILED: 'page.finance.paymentTransactionStatuses.FAILED',
   IN_PROGRESS: 'page.finance.paymentTransactionStatuses.IN_PROGRESS',
-} satisfies Record<FinanceApi.PaymentTransactionStatus, string>;
+} satisfies Record<PaymentTransactionApi.PaymentTransactionStatus, string>;
 
 export const paymentTransactionTypeMessageKeys = {
   DEPOSIT: 'page.finance.paymentTransactionTypes.DEPOSIT',
   WITHDRAWAL: 'page.finance.paymentTransactionTypes.WITHDRAWAL',
-} satisfies Record<FinanceApi.PaymentTransactionType, string>;
+} satisfies Record<PaymentTransactionApi.PaymentTransactionType, string>;
 
 export const paymentOperationMessageKeys = {
   COLLECTION: 'page.finance.paymentOperations.COLLECTION',
   TRANSFER: 'page.finance.paymentOperations.TRANSFER',
-} satisfies Record<FinanceApi.PaymentOperation, string>;
+} satisfies Record<PaymentTransactionApi.PaymentOperation, string>;
 
 export const paymentSubTransactionTypeMessageKeys = {
   INITIAL: 'page.finance.paymentSubTransactionTypes.INITIAL',
   REPEAT: 'page.finance.paymentSubTransactionTypes.REPEAT',
-} satisfies Record<FinanceApi.PaymentSubTransactionType, string>;
+} satisfies Record<ProviderCallbackLogApi.PaymentSubTransactionType, string>;
 
 export const paymentSubTransactionOutcomeMessageKeys = {
   FAILED: 'page.finance.paymentSubTransactionOutcomes.FAILED',
   SUCCEEDED: 'page.finance.paymentSubTransactionOutcomes.SUCCEEDED',
-} satisfies Record<FinanceApi.PaymentSubTransactionOutcome, string>;
+} satisfies Record<ProviderCallbackLogApi.PaymentSubTransactionOutcome, string>;

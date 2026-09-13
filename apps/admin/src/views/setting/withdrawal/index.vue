@@ -29,7 +29,7 @@ import {
   getWithdrawalSetting,
   SettingApi,
   updateWithdrawalSetting,
-} from '#/api';
+} from '#/api/setting';
 import { $t } from '#/locales';
 import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 

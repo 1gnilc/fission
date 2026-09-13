@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
+import type { PaymentBankApi, PaymentProvider } from '#/api/finance';
 
 import { nextTick, ref } from 'vue';
 
@@ -10,16 +11,23 @@ import { ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
-import { createPaymentBank, FinanceApi, updatePaymentBank } from '#/api';
+import {
+  createPaymentBank,
+  PaymentProviders,
+  updatePaymentBank,
+} from '#/api/finance';
 import { $t } from '#/locales';
 
 import { paymentProviderOptions } from '../../payment-provider-options';
 
 const emit = defineEmits<{ success: [] }>();
 
-type ProviderBankCodeFieldName = `${FinanceApi.PaymentProvider}BankCode`;
+type ProviderBankCodeFieldName = `${PaymentProvider}BankCode`;
 
-type PaymentBankForm = Pick<FinanceApi.PaymentBankInput, 'enabled' | 'name'> &
+type PaymentBankForm = Pick<
+  PaymentBankApi.PaymentBankInput,
+  'enabled' | 'name'
+> &
   Record<ProviderBankCodeFieldName, string> & {
     id?: string;
   };
@@ -73,19 +81,17 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const { valid } = await formApi.validate();
     if (!valid) return;
     const values = await formApi.getValues();
-    const providerBankCodes = FinanceApi.PaymentProviders.flatMap(
-      (provider) => {
-        const bankCode = values[providerBankCodeFieldName(provider)];
-        return bankCode ? [{ bankCode, provider }] : [];
-      },
-    );
+    const providerBankCodes = PaymentProviders.flatMap((provider) => {
+      const bankCode = values[providerBankCodeFieldName(provider)];
+      return bankCode ? [{ bankCode, provider }] : [];
+    });
     if (values.enabled && providerBankCodes.length === 0) {
       ElMessage.error(
         $t('page.finance.paymentBank.messages.providerBankCodeRequired'),
       );
       return;
     }
-    const data: FinanceApi.PaymentBankInput = {
+    const data: PaymentBankApi.PaymentBankInput = {
       enabled: values.enabled,
       name: values.name,
       providerBankCodes,
@@ -106,7 +112,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onOpenChange(open) {
     if (!open) return;
     saved.value = false;
-    const row = drawerApi.getData<Partial<FinanceApi.PaymentBank>>();
+    const row = drawerApi.getData<Partial<PaymentBankApi.PaymentBank>>();
     const values: PaymentBankForm = {
       enabled: row.enabled ?? true,
       id: row.id,
@@ -132,7 +138,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 });
 
 function providerBankCodeFieldName(
-  provider: FinanceApi.PaymentProvider,
+  provider: PaymentProvider,
 ): ProviderBankCodeFieldName {
   return `${provider}BankCode`;
 }

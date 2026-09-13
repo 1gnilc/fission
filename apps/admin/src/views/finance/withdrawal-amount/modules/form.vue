@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { FinanceApi } from '#/api';
+import type { WithdrawalAmountOptionApi } from '#/api/finance';
 
 import { nextTick, ref } from 'vue';
 
@@ -19,7 +19,7 @@ import { useVbenForm, z } from '#/adapter/form';
 import {
   createWithdrawalAmountOption,
   updateWithdrawalAmountOption,
-} from '#/api';
+} from '#/api/finance';
 import { $t } from '#/locales';
 import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
@@ -101,7 +101,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onOpenChange(open) {
     if (!open) return;
     saved.value = false;
-    const row = drawerApi.getData<Partial<FinanceApi.WithdrawalAmountOption>>();
+    const row =
+      drawerApi.getData<
+        Partial<WithdrawalAmountOptionApi.WithdrawalAmountOption>
+      >();
     const values: WithdrawalAmountForm = {
       amount: row.amount ?? '0',
       id: row.id,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CustomerApi } from '#/api';
+import type { CustomerApi } from '#/api/customer';
 
 import { ElDescriptions, ElDescriptionsItem } from 'element-plus';
 

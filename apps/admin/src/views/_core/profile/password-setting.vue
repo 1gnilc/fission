@@ -9,7 +9,7 @@ import { ProfilePasswordSetting, z } from '@vben/common-ui';
 
 import { ElMessage } from 'element-plus';
 
-import { updatePassword } from '#/api';
+import { updatePassword } from '#/api/core';
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
 

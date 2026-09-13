@@ -1,9 +1,9 @@
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type { PaymentChannelApi } from '#/api/finance';
 
 import { $t } from '#/locales';
 
-export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentChannel> {
+export function useColumns(): VxeTableGridColumns<PaymentChannelApi.PaymentChannel> {
   return [
     {
       field: 'id',

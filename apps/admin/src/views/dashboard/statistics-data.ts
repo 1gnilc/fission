@@ -1,4 +1,4 @@
-import type { StatisticsApi } from '#/api';
+import type { StatisticsApi } from '#/api/statistics';
 
 import { toUtcInstant } from '@vben/utils';
 import { DEFAULT_DECIMAL_PLACES } from '@vben/utils/decimal';

@@ -9,7 +9,7 @@ import {
   removeProductCategory,
   updateProduct,
   updateProductCategory,
-} from '../market';
+} from '#/api/market';
 
 const request = vi.hoisted(() => ({ post: vi.fn() }));
 

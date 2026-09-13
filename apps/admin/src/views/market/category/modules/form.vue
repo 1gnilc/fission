@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { MarketApi } from '#/api';
+import type { MarketApi } from '#/api/market';
 
 import { nextTick, ref } from 'vue';
 
@@ -11,7 +11,7 @@ import { ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
-import { createProductCategory, updateProductCategory } from '#/api';
+import { createProductCategory, updateProductCategory } from '#/api/market';
 import { $t } from '#/locales';
 
 import { isValidCategoryCode, isValidMarketName } from '../../validation';

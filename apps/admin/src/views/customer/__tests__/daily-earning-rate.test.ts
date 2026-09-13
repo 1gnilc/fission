@@ -39,7 +39,7 @@ const runtime = vi.hoisted(() => ({
   rateValidator: undefined as ((value: string) => boolean) | undefined,
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/customer', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('#/adapter/confirm-discard-changes', () => ({
   confirmDiscardChanges: runtime.confirmClose,

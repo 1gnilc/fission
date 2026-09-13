@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CustomerApi } from '#/api';
+import type { CustomerApi } from '#/api/customer';
 
 import { ref } from 'vue';
 
@@ -8,7 +8,7 @@ import { IconifyIcon } from '@vben/icons';
 
 import { ElAlert, ElTabPane, ElTabs } from 'element-plus';
 
-import { getCustomerTeamInfo } from '#/api';
+import { getCustomerTeamInfo } from '#/api/customer';
 import { $t } from '#/locales';
 
 import ReferralSummary from './referral-summary.vue';

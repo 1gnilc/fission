@@ -1,4 +1,6 @@
-import { FinanceApi } from '#/api';
+import type { PaymentProvider } from '#/api/finance';
+
+import { PaymentProviders } from '#/api/finance';
 import { $t } from '#/locales';
 
 const paymentProviderMessageKeys = {
@@ -6,13 +8,13 @@ const paymentProviderMessageKeys = {
   shpay: 'page.finance.paymentProviders.shpay',
   suppay: 'page.finance.paymentProviders.suppay',
   watchpay: 'page.finance.paymentProviders.watchpay',
-} satisfies Record<FinanceApi.PaymentProvider, string>;
+} satisfies Record<PaymentProvider, string>;
 
-const paymentProviderOptions = FinanceApi.PaymentProviders.map((value) => ({
+const paymentProviderOptions = PaymentProviders.map((value) => ({
   label: $t(paymentProviderMessageKeys[value]),
   value,
 }));
 
-const defaultPaymentProvider = FinanceApi.PaymentProviders[0];
+const defaultPaymentProvider = PaymentProviders[0];
 
 export { defaultPaymentProvider, paymentProviderOptions };

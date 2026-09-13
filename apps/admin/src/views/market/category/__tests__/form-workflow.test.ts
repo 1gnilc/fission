@@ -66,7 +66,7 @@ vi.mock('#/adapter/form', async () => {
   };
 });
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/market', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('element-plus', () => ({ ElMessage: { success: vi.fn() } }));
 vi.mock('#/adapter/confirm-discard-changes', () => ({

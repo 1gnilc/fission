@@ -1,4 +1,4 @@
-import type { WithdrawalApi } from '#/api';
+import type { WithdrawalApi } from '#/api/finance';
 
 type Status = WithdrawalApi.WithdrawalStatus;
 

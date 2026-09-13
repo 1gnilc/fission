@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContentApi } from '#/api';
+import type { ContentApi } from '#/api/content';
 
 import { nextTick, ref } from 'vue';
 
@@ -23,7 +23,7 @@ import {
   createAnnouncement,
   getAnnouncementInfo,
   updateAnnouncement,
-} from '#/api';
+} from '#/api/content';
 import { $t } from '#/locales';
 
 import { useBodyImageUpload } from '../../body-image-upload';

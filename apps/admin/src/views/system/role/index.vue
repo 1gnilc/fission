@@ -2,7 +2,7 @@
 import type { ChecklistDrawerData } from '../components/checklist-drawer.vue';
 
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { RoleApi } from '#/api';
+import type { RoleApi } from '#/api/system';
 
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
@@ -16,7 +16,7 @@ import {
   getRolePermissionIds,
   removeRole,
   saveRolePermissions,
-} from '#/api';
+} from '#/api/system';
 import { $t } from '#/locales';
 
 import ChecklistDrawer from '../components/checklist-drawer.vue';

@@ -62,7 +62,7 @@ vi.mock('#/adapter/form', async () => {
   };
 });
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/system', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('#/locales/dynamic', () => ({
   reloadDynamicMessages: runtime.reloadDynamicMessages,

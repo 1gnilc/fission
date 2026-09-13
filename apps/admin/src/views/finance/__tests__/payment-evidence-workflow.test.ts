@@ -38,7 +38,7 @@ const runtime = vi.hoisted(() => ({
   gridConfig: undefined as GridConfig | undefined,
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/finance', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
 vi.mock('#/adapter/vxe-table', async () => {

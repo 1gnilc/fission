@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type { PaymentProvider, PaymentTransactionApi } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -10,7 +10,7 @@ import { trimToNull } from '@vben/utils';
 import { ElAlert, ElButton, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getPaymentTransactionPage } from '#/api';
+import { getPaymentTransactionPage } from '#/api/finance';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
@@ -30,69 +30,70 @@ const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
   destroyOnClose: true,
 });
 
-const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentTransaction>({
-  formOptions: {
-    commonConfig: { labelWidth: 120 },
-    schema: useGridFormSchema(),
-    submitOnChange: false,
-    collapsed: true,
-  },
-  gridOptions: {
-    columns: useColumns(),
-    height: 'auto',
-    keepSource: true,
-    pagerConfig: {},
-    proxyConfig: {
-      ajax: {
-        async query({ page }, args) {
-          loadFailed.value = false;
-          const filters = trimToNull({
-            providerTransactionNo: args.providerTransactionNo,
-            transactionNo: args.transactionNo,
-          });
-          const initiatedRange = toUtcRange(args.initiatedRange);
-          try {
-            const result = await getPaymentTransactionPage({
-              currentPage: page.currentPage,
-              initiatedFrom: initiatedRange.from,
-              initiatedTo: initiatedRange.to,
-              pageSize: page.pageSize,
-              provider: args.provider,
-              providerTransactionNo: filters.providerTransactionNo,
-              status: args.status,
-              transactionNo: filters.transactionNo,
-              type: args.type,
-            });
-            return { list: result.list, total: result.totalCount };
-          } catch (error) {
-            loadFailed.value = true;
-            throw error;
-          }
-        },
-      },
-      showLoading: false,
+const [Grid, gridApi] =
+  useVbenVxeGrid<PaymentTransactionApi.PaymentTransaction>({
+    formOptions: {
+      commonConfig: { labelWidth: 120 },
+      schema: useGridFormSchema(),
+      submitOnChange: false,
+      collapsed: true,
     },
-    rowConfig: { keyField: 'id' },
-    toolbarConfig: { custom: true, refresh: true, search: true, zoom: true },
-  } as VxeTableGridOptions<FinanceApi.PaymentTransaction>,
-});
+    gridOptions: {
+      columns: useColumns(),
+      height: 'auto',
+      keepSource: true,
+      pagerConfig: {},
+      proxyConfig: {
+        ajax: {
+          async query({ page }, args) {
+            loadFailed.value = false;
+            const filters = trimToNull({
+              providerTransactionNo: args.providerTransactionNo,
+              transactionNo: args.transactionNo,
+            });
+            const initiatedRange = toUtcRange(args.initiatedRange);
+            try {
+              const result = await getPaymentTransactionPage({
+                currentPage: page.currentPage,
+                initiatedFrom: initiatedRange.from,
+                initiatedTo: initiatedRange.to,
+                pageSize: page.pageSize,
+                provider: args.provider,
+                providerTransactionNo: filters.providerTransactionNo,
+                status: args.status,
+                transactionNo: filters.transactionNo,
+                type: args.type,
+              });
+              return { list: result.list, total: result.totalCount };
+            } catch (error) {
+              loadFailed.value = true;
+              throw error;
+            }
+          },
+        },
+        showLoading: false,
+      },
+      rowConfig: { keyField: 'id' },
+      toolbarConfig: { custom: true, refresh: true, search: true, zoom: true },
+    } as VxeTableGridOptions<PaymentTransactionApi.PaymentTransaction>,
+  });
 
-function onDetail(row: FinanceApi.PaymentTransaction) {
+function onDetail(row: PaymentTransactionApi.PaymentTransaction) {
   detailDrawerApi.setData(row).open();
 }
 
-function providerLabel(provider: FinanceApi.PaymentProvider) {
+function providerLabel(provider: PaymentProvider) {
   return (
     paymentProviderOptions.find((option) => option.value === provider)?.label ??
     provider
   );
 }
 
-function paymentChannelLabel(row: FinanceApi.PaymentTransaction) {
+function paymentChannelLabel(row: PaymentTransactionApi.PaymentTransaction) {
   return formatPaymentChannel(row, providerLabel(row.provider));
 }
 
-function statusType(status: FinanceApi.PaymentTransactionStatus) {
+function statusType(status: PaymentTransactionApi.PaymentTransactionStatus) {
   if (status === 'COMPLETED') return 'success';
   if (status === 'FAILED' || status === 'CLOSED') return 'danger';
   return 'warning';

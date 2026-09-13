@@ -2,8 +2,9 @@ import type { Ref } from 'vue';
 
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
+import type { PaymentChannelApi } from '#/api/finance';
 
-import { FinanceApi } from '#/api';
+import { DepositApi } from '#/api/finance';
 import { $t } from '#/locales';
 
 import {
@@ -20,7 +21,7 @@ const dateTimeRangeComponentProps = {
 } as const;
 
 export function useGridFormSchema(
-  channels: Ref<FinanceApi.PaymentChannel[]>,
+  channels: Ref<PaymentChannelApi.PaymentChannel[]>,
 ): VbenFormSchema[] {
   return [
     {
@@ -42,7 +43,7 @@ export function useGridFormSchema(
       component: 'Select',
       componentProps: {
         clearable: true,
-        options: FinanceApi.DepositStatuses.map((value) => ({
+        options: DepositApi.DepositStatuses.map((value) => ({
           label: $t(depositStatusMessageKeys[value]),
           value,
         })),
@@ -54,7 +55,7 @@ export function useGridFormSchema(
       component: 'Select',
       componentProps: {
         clearable: true,
-        options: FinanceApi.DepositSources.map((value) => ({
+        options: DepositApi.DepositSources.map((value) => ({
           label: $t(depositSourceMessageKeys[value]),
           value,
         })),
@@ -111,7 +112,7 @@ export function useGridFormSchema(
   ];
 }
 
-export function useColumns(): VxeTableGridColumns<FinanceApi.Deposit> {
+export function useColumns(): VxeTableGridColumns<DepositApi.Deposit> {
   return [
     {
       field: 'transactionNo',

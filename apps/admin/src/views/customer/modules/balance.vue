@@ -13,7 +13,7 @@ import { ElDescriptions, ElDescriptionsItem, ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
-import { addCustomerBalance, deductCustomerBalance } from '#/api';
+import { addCustomerBalance, deductCustomerBalance } from '#/api/customer';
 import { $t } from '#/locales';
 import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 

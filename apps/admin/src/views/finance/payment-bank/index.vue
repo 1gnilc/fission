@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type { PaymentBankApi, PaymentProvider } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -11,7 +11,7 @@ import { trimToNull } from '@vben/utils';
 import { ElAlert, ElButton, ElPopover, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getPaymentBankPage } from '#/api';
+import { getPaymentBankPage } from '#/api/finance';
 import { $t } from '#/locales';
 
 import { paymentProviderOptions } from '../payment-provider-options';
@@ -30,7 +30,7 @@ const [ImportDrawer, importDrawerApi] = useVbenDrawer({
   destroyOnClose: true,
 });
 
-const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentBank>({
+const [Grid, gridApi] = useVbenVxeGrid<PaymentBankApi.PaymentBank>({
   formOptions: {
     commonConfig: { labelWidth: 120 },
     schema: useGridFormSchema(),
@@ -71,7 +71,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentBank>({
     },
     rowConfig: { keyField: 'id' },
     toolbarConfig: { custom: true, refresh: true, zoom: true },
-  } as VxeTableGridOptions<FinanceApi.PaymentBank>,
+  } as VxeTableGridOptions<PaymentBankApi.PaymentBank>,
 });
 
 function onCreate() {
@@ -82,7 +82,7 @@ function onImport() {
   importDrawerApi.open();
 }
 
-function onEdit(row: FinanceApi.PaymentBank) {
+function onEdit(row: PaymentBankApi.PaymentBank) {
   formDrawerApi.setData(row).open();
 }
 
@@ -90,7 +90,7 @@ function onRefresh() {
   void gridApi.query();
 }
 
-function providerLabel(provider: FinanceApi.PaymentProvider) {
+function providerLabel(provider: PaymentProvider) {
   return (
     paymentProviderOptions.find((option) => option.value === provider)?.label ??
     provider

@@ -1,9 +1,9 @@
-import type { FinanceApi } from '#/api';
+import type { PaymentProvider } from '#/api/finance';
 
 interface PaymentChannelSnapshot {
   appId: null | string;
   channelTitle: string;
-  provider: FinanceApi.PaymentProvider;
+  provider: PaymentProvider;
   providerChannelCode: null | string;
 }
 

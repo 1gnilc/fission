@@ -3,10 +3,10 @@ import type {
   VxeTableGridColumns,
   VxeTableGridOptions,
 } from '#/adapter/vxe-table';
-import type { CustomerApi } from '#/api';
+import type { CustomerApi } from '#/api/customer';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { getCustomerTeamPage } from '#/api';
+import { getCustomerTeamPage } from '#/api/customer';
 import { $t } from '#/locales';
 
 interface Props {

@@ -3,7 +3,7 @@ import type { WithdrawalFilters } from './query';
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 
-import { WithdrawalApi } from '#/api';
+import { WithdrawalApi } from '#/api/finance';
 import { $t } from '#/locales';
 
 import { withdrawalStatusMessageKeys } from '../message-keys';

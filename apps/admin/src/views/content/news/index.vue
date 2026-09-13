@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { ContentApi } from '#/api';
+import type { ContentApi } from '#/api/content';
 
 import { useAccess } from '@vben/access';
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
@@ -16,7 +16,7 @@ import {
   getNewsPage,
   removeNews,
   setNewsViewCount,
-} from '#/api';
+} from '#/api/content';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';

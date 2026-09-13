@@ -2,7 +2,7 @@
 import type { UploadFile, UploadFiles, UploadUserFile } from 'element-plus';
 
 import type { VbenFormSchema } from '#/adapter/form';
-import type { MarketApi } from '#/api';
+import type { MarketApi } from '#/api/market';
 
 import { h, nextTick, ref } from 'vue';
 
@@ -15,7 +15,11 @@ import { ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { createRequiredNumberRule, useVbenForm, z } from '#/adapter/form';
-import { createProduct, getProductCategoryList, updateProduct } from '#/api';
+import {
+  createProduct,
+  getProductCategoryList,
+  updateProduct,
+} from '#/api/market';
 import {
   IMAGE_TYPES,
   uploadImage,

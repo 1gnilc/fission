@@ -27,7 +27,7 @@ const runtime = vi.hoisted(() => ({
   formValues: {} as Record<string, unknown>,
 }));
 
-vi.mock('#/api', () => ({
+vi.mock('#/api/customer', () => ({
   CustomerApi: {
     ReferralTiers: ['REGULAR', 'GOLD', 'PLATINUM', 'DIAMOND'],
   },

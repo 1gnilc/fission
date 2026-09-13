@@ -11,7 +11,7 @@ import type {
 } from './drawer-contracts';
 
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { WithdrawalApi } from '#/api';
+import type { WithdrawalApi } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -36,7 +36,7 @@ import {
   retryWithdrawalTransfer,
   terminateWithdrawalTransfer,
   updateWithdrawalRemark,
-} from '#/api';
+} from '#/api/finance';
 import { $t } from '#/locales';
 
 import { withdrawalStatusMessageKeys } from '../message-keys';

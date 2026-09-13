@@ -45,7 +45,8 @@ const runtime = vi.hoisted(() => ({
   formValues: {} as Record<string, unknown>,
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/customer', () => runtime.api);
+vi.mock('#/api/finance', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('#/adapter/confirm-discard-changes', () => ({
   confirmDiscardChanges: runtime.confirmClose,

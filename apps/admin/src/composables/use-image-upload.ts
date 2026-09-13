@@ -1,6 +1,6 @@
-import type { ImageApi } from '#/api';
+import type { ImageApi } from '#/api/system';
 
-import { finalizeImageUpload, presignImageUpload } from '#/api';
+import { finalizeImageUpload, presignImageUpload } from '#/api/system';
 
 export const IMAGE_MAX_SIZE = 3 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;

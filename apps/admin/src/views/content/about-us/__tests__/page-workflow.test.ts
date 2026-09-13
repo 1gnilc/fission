@@ -103,7 +103,7 @@ vi.mock('element-plus', async () => {
   };
 });
 
-vi.mock('#/api', () => ({
+vi.mock('#/api/content', () => ({
   ContentApi: { Locales: ['en-US', 'ha-NG', 'yo-NG'] },
   getAboutUsInfo: runtime.api.getAboutUsInfo,
   updateAboutUs: runtime.api.updateAboutUs,

@@ -2,7 +2,7 @@
 import type { UploadFile, UploadFiles, UploadUserFile } from 'element-plus';
 
 import type { VbenFormSchema } from '#/adapter/form';
-import type { ContentApi } from '#/api';
+import type { ContentApi } from '#/api/content';
 
 import { h, nextTick, ref } from 'vue';
 
@@ -14,7 +14,7 @@ import { ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
-import { createBanner, updateBanner } from '#/api';
+import { createBanner, updateBanner } from '#/api/content';
 import {
   IMAGE_TYPES,
   uploadImage,

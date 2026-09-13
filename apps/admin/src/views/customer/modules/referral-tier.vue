@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { CustomerApi } from '#/api';
+import type { CustomerApi } from '#/api/customer';
 
 import { nextTick, ref } from 'vue';
 
@@ -11,7 +11,7 @@ import { ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
-import { updateCustomerReferralTier } from '#/api';
+import { updateCustomerReferralTier } from '#/api/customer';
 import { $t } from '#/locales';
 
 import { useReferralTierOptions } from '../data';

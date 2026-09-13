@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({
   presignImageUpload: vi.fn(),
 }));
 
-vi.mock('#/api', () => api);
+vi.mock('#/api/system', () => api);
 
 describe('admin image upload', () => {
   beforeEach(() => {

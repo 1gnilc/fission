@@ -24,7 +24,7 @@ import {
   updateAnnouncement,
   updateBanner,
   updateNews,
-} from '..';
+} from '#/api/content';
 
 const request = vi.hoisted(() => ({ post: vi.fn() }));
 

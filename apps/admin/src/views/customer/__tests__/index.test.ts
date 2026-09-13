@@ -175,7 +175,7 @@ vi.mock('../modules/withdrawal-account.vue', async () => {
   return { default: defineComponent({ render: () => null }) };
 });
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/customer', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
 vi.mock('@vben/access', () => ({

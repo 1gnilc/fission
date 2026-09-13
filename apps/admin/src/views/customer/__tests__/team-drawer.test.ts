@@ -25,7 +25,7 @@ const runtime = vi.hoisted(() => ({
   drawerOptions: undefined as Record<string, any> | undefined,
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/customer', () => runtime.api);
 vi.mock('#/locales', () => ({
   $t: (key: string, params?: Record<string, string>) =>
     params

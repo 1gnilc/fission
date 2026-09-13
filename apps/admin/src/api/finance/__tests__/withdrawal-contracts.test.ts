@@ -8,7 +8,7 @@ import {
   retryWithdrawalTransfer,
   terminateWithdrawalTransfer,
   updateWithdrawalRecipient,
-} from '../withdrawal';
+} from '#/api/finance';
 
 const request = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('#/api/request', () => ({ requestClient: request }));

@@ -1,5 +1,5 @@
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { ImageApi } from '#/api';
+import type { ImageApi } from '#/api/system';
 
 import { $t } from '#/locales';
 

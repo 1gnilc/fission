@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContentApi } from '#/api';
+import type { ContentApi } from '#/api/content';
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
@@ -17,7 +17,7 @@ import {
 import {
   ContentApi as ContentConstants,
   searchAnnouncementRecipients,
-} from '#/api';
+} from '#/api/content';
 import { $t } from '#/locales';
 
 const props = defineProps<{

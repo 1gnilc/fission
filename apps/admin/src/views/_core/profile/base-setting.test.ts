@@ -13,7 +13,7 @@ const runtime = vi.hoisted(() => ({
   updateProfile: vi.fn(),
 }));
 
-vi.mock('#/api', () => runtime);
+vi.mock('#/api/core', () => runtime);
 vi.mock('#/store', async () => import('#/store/auth'));
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('element-plus', () => ({ ElMessage: { success: vi.fn() } }));

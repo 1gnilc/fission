@@ -12,9 +12,9 @@ import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
 import {
   getCustomerWithdrawalAccount,
-  getPaymentBanks,
   saveCustomerWithdrawalAccount,
-} from '#/api';
+} from '#/api/customer';
+import { getPaymentBanks } from '#/api/finance';
 import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();

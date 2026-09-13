@@ -134,7 +134,7 @@ vi.mock('#/adapter/form', async () => {
   };
 });
 
-vi.mock('#/api', () => ({
+vi.mock('#/api/content', () => ({
   ContentApi: { Locales: ['en-US', 'ha-NG', 'yo-NG'] },
   createNews: runtime.api.createNews,
   updateNews: runtime.api.updateNews,

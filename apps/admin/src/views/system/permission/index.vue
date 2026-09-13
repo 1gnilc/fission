@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { PermissionApi } from '#/api';
+import type { PermissionApi } from '#/api/system';
 
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
@@ -8,7 +8,7 @@ import { IconifyIcon } from '@vben/icons';
 import { ElMessage, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getPermissionList, removePermission } from '#/api';
+import { getPermissionList, removePermission } from '#/api/system';
 import { $t } from '#/locales';
 
 import { useColumns, useGridFormSchema } from './data';

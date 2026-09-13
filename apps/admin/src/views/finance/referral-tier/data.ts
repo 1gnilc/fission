@@ -1,5 +1,5 @@
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { SettingApi } from '#/api';
+import type { SettingApi } from '#/api/setting';
 
 import { $t } from '#/locales';
 

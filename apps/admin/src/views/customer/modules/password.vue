@@ -8,7 +8,7 @@ import { useVbenDrawer } from '@vben/common-ui';
 import { ElMessage } from 'element-plus';
 
 import { useVbenForm, z } from '#/adapter/form';
-import { replaceCustomerPassword } from '#/api';
+import { replaceCustomerPassword } from '#/api/customer';
 import { $t } from '#/locales';
 
 import { isValidCustomerPassword } from '../validation';

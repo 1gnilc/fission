@@ -40,7 +40,7 @@ vi.mock('@vben/stores', () => ({
   useAccessStore: () => stores.access,
   useUserStore: () => stores.user,
 }));
-vi.mock('#/api', () => api);
+vi.mock('#/api/core', () => api);
 vi.mock('#/locales/dynamic', () => ({
   clearDynamicMessages: dynamicMessages.clear,
   loadDynamicMessages: dynamicMessages.load,

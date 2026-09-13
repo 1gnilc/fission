@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { SettingApi } from '#/api';
+import type { SettingApi } from '#/api/setting';
 
 import { computed, ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
@@ -17,7 +17,7 @@ import {
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { getReferralTierRules, updateReferralTierRules } from '#/api';
+import { getReferralTierRules, updateReferralTierRules } from '#/api/setting';
 import { $t } from '#/locales';
 
 import { referralTierMessageKeys } from '../message-keys';

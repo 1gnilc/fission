@@ -1,9 +1,9 @@
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type { ProviderCallbackLogApi } from '#/api/finance';
 
 import { $t } from '#/locales';
 
-export function useCallbackColumns(): VxeTableGridColumns<FinanceApi.ProviderCallbackLog> {
+export function useCallbackColumns(): VxeTableGridColumns<ProviderCallbackLogApi.ProviderCallbackLog> {
   return [
     {
       field: 'createTime',

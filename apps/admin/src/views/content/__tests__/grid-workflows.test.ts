@@ -126,7 +126,7 @@ vi.mock('#/adapter/vxe-table', async () => {
   };
 });
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/content', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('@vben/utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@vben/utils')>();

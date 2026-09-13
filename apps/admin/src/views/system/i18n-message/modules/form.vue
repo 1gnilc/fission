@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { I18nMessageApi } from '#/api';
+import type { I18nMessageApi } from '#/api/system';
 
 import { nextTick, ref } from 'vue';
 
@@ -11,7 +11,7 @@ import { ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
-import { createI18nMessage, saveI18nMessage } from '#/api';
+import { createI18nMessage, saveI18nMessage } from '#/api/system';
 import { $t } from '#/locales';
 import { reloadDynamicMessages } from '#/locales/dynamic';
 

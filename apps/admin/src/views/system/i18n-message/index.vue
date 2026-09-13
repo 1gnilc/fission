@@ -2,7 +2,7 @@
 import type { I18nMessageFormDrawerData } from './modules/form.vue';
 
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { I18nMessageApi } from '#/api';
+import type { I18nMessageApi } from '#/api/system';
 
 import { onMounted, ref } from 'vue';
 
@@ -16,7 +16,7 @@ import {
   getI18nMessageCategories,
   getI18nMessagePage,
   removeI18nMessage,
-} from '#/api';
+} from '#/api/system';
 import { $t, SUPPORTED_LOCALES } from '#/locales';
 import { reloadDynamicMessages } from '#/locales/dynamic';
 

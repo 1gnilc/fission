@@ -1,6 +1,6 @@
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type { PaymentBankApi } from '#/api/finance';
 
 import { $t } from '#/locales';
 
@@ -35,7 +35,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
   ];
 }
 
-export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentBank> {
+export function useColumns(): VxeTableGridColumns<PaymentBankApi.PaymentBank> {
   return [
     {
       field: 'id',

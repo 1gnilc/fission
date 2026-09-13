@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type { WithdrawalAmountOptionApi } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -14,7 +14,7 @@ import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import {
   getWithdrawalAmountOptions,
   removeWithdrawalAmountOption,
-} from '#/api';
+} from '#/api/finance';
 import { $t } from '#/locales';
 
 import { useColumns } from './data';
@@ -27,41 +27,42 @@ const [FormDrawer, formDrawerApi] = useVbenDrawer({
   destroyOnClose: true,
 });
 
-const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.WithdrawalAmountOption>({
-  gridOptions: {
-    columns: useColumns(),
-    height: 'auto',
-    keepSource: true,
-    pagerConfig: { enabled: false },
-    proxyConfig: {
-      ajax: {
-        async query() {
-          loadFailed.value = false;
-          try {
-            const list = await getWithdrawalAmountOptions();
-            return { list, total: list.length };
-          } catch (error) {
-            loadFailed.value = true;
-            throw error;
-          }
+const [Grid, gridApi] =
+  useVbenVxeGrid<WithdrawalAmountOptionApi.WithdrawalAmountOption>({
+    gridOptions: {
+      columns: useColumns(),
+      height: 'auto',
+      keepSource: true,
+      pagerConfig: { enabled: false },
+      proxyConfig: {
+        ajax: {
+          async query() {
+            loadFailed.value = false;
+            try {
+              const list = await getWithdrawalAmountOptions();
+              return { list, total: list.length };
+            } catch (error) {
+              loadFailed.value = true;
+              throw error;
+            }
+          },
         },
+        showLoading: false,
       },
-      showLoading: false,
-    },
-    rowConfig: { keyField: 'id' },
-    toolbarConfig: { custom: true, refresh: true, zoom: true },
-  } as VxeTableGridOptions<FinanceApi.WithdrawalAmountOption>,
-});
+      rowConfig: { keyField: 'id' },
+      toolbarConfig: { custom: true, refresh: true, zoom: true },
+    } as VxeTableGridOptions<WithdrawalAmountOptionApi.WithdrawalAmountOption>,
+  });
 
 function onCreate() {
   formDrawerApi.setData({}).open();
 }
 
-function onEdit(row: FinanceApi.WithdrawalAmountOption) {
+function onEdit(row: WithdrawalAmountOptionApi.WithdrawalAmountOption) {
   formDrawerApi.setData(row).open();
 }
 
-async function onDelete(row: FinanceApi.WithdrawalAmountOption) {
+async function onDelete(row: WithdrawalAmountOptionApi.WithdrawalAmountOption) {
   await removeWithdrawalAmountOption(row.id);
   ElMessage.success($t('page.finance.messages.removed'));
   await gridApi.query();

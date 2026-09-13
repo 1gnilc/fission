@@ -14,7 +14,7 @@ import {
 } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
-import { getPaymentSetting, updatePaymentSetting } from '#/api';
+import { getPaymentSetting, updatePaymentSetting } from '#/api/setting';
 import { $t } from '#/locales';
 
 interface PaymentSettingFormValues {

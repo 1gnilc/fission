@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { SettingApi } from '#/api';
+import type { SettingApi } from '#/api/setting';
 
 import { Page } from '@vben/common-ui';
 import { trimToNull } from '@vben/utils';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { getSettingLogPage } from '#/api';
+import { getSettingLogPage } from '#/api/setting';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../query';

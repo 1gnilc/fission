@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type {
+  DepositApi,
+  PaymentChannelApi,
+  PaymentProvider,
+} from '#/api/finance';
 
 import { onMounted, ref } from 'vue';
 
@@ -10,7 +14,7 @@ import { trimToNull } from '@vben/utils';
 import { ElAlert, ElButton, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getAdminDepositPage, getPaymentChannels } from '#/api';
+import { getAdminDepositPage, getPaymentChannels } from '#/api/finance';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
@@ -26,7 +30,7 @@ import Detail from './modules/detail.vue';
 
 import '../alert.css';
 
-const channels = ref<FinanceApi.PaymentChannel[]>([]);
+const channels = ref<PaymentChannelApi.PaymentChannel[]>([]);
 const channelLoadFailed = ref(false);
 const loadFailed = ref(false);
 
@@ -39,7 +43,7 @@ const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
   destroyOnClose: true,
 });
 
-const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
+const [Grid, gridApi] = useVbenVxeGrid<DepositApi.Deposit>({
   formOptions: {
     commonConfig: { labelWidth: 120 },
     schema: useGridFormSchema(channels),
@@ -98,7 +102,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Deposit>({
       search: true,
       zoom: true,
     },
-  } as VxeTableGridOptions<FinanceApi.Deposit>,
+  } as VxeTableGridOptions<DepositApi.Deposit>,
 });
 
 async function loadChannels() {
@@ -110,29 +114,29 @@ async function loadChannels() {
   }
 }
 
-function onDetail(row: FinanceApi.Deposit) {
+function onDetail(row: DepositApi.Deposit) {
   detailDrawerApi.setData(row).open();
 }
 
-function onComplete(row: FinanceApi.Deposit) {
+function onComplete(row: DepositApi.Deposit) {
   if (row.status !== 'PENDING') return;
   completionDrawerApi.setData(row).open();
 }
 
-function statusType(status: FinanceApi.DepositStatus) {
+function statusType(status: DepositApi.DepositStatus) {
   if (status === 'PAID') return 'success';
   if (status === 'CANCELLED') return 'info';
   return 'warning';
 }
 
-function providerLabel(provider: FinanceApi.PaymentProvider) {
+function providerLabel(provider: PaymentProvider) {
   return (
     paymentProviderOptions.find((option) => option.value === provider)?.label ??
     provider
   );
 }
 
-function paymentChannelLabel(row: FinanceApi.Deposit) {
+function paymentChannelLabel(row: DepositApi.Deposit) {
   return formatPaymentChannelTitleAndProvider(row, providerLabel(row.provider));
 }
 

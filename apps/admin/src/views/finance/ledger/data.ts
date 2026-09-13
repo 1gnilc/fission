@@ -1,7 +1,7 @@
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 
-import { FinanceApi } from '#/api';
+import { LedgerApi } from '#/api/finance';
 import { $t } from '#/locales';
 
 import {
@@ -25,7 +25,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
       component: 'Select',
       componentProps: {
         clearable: true,
-        options: FinanceApi.LedgerDirections.map((value) => ({
+        options: LedgerApi.LedgerDirections.map((value) => ({
           label: $t(ledgerDirectionMessageKeys[value]),
           value,
         })),
@@ -38,7 +38,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
       componentProps: {
         clearable: true,
         filterable: true,
-        options: FinanceApi.LedgerTypes.map((value) => ({
+        options: LedgerApi.LedgerTypes.map((value) => ({
           label: $t(ledgerTypeMessageKeys[value]),
           value,
         })),
@@ -81,7 +81,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
   ];
 }
 
-export function useColumns(): VxeTableGridColumns<FinanceApi.LedgerEntry> {
+export function useColumns(): VxeTableGridColumns<LedgerApi.LedgerEntry> {
   return [
     {
       field: 'id',

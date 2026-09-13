@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CustomerApi } from '#/api';
+import type { CustomerApi } from '#/api/customer';
 
 import { ref } from 'vue';
 
@@ -14,7 +14,7 @@ import {
   ElTag,
 } from 'element-plus';
 
-import { getCustomerInfo } from '#/api';
+import { getCustomerInfo } from '#/api/customer';
 import { $t } from '#/locales';
 
 import ReferralSummary from './referral-summary.vue';

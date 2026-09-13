@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { MarketApi } from '#/api';
+import type { MarketApi } from '#/api/market';
 
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
@@ -8,7 +8,7 @@ import { IconifyIcon } from '@vben/icons';
 import { ElMessage } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getProductCategoryList, removeProductCategory } from '#/api';
+import { getProductCategoryList, removeProductCategory } from '#/api/market';
 import { $t } from '#/locales';
 
 import { useColumns } from './data';

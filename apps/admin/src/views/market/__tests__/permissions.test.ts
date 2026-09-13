@@ -83,7 +83,7 @@ vi.mock('element-plus', async () => {
   return { ElImage: Empty, ElMessage: { success: vi.fn() }, ElTag: Empty };
 });
 
-vi.mock('#/api', () => ({
+vi.mock('#/api/market', () => ({
   getProductCategoryList: vi.fn(),
   getProductPage: vi.fn(),
   removeProduct: vi.fn(),

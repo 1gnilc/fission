@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { PermissionApi } from '#/api';
+import type { PermissionApi } from '#/api/system';
 
 import { nextTick, ref } from 'vue';
 
@@ -11,7 +11,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm } from '#/adapter/form';
-import { createPermission, updatePermission } from '#/api';
+import { createPermission, updatePermission } from '#/api/system';
 import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();

@@ -1,10 +1,19 @@
-import type { FinanceApi } from './finance';
+import type { PaymentProvider } from './payment-provider';
 
 import type { PageParams, PageResult } from '#/api/types';
 
 import { requestClient } from '#/api/request';
 
 export namespace WithdrawalApi {
+  export type PaymentCompletionSource = 'ADMIN' | 'PROVIDER';
+
+  export type TransferOrderStatus =
+    | 'ACCEPTED'
+    | 'FAILED'
+    | 'PROCESSING'
+    | 'REJECTED'
+    | 'SUCCEEDED';
+
   export const WithdrawalStatuses = [
     'PENDING',
     'APPROVED',
@@ -38,7 +47,7 @@ export namespace WithdrawalApi {
     paymentChannelId: null | string;
     channelTitle: null | string;
     phone: string;
-    provider: FinanceApi.PaymentProvider | null;
+    provider: null | PaymentProvider;
     providerChannelCode: null | string;
     transactionNo: null | string;
     rejectionReason: null | string;
@@ -55,14 +64,14 @@ export namespace WithdrawalApi {
     channelTitle: string;
     completionAdminId: null | string;
     completionReason: null | string;
-    completionSource: FinanceApi.PaymentCompletionSource | null;
+    completionSource: null | PaymentCompletionSource;
     completionTime: null | string;
     createTime: string;
     errorMsg: null | string;
     id: string;
     initiatedAt: string;
     paymentChannelId: string;
-    provider: FinanceApi.PaymentProvider;
+    provider: PaymentProvider;
     providerChannelCode: null | string;
     providerTransactionNo: null | string;
     status: 'COMPLETED' | 'FAILED' | 'IN_PROGRESS';
@@ -72,7 +81,7 @@ export namespace WithdrawalApi {
 
   export interface TransferChannelOption {
     id: string;
-    provider: FinanceApi.PaymentProvider;
+    provider: PaymentProvider;
     providerChannelCode: null | string;
     title: string;
   }
@@ -85,7 +94,7 @@ export namespace WithdrawalApi {
   export interface TransferOrderQueryResult {
     providerTransactionNo: string;
     queriedAt: string;
-    status: FinanceApi.TransferOrderStatus;
+    status: TransferOrderStatus;
     transferAmount: string;
   }
 

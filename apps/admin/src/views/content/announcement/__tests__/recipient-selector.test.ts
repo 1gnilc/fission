@@ -1,5 +1,5 @@
 /* eslint-disable vue/one-component-per-file -- Local stubs keep the recipient workflow test focused. */
-import type { ContentApi } from '#/api';
+import type { ContentApi } from '#/api/content';
 
 import { mount } from '@vue/test-utils';
 
@@ -12,7 +12,7 @@ const runtime = vi.hoisted(() => ({
   search: vi.fn(),
 }));
 
-vi.mock('#/api', () => ({
+vi.mock('#/api/content', () => ({
   ContentApi: { AnnouncementRecipientLimit: 1000 },
   searchAnnouncementRecipients: runtime.search,
 }));

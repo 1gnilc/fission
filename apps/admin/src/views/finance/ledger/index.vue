@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type { LedgerApi } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -10,7 +10,7 @@ import { trimToNull } from '@vben/utils';
 import { ElAlert, ElButton, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import { getAdminLedgerPage } from '#/api';
+import { getAdminLedgerPage } from '#/api/finance';
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
@@ -22,7 +22,7 @@ import { useColumns, useGridFormSchema } from './data';
 
 const loadFailed = ref(false);
 
-const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.LedgerEntry>({
+const [Grid, gridApi] = useVbenVxeGrid<LedgerApi.LedgerEntry>({
   formOptions: {
     schema: useGridFormSchema(),
     submitOnChange: false,
@@ -72,7 +72,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.LedgerEntry>({
       search: true,
       zoom: true,
     },
-  } as VxeTableGridOptions<FinanceApi.LedgerEntry>,
+  } as VxeTableGridOptions<LedgerApi.LedgerEntry>,
 });
 
 function onRetry() {

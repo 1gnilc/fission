@@ -1,7 +1,7 @@
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 
-import { CustomerApi } from '#/api';
+import { CustomerApi } from '#/api/customer';
 import { $t } from '#/locales';
 
 export type CustomerBalanceOperation = 'ADD' | 'DEDUCT';

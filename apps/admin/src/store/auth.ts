@@ -15,7 +15,7 @@ import {
   getMenuAccessCodes,
   login as loginAdmin,
   logout as logoutAdmin,
-} from '#/api';
+} from '#/api/core';
 import { $t } from '#/locales';
 
 export const useAuthStore = defineStore('auth', () => {

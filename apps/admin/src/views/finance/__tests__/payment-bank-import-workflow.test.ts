@@ -8,9 +8,7 @@ import PaymentBankImport from '../payment-bank/modules/import.vue';
 
 const runtime = vi.hoisted(() => ({
   api: {
-    FinanceApi: {
-      PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'] as const,
-    },
+    PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'] as const,
     importPaymentBanks: vi.fn(),
   },
   confirmClose: vi.fn(),
@@ -25,7 +23,7 @@ const runtime = vi.hoisted(() => ({
   messages: { error: vi.fn(), success: vi.fn() },
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/finance', () => runtime.api);
 vi.mock('#/locales', () => ({
   $t: (key: string, params?: Record<string, unknown>) =>
     params ? `${key}:${JSON.stringify(params)}` : key,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { AdminApi } from '#/api';
+import type { AdminApi } from '#/api/system';
 
 import { nextTick, ref } from 'vue';
 
@@ -11,7 +11,7 @@ import { ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
-import { createAdmin, updateAdmin } from '#/api';
+import { createAdmin, updateAdmin } from '#/api/system';
 import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();

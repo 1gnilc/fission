@@ -8,7 +8,7 @@ import { useAccessStore } from '@vben/stores';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getAdminWithdrawalPendingCount } from '#/api';
+import { getAdminWithdrawalPendingCount } from '#/api/finance';
 import { useMenuBadgeStore } from '#/store';
 
 import { usePendingWork } from './use-pending-work';
@@ -17,7 +17,7 @@ const api = vi.hoisted(() => ({
   getAdminWithdrawalPendingCount: vi.fn(),
 }));
 
-vi.mock('#/api', () => api);
+vi.mock('#/api/finance', () => api);
 
 const POLLING_INTERVAL_MS = 20_000;
 const WITHDRAWAL_MENU_PATH = '/customer/withdrawal';

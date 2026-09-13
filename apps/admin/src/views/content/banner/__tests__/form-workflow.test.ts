@@ -97,7 +97,7 @@ vi.mock('#/adapter/form', async () => {
   };
 });
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/content', () => runtime.api);
 vi.mock('#/composables/use-image-upload', () => ({
   IMAGE_TYPES: ['image/png'],
   uploadImage: runtime.uploadImage,

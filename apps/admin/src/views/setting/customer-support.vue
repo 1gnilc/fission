@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VbenFormSchema } from '#/adapter/form';
-import type { SettingApi } from '#/api';
+import type { SettingApi } from '#/api/setting';
 
 import { computed, onMounted, ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
@@ -15,7 +15,7 @@ import { useVbenForm, z } from '#/adapter/form';
 import {
   getCustomerSupportSettings,
   updateCustomerSupportSettings,
-} from '#/api';
+} from '#/api/setting';
 import { $t } from '#/locales';
 
 interface CustomerSupportForm {

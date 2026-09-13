@@ -24,7 +24,7 @@ const runtime = vi.hoisted(() => ({
   warning: vi.fn(),
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/statistics', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('@vben/locales', () => ({
   useI18n: () => ({ locale: { value: 'en-US' } }),

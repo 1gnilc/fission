@@ -1,4 +1,4 @@
-import type { WithdrawalApi } from '#/api';
+import type { WithdrawalApi } from '#/api/finance';
 import type { PageParams } from '#/api/types';
 
 import { trimToNull } from '@vben/utils';

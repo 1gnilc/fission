@@ -11,7 +11,10 @@ import { ElAlert, ElMessage } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { useVbenForm, z } from '#/adapter/form';
-import { getCustomerInfo, updateCustomerDailyEarningRate } from '#/api';
+import {
+  getCustomerInfo,
+  updateCustomerDailyEarningRate,
+} from '#/api/customer';
 import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();

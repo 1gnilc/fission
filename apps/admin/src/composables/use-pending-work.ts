@@ -4,7 +4,7 @@ import { useAccessStore } from '@vben/stores';
 
 import { createSharedComposable } from '@vueuse/core';
 
-import { getAdminWithdrawalPendingCount } from '#/api';
+import { getAdminWithdrawalPendingCount } from '#/api/finance';
 import { useMenuBadgeStore } from '#/store';
 
 const PENDING_WORK_POLL_INTERVAL_MS = 20_000;

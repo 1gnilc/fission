@@ -22,7 +22,7 @@ const runtime = vi.hoisted(() => ({
   configs: [] as TeamGridConfig[],
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/customer', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('#/adapter/vxe-table', async () => {
   const { defineComponent, h } = await import('vue');

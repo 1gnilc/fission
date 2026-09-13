@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FinanceApi } from '#/api';
+import type { DepositApi } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -12,13 +12,13 @@ import {
   ElDescriptionsItem,
 } from 'element-plus';
 
-import { getAdminDepositDetail } from '#/api';
+import { getAdminDepositDetail } from '#/api/finance';
 import { $t } from '#/locales';
 
 import PaymentEvidence from '../../components/payment-evidence.vue';
 
-const deposit = ref<FinanceApi.Deposit>();
-const detail = ref<FinanceApi.DepositDetail>();
+const deposit = ref<DepositApi.Deposit>();
+const detail = ref<DepositApi.DepositDetail>();
 const detailLoading = ref(false);
 const detailFailed = ref(false);
 
@@ -30,7 +30,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       detail.value = undefined;
       return;
     }
-    deposit.value = drawerApi.getData<FinanceApi.Deposit>();
+    deposit.value = drawerApi.getData<DepositApi.Deposit>();
     drawerApi.setState({ title: $t('page.finance.deposit.detailTitle') });
     await loadDetail();
   },

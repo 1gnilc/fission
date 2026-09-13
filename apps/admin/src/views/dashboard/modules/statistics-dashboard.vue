@@ -28,7 +28,7 @@ import {
   getStatisticsOverview,
   getStatisticsRange,
   StatisticsApi,
-} from '#/api';
+} from '#/api/statistics';
 import { $t } from '#/locales';
 
 import {

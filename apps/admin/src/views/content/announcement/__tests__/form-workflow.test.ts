@@ -111,7 +111,7 @@ vi.mock('element-plus', async () => {
   };
 });
 
-vi.mock('#/api', () => ({
+vi.mock('#/api/content', () => ({
   ContentApi: {
     AnnouncementScopes: ['ALL_CUSTOMERS', 'SPECIFIC_CUSTOMERS'],
     AnnouncementRecipientLimit: 1000,

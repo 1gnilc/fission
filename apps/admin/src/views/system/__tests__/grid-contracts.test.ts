@@ -40,7 +40,7 @@ vi.mock('#/adapter/form', () => ({
   z: {},
 }));
 
-vi.mock('#/api', () => ({
+vi.mock('#/api/system', () => ({
   ...runtime.api,
   MenuApi: {
     BadgeTypes: [],

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ElTree } from 'element-plus';
 
-import type { MenuApi, RoleApi } from '#/api';
+import type { MenuApi, RoleApi } from '#/api/system';
 
 import { nextTick, ref } from 'vue';
 
@@ -11,7 +11,7 @@ import { isEqual } from '@vben/utils';
 import { ElMessage, ElTree as ElTreeComponent } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
-import { getMenuTree, getRoleMenuIds, saveRoleMenus } from '#/api';
+import { getMenuTree, getRoleMenuIds, saveRoleMenus } from '#/api/system';
 import { $t } from '#/locales';
 
 interface MenuTreeNode extends Omit<MenuApi.Menu, 'children'> {

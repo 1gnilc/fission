@@ -10,7 +10,7 @@ import { ProfileBaseSetting } from '@vben/common-ui';
 import { ElMessage } from 'element-plus';
 
 import { z } from '#/adapter/form';
-import { getAdminUserInfo, updateProfile } from '#/api';
+import { getAdminUserInfo, updateProfile } from '#/api/core';
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
 

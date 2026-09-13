@@ -32,7 +32,7 @@ const runtime = vi.hoisted(() => ({
   formValues: {} as Record<string, unknown>,
 }));
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/customer', () => runtime.api);
 vi.mock('#/locales', () => ({
   $t: (key: string, params?: Record<string, unknown>) =>
     params ? `${key}:${JSON.stringify(params)}` : key,

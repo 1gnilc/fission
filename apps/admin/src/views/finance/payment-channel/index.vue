@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { FinanceApi } from '#/api';
+import type { PaymentChannelApi } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -10,7 +10,10 @@ import { IconifyIcon } from '@vben/icons';
 import { ElAlert, ElButton, ElMessageBox, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getPaymentChannels, queryPaymentChannelMchBalance } from '#/api';
+import {
+  getPaymentChannels,
+  queryPaymentChannelMchBalance,
+} from '#/api/finance';
 import { $t } from '#/locales';
 
 import { defaultPaymentProvider } from '../payment-provider-options';
@@ -25,7 +28,7 @@ const [FormDrawer, formDrawerApi] = useVbenDrawer({
   destroyOnClose: true,
 });
 
-const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentChannel>({
+const [Grid, gridApi] = useVbenVxeGrid<PaymentChannelApi.PaymentChannel>({
   gridOptions: {
     columns: useColumns(),
     height: 'auto',
@@ -48,7 +51,7 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentChannel>({
     },
     rowConfig: { keyField: 'id' },
     toolbarConfig: { custom: true, refresh: true, zoom: true },
-  } as VxeTableGridOptions<FinanceApi.PaymentChannel>,
+  } as VxeTableGridOptions<PaymentChannelApi.PaymentChannel>,
 });
 
 function onCreate() {
@@ -57,7 +60,7 @@ function onCreate() {
     .open();
 }
 
-function onEdit(row: FinanceApi.PaymentChannel) {
+function onEdit(row: PaymentChannelApi.PaymentChannel) {
   formDrawerApi.setData(row).open();
 }
 
@@ -65,7 +68,7 @@ function onRefresh() {
   void gridApi.query();
 }
 
-async function onQueryMchBalance(row: FinanceApi.PaymentChannel) {
+async function onQueryMchBalance(row: PaymentChannelApi.PaymentChannel) {
   if (queryingBalanceIds.value.has(row.id)) return;
   queryingBalanceIds.value = new Set(queryingBalanceIds.value).add(row.id);
   try {

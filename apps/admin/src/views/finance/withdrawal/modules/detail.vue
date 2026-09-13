@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WithdrawalDetailData } from '../drawer-contracts';
 
-import type { WithdrawalApi } from '#/api';
+import type { WithdrawalApi } from '#/api/finance';
 
 import { onBeforeUnmount, ref } from 'vue';
 
@@ -9,7 +9,7 @@ import { useVbenDrawer } from '@vben/common-ui';
 
 import { ElAlert, ElButton } from 'element-plus';
 
-import { getAdminWithdrawalDetail } from '#/api';
+import { getAdminWithdrawalDetail } from '#/api/finance';
 import { $t } from '#/locales';
 
 import PaymentEvidence from '../../components/payment-evidence.vue';

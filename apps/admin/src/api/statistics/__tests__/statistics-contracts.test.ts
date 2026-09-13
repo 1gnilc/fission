@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getStatisticsOverview, getStatisticsRange } from '..';
+import { getStatisticsOverview, getStatisticsRange } from '#/api/statistics';
 
 const request = vi.hoisted(() => ({ post: vi.fn() }));
 

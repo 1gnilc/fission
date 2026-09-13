@@ -46,7 +46,7 @@ vi.mock('vue-router', () => ({
     runtime.leaveGuards.push(guard);
   },
 }));
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/setting', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
 vi.mock('#/adapter/vxe-table', async () => {

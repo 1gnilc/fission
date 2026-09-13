@@ -1,4 +1,4 @@
-import type { ContentApi } from '#/api';
+import type { ContentApi } from '#/api/content';
 
 const contentLocaleMessageKeys = {
   'en-US': 'page.contentCommon.locales.en-US',

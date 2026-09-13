@@ -4,7 +4,7 @@ import type { I18nMessage } from '@vben/common-ui';
 import type { MenuForm, MenuType } from '../data';
 
 import type { VbenFormSchema } from '#/adapter/form';
-import type { MenuApi } from '#/api';
+import type { MenuApi } from '#/api/system';
 
 import { nextTick, ref } from 'vue';
 
@@ -21,7 +21,7 @@ import {
   MenuApi as MenuConstants,
   saveI18nMessage,
   updateMenu,
-} from '#/api';
+} from '#/api/system';
 import { $t, SUPPORTED_LOCALES } from '#/locales';
 import { reloadDynamicMessages } from '#/locales/dynamic';
 

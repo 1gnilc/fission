@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FinanceApi } from '#/api';
+import type { PaymentBankApi, PaymentProvider } from '#/api/finance';
 
 import { ref } from 'vue';
 
@@ -16,7 +16,7 @@ import {
 } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
-import { importPaymentBanks } from '#/api';
+import { importPaymentBanks } from '#/api/finance';
 import { $t } from '#/locales';
 
 import {
@@ -33,10 +33,8 @@ const emit = defineEmits<{ success: [] }>();
 const ACCEPTED_EXTENSIONS = new Set(['csv', 'ods', 'xls', 'xlsx']);
 
 const fileInput = ref<HTMLInputElement>();
-const selectedProvider = ref<FinanceApi.PaymentProvider>(
-  defaultPaymentProvider,
-);
-const banks = ref<FinanceApi.PaymentBankImport['banks']>([]);
+const selectedProvider = ref<PaymentProvider>(defaultPaymentProvider);
+const banks = ref<PaymentBankApi.PaymentBankImport['banks']>([]);
 const selectedFileName = ref('');
 const blankRowCount = ref(0);
 const parseError = ref('');

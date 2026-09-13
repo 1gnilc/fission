@@ -2,7 +2,7 @@
 import type { MenuFormDrawerData } from './modules/form.vue';
 
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
-import type { MenuApi } from '#/api';
+import type { MenuApi } from '#/api/system';
 
 import { ref } from 'vue';
 
@@ -12,7 +12,12 @@ import { IconifyIcon } from '@vben/icons';
 import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getMenuTree, getRoleList, getRoleMenuIds, removeMenu } from '#/api';
+import {
+  getMenuTree,
+  getRoleList,
+  getRoleMenuIds,
+  removeMenu,
+} from '#/api/system';
 import { $t } from '#/locales';
 
 import {

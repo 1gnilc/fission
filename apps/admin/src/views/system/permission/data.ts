@@ -1,6 +1,6 @@
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
-import type { PermissionApi } from '#/api';
+import type { PermissionApi } from '#/api/system';
 
 import { $t } from '#/locales';
 
