@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import BalanceDrawer from '../modules/balance.vue';
+import BalanceDrawer from '../components/balance.vue';
 
 const runtime = vi.hoisted(() => ({
   api: {

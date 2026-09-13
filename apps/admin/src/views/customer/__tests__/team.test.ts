@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import CustomerTeam from '../modules/team.vue';
+import CustomerTeam from '../components/team.vue';
 
 interface TeamGridConfig {
   gridOptions: {

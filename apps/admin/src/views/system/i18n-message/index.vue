@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { I18nMessageFormDrawerData } from './modules/form.vue';
+import type { I18nMessageFormDrawerData } from './components/form.vue';
 
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { I18nMessageApi } from '#/api/system';
@@ -20,8 +20,8 @@ import {
 import { $t, SUPPORTED_LOCALES } from '#/locales';
 import { reloadDynamicMessages } from '#/locales/dynamic';
 
+import Form from './components/form.vue';
 import { useColumns, useGridFormSchema } from './data';
-import Form from './modules/form.vue';
 
 const categories = ref<string[]>([]);
 

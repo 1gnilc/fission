@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ReferralTierDrawer from '../modules/referral-tier.vue';
+import ReferralTierDrawer from '../components/referral-tier.vue';
 
 const runtime = vi.hoisted(() => ({
   api: { updateCustomerReferralTier: vi.fn() },

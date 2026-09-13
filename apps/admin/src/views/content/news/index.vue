@@ -20,8 +20,8 @@ import {
 import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
+import Form from './components/form.vue';
 import { useColumns, useGridFormSchema } from './data';
-import Form from './modules/form.vue';
 
 const VIEW_COUNT_PATTERN = /^(?:0|[1-9]\d*)$/;
 

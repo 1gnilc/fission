@@ -2,8 +2,8 @@ import { flushPromises } from '@vue/test-utils';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import DepositCompletion from '../deposit/modules/completion.vue';
-import DepositDetail from '../deposit/modules/detail.vue';
+import DepositCompletion from '../deposit/components/completion.vue';
+import DepositDetail from '../deposit/components/detail.vue';
 
 // Install adapter fixtures before importing the workflows, independent of import sorting.
 const { button, drawerOptions, mountDrawer, runtime } = await vi.hoisted(

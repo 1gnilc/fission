@@ -20,9 +20,9 @@ import {
 import { $t } from '#/locales';
 
 import ChecklistDrawer from '../components/checklist-drawer.vue';
+import Form from './components/form.vue';
+import Menu from './components/menu.vue';
 import { useColumns, useGridFormSchema } from './data';
-import Form from './modules/form.vue';
-import Menu from './modules/menu.vue';
 
 const [FormDrawer, formDrawerApi] = useVbenDrawer({
   connectedComponent: Form,

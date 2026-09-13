@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import AdminForm from '../modules/form.vue';
+import AdminForm from '../components/form.vue';
 
 const runtime = vi.hoisted(() => ({
   api: {

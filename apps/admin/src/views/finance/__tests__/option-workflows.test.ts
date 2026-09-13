@@ -5,13 +5,13 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import DepositAmountForm from '../deposit-amount/components/form.vue';
 import DepositAmountPage from '../deposit-amount/index.vue';
-import DepositAmountForm from '../deposit-amount/modules/form.vue';
+import PaymentBankForm from '../payment-bank/components/form.vue';
 import PaymentBankPage from '../payment-bank/index.vue';
-import PaymentBankForm from '../payment-bank/modules/form.vue';
+import PaymentChannelForm from '../payment-channel/components/form.vue';
 import PaymentChannelPage from '../payment-channel/index.vue';
-import PaymentChannelForm from '../payment-channel/modules/form.vue';
-import WithdrawalAmountForm from '../withdrawal-amount/modules/form.vue';
+import WithdrawalAmountForm from '../withdrawal-amount/components/form.vue';
 
 interface FinanceAction {
   auth?: string;

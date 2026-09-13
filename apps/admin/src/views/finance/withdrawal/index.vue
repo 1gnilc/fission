@@ -46,15 +46,15 @@ import {
   canRejectWithdrawal,
   canStartTransferAttempt,
 } from './action-availability';
+import Detail from './components/detail.vue';
+import ReasonConfirmation from './components/reason-confirmation.vue';
+import Recipient from './components/recipient.vue';
+import Remark from './components/remark.vue';
+import TransferAcknowledgement from './components/transfer-acknowledgement.vue';
+import TransferInitiation from './components/transfer-initiation.vue';
+import TransferReconciliation from './components/transfer-reconciliation.vue';
+import TransferRetry from './components/transfer-retry.vue';
 import { useColumns, useGridFormSchema } from './data';
-import Detail from './modules/detail.vue';
-import ReasonConfirmation from './modules/reason-confirmation.vue';
-import Recipient from './modules/recipient.vue';
-import Remark from './modules/remark.vue';
-import TransferAcknowledgement from './modules/transfer-acknowledgement.vue';
-import TransferInitiation from './modules/transfer-initiation.vue';
-import TransferReconciliation from './modules/transfer-reconciliation.vue';
-import TransferRetry from './modules/transfer-retry.vue';
 import { toWithdrawalQuery } from './query';
 
 import '../alert.css';

@@ -20,8 +20,8 @@ import {
 } from '../message-keys';
 import { formatPaymentChannel } from '../payment-channel-label';
 import { paymentProviderOptions } from '../payment-provider-options';
+import Detail from './components/detail.vue';
 import { paymentOperationLabel, useColumns, useGridFormSchema } from './data';
-import Detail from './modules/detail.vue';
 
 const loadFailed = ref(false);
 

@@ -3,7 +3,7 @@ import { mount, shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import DailyEarningRateDrawer from '../modules/daily-earning-rate.vue';
+import DailyEarningRateDrawer from '../components/daily-earning-rate.vue';
 
 interface DrawerOptions {
   onBeforeClose: () => Promise<boolean>;

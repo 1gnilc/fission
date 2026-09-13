@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import WithdrawalAccountDrawer from '../modules/withdrawal-account.vue';
+import WithdrawalAccountDrawer from '../components/withdrawal-account.vue';
 
 interface DrawerOptions {
   onBeforeClose: () => Promise<boolean>;

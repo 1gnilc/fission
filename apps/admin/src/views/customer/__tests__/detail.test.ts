@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import CustomerDetailDrawer from '../modules/detail.vue';
+import CustomerDetailDrawer from '../components/detail.vue';
 
 const customer = {
   activeCity: 'Lagos',
@@ -48,7 +48,7 @@ const runtime = vi.hoisted(() => ({
 vi.mock('#/api/customer', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
-vi.mock('../modules/team.vue', async () => {
+vi.mock('../components/team.vue', async () => {
   const { defineComponent, h } = await import('vue');
   return {
     default: defineComponent({

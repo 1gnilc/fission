@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PasswordDrawer from '../modules/password.vue';
+import PasswordDrawer from '../components/password.vue';
 import { isValidCustomerPassword } from '../validation';
 
 const runtime = vi.hoisted(() => ({

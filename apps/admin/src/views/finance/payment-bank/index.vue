@@ -15,9 +15,9 @@ import { getPaymentBankPage } from '#/api/finance';
 import { $t } from '#/locales';
 
 import { paymentProviderOptions } from '../payment-provider-options';
+import Form from './components/form.vue';
+import Import from './components/import.vue';
 import { useColumns, useGridFormSchema } from './data';
-import Form from './modules/form.vue';
-import Import from './modules/import.vue';
 
 const loadFailed = ref(false);
 

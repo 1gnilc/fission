@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import BannerForm from '../modules/form.vue';
+import BannerForm from '../components/form.vue';
 
 interface DrawerOptions {
   onBeforeClose: () => Promise<boolean>;

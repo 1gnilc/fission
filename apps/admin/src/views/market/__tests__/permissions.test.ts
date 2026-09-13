@@ -95,11 +95,11 @@ vi.mock('../product/data', () => ({
   useColumns: () => [],
   useGridFormSchema: () => [],
 }));
-vi.mock('../category/modules/form.vue', async () => {
+vi.mock('../category/components/form.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
-vi.mock('../product/modules/form.vue', async () => {
+vi.mock('../product/components/form.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });

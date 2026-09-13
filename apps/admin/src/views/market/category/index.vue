@@ -11,8 +11,8 @@ import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import { getProductCategoryList, removeProductCategory } from '#/api/market';
 import { $t } from '#/locales';
 
+import Form from './components/form.vue';
 import { useColumns } from './data';
-import Form from './modules/form.vue';
 
 const [FormDrawer, formDrawerApi] = useVbenDrawer({
   connectedComponent: Form,

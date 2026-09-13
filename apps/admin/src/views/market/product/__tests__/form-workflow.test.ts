@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ProductForm from '../modules/form.vue';
+import ProductForm from '../components/form.vue';
 
 interface CapturedDrawerOptions {
   onBeforeClose: () => Promise<boolean>;

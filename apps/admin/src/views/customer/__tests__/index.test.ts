@@ -140,37 +140,37 @@ vi.mock('#/adapter/vxe-table', async () => {
   };
 });
 
-vi.mock('../modules/detail.vue', async () => {
+vi.mock('../components/detail.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
 
-vi.mock('../modules/team-drawer.vue', async () => {
+vi.mock('../components/team-drawer.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
 
-vi.mock('../modules/balance.vue', async () => {
+vi.mock('../components/balance.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
 
-vi.mock('../modules/password.vue', async () => {
+vi.mock('../components/password.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
 
-vi.mock('../modules/referral-tier.vue', async () => {
+vi.mock('../components/referral-tier.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
 
-vi.mock('../modules/daily-earning-rate.vue', async () => {
+vi.mock('../components/daily-earning-rate.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
 
-vi.mock('../modules/withdrawal-account.vue', async () => {
+vi.mock('../components/withdrawal-account.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });

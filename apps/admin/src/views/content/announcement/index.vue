@@ -19,8 +19,8 @@ import {
 import { $t } from '#/locales';
 
 import { announcementScopeMessageKeys } from '../message-keys';
+import Form from './components/form.vue';
 import { useColumns } from './data';
-import Form from './modules/form.vue';
 
 const { hasAccessByCodes } = useAccess();
 const canEnable = hasAccessByCodes(['content:announcement:enable']);

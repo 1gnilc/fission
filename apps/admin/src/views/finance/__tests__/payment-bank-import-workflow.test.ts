@@ -3,8 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import PaymentBankImport from '../payment-bank/components/import.vue';
 import { MAX_PAYMENT_BANK_IMPORT_FILE_BYTES } from '../payment-bank/import';
-import PaymentBankImport from '../payment-bank/modules/import.vue';
 
 const runtime = vi.hoisted(() => ({
   api: {

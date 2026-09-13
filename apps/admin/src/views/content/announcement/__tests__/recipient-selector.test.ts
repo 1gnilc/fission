@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import RecipientSelector from '../modules/recipient-selector.vue';
+import RecipientSelector from '../components/recipient-selector.vue';
 
 const runtime = vi.hoisted(() => ({
   messages: { error: vi.fn(), warning: vi.fn() },

@@ -12,8 +12,8 @@ import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import { getImagePage, removeImage } from '#/api/system';
 import { $t } from '#/locales';
 
+import Form from './components/form.vue';
 import { useColumns } from './data';
-import Form from './modules/form.vue';
 
 const { copy } = useClipboard({ legacy: true });
 

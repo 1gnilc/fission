@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import AnnouncementForm from '../modules/form.vue';
+import AnnouncementForm from '../components/form.vue';
 
 interface DrawerOptions {
   onBeforeClose: () => Promise<boolean>;
@@ -130,7 +130,7 @@ vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 vi.mock('#/adapter/confirm-discard-changes', () => ({
   confirmDiscardChanges: runtime.confirmClose,
 }));
-vi.mock('../modules/recipient-selector.vue', async () => {
+vi.mock('../components/recipient-selector.vue', async () => {
   const { defineComponent } = await import('vue');
   return {
     default: defineComponent({

@@ -4,15 +4,15 @@ import { flushPromises } from '@vue/test-utils';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import WithdrawalDetail from '../withdrawal/modules/detail.vue';
-import ReasonConfirmation from '../withdrawal/modules/reason-confirmation.vue';
-import Recipient from '../withdrawal/modules/recipient.vue';
-import Remark from '../withdrawal/modules/remark.vue';
-import TransferAcknowledgement from '../withdrawal/modules/transfer-acknowledgement.vue';
-import TransferInitiation from '../withdrawal/modules/transfer-initiation.vue';
-import TransferOrderQuery from '../withdrawal/modules/transfer-order-query.vue';
-import TransferReconciliation from '../withdrawal/modules/transfer-reconciliation.vue';
-import TransferRetry from '../withdrawal/modules/transfer-retry.vue';
+import WithdrawalDetail from '../withdrawal/components/detail.vue';
+import ReasonConfirmation from '../withdrawal/components/reason-confirmation.vue';
+import Recipient from '../withdrawal/components/recipient.vue';
+import Remark from '../withdrawal/components/remark.vue';
+import TransferAcknowledgement from '../withdrawal/components/transfer-acknowledgement.vue';
+import TransferInitiation from '../withdrawal/components/transfer-initiation.vue';
+import TransferOrderQuery from '../withdrawal/components/transfer-order-query.vue';
+import TransferReconciliation from '../withdrawal/components/transfer-reconciliation.vue';
+import TransferRetry from '../withdrawal/components/transfer-retry.vue';
 
 // Install adapter fixtures before importing the workflows, independent of import sorting.
 const { button, drawerOptions, mountDrawer, runtime, withdrawal } =

@@ -17,8 +17,8 @@ import {
 import { $t } from '#/locales';
 
 import { defaultPaymentProvider } from '../payment-provider-options';
+import Form from './components/form.vue';
 import { useColumns } from './data';
-import Form from './modules/form.vue';
 
 const loadFailed = ref(false);
 const queryingBalanceIds = ref(new Set<string>());

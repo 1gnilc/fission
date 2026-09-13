@@ -188,15 +188,15 @@ vi.mock('element-plus', async () => {
   };
 });
 
-vi.mock('../banner/modules/form.vue', async () => {
+vi.mock('../banner/components/form.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
-vi.mock('../news/modules/form.vue', async () => {
+vi.mock('../news/components/form.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
-vi.mock('../announcement/modules/form.vue', async () => {
+vi.mock('../announcement/components/form.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });

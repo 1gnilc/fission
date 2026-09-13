@@ -24,9 +24,9 @@ import {
 } from '../message-keys';
 import { formatPaymentChannelTitleAndProvider } from '../payment-channel-label';
 import { paymentProviderOptions } from '../payment-provider-options';
+import Completion from './components/completion.vue';
+import Detail from './components/detail.vue';
 import { useColumns, useGridFormSchema } from './data';
-import Completion from './modules/completion.vue';
-import Detail from './modules/detail.vue';
 
 import '../alert.css';
 

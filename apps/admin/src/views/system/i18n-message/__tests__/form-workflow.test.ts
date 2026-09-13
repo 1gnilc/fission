@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import I18nMessageForm from '../modules/form.vue';
+import I18nMessageForm from '../components/form.vue';
 
 const runtime = vi.hoisted(() => ({
   api: {

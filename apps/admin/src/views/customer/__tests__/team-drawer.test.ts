@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import CustomerTeamDrawer from '../modules/team-drawer.vue';
+import CustomerTeamDrawer from '../components/team-drawer.vue';
 
 const customer = {
   autoTier: false,
@@ -33,7 +33,7 @@ vi.mock('#/locales', () => ({
       : key,
 }));
 
-vi.mock('../modules/team.vue', async () => {
+vi.mock('../components/team.vue', async () => {
   const { defineComponent, h } = await import('vue');
   return {
     default: defineComponent({

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MenuFormDrawerData } from './modules/form.vue';
+import type { MenuFormDrawerData } from './components/form.vue';
 
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { MenuApi } from '#/api/system';
@@ -20,13 +20,13 @@ import {
 } from '#/api/system';
 import { $t } from '#/locales';
 
+import Form from './components/form.vue';
 import {
   menuTypeMessageKeys,
   menuTypeTagTypes,
   useColumns,
   useGridFormSchema,
 } from './data';
-import Form from './modules/form.vue';
 
 const menuTree = ref<MenuApi.Menu[]>([]);
 

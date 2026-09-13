@@ -17,8 +17,8 @@ import {
 } from '#/api/finance';
 import { $t } from '#/locales';
 
+import Form from './components/form.vue';
 import { useColumns } from './data';
-import Form from './modules/form.vue';
 
 const loadFailed = ref(false);
 

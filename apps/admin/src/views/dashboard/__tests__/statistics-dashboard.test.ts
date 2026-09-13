@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import StatisticsDashboard from '../modules/statistics-dashboard.vue';
+import StatisticsDashboard from '../components/statistics-dashboard.vue';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

@@ -21,14 +21,14 @@ import {
 } from '#/api/customer';
 import { $t } from '#/locales';
 
+import Balance from './components/balance.vue';
+import DailyEarningRate from './components/daily-earning-rate.vue';
+import Detail from './components/detail.vue';
+import Password from './components/password.vue';
+import ReferralTier from './components/referral-tier.vue';
+import CustomerTeamDrawer from './components/team-drawer.vue';
+import WithdrawalAccount from './components/withdrawal-account.vue';
 import { formatReferralTier, useColumns, useGridFormSchema } from './data';
-import Balance from './modules/balance.vue';
-import DailyEarningRate from './modules/daily-earning-rate.vue';
-import Detail from './modules/detail.vue';
-import Password from './modules/password.vue';
-import ReferralTier from './modules/referral-tier.vue';
-import CustomerTeamDrawer from './modules/team-drawer.vue';
-import WithdrawalAccount from './modules/withdrawal-account.vue';
 
 const { hasAccessByCodes } = useAccess();
 const automaticTierUpdatingIds = ref(new Set<string>());

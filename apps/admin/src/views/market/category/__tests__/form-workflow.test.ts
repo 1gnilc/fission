@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import CategoryForm from '../modules/form.vue';
+import CategoryForm from '../components/form.vue';
 
 interface CapturedDrawerOptions {
   onBeforeClose: () => Promise<boolean>;
