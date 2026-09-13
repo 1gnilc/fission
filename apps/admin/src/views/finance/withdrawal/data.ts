@@ -1,4 +1,4 @@
-import type { WithdrawalFilters } from './query';
+import type { WithdrawalQueryFormValues } from './query';
 
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
@@ -14,7 +14,7 @@ const dateTimeRangeComponentProps = {
   startPlaceholder: $t('page.finance.fields.rangeStart'),
 } as const;
 
-export function useGridFormSchema(): VbenFormSchema<WithdrawalFilters>[] {
+export function useGridFormSchema(): VbenFormSchema<WithdrawalQueryFormValues>[] {
   return [
     {
       component: 'Input',

@@ -5,7 +5,7 @@ import { trimToNull } from '@vben/utils';
 
 import { toUtcRange } from '../../query';
 
-export interface WithdrawalFilters {
+export interface WithdrawalQueryFormValues {
   amountMax?: string;
   amountMin?: string;
   appliedRange?: [string, string];
@@ -18,7 +18,7 @@ export interface WithdrawalFilters {
 }
 
 export function toWithdrawalQuery(
-  values: WithdrawalFilters,
+  values: WithdrawalQueryFormValues,
   page: PageParams,
 ): WithdrawalApi.WithdrawalQuery {
   const filters = trimToNull({
