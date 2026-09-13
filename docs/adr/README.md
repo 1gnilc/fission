@@ -33,6 +33,7 @@ Records below are current accepted decisions, including older files without stat
 - [0023: Initialize the top-level Customer inviter](0023-initialize-top-level-customer-inviter.md)
 - [0033: Separate Authentication, Authorization, and Access Denied Handling](0033-separate-authentication-authorization-and-denied-handling.md)
 - [0040: Prefer module-level Admin management roles](0040-prefer-module-level-admin-management-roles.md)
+- [0041: Bind Admin Transfer commands to the observed Attempt](0041-bind-admin-transfer-commands-to-the-observed-attempt.md)
 
 ### Content And Persistent Values
 

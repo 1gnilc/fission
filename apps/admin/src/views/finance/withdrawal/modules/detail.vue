@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import type { FinanceApi } from '#/api';
+import type { WithdrawalDetailData } from '../drawer-contracts';
 
-import { ref } from 'vue';
+import type { WithdrawalApi } from '#/api';
+
+import { onBeforeUnmount, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 
@@ -15,20 +17,27 @@ import {
   paymentTransactionStatusMessageKeys,
   withdrawalStatusMessageKeys,
 } from '../../message-keys';
+import { formatTransferAttemptChannel } from '../../payment-channel-label';
 
 const withdrawalId = ref('');
-const detail = ref<FinanceApi.Withdrawal>();
+const detail = ref<WithdrawalApi.WithdrawalDetail>();
 const loading = ref(false);
 const failed = ref(false);
+let loadGeneration = 0;
+onBeforeUnmount(() => {
+  loadGeneration++;
+});
 
 const [Drawer, drawerApi] = useVbenDrawer({
   footer: false,
   async onOpenChange(open) {
     if (!open) {
+      loadGeneration++;
+      withdrawalId.value = '';
       detail.value = undefined;
       return;
     }
-    withdrawalId.value = drawerApi.getData<FinanceApi.Withdrawal>().id;
+    withdrawalId.value = drawerApi.getData<WithdrawalDetailData>().withdrawalId;
     drawerApi.setState({ title: $t('page.finance.withdrawal.detailTitle') });
     await loadDetail();
   },
@@ -36,15 +45,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
 async function loadDetail() {
   if (!withdrawalId.value) return;
+  const generation = ++loadGeneration;
+  const id = withdrawalId.value;
   loading.value = true;
   failed.value = false;
   detail.value = undefined;
   try {
-    detail.value = await getAdminWithdrawalDetail(withdrawalId.value);
+    const result = await getAdminWithdrawalDetail(id);
+    if (generation === loadGeneration) detail.value = result;
   } catch {
-    failed.value = true;
+    if (generation === loadGeneration) failed.value = true;
   } finally {
-    loading.value = false;
+    if (generation === loadGeneration) loading.value = false;
   }
 }
 </script>
@@ -136,12 +148,7 @@ async function loadDetail() {
             {{ $t(paymentTransactionStatusMessageKeys[attempt.status]) }}
           </strong>
           <span>
-            {{ attempt.channelTitle }} · {{ attempt.provider }} /
-            {{
-              attempt.provider === 'shpay' && attempt.appId
-                ? `App ID ${attempt.appId}`
-                : attempt.providerChannelCode || '-'
-            }}
+            {{ formatTransferAttemptChannel(attempt) }}
           </span>
           <span>{{ attempt.errorMsg || attempt.completionReason || '-' }}</span>
           <PaymentEvidence

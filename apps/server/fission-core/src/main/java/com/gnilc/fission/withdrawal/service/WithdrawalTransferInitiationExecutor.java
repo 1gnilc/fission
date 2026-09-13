@@ -50,8 +50,8 @@ public class WithdrawalTransferInitiationExecutor {
     }
 
     @Transactional(propagation = Propagation.NEVER)
-    public TransferInitiationVo retry(Long withdrawalId) {
-        return invoke(transfers.resumeAttempt(withdrawalId), false);
+    public TransferInitiationVo retry(Long withdrawalId, String expectedTransactionNo) {
+        return invoke(transfers.resumeAttempt(withdrawalId, expectedTransactionNo), false);
     }
 
     private TransferInitiationVo invoke(

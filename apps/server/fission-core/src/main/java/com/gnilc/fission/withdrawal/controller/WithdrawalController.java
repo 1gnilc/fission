@@ -6,6 +6,7 @@ import com.gnilc.fission.payment.entity.vo.TransferOrderQueryVo;
 import com.gnilc.fission.payment.service.PaymentQueryService;
 import com.gnilc.fission.withdrawal.entity.dto.TransferInitiationDto;
 import com.gnilc.fission.withdrawal.entity.dto.TransferReconciliationDto;
+import com.gnilc.fission.withdrawal.entity.dto.TransferRetryDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalQueryDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalRecipientDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalRejectionDto;
@@ -108,9 +109,10 @@ public class WithdrawalController {
 
     @PostMapping("/withdrawal-admin/retry-transfer/{id}")
     public R<TransferInitiationVo> retryTransfer(
-            @PathVariable("id") Long id) {
+            @PathVariable("id") Long id,
+            @RequestBody TransferRetryDto dto) {
         return R.success(
-                withdrawalService.retryTransfer(id));
+                withdrawalService.retryTransfer(id, dto));
     }
 
     @PostMapping("/withdrawal-admin/query-transfer-order/{transactionNo}")

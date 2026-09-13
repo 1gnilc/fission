@@ -1,6 +1,11 @@
 /* eslint-disable vue/one-component-per-file -- Inline stubs keep record workflow tests self-contained. */
 import type { Component } from 'vue';
 
+import type {
+  DrawerApiOptions,
+  ExtendedDrawerApi,
+} from '../../../../../../packages/@core/ui-kit/popup-ui/src/drawer/drawer';
+
 import { flushPromises, mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -114,6 +119,7 @@ const runtime = vi.hoisted(() => ({
     ],
   },
   confirm: vi.fn(),
+  realDrawers: false,
   drawerOpens: [] as Array<Record<string, unknown>>,
   errorHandler: vi.fn(),
   gridConfigs: [] as GridConfig[],
@@ -126,7 +132,11 @@ const runtime = vi.hoisted(() => ({
   query: vi.fn(),
 }));
 
-vi.mock('#/api', () => ({ ...runtime.api, FinanceApi: runtime.financeApi }));
+vi.mock('#/api', () => ({
+  ...runtime.api,
+  FinanceApi: runtime.financeApi,
+  WithdrawalApi: runtime.financeApi,
+}));
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
 vi.mock('#/adapter/vxe-table', async () => {
@@ -212,6 +222,8 @@ vi.mock('#/adapter/vxe-table', async () => {
 
 vi.mock('@vben/common-ui', async () => {
   const { defineComponent, h } = await import('vue');
+  const { useVbenDrawer } =
+    await import('../../../../../../packages/@core/ui-kit/popup-ui/src/drawer/use-drawer');
   const Button = defineComponent({
     props: { disabled: Boolean, loading: Boolean },
     emits: ['click'],
@@ -242,7 +254,8 @@ vi.mock('@vben/common-ui', async () => {
         validate: vi.fn(async () => ({ valid: true })),
       },
     ],
-    useVbenDrawer: () => {
+    useVbenDrawer: (options: DrawerApiOptions) => {
+      if (runtime.realDrawers) return useVbenDrawer(options);
       let data: Record<string, unknown> = {};
       const api = {
         open() {
@@ -262,6 +275,38 @@ vi.mock('@vben/common-ui', async () => {
     },
   };
 });
+
+// Keep the real Drawer data/lifecycle connection; replace only its visual shell.
+vi.mock(
+  '../../../../../../packages/@core/ui-kit/popup-ui/src/drawer/drawer.vue',
+  async () => {
+    const { defineComponent, h } = await import('vue');
+    return {
+      default: defineComponent({
+        props: { drawerApi: { type: Object, required: true } },
+        setup(props, { slots }) {
+          const api = props.drawerApi as ExtendedDrawerApi;
+          const state = api.useStore();
+          return () =>
+            state.value.isOpen
+              ? h('section', { 'data-test': 'connected-drawer' }, [
+                  h('h2', state.value.title),
+                  slots.default?.(),
+                  h(
+                    'button',
+                    {
+                      disabled: state.value.submitting,
+                      onClick: () => api.onConfirm(),
+                    },
+                    'Submit drawer',
+                  ),
+                ])
+              : null;
+        },
+      }),
+    };
+  },
+);
 
 vi.mock('element-plus', async () => {
   const { defineComponent, h } = await import('vue');
@@ -397,6 +442,7 @@ function gridConfigWithField(field: string) {
 describe('finance record workflows', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    runtime.realDrawers = false;
     runtime.gridConfigs.length = 0;
     runtime.drawerOpens.length = 0;
     runtime.api.getAdminDepositPage.mockResolvedValue({
@@ -440,6 +486,85 @@ describe('finance record workflows', () => {
       providerTransactionNo: 'PROVIDER-1',
       transactionNo: 'TRANSFER-1',
     });
+  });
+
+  it.each([
+    ['PENDING', ['approve', 'reject', 'editRecipient', 'editRemark']],
+    ['APPROVED', ['reject', 'initiateTransfer', 'editRecipient', 'editRemark']],
+    [
+      'TRANSFER_INITIATING',
+      [
+        'retryTransfer',
+        'confirmTransferAcknowledged',
+        'confirmTransferSucceeded',
+        'confirmTransferFailed',
+        'editRemark',
+      ],
+    ],
+    [
+      'TRANSFERRING',
+      ['confirmTransferSucceeded', 'confirmTransferFailed', 'editRemark'],
+    ],
+    [
+      'TRANSFER_RETRY_PENDING',
+      ['initiateTransfer', 'editRecipient', 'terminateTransfer', 'editRemark'],
+    ],
+    ['REJECTED', ['editRemark']],
+    ['PAID', ['editRemark']],
+    ['TRANSFER_FAILED', ['editRemark']],
+  ])('preserves the available entry points in %s', async (status, actions) => {
+    runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+      list: [{ id: 'WITH-1', status, transactionNo: 'PT-1' }],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
+    expect(
+      wrapper
+        .findAll('button')
+        .map((element) => element.text())
+        .filter((text) => text.startsWith('page.finance.withdrawal.')),
+    ).toEqual(
+      (actions as string[]).map(
+        (action) => `page.finance.withdrawal.${action}`,
+      ),
+    );
+    wrapper.unmount();
+  });
+
+  it('connects a page action through the real Drawer to the targeted API and refresh', async () => {
+    runtime.realDrawers = true;
+    runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+      list: [
+        {
+          id: 'WITH-1',
+          status: 'TRANSFERRING',
+          transactionNo: 'PT-1',
+          amount: '100',
+        },
+      ],
+      totalCount: 1,
+    });
+    const wrapper = mountPage(WithdrawalPage);
+    await flushPromises();
+    await button(
+      wrapper,
+      'page.finance.withdrawal.confirmTransferSucceeded',
+    ).trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(true);
+    await wrapper.find('textarea').setValue('  Bank verified  ');
+    await button(wrapper, 'Submit drawer').trigger('click');
+    await flushPromises();
+    expect(runtime.errorHandler).not.toHaveBeenCalled();
+    expect(runtime.api.confirmWithdrawalTransferSucceeded).toHaveBeenCalledWith(
+      'WITH-1',
+      'PT-1',
+      'Bank verified',
+    );
+    expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(false);
+    wrapper.unmount();
   });
 
   it('maps Deposit filters, pagination, and UTC instants through the grid proxy', async () => {
@@ -698,10 +823,7 @@ describe('finance record workflows', () => {
 
     await button(wrapper, 'page.finance.common.detail').trigger('click');
 
-    expect(runtime.drawerOpens).toContainEqual({
-      id: 'WITH-1',
-      status: 'PENDING',
-    });
+    expect(runtime.drawerOpens).toContainEqual({ withdrawalId: 'WITH-1' });
     wrapper.unmount();
   });
 
@@ -808,7 +930,7 @@ describe('finance record workflows', () => {
     );
 
     expect(runtime.drawerOpens).toContainEqual({
-      operation: 'retry',
+      submit: expect.any(Function),
       withdrawal: {
         id: 'WITH-1',
         status: 'TRANSFER_INITIATING',
@@ -837,7 +959,9 @@ describe('finance record workflows', () => {
       'page.finance.withdrawal.confirmTransferSucceeded',
     ).trigger('click');
     expect(runtime.drawerOpens).toContainEqual({
-      operation: 'succeeded',
+      title: 'page.finance.withdrawal.confirmTransferSucceeded',
+      impact: 'page.finance.withdrawal.confirmTransferSucceededImpact',
+      submit: expect.any(Function),
       withdrawal: {
         id: 'WITH-1',
         status: 'TRANSFERRING',

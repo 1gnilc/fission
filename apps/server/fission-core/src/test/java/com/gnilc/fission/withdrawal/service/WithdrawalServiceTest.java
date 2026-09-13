@@ -424,6 +424,7 @@ class WithdrawalServiceTest {
             when(userContext.getUserId()).thenReturn(77L);
             when(transfers.reconcileOutcome(
                     9L,
+                    "PT20260814010203004000000",
                     PaymentSubTransactionOutcome.SUCCEEDED,
                     77L,
                     "Provider portal confirmed")).thenReturn(
@@ -431,12 +432,14 @@ class WithdrawalServiceTest {
                             PaymentSubTransactionStatus.APPLIED, 88L));
             when(transfers.reconcileOutcome(
                     10L,
+                    "PT20260814010203004000000",
                     PaymentSubTransactionOutcome.FAILED,
                     77L,
                     "Provider portal confirmed")).thenReturn(
                     new PaymentSubTransactionResult(
                             PaymentSubTransactionStatus.APPLIED, 88L));
             TransferReconciliationDto dto = new TransferReconciliationDto();
+            dto.setExpectedTransactionNo("PT20260814010203004000000");
             dto.setReason("Provider portal confirmed");
 
             withdrawalService.confirmTransferSucceeded(9L, dto);
@@ -444,11 +447,13 @@ class WithdrawalServiceTest {
 
             verify(transfers).reconcileOutcome(
                     9L,
+                    "PT20260814010203004000000",
                     PaymentSubTransactionOutcome.SUCCEEDED,
                     77L,
                     "Provider portal confirmed");
             verify(transfers).reconcileOutcome(
                     10L,
+                    "PT20260814010203004000000",
                     PaymentSubTransactionOutcome.FAILED,
                     77L,
                     "Provider portal confirmed");
@@ -459,11 +464,12 @@ class WithdrawalServiceTest {
         void acknowledgementValidatesTheCurrentAdminIntentBeforeDelegating() {
             when(userContext.getUserId()).thenReturn(77L);
             TransferReconciliationDto dto = new TransferReconciliationDto();
+            dto.setExpectedTransactionNo("PT20260814010203004000000");
             dto.setReason("Provider portal confirmed");
 
             withdrawalService.confirmTransferAcknowledged(9L, dto);
 
-            verify(transfers).acknowledge(9L);
+            verify(transfers).acknowledge(9L, "PT20260814010203004000000", 77L, "Provider portal confirmed");
             verifyNoInteractions(paymentTransactionService);
         }
 
@@ -472,18 +478,21 @@ class WithdrawalServiceTest {
             when(userContext.getUserId()).thenReturn(77L);
             when(transfers.reconcileOutcome(
                     9L,
+                    "PT20260814010203004000000",
                     PaymentSubTransactionOutcome.SUCCEEDED,
                     77L,
                     "Provider portal confirmed")).thenReturn(
                     new PaymentSubTransactionResult(
                             PaymentSubTransactionStatus.DUPLICATE, 88L));
             TransferReconciliationDto dto = new TransferReconciliationDto();
+            dto.setExpectedTransactionNo("PT20260814010203004000000");
             dto.setReason("Provider portal confirmed");
 
             withdrawalService.confirmTransferSucceeded(9L, dto);
 
             verify(transfers).reconcileOutcome(
                     9L,
+                    "PT20260814010203004000000",
                     PaymentSubTransactionOutcome.SUCCEEDED,
                     77L,
                     "Provider portal confirmed");
@@ -653,21 +662,26 @@ class WithdrawalServiceTest {
                     .hasMessage("Enter a valid Account Number.")
                     .hasMessageNotContaining("invalid-account-number");
 
-            WithdrawalRecipientDto whitespaceReason = validRecipient();
-            whitespaceReason.setReason(" ");
-            assertThatThrownBy(() -> withdrawalService.updateRecipient(
-                    9L, whitespaceReason))
-                    .isInstanceOf(InvalidArgumentException.class)
-                    .hasMessage("Change reason must contain 1 to 500 characters.");
-
             WithdrawalRecipientDto oversizedReason = validRecipient();
             oversizedReason.setReason("🚀".repeat(501));
             assertThatThrownBy(() -> withdrawalService.updateRecipient(
                     9L, oversizedReason))
                     .isInstanceOf(InvalidArgumentException.class)
-                    .hasMessage("Change reason must contain 1 to 500 characters.");
+                    .hasMessage("Change reason is optional; when provided, use at most 500 characters without boundary whitespace.");
 
             verifyNoInteractions(withdrawalDao, transfers);
+        }
+
+        @Test
+        void optionalRecipientReasonDoesNotRemoveTheAdminAuditIdentity() {
+            when(userContext.getUserId()).thenReturn(77L);
+            for (String reason : new String[] {null, "", " "}) {
+                WithdrawalRecipientDto dto = validRecipient();
+                dto.setReason(reason);
+                withdrawalService.updateRecipient(9L, dto);
+            }
+            verify(transfers, org.mockito.Mockito.times(3)).replaceRecipient(
+                    9L, 22L, "Ada After", "9998887776", null, 77L);
         }
 
         private WithdrawalBo withdrawal(WithdrawalStatus status) {

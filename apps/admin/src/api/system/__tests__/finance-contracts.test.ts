@@ -182,8 +182,16 @@ describe('finance operation API contracts', () => {
     await rejectWithdrawal('4', 'Identity mismatch');
     await initiateWithdrawalTransfer('5', '9');
     await queryAdminWithdrawalTransferOrder('PT/5');
-    await confirmWithdrawalTransferSucceeded('6', 'Bank confirmed credit');
-    await confirmWithdrawalTransferFailed('8', 'Bank confirmed rejection');
+    await confirmWithdrawalTransferSucceeded(
+      '6',
+      'PT-6',
+      'Bank confirmed credit',
+    );
+    await confirmWithdrawalTransferFailed(
+      '8',
+      'PT-8',
+      'Bank confirmed rejection',
+    );
     await updateWithdrawalRemark('7', 'Bank reference 123');
 
     expect(request.post.mock.calls).toEqual([
@@ -195,11 +203,11 @@ describe('finance operation API contracts', () => {
       ['/withdrawal-admin/query-transfer-order/PT%2F5'],
       [
         '/withdrawal-admin/confirm-transfer-succeeded/6',
-        { reason: 'Bank confirmed credit' },
+        { expectedTransactionNo: 'PT-6', reason: 'Bank confirmed credit' },
       ],
       [
         '/withdrawal-admin/confirm-transfer-failed/8',
-        { reason: 'Bank confirmed rejection' },
+        { expectedTransactionNo: 'PT-8', reason: 'Bank confirmed rejection' },
       ],
       ['/withdrawal-admin/remark/7', { remark: 'Bank reference 123' }],
     ]);

@@ -1,7 +1,9 @@
+import type { WithdrawalFilters } from './query';
+
 import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 
-import { FinanceApi } from '#/api';
+import { WithdrawalApi } from '#/api';
 import { $t } from '#/locales';
 
 import { withdrawalStatusMessageKeys } from '../message-keys';
@@ -12,7 +14,7 @@ const dateTimeRangeComponentProps = {
   startPlaceholder: $t('page.finance.fields.rangeStart'),
 } as const;
 
-export function useGridFormSchema(): VbenFormSchema[] {
+export function useGridFormSchema(): VbenFormSchema<WithdrawalFilters>[] {
   return [
     {
       component: 'Input',
@@ -33,7 +35,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
       component: 'Select',
       componentProps: {
         clearable: true,
-        options: FinanceApi.WithdrawalStatuses.map((value) => ({
+        options: WithdrawalApi.WithdrawalStatuses.map((value) => ({
           label: $t(withdrawalStatusMessageKeys[value]),
           value,
         })),
@@ -84,7 +86,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
   ];
 }
 
-export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
+export function useColumns(): VxeTableGridColumns<WithdrawalApi.WithdrawalRecord> {
   return [
     {
       field: 'id',

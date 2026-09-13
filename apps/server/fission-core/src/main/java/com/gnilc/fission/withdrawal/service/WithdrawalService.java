@@ -37,6 +37,7 @@ import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.dto.TransferInitiationDto;
 import com.gnilc.fission.withdrawal.entity.dto.TransferReconciliationDto;
+import com.gnilc.fission.withdrawal.entity.dto.TransferRetryDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalQueryDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalRecipientDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalRejectionDto;
@@ -379,16 +380,18 @@ public class WithdrawalService {
     }
 
     @Transactional(propagation = Propagation.NEVER)
-    public TransferInitiationVo retryTransfer(Long id) {
-        return transferInitiationExecutor.retry(id);
+    public TransferInitiationVo retryTransfer(Long id, TransferRetryDto dto) {
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.withdrawal.transfer.target.invalid"));
+        return transferInitiationExecutor.retry(id, dto.getExpectedTransactionNo());
     }
 
     @Transactional(propagation = Propagation.NEVER)
     public void confirmTransferAcknowledged(
             Long id, TransferReconciliationDto dto) {
-        requireCurrentAdmin();
-        validateReconciliation(dto);
-        withdrawalTransfers.acknowledge(id);
+        String reason = validateReconciliation(dto);
+        withdrawalTransfers.acknowledge(
+                id, dto.getExpectedTransactionNo(), requireCurrentAdmin(), reason);
     }
 
     @Transactional(propagation = Propagation.NEVER)
@@ -412,6 +415,7 @@ public class WithdrawalService {
         String reason = validateReconciliation(dto);
         PaymentSubTransactionResult result = withdrawalTransfers.reconcileOutcome(
                 withdrawalId,
+                dto.getExpectedTransactionNo(),
                 outcome,
                 requireCurrentAdmin(),
                 reason);
@@ -432,12 +436,14 @@ public class WithdrawalService {
     @Transactional(propagation = Propagation.NEVER)
     public void updateRecipient(Long id, WithdrawalRecipientDto dto) {
         validateRecipient(dto);
+        String reason = validateOptionalReason(dto.getReason(),
+                i18nMessageService.get("system.withdrawal.recipient.reason.invalid"));
         withdrawalTransfers.replaceRecipient(
                 id,
                 dto.getPaymentBankId(),
                 dto.getAccountHolder(),
                 dto.getAccountNumber(),
-                dto.getReason(),
+                reason,
                 requireCurrentAdmin());
     }
 
@@ -573,9 +579,6 @@ public class WithdrawalService {
                 validProtocolValue(dto.getAccountNumber(), 191),
                 i18nMessageService.get(
                         "system.withdrawal.recipient.accountNumber.invalid"));
-        validateRequired(dto.getReason(),
-                i18nMessageService.get(
-                        "system.withdrawal.recipient.reason.invalid"));
     }
 
     private boolean validProtocolValue(String value, int maximum) {
@@ -614,15 +617,18 @@ public class WithdrawalService {
                 i18nMessageService.get("system.withdrawal.time.range.invalid"));
     }
 
-    private String reconciliationReason(TransferReconciliationDto dto) {
-        return dto == null ? null : dto.getReason();
+    private String validateReconciliation(TransferReconciliationDto dto) {
+        Preconditions.checkArgument(dto != null,
+                i18nMessageService.get("system.withdrawal.transfer.target.invalid"));
+        return validateOptionalReason(dto.getReason(),
+                i18nMessageService.get("system.withdrawal.transfer.reconciliation.invalid"));
     }
 
-    private String validateReconciliation(TransferReconciliationDto dto) {
-        return validateRequired(
-                reconciliationReason(dto),
-                i18nMessageService.get(
-                        "system.withdrawal.transfer.reconciliation.invalid"));
+    private String validateOptionalReason(String value, String errorMessage) {
+        if (value == null || value.isBlank()) return null;
+        Preconditions.checkArgument(value.codePointCount(0, value.length()) <= 500
+                        && !ClientBusinessStringRules.hasBoundaryWhitespace(value), errorMessage);
+        return value;
     }
 
     private Long requireCurrentAdmin() {

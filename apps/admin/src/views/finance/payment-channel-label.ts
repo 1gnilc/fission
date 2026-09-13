@@ -28,3 +28,13 @@ export function formatPaymentChannelTitleAndProvider(
 ): string {
   return `${snapshot.channelTitle} - ${providerLabel}`;
 }
+
+export function formatTransferAttemptChannel(
+  snapshot: PaymentChannelSnapshot,
+): string {
+  const identity =
+    snapshot.provider === 'shpay' && snapshot.appId
+      ? `App ID ${snapshot.appId}`
+      : snapshot.providerChannelCode || '-';
+  return `${snapshot.channelTitle} · ${snapshot.provider} / ${identity}`;
+}

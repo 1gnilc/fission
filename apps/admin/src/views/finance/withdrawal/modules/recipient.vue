@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { VbenFormSchema } from '#/adapter/form';
-import type { FinanceApi } from '#/api';
+import type { RecipientData } from '../drawer-contracts';
 
-import { nextTick, ref } from 'vue';
+import type { VbenFormSchema } from '#/adapter/form';
+
+import { nextTick, onBeforeUnmount, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
@@ -17,7 +18,7 @@ import { $t } from '#/locales';
 import {
   isValidRecipientDisplayName,
   isValidRecipientProtocolValue,
-} from '../validation';
+} from '../recipient-validation';
 
 interface RecipientForm {
   accountHolder: string;
@@ -31,13 +32,18 @@ const emit = defineEmits<{ success: [] }>();
 const withdrawalId = ref('');
 const initialForm = ref<RecipientForm>();
 const saved = ref(false);
+const initialized = ref(false);
+let loadGeneration = 0;
+onBeforeUnmount(() => {
+  loadGeneration++;
+});
 
 const schema: VbenFormSchema<RecipientForm>[] = [
   {
     component: 'Select',
     componentProps: { clearable: true, filterable: true, options: [] },
     fieldName: 'paymentBankId',
-    label: $t('page.customer.form.withdrawalBank'),
+    label: $t('page.finance.withdrawal.recipientBank'),
     rules: 'selectRequired',
   },
   {
@@ -67,9 +73,12 @@ const schema: VbenFormSchema<RecipientForm>[] = [
     label: $t('page.finance.withdrawal.recipientChangeReason'),
     rules: z
       .string()
-      .refine((value) => isValidRecipientProtocolValue(value, 500), {
-        message: $t('page.finance.withdrawal.recipientReasonInvalid'),
-      }),
+      .refine(
+        (value) => !value.trim() || isValidRecipientProtocolValue(value, 500),
+        {
+          message: $t('page.finance.withdrawal.recipientReasonInvalid'),
+        },
+      ),
   },
 ];
 
@@ -84,23 +93,26 @@ const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
   confirmText: $t('page.rbacCommon.save'),
   async onBeforeClose() {
-    if (saved.value) return true;
+    if (saved.value || !initialized.value) return true;
     return confirmDiscardChanges(
       !isEqual(await formApi.getValues(), initialForm.value),
     );
   },
   async onConfirm() {
+    if (!initialized.value) return;
+    const id = withdrawalId.value;
+    const generation = loadGeneration;
     const { valid } = await formApi.validate();
-    if (!valid || !withdrawalId.value) return;
+    if (!valid || generation !== loadGeneration) return;
     const values = await formApi.getValues();
-    if (!values.paymentBankId) return;
+    if (!values.paymentBankId || generation !== loadGeneration) return;
     drawerApi.lock();
     try {
-      await updateWithdrawalRecipient(withdrawalId.value, {
+      await updateWithdrawalRecipient(id, {
         accountHolder: values.accountHolder,
         accountNumber: values.accountNumber,
         paymentBankId: values.paymentBankId,
-        reason: values.reason,
+        reason: values.reason.trim() ? values.reason : null,
       });
       saved.value = true;
       ElMessage.success($t('page.finance.messages.saved'));
@@ -111,8 +123,14 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
   async onOpenChange(open) {
-    if (!open) return;
-    const withdrawal = drawerApi.getData<FinanceApi.Withdrawal>();
+    const generation = ++loadGeneration;
+    initialized.value = false;
+    initialForm.value = undefined;
+    if (!open) {
+      withdrawalId.value = '';
+      return;
+    }
+    const withdrawal = drawerApi.getData<RecipientData>();
     const values: RecipientForm = {
       accountHolder: withdrawal.accountHolder,
       accountNumber: withdrawal.accountNumber,
@@ -130,9 +148,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
           fieldName: 'paymentBankId',
         },
       ]);
+      if (generation !== loadGeneration) return;
       await formApi.reset();
       await nextTick();
+      if (generation !== loadGeneration) return;
       const banks = await getPaymentBanks();
+      if (generation !== loadGeneration) return;
       await formApi.updateSchema([
         {
           componentProps: {
@@ -145,10 +166,15 @@ const [Drawer, drawerApi] = useVbenDrawer({
           fieldName: 'paymentBankId',
         },
       ]);
+      if (generation !== loadGeneration) return;
       await formApi.setValues(values, false);
-      initialForm.value = await formApi.getValues();
+      if (generation !== loadGeneration) return;
+      const baseline = await formApi.getValues();
+      if (generation !== loadGeneration) return;
+      initialForm.value = baseline;
+      initialized.value = true;
     } finally {
-      drawerApi.setState({ loading: false });
+      if (generation === loadGeneration) drawerApi.setState({ loading: false });
     }
   },
 });

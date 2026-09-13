@@ -56,7 +56,15 @@ Admin is the operator-facing application for identity, access, content, Customer
 
 **Withdrawal Remark**: An internal operator note, separate from the Provider-facing Transfer Description and immutable completion reasons.
 
-**Transfer Reconciliation**: An audited operator resolution of an active Transfer Attempt after external verification; it can confirm acknowledgement, success, or failure.
+**Transfer Reconciliation**: An audited operator resolution of a specified Transfer Attempt after external verification; it can confirm acknowledgement, success, or failure, with optional explanatory evidence.
+
+**Withdrawal Rejection Reason**: The required explanation for declining a Withdrawal during review, distinct from stopping further payment attempts.
+
+**Withdrawal Termination Reason**: The required, immutable explanation for ending a Withdrawal after a failed Transfer Attempt and releasing its hold.
+
+**Manual Transfer Acknowledgement**: The first administrator confirmation that a specified Transfer Attempt was accepted, with its operator, time, and optional evidence; it is separate from final payment completion.
+
+**Withdrawal Recipient Change Reason**: Optional context accompanying an audited replacement of one Withdrawal's recipient snapshot.
 
 **Provider Order Query**: A read-only Provider check supplying optional evidence for reconciliation, without applying a business status change.
 

@@ -468,6 +468,65 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void manualEvidenceIsOptionalAndCommandsCannotSwitchTransferAttempts() {
+        Long withdrawalId = submitWithdrawal();
+        TokenPair admin = loginAsDefaultAdmin();
+        String authorization = bearer(admin.getAccessToken());
+        given().header("Authorization", authorization)
+                .post("/api/withdrawal-admin/approve/{id}", withdrawalId)
+                .then().body("code", equalTo(0));
+        String first = given().header("Authorization", authorization).contentType(ContentType.JSON)
+                .body(Map.of("paymentChannelId", paymentChannelId))
+                .post("/api/withdrawal-admin/initiate-transfer/{id}", withdrawalId)
+                .then().body("code", equalTo(0)).extract().path("data.transactionNo");
+
+        given().header("Authorization", authorization).contentType(ContentType.JSON)
+                .body(Map.of("expectedTransactionNo", first))
+                .post("/api/withdrawal-admin/confirm-transfer-acknowledged/{id}", withdrawalId)
+                .then().body("code", equalTo(0));
+        assertThat(jdbc.queryForMap("""
+                SELECT reason, admin_id FROM nv_withdrawal_transfer_acknowledgement
+                 WHERE transaction_no = ?
+                """, first)).containsEntry("reason", null).containsKey("admin_id");
+        given().header("Authorization", authorization).contentType(ContentType.JSON)
+                .body(Map.of("expectedTransactionNo", first))
+                .post("/api/withdrawal-admin/confirm-transfer-failed/{id}", withdrawalId)
+                .then().body("code", equalTo(0));
+        given().header("Authorization", authorization)
+                .post("/api/withdrawal-admin/info/{id}", withdrawalId)
+                .then().body("data.status", equalTo("TRANSFER_RETRY_PENDING"))
+                .body("data.terminationReason", nullValue())
+                .body("data.transferAttempts[0].completionReason", nullValue());
+        assertThat(customerBalance()).isEqualByComparingTo("1000.00");
+
+        given().header("Authorization", authorization).contentType(ContentType.JSON)
+                .body(Map.of("paymentBankId", paymentBankId, "accountHolder", "Updated Recipient", "accountNumber", "2000000099"))
+                .post("/api/withdrawal-admin/recipient/{id}", withdrawalId)
+                .then().body("code", equalTo(0));
+        assertThat(jdbc.queryForObject("SELECT reason FROM nv_withdrawal_recipient_change_log WHERE withdrawal_id = ?",
+                String.class, withdrawalId)).isNull();
+        String second = given().header("Authorization", authorization).contentType(ContentType.JSON)
+                .body(Map.of("paymentChannelId", otherPaymentChannelId))
+                .post("/api/withdrawal-admin/initiate-transfer/{id}", withdrawalId)
+                .then().body("code", equalTo(0)).extract().path("data.transactionNo");
+        for (String action : List.of("confirm-transfer-succeeded", "confirm-transfer-acknowledged", "retry-transfer")) {
+            Response response = given().header("Authorization", authorization).contentType(ContentType.JSON)
+                    .body(Map.of("expectedTransactionNo", first))
+                    .post("/api/withdrawal-admin/" + action + "/{id}", withdrawalId);
+            assertThat(response.<Integer>path("code")).isNotZero();
+        }
+        given().header("Authorization", authorization).contentType(ContentType.JSON)
+                .body(Map.of("expectedTransactionNo", second))
+                .post("/api/withdrawal-admin/confirm-transfer-succeeded/{id}", withdrawalId)
+                .then().body("code", equalTo(0));
+        given().header("Authorization", authorization)
+                .post("/api/withdrawal-admin/info/{id}", withdrawalId)
+                .then().body("data.status", equalTo("PAID"))
+                .body("data.rejectionReason", nullValue()).body("data.terminationReason", nullValue());
+        assertThat(customerBalance()).isEqualByComparingTo("1000.00");
+    }
+
+    @Test
     void failedAttemptCanBeReplacedAndOnlyAdminTerminationReleasesTheHold() {
         Long withdrawalId = submitWithdrawal();
         TokenPair admin = loginAsDefaultAdmin();

@@ -10,3 +10,4 @@ export * from './permission';
 export * from './role';
 export * from './setting';
 export * from './statistics';
+export * from './withdrawal';

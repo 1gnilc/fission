@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isValidRecipientDisplayName,
   isValidRecipientProtocolValue,
-} from './validation';
+} from './recipient-validation';
 
 describe('transfer recipient validation', () => {
   it('counts supplementary Unicode characters as one code point', () => {

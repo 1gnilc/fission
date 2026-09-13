@@ -2,6 +2,8 @@ import type { PageParams, PageResult } from '#/api/types';
 
 import { requestClient } from '#/api/request';
 
+import { WithdrawalApi } from './withdrawal';
+
 export namespace FinanceApi {
   export const DepositSources = ['PROVIDER', 'ADMIN'] as const;
   export const DepositStatuses = ['PENDING', 'PAID', 'CANCELLED'] as const;
@@ -34,16 +36,7 @@ export namespace FinanceApi {
     'PRODUCT_PURCHASE',
     'PRODUCT_EARNING_TRANSFER',
   ] as const;
-  export const WithdrawalStatuses = [
-    'PENDING',
-    'APPROVED',
-    'TRANSFER_INITIATING',
-    'TRANSFERRING',
-    'TRANSFER_RETRY_PENDING',
-    'REJECTED',
-    'PAID',
-    'TRANSFER_FAILED',
-  ] as const;
+  export const WithdrawalStatuses = WithdrawalApi.WithdrawalStatuses;
 
   export type DepositSource = (typeof DepositSources)[number];
   export type DepositStatus = (typeof DepositStatuses)[number];
@@ -224,67 +217,13 @@ export namespace FinanceApi {
     updateTime: null | string;
   }
 
-  export interface WithdrawalPendingCount {
-    count: string;
-  }
+  export type WithdrawalPendingCount = WithdrawalApi.WithdrawalPendingCount;
 
-  export interface Withdrawal {
-    accountHolder: string;
-    accountNumber: string;
-    amount: string;
-    bankName: null | string;
-    createTime: string;
-    customerId: string;
-    dialCode: string;
-    errorMsg: null | string;
-    fee: string;
-    id: string;
-    netAmount: string;
-    nickname: string;
-    paidTime: null | string;
-    paymentBankId: string;
-    paymentChannelId: null | string;
-    channelTitle: null | string;
-    phone: string;
-    provider: null | PaymentProvider;
-    providerChannelCode: null | string;
-    transactionNo: null | string;
-    rejectionReason: null | string;
-    remark: null | string;
-    reviewTime: null | string;
-    status: WithdrawalStatus;
-    terminationReason: null | string;
-    transferAttempts?: TransferAttempt[];
-  }
+  export type Withdrawal = WithdrawalApi.WithdrawalRecord;
 
-  export interface TransferAttempt {
-    amount: string;
-    appId: null | string;
-    callbackUrl: string;
-    channelTitle: string;
-    completionAdminId: null | string;
-    completionReason: null | string;
-    completionSource: null | PaymentCompletionSource;
-    completionTime: null | string;
-    createTime: string;
-    errorMsg: null | string;
-    id: string;
-    initiatedAt: string;
-    paymentChannelId: string;
-    provider: PaymentProvider;
-    providerChannelCode: null | string;
-    providerTransactionNo: null | string;
-    status: 'COMPLETED' | 'FAILED' | 'IN_PROGRESS';
-    transactionNo: string;
-    updateTime: null | string;
-  }
+  export type TransferAttempt = WithdrawalApi.TransferAttempt;
 
-  export interface TransferChannelOption {
-    id: string;
-    provider: PaymentProvider;
-    providerChannelCode: null | string;
-    title: string;
-  }
+  export type TransferChannelOption = WithdrawalApi.TransferChannelOption;
 
   export interface PaymentTransactionData {
     requestData: null | string;
@@ -319,10 +258,7 @@ export namespace FinanceApi {
     type?: PaymentTransactionType;
   }
 
-  export interface TransferInitiation {
-    providerTransactionNo: string;
-    transactionNo: string;
-  }
+  export type TransferInitiation = WithdrawalApi.TransferInitiation;
 
   export interface CollectionOrderQueryResult {
     originalAmount: string;
@@ -332,12 +268,7 @@ export namespace FinanceApi {
     status: CollectionOrderStatus;
   }
 
-  export interface TransferOrderQueryResult {
-    providerTransactionNo: string;
-    queriedAt: string;
-    status: TransferOrderStatus;
-    transferAmount: string;
-  }
+  export type TransferOrderQueryResult = WithdrawalApi.TransferOrderQueryResult;
 
   export interface MchBalanceQueryResult {
     availableAmount: string;
@@ -346,20 +277,7 @@ export namespace FinanceApi {
     totalAmount: null | string;
   }
 
-  export interface WithdrawalQuery extends PageParams {
-    amountMax?: string;
-    amountMin?: string;
-    appliedFrom?: string;
-    appliedTo?: string;
-    dialCode?: string;
-    paidFrom?: string;
-    paidTo?: string;
-    phone?: string;
-    reviewedFrom?: string;
-    reviewedTo?: string;
-    status?: WithdrawalStatus;
-    transactionNo?: string;
-  }
+  export type WithdrawalQuery = WithdrawalApi.WithdrawalQuery;
 
   export interface LedgerEntry {
     amount: string;
@@ -555,114 +473,6 @@ export function removeWithdrawalAmountOption(id: string) {
   );
 }
 
-export function getAdminWithdrawalPage(data: FinanceApi.WithdrawalQuery) {
-  return requestClient.post<PageResult<FinanceApi.Withdrawal>>(
-    '/withdrawal-admin/page',
-    data,
-  );
-}
-
-export function getAdminWithdrawalPendingCount(signal: AbortSignal) {
-  return requestClient.post<FinanceApi.WithdrawalPendingCount>(
-    '/withdrawal-admin/pending-count',
-    undefined,
-    { showErrorMessage: false, signal },
-  );
-}
-
-export function getAdminWithdrawalDetail(id: string) {
-  return requestClient.post<FinanceApi.Withdrawal>(
-    `/withdrawal-admin/info/${encodeURIComponent(id)}`,
-  );
-}
-
-export function getWithdrawalTransferChannels(id: string) {
-  return requestClient.post<FinanceApi.TransferChannelOption[]>(
-    `/withdrawal-admin/transfer-channels/${encodeURIComponent(id)}`,
-  );
-}
-
-export function approveWithdrawal(id: string) {
-  return requestClient.post<null>(
-    `/withdrawal-admin/approve/${encodeURIComponent(id)}`,
-  );
-}
-
-export function rejectWithdrawal(id: string, reason: string) {
-  return requestClient.post<null>(
-    `/withdrawal-admin/reject/${encodeURIComponent(id)}`,
-    { reason },
-  );
-}
-
-export function initiateWithdrawalTransfer(
-  id: string,
-  paymentChannelId: string,
-) {
-  return requestClient.post<FinanceApi.TransferInitiation>(
-    `/withdrawal-admin/initiate-transfer/${encodeURIComponent(id)}`,
-    { paymentChannelId },
-  );
-}
-
-export function retryWithdrawalTransfer(id: string) {
-  return requestClient.post<FinanceApi.TransferInitiation>(
-    `/withdrawal-admin/retry-transfer/${encodeURIComponent(id)}`,
-  );
-}
-
-export function queryAdminWithdrawalTransferOrder(transactionNo: string) {
-  return requestClient.post<FinanceApi.TransferOrderQueryResult>(
-    `/withdrawal-admin/query-transfer-order/${encodeURIComponent(transactionNo)}`,
-  );
-}
-
-export function confirmWithdrawalTransferAcknowledged(
-  id: string,
-  reason: string,
-) {
-  return requestClient.post<null>(
-    `/withdrawal-admin/confirm-transfer-acknowledged/${encodeURIComponent(id)}`,
-    { reason },
-  );
-}
-
-export function confirmWithdrawalTransferSucceeded(id: string, reason: string) {
-  return requestClient.post<null>(
-    `/withdrawal-admin/confirm-transfer-succeeded/${encodeURIComponent(id)}`,
-    { reason },
-  );
-}
-
-export function confirmWithdrawalTransferFailed(id: string, reason: string) {
-  return requestClient.post<null>(
-    `/withdrawal-admin/confirm-transfer-failed/${encodeURIComponent(id)}`,
-    { reason },
-  );
-}
-
-export function terminateWithdrawalTransfer(id: string, reason: string) {
-  return requestClient.post<null>(
-    `/withdrawal-admin/terminate-transfer/${encodeURIComponent(id)}`,
-    { reason },
-  );
-}
-
-export function updateWithdrawalRecipient(
-  id: string,
-  data: {
-    accountHolder: string;
-    accountNumber: string;
-    paymentBankId: string;
-    reason: string;
-  },
-) {
-  return requestClient.post<null>(
-    `/withdrawal-admin/recipient/${encodeURIComponent(id)}`,
-    data,
-  );
-}
-
 export function getPaymentTransactionPage(
   data: FinanceApi.PaymentTransactionQuery,
 ) {
@@ -675,13 +485,6 @@ export function getPaymentTransactionPage(
 export function getPaymentTransactionData(id: string) {
   return requestClient.post<FinanceApi.PaymentTransactionData>(
     `/payment-transaction/data/${encodeURIComponent(id)}`,
-  );
-}
-
-export function updateWithdrawalRemark(id: string, remark: null | string) {
-  return requestClient.post<null>(
-    `/withdrawal-admin/remark/${encodeURIComponent(id)}`,
-    { remark },
   );
 }
 

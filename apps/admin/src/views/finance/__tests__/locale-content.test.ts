@@ -53,7 +53,9 @@ describe('finance locale content', () => {
       '每日收益率',
     );
     expect(messages.finance.fields.createdRange).toBe('创建时间');
-    expect(messages.finance.withdrawal.recipientChangeReason).toBe('修改原因');
+    expect(messages.finance.withdrawal.recipientChangeReason).toBe(
+      '修改原因（选填）',
+    );
   });
 
   it.each([

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import type { FinanceApi } from '#/api';
+import type { TransferInitiationData } from '../drawer-contracts';
 
-import { ref } from 'vue';
+import type { WithdrawalApi } from '#/api';
+
+import { onBeforeUnmount, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 
@@ -23,13 +25,16 @@ import { $t } from '#/locales';
 
 const emit = defineEmits<{ refresh: []; success: [] }>();
 
-const withdrawal = ref<FinanceApi.Withdrawal>();
-const channels = ref<FinanceApi.TransferChannelOption[]>([]);
+const withdrawal = ref<TransferInitiationData>();
+const channels = ref<WithdrawalApi.TransferChannelOption[]>([]);
 const selectedPaymentChannelId = ref('');
 const loading = ref(false);
 const saved = ref(false);
 const forceClose = ref(false);
 let loadSequence = 0;
+onBeforeUnmount(() => {
+  loadSequence++;
+});
 
 const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
@@ -40,13 +45,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   async onConfirm() {
     const current = withdrawal.value;
-    if (!current || !selectedPaymentChannelId.value) return;
+    const paymentChannelId = selectedPaymentChannelId.value;
+    if (!current || loading.value || !paymentChannelId) return;
     drawerApi.lock();
     try {
-      await initiateWithdrawalTransfer(
-        current.id,
-        selectedPaymentChannelId.value,
-      );
+      await initiateWithdrawalTransfer(current.id, paymentChannelId);
       saved.value = true;
       ElMessage.success($t('page.finance.withdrawal.transferAccepted'));
       emit('success');
@@ -69,7 +72,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     const sequence = ++loadSequence;
-    withdrawal.value = drawerApi.getData<FinanceApi.Withdrawal>();
+    withdrawal.value = drawerApi.getData<TransferInitiationData>();
     channels.value = [];
     selectedPaymentChannelId.value = '';
     saved.value = false;

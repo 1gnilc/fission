@@ -1,3 +1,4 @@
+// Keep recipient validation aligned with the Server's ClientBusinessStringRules.
 const CONTROL_OR_FORMAT_CHARACTER_CLASS = String.raw`[\p{Cc}\p{Cf}]`;
 const CONTROL_OR_FORMAT_CHARACTER_PATTERN = new RegExp(
   CONTROL_OR_FORMAT_CHARACTER_CLASS,
@@ -56,14 +57,13 @@ export function isValidRecipientDisplayName(
   ) {
     return false;
   }
-  return codePoints.every(
-    (codePoint, index) =>
-      !isJavaWhitespace(codePoint) ||
-      (codePoint === ' ' &&
-        index > 0 &&
-        index < codePoints.length - 1 &&
-        codePoints[index - 1] !== ' '),
-  );
+  for (const [index, codePoint] of codePoints.entries()) {
+    if (!isJavaWhitespace(codePoint)) continue;
+    if (codePoint !== ' ') return false;
+    const isBoundary = index === 0 || index === codePoints.length - 1;
+    if (isBoundary || codePoints[index - 1] === ' ') return false;
+  }
+  return true;
 }
 
 function isJavaWhitespace(value: string | undefined) {

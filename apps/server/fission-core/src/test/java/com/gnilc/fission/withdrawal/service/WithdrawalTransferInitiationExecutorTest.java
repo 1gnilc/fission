@@ -51,11 +51,11 @@ class WithdrawalTransferInitiationExecutorTest {
     @Test
     void redisFailurePropagatesWithoutCallingTheProvider() throws Exception {
         WithdrawalTransferService.AttemptHandle handle = handle();
-        when(transfers.resumeAttempt(7L)).thenReturn(handle);
+        when(transfers.resumeAttempt(7L, handle().getTransactionNo())).thenReturn(handle);
         when(initiationLock.get(handle.getTransactionNo()))
                 .thenThrow(new IllegalStateException("Redis unavailable"));
 
-        assertThatThrownBy(() -> executor.retry(7L))
+        assertThatThrownBy(() -> executor.retry(7L, handle().getTransactionNo()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Redis unavailable");
 
@@ -66,11 +66,11 @@ class WithdrawalTransferInitiationExecutorTest {
     @Test
     void concurrentInvocationDoesNotWaitOrCallTheProvider() throws Exception {
         WithdrawalTransferService.AttemptHandle handle = handle();
-        when(transfers.resumeAttempt(7L)).thenReturn(handle);
+        when(transfers.resumeAttempt(7L, handle().getTransactionNo())).thenReturn(handle);
         when(initiationLock.get(handle.getTransactionNo())).thenReturn(lock);
         when(lock.tryLock()).thenReturn(false);
 
-        assertThatThrownBy(() -> executor.retry(7L))
+        assertThatThrownBy(() -> executor.retry(7L, handle().getTransactionNo()))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("Transfer initiation is already in progress.");
 
@@ -85,7 +85,7 @@ class WithdrawalTransferInitiationExecutorTest {
         TransferInitiationResult result = new TransferInitiationResult("NP-1");
         when(strategy.initiateTransfer(null)).thenReturn(result);
 
-        var response = executor.retry(7L);
+        var response = executor.retry(7L, handle().getTransactionNo());
 
         assertThat(response.getTransactionNo()).isEqualTo(handle.getTransactionNo());
         assertThat(response.getProviderTransactionNo()).isEqualTo("NP-1");
@@ -122,7 +122,7 @@ class WithdrawalTransferInitiationExecutorTest {
                 new PaymentInitiationRejectedException(
                         "PROVIDER_REJECTED", "Insufficient balance", null));
 
-        assertThatThrownBy(() -> executor.retry(7L))
+        assertThatThrownBy(() -> executor.retry(7L, handle().getTransactionNo()))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The payment channel rejected the transfer. "
                         + "Refresh to create a new transfer processing record.");
@@ -138,7 +138,7 @@ class WithdrawalTransferInitiationExecutorTest {
                 new PaymentInitiationUncertainException(
                         "INITIATION_TRANSPORT_FAILURE", null));
 
-        assertThatThrownBy(() -> executor.retry(7L))
+        assertThatThrownBy(() -> executor.retry(7L, handle().getTransactionNo()))
                 .isInstanceOf(IllegalConditionException.class)
                 .hasMessage("The transfer request may have reached the payment "
                         + "channel. Wait for a Callback, query the order, "
@@ -157,7 +157,7 @@ class WithdrawalTransferInitiationExecutorTest {
                 new PaymentInitiationNotSentException(
                         "TRANSFER_REQUEST_INVALID", null));
 
-        assertThatThrownBy(() -> executor.retry(7L))
+        assertThatThrownBy(() -> executor.retry(7L, handle().getTransactionNo()))
                 .isInstanceOf(PaymentChannelStrategyContractException.class)
                 .hasMessage("NotSent occurred while retrying an uncertain Attempt");
 
@@ -173,7 +173,7 @@ class WithdrawalTransferInitiationExecutorTest {
                 "Database unavailable");
         when(strategy.initiateTransfer(null)).thenThrow(failure);
 
-        assertThatThrownBy(() -> executor.retry(7L)).isSameAs(failure);
+        assertThatThrownBy(() -> executor.retry(7L, handle().getTransactionNo())).isSameAs(failure);
 
         verify(transfers, never()).recordAccepted(any(), any());
         verify(transfers, never()).recordRejected(any(), any());
@@ -189,7 +189,7 @@ class WithdrawalTransferInitiationExecutorTest {
 
     private WithdrawalTransferService.AttemptHandle acquiredRetry() {
         WithdrawalTransferService.AttemptHandle handle = handle();
-        when(transfers.resumeAttempt(7L)).thenReturn(handle);
+        when(transfers.resumeAttempt(7L, handle().getTransactionNo())).thenReturn(handle);
         arrangeAcquired(handle);
         return handle;
     }

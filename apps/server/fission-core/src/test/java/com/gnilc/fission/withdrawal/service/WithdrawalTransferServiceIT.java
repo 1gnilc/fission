@@ -74,6 +74,7 @@ class WithdrawalTransferServiceIT {
                         "DELETE FROM nv_payment_sub_transaction WHERE transaction_no = ?",
                         transactionNo);
             }
+            jdbc.update("DELETE FROM nv_withdrawal_transfer_acknowledgement WHERE withdrawal_id = ?", withdrawalId);
             jdbc.update(
                     "DELETE FROM nv_withdrawal_recipient_change_log WHERE withdrawal_id = ?",
                     withdrawalId);
@@ -103,6 +104,30 @@ class WithdrawalTransferServiceIT {
         if (paymentChannelId != null) {
             jdbc.update("DELETE FROM nv_payment_channel WHERE id = ?", paymentChannelId);
         }
+    }
+
+    @Test
+    void staleEvidenceCannotConfirmOrRetryAReplacementAttempt() {
+        TransferCase transferCase = insertApprovedWithdrawal();
+        var first = transfers.createAttempt(withdrawalId, transferCase.getPaymentChannelId());
+        transfers.recordRejected(first, "Provider rejected the first attempt");
+        var second = transfers.createAttempt(withdrawalId, transferCase.getPaymentChannelId());
+
+        assertThat(transfers.reconcileOutcome(
+                withdrawalId, first.getTransactionNo(),
+                PaymentSubTransactionOutcome.SUCCEEDED, 77L, null).getStatus())
+                .isEqualTo(PaymentSubTransactionStatus.CONFLICT);
+        assertThatThrownBy(() -> transfers.resumeAttempt(withdrawalId, first.getTransactionNo()))
+                .isInstanceOf(IllegalConditionException.class);
+        assertThatThrownBy(() -> transfers.acknowledge(
+                withdrawalId, first.getTransactionNo(), 77L, null))
+                .isInstanceOf(IllegalConditionException.class);
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM nv_payment_transaction WHERE transaction_no = ?",
+                String.class, second.getTransactionNo())).isEqualTo("IN_PROGRESS");
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM nv_withdrawal WHERE id = ?",
+                String.class, withdrawalId)).isEqualTo("TRANSFER_INITIATING");
     }
 
     @Test
@@ -145,7 +170,7 @@ class WithdrawalTransferServiceIT {
     @Test
     void providerAndPaymentRoutersRejectCallerOwnedTransactions() {
         assertThatThrownBy(() -> transactions.executeWithoutResult(
-                ignored -> initiationExecutor.retry(Long.MAX_VALUE)))
+                ignored -> initiationExecutor.retry(Long.MAX_VALUE, "PT20260814010203004000000")))
                 .isInstanceOf(IllegalTransactionStateException.class);
         assertThatThrownBy(() -> transactions.executeWithoutResult(
                 ignored -> paymentResults.apply(null)))
@@ -200,7 +225,7 @@ class WithdrawalTransferServiceIT {
                 """, paymentChannelId);
 
         WithdrawalTransferService.AttemptHandle resumed =
-                transfers.resumeAttempt(withdrawalId);
+                transfers.resumeAttempt(withdrawalId, first.getTransactionNo());
         WithdrawalTransferService.PreparedTransfer prepared =
                 transfers.prepareInvocation(resumed);
 
@@ -361,12 +386,18 @@ class WithdrawalTransferServiceIT {
     @Test
     void transferAcknowledgementIsAppliedOnceAndRepeatedAsOrdinarySuccess() {
         TransferCase transferCase = insertApprovedWithdrawal();
-        transfers.createAttempt(
+        var handle = transfers.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
 
-        transfers.acknowledge(transferCase.getWithdrawalId());
-        transfers.acknowledge(transferCase.getWithdrawalId());
+        transfers.acknowledge(withdrawalId, handle.getTransactionNo(), 77L, null);
+        transfers.acknowledge(withdrawalId, handle.getTransactionNo(), 88L, "Later explanation");
+
+        assertThat(jdbc.queryForMap("""
+                SELECT admin_id, reason FROM nv_withdrawal_transfer_acknowledgement
+                 WHERE transaction_no = ?
+                """, handle.getTransactionNo()))
+                .containsEntry("admin_id", 77L).containsEntry("reason", null);
 
         assertThat(jdbc.queryForObject(
                 "SELECT status FROM nv_withdrawal WHERE id = ?",
@@ -649,12 +680,12 @@ class WithdrawalTransferServiceIT {
                 transferCase.getPaymentChannelId());
 
         PaymentSubTransactionResult first = transfers.reconcileOutcome(
-                withdrawalId,
+                withdrawalId, handle.getTransactionNo(),
                 PaymentSubTransactionOutcome.SUCCEEDED,
                 77L,
                 "Verified in the Provider portal");
         PaymentSubTransactionResult repeated = transfers.reconcileOutcome(
-                withdrawalId,
+                withdrawalId, handle.getTransactionNo(),
                 PaymentSubTransactionOutcome.SUCCEEDED,
                 77L,
                 "Verified in the Provider portal");

@@ -66,6 +66,7 @@ class WithdrawalTransferServiceTest {
         source.setDefaultEncoding("UTF-8");
         transfers = new WithdrawalTransferService(
                 withdrawalDao,
+                mock(com.gnilc.fission.withdrawal.dao.WithdrawalTransferAcknowledgementDao.class),
                 mock(PaymentBankService.class),
                 mock(PaymentChannelService.class),
                 paymentSubTransactions,
@@ -226,9 +227,9 @@ class WithdrawalTransferServiceTest {
     @Test
     void reconciliationUsesWithdrawalLanguageForInvalidInput() {
         assertThatThrownBy(() -> transfers.reconcileOutcome(
-                7L, null, 77L, "Provider portal confirmed"))
+                7L, TRANSACTION_NO, null, 77L, "Provider portal confirmed"))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Select a Withdrawal and enter a confirmation reason.");
+                .hasMessage("Confirmation evidence is optional; when provided, use at most 500 characters without boundary whitespace.");
 
         verifyNoInteractions(
                 withdrawalDao, paymentTransactions, paymentSubTransactions);

@@ -7,3 +7,9 @@ For a lossless database, stop all application writers and run `20260911-money-to
 The scripts do not change the external merchant balance precision or percentage column shapes. New installations use `deploy/sql` directly.
 
 `MoneyMigrationIT` executes these scripts against isolated MySQL. It verifies lossless preservation, rejection before any high-precision history is changed, and the distinction between zero Collection and zero Transfer outcomes.
+
+# Withdrawal operation evidence
+
+Before deploying the Admin and Server changes for ADR-0041 together, run `20260913-withdrawal-operation-evidence.sql`. It permits absent recipient-change reasons and creates a separate first-manual-acknowledgement record keyed by Transfer transaction number. Existing reasons and history are preserved; no acknowledgement history is inferred or backfilled. The DDL can be rerun and does not modify Withdrawal rejection or termination reasons.
+
+Retry and manual-confirmation requests now require `expectedTransactionNo`; older clients must be upgraded with the Server. The application does not run this migration automatically.
