@@ -238,9 +238,11 @@ describe('withdrawal Drawer workflows', () => {
 
   it('keeps acknowledgement open on failure without collecting a reason', async () => {
     const error = new Error('Attempt state changed');
+    runtime.api.confirmWithdrawalTransferAcknowledged.mockRejectedValueOnce(
+      error,
+    );
     runtime.drawerData = {
       withdrawal: withdrawal(),
-      submit: vi.fn().mockRejectedValue(error),
     };
     const wrapper = mountDrawer(TransferAcknowledgement);
     await drawerOptions().onOpenChange(true);
@@ -257,9 +259,9 @@ describe('withdrawal Drawer workflows', () => {
 
   it('closes and requests a refresh after an uncertain retry', async () => {
     const error = new Error('Response lost');
+    runtime.api.retryWithdrawalTransfer.mockRejectedValueOnce(error);
     runtime.drawerData = {
       withdrawal: withdrawal(),
-      submit: vi.fn().mockRejectedValue(error),
     };
     const wrapper = mountDrawer(TransferRetry);
     await drawerOptions().onOpenChange(true);
@@ -272,17 +274,46 @@ describe('withdrawal Drawer workflows', () => {
   });
 
   it('loads an existing remark and permits clearing it', async () => {
-    const submit = vi.fn().mockResolvedValue(undefined);
     runtime.drawerData = {
       withdrawal: withdrawal({ remark: 'Existing' }),
-      submit,
     };
     const wrapper = mountDrawer(Remark);
     await drawerOptions().onOpenChange(true);
     expect(wrapper.find('textarea').element.value).toBe('Existing');
     await wrapper.find('textarea').setValue(' ');
     await drawerOptions().onConfirm();
-    expect(submit).toHaveBeenCalledWith(null);
+    expect(runtime.api.updateWithdrawalRemark).toHaveBeenCalledWith(
+      'WITH-1',
+      null,
+    );
+  });
+
+  it('keeps a failed remark edit available for retry', async () => {
+    const error = new Error('Save failed');
+    runtime.api.updateWithdrawalRemark.mockRejectedValueOnce(error);
+    runtime.drawerData = {
+      withdrawal: withdrawal({ remark: 'Existing' }),
+    };
+    const wrapper = mountDrawer(Remark);
+    const options = drawerOptions();
+    await options.onOpenChange(true);
+    await wrapper.find('textarea').setValue('Updated');
+
+    await expect(options.onConfirm()).rejects.toBe(error);
+    expect(wrapper.find('textarea').element.value).toBe('Updated');
+    expect(runtime.drawerApi.close).not.toHaveBeenCalled();
+    expect(runtime.drawerApi.unlock).toHaveBeenCalledOnce();
+    expect(wrapper.emitted('success')).toBeUndefined();
+    await options.onBeforeClose();
+    expect(runtime.confirmClose).toHaveBeenCalledWith(true);
+
+    await options.onConfirm();
+    expect(runtime.api.updateWithdrawalRemark).toHaveBeenLastCalledWith(
+      'WITH-1',
+      'Updated',
+    );
+    expect(wrapper.emitted('success')).toHaveLength(1);
+    expect(runtime.drawerApi.close).toHaveBeenCalledOnce();
   });
 
   it('permits recipient changes without a reason', async () => {
@@ -390,7 +421,22 @@ describe('withdrawal Drawer workflows', () => {
     );
   });
 
-  it.each([ReasonConfirmation, TransferReconciliation, Remark])(
+  it('enforces the remark code-point limit before requesting an update', async () => {
+    runtime.drawerData = { withdrawal: withdrawal() };
+    const wrapper = mountDrawer(Remark);
+    await drawerOptions().onOpenChange(true);
+    await wrapper.find('textarea').setValue('🚀'.repeat(501));
+    await drawerOptions().onConfirm();
+    expect(runtime.api.updateWithdrawalRemark).not.toHaveBeenCalled();
+    await wrapper.find('textarea').setValue('🚀'.repeat(500));
+    await drawerOptions().onConfirm();
+    expect(runtime.api.updateWithdrawalRemark).toHaveBeenCalledWith(
+      'WITH-1',
+      '🚀'.repeat(500),
+    );
+  });
+
+  it.each([ReasonConfirmation, TransferReconciliation])(
     'enforces the input code-point limit',
     async (component) => {
       const submit = vi.fn().mockResolvedValue(undefined);

@@ -12,6 +12,7 @@ import {
   ElMessage,
 } from 'element-plus';
 
+import { retryWithdrawalTransfer } from '#/api/finance';
 import { $t } from '#/locales';
 
 import TransferOrderQuery from './transfer-order-query.vue';
@@ -26,7 +27,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!current) return;
     drawerApi.lock();
     try {
-      await current.submit();
+      await retryWithdrawalTransfer(
+        current.withdrawal.id,
+        current.withdrawal.transactionNo,
+      );
       ElMessage.success($t('page.finance.messages.saved'));
       emit('success');
       await drawerApi.close();

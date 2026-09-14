@@ -14,6 +14,7 @@ import {
 } from 'element-plus';
 
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
+import { updateWithdrawalRemark } from '#/api/finance';
 import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();
@@ -40,7 +41,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
     validationError.value = '';
     drawerApi.lock();
     try {
-      await current.submit(normalizedInput || null);
+      await updateWithdrawalRemark(
+        current.withdrawal.id,
+        normalizedInput || null,
+      );
       saved.value = true;
       ElMessage.success($t('page.finance.messages.saved'));
       emit('success');

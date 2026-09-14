@@ -22,18 +22,15 @@ export interface TransferReconciliationData {
 
 export interface TransferAcknowledgementData {
   withdrawal: WithdrawalSummary;
-  submit: () => Promise<unknown>;
 }
 
 export interface TransferRetryData {
-  withdrawal: WithdrawalSummary;
-  submit: () => Promise<unknown>;
+  withdrawal: WithdrawalSummary & { transactionNo: string };
 }
 
 export interface RemarkData {
   withdrawal: Pick<WithdrawalApi.WithdrawalRecord, 'remark'> &
     WithdrawalSummary;
-  submit: (remark: null | string) => Promise<unknown>;
 }
 
 export interface WithdrawalDetailData {

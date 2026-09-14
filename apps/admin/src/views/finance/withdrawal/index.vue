@@ -28,14 +28,11 @@ import {
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import {
   approveWithdrawal,
-  confirmWithdrawalTransferAcknowledged,
   confirmWithdrawalTransferFailed,
   confirmWithdrawalTransferSucceeded,
   getAdminWithdrawalPage,
   rejectWithdrawal,
-  retryWithdrawalTransfer,
   terminateWithdrawalTransfer,
-  updateWithdrawalRemark,
 } from '#/api/finance';
 import { $t } from '#/locales';
 
@@ -190,7 +187,7 @@ function onInitiateTransfer(row: WithdrawalApi.WithdrawalRecord) {
 
 function onRetryTransfer(row: WithdrawalApi.WithdrawalRecord) {
   if (row.status !== 'TRANSFER_INITIATING') return;
-  const { id, transactionNo } = row;
+  const { transactionNo } = row;
   if (!transactionNo) {
     ElMessage.error(
       $t('page.finance.withdrawal.retryTransferTransactionMissing'),
@@ -199,8 +196,7 @@ function onRetryTransfer(row: WithdrawalApi.WithdrawalRecord) {
   }
   transferRetryDrawerApi
     .setData({
-      withdrawal: { ...row },
-      submit: () => retryWithdrawalTransfer(id, transactionNo),
+      withdrawal: { ...row, transactionNo },
     } satisfies TransferRetryData)
     .open();
 }
@@ -208,12 +204,9 @@ function onRetryTransfer(row: WithdrawalApi.WithdrawalRecord) {
 function onConfirmTransferAcknowledged(row: WithdrawalApi.WithdrawalRecord) {
   // TRANSFERRING also permits an idempotent acknowledgement; its button stays hidden there.
   if (!canReconcileTransfer(row.status)) return;
-  const { id, transactionNo } = row;
   transferAcknowledgementDrawerApi
     .setData({
       withdrawal: { ...row },
-      submit: () =>
-        confirmWithdrawalTransferAcknowledged(id, transactionNo ?? ''),
     } satisfies TransferAcknowledgementData)
     .open();
 }
@@ -266,11 +259,9 @@ function onEditRecipient(row: WithdrawalApi.WithdrawalRecord) {
 }
 
 function onEditRemark(row: WithdrawalApi.WithdrawalRecord) {
-  const { id } = row;
   remarkDrawerApi
     .setData({
       withdrawal: { ...row },
-      submit: (remark) => updateWithdrawalRemark(id, remark),
     } satisfies RemarkData)
     .open();
 }

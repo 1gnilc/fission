@@ -493,33 +493,76 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it('confirms acknowledgement without displaying or submitting a reason', async () => {
+  it.each([
+    ['confirmTransferAcknowledged', 'confirmWithdrawalTransferAcknowledged'],
+    ['retryTransfer', 'retryWithdrawalTransfer'],
+  ] as const)(
+    'submits %s for the observed attempt without collecting a reason',
+    async (action, apiName) => {
+      runtime.realDrawers = true;
+      const row = {
+        id: 'WITH-1',
+        status: 'TRANSFER_INITIATING',
+        transactionNo: 'PT-1',
+        amount: '100',
+      };
+      runtime.api.getAdminWithdrawalPage.mockResolvedValue({
+        list: [row],
+        totalCount: 1,
+      });
+      const wrapper = mountPage(WithdrawalPage);
+      await flushPromises();
+      await button(wrapper, `page.finance.withdrawal.${action}`).trigger(
+        'click',
+      );
+      await flushPromises();
+      expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(
+        true,
+      );
+      expect(wrapper.find('textarea').exists()).toBe(false);
+      row.id = 'WITH-2';
+      row.transactionNo = 'PT-2';
+      await button(wrapper, 'Submit drawer').trigger('click');
+      await flushPromises();
+      expect(runtime.api[apiName]).toHaveBeenCalledWith('WITH-1', 'PT-1');
+      expect(runtime.errorHandler).not.toHaveBeenCalled();
+      expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledTimes(2);
+      expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(
+        false,
+      );
+      wrapper.unmount();
+    },
+  );
+
+  it('clears the selected withdrawal remark through the real Drawer and refreshes', async () => {
     runtime.realDrawers = true;
+    const row = {
+      id: 'WITH-1',
+      status: 'PAID',
+      transactionNo: 'PT-1',
+      amount: '100',
+      remark: 'Existing',
+    };
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
-      list: [
-        {
-          id: 'WITH-1',
-          status: 'TRANSFER_INITIATING',
-          transactionNo: 'PT-1',
-          amount: '100',
-        },
-      ],
+      list: [row],
       totalCount: 1,
     });
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
-    await button(
-      wrapper,
-      'page.finance.withdrawal.confirmTransferAcknowledged',
-    ).trigger('click');
+    await button(wrapper, 'page.finance.withdrawal.editRemark').trigger(
+      'click',
+    );
     await flushPromises();
-    expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(true);
-    expect(wrapper.find('textarea').exists()).toBe(false);
+    expect(wrapper.find('textarea').element.value).toBe('Existing');
+    row.id = 'WITH-2';
+    await wrapper.find('textarea').setValue('');
     await button(wrapper, 'Submit drawer').trigger('click');
     await flushPromises();
-    expect(
-      runtime.api.confirmWithdrawalTransferAcknowledged,
-    ).toHaveBeenCalledWith('WITH-1', 'PT-1');
+    expect(runtime.api.updateWithdrawalRemark).toHaveBeenCalledWith(
+      'WITH-1',
+      null,
+    );
+    expect(runtime.errorHandler).not.toHaveBeenCalled();
     expect(runtime.api.getAdminWithdrawalPage).toHaveBeenCalledTimes(2);
     expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(false);
     wrapper.unmount();
@@ -923,7 +966,6 @@ describe('finance record workflows', () => {
     );
 
     expect(runtime.drawerOpens).toContainEqual({
-      submit: expect.any(Function),
       withdrawal: {
         id: 'WITH-1',
         status: 'TRANSFER_INITIATING',
