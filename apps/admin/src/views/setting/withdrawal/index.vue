@@ -58,50 +58,52 @@ async function load() {
 }
 
 async function save() {
-  if (!dirty.value) return;
-  if (
-    form.submissionWindowEnabled &&
-    (form.submissionWeekdays.length === 0 ||
-      !form.submissionStart ||
-      !form.submissionEnd ||
-      form.submissionStart >= form.submissionEnd)
-  ) {
-    ElMessage.error($t('page.finance.validation.submissionWindowInvalid'));
-    return;
-  }
-
-  const minAmount =
-    AMOUNT_INPUT_PATTERN.test(form.minAmount) &&
-    hasAtMostDecimalPlaces(form.minAmount, 0) &&
-    new Decimal(form.minAmount).gt(0)
-      ? toPlainString(new Decimal(form.minAmount), 0)
-      : undefined;
-  const maxAmount =
-    AMOUNT_INPUT_PATTERN.test(form.maxAmount) &&
-    hasAtMostDecimalPlaces(form.maxAmount, 0) &&
-    new Decimal(form.maxAmount).gt(0)
-      ? toPlainString(new Decimal(form.maxAmount), 0)
-      : undefined;
-  if (minAmount === undefined || maxAmount === undefined) {
-    ElMessage.error($t('page.finance.validation.positiveIntegerAmount'));
-    return;
-  }
-
+  if (loading.value || saving.value) return;
   saving.value = true;
   try {
-    await updateWithdrawalSetting({
+    if (!dirty.value) return;
+    if (
+      form.submissionWindowEnabled &&
+      (form.submissionWeekdays.length === 0 ||
+        !form.submissionStart ||
+        !form.submissionEnd ||
+        form.submissionStart >= form.submissionEnd)
+    ) {
+      ElMessage.error($t('page.finance.validation.submissionWindowInvalid'));
+      return;
+    }
+
+    const minAmount =
+      AMOUNT_INPUT_PATTERN.test(form.minAmount) &&
+      hasAtMostDecimalPlaces(form.minAmount, 0) &&
+      new Decimal(form.minAmount).gt(0)
+        ? toPlainString(new Decimal(form.minAmount), 0)
+        : undefined;
+    const maxAmount =
+      AMOUNT_INPUT_PATTERN.test(form.maxAmount) &&
+      hasAtMostDecimalPlaces(form.maxAmount, 0) &&
+      new Decimal(form.maxAmount).gt(0)
+        ? toPlainString(new Decimal(form.maxAmount), 0)
+        : undefined;
+    if (minAmount === undefined || maxAmount === undefined) {
+      ElMessage.error($t('page.finance.validation.positiveIntegerAmount'));
+      return;
+    }
+
+    const submittedValues = {
       feeRate: form.feeRate,
       maxAmount,
       minAmount,
       submissionEnd: form.submissionEnd,
       submissionStart: form.submissionStart,
       submissionTimeZone: form.submissionTimeZone,
-      submissionWeekdays: form.submissionWeekdays,
+      submissionWeekdays: [...form.submissionWeekdays],
       submissionWindowEnabled: form.submissionWindowEnabled,
-    });
+    };
+    await updateWithdrawalSetting(submittedValues);
     form.minAmount = minAmount;
     form.maxAmount = maxAmount;
-    initialValue.value = serialize();
+    initialValue.value = JSON.stringify(submittedValues);
     ElMessage.success($t('page.finance.messages.saved'));
   } finally {
     saving.value = false;
@@ -147,10 +149,11 @@ onMounted(load);
 
       <ElForm
         v-else
-        v-loading="loading"
+        v-loading="loading || saving"
         class="setting-page__form"
         label-position="top"
         :model="form"
+        :disabled="loading || saving"
       >
         <ElFormItem :label="$t('page.finance.fields.feeRate')">
           <ElInput
@@ -225,7 +228,7 @@ onMounted(load);
           <ElButton
             v-access:code="'setting:withdrawal:update'"
             type="primary"
-            :disabled="!dirty"
+            :disabled="!dirty || loading || saving"
             :loading="saving"
             @click="save"
           >

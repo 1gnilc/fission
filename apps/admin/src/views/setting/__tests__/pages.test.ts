@@ -17,6 +17,8 @@ const runtime = vi.hoisted(() => ({
     updateRegSetting: vi.fn(),
   },
   messageBox: { confirm: vi.fn() },
+  errorHandler: vi.fn(),
+  validate: vi.fn(),
   formConfig: undefined as Record<string, any> | undefined,
   formValues: {} as Record<string, unknown>,
   gridConfig: undefined as Record<string, any> | undefined,
@@ -41,13 +43,17 @@ vi.mock('#/adapter/form', async () => {
     useVbenForm: (config: Record<string, any>) => {
       runtime.formConfig = config;
       return [
-        defineComponent({ render: () => null }),
+        defineComponent({
+          name: 'SettingsForm',
+          props: { commonConfig: { required: true, type: Object } },
+          render: () => null,
+        }),
         {
-          getValues: vi.fn(async () => ({ ...runtime.formValues })),
+          getValues: vi.fn(async () => structuredClone(runtime.formValues)),
           setValues: vi.fn(async (values) => {
             runtime.formValues = { ...runtime.formValues, ...values };
           }),
-          validate: vi.fn(async () => ({ valid: true })),
+          validate: runtime.validate,
         },
       ];
     },
@@ -105,6 +111,7 @@ vi.mock('element-plus', async () => {
       },
     }),
     ElButton: defineComponent({
+      name: 'ElButton',
       inheritAttrs: false,
       props: { disabled: Boolean, loading: Boolean },
       emits: ['click'],
@@ -130,6 +137,7 @@ describe('setting administration pages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     runtime.accessCodes.length = 0;
+    runtime.validate.mockResolvedValue({ valid: true });
     runtime.formConfig = undefined;
     runtime.formValues = { regGiftAmount: '0.00' };
     runtime.gridConfig = undefined;
@@ -152,6 +160,112 @@ describe('setting administration pages', () => {
     runtime.api.updateCustomerSupportSettings.mockResolvedValue(undefined);
     runtime.messageBox.confirm.mockResolvedValue(undefined);
   });
+
+  it.each([
+    {
+      name: 'registration',
+      page: RegSettingPage,
+      update: runtime.api.updateRegSetting,
+      field: 'regGiftAmount',
+      value: '26.00',
+    },
+    {
+      name: 'customer support',
+      page: CustomerSupportPage,
+      update: runtime.api.updateCustomerSupportSettings,
+      field: 'supportHours',
+      value: 'Always open',
+    },
+  ])(
+    'locks $name during validation and saving, then restores editing after failure and retry',
+    async ({ page, update, field, value }) => {
+      const validation = Promise.withResolvers<{ valid: boolean }>();
+      const request = Promise.withResolvers<undefined>();
+      runtime.validate.mockReturnValueOnce(validation.promise);
+      update.mockReturnValueOnce(request.promise);
+      const wrapper = mount(page, {
+        global: {
+          config: { errorHandler: runtime.errorHandler },
+          directives: {
+            access: () => undefined,
+            loading: (element, binding) => {
+              element.dataset.loading = String(binding.value);
+            },
+          },
+        },
+      });
+      await flushPromises();
+      runtime.formValues[field] = value;
+      runtime.formConfig?.handleValuesChange(runtime.formValues);
+      await wrapper.vm.$nextTick();
+      const save = wrapper.findComponent({ name: 'ElButton' });
+      const form = wrapper.findComponent({ name: 'SettingsForm' });
+      save.vm.$emit('click');
+      await flushPromises();
+      expect(form.props('commonConfig').disabled).toBe(true);
+      expect(
+        wrapper.get('.setting-page__form').attributes('data-loading'),
+      ).toBe('true');
+      expect(update).not.toHaveBeenCalled();
+      save.vm.$emit('click');
+      await flushPromises();
+      expect(runtime.validate).toHaveBeenCalledOnce();
+
+      validation.resolve({ valid: true });
+      await flushPromises();
+      expect(update).toHaveBeenCalledOnce();
+      expect(update.mock.calls[0]?.[0][field]).toBe(value);
+      expect(form.props('commonConfig').disabled).toBe(true);
+      save.vm.$emit('click');
+      await flushPromises();
+      expect(update).toHaveBeenCalledOnce();
+
+      request.reject(new Error('save failed'));
+      await flushPromises();
+      expect(runtime.errorHandler).toHaveBeenCalledOnce();
+      expect(form.props('commonConfig').disabled).toBe(false);
+      expect(
+        wrapper.get('.setting-page__form').attributes('data-loading'),
+      ).toBe('false');
+      expect(runtime.formValues[field]).toBe(value);
+      expect(wrapper.get('button').attributes('disabled')).toBeUndefined();
+      await runtime.leaveGuard?.();
+      expect(runtime.messageBox.confirm).toHaveBeenCalledOnce();
+
+      await wrapper.get('button').trigger('click');
+      await flushPromises();
+      expect(update).toHaveBeenCalledTimes(2);
+      expect(form.props('commonConfig').disabled).toBe(false);
+      expect(wrapper.get('button').attributes('disabled')).toBeDefined();
+      await runtime.leaveGuard?.();
+      expect(runtime.messageBox.confirm).toHaveBeenCalledOnce();
+      wrapper.unmount();
+    },
+  );
+
+  it.each([RegSettingPage, CustomerSupportPage])(
+    'unlocks the form when asynchronous validation fails',
+    async (page) => {
+      const validation = Promise.withResolvers<{ valid: boolean }>();
+      runtime.validate.mockReturnValueOnce(validation.promise);
+      const wrapper = mount(page, {
+        global: {
+          directives: { access: () => undefined, loading: () => undefined },
+        },
+      });
+      await flushPromises();
+      wrapper.findComponent({ name: 'ElButton' }).vm.$emit('click');
+      await flushPromises();
+      const form = wrapper.findComponent({ name: 'SettingsForm' });
+      expect(form.props('commonConfig').disabled).toBe(true);
+      validation.resolve({ valid: false });
+      await flushPromises();
+      expect(form.props('commonConfig').disabled).toBe(false);
+      expect(runtime.api.updateRegSetting).not.toHaveBeenCalled();
+      expect(runtime.api.updateCustomerSupportSettings).not.toHaveBeenCalled();
+      wrapper.unmount();
+    },
+  );
 
   it('canonicalizes a changed Decimal Setting before submission', async () => {
     const wrapper = mount(RegSettingPage, {
@@ -211,7 +325,10 @@ describe('setting administration pages', () => {
     });
     await flushPromises();
 
-    expect(runtime.formConfig?.commonConfig).toEqual({
+    expect(
+      wrapper.findComponent({ name: 'SettingsForm' }).props('commonConfig'),
+    ).toEqual({
+      disabled: false,
       componentProps: { class: 'w-full' },
       labelWidth: 160,
     });

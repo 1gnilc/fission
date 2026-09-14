@@ -50,6 +50,7 @@ const initialFields = ref<NewsFieldsForm>();
 const initialVariants = ref<VariantForm>();
 const activeLocale = ref<ContentApi.Locale>('en-US');
 const saved = ref(false);
+let uploadedImage: undefined | { fileUid: number; objectKey: string };
 
 const bodyImages = useBodyImageUpload({
   failed: 'page.news.messages.bodyImageUploadFailed',
@@ -65,6 +66,7 @@ function createEmptyVariants(): VariantForm {
 }
 
 function onFileChange(file: UploadFile, files: UploadFiles) {
+  uploadedImage = undefined;
   if (!file.raw) return;
   try {
     validateImage(file.raw);
@@ -87,6 +89,9 @@ const schema: VbenFormSchema<NewsFieldsForm>[] = [
       limit: 1,
       listType: 'picture-card',
       onChange: onFileChange,
+      onRemove: () => {
+        uploadedImage = undefined;
+      },
       onExceed: () => ElMessage.warning($t('page.news.validation.singleImage')),
     },
     defaultValue: [],
@@ -175,9 +180,19 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
     drawerApi.lock();
     try {
-      const uploaded = coverFile ? await uploadImage(coverFile) : undefined;
+      let coverImageObjectKey = values.coverImageObjectKey;
+      if (coverFile) {
+        if (!uploadedImage || uploadedImage.fileUid !== coverFile.uid) {
+          const image = await uploadImage(coverFile);
+          uploadedImage = {
+            fileUid: coverFile.uid,
+            objectKey: image.objectKey,
+          };
+        }
+        coverImageObjectKey = uploadedImage.objectKey;
+      }
       const data = {
-        coverImageObjectKey: uploaded?.objectKey ?? values.coverImageObjectKey,
+        coverImageObjectKey,
         publicationTime,
         variants: toVariants(),
       };
@@ -191,6 +206,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
   async onOpenChange(open) {
+    uploadedImage = undefined;
     if (!open) return;
     saved.value = false;
     bodyImages.reset();

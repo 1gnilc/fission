@@ -76,7 +76,6 @@ const schema: VbenFormSchema<SettingForm>[] = [
 ];
 
 const [Form, formApi] = useVbenForm<SettingForm>({
-  commonConfig: { componentProps: { class: 'w-full' } },
   handleValuesChange(values) {
     currentValues.value = {
       normalRegistrationCountryCodes:
@@ -128,21 +127,22 @@ async function load() {
 }
 
 async function save() {
-  const { valid } = await formApi.validate();
-  if (!valid) return;
-  const values = await formApi.getValues<SettingForm>();
-  const candidate = canonicalizeForm(values);
-  if (
-    !(AMOUNT_INPUT_PATTERN.test(values.regGiftAmount) &&
-    hasAtMostDecimalPlaces(values.regGiftAmount)
-      ? toPlainString(new Decimal(values.regGiftAmount))
-      : undefined) ||
-    isEqual(candidate, initialValues.value)
-  )
-    return;
-
+  if (loading.value || saving.value) return;
   saving.value = true;
   try {
+    const { valid } = await formApi.validate();
+    if (!valid) return;
+    const values = await formApi.getValues<SettingForm>();
+    const candidate = canonicalizeForm(values);
+    if (
+      !(AMOUNT_INPUT_PATTERN.test(values.regGiftAmount) &&
+      hasAtMostDecimalPlaces(values.regGiftAmount)
+        ? toPlainString(new Decimal(values.regGiftAmount))
+        : undefined) ||
+      isEqual(candidate, initialValues.value)
+    )
+      return;
+
     await updateRegSetting(candidate);
     initialValues.value = structuredClone(candidate);
     currentValues.value = structuredClone(candidate);
@@ -176,13 +176,18 @@ onMounted(load);
         </ElButton>
       </ElAlert>
 
-      <div v-else v-loading="loading" class="setting-page__form">
-        <Form />
+      <div v-else v-loading="loading || saving" class="setting-page__form">
+        <Form
+          :common-config="{
+            componentProps: { class: 'w-full' },
+            disabled: loading || saving,
+          }"
+        />
         <div class="setting-page__actions">
           <ElButton
             v-access:code="'setting:reg:update'"
             type="primary"
-            :disabled="!dirty || loading"
+            :disabled="!dirty || loading || saving"
             :loading="saving"
             @click="save"
           >

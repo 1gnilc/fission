@@ -36,8 +36,10 @@ interface BannerForm {
 const emit = defineEmits<{ success: [] }>();
 const initialValues = ref<BannerForm>();
 const saved = ref(false);
+let uploadedImage: undefined | { fileUid: number; objectKey: string };
 
 function onFileChange(file: UploadFile, files: UploadFiles) {
+  uploadedImage = undefined;
   if (!file.raw) return;
   try {
     validateImage(file.raw);
@@ -60,6 +62,9 @@ const schema: VbenFormSchema<BannerForm>[] = [
       limit: 1,
       listType: 'picture-card',
       onChange: onFileChange,
+      onRemove: () => {
+        uploadedImage = undefined;
+      },
       onExceed: () =>
         ElMessage.warning($t('page.banner.validation.singleImage')),
     },
@@ -127,9 +132,16 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
     drawerApi.lock();
     try {
-      const uploaded = file ? await uploadImage(file) : undefined;
+      let imageObjectKey = values.imageObjectKey;
+      if (file) {
+        if (!uploadedImage || uploadedImage.fileUid !== file.uid) {
+          const image = await uploadImage(file);
+          uploadedImage = { fileUid: file.uid, objectKey: image.objectKey };
+        }
+        imageObjectKey = uploadedImage.objectKey;
+      }
       const data = {
-        imageObjectKey: uploaded?.objectKey ?? values.imageObjectKey,
+        imageObjectKey,
         sort: values.id ? values.sort : 0,
       };
       await (values.id ? updateBanner(values.id, data) : createBanner(data));
@@ -142,6 +154,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
   async onOpenChange(open) {
+    uploadedImage = undefined;
     if (!open) return;
     saved.value = false;
     const { row } = drawerApi.getData<BannerFormDrawerData>();

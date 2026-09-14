@@ -43,11 +43,14 @@ async function load() {
 }
 
 async function save() {
-  if (!dirty.value) return;
+  if (loading.value || saving.value) return;
   saving.value = true;
   try {
-    await updateReferralLevelSetting(form);
-    initialValue.value = serialize();
+    if (!dirty.value) return;
+
+    const submittedValues = { ...form };
+    await updateReferralLevelSetting(submittedValues);
+    initialValue.value = JSON.stringify(submittedValues);
     ElMessage.success($t('page.finance.messages.saved'));
   } finally {
     saving.value = false;
@@ -84,10 +87,11 @@ onMounted(load);
 
       <ElForm
         v-else
-        v-loading="loading"
+        v-loading="loading || saving"
         class="setting-page__form"
         label-position="top"
         :model="form"
+        :disabled="loading || saving"
       >
         <ElFormItem :label="$t('page.finance.fields.levelRate', { level: 1 })">
           <ElInput
@@ -130,7 +134,7 @@ onMounted(load);
           <ElButton
             v-access:code="'setting:referral-level:update'"
             type="primary"
-            :disabled="!dirty"
+            :disabled="!dirty || loading || saving"
             :loading="saving"
             @click="save"
           >

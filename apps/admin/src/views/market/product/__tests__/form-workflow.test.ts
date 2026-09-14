@@ -102,7 +102,9 @@ vi.mock('#/adapter/confirm-discard-changes', () => ({
 }));
 
 describe('product form workflow', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    const { cloneDeep } =
+      await vi.importActual<typeof import('@vben/utils')>('@vben/utils');
     vi.clearAllMocks();
     runtime.formValues = {};
     runtime.api.getProductCategoryList.mockResolvedValue([
@@ -120,9 +122,9 @@ describe('product form workflow', () => {
       periodDays: 30,
       status: 'ENABLED',
     });
-    runtime.formApi.getValues.mockImplementation(async () => ({
-      ...runtime.formValues,
-    }));
+    runtime.formApi.getValues.mockImplementation(async () =>
+      cloneDeep(runtime.formValues),
+    );
     runtime.formApi.setValues.mockImplementation(
       async (values: Record<string, unknown>) => {
         runtime.formValues = { ...values };
@@ -134,6 +136,105 @@ describe('product form workflow', () => {
       objectKey: 'images/uploaded.png',
       url: 'https://images.example.test/images/uploaded.png',
     });
+  });
+
+  it.each(['replacement', 'removal', 'reopen'])(
+    'keeps upload results scoped to the selected image: %s',
+    async (action) => {
+      const wrapper = shallowMount(ProductForm);
+      const drawer = runtime.drawerOptions;
+      if (!drawer) throw new Error('Drawer options were not captured');
+      await drawer.onOpenChange(true);
+      runtime.formValues.imageObjectKey = 'images/original.png';
+      const file = Object.assign(
+        new File(['first image'], 'image.png', {
+          type: 'image/png',
+        }),
+        { uid: 1 },
+      );
+      runtime.formValues.files = [{ raw: file }];
+      runtime.uploadImage.mockResolvedValueOnce({
+        objectKey: 'images/first.png',
+      });
+      runtime.api.updateProduct.mockRejectedValueOnce(new Error('save failed'));
+      await expect(drawer.onConfirm()).rejects.toThrow('save failed');
+      expect(runtime.formValues.imageObjectKey).toBe('images/original.png');
+
+      const uploadField = runtime.formOptions?.schema.find(
+        (field) => field.fieldName === 'files',
+      );
+      const props = uploadField?.componentProps;
+      if (!props || typeof props === 'function')
+        throw new Error('Upload properties missing');
+      let selectedFile = file;
+      if (action === 'removal') {
+        const onRemove = props.onRemove;
+        if (typeof onRemove !== 'function')
+          throw new Error('Remove handler missing');
+        runtime.formValues.files = [];
+        Reflect.apply(onRemove, undefined, [{ raw: file }, []]);
+      } else {
+        if (action === 'replacement') {
+          // A different file can have the same name as the previous selection.
+          selectedFile = Object.assign(
+            new File(['second image'], 'image.png', {
+              type: 'image/png',
+            }),
+            { uid: 2 },
+          );
+          const onChange = props.onChange;
+          if (typeof onChange !== 'function')
+            throw new Error('Change handler missing');
+          Reflect.apply(onChange, undefined, [
+            { raw: selectedFile },
+            [{ raw: selectedFile }],
+          ]);
+        } else {
+          await drawer.onOpenChange(false);
+          await drawer.onOpenChange(true);
+        }
+        runtime.formValues.files = [{ raw: selectedFile }];
+        runtime.uploadImage.mockResolvedValueOnce({
+          objectKey: 'images/next.png',
+        });
+      }
+      await drawer.onConfirm();
+      expect(runtime.uploadImage).toHaveBeenCalledTimes(
+        action === 'removal' ? 1 : 2,
+      );
+      expect(runtime.uploadImage).toHaveBeenLastCalledWith(selectedFile);
+      expect(runtime.api.updateProduct.mock.lastCall?.[0]).toMatchObject({
+        imageObjectKey:
+          action === 'removal' ? 'images/original.png' : 'images/next.png',
+      });
+      wrapper.unmount();
+    },
+  );
+
+  it('retries an unsuccessful image upload before saving the record', async () => {
+    const wrapper = shallowMount(ProductForm);
+    const drawer = runtime.drawerOptions;
+    if (!drawer) throw new Error('Drawer options were not captured');
+    await drawer.onOpenChange(true);
+    const file = Object.assign(
+      new File(['image'], 'image.png', { type: 'image/png' }),
+      { uid: 3 },
+    );
+    runtime.formValues.files = [{ raw: file }];
+    runtime.uploadImage.mockRejectedValueOnce(new Error('upload failed'));
+    await expect(drawer.onConfirm()).rejects.toThrow('upload failed');
+    expect(runtime.api.updateProduct).not.toHaveBeenCalled();
+    expect(runtime.drawerApi.unlock).toHaveBeenCalledOnce();
+    runtime.uploadImage.mockResolvedValueOnce({
+      objectKey: 'images/retried.png',
+    });
+    await drawer.onConfirm();
+    expect(runtime.uploadImage).toHaveBeenCalledTimes(2);
+    expect(runtime.api.updateProduct).toHaveBeenCalledOnce();
+    expect(runtime.api.updateProduct.mock.lastCall?.[0]).toMatchObject({
+      imageObjectKey: 'images/retried.png',
+    });
+    wrapper.unmount();
   });
 
   it('reports localized validation when number controls emit null', () => {
@@ -243,7 +344,9 @@ describe('product form workflow', () => {
       amount: '100.00',
       categoryId: '1',
       dailyEarningRate: '1',
-      files: [{ raw: new File(['image'], 'product.png') }],
+      files: [
+        { raw: Object.assign(new File(['image'], 'product.png'), { uid: 4 }) },
+      ],
       imageObjectKey: '',
       level: 1,
       name: 'Solar One',
@@ -275,7 +378,18 @@ describe('product form workflow', () => {
     await expect(drawer.onBeforeClose()).resolves.toBe(true);
     expect(runtime.confirmDiscardChanges).toHaveBeenLastCalledWith(false);
 
-    runtime.formValues = { ...runtime.formValues, name: 'Changed' };
+    runtime.formValues = {
+      ...runtime.formValues,
+      name: 'Changed',
+      files: [
+        {
+          raw: Object.assign(
+            new File(['image'], 'product.png', { type: 'image/png' }),
+            { uid: 5 },
+          ),
+        },
+      ],
+    };
     runtime.confirmDiscardChanges.mockResolvedValueOnce(false);
     await expect(drawer.onBeforeClose()).resolves.toBe(false);
     expect(runtime.confirmDiscardChanges).toHaveBeenLastCalledWith(true);
@@ -295,8 +409,14 @@ describe('product form workflow', () => {
     runtime.api.updateProduct.mockResolvedValueOnce(null);
     await drawer.onConfirm();
     expect(runtime.api.updateProduct).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: '2', name: 'Changed' }),
+      expect.objectContaining({
+        id: '2',
+        name: 'Changed',
+        imageObjectKey: 'images/uploaded.png',
+      }),
     );
+    expect(runtime.uploadImage).toHaveBeenCalledOnce();
+    expect(runtime.api.updateProduct).toHaveBeenCalledTimes(2);
     expect(runtime.drawerApi.close).toHaveBeenCalledOnce();
     expect(wrapper.emitted('success')).toHaveLength(1);
     wrapper.unmount();

@@ -16,9 +16,13 @@ import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();
 
-type AdminForm = Partial<AdminApi.Admin> & {
+type AdminForm = Pick<AdminApi.Admin, 'homePath' | 'nickname' | 'username'> & {
+  avatarObjectKey: string;
   currentAdmin: boolean;
+  desc: string;
+  id?: string;
   password: string;
+  status: boolean;
 };
 
 const initialValues = ref<AdminForm>();

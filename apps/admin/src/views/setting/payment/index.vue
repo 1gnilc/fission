@@ -47,19 +47,21 @@ async function load() {
 }
 
 async function save() {
-  if (!dirty.value) return;
-  const redirectOrigins = normalizeOrigins(form.redirectOrigins);
-  if (redirectOrigins === undefined) {
-    redirectOriginsError.value = $t(
-      'page.finance.validation.redirectOriginsInvalid',
-    );
-    return;
-  }
-
+  if (loading.value || saving.value) return;
   saving.value = true;
   try {
+    if (!dirty.value) return;
+    const submittedValues = { ...form };
+    const redirectOrigins = normalizeOrigins(submittedValues.redirectOrigins);
+    if (redirectOrigins === undefined) {
+      redirectOriginsError.value = $t(
+        'page.finance.validation.redirectOriginsInvalid',
+      );
+      return;
+    }
+
     await updatePaymentSetting({ redirectOrigins });
-    initialValue.value = serialize();
+    initialValue.value = JSON.stringify(submittedValues);
     ElMessage.success($t('page.finance.messages.saved'));
   } finally {
     saving.value = false;
@@ -130,10 +132,11 @@ watch(
 
       <ElForm
         v-else
-        v-loading="loading"
+        v-loading="loading || saving"
         class="setting-page__form"
         label-position="top"
         :model="form"
+        :disabled="loading || saving"
       >
         <ElFormItem
           :error="redirectOriginsError"
@@ -151,7 +154,7 @@ watch(
           <ElButton
             v-access:code="'setting:payment:update'"
             type="primary"
-            :disabled="!dirty"
+            :disabled="!dirty || loading || saving"
             :loading="saving"
             @click="save"
           >

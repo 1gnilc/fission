@@ -47,6 +47,7 @@ vi.mock('@vben/common-ui', async () => {
       },
     }),
     VbenButton: defineComponent({
+      name: 'VbenButton',
       props: { disabled: Boolean, loading: Boolean },
       emits: ['click'],
       setup(props, { emit, slots }) {
@@ -121,7 +122,9 @@ function mountPage() {
       config: { errorHandler: runtime.errorHandler },
       directives: {
         access: () => undefined,
-        loading: () => undefined,
+        loading: (element, binding) => {
+          element.dataset.loading = String(binding.value);
+        },
       },
     },
   });
@@ -155,6 +158,62 @@ describe('about us content page workflow', () => {
         .findAllComponents({ name: 'VbenTiptap' })
         .map((editor) => editor.props('editable')),
     ).toEqual([false, false, false]);
+  });
+
+  it('makes every editor read-only during saving and restores the draft after failure', async () => {
+    runtime.api.getAboutUsInfo.mockResolvedValue([
+      { body: '<p>Original</p>', locale: 'en-US' },
+    ]);
+    const request = Promise.withResolvers<undefined>();
+    runtime.api.updateAboutUs.mockReturnValueOnce(request.promise);
+    const wrapper = mountPage();
+    await flushPromises();
+    const editors = wrapper.findAllComponents({ name: 'VbenTiptap' });
+    editors[0]?.vm.$emit('update:modelValue', '<p>Changed</p>');
+    await wrapper.vm.$nextTick();
+    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await flushPromises();
+    expect(editors.map((editor) => editor.props('editable'))).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(
+      wrapper.get('.about-us-management__editor').attributes('data-loading'),
+    ).toBe('true');
+    expect(runtime.api.updateAboutUs).toHaveBeenCalledWith({
+      variants: [{ body: '<p>Changed</p>', locale: 'en-US' }],
+    });
+    wrapper.findComponent({ name: 'VbenButton' }).vm.$emit('click');
+    await flushPromises();
+    expect(runtime.api.updateAboutUs).toHaveBeenCalledOnce();
+
+    request.reject(new Error('save failed'));
+    await flushPromises();
+    expect(runtime.errorHandler).toHaveBeenCalledOnce();
+    expect(editors.map((editor) => editor.props('editable'))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(
+      wrapper.get('.about-us-management__editor').attributes('data-loading'),
+    ).toBe('false');
+    expect(editors[0]?.props('modelValue')).toBe('<p>Changed</p>');
+    await runtime.routeGuard?.();
+    expect(runtime.confirm).toHaveBeenCalledOnce();
+
+    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await flushPromises();
+    expect(runtime.api.updateAboutUs).toHaveBeenCalledTimes(2);
+    expect(editors.map((editor) => editor.props('editable'))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    await runtime.routeGuard?.();
+    expect(runtime.confirm).toHaveBeenCalledOnce();
+    wrapper.unmount();
   });
 
   it('uses a taller editing area for every locale', async () => {

@@ -71,10 +71,6 @@ const schema: VbenFormSchema<CustomerSupportForm>[] = [
 ];
 
 const [Form, formApi] = useVbenForm<CustomerSupportForm>({
-  commonConfig: {
-    componentProps: { class: 'w-full' },
-    labelWidth: 160,
-  },
   handleValuesChange(values) {
     currentValues.value = {
       supportHours: values.supportHours ?? '',
@@ -137,13 +133,14 @@ async function load() {
 }
 
 async function save() {
-  const { valid } = await formApi.validate();
-  if (!valid) return;
-  const values = await formApi.getValues<CustomerSupportForm>();
-  if (!dirty.value) return;
-
+  if (loading.value || saving.value) return;
   saving.value = true;
   try {
+    const { valid } = await formApi.validate();
+    if (!valid) return;
+    const values = await formApi.getValues<CustomerSupportForm>();
+    if (!dirty.value) return;
+
     await updateCustomerSupportSettings({
       supportHours: values.supportHours,
       telegramBotLink: values.telegramBotLink || null,
@@ -181,13 +178,19 @@ onMounted(load);
         </ElButton>
       </ElAlert>
 
-      <div v-else v-loading="loading" class="setting-page__form">
-        <Form />
+      <div v-else v-loading="loading || saving" class="setting-page__form">
+        <Form
+          :common-config="{
+            componentProps: { class: 'w-full' },
+            disabled: loading || saving,
+            labelWidth: 160,
+          }"
+        />
         <div class="setting-page__actions">
           <ElButton
             v-access:code="'setting:customer-support:update'"
             type="primary"
-            :disabled="!dirty || loading"
+            :disabled="!dirty || loading || saving"
             :loading="saving"
             @click="save"
           >

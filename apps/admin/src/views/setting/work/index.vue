@@ -45,11 +45,17 @@ async function load() {
 }
 
 async function save() {
-  if (!dirty.value) return;
+  if (loading.value || saving.value) return;
   saving.value = true;
   try {
-    await updateWorkSetting(form);
-    initialValue.value = serialize();
+    if (!dirty.value) return;
+
+    const submittedValues = {
+      ...form,
+      allowedWeekdays: [...form.allowedWeekdays],
+    };
+    await updateWorkSetting(submittedValues);
+    initialValue.value = JSON.stringify(submittedValues);
     ElMessage.success($t('page.finance.messages.saved'));
   } finally {
     saving.value = false;
@@ -86,10 +92,11 @@ onMounted(load);
 
       <ElForm
         v-else
-        v-loading="loading"
+        v-loading="loading || saving"
         class="setting-page__form"
         label-position="top"
         :model="form"
+        :disabled="loading || saving"
       >
         <ElFormItem :label="$t('page.finance.fields.allowedWeekdays')">
           <ElCheckboxGroup v-model="form.allowedWeekdays">
@@ -117,7 +124,7 @@ onMounted(load);
           <ElButton
             v-access:code="'setting:work:update'"
             type="primary"
-            :disabled="!dirty"
+            :disabled="!dirty || loading || saving"
             :loading="saving"
             @click="save"
           >

@@ -39,8 +39,10 @@ type ProductFormValues = MarketApi.ProductCreateInput & {
 const categoryOptions = ref<{ label: string; value: string }[]>([]);
 const initialValues = ref<Partial<ProductFormValues>>();
 const saved = ref(false);
+let uploadedImage: undefined | { fileUid: number; objectKey: string };
 
 function onFileChange(file: UploadFile, files: UploadFiles) {
+  uploadedImage = undefined;
   if (!file.raw) return;
   try {
     validateImage(file.raw);
@@ -114,6 +116,9 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
       limit: 1,
       listType: 'picture-card',
       onChange: onFileChange,
+      onRemove: () => {
+        uploadedImage = undefined;
+      },
       onExceed: () =>
         ElMessage.warning($t('page.marketProduct.validation.singleImage')),
     },
@@ -208,12 +213,19 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
     drawerApi.lock();
     try {
-      const uploaded = file ? await uploadImage(file) : undefined;
+      let imageObjectKey = values.imageObjectKey;
+      if (file) {
+        if (!uploadedImage || uploadedImage.fileUid !== file.uid) {
+          const image = await uploadImage(file);
+          uploadedImage = { fileUid: file.uid, objectKey: image.objectKey };
+        }
+        imageObjectKey = uploadedImage.objectKey;
+      }
       const data: MarketApi.ProductCreateInput = {
         amount: values.amount,
         categoryId: values.categoryId,
         dailyEarningRate: values.dailyEarningRate,
-        imageObjectKey: uploaded?.objectKey ?? values.imageObjectKey,
+        imageObjectKey,
         level: values.level,
         name: values.name,
         periodDays: values.periodDays,
@@ -231,6 +243,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
   async onOpenChange(open) {
+    uploadedImage = undefined;
     if (!open) return;
     saved.value = false;
     const categories = await getProductCategoryList();

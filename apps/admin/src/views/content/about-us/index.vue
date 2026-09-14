@@ -56,10 +56,10 @@ function createEmptyBodies(): BodyForm {
   };
 }
 
-function toVariants() {
+function toVariants(values: BodyForm) {
   return ContentConstants.Locales.filter((locale) =>
-    hasRichTextContent(bodies.value[locale]),
-  ).map((locale) => ({ body: bodies.value[locale], locale }));
+    hasRichTextContent(values[locale]),
+  ).map((locale) => ({ body: values[locale], locale }));
 }
 
 async function load() {
@@ -84,19 +84,21 @@ async function load() {
 }
 
 async function save() {
-  if (!canUpdate) return;
-  if (!hasRichTextContent(bodies.value['en-US'])) {
-    activeLocale.value = 'en-US';
-    ElMessage.error($t('page.aboutUs.validation.englishRequired'));
-    return;
-  }
-  if (!bodyImages.validateBeforeSubmit()) return;
-  if (!dirty.value) return;
-
+  if (loading.value || saving.value) return;
   saving.value = true;
   try {
-    await updateAboutUs({ variants: toVariants() });
-    initialBodies.value = { ...bodies.value };
+    if (!canUpdate) return;
+    if (!hasRichTextContent(bodies.value['en-US'])) {
+      activeLocale.value = 'en-US';
+      ElMessage.error($t('page.aboutUs.validation.englishRequired'));
+      return;
+    }
+    if (!bodyImages.validateBeforeSubmit()) return;
+    if (!dirty.value) return;
+
+    const submittedBodies = { ...bodies.value };
+    await updateAboutUs({ variants: toVariants(submittedBodies) });
+    initialBodies.value = submittedBodies;
     ElMessage.success($t('page.aboutUs.messages.saveSuccess'));
   } finally {
     saving.value = false;
@@ -129,7 +131,11 @@ onMounted(load);
         </VbenButton>
       </ElAlert>
 
-      <div v-else v-loading="loading" class="about-us-management__editor">
+      <div
+        v-else
+        v-loading="loading || saving"
+        class="about-us-management__editor"
+      >
         <ElTabs v-model="activeLocale">
           <ElTabPane
             v-for="locale in ContentConstants.Locales"
@@ -142,7 +148,7 @@ onMounted(load);
             </div>
             <VbenTiptap
               v-model="bodies[locale]"
-              :editable="canUpdate"
+              :editable="canUpdate && !loading && !saving"
               :image-upload="bodyImages.options"
               :max-height="EDITOR_HEIGHT"
               :min-height="EDITOR_HEIGHT"
@@ -154,7 +160,7 @@ onMounted(load);
         <div class="about-us-management__actions">
           <VbenButton
             v-access:code="'content:about-us:update'"
-            :disabled="loading"
+            :disabled="loading || saving"
             :loading="saving"
             @click="save"
           >

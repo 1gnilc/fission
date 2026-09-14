@@ -109,7 +109,9 @@ vi.mock('#/adapter/confirm-discard-changes', () => ({
 }));
 
 describe('banner form workflow', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    const { cloneDeep } =
+      await vi.importActual<typeof import('@vben/utils')>('@vben/utils');
     vi.clearAllMocks();
     runtime.drawerData = {};
     runtime.equal = true;
@@ -117,9 +119,9 @@ describe('banner form workflow', () => {
     runtime.formValues = {};
     runtime.drawerApi.getData.mockImplementation(() => runtime.drawerData);
     runtime.drawerApi.close.mockResolvedValue(undefined);
-    runtime.formApi.getValues.mockImplementation(async () => ({
-      ...runtime.formValues,
-    }));
+    runtime.formApi.getValues.mockImplementation(async () =>
+      cloneDeep(runtime.formValues),
+    );
     runtime.formApi.reset.mockResolvedValue(undefined);
     runtime.formApi.setValues.mockImplementation(async (values) => {
       runtime.formValues = { ...values };
@@ -128,6 +130,105 @@ describe('banner form workflow', () => {
     runtime.api.createBanner.mockResolvedValue(undefined);
     runtime.api.updateBanner.mockResolvedValue(undefined);
     runtime.confirmClose.mockResolvedValue(true);
+  });
+
+  it.each(['replacement', 'removal', 'reopen'])(
+    'keeps upload results scoped to the selected image: %s',
+    async (action) => {
+      const wrapper = mount(BannerForm);
+      const drawer = runtime.drawerOptions;
+      if (!drawer) throw new Error('Drawer options were not captured');
+      await drawer.onOpenChange(true);
+      runtime.formValues.imageObjectKey = 'images/original.png';
+      const file = Object.assign(
+        new File(['first image'], 'image.png', {
+          type: 'image/png',
+        }),
+        { uid: 1 },
+      );
+      runtime.formValues.files = [{ raw: file }];
+      runtime.uploadImage.mockResolvedValueOnce({
+        objectKey: 'images/first.png',
+      });
+      runtime.api.createBanner.mockRejectedValueOnce(new Error('save failed'));
+      await expect(drawer.onConfirm()).rejects.toThrow('save failed');
+      expect(runtime.formValues.imageObjectKey).toBe('images/original.png');
+
+      const uploadField = runtime.formOptions?.schema.find(
+        (field) => field.fieldName === 'files',
+      );
+      const props = uploadField?.componentProps;
+      if (!props || typeof props === 'function')
+        throw new Error('Upload properties missing');
+      let selectedFile = file;
+      if (action === 'removal') {
+        const onRemove = props.onRemove;
+        if (typeof onRemove !== 'function')
+          throw new Error('Remove handler missing');
+        runtime.formValues.files = [];
+        Reflect.apply(onRemove, undefined, [{ raw: file }, []]);
+      } else {
+        if (action === 'replacement') {
+          // A different file can have the same name as the previous selection.
+          selectedFile = Object.assign(
+            new File(['second image'], 'image.png', {
+              type: 'image/png',
+            }),
+            { uid: 2 },
+          );
+          const onChange = props.onChange;
+          if (typeof onChange !== 'function')
+            throw new Error('Change handler missing');
+          Reflect.apply(onChange, undefined, [
+            { raw: selectedFile },
+            [{ raw: selectedFile }],
+          ]);
+        } else {
+          await drawer.onOpenChange(false);
+          await drawer.onOpenChange(true);
+        }
+        runtime.formValues.files = [{ raw: selectedFile }];
+        runtime.uploadImage.mockResolvedValueOnce({
+          objectKey: 'images/next.png',
+        });
+      }
+      await drawer.onConfirm();
+      expect(runtime.uploadImage).toHaveBeenCalledTimes(
+        action === 'removal' ? 1 : 2,
+      );
+      expect(runtime.uploadImage).toHaveBeenLastCalledWith(selectedFile);
+      expect(runtime.api.createBanner.mock.lastCall?.[0]).toMatchObject({
+        imageObjectKey:
+          action === 'removal' ? 'images/original.png' : 'images/next.png',
+      });
+      wrapper.unmount();
+    },
+  );
+
+  it('retries an unsuccessful image upload before saving the record', async () => {
+    const wrapper = mount(BannerForm);
+    const drawer = runtime.drawerOptions;
+    if (!drawer) throw new Error('Drawer options were not captured');
+    await drawer.onOpenChange(true);
+    const file = Object.assign(
+      new File(['image'], 'image.png', { type: 'image/png' }),
+      { uid: 3 },
+    );
+    runtime.formValues.files = [{ raw: file }];
+    runtime.uploadImage.mockRejectedValueOnce(new Error('upload failed'));
+    await expect(drawer.onConfirm()).rejects.toThrow('upload failed');
+    expect(runtime.api.createBanner).not.toHaveBeenCalled();
+    expect(runtime.drawerApi.unlock).toHaveBeenCalledOnce();
+    runtime.uploadImage.mockResolvedValueOnce({
+      objectKey: 'images/retried.png',
+    });
+    await drawer.onConfirm();
+    expect(runtime.uploadImage).toHaveBeenCalledTimes(2);
+    expect(runtime.api.createBanner).toHaveBeenCalledOnce();
+    expect(runtime.api.createBanner.mock.lastCall?.[0]).toMatchObject({
+      imageObjectKey: 'images/retried.png',
+    });
+    wrapper.unmount();
   });
 
   it('uses the News picture-card contract for the Banner image', () => {
@@ -159,7 +260,10 @@ describe('banner form workflow', () => {
     if (!options) throw new Error('Drawer options were not captured');
     await options.onOpenChange(true);
     expect(runtime.formValues.sort).toBe(0);
-    const file = new File(['image'], 'banner.png', { type: 'image/png' });
+    const file = Object.assign(
+      new File(['image'], 'banner.png', { type: 'image/png' }),
+      { uid: 4 },
+    );
     runtime.formValues.files = [{ raw: file }];
     runtime.uploadImage.mockResolvedValue({
       objectKey: 'images/banner.png',
@@ -176,6 +280,8 @@ describe('banner form workflow', () => {
       imageObjectKey: 'images/banner.png',
       sort: 0,
     });
+    expect(runtime.uploadImage).toHaveBeenCalledOnce();
+    expect(runtime.api.createBanner).toHaveBeenCalledTimes(2);
     expect(runtime.drawerApi.close).toHaveBeenCalledOnce();
     expect(wrapper.emitted('success')).toHaveLength(1);
   });

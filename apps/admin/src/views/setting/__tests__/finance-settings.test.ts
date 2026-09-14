@@ -339,7 +339,13 @@ vi.mock('element-plus', async () => {
     ElButton,
     ElCheckbox,
     ElCheckboxGroup,
-    ElForm: container('ElForm'),
+    ElForm: defineComponent({
+      name: 'ElForm',
+      props: { disabled: Boolean },
+      setup(_props, { slots }) {
+        return () => h('div', slots.default?.());
+      },
+    }),
     ElFormItem: container('ElFormItem'),
     ElInput,
     ElInputNumber,
@@ -402,6 +408,91 @@ describe('finance setting workflows', () => {
     runtime.api.updateWorkSetting.mockResolvedValue(undefined);
     runtime.confirm.mockResolvedValue(undefined);
   });
+
+  it.each([
+    {
+      name: 'Payment',
+      page: PaymentSettingPage,
+      update: runtime.api.updatePaymentSetting,
+      selector: 'textarea',
+      value: 'https://changed.example.test',
+      field: 'redirectOrigins',
+    },
+    {
+      name: 'Work',
+      page: WorkSettingPage,
+      update: runtime.api.updateWorkSetting,
+      selector: 'select',
+      value: 'Africa/Accra',
+      field: 'timeZone',
+    },
+    {
+      name: 'Referral Level',
+      page: ReferralLevelSettingPage,
+      update: runtime.api.updateReferralLevelSetting,
+      selector: 'input[type="number"]',
+      value: '4.00',
+      field: 'level1Rate',
+    },
+    {
+      name: 'Withdrawal',
+      page: WithdrawalSettingPage,
+      update: runtime.api.updateWithdrawalSetting,
+      selector: 'input[type="number"]',
+      value: '2.00',
+      field: 'feeRate',
+    },
+  ])(
+    'locks $name until the save settles and preserves the draft for retry',
+    async ({ page, update, selector, value, field }) => {
+      const request = Promise.withResolvers<undefined>();
+      update.mockReturnValueOnce(request.promise);
+      const wrapper = mount(page, {
+        global: {
+          config: { errorHandler: runtime.errorHandler },
+          directives: {
+            access: () => undefined,
+            loading: (element, binding) => {
+              element.dataset.loading = String(binding.value);
+            },
+          },
+        },
+      });
+      await flushPromises();
+      const input = wrapper.get(selector);
+      await input.setValue(value);
+      await saveButton(wrapper).trigger('click');
+      await flushPromises();
+      const form = wrapper.findComponent({ name: 'ElForm' });
+      expect(form.props('disabled')).toBe(true);
+      expect(form.attributes('data-loading')).toBe('true');
+      expect(update).toHaveBeenCalledOnce();
+      expect(update.mock.calls[0]?.[0][field]).toBe(value);
+      // Bypass the disabled button to verify the save handler also rejects reentry.
+      wrapper.findComponent({ name: 'ElButton' }).vm.$emit('click');
+      await flushPromises();
+      expect(update).toHaveBeenCalledOnce();
+
+      request.reject(new Error('save failed'));
+      await flushPromises();
+      expect(runtime.errorHandler).toHaveBeenCalledOnce();
+      expect(form.props('disabled')).toBe(false);
+      expect(form.attributes('data-loading')).toBe('false');
+      expect(Reflect.get(input.element, 'value')).toBe(value);
+      expect(saveButton(wrapper).attributes('disabled')).toBeUndefined();
+      await runtime.leaveGuards[0]?.();
+      expect(runtime.confirm).toHaveBeenCalledOnce();
+
+      await saveButton(wrapper).trigger('click');
+      await flushPromises();
+      expect(update).toHaveBeenCalledTimes(2);
+      expect(form.props('disabled')).toBe(false);
+      expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+      await runtime.leaveGuards[0]?.();
+      expect(runtime.confirm).toHaveBeenCalledOnce();
+      wrapper.unmount();
+    },
+  );
 
   it('normalizes one Payment origin per line and protects dirty navigation', async () => {
     const wrapper = mount(PaymentSettingPage, {
@@ -541,6 +632,10 @@ describe('finance setting workflows', () => {
     await flushPromises();
 
     expect(runtime.api.updateWithdrawalSetting).not.toHaveBeenCalled();
+    expect(wrapper.findComponent({ name: 'ElForm' }).props('disabled')).toBe(
+      false,
+    );
+    expect(saveButton(wrapper).attributes('disabled')).toBeUndefined();
     wrapper.unmount();
   });
 
