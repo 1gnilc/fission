@@ -88,8 +88,8 @@
       "status": "账户状态",
       "realCustomer": "真实客户",
       "everDeposited": "充值状态",
-      "activeRange": "活跃时间范围",
-      "registeredRange": "注册时间范围"
+      "activeRange": "活跃时间",
+      "registeredRange": "注册时间"
     },
     "actions": {
       "addBalance": "添加余额",

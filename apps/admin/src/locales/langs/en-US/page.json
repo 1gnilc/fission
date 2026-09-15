@@ -88,8 +88,8 @@
       "status": "Account status",
       "realCustomer": "Real customer",
       "everDeposited": "Deposit status",
-      "activeRange": "Active time range",
-      "registeredRange": "Registration time range"
+      "activeRange": "Active time",
+      "registeredRange": "Registration time"
     },
     "actions": {
       "addBalance": "Add balance",
