@@ -209,6 +209,8 @@
   --van-toast-text-color: #fff;
   --van-toast-loading-icon-color: #fff;
   --van-toast-background: rgb(13 15 53 / 92%);
+  --van-toast-default-width: 160px;
+  --van-toast-max-width: 80vw;
   --van-overlay-background: var(--color-overlay);
 }
 
