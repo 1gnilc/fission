@@ -51,6 +51,13 @@ const emit = defineEmits<{ complete: [] }>();
 const operation = ref<WithdrawalBatchOperation>('approve');
 const items = ref<BatchItem[]>([]);
 const results = ref<BatchResult[]>([]);
+const rows = computed(() => {
+  const byId = new Map(results.value.map((result) => [result.id, result]));
+  return items.value.map((item) => ({
+    item,
+    result: byId.get(item.withdrawal.id),
+  }));
+});
 const reason = ref('');
 const validationError = ref('');
 const preparing = ref(false);
@@ -96,7 +103,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     items.value = data.withdrawals.map((withdrawal) => ({
       channels: [],
       paymentChannelId: '',
-      withdrawal,
+      withdrawal: { ...withdrawal },
     }));
     drawerApi.setState({
       title: $t(`page.finance.withdrawal.batch.title.${data.operation}`),
@@ -233,7 +240,7 @@ function close() {
 
     <div class="withdrawal-batch__items" :aria-busy="preparing">
       <article
-        v-for="item in items"
+        v-for="{ item, result } in rows"
         :key="item.withdrawal.id"
         class="withdrawal-batch__item"
       >
@@ -242,9 +249,27 @@ function close() {
           <span>
             +{{ item.withdrawal.dialCode }} {{ item.withdrawal.phone }}
           </span>
-          <ElTag size="small">
-            {{ $t(withdrawalStatusMessageKeys[item.withdrawal.status]) }}
-          </ElTag>
+          <span class="withdrawal-batch__statuses">
+            <ElTag size="small">
+              {{ $t(withdrawalStatusMessageKeys[item.withdrawal.status]) }}
+            </ElTag>
+            <ElTag
+              v-if="result"
+              size="small"
+              :title="
+                result.status
+                  ? $t(withdrawalStatusMessageKeys[result.status])
+                  : undefined
+              "
+              :type="result.success ? 'success' : 'danger'"
+            >
+              {{
+                result.success
+                  ? result.message
+                  : $t('page.finance.withdrawal.batch.failed')
+              }}
+            </ElTag>
+          </span>
         </div>
         <div class="withdrawal-batch__amounts">
           <span>
@@ -263,6 +288,27 @@ function close() {
         <div class="withdrawal-batch__recipient">
           {{ item.withdrawal.bankName }} · {{ item.withdrawal.accountNumber }} ·
           {{ item.withdrawal.accountHolder }}
+        </div>
+        <div
+          v-if="
+            result &&
+            (!result.status || !result.success || operation === 'transfer')
+          "
+          class="withdrawal-batch__result"
+          aria-live="polite"
+        >
+          <ElTag v-if="result.status" size="small" type="info">
+            {{ $t(withdrawalStatusMessageKeys[result.status]) }}
+          </ElTag>
+          <span v-else class="withdrawal-batch__error">
+            {{ $t('page.finance.withdrawal.batch.currentStateUnavailable') }}
+          </span>
+          <span
+            v-if="!result.success"
+            :class="{ 'withdrawal-batch__error': !result.success }"
+          >
+            {{ result.message }}
+          </span>
         </div>
         <template v-if="operation === 'transfer'">
           <ElSelect
@@ -304,21 +350,6 @@ function close() {
       />
     </template>
 
-    <ul v-if="results.length > 0" class="withdrawal-batch__results">
-      <li v-for="result in results" :key="result.id">
-        <ElTag :type="result.success ? 'success' : 'danger'">
-          ID {{ result.id }}
-        </ElTag>
-        <ElTag v-if="result.status" type="info">
-          {{ $t(withdrawalStatusMessageKeys[result.status]) }}
-        </ElTag>
-        <span v-else class="withdrawal-batch__error">
-          {{ $t('page.finance.withdrawal.batch.currentStateUnavailable') }}
-        </span>
-        <span>{{ result.message }}</span>
-      </li>
-    </ul>
-
     <template #footer>
       <ElButton
         v-if="results.length === 0 || processing"
@@ -345,8 +376,7 @@ function close() {
 
 <style scoped>
 .withdrawal-batch__alert,
-.withdrawal-batch__reason-label,
-.withdrawal-batch__results {
+.withdrawal-batch__reason-label {
   margin-bottom: 1rem;
 }
 
@@ -385,16 +415,15 @@ function close() {
   font-weight: 600;
 }
 
-.withdrawal-batch__results {
-  display: grid;
-  gap: 0.75rem;
-  padding: 0;
-  list-style: none;
+.withdrawal-batch__statuses {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
-.withdrawal-batch__results li {
+.withdrawal-batch__result {
   display: flex;
-  gap: 0.75rem;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 </style>

@@ -1063,7 +1063,7 @@
           "transfer": "确认发起打款（{count}）"
         },
         "succeeded": {
-          "approve": "已通过",
+          "approve": "已批准",
           "reject": "已拒绝",
           "transfer": "转账发起已受理"
         },

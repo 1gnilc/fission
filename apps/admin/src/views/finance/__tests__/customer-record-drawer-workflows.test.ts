@@ -476,6 +476,10 @@ describe('customer record Drawer workflows', () => {
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new Error('state changed'))
       .mockResolvedValueOnce(undefined);
+    runtime.api.getAdminWithdrawalDetail
+      .mockResolvedValueOnce({ status: 'APPROVED' })
+      .mockResolvedValueOnce({ status: 'REJECTED' })
+      .mockResolvedValueOnce({ status: 'APPROVED' });
     const wrapper = mountDrawer(WithdrawalBatch);
     await drawerOptions().onOpenChange(true);
 
@@ -490,10 +494,21 @@ describe('customer record Drawer workflows', () => {
       ['WITH-2', false],
       ['WITH-3', false],
     ]);
+    const processedRows = wrapper.findAll('.withdrawal-batch__item');
+    expect(
+      processedRows[0]
+        ?.findAll('.withdrawal-batch__statuses > *')
+        .map((tag) => tag.text()),
+    ).toEqual([
+      'page.finance.withdrawalStatuses.PENDING',
+      expect.stringContaining(
+        'page.finance.withdrawal.batch.succeeded.approve',
+      ),
+    ]);
+    expect(processedRows[1]?.text()).toContain('state changed');
+    expect(wrapper.find('.withdrawal-batch__results').exists()).toBe(false);
     expect(wrapper.text()).toContain('state changed');
-    expect(wrapper.text()).toContain(
-      'page.finance.withdrawal.batch.succeeded.approve',
-    );
+
     expect(wrapper.emitted('complete')).toHaveLength(1);
   });
 

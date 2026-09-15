@@ -330,8 +330,27 @@ test('withdrawal batch approval selects eligible rows before confirmation', asyn
   const resultDrawer = page.getByRole('dialog').filter({
     hasText: /Batch operation results|批量操作结果/,
   });
-  await expect(resultDrawer).toContainText(/Approved|已通过/);
+  await expect(resultDrawer).toContainText(/Approved|已批准/);
   await expect.poll(() => approvedIds.size).toBe(2);
+  const statusPairs = resultDrawer.locator('.withdrawal-batch__statuses');
+  await expect(statusPairs).toHaveCount(2);
+  for (const pair of await statusPairs.all()) {
+    const tags = pair.locator('.el-tag');
+    await expect(tags.first()).toHaveText(/Pending|待审核/);
+    await expect(tags.last()).toHaveText(/Approved|已批准/);
+    const previous = await tags.first().boundingBox();
+    const current = await tags.last().boundingBox();
+    if (!previous || !current)
+      throw new Error('Withdrawal statuses are not measurable');
+    expect(current.x).toBeGreaterThan(previous.x + previous.width);
+    expect(current.y).toBe(previous.y);
+  }
+  await expect(resultDrawer.locator('.withdrawal-batch__results')).toHaveCount(
+    0,
+  );
+  await resultDrawer.screenshot({
+    path: test.info().outputPath('batch-inline-results.png'),
+  });
 });
 
 test('failed login can be retried and the resulting session can log out', async ({
