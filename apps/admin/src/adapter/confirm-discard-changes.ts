@@ -13,13 +13,13 @@ export async function confirmDiscardChanges(
 
   try {
     await ElMessageBox.confirm(
-      $t('page.unsavedChanges.message'),
-      $t('page.unsavedChanges.title'),
+      $t('unsavedChanges.message'),
+      $t('unsavedChanges.title'),
       {
         cancelButtonText:
-          options?.cancelButtonText ?? $t('page.unsavedChanges.keepEditing'),
+          options?.cancelButtonText ?? $t('unsavedChanges.keepEditing'),
         confirmButtonText:
-          options?.confirmButtonText ?? $t('page.unsavedChanges.discard'),
+          options?.confirmButtonText ?? $t('unsavedChanges.discard'),
         type: 'warning',
       },
     );

@@ -257,16 +257,16 @@ describe('customer administration page', () => {
     await flushPromises();
 
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
-      'page.customer.actions.replacePassword',
-      'page.customer.actions.resetPaymentPassword',
-      'page.customer.actions.addBalance',
-      'page.customer.actions.deductBalance',
-      'page.customer.actions.updateReferralTier',
-      'page.customer.actions.enableAutomaticTier',
-      'page.customer.actions.updateDailyEarningRate',
-      'page.customer.actions.manageWithdrawalAccount',
+      'customer.actions.detail',
+      'customer.actions.team',
+      'customer.actions.replacePassword',
+      'customer.actions.resetPaymentPassword',
+      'customer.actions.addBalance',
+      'customer.actions.deductBalance',
+      'customer.actions.updateReferralTier',
+      'customer.actions.enableAutomaticTier',
+      'customer.actions.updateDailyEarningRate',
+      'customer.actions.manageWithdrawalAccount',
     ]);
     expect(runtime.actions[2]?.auth).toBe('customer:password:replace');
     expect(runtime.actions[3]?.auth).toBe('customer:payment-password:reset');
@@ -300,9 +300,9 @@ describe('customer administration page', () => {
     await flushPromises();
 
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
-      'page.customer.actions.replacePassword',
+      'customer.actions.detail',
+      'customer.actions.team',
+      'customer.actions.replacePassword',
     ]);
     const firstConfig = runtime.gridConfigs.at(-1);
     if (!firstConfig) throw new Error('Grid configuration is missing');
@@ -314,9 +314,9 @@ describe('customer administration page', () => {
     wrapper = mount(CustomerPage);
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
-      'page.customer.actions.resetPaymentPassword',
+      'customer.actions.detail',
+      'customer.actions.team',
+      'customer.actions.resetPaymentPassword',
     ]);
     const secondConfig = runtime.gridConfigs.at(-1);
     if (!secondConfig) throw new Error('Grid configuration is missing');
@@ -328,8 +328,8 @@ describe('customer administration page', () => {
     wrapper = mount(CustomerPage);
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'customer.actions.detail',
+      'customer.actions.team',
     ]);
     const thirdConfig = runtime.gridConfigs.at(-1);
     if (!thirdConfig) throw new Error('Grid configuration is missing');
@@ -341,9 +341,9 @@ describe('customer administration page', () => {
     wrapper = mount(CustomerPage);
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
-      'page.customer.actions.addBalance',
+      'customer.actions.detail',
+      'customer.actions.team',
+      'customer.actions.addBalance',
     ]);
     wrapper.unmount();
 
@@ -352,9 +352,9 @@ describe('customer administration page', () => {
     wrapper = mount(CustomerPage);
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
-      'page.customer.actions.deductBalance',
+      'customer.actions.detail',
+      'customer.actions.team',
+      'customer.actions.deductBalance',
     ]);
     wrapper.unmount();
 
@@ -363,9 +363,9 @@ describe('customer administration page', () => {
     wrapper = mount(CustomerPage);
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
-      'page.customer.actions.updateReferralTier',
+      'customer.actions.detail',
+      'customer.actions.team',
+      'customer.actions.updateReferralTier',
     ]);
     wrapper.unmount();
 
@@ -374,9 +374,9 @@ describe('customer administration page', () => {
     wrapper = mount(CustomerPage);
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
-      'page.customer.actions.enableAutomaticTier',
+      'customer.actions.detail',
+      'customer.actions.team',
+      'customer.actions.enableAutomaticTier',
     ]);
     wrapper.unmount();
 
@@ -385,9 +385,9 @@ describe('customer administration page', () => {
     wrapper = mount(CustomerPage);
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
-      'page.customer.actions.updateDailyEarningRate',
+      'customer.actions.detail',
+      'customer.actions.team',
+      'customer.actions.updateDailyEarningRate',
     ]);
     wrapper.unmount();
 
@@ -396,9 +396,9 @@ describe('customer administration page', () => {
     wrapper = mount(CustomerPage);
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
-      'page.customer.actions.detail',
-      'page.customer.actions.team',
-      'page.customer.actions.manageWithdrawalAccount',
+      'customer.actions.detail',
+      'customer.actions.team',
+      'customer.actions.manageWithdrawalAccount',
     ]);
     wrapper.unmount();
   });
@@ -423,19 +423,19 @@ describe('customer administration page', () => {
       'operation',
     ]);
     expect(realCustomerColumn(config).cellRender.props).toMatchObject({
-      'aria-label': 'page.customer.table.realCustomer',
+      'aria-label': 'customer.table.realCustomer',
     });
     expect(statusColumn(config).cellRender.props).toMatchObject({
-      'aria-label': 'page.customer.table.status',
+      'aria-label': 'customer.table.status',
     });
     const directCount = config.gridOptions.columns.find(
       ({ field }) => field === 'directRegistrationCount',
     );
     expect(directCount).toMatchObject({
       slots: { default: 'directCount' },
-      title: 'page.customer.table.directCount',
+      title: 'customer.table.directCount',
       titleSuffix: {
-        content: 'page.customer.table.directCountHint',
+        content: 'customer.table.directCountHint',
       },
     });
     expect(wrapper.text()).toContain('8/3');
@@ -456,9 +456,7 @@ describe('customer administration page', () => {
     );
     const realCustomer = realCustomerColumn(config);
 
-    expect(phone?.titleSuffix?.content).toBe(
-      'page.customer.table.countryWarning',
-    );
+    expect(phone?.titleSuffix?.content).toBe('customer.table.countryWarning');
     expect(wrapper.find('.customer-list__phone--warning').exists()).toBe(true);
     expect(realCustomer.cellRender.name).toBe('CellSwitch');
     const beforeChange = realCustomer.cellRender.attrs?.beforeChange;

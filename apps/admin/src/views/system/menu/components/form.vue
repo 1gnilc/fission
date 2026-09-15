@@ -100,7 +100,7 @@ function parentOptions(values: Partial<MenuForm>): ParentOption[] {
     : [
         {
           children: options,
-          label: $t('page.systemMenu.root'),
+          label: $t('systemMenu.root'),
           value: '0',
         },
       ];
@@ -115,7 +115,7 @@ async function saveTitle(message: I18nMessage) {
   try {
     await reloadDynamicMessages();
   } catch {
-    ElMessage.warning($t('page.i18nMessage.messages.runtimeReloadFailed'));
+    ElMessage.warning($t('i18nMessage.messages.runtimeReloadFailed'));
   }
   return result;
 }
@@ -136,11 +136,11 @@ type RequiredMenuField =
   | 'path';
 
 const menuValidationMessageKeys = {
-  accessCode: 'page.systemMenu.validation.accessCode',
-  component: 'page.systemMenu.validation.component',
-  iframeSrc: 'page.systemMenu.validation.iframeSrc',
-  link: 'page.systemMenu.validation.link',
-  path: 'page.systemMenu.validation.path',
+  accessCode: 'systemMenu.validation.accessCode',
+  component: 'systemMenu.validation.component',
+  iframeSrc: 'systemMenu.validation.iframeSrc',
+  link: 'systemMenu.validation.link',
+  path: 'systemMenu.validation.path',
 } as const satisfies Record<RequiredMenuField, string>;
 
 const schema: VbenFormSchema[] = [
@@ -166,8 +166,8 @@ const schema: VbenFormSchema[] = [
     },
     fieldName: 'type',
     formItemClass: 'col-span-full',
-    help: $t('page.systemMenu.form.typeImmutable'),
-    label: $t('page.systemMenu.form.type'),
+    help: $t('systemMenu.form.typeImmutable'),
+    label: $t('systemMenu.form.type'),
     rules: 'selectRequired',
   },
   {
@@ -186,13 +186,13 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['id', 'type'],
     },
     fieldName: 'pid',
-    label: $t('page.systemMenu.form.parent'),
+    label: $t('systemMenu.form.parent'),
     rules: 'selectRequired',
   },
   {
     component: 'Input',
     fieldName: 'name',
-    label: $t('page.systemMenu.form.name'),
+    label: $t('systemMenu.form.name'),
     rules: 'required',
   },
   {
@@ -203,7 +203,7 @@ const schema: VbenFormSchema[] = [
       save: saveTitle,
     },
     fieldName: 'title',
-    label: $t('page.systemMenu.form.title'),
+    label: $t('systemMenu.form.title'),
     rules: 'required',
   },
   {
@@ -213,7 +213,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'path',
-    label: $t('page.systemMenu.form.path'),
+    label: $t('systemMenu.form.path'),
   },
   {
     component: 'Input',
@@ -222,7 +222,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'component',
-    label: $t('page.systemMenu.form.component'),
+    label: $t('systemMenu.form.component'),
   },
   {
     component: 'Input',
@@ -231,7 +231,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'accessCode',
-    label: $t('page.systemMenu.form.accessCode'),
+    label: $t('systemMenu.form.accessCode'),
   },
   {
     component: 'Input',
@@ -241,7 +241,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'iframeSrc',
-    label: $t('page.systemMenu.form.iframeSrc'),
+    label: $t('systemMenu.form.iframeSrc'),
   },
   {
     component: 'Input',
@@ -251,25 +251,25 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'link',
-    label: $t('page.systemMenu.form.link'),
+    label: $t('systemMenu.form.link'),
   },
   {
     component: 'RadioGroup',
     componentProps: {
       isButton: true,
       options: [
-        { label: $t('page.rbacCommon.enabled'), value: true },
-        { label: $t('page.rbacCommon.disabled'), value: false },
+        { label: $t('rbacCommon.enabled'), value: true },
+        { label: $t('rbacCommon.disabled'), value: false },
       ],
     },
     fieldName: 'status',
-    label: $t('page.systemMenu.form.status'),
+    label: $t('systemMenu.form.status'),
   },
   {
     component: 'InputNumber',
     componentProps: { max: 9999, min: -9999 },
     fieldName: 'order',
-    label: $t('page.systemMenu.form.order'),
+    label: $t('systemMenu.form.order'),
   },
   {
     component: 'Divider',
@@ -282,7 +282,7 @@ const schema: VbenFormSchema[] = [
     formItemClass: 'col-span-full !pb-2',
     hideLabel: true,
     renderComponentContent: () => ({
-      default: () => $t('page.systemMenu.sections.routing'),
+      default: () => $t('systemMenu.sections.routing'),
     }),
   },
   {
@@ -292,7 +292,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'redirect',
-    label: $t('page.systemMenu.form.redirect'),
+    label: $t('systemMenu.form.redirect'),
   },
   {
     component: 'Input',
@@ -301,7 +301,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'activePath',
-    label: $t('page.systemMenu.form.activePath'),
+    label: $t('systemMenu.form.activePath'),
   },
   {
     component: 'IconPicker',
@@ -310,7 +310,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'icon',
-    label: $t('page.systemMenu.form.icon'),
+    label: $t('systemMenu.form.icon'),
   },
   {
     component: 'Input',
@@ -325,7 +325,7 @@ const schema: VbenFormSchema[] = [
     },
     fieldName: 'query',
     formItemClass: 'col-span-full',
-    label: $t('page.systemMenu.form.query'),
+    label: $t('systemMenu.form.query'),
   },
   {
     component: 'Divider',
@@ -338,7 +338,7 @@ const schema: VbenFormSchema[] = [
     formItemClass: 'col-span-full !pb-2',
     hideLabel: true,
     renderComponentContent: () => ({
-      default: () => $t('page.systemMenu.sections.badgeAndTabs'),
+      default: () => $t('systemMenu.sections.badgeAndTabs'),
     }),
   },
   {
@@ -348,7 +348,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'badge',
-    label: $t('page.systemMenu.form.badge'),
+    label: $t('systemMenu.form.badge'),
   },
   {
     component: 'Select',
@@ -364,7 +364,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'badgeType',
-    label: $t('page.systemMenu.form.badgeType'),
+    label: $t('systemMenu.form.badgeType'),
   },
   {
     component: 'Select',
@@ -380,7 +380,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'badgeVariants',
-    label: $t('page.systemMenu.form.badgeVariants'),
+    label: $t('systemMenu.form.badgeVariants'),
   },
   {
     component: 'InputNumber',
@@ -390,7 +390,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['affixTab', 'type'],
     },
     fieldName: 'affixTabOrder',
-    label: $t('page.systemMenu.form.affixTabOrder'),
+    label: $t('systemMenu.form.affixTabOrder'),
   },
   {
     component: 'InputNumber',
@@ -400,7 +400,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'maxNumOfOpenTab',
-    label: $t('page.systemMenu.form.maxNumOfOpenTab'),
+    label: $t('systemMenu.form.maxNumOfOpenTab'),
   },
   {
     component: 'Divider',
@@ -413,7 +413,7 @@ const schema: VbenFormSchema[] = [
     formItemClass: 'col-span-full !pb-2',
     hideLabel: true,
     renderComponentContent: () => ({
-      default: () => $t('page.systemMenu.sections.behavior'),
+      default: () => $t('systemMenu.sections.behavior'),
     }),
   },
   {
@@ -423,7 +423,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'affixTab',
-    label: $t('page.systemMenu.form.affixTab'),
+    label: $t('systemMenu.form.affixTab'),
   },
   {
     component: 'Switch',
@@ -432,7 +432,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'fullPathKey',
-    label: $t('page.systemMenu.form.fullPathKey'),
+    label: $t('systemMenu.form.fullPathKey'),
   },
   {
     component: 'Switch',
@@ -441,7 +441,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'hideChildrenInMenu',
-    label: $t('page.systemMenu.form.hideChildrenInMenu'),
+    label: $t('systemMenu.form.hideChildrenInMenu'),
   },
   {
     component: 'Switch',
@@ -450,7 +450,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'hideInBreadcrumb',
-    label: $t('page.systemMenu.form.hideInBreadcrumb'),
+    label: $t('systemMenu.form.hideInBreadcrumb'),
   },
   {
     component: 'Switch',
@@ -459,7 +459,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'hideInMenu',
-    label: $t('page.systemMenu.form.hideInMenu'),
+    label: $t('systemMenu.form.hideInMenu'),
   },
   {
     component: 'Switch',
@@ -468,7 +468,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'hideInTab',
-    label: $t('page.systemMenu.form.hideInTab'),
+    label: $t('systemMenu.form.hideInTab'),
   },
   {
     component: 'Switch',
@@ -477,7 +477,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'keepAlive',
-    label: $t('page.systemMenu.form.keepAlive'),
+    label: $t('systemMenu.form.keepAlive'),
   },
   {
     component: 'Switch',
@@ -486,7 +486,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'noBasicLayout',
-    label: $t('page.systemMenu.form.noBasicLayout'),
+    label: $t('systemMenu.form.noBasicLayout'),
   },
   {
     component: 'Switch',
@@ -495,7 +495,7 @@ const schema: VbenFormSchema[] = [
       triggerFields: ['type'],
     },
     fieldName: 'openInNewWindow',
-    label: $t('page.systemMenu.form.openInNewWindow'),
+    label: $t('systemMenu.form.openInNewWindow'),
   },
 ];
 
@@ -538,7 +538,7 @@ function validateMenu(values: MenuForm) {
     (values.type === 'embedded' && !isHttpUrl(values.iframeSrc)) ||
     (values.type === 'link' && !isHttpUrl(values.link))
   ) {
-    ElMessage.error($t('page.systemMenu.validation.url'));
+    ElMessage.error($t('systemMenu.validation.url'));
     return false;
   }
   const parent = findMenu(values.pid);
@@ -546,7 +546,7 @@ function validateMenu(values: MenuForm) {
     (values.pid === '0' && values.type === 'button') ||
     (parent && !parentAllows(parent, values.type))
   ) {
-    ElMessage.error($t('page.systemMenu.validation.parentType'));
+    ElMessage.error($t('systemMenu.validation.parentType'));
     return false;
   }
   if (values.query) {
@@ -556,7 +556,7 @@ function validateMenu(values: MenuForm) {
         throw new Error('Query must be an object');
       }
     } catch {
-      ElMessage.error($t('page.systemMenu.validation.query'));
+      ElMessage.error($t('systemMenu.validation.query'));
       return false;
     }
   }
@@ -605,7 +605,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     try {
       await (id ? updateMenu({ id, ...data }) : createMenu(data));
       saved.value = true;
-      ElMessage.success($t('page.systemMenu.messages.saveSuccess'));
+      ElMessage.success($t('systemMenu.messages.saveSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -658,8 +658,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
         );
     drawerApi.setState({
       title: row
-        ? $t('page.systemMenu.drawer.editTitle')
-        : $t('page.systemMenu.drawer.createTitle'),
+        ? $t('systemMenu.drawer.editTitle')
+        : $t('systemMenu.drawer.createTitle'),
     });
     await formApi.reset();
     await nextTick();

@@ -1,0 +1,20 @@
+{
+  "title": "关于我们内容",
+  "actions": {
+    "retry": "重试",
+    "save": "保存"
+  },
+  "form": {
+    "body": "正文",
+    "bodyPlaceholder": "请输入关于我们正文"
+  },
+  "validation": {
+    "englishRequired": "英文正文必填",
+    "uploadPending": "请等待正文图片上传完成"
+  },
+  "messages": {
+    "bodyImageUploadFailed": "正文图片上传失败，请重试。",
+    "loadFailed": "无法加载关于我们内容",
+    "saveSuccess": "关于我们内容已保存"
+  }
+}

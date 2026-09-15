@@ -48,7 +48,7 @@ function onEdit(row: MarketApi.ProductCategory) {
 
 async function onDelete(row: MarketApi.ProductCategory) {
   await removeProductCategory(row.id);
-  ElMessage.success($t('page.marketCategory.messages.removeSuccess'));
+  ElMessage.success($t('marketCategory.messages.removeSuccess'));
   await gridApi.query();
 }
 </script>
@@ -56,7 +56,7 @@ async function onDelete(row: MarketApi.ProductCategory) {
 <template>
   <Page auto-content-height>
     <FormDrawer @success="gridApi.query()" />
-    <Grid :table-title="$t('page.marketCategory.title')">
+    <Grid :table-title="$t('marketCategory.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'market:category:create'"
@@ -64,7 +64,7 @@ async function onDelete(row: MarketApi.ProductCategory) {
           @click="onCreate"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.marketCategory.actions.create') }}
+          {{ $t('marketCategory.actions.create') }}
         </VbenButton>
       </template>
       <template #action="{ row }">
@@ -72,7 +72,7 @@ async function onDelete(row: MarketApi.ProductCategory) {
           :actions="[
             {
               auth: 'market:category:update',
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               onClick: () => onEdit(row),
             },
           ]"
@@ -80,9 +80,9 @@ async function onDelete(row: MarketApi.ProductCategory) {
             {
               auth: 'market:category:remove',
               danger: true,
-              text: $t('page.rbacCommon.remove'),
+              text: $t('rbacCommon.remove'),
               popConfirm: {
-                title: $t('page.marketCategory.messages.removeConfirm', {
+                title: $t('marketCategory.messages.removeConfirm', {
                   name: row.name,
                 }),
                 confirm: () => onDelete(row),

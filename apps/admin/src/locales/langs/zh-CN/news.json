@@ -1,0 +1,53 @@
+{
+  "title": "新闻管理",
+  "actions": {
+    "create": "新增新闻",
+    "selectImage": "选择封面图片",
+    "viewCount": "设置浏览量"
+  },
+  "filters": {
+    "title": "搜索标题",
+    "status": "状态",
+    "from": "发布时间从",
+    "to": "发布时间到"
+  },
+  "table": {
+    "cover": "封面图片",
+    "title": "英文标题",
+    "publicationTime": "发布时间",
+    "viewCount": "浏览量",
+    "status": "状态"
+  },
+  "form": {
+    "cover": "封面图片",
+    "coverHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+    "publicationTime": "发布时间",
+    "title": "标题",
+    "body": "正文",
+    "bodyPlaceholder": "请输入新闻正文"
+  },
+  "drawer": {
+    "createTitle": "新增新闻",
+    "editTitle": "编辑新闻"
+  },
+  "validation": {
+    "coverInvalid": "请选择不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+    "coverRequired": "请选择封面图片",
+    "singleImage": "只能选择一张封面图片",
+    "variantIncomplete": "英文必填；可选翻译必须同时填写标题和正文",
+    "uploadPending": "请等待正文图片上传完成",
+    "viewCount": "请输入非负整数"
+  },
+  "messages": {
+    "bodyImageUploadFailed": "正文图片上传失败，请重试。",
+    "saveSuccess": "新闻已保存",
+    "statusConfirm": "确定修改此新闻的可见状态吗？",
+    "statusTitle": "修改新闻状态",
+    "statusSuccess": "新闻状态已更新",
+    "viewCountPrompt": "设置绝对浏览量",
+    "viewCountTitle": "设置浏览量",
+    "viewCountSuccess": "浏览量已更新",
+    "removeConfirm": "确定删除此新闻且保留其托管图片吗？",
+    "removeSuccess": "新闻已删除"
+  }
+}

@@ -5,10 +5,10 @@ import { useAccess } from '@vben/access';
 
 const STATISTICS_VIEWER_ROLE = 'statistics:viewer';
 const DefaultDashboard = defineAsyncComponent(
-  () => import('./components/default-dashboard.vue'),
+  () => import('./components/default.vue'),
 );
 const StatisticsDashboard = defineAsyncComponent(
-  () => import('./components/statistics-dashboard.vue'),
+  () => import('./components/statistics.vue'),
 );
 const { hasAccessByRoles } = useAccess();
 

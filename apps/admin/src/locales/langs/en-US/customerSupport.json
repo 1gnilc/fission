@@ -1,0 +1,20 @@
+{
+  "title": "Customer Support Settings",
+  "actions": {
+    "retry": "Retry"
+  },
+  "form": {
+    "supportLink": "Telegram Support Link",
+    "channelLink": "Telegram Channel Link",
+    "botLink": "Telegram Bot Link",
+    "supportHours": "Support Hours"
+  },
+  "validation": {
+    "telegramLink": "Enter a secure t.me link with a destination path",
+    "supportHours": "Enter the Support Hours display text"
+  },
+  "messages": {
+    "loadFailed": "Customer Support Settings could not be loaded",
+    "saveSuccess": "Customer Support Settings saved"
+  }
+}

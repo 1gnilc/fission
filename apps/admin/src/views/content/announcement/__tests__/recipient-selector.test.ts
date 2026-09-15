@@ -266,7 +266,7 @@ describe('announcement recipient selector', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual(
       candidates,
     );
-    expect(wrapper.text()).toContain('page.announcement.recipients.selected');
+    expect(wrapper.text()).toContain('announcement.recipients.selected');
     expect(
       wrapper.find('.announcement-recipient-selector__candidates').exists(),
     ).toBe(true);
@@ -289,7 +289,7 @@ describe('announcement recipient selector', () => {
     await wrapper.vm.$nextTick();
 
     expect(runtime.messages.warning).toHaveBeenCalledWith(
-      'page.announcement.validation.recipientLimit',
+      'announcement.validation.recipientLimit',
     );
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
   });

@@ -105,16 +105,16 @@ function providerLabel(provider: PaymentProvider) {
 
     <ElAlert
       v-if="loadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
       show-icon
     >
       <ElButton @click="onRefresh">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
-    <Grid :table-title="$t('page.finance.paymentBank.title')">
+    <Grid :table-title="$t('finance.paymentBank.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'finance:payment-bank:import'"
@@ -123,7 +123,7 @@ function providerLabel(provider: PaymentProvider) {
           @click="onImport"
         >
           <IconifyIcon icon="lucide:file-up" class="mr-2 size-4" />
-          {{ $t('page.finance.paymentBank.import') }}
+          {{ $t('finance.paymentBank.import') }}
         </VbenButton>
         <VbenButton
           v-access:code="'finance:payment-bank:create'"
@@ -131,19 +131,13 @@ function providerLabel(provider: PaymentProvider) {
           @click="onCreate"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.finance.common.create') }}
+          {{ $t('finance.common.create') }}
         </VbenButton>
       </template>
 
       <template #enabled="{ row }">
         <ElTag :type="row.enabled ? 'success' : 'info'" effect="plain">
-          {{
-            $t(
-              row.enabled
-                ? 'page.rbacCommon.enabled'
-                : 'page.rbacCommon.disabled',
-            )
-          }}
+          {{ $t(row.enabled ? 'rbacCommon.enabled' : 'rbacCommon.disabled') }}
         </ElTag>
       </template>
 
@@ -170,7 +164,7 @@ function providerLabel(provider: PaymentProvider) {
               <button
                 type="button"
                 :aria-label="
-                  $t('page.finance.paymentBank.providerCodeCount', {
+                  $t('finance.paymentBank.providerCodeCount', {
                     count: row.providerBankCodes.length,
                   })
                 "
@@ -181,7 +175,7 @@ function providerLabel(provider: PaymentProvider) {
             </template>
             <div class="text-muted-foreground mb-2 text-xs">
               {{
-                $t('page.finance.paymentBank.providerCodeCount', {
+                $t('finance.paymentBank.providerCodeCount', {
                   count: row.providerBankCodes.length,
                 })
               }}
@@ -207,7 +201,7 @@ function providerLabel(provider: PaymentProvider) {
           :actions="[
             {
               auth: 'finance:payment-bank:update',
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               onClick: () => onEdit(row),
             },
           ]"

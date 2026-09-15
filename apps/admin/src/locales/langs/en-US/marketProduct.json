@@ -1,0 +1,47 @@
+{
+  "title": "Earning Products",
+  "actions": {
+    "create": "Create product",
+    "selectImage": "Select product image"
+  },
+  "table": {
+    "image": "Image",
+    "name": "Name",
+    "category": "Category",
+    "level": "Level",
+    "amount": "Amount",
+    "dailyEarningRate": "Daily rate (%)",
+    "periodDays": "Period (days)",
+    "status": "Status"
+  },
+  "form": {
+    "image": "Image",
+    "imageHint": "JPEG, PNG, or WebP up to 3 MiB",
+    "name": "Name",
+    "category": "Product category",
+    "level": "Product level",
+    "amount": "Amount",
+    "dailyEarningRate": "Daily earning rate (%)",
+    "periodDays": "Period (days)",
+    "status": "Enabled"
+  },
+  "validation": {
+    "imageInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
+    "imageRequired": "Select a product image",
+    "singleImage": "Select only one product image",
+    "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
+    "level": "Enter an integer from 1 to 255",
+    "periodDays": "Enter an integer from 1 to 3650",
+    "amount": "Enter an amount from 0.01 to 9999999999.99 with at most two decimal places",
+    "dailyEarningRate": "Enter a daily rate from 0.01 to 100.00 with at most two decimal places"
+  },
+  "drawer": {
+    "createTitle": "Create earning product",
+    "editTitle": "Edit earning product"
+  },
+  "messages": {
+    "saveSuccess": "Earning product saved",
+    "removeConfirm": "Delete earning product {name}?",
+    "removeSuccess": "Earning product deleted"
+  }
+}

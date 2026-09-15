@@ -34,9 +34,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!current) return;
     const normalizedInput = input.value.trim();
     if (!normalizedInput || [...normalizedInput].length > 500) {
-      validationError.value = $t(
-        'page.finance.withdrawal.reasonRequiredInvalid',
-      );
+      validationError.value = $t('finance.withdrawal.reasonRequiredInvalid');
       return;
     }
     validationError.value = '';
@@ -44,7 +42,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     try {
       await current.submit(normalizedInput);
       saved.value = true;
-      ElMessage.success($t('page.finance.messages.saved'));
+      ElMessage.success($t('finance.messages.saved'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -73,17 +71,17 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <ElDescriptionsItem label="ID">
         {{ context.withdrawal.id }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.amount')">
+      <ElDescriptionsItem :label="$t('finance.fields.amount')">
         {{ context.withdrawal.amount }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.transactionNo')">
+      <ElDescriptionsItem :label="$t('finance.fields.transactionNo')">
         {{ context.withdrawal.transactionNo || '-' }}
       </ElDescriptionsItem>
     </ElDescriptions>
     <ElAlert
       v-if="context"
       :title="context.impact"
-      class="finance-record-alert withdrawal-reason-confirmation__alert"
+      class="withdrawal-reason-confirmation__alert"
       show-icon
       type="warning"
     />
@@ -98,7 +96,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     <ElAlert
       v-if="validationError"
       :title="validationError"
-      class="finance-record-alert withdrawal-reason-confirmation__alert"
+      class="withdrawal-reason-confirmation__alert"
       show-icon
       type="error"
     />

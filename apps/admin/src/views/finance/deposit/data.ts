@@ -12,12 +12,12 @@ import {
   depositStatusMessageKeys,
 } from '../message-keys';
 
-export { useCallbackColumns } from '../components/payment-evidence-data';
+export { useCallbackColumns } from '../components/payment-evidence/data';
 
 const dateTimeRangeComponentProps = {
   clearable: true,
-  endPlaceholder: $t('page.finance.fields.rangeEnd'),
-  startPlaceholder: $t('page.finance.fields.rangeStart'),
+  endPlaceholder: $t('finance.fields.rangeEnd'),
+  startPlaceholder: $t('finance.fields.rangeStart'),
 } as const;
 
 export function useGridFormSchema(
@@ -27,17 +27,17 @@ export function useGridFormSchema(
     {
       component: 'Input',
       fieldName: 'transactionNo',
-      label: $t('page.finance.fields.transactionNo'),
+      label: $t('finance.fields.transactionNo'),
     },
     {
       component: 'Input',
       fieldName: 'dialCode',
-      label: $t('page.finance.fields.dialCode'),
+      label: $t('finance.fields.dialCode'),
     },
     {
       component: 'Input',
       fieldName: 'phone',
-      label: $t('page.finance.fields.phone'),
+      label: $t('finance.fields.phone'),
     },
     {
       component: 'Select',
@@ -49,7 +49,7 @@ export function useGridFormSchema(
         })),
       },
       fieldName: 'status',
-      label: $t('page.finance.fields.status'),
+      label: $t('finance.fields.status'),
     },
     {
       component: 'Select',
@@ -61,7 +61,7 @@ export function useGridFormSchema(
         })),
       },
       fieldName: 'source',
-      label: $t('page.finance.fields.source'),
+      label: $t('finance.fields.source'),
     },
     {
       component: 'Select',
@@ -73,7 +73,7 @@ export function useGridFormSchema(
         })),
       }),
       fieldName: 'paymentChannelId',
-      label: $t('page.finance.fields.paymentChannel'),
+      label: $t('finance.fields.paymentChannel'),
     },
     {
       component: 'Input',
@@ -84,7 +84,7 @@ export function useGridFormSchema(
         type: 'number',
       },
       fieldName: 'principalMin',
-      label: $t('page.finance.fields.minimum'),
+      label: $t('finance.fields.minimum'),
     },
     {
       component: 'Input',
@@ -95,19 +95,19 @@ export function useGridFormSchema(
         type: 'number',
       },
       fieldName: 'principalMax',
-      label: $t('page.finance.fields.maximum'),
+      label: $t('finance.fields.maximum'),
     },
     {
       component: 'DateTimeRange',
       componentProps: dateTimeRangeComponentProps,
       fieldName: 'createdRange',
-      label: $t('page.finance.fields.createdRange'),
+      label: $t('finance.fields.createdRange'),
     },
     {
       component: 'DateTimeRange',
       componentProps: dateTimeRangeComponentProps,
       fieldName: 'paidRange',
-      label: $t('page.finance.fields.paidRange'),
+      label: $t('finance.fields.paidRange'),
     },
   ];
 }
@@ -117,58 +117,58 @@ export function useColumns(): VxeTableGridColumns<DepositApi.Deposit> {
     {
       field: 'transactionNo',
       minWidth: 230,
-      title: $t('page.finance.fields.transactionNo'),
+      title: $t('finance.fields.transactionNo'),
     },
     {
       field: 'customerId',
       minWidth: 170,
       slots: { default: 'customer' },
-      title: $t('page.finance.fields.customer'),
+      title: $t('finance.fields.customer'),
     },
     {
       field: 'channelTitle',
       minWidth: 150,
       slots: { default: 'paymentChannel' },
-      title: $t('page.finance.fields.paymentChannel'),
+      title: $t('finance.fields.paymentChannel'),
     },
     {
       align: 'center',
       field: 'status',
       slots: { default: 'status' },
-      title: $t('page.finance.fields.status'),
+      title: $t('finance.fields.status'),
       width: 110,
     },
     {
       field: 'principal',
-      title: $t('page.finance.fields.principal'),
+      title: $t('finance.fields.principal'),
       width: 130,
     },
     {
       field: 'gift',
-      title: $t('page.finance.fields.gift'),
+      title: $t('finance.fields.gift'),
       width: 120,
     },
     {
       field: 'paidAmount',
-      title: $t('page.finance.fields.paidAmount'),
+      title: $t('finance.fields.paidAmount'),
       width: 140,
     },
     {
       field: 'credit',
-      title: $t('page.finance.fields.credit'),
+      title: $t('finance.fields.credit'),
       width: 130,
     },
     {
       align: 'center',
       field: 'source',
       slots: { default: 'source' },
-      title: $t('page.finance.fields.source'),
+      title: $t('finance.fields.source'),
       width: 110,
     },
     {
       field: 'createTime',
       formatter: 'formatDateTime',
-      title: $t('page.finance.fields.created'),
+      title: $t('finance.fields.created'),
       width: 180,
     },
     {
@@ -176,7 +176,7 @@ export function useColumns(): VxeTableGridColumns<DepositApi.Deposit> {
       field: 'operation',
       fixed: 'right',
       slots: { default: 'action' },
-      title: $t('page.rbacCommon.actions'),
+      title: $t('rbacCommon.actions'),
       width: 220,
     },
   ];

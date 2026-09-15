@@ -144,9 +144,9 @@ describe('payment bank import Drawer', () => {
     await wrapper.find('[data-test="select-provider"]').trigger('click');
 
     expect(wrapper.text()).toContain(
-      'page.finance.paymentBank.messages.parsedCount:{"count":2}',
+      'finance.paymentBank.messages.parsedCount:{"count":2}',
     );
-    expect(wrapper.text()).toContain('page.finance.paymentProviders.suppay');
+    expect(wrapper.text()).toContain('finance.paymentProviders.suppay');
 
     await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
     await flushPromises();
@@ -167,7 +167,7 @@ describe('payment bank import Drawer', () => {
     await selectFile(wrapper, 'NGR044,Access Bank\n,\nNGR058,');
 
     expect(wrapper.text()).toContain(
-      'page.finance.paymentBank.messages.incompleteRows:{"rows":"3"}',
+      'finance.paymentBank.messages.incompleteRows:{"rows":"3"}',
     );
     await wrapper.find('[data-test="drawer-confirm"]').trigger('click');
     await flushPromises();
@@ -181,7 +181,7 @@ describe('payment bank import Drawer', () => {
     await selectFile(wrapper, 'NGR044,Access Bank', 'banks.txt');
 
     expect(wrapper.text()).toContain(
-      'page.finance.paymentBank.messages.fileTypeInvalid',
+      'finance.paymentBank.messages.fileTypeInvalid',
     );
     expect(runtime.api.importPaymentBanks).not.toHaveBeenCalled();
   });
@@ -199,7 +199,7 @@ describe('payment bank import Drawer', () => {
     await assignFile(wrapper, file);
 
     expect(wrapper.text()).toContain(
-      'page.finance.paymentBank.messages.fileTooLarge',
+      'finance.paymentBank.messages.fileTooLarge',
     );
     expect(readFile).not.toHaveBeenCalled();
   });
@@ -211,7 +211,7 @@ describe('payment bank import Drawer', () => {
     await drawerOptions().onConfirm();
 
     expect(wrapper.text()).toContain(
-      'page.finance.paymentBank.messages.selectFileRequired',
+      'finance.paymentBank.messages.selectFileRequired',
     );
     expect(runtime.api.importPaymentBanks).not.toHaveBeenCalled();
   });
@@ -279,7 +279,7 @@ describe('payment bank import Drawer', () => {
     await flushPromises();
 
     expect(wrapper.text()).not.toContain(
-      'page.finance.paymentBank.messages.parsedCount',
+      'finance.paymentBank.messages.parsedCount',
     );
     await drawerOptions().onConfirm();
     expect(runtime.api.importPaymentBanks).not.toHaveBeenCalled();

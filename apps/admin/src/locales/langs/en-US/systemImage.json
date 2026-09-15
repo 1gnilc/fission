@@ -1,0 +1,34 @@
+{
+  "title": "Images",
+  "actions": {
+    "upload": "Upload image",
+    "selectFile": "Select image",
+    "previewImage": "Preview image",
+    "copyUrl": "Copy URL"
+  },
+  "drawer": {
+    "uploadTitle": "Upload image"
+  },
+  "form": {
+    "file": "Image",
+    "fileHint": "JPEG, PNG, or WebP; maximum file size 3 MiB"
+  },
+  "table": {
+    "preview": "Preview",
+    "url": "URL",
+    "createTime": "Created"
+  },
+  "validation": {
+    "fileRequired": "Select an image to upload",
+    "invalidFile": "Select a JPEG, PNG, or WebP image no larger than 3 MiB",
+    "singleFile": "Only one image can be uploaded at a time"
+  },
+  "messages": {
+    "uploadSuccess": "Image uploaded",
+    "uploadFailed": "Image upload failed. Try again later.",
+    "copySuccess": "URL copied",
+    "removeConfirm": "Delete this image?",
+    "removeTitle": "Delete image",
+    "removeSuccess": "Image deleted"
+  }
+}

@@ -69,7 +69,7 @@ async function save() {
         !form.submissionEnd ||
         form.submissionStart >= form.submissionEnd)
     ) {
-      ElMessage.error($t('page.finance.validation.submissionWindowInvalid'));
+      ElMessage.error($t('finance.validation.submissionWindowInvalid'));
       return;
     }
 
@@ -86,7 +86,7 @@ async function save() {
         ? toPlainString(new Decimal(form.maxAmount), 0)
         : undefined;
     if (minAmount === undefined || maxAmount === undefined) {
-      ElMessage.error($t('page.finance.validation.positiveIntegerAmount'));
+      ElMessage.error($t('finance.validation.positiveIntegerAmount'));
       return;
     }
 
@@ -104,7 +104,7 @@ async function save() {
     form.minAmount = minAmount;
     form.maxAmount = maxAmount;
     initialValue.value = JSON.stringify(submittedValues);
-    ElMessage.success($t('page.finance.messages.saved'));
+    ElMessage.success($t('finance.messages.saved'));
   } finally {
     saving.value = false;
   }
@@ -135,16 +135,16 @@ onMounted(load);
   <Page>
     <section class="setting-page">
       <header class="setting-page__header">
-        <h1>{{ $t('page.finance.withdrawalSetting.title') }}</h1>
+        <h1>{{ $t('finance.withdrawalSetting.title') }}</h1>
       </header>
 
       <ElAlert
         v-if="loadFailed"
-        :title="$t('page.finance.messages.loadFailed')"
+        :title="$t('finance.messages.loadFailed')"
         type="error"
         show-icon
       >
-        <ElButton @click="load">{{ $t('page.finance.common.retry') }}</ElButton>
+        <ElButton @click="load">{{ $t('finance.common.retry') }}</ElButton>
       </ElAlert>
 
       <ElForm
@@ -155,7 +155,7 @@ onMounted(load);
         :model="form"
         :disabled="loading || saving"
       >
-        <ElFormItem :label="$t('page.finance.fields.feeRate')">
+        <ElFormItem :label="$t('finance.fields.feeRate')">
           <ElInput
             v-model="form.feeRate"
             :max="100"
@@ -167,7 +167,7 @@ onMounted(load);
             <template #append>%</template>
           </ElInput>
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.minimum')">
+        <ElFormItem :label="$t('finance.fields.minimum')">
           <ElInput
             v-model="form.minAmount"
             :min="1"
@@ -176,7 +176,7 @@ onMounted(load);
             type="number"
           />
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.maximum')">
+        <ElFormItem :label="$t('finance.fields.maximum')">
           <ElInput
             v-model="form.maxAmount"
             :min="1"
@@ -185,10 +185,10 @@ onMounted(load);
             type="number"
           />
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.submissionWindowEnabled')">
+        <ElFormItem :label="$t('finance.fields.submissionWindowEnabled')">
           <ElSwitch v-model="form.submissionWindowEnabled" />
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.allowedWeekdays')">
+        <ElFormItem :label="$t('finance.fields.allowedWeekdays')">
           <ElCheckboxGroup v-model="form.submissionWeekdays">
             <ElCheckbox
               v-for="option in weekdayOptions"
@@ -199,21 +199,21 @@ onMounted(load);
             </ElCheckbox>
           </ElCheckboxGroup>
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.submissionStart')">
+        <ElFormItem :label="$t('finance.fields.submissionStart')">
           <ElTimePicker
             v-model="form.submissionStart"
             format="HH:mm"
             value-format="HH:mm"
           />
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.submissionEnd')">
+        <ElFormItem :label="$t('finance.fields.submissionEnd')">
           <ElTimePicker
             v-model="form.submissionEnd"
             format="HH:mm"
             value-format="HH:mm"
           />
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.timeZone')">
+        <ElFormItem :label="$t('finance.fields.timeZone')">
           <ElSelect v-model="form.submissionTimeZone" filterable>
             <ElOption
               v-for="option in timeZoneOptions"
@@ -232,7 +232,7 @@ onMounted(load);
             :loading="saving"
             @click="save"
           >
-            {{ $t('page.rbacCommon.save') }}
+            {{ $t('rbacCommon.save') }}
           </ElButton>
         </div>
       </ElForm>

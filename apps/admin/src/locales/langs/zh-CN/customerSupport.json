@@ -1,0 +1,20 @@
+{
+  "title": "客服设置",
+  "actions": {
+    "retry": "重试"
+  },
+  "form": {
+    "supportLink": "Telegram 客服链接",
+    "channelLink": "Telegram 频道链接",
+    "botLink": "Telegram 机器人链接",
+    "supportHours": "客服在线时间"
+  },
+  "validation": {
+    "telegramLink": "请输入包含目标路径的安全 t.me 链接",
+    "supportHours": "请输入支持时间展示文本"
+  },
+  "messages": {
+    "loadFailed": "客服设置加载失败",
+    "saveSuccess": "客服设置已保存"
+  }
+}

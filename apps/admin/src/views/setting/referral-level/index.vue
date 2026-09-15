@@ -51,7 +51,7 @@ async function save() {
     const submittedValues = { ...form };
     await updateReferralLevelSetting(submittedValues);
     initialValue.value = JSON.stringify(submittedValues);
-    ElMessage.success($t('page.finance.messages.saved'));
+    ElMessage.success($t('finance.messages.saved'));
   } finally {
     saving.value = false;
   }
@@ -73,16 +73,16 @@ onMounted(load);
   <Page>
     <section class="setting-page">
       <header class="setting-page__header">
-        <h1>{{ $t('page.finance.referralLevelSetting.title') }}</h1>
+        <h1>{{ $t('finance.referralLevelSetting.title') }}</h1>
       </header>
 
       <ElAlert
         v-if="loadFailed"
-        :title="$t('page.finance.messages.loadFailed')"
+        :title="$t('finance.messages.loadFailed')"
         type="error"
         show-icon
       >
-        <ElButton @click="load">{{ $t('page.finance.common.retry') }}</ElButton>
+        <ElButton @click="load">{{ $t('finance.common.retry') }}</ElButton>
       </ElAlert>
 
       <ElForm
@@ -93,7 +93,7 @@ onMounted(load);
         :model="form"
         :disabled="loading || saving"
       >
-        <ElFormItem :label="$t('page.finance.fields.levelRate', { level: 1 })">
+        <ElFormItem :label="$t('finance.fields.levelRate', { level: 1 })">
           <ElInput
             v-model="form.level1Rate"
             :max="100"
@@ -105,7 +105,7 @@ onMounted(load);
             <template #append>%</template>
           </ElInput>
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.levelRate', { level: 2 })">
+        <ElFormItem :label="$t('finance.fields.levelRate', { level: 2 })">
           <ElInput
             v-model="form.level2Rate"
             :max="100"
@@ -117,7 +117,7 @@ onMounted(load);
             <template #append>%</template>
           </ElInput>
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.levelRate', { level: 3 })">
+        <ElFormItem :label="$t('finance.fields.levelRate', { level: 3 })">
           <ElInput
             v-model="form.level3Rate"
             :max="100"
@@ -138,7 +138,7 @@ onMounted(load);
             :loading="saving"
             @click="save"
           >
-            {{ $t('page.rbacCommon.save') }}
+            {{ $t('rbacCommon.save') }}
           </ElButton>
         </div>
       </ElForm>

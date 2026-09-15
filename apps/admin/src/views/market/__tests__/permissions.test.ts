@@ -111,8 +111,8 @@ describe('market management permissions', () => {
   });
 
   it.each([
-    [CategoryPage, 'market:category', 'page.marketCategory.actions.create'],
-    [ProductPage, 'market:product', 'page.marketProduct.actions.create'],
+    [CategoryPage, 'market:category', 'marketCategory.actions.create'],
+    [ProductPage, 'market:product', 'marketProduct.actions.create'],
   ])(
     'shows and hides %s actions from the granted codes',
     (page: Component, prefix: string, createText: string) => {

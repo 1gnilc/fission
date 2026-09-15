@@ -10,7 +10,7 @@ import {
   formatStatisticsDateRange,
   isStatisticsAmount,
   isStatisticsRangeAllowed,
-} from '../statistics-data';
+} from '../statistics';
 
 describe('statistics time range contracts', () => {
   it('formats NGN amounts with locale grouping without losing decimal precision', () => {

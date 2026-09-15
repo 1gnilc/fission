@@ -1,0 +1,18 @@
+{
+  "title": "注册设置",
+  "form": {
+    "giftAmount": "注册赠金金额",
+    "normalRegistrationCountryCodes": "正常国家/地区"
+  },
+  "actions": {
+    "retry": "重试"
+  },
+  "validation": {
+    "giftAmount": "请输入 0 至 17 位整数和最多两位小数",
+    "normalRegistrationCountryCodes": "请输入不重复的两位国家或地区代码"
+  },
+  "messages": {
+    "loadFailed": "注册设置加载失败",
+    "saveSuccess": "注册设置已保存"
+  }
+}

@@ -34,7 +34,7 @@ const loadFailed = ref(false);
 const telegramLinkRule = z
   .string()
   .refine((value) => !value || isTelegramLink(value), {
-    message: $t('page.customerSupport.validation.telegramLink'),
+    message: $t('customerSupport.validation.telegramLink'),
   });
 
 const schema: VbenFormSchema<CustomerSupportForm>[] = [
@@ -42,30 +42,30 @@ const schema: VbenFormSchema<CustomerSupportForm>[] = [
     component: 'Input',
     componentProps: { maxlength: 1000 },
     fieldName: 'telegramBotLink',
-    label: $t('page.customerSupport.form.botLink'),
+    label: $t('customerSupport.form.botLink'),
     rules: telegramLinkRule,
   },
   {
     component: 'Input',
     componentProps: { maxlength: 1000 },
     fieldName: 'telegramSupportLink',
-    label: $t('page.customerSupport.form.supportLink'),
+    label: $t('customerSupport.form.supportLink'),
     rules: telegramLinkRule,
   },
   {
     component: 'Input',
     componentProps: { maxlength: 1000 },
     fieldName: 'telegramChannelLink',
-    label: $t('page.customerSupport.form.channelLink'),
+    label: $t('customerSupport.form.channelLink'),
     rules: telegramLinkRule,
   },
   {
     component: 'Input',
     componentProps: { maxlength: 1000 },
     fieldName: 'supportHours',
-    label: $t('page.customerSupport.form.supportHours'),
+    label: $t('customerSupport.form.supportHours'),
     rules: z.string().refine((value) => value.trim().length > 0, {
-      message: $t('page.customerSupport.validation.supportHours'),
+      message: $t('customerSupport.validation.supportHours'),
     }),
   },
 ];
@@ -149,7 +149,7 @@ async function save() {
     });
     initialValues.value = structuredClone(values);
     currentValues.value = structuredClone(values);
-    ElMessage.success($t('page.customerSupport.messages.saveSuccess'));
+    ElMessage.success($t('customerSupport.messages.saveSuccess'));
   } finally {
     saving.value = false;
   }
@@ -164,17 +164,17 @@ onMounted(load);
   <Page>
     <section class="setting-page">
       <header class="setting-page__header">
-        <h1>{{ $t('page.customerSupport.title') }}</h1>
+        <h1>{{ $t('customerSupport.title') }}</h1>
       </header>
 
       <ElAlert
         v-if="loadFailed"
-        :title="$t('page.customerSupport.messages.loadFailed')"
+        :title="$t('customerSupport.messages.loadFailed')"
         type="error"
         show-icon
       >
         <ElButton @click="load">
-          {{ $t('page.customerSupport.actions.retry') }}
+          {{ $t('customerSupport.actions.retry') }}
         </ElButton>
       </ElAlert>
 
@@ -194,7 +194,7 @@ onMounted(load);
             :loading="saving"
             @click="save"
           >
-            {{ $t('page.rbacCommon.save') }}
+            {{ $t('rbacCommon.save') }}
           </ElButton>
         </div>
       </div>

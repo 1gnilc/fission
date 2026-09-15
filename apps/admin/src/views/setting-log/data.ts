@@ -30,23 +30,23 @@ export function useGridFormSchema(): VbenFormSchema[] {
         ],
       },
       fieldName: 'name',
-      label: $t('page.settingLog.filters.name'),
+      label: $t('settingLog.filters.name'),
     },
     {
       component: 'Input',
       componentProps: { inputmode: 'numeric' },
       fieldName: 'adminId',
-      label: $t('page.settingLog.filters.adminId'),
+      label: $t('settingLog.filters.adminId'),
     },
     {
       component: 'DateTimeRange',
       componentProps: {
         clearable: true,
-        endPlaceholder: $t('page.settingLog.filters.to'),
-        startPlaceholder: $t('page.settingLog.filters.from'),
+        endPlaceholder: $t('settingLog.filters.to'),
+        startPlaceholder: $t('settingLog.filters.from'),
       },
       fieldName: 'createTimeRange',
-      label: $t('page.settingLog.table.createTime'),
+      label: $t('settingLog.table.createTime'),
     },
   ];
 }
@@ -56,28 +56,28 @@ export function useColumns(): VxeTableGridColumns<SettingApi.SettingLog> {
     {
       field: 'name',
       minWidth: 240,
-      title: $t('page.settingLog.table.name'),
+      title: $t('settingLog.table.name'),
     },
     {
       field: 'oldValue',
       minWidth: 150,
-      title: $t('page.settingLog.table.oldValue'),
+      title: $t('settingLog.table.oldValue'),
     },
     {
       field: 'newValue',
       minWidth: 150,
-      title: $t('page.settingLog.table.newValue'),
+      title: $t('settingLog.table.newValue'),
     },
     {
       field: 'adminId',
       minWidth: 130,
-      title: $t('page.settingLog.table.adminId'),
+      title: $t('settingLog.table.adminId'),
     },
     {
       field: 'createTime',
       formatter: 'formatDateTime',
       minWidth: 180,
-      title: $t('page.settingLog.table.createTime'),
+      title: $t('settingLog.table.createTime'),
     },
   ];
 }

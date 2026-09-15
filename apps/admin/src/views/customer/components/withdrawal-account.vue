@@ -33,13 +33,13 @@ const schema: VbenFormSchema<WithdrawalAccountForm>[] = [
     component: 'Select',
     componentProps: { clearable: true, filterable: true, options: [] },
     fieldName: 'paymentBankId',
-    label: $t('page.customer.form.withdrawalBank'),
+    label: $t('customer.form.withdrawalBank'),
     rules: 'selectRequired',
   },
   {
     component: 'Input',
     fieldName: 'accountHolder',
-    label: $t('page.customer.form.accountHolder'),
+    label: $t('customer.form.accountHolder'),
     rules: z
       .string()
       .refine(
@@ -48,17 +48,17 @@ const schema: VbenFormSchema<WithdrawalAccountForm>[] = [
           value.length <= 100 &&
           value === value.trim() &&
           !containsAsciiControlCharacter(value),
-        { message: $t('page.customer.validation.accountHolder') },
+        { message: $t('customer.validation.accountHolder') },
       ),
   },
   {
     component: 'Input',
     fieldName: 'accountNumber',
-    label: $t('page.customer.form.accountNumber'),
+    label: $t('customer.form.accountNumber'),
     rules: z
       .string()
       .regex(/^[\u0021-\u005A\u005B-\u0060\u007B-\u007E]{1,64}$/u, {
-        message: $t('page.customer.validation.accountNumber'),
+        message: $t('customer.validation.accountNumber'),
       }),
   },
 ];
@@ -98,7 +98,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         false,
       );
       initialValues.value = await formApi.getValues();
-      ElMessage.success($t('page.customer.messages.withdrawalAccountSuccess'));
+      ElMessage.success($t('customer.messages.withdrawalAccountSuccess'));
       emit('success');
     } finally {
       drawerApi.unlock();
@@ -109,7 +109,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
     drawerApi.setState({
       loading: true,
-      title: $t('page.customer.drawer.withdrawalAccountTitle'),
+      title: $t('customer.drawer.withdrawalAccountTitle'),
     });
     try {
       await formApi.updateSchema([

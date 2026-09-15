@@ -1,0 +1,58 @@
+{
+  "overview": {
+    "title": "Business overview"
+  },
+  "metrics": {
+    "customerCount": "Customers",
+    "newCustomerCount": "New customers",
+    "depositCustomerCount": "Deposit customers",
+    "firstDepositCustomerCount": "First-deposit customers",
+    "invitedEverDepositedCustomerCount": "Invited ever-deposited customers",
+    "invitedRegistrationCustomerCount": "Customers registered by invitation",
+    "depositAmount": "Deposit amount",
+    "withdrawalAmount": "Withdrawal amount",
+    "activeCustomerCount": "Active customers",
+    "workEarningAmount": "Work earning amount"
+  },
+  "period": {
+    "today": "Today",
+    "cumulative": "Cumulative",
+    "currentOnline": "Currently online",
+    "todayActive": "Active today"
+  },
+  "range": {
+    "dateTimeRange": "Time range",
+    "startDate": "Start date",
+    "endDate": "End date"
+  },
+  "rangePresets": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "last24Hours": "Last 24 hours",
+    "last7Days": "Last 7 days",
+    "last14Days": "Last 14 days",
+    "last30Days": "Last 30 days",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "custom": "Custom"
+  },
+  "granularity": {
+    "title": "Granularity",
+    "hour": "Hourly",
+    "day": "Daily"
+  },
+  "actions": {
+    "apply": "Apply",
+    "refresh": "Refresh"
+  },
+  "messages": {
+    "hourRangeExceeded": "Hourly statistics can cover at most 7 days",
+    "dayRangeExceeded": "Daily statistics can cover at most 90 days",
+    "rangeRequired": "Select a time range",
+    "loadFailed": "Statistics could not be loaded. Please try again"
+  },
+  "trend": {
+    "customerTitle": "Customer trends",
+    "financeTitle": "Financial trends"
+  }
+}

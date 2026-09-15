@@ -87,8 +87,8 @@ function onEdit(row: ContentApi.News) {
 async function onEnabledChange(enabled: boolean, row: ContentApi.News) {
   try {
     await ElMessageBox.confirm(
-      $t('page.news.messages.statusConfirm'),
-      $t('page.news.messages.statusTitle'),
+      $t('news.messages.statusConfirm'),
+      $t('news.messages.statusTitle'),
       { type: 'warning' },
     );
   } catch {
@@ -96,7 +96,7 @@ async function onEnabledChange(enabled: boolean, row: ContentApi.News) {
   }
   try {
     await (enabled ? enableNews(row.id) : disableNews(row.id));
-    ElMessage.success($t('page.news.messages.statusSuccess'));
+    ElMessage.success($t('news.messages.statusSuccess'));
     return true;
   } catch {
     return false;
@@ -107,13 +107,13 @@ async function onViewCount(row: ContentApi.News) {
   let viewCount: string;
   try {
     const { value } = await ElMessageBox.prompt(
-      $t('page.news.messages.viewCountPrompt'),
-      $t('page.news.messages.viewCountTitle'),
+      $t('news.messages.viewCountPrompt'),
+      $t('news.messages.viewCountTitle'),
       {
         inputPattern: VIEW_COUNT_PATTERN,
         inputType: 'number',
         inputValue: row.viewCount,
-        inputErrorMessage: $t('page.news.validation.viewCount'),
+        inputErrorMessage: $t('news.validation.viewCount'),
       },
     );
     viewCount = value;
@@ -122,7 +122,7 @@ async function onViewCount(row: ContentApi.News) {
   }
   try {
     await setNewsViewCount(row.id, viewCount);
-    ElMessage.success($t('page.news.messages.viewCountSuccess'));
+    ElMessage.success($t('news.messages.viewCountSuccess'));
     await gridApi.query();
   } catch {
     // The request boundary presents the error; the current list value remains unchanged.
@@ -131,7 +131,7 @@ async function onViewCount(row: ContentApi.News) {
 
 async function onDelete(row: ContentApi.News) {
   await removeNews(row.id);
-  ElMessage.success($t('page.news.messages.removeSuccess'));
+  ElMessage.success($t('news.messages.removeSuccess'));
   await gridApi.query();
 }
 
@@ -143,7 +143,7 @@ function refresh() {
 <template>
   <Page auto-content-height>
     <FormDrawer @success="refresh" />
-    <Grid :table-title="$t('page.news.title')">
+    <Grid :table-title="$t('news.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'content:news:create'"
@@ -151,7 +151,7 @@ function refresh() {
           @click="onCreate"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.news.actions.create') }}
+          {{ $t('news.actions.create') }}
         </VbenButton>
       </template>
 
@@ -161,7 +161,7 @@ function refresh() {
           fit="cover"
           :src="row.coverImageUrl"
           :preview-src-list="[row.coverImageUrl]"
-          :alt="$t('page.news.table.cover')"
+          :alt="$t('news.table.cover')"
           preview-teleported
         />
       </template>
@@ -173,12 +173,12 @@ function refresh() {
           :actions="[
             {
               auth: 'content:news:update',
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               onClick: () => onEdit(row),
             },
             {
               auth: 'content:news:view-count',
-              text: $t('page.news.actions.viewCount'),
+              text: $t('news.actions.viewCount'),
               onClick: () => onViewCount(row),
             },
           ]"
@@ -186,9 +186,9 @@ function refresh() {
             {
               auth: 'content:news:remove',
               danger: true,
-              text: $t('page.rbacCommon.remove'),
+              text: $t('rbacCommon.remove'),
               popConfirm: {
-                title: $t('page.news.messages.removeConfirm'),
+                title: $t('news.messages.removeConfirm'),
                 confirm: () => onDelete(row),
               },
             },

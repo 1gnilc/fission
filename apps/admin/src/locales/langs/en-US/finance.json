@@ -1,0 +1,329 @@
+{
+  "common": {
+    "create": "Create",
+    "detail": "Details",
+    "edit": "Edit",
+    "empty": "No data",
+    "remove": "Delete",
+    "retry": "Retry",
+    "refresh": "Refresh"
+  },
+  "depositAmount": {
+    "title": "Deposit amount options"
+  },
+  "paymentChannel": {
+    "fields": {
+      "availableBalance": "Available balance",
+      "appId": "App ID",
+      "collectionEndpoint": "Collection endpoint",
+      "collectionOrderQueryEndpoint": "Collection order query endpoint",
+      "collectionOrderQuerySecret": "Collection order query secret",
+      "collectionSecret": "Collection secret",
+      "mchId": "Merchant ID",
+      "mchBalanceQueryEndpoint": "Mch balance query endpoint",
+      "mchBalanceQuerySecret": "Mch balance query secret",
+      "priority": "Priority",
+      "provider": "Payment channel type",
+      "providerChannelCode": "Payment channel code",
+      "title": "Payment channel title",
+      "transferEndpoint": "Transfer endpoint",
+      "transferOrderQueryEndpoint": "Transfer order query endpoint",
+      "transferOrderQuerySecret": "Transfer order query secret",
+      "transferSecret": "Transfer secret"
+    },
+    "balanceUnknown": "Unknown",
+    "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
+    "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
+    "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
+    "queryBalance": "Query merchant balance",
+    "queryPairRequired": "Configure both the Query Endpoint and Secret, or leave both empty.",
+    "secretRequired": "Enter a Payment Channel Secret.",
+    "title": "Payment channels"
+  },
+  "paymentProviders": {
+    "nekpay": "NekPay",
+    "shpay": "SHPay",
+    "suppay": "Suppay",
+    "watchpay": "WatchPay"
+  },
+  "depositSources": {
+    "ADMIN": "Admin confirmation",
+    "PROVIDER": "Payment channel callback"
+  },
+  "depositStatuses": {
+    "CANCELLED": "Cancelled",
+    "PAID": "Paid",
+    "PENDING": "Pending"
+  },
+  "collectionOrderStatuses": {
+    "FAILED": "Failed",
+    "SUCCEEDED": "Succeeded",
+    "UNPAID": "Unpaid"
+  },
+  "paymentSubTransactionTypes": {
+    "INITIAL": "Initial payment",
+    "REPEAT": "Repeat payment"
+  },
+  "paymentSubTransactionOutcomes": {
+    "FAILED": "Failed",
+    "SUCCEEDED": "Succeeded"
+  },
+  "deposit": {
+    "callbackLogs": "Payment channel callback logs",
+    "complete": "Complete",
+    "completeAmount": "Actual paid amount",
+    "completeAmountInvalid": "Enter a positive amount with at most 6 decimal places.",
+    "completeReason": "Enter the reason for Admin completion",
+    "completeReasonInvalid": "The Admin completion reason must contain 1 to 500 characters",
+    "detailTitle": "Deposit details",
+    "payload": "Callback payload",
+    "queryOrder": "Payment channel order",
+    "title": "Deposits"
+  },
+  "fields": {
+    "amount": "Amount",
+    "appliedRange": "Application time",
+    "balanceAfter": "Balance after",
+    "balanceBefore": "Balance before",
+    "bankAccount": "Bank account",
+    "callbackUrl": "Callback URL",
+    "checkoutUrl": "Checkout URL",
+    "collectionRedirectUrl": "Collection redirect URL",
+    "created": "Created",
+    "createdRange": "Creation time",
+    "credit": "Credit",
+    "customer": "Customer",
+    "dialCode": "Calling code",
+    "direction": "Direction",
+    "endpoint": "Endpoint",
+    "fee": "Fee",
+    "feeRate": "Fee rate",
+    "gift": "Gift",
+    "incomeExpenseType": "Income/expense type",
+    "initiatedRange": "Initiated time",
+    "maximum": "Maximum amount",
+    "minimum": "Minimum amount",
+    "name": "Name",
+    "message": "Message",
+    "mchId": "Merchant ID",
+    "netAmount": "Net amount",
+    "levelRate": "L{level} referral reward rate",
+    "allowedWeekdays": "Allowed weekdays",
+    "submissionEnd": "Submission end",
+    "submissionStart": "Submission start",
+    "submissionWindowEnabled": "Restrict submission time",
+    "timeZone": "Time zone",
+    "phone": "Phone",
+    "paidRange": "Paid time",
+    "originalAmount": "Original amount",
+    "paidAmount": "Paid amount",
+    "paymentChannel": "Payment channel",
+    "paymentSubTransactionId": "Payment sub-transaction ID",
+    "paymentNo": "Payment number",
+    "paymentOperation": "Payment operation",
+    "paymentType": "Payment type",
+    "outcome": "Outcome",
+    "principal": "Principal",
+    "provider": "Payment channel type",
+    "providerChannelCode": "Payment channel code",
+    "providerTransactionNo": "Payment channel transaction number",
+    "queriedAt": "Queried at",
+    "rate": "Rate",
+    "reason": "Reason",
+    "reference": "Business reference",
+    "remark": "Remark",
+    "result": "Result",
+    "rangeEnd": "To",
+    "rangeStart": "From",
+    "reviewedRange": "Review time",
+    "redirectOrigins": "Allowed payment redirect origins",
+    "redirectOriginsHint": "Enter one absolute origin per line",
+    "status": "Status",
+    "initiated": "Initiated",
+    "completed": "Completed",
+    "source": "Source",
+    "threshold": "Qualified direct referral threshold",
+    "tier": "Referral tier",
+    "transactionNo": "Payment transaction number",
+    "transactionStatus": "Transaction status",
+    "type": "Type",
+    "title": "Channel name",
+    "updated": "Updated",
+    "providerAmount": "Original channel amount",
+    "platformAmount": "Platform amount"
+  },
+  "messages": {
+    "actionConfirm": "Confirm this operation?",
+    "loadFailed": "Data could not be loaded",
+    "removeConfirm": "Delete this record?",
+    "removed": "Record deleted",
+    "saved": "Record saved"
+  },
+  "ledger": {
+    "title": "Customer balance ledger"
+  },
+  "ledgerDirections": {
+    "EXPENSE": "Expense",
+    "INCOME": "Income"
+  },
+  "ledgerTypes": {
+    "DEPOSIT": "Deposit principal",
+    "DEPOSIT_GIFT": "Deposit gift",
+    "COMPANY_REWARD": "Company reward",
+    "PENALTY": "Penalty",
+    "PRODUCT_EARNING_TRANSFER": "Product earnings transfer",
+    "PRODUCT_PURCHASE": "Product purchase",
+    "REFERRAL_LEVEL_REWARD": "Referral level reward",
+    "REFERRAL_TIER_REWARD": "Referral tier reward",
+    "REGISTRATION_GIFT": "Registration gift",
+    "WITHDRAWAL_HOLD": "Withdrawal hold",
+    "WITHDRAWAL_RELEASE": "Withdrawal release",
+    "WORK_EARNING": "Work earning"
+  },
+  "paymentSetting": {
+    "title": "Payment settings"
+  },
+  "referralLevelSetting": {
+    "title": "Referral level reward settings"
+  },
+  "referralTier": {
+    "title": "Referral tier rules"
+  },
+  "validation": {
+    "decimal": "Enter an amount with at most two decimal places",
+    "nonNegativeAmount": "Enter an amount of 0 or more, using at most 17 integer digits and 2 decimal places",
+    "positiveAmount": "Enter an amount greater than 0, using at most 17 integer digits and 2 decimal places",
+    "positiveIntegerAmount": "Enter a whole-unit amount greater than 0; zero decimals such as 1000.00 are accepted",
+    "redirectOriginsInvalid": "Enter unique HTTPS origins only; HTTP is allowed only for localhost",
+    "submissionWindowInvalid": "Select at least one weekday and a same-day start time before the end time"
+  },
+  "withdrawalAmount": {
+    "title": "Withdrawal amount options"
+  },
+  "paymentBank": {
+    "fields": {
+      "bankCode": "Bank code",
+      "providerBankCode": "{paymentChannel} bank code",
+      "providerBankCodes": "Payment channel bank codes",
+      "symbol": "Symbol"
+    },
+    "providerCodeCount": "{count} payment channel bank codes",
+    "filteredBlankRows": "Filtered blank rows",
+    "formatHint": "The first worksheet is read: column 1 is Bank Code and column 2 is Name. A Bank Code / Name header is supported; CSV files must use UTF-8.",
+    "import": "Import",
+    "importTitle": "Import payment banks",
+    "messages": {
+      "fileTooLarge": "The spreadsheet file must not exceed 10 MB",
+      "fileTypeInvalid": "Only .xlsx, .xls, .csv, and .ods files are supported",
+      "incompleteRows": "Bank code or name is missing in rows: {rows}",
+      "imported": "Created {created}, merged {merged}, unchanged {unchanged}",
+      "noRows": "The file contains no Payment Bank rows to import",
+      "parseFailed": "The spreadsheet could not be parsed. Check its contents and format",
+      "parsedCount": "Parsed {count} rows for this import",
+      "providerBankCodeRequired": "An enabled Payment Bank requires at least one payment channel bank code",
+      "selectFileRequired": "Select and successfully parse a spreadsheet first",
+      "tooManyRows": "A single import supports at most 1000 Payment Bank rows"
+    },
+    "noFile": "No file selected",
+    "parsedRows": "Parsed result",
+    "selectFile": "Select spreadsheet",
+    "title": "Payment banks"
+  },
+  "paymentTransaction": {
+    "title": "Payment transactions",
+    "detail": "Payment transaction detail",
+    "callbackLogs": "Payment channel callback logs",
+    "payload": "Callback payload",
+    "clickToLoad": "Click to query",
+    "requestData": "Request data",
+    "responseData": "Response data",
+    "paymentDetails": "Payment details"
+  },
+  "paymentTransactionTypes": {
+    "DEPOSIT": "Deposit",
+    "WITHDRAWAL": "Withdrawal"
+  },
+  "paymentOperations": {
+    "COLLECTION": "Collection",
+    "TRANSFER": "Transfer"
+  },
+  "paymentTransactionStatuses": {
+    "CLOSED": "Closed",
+    "COMPLETED": "Completed",
+    "FAILED": "Failed",
+    "IN_PROGRESS": "In progress"
+  },
+  "transferOrderStatuses": {
+    "ACCEPTED": "Accepted",
+    "FAILED": "Failed",
+    "PROCESSING": "Processing",
+    "REJECTED": "Rejected",
+    "SUCCEEDED": "Succeeded"
+  },
+  "withdrawalSetting": {
+    "title": "Withdrawal settings"
+  },
+  "workSetting": {
+    "title": "Work settings"
+  },
+  "weekdays": {
+    "FRIDAY": "Friday",
+    "MONDAY": "Monday",
+    "SATURDAY": "Saturday",
+    "SUNDAY": "Sunday",
+    "THURSDAY": "Thursday",
+    "TUESDAY": "Tuesday",
+    "WEDNESDAY": "Wednesday"
+  },
+  "withdrawalStatuses": {
+    "APPROVED": "Approved",
+    "PAID": "Paid",
+    "PENDING": "Pending",
+    "REJECTED": "Rejected",
+    "TRANSFER_FAILED": "Failed",
+    "TRANSFER_INITIATING": "Transfer initiating",
+    "TRANSFER_RETRY_PENDING": "Transfer retry pending",
+    "TRANSFERRING": "Transferring"
+  },
+  "withdrawal": {
+    "accountHolder": "Account holder",
+    "accountNumber": "Account number",
+    "approve": "Approve",
+    "attemptHistory": "Transfer processing history",
+    "confirmTransferAcknowledged": "Confirm transfer acknowledged",
+    "confirmTransferAcknowledgedImpact": "Confirm only when external evidence shows the payment channel accepted or is processing this transfer.",
+    "confirmTransferFailed": "Confirm transfer failed",
+    "confirmTransferFailedImpact": "This closes the current transfer processing record as failed and keeps the withdrawal amount on hold until another payment channel is selected or the withdrawal is terminated. Confirm only after external evidence shows the transfer failed or was rejected.",
+    "confirmTransferSucceeded": "Confirm transfer succeeded",
+    "confirmTransferSucceededImpact": "This irreversibly marks the withdrawal as PAID and final. Confirm only after the payment channel console shows the transfer succeeded.",
+    "detailTitle": "Withdrawal details",
+    "editRecipient": "Edit transfer recipient",
+    "editRemark": "Edit remark",
+    "errorMsg": "Transfer initiation error",
+    "initiateTransfer": "Initiate transfer",
+    "queryTransferOrder": "Query payment channel order",
+    "initiateTransferImpact": "This sends a transfer request to the payment channel. If acknowledgement remains uncertain, the same transfer processing record can be retried with its fixed channel and transaction number.",
+    "recipientChangeReason": "Change reason (optional)",
+    "recipientChangeImpact": "This changes the recipient for withdrawal {id}. The next transfer request uses the new bank details; historical transfer processing records remain unchanged.",
+    "recipientInvalid": "Enter valid transfer recipient bank information without leading or trailing whitespace",
+    "recipientReasonInvalid": "Change reason is optional; when provided, use at most 500 characters without boundary whitespace",
+    "recipientBank": "Withdrawal bank",
+    "reasonRequiredInvalid": "Enter a reason of 1 to 500 characters",
+    "optionalReasonInvalid": "Confirmation evidence is optional and may contain up to 500 characters",
+    "remarkInvalid": "A remark may contain up to 500 characters",
+    "reject": "Reject",
+    "rejectImpact": "This rejects Withdrawal {id} and releases its held balance. Verify the Withdrawal before submitting.",
+    "rejectionReason": "Rejection reason",
+    "reconciliationReason": "Confirmation evidence (optional)",
+    "remark": "Remark",
+    "retryTransfer": "Retry transfer initiation",
+    "retryTransferImpact": "This resends transfer request {transactionNo} through its fixed payment channel. Use it only when no request for this transfer processing record is still running.",
+    "retryTransferTransactionMissing": "The active transfer transaction number is missing. Refresh the withdrawal before retrying.",
+    "selectChannel": "Select a payment channel",
+    "terminateTransfer": "Terminate withdrawal",
+    "terminateTransferImpact": "This permanently fails withdrawal {id}, releases its held balance, and prevents any later transfer request. Enter the final termination reason.",
+    "terminationReason": "Termination reason",
+    "transferAccepted": "Transfer initiation was accepted",
+    "title": "Withdrawals"
+  }
+}

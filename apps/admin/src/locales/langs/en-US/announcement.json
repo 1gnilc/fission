@@ -1,0 +1,59 @@
+{
+  "title": "Announcements",
+  "actions": {
+    "create": "Create announcement",
+    "retry": "Retry"
+  },
+  "table": {
+    "title": "English title",
+    "scope": "Applicable Scope",
+    "recipientCount": "Recipients",
+    "publishedAt": "Published",
+    "status": "Status",
+    "createTime": "Created"
+  },
+  "form": {
+    "scope": "Applicable Scope",
+    "enabledScopeHint": "Disable this Announcement before changing its Scope",
+    "title": "Title",
+    "body": "Body",
+    "bodyPlaceholder": "Write the Announcement Body"
+  },
+  "scopes": {
+    "ALL_CUSTOMERS": "All Customers",
+    "SPECIFIC_CUSTOMERS": "Specific Customers"
+  },
+  "recipients": {
+    "candidates": "Phone search candidates",
+    "dialCode": "Dial code",
+    "phonePrefix": "Phone prefix",
+    "searchPlaceholder": "Enter at least 4 digits",
+    "searchHint": "Displays up to 20 Customers at a time",
+    "searchFailed": "Recipients could not be searched",
+    "retry": "Retry",
+    "noMatches": "No matching Customers",
+    "selected": "Selected Customers: {count}",
+    "noneSelected": "No Customers selected"
+  },
+  "drawer": {
+    "createTitle": "Create announcement",
+    "editTitle": "Edit announcement"
+  },
+  "validation": {
+    "scopeRequired": "Select an Announcement Scope",
+    "recipientsRequired": "Select 1 to {count} recipients for a targeted Announcement",
+    "recipientLimit": "A targeted Announcement can have at most {count} recipients",
+    "variantIncomplete": "English is required; optional translations need both Title and Body",
+    "uploadPending": "Wait for Body image uploads to finish"
+  },
+  "messages": {
+    "bodyImageUploadFailed": "Body image upload failed. Try again.",
+    "detailLoadFailed": "Announcement details could not be loaded",
+    "saveSuccess": "Announcement saved",
+    "statusConfirm": "Change this Announcement's visibility?",
+    "statusTitle": "Change Announcement status",
+    "statusSuccess": "Announcement status updated",
+    "removeConfirm": "Delete this Announcement without deleting its Managed Images?",
+    "removeSuccess": "Announcement deleted"
+  }
+}

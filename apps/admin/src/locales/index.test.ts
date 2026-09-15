@@ -1,46 +1,50 @@
+import { loadLocalesMapFromDir } from '@vben/locales';
+
+import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import enPage from './langs/en-US/page.json';
-import haPage from './langs/ha-NG/page.json';
-import yoPage from './langs/yo-NG/page.json';
-import zhPage from './langs/zh-CN/page.json';
+const localesMap = loadLocalesMapFromDir(
+  /\.\/langs\/([^/]+)\/([^/]+)\.json$/,
+  import.meta.glob('./langs/*/*.json'),
+);
+const enMessages = await readLocale('en-US');
+const haMessages = await readLocale('ha-NG');
+const yoMessages = await readLocale('yo-NG');
+const zhMessages = await readLocale('zh-CN');
 
 const localeRuntime = vi.hoisted(() => ({
   loadLocaleMessages: vi.fn(),
   locale: { value: 'zh-CN' },
   setLocaleMessage: vi.fn(),
 }));
-const dayjsRuntime = vi.hoisted(() => ({ locale: vi.fn() }));
 
-vi.mock('@vben/locales', () => ({
-  $t: (key: string) => key,
-  i18n: {
-    global: {
-      fallbackLocale: { value: 'zh-CN' },
-      locale: localeRuntime.locale,
-      setLocaleMessage: localeRuntime.setLocaleMessage,
+vi.mock('@vben/locales', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@vben/locales')>();
+  return {
+    $t: (key: string) => key,
+    i18n: {
+      global: {
+        fallbackLocale: { value: 'zh-CN' },
+        locale: localeRuntime.locale,
+        setLocaleMessage: localeRuntime.setLocaleMessage,
+      },
     },
-  },
-  loadCoreLocaleMessages: vi.fn(async () => ({ common: { ok: 'OK' } })),
-  loadLocaleMessages: localeRuntime.loadLocaleMessages,
-  loadLocalesMapFromDir: vi.fn(() => ({
-    'en-US': async () => ({ default: {} }),
-    'ha-NG': async () => ({ default: {} }),
-    'yo-NG': async () => ({ default: {} }),
-    'zh-CN': async () => ({ default: {} }),
-  })),
-  setupI18n: vi.fn(),
-}));
+    loadCoreLocaleMessages: vi.fn(async () => ({ common: { ok: 'OK' } })),
+    loadLocaleMessages: localeRuntime.loadLocaleMessages,
+    loadLocalesMapFromDir: original.loadLocalesMapFromDir,
+    setupI18n: vi.fn(),
+  };
+});
 vi.mock('@vben/preferences', () => ({
   preferences: { app: { locale: 'zh-CN' } },
 }));
-vi.mock('dayjs', () => ({ default: { locale: dayjsRuntime.locale } }));
 vi.mock('element-plus/es/locale/lang/en', () => ({ default: {} }));
 vi.mock('element-plus/es/locale/lang/zh-cn', () => ({ default: {} }));
 
 describe('admin locale runtime', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(dayjs, 'locale');
     localeRuntime.locale.value = 'zh-CN';
   });
 
@@ -71,46 +75,88 @@ describe('admin locale runtime', () => {
     );
     expect(localeRuntime.locale.value).toBe('zh-CN');
     expect(localeRuntime.loadLocaleMessages).not.toHaveBeenCalled();
-    expect(dayjsRuntime.locale).not.toHaveBeenCalled();
+    expect(dayjs.locale).not.toHaveBeenCalled();
   });
 
   it('provides every Customer workflow key in Hausa and Yoruba', () => {
-    expect(messageKeys(haPage.customer)).toEqual(messageKeys(enPage.customer));
-    expect(messageKeys(yoPage.customer)).toEqual(messageKeys(enPage.customer));
+    expect(messageKeys(haMessages.customer)).toEqual(
+      messageKeys(enMessages.customer),
+    );
+    expect(messageKeys(yoMessages.customer)).toEqual(
+      messageKeys(enMessages.customer),
+    );
+  });
+
+  it('loads business modules as top-level namespaces and keeps static messages above dynamic messages', async () => {
+    const { applyDynamicMessages } = await import('./index');
+
+    await applyDynamicMessages({
+      'en-US': { customer: { title: 'Database customer title' } },
+    });
+
+    expect(localeRuntime.setLocaleMessage).toHaveBeenCalledWith(
+      'en-US',
+      expect.objectContaining({
+        authentication: expect.any(Object),
+        common: { ok: 'OK' },
+        ...enMessages,
+      }),
+    );
+    for (const [locale, messages] of [
+      ['ha-NG', haMessages],
+      ['yo-NG', yoMessages],
+      ['zh-CN', zhMessages],
+    ]) {
+      expect(localeRuntime.setLocaleMessage).toHaveBeenCalledWith(
+        locale,
+        expect.objectContaining(messages),
+      );
+    }
+  });
+
+  it('keeps Chinese keys complete and partial locale keys within the English catalog', () => {
+    expect(messageKeys(zhMessages)).toEqual(messageKeys(enMessages));
+    for (const messages of [haMessages, yoMessages]) {
+      expect(messageKeys(enMessages)).toEqual(
+        expect.arrayContaining(messageKeys(messages)),
+      );
+    }
   });
 
   it('provides every editorial-content workflow key in all supported locales', () => {
-    for (const page of [haPage, yoPage, zhPage]) {
-      expect(messageKeys(page.contentCommon)).toEqual(
-        messageKeys(enPage.contentCommon),
+    for (const messages of [haMessages, yoMessages, zhMessages]) {
+      expect(messageKeys(messages.contentCommon)).toEqual(
+        messageKeys(enMessages.contentCommon),
       );
-      expect(messageKeys(page.aboutUs)).toEqual(messageKeys(enPage.aboutUs));
-      expect(messageKeys(page.announcement)).toEqual(
-        messageKeys(enPage.announcement),
+      expect(messageKeys(messages.aboutUs)).toEqual(
+        messageKeys(enMessages.aboutUs),
+      );
+      expect(messageKeys(messages.announcement)).toEqual(
+        messageKeys(enMessages.announcement),
       );
     }
   });
 
   it('provides localized Referral Tier names in every supported locale', () => {
-    expect(enPage.referralTiers).toEqual({
+    expect(enMessages.referralTiers).toEqual({
       DIAMOND: 'Diamond',
       GOLD: 'Gold',
       PLATINUM: 'Platinum',
       REGULAR: 'Regular',
     });
-    expect(haPage.referralTiers).toEqual({
+    expect(haMessages.referralTiers).toEqual({
       DIAMOND: "Lu'u-lu'u",
       GOLD: 'Zinariya',
       PLATINUM: 'Platinum',
       REGULAR: 'Na yau da kullum',
     });
-    expect(yoPage.referralTiers).toEqual({
+    expect(yoMessages.referralTiers).toEqual({
       DIAMOND: 'Dáyámọ́ńdì',
       GOLD: 'Wúrà',
       PLATINUM: 'Platinum',
       REGULAR: 'Déédéé',
     });
-    expect(zhPage.referralTiers).toEqual({
+    expect(zhMessages.referralTiers).toEqual({
       DIAMOND: '钻石',
       GOLD: '黄金',
       PLATINUM: '铂金',
@@ -119,26 +165,35 @@ describe('admin locale runtime', () => {
   });
 
   it('provides product ledger type names in every supported locale', () => {
-    expect(enPage.finance.ledgerTypes).toMatchObject({
-      PRODUCT_EARNING_TRANSFER: 'Product earnings transfer',
-      PRODUCT_PURCHASE: 'Product purchase',
+    expect(enMessages.finance).toMatchObject({
+      ledgerTypes: {
+        PRODUCT_EARNING_TRANSFER: 'Product earnings transfer',
+        PRODUCT_PURCHASE: 'Product purchase',
+      },
     });
-    expect(haPage.finance.ledgerTypes).toMatchObject({
-      PRODUCT_EARNING_TRANSFER: "Canja kuɗin samun samfur zuwa ma'auni",
-      PRODUCT_PURCHASE: 'Siyan samfur',
+    expect(haMessages.finance).toMatchObject({
+      ledgerTypes: {
+        PRODUCT_EARNING_TRANSFER: "Canja kuɗin samun samfur zuwa ma'auni",
+        PRODUCT_PURCHASE: 'Siyan samfur',
+      },
     });
-    expect(yoPage.finance.ledgerTypes).toMatchObject({
-      PRODUCT_EARNING_TRANSFER: 'Gbigbe èrè ọ̀jà sí ìwọ̀ntúnwọ̀nsì',
-      PRODUCT_PURCHASE: 'Ríra ọ̀jà',
+    expect(yoMessages.finance).toMatchObject({
+      ledgerTypes: {
+        PRODUCT_EARNING_TRANSFER: 'Gbigbe èrè ọ̀jà sí ìwọ̀ntúnwọ̀nsì',
+        PRODUCT_PURCHASE: 'Ríra ọ̀jà',
+      },
     });
-    expect(zhPage.finance.ledgerTypes).toMatchObject({
-      PRODUCT_EARNING_TRANSFER: '收益产品收益转入余额',
-      PRODUCT_PURCHASE: '收益产品购买',
+    expect(zhMessages.finance).toMatchObject({
+      ledgerTypes: {
+        PRODUCT_EARNING_TRANSFER: '收益产品收益转入余额',
+        PRODUCT_PURCHASE: '收益产品购买',
+      },
     });
   });
 });
 
-function messageKeys(value: object, prefix = ''): string[] {
+function messageKeys(value: unknown, prefix = ''): string[] {
+  if (!value || typeof value !== 'object') return [];
   return Object.entries(value)
     .flatMap(([key, child]) => {
       const path = prefix ? `${prefix}.${key}` : key;
@@ -147,4 +202,11 @@ function messageKeys(value: object, prefix = ''): string[] {
         : [path];
     })
     .toSorted();
+}
+
+async function readLocale(locale: string): Promise<Record<string, unknown>> {
+  const loader = localesMap[locale];
+  if (!loader) throw new Error(`Missing locale: ${locale}`);
+  const messages = await loader();
+  return messages.default;
 }

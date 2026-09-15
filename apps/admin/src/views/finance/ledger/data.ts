@@ -14,12 +14,12 @@ export function useGridFormSchema(): VbenFormSchema[] {
     {
       component: 'Input',
       fieldName: 'dialCode',
-      label: $t('page.finance.fields.dialCode'),
+      label: $t('finance.fields.dialCode'),
     },
     {
       component: 'Input',
       fieldName: 'phone',
-      label: $t('page.finance.fields.phone'),
+      label: $t('finance.fields.phone'),
     },
     {
       component: 'Select',
@@ -31,7 +31,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
         })),
       },
       fieldName: 'direction',
-      label: $t('page.finance.fields.incomeExpenseType'),
+      label: $t('finance.fields.incomeExpenseType'),
     },
     {
       component: 'Select',
@@ -44,7 +44,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
         })),
       },
       fieldName: 'type',
-      label: $t('page.finance.fields.type'),
+      label: $t('finance.fields.type'),
     },
     {
       component: 'Input',
@@ -55,7 +55,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
         type: 'number',
       },
       fieldName: 'amountMin',
-      label: $t('page.finance.fields.minimum'),
+      label: $t('finance.fields.minimum'),
     },
     {
       component: 'Input',
@@ -66,17 +66,17 @@ export function useGridFormSchema(): VbenFormSchema[] {
         type: 'number',
       },
       fieldName: 'amountMax',
-      label: $t('page.finance.fields.maximum'),
+      label: $t('finance.fields.maximum'),
     },
     {
       component: 'DateTimeRange',
       componentProps: {
         clearable: true,
-        endPlaceholder: $t('page.finance.fields.rangeEnd'),
-        startPlaceholder: $t('page.finance.fields.rangeStart'),
+        endPlaceholder: $t('finance.fields.rangeEnd'),
+        startPlaceholder: $t('finance.fields.rangeStart'),
       },
       fieldName: 'createdRange',
-      label: $t('page.finance.fields.created'),
+      label: $t('finance.fields.created'),
     },
   ];
 }
@@ -92,45 +92,45 @@ export function useColumns(): VxeTableGridColumns<LedgerApi.LedgerEntry> {
       field: 'customerId',
       minWidth: 170,
       slots: { default: 'customer' },
-      title: $t('page.finance.fields.customer'),
+      title: $t('finance.fields.customer'),
     },
     {
       field: 'type',
       minWidth: 200,
       slots: { default: 'type' },
-      title: $t('page.finance.fields.type'),
+      title: $t('finance.fields.type'),
     },
     {
       align: 'center',
       field: 'direction',
       slots: { default: 'direction' },
-      title: $t('page.finance.fields.direction'),
+      title: $t('finance.fields.direction'),
       width: 110,
     },
     {
       field: 'amount',
-      title: $t('page.finance.fields.amount'),
+      title: $t('finance.fields.amount'),
       width: 130,
     },
     {
       field: 'balanceBefore',
-      title: $t('page.finance.fields.balanceBefore'),
+      title: $t('finance.fields.balanceBefore'),
       width: 140,
     },
     {
       field: 'balanceAfter',
-      title: $t('page.finance.fields.balanceAfter'),
+      title: $t('finance.fields.balanceAfter'),
       width: 140,
     },
     {
       field: 'remark',
       minWidth: 180,
-      title: $t('page.finance.fields.remark'),
+      title: $t('finance.fields.remark'),
     },
     {
       field: 'createTime',
       formatter: 'formatDateTime',
-      title: $t('page.finance.fields.created'),
+      title: $t('finance.fields.created'),
       width: 180,
     },
   ];

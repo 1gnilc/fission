@@ -1,0 +1,58 @@
+{
+  "overview": {
+    "title": "经营概览"
+  },
+  "metrics": {
+    "customerCount": "客户数",
+    "newCustomerCount": "新增客户数",
+    "depositCustomerCount": "充值客户数",
+    "firstDepositCustomerCount": "首充客户数",
+    "invitedEverDepositedCustomerCount": "邀请已充值客户数",
+    "invitedRegistrationCustomerCount": "邀请注册客户数",
+    "depositAmount": "充值金额",
+    "withdrawalAmount": "提现金额",
+    "activeCustomerCount": "活跃客户数",
+    "workEarningAmount": "工作收益金额"
+  },
+  "period": {
+    "today": "今日",
+    "cumulative": "累计",
+    "currentOnline": "当前在线",
+    "todayActive": "今日活跃"
+  },
+  "range": {
+    "dateTimeRange": "时间范围",
+    "startDate": "开始日期",
+    "endDate": "结束日期"
+  },
+  "rangePresets": {
+    "today": "今天",
+    "yesterday": "昨天",
+    "last24Hours": "近24小时",
+    "last7Days": "近7天",
+    "last14Days": "近14天",
+    "last30Days": "近30天",
+    "thisMonth": "本月",
+    "lastMonth": "上月",
+    "custom": "自定义"
+  },
+  "granularity": {
+    "title": "粒度",
+    "hour": "按小时",
+    "day": "按天"
+  },
+  "actions": {
+    "apply": "应用",
+    "refresh": "刷新"
+  },
+  "messages": {
+    "hourRangeExceeded": "按小时最多查询 7 天",
+    "dayRangeExceeded": "按天最多查询 90 天",
+    "rangeRequired": "请选择时间范围",
+    "loadFailed": "统计数据加载失败，请重试"
+  },
+  "trend": {
+    "customerTitle": "客户趋势",
+    "financeTitle": "资金趋势"
+  }
+}

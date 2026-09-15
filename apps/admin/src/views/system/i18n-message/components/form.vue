@@ -42,10 +42,10 @@ const saved = ref(false);
 const messageKeyRule = z
   .string()
   .trim()
-  .min(1, { message: $t('page.i18nMessage.validation.keyRequired') })
-  .max(191, { message: $t('page.i18nMessage.validation.keyTooLong') })
+  .min(1, { message: $t('i18nMessage.validation.keyRequired') })
+  .max(191, { message: $t('i18nMessage.validation.keyTooLong') })
   .regex(/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*$/, {
-    message: $t('page.i18nMessage.validation.keyInvalid'),
+    message: $t('i18nMessage.validation.keyInvalid'),
   });
 
 const schema: VbenFormSchema<MessageForm>[] = [
@@ -56,7 +56,7 @@ const schema: VbenFormSchema<MessageForm>[] = [
       options: categories.value.map((value) => ({ label: value, value })),
     }),
     fieldName: 'category',
-    label: $t('page.i18nMessage.form.category'),
+    label: $t('i18nMessage.form.category'),
     rules: 'selectRequired',
   },
   {
@@ -68,7 +68,7 @@ const schema: VbenFormSchema<MessageForm>[] = [
       triggerFields: ['editing'],
     },
     fieldName: 'messageKey',
-    label: $t('page.i18nMessage.form.messageKey'),
+    label: $t('i18nMessage.form.messageKey'),
     rules: messageKeyRule,
   },
   {
@@ -83,9 +83,9 @@ const schema: VbenFormSchema<MessageForm>[] = [
     rules: z
       .string()
       .trim()
-      .min(1, { message: $t('page.i18nMessage.validation.enRequired') })
+      .min(1, { message: $t('i18nMessage.validation.enRequired') })
       .refine((value) => [...value].length <= I18N_MESSAGE_MAX_CODE_POINTS, {
-        message: $t('page.i18nMessage.validation.valueTooLong'),
+        message: $t('i18nMessage.validation.valueTooLong'),
       }),
   },
   {
@@ -101,7 +101,7 @@ const schema: VbenFormSchema<MessageForm>[] = [
       .string()
       .trim()
       .refine((value) => [...value].length <= I18N_MESSAGE_MAX_CODE_POINTS, {
-        message: $t('page.i18nMessage.validation.valueTooLong'),
+        message: $t('i18nMessage.validation.valueTooLong'),
       })
       .optional(),
   },
@@ -148,7 +148,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         return;
       }
       saved.value = true;
-      ElMessage.success($t('page.i18nMessage.messages.saveSuccess'));
+      ElMessage.success($t('i18nMessage.messages.saveSuccess'));
       if (
         values.category === 'admin' ||
         initialValues.value?.category === 'admin'
@@ -156,9 +156,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         try {
           await reloadDynamicMessages();
         } catch {
-          ElMessage.warning(
-            $t('page.i18nMessage.messages.runtimeReloadFailed'),
-          );
+          ElMessage.warning($t('i18nMessage.messages.runtimeReloadFailed'));
         }
       }
       emit('success');
@@ -182,8 +180,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     };
     drawerApi.setState({
       title: row
-        ? $t('page.i18nMessage.drawer.editTitle')
-        : $t('page.i18nMessage.drawer.createTitle'),
+        ? $t('i18nMessage.drawer.editTitle')
+        : $t('i18nMessage.drawer.createTitle'),
     });
     await formApi.reset();
     await nextTick();

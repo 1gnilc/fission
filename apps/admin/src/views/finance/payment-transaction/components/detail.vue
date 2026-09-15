@@ -9,7 +9,7 @@ import { ElDescriptions, ElDescriptionsItem } from 'element-plus';
 
 import { $t } from '#/locales';
 
-import PaymentEvidence from '../../components/payment-evidence.vue';
+import { PaymentEvidence } from '../../components/payment-evidence';
 import {
   paymentOperationMessageKeys,
   paymentTransactionStatusMessageKeys,
@@ -27,7 +27,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
     transaction.value =
       drawerApi.getData<PaymentTransactionApi.PaymentTransaction>();
-    drawerApi.setState({ title: $t('page.finance.paymentTransaction.detail') });
+    drawerApi.setState({ title: $t('finance.paymentTransaction.detail') });
   },
 });
 </script>
@@ -36,24 +36,22 @@ const [Drawer, drawerApi] = useVbenDrawer({
   <Drawer class="w-full sm:max-w-5xl">
     <template v-if="transaction">
       <ElDescriptions :column="1" border label-width="10rem">
-        <ElDescriptionsItem :label="$t('page.finance.fields.transactionNo')">
+        <ElDescriptionsItem :label="$t('finance.fields.transactionNo')">
           {{ transaction.transactionNo }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.type')">
+        <ElDescriptionsItem :label="$t('finance.fields.type')">
           {{ $t(paymentTransactionTypeMessageKeys[transaction.type]) }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.reference')">
+        <ElDescriptionsItem :label="$t('finance.fields.reference')">
           {{ transaction.refId }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.paymentOperation')">
+        <ElDescriptionsItem :label="$t('finance.fields.paymentOperation')">
           {{ $t(paymentOperationMessageKeys[transaction.operation]) }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.status')">
+        <ElDescriptionsItem :label="$t('finance.fields.status')">
           {{ $t(paymentTransactionStatusMessageKeys[transaction.status]) }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem
-          :label="$t('page.finance.fields.providerTransactionNo')"
-        >
+        <ElDescriptionsItem :label="$t('finance.fields.providerTransactionNo')">
           {{ transaction.providerTransactionNo || '-' }}
         </ElDescriptionsItem>
       </ElDescriptions>

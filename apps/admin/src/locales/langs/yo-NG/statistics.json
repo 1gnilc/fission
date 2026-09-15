@@ -1,0 +1,58 @@
+{
+  "overview": {
+    "title": "Àkótán iṣowo"
+  },
+  "metrics": {
+    "customerCount": "Iye àwọn oníbàárà",
+    "newCustomerCount": "Àwọn oníbàárà tuntun",
+    "depositCustomerCount": "Àwọn oníbàárà ìfowósílẹ̀",
+    "firstDepositCustomerCount": "Àwọn oníbàárà ìfowósílẹ̀ àkọ́kọ́",
+    "invitedEverDepositedCustomerCount": "Àwọn oníbàárà ìpè tí wọ́n ti fi owó sílẹ̀",
+    "invitedRegistrationCustomerCount": "Àwọn oníbàárà tí wọ́n forúkọsílẹ̀ nípasẹ̀ ìpè",
+    "depositAmount": "Iye ìfowósílẹ̀",
+    "withdrawalAmount": "Iye yíyọ owó",
+    "activeCustomerCount": "Àwọn oníbàárà tó ń ṣiṣẹ́",
+    "workEarningAmount": "Iye èrè iṣẹ́"
+  },
+  "period": {
+    "today": "Lónìí",
+    "cumulative": "Àpapọ̀",
+    "currentOnline": "Lórí ayélujára báyìí",
+    "todayActive": "Ṣiṣẹ́ lónìí"
+  },
+  "range": {
+    "dateTimeRange": "Àárín àkókò",
+    "startDate": "Ọjọ́ ìbẹ̀rẹ̀",
+    "endDate": "Ọjọ́ ìparí"
+  },
+  "rangePresets": {
+    "today": "Lónìí",
+    "yesterday": "Àná",
+    "last24Hours": "Wákàtí 24 tó kọjá",
+    "last7Days": "Ọjọ́ 7 tó kọjá",
+    "last14Days": "Ọjọ́ 14 tó kọjá",
+    "last30Days": "Ọjọ́ 30 tó kọjá",
+    "thisMonth": "Oṣù yìí",
+    "lastMonth": "Oṣù tó kọjá",
+    "custom": "Àkókò àdáni"
+  },
+  "granularity": {
+    "title": "Ìpele àkókò",
+    "hour": "Ní wákàtí",
+    "day": "Ní ọjọ́"
+  },
+  "actions": {
+    "apply": "Lò",
+    "refresh": "Sọ̀tun"
+  },
+  "messages": {
+    "hourRangeExceeded": "Ìṣirò wákàtí lè bo ọjọ́ 7 péré",
+    "dayRangeExceeded": "Ìṣirò ọjọ́ lè bo ọjọ́ 90 péré",
+    "rangeRequired": "Yan àkókò kan",
+    "loadFailed": "A kò lè gbé ìṣirò wọlé. Jọ̀wọ́ tún gbìyànjú"
+  },
+  "trend": {
+    "customerTitle": "Ìṣàn oníbàárà",
+    "financeTitle": "Ìṣàn owó"
+  }
+}

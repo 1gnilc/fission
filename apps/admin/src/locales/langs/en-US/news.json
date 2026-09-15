@@ -1,0 +1,53 @@
+{
+  "title": "News",
+  "actions": {
+    "create": "Create News",
+    "selectImage": "Select Cover Image",
+    "viewCount": "Set view count"
+  },
+  "filters": {
+    "title": "Search titles",
+    "status": "Status",
+    "from": "Published from",
+    "to": "Published to"
+  },
+  "table": {
+    "cover": "Cover Image",
+    "title": "English title",
+    "publicationTime": "Publication Time",
+    "viewCount": "View Count",
+    "status": "Status"
+  },
+  "form": {
+    "cover": "Cover Image",
+    "coverHint": "JPEG, PNG, or WebP up to 3 MiB",
+    "publicationTime": "Publication Time",
+    "title": "Title",
+    "body": "Body",
+    "bodyPlaceholder": "Write the News Body"
+  },
+  "drawer": {
+    "createTitle": "Create News",
+    "editTitle": "Edit News"
+  },
+  "validation": {
+    "coverInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
+    "coverRequired": "Select a Cover Image",
+    "singleImage": "Select only one Cover Image",
+    "variantIncomplete": "English is required; optional translations need both Title and Body",
+    "uploadPending": "Wait for Body image uploads to finish",
+    "viewCount": "Enter a non-negative integer"
+  },
+  "messages": {
+    "bodyImageUploadFailed": "Body image upload failed. Try again.",
+    "saveSuccess": "News saved",
+    "statusConfirm": "Change this News record's visibility?",
+    "statusTitle": "Change News status",
+    "statusSuccess": "News status updated",
+    "viewCountPrompt": "Set the absolute View Count",
+    "viewCountTitle": "Set View Count",
+    "viewCountSuccess": "View Count updated",
+    "removeConfirm": "Delete this News record without deleting its Managed Images?",
+    "removeSuccess": "News deleted"
+  }
+}

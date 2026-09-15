@@ -40,9 +40,9 @@ const schema: VbenFormSchema<DailyEarningRateForm>[] = [
       type: 'number',
     },
     fieldName: 'dailyEarningRateOverride',
-    label: $t('page.customer.form.dailyEarningRate'),
+    label: $t('customer.form.dailyEarningRate'),
     rules: z.string().refine(validRate, {
-      message: $t('page.customer.validation.dailyEarningRate'),
+      message: $t('customer.validation.dailyEarningRate'),
     }),
   },
 ];
@@ -73,7 +73,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         values.dailyEarningRateOverride || null,
       );
       saved.value = true;
-      ElMessage.success($t('page.customer.messages.dailyEarningRateSuccess'));
+      ElMessage.success($t('customer.messages.dailyEarningRateSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -87,7 +87,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
     drawerApi.setState({
       loading: true,
-      title: $t('page.customer.drawer.dailyEarningRateTitle'),
+      title: $t('customer.drawer.dailyEarningRateTitle'),
     });
     try {
       await formApi.reset();
@@ -121,7 +121,7 @@ function validRate(value: string) {
   <Drawer class="w-full sm:max-w-lg">
     <ElAlert
       :closable="false"
-      :title="$t('page.customer.form.dailyEarningRateHelp')"
+      :title="$t('customer.form.dailyEarningRateHelp')"
       class="daily-earning-rate__help"
       show-icon
       type="info"

@@ -4,7 +4,7 @@ import type { ECOption } from '@vben/plugins/echarts';
 import type {
   StatisticsDateTimeRange,
   StatisticsRangePreset,
-} from '../statistics-data';
+} from '../statistics';
 
 import { computed, onMounted, ref } from 'vue';
 
@@ -42,7 +42,7 @@ import {
   isStatisticsAmount,
   isStatisticsRangeAllowed,
   STATISTICS_RANGE_PRESETS,
-} from '../statistics-data';
+} from '../statistics';
 
 defineOptions({ name: 'StatisticsDashboard' });
 
@@ -75,18 +75,18 @@ interface RangePresetOption {
 type SelectedRangePreset = 'CUSTOM' | StatisticsRangePreset;
 
 const GRANULARITY_MESSAGE_KEYS = {
-  DAY: 'page.statistics.granularity.day',
-  HOUR: 'page.statistics.granularity.hour',
+  DAY: 'statistics.granularity.day',
+  HOUR: 'statistics.granularity.hour',
 } as const satisfies Record<StatisticsApi.Granularity, string>;
 const RANGE_PRESET_MESSAGE_KEYS = {
-  LAST_7_DAYS: 'page.statistics.rangePresets.last7Days',
-  LAST_14_DAYS: 'page.statistics.rangePresets.last14Days',
-  LAST_24_HOURS: 'page.statistics.rangePresets.last24Hours',
-  LAST_30_DAYS: 'page.statistics.rangePresets.last30Days',
-  LAST_MONTH: 'page.statistics.rangePresets.lastMonth',
-  THIS_MONTH: 'page.statistics.rangePresets.thisMonth',
-  TODAY: 'page.statistics.rangePresets.today',
-  YESTERDAY: 'page.statistics.rangePresets.yesterday',
+  LAST_7_DAYS: 'statistics.rangePresets.last7Days',
+  LAST_14_DAYS: 'statistics.rangePresets.last14Days',
+  LAST_24_HOURS: 'statistics.rangePresets.last24Hours',
+  LAST_30_DAYS: 'statistics.rangePresets.last30Days',
+  LAST_MONTH: 'statistics.rangePresets.lastMonth',
+  THIS_MONTH: 'statistics.rangePresets.thisMonth',
+  TODAY: 'statistics.rangePresets.today',
+  YESTERDAY: 'statistics.rangePresets.yesterday',
 } as const satisfies Record<StatisticsRangePreset, string>;
 
 const now = new Date().toISOString();
@@ -128,7 +128,7 @@ const selectedRangeLabel = computed(() => {
     const range = selectedRange.value;
     return range
       ? formatStatisticsDateRange(range, locale.value)
-      : $t('page.statistics.rangePresets.custom');
+      : $t('statistics.rangePresets.custom');
   }
   return (
     rangePresetOptions.value.find(({ value }) => value === preset)?.label ?? ''
@@ -153,70 +153,70 @@ const overviewCards = computed<StatisticCard[]>(() => {
   if (!data) return [];
   return [
     pairCard(
-      'page.statistics.metrics.customerCount',
+      'statistics.metrics.customerCount',
       data.todayNewCustomerCount,
       data.totalCustomerCount,
       'lucide:users',
       'blue',
     ),
     pairCard(
-      'page.statistics.metrics.depositCustomerCount',
+      'statistics.metrics.depositCustomerCount',
       data.todayDepositCustomerCount,
       data.totalDepositCustomerCount,
       'lucide:user-round-check',
       'emerald',
     ),
     singleCard(
-      'page.statistics.metrics.firstDepositCustomerCount',
+      'statistics.metrics.firstDepositCustomerCount',
       data.todayFirstDepositCustomerCount,
-      'page.statistics.period.today',
+      'statistics.period.today',
       'lucide:user-plus',
       'violet',
     ),
     pairCard(
-      'page.statistics.metrics.invitedRegistrationCustomerCount',
+      'statistics.metrics.invitedRegistrationCustomerCount',
       data.todayInvitedRegistrationCustomerCount,
       data.totalInvitedRegistrationCustomerCount,
       'lucide:user-round-plus',
       'cyan',
     ),
     pairCard(
-      'page.statistics.metrics.invitedEverDepositedCustomerCount',
+      'statistics.metrics.invitedEverDepositedCustomerCount',
       data.todayInvitedEverDepositedCustomerCount,
       data.totalInvitedEverDepositedCustomerCount,
       'lucide:user-round-check',
       'indigo',
     ),
     moneyPairCard(
-      'page.statistics.metrics.depositAmount',
+      'statistics.metrics.depositAmount',
       data.todayDepositAmount,
       data.totalDepositAmount,
       'lucide:circle-arrow-down',
       'emerald',
     ),
     moneyPairCard(
-      'page.statistics.metrics.withdrawalAmount',
+      'statistics.metrics.withdrawalAmount',
       data.todayWithdrawalAmount,
       data.totalWithdrawalAmount,
       'lucide:circle-arrow-up',
       'rose',
     ),
     singleCard(
-      'page.statistics.period.currentOnline',
+      'statistics.period.currentOnline',
       data.currentOnlineCustomerCount,
       undefined,
       'lucide:wifi',
       'blue',
     ),
     singleCard(
-      'page.statistics.period.todayActive',
+      'statistics.period.todayActive',
       data.todayActiveCustomerCount,
       undefined,
       'lucide:activity',
       'cyan',
     ),
     moneyPairCard(
-      'page.statistics.metrics.workEarningAmount',
+      'statistics.metrics.workEarningAmount',
       data.todayWorkEarningAmount,
       data.totalWorkEarningAmount,
       'lucide:briefcase-business',
@@ -230,37 +230,37 @@ const rangeCards = computed<StatisticCard[]>(() => {
   if (!data) return [];
   return [
     summaryCard(
-      'page.statistics.metrics.newCustomerCount',
+      'statistics.metrics.newCustomerCount',
       data.newCustomerCount,
       'lucide:user-plus',
       'blue',
     ),
     summaryCard(
-      'page.statistics.metrics.depositCustomerCount',
+      'statistics.metrics.depositCustomerCount',
       data.depositCustomerCount,
       'lucide:user-round-check',
       'emerald',
     ),
     summaryCard(
-      'page.statistics.metrics.firstDepositCustomerCount',
+      'statistics.metrics.firstDepositCustomerCount',
       data.firstDepositCustomerCount,
       'lucide:sparkles',
       'violet',
     ),
     summaryCard(
-      'page.statistics.metrics.depositAmount',
+      'statistics.metrics.depositAmount',
       money(data.depositAmount),
       'lucide:circle-arrow-down',
       'emerald',
     ),
     summaryCard(
-      'page.statistics.metrics.withdrawalAmount',
+      'statistics.metrics.withdrawalAmount',
       money(data.withdrawalAmount),
       'lucide:circle-arrow-up',
       'rose',
     ),
     summaryCard(
-      'page.statistics.metrics.activeCustomerCount',
+      'statistics.metrics.activeCustomerCount',
       data.activeCustomerCount,
       'lucide:activity',
       'indigo',
@@ -278,9 +278,9 @@ function pairCard(
   return {
     icon,
     key: titleKey,
-    primaryLabel: $t('page.statistics.period.today'),
+    primaryLabel: $t('statistics.period.today'),
     primaryValue,
-    secondaryLabel: $t('page.statistics.period.cumulative'),
+    secondaryLabel: $t('statistics.period.cumulative'),
     secondaryValue,
     title: $t(titleKey),
     tone,
@@ -383,7 +383,7 @@ function updateDraftRange(range: null | StatisticsDateTimeRange) {
 async function applyRangeSelection() {
   const range = draftRange.value;
   if (!range) {
-    ElMessage.warning($t('page.statistics.messages.rangeRequired'));
+    ElMessage.warning($t('statistics.messages.rangeRequired'));
     return;
   }
   selectedRange.value = [...range];
@@ -416,15 +416,15 @@ async function loadRange() {
   const range = selectedRange.value;
   const requestedGranularity = granularity.value;
   if (!range) {
-    ElMessage.warning($t('page.statistics.messages.rangeRequired'));
+    ElMessage.warning($t('statistics.messages.rangeRequired'));
     return;
   }
   if (!isStatisticsRangeAllowed(range, requestedGranularity, timezone)) {
     ElMessage.warning(
       $t(
         requestedGranularity === 'HOUR'
-          ? 'page.statistics.messages.hourRangeExceeded'
-          : 'page.statistics.messages.dayRangeExceeded',
+          ? 'statistics.messages.hourRangeExceeded'
+          : 'statistics.messages.dayRangeExceeded',
       ),
     );
     return;
@@ -490,22 +490,22 @@ async function renderTrends(
     color: ['#3b82f6', '#10b981', '#8b5cf6', '#06b6d4'],
     series: [
       lineSeries(
-        'page.statistics.metrics.newCustomerCount',
+        'statistics.metrics.newCustomerCount',
         points,
         'newCustomerCount',
       ),
       lineSeries(
-        'page.statistics.metrics.depositCustomerCount',
+        'statistics.metrics.depositCustomerCount',
         points,
         'depositCustomerCount',
       ),
       lineSeries(
-        'page.statistics.metrics.firstDepositCustomerCount',
+        'statistics.metrics.firstDepositCustomerCount',
         points,
         'firstDepositCustomerCount',
       ),
       lineSeries(
-        'page.statistics.metrics.activeCustomerCount',
+        'statistics.metrics.activeCustomerCount',
         points,
         'activeCustomerCount',
       ),
@@ -516,13 +516,13 @@ async function renderTrends(
     color: ['#10b981', '#f43f5e'],
     series: [
       lineSeries(
-        'page.statistics.metrics.depositAmount',
+        'statistics.metrics.depositAmount',
         points,
         'depositAmount',
         0.08,
       ),
       lineSeries(
-        'page.statistics.metrics.withdrawalAmount',
+        'statistics.metrics.withdrawalAmount',
         points,
         'withdrawalAmount',
         0.08,
@@ -579,13 +579,13 @@ onMounted(() => {
         class="statistics-dashboard__alert"
         :closable="false"
         show-icon
-        :title="$t('page.statistics.messages.loadFailed')"
+        :title="$t('statistics.messages.loadFailed')"
         type="error"
       />
       <section
         class="statistics-dashboard__metrics"
         :aria-busy="overviewLoading"
-        :aria-label="$t('page.statistics.overview.title')"
+        :aria-label="$t('statistics.overview.title')"
       >
         <article
           v-for="card in overviewCards"
@@ -654,12 +654,12 @@ onMounted(() => {
       <section
         class="statistics-dashboard__query-panel"
         :aria-busy="rangeLoading"
-        :aria-label="$t('page.statistics.range.dateTimeRange')"
+        :aria-label="$t('statistics.range.dateTimeRange')"
       >
         <div class="statistics-dashboard__filter-bar">
           <div class="statistics-dashboard__filter-primary">
             <span class="statistics-dashboard__filter-label">
-              {{ $t('page.statistics.range.dateTimeRange') }}:
+              {{ $t('statistics.range.dateTimeRange') }}:
             </span>
             <ElPopover
               v-model:visible="rangePopoverVisible"
@@ -713,19 +713,19 @@ onMounted(() => {
                 <div class="statistics-dashboard__custom-range">
                   <div class="statistics-dashboard__custom-range-labels">
                     <label for="statistics-range-start">
-                      {{ $t('page.statistics.range.startDate') }}
+                      {{ $t('statistics.range.startDate') }}
                     </label>
                     <label for="statistics-range-end">
-                      {{ $t('page.statistics.range.endDate') }}
+                      {{ $t('statistics.range.endDate') }}
                     </label>
                   </div>
                   <ElDatePicker
                     class="statistics-dashboard__custom-range-picker"
                     :clearable="false"
-                    :end-placeholder="$t('page.statistics.range.endDate')"
+                    :end-placeholder="$t('statistics.range.endDate')"
                     :id="['statistics-range-start', 'statistics-range-end']"
                     :model-value="draftRange"
-                    :start-placeholder="$t('page.statistics.range.startDate')"
+                    :start-placeholder="$t('statistics.range.startDate')"
                     type="datetimerange"
                     value-format="YYYY-MM-DD HH:mm:ss"
                     @update:model-value="updateDraftRange"
@@ -735,7 +735,7 @@ onMounted(() => {
                       class="statistics-dashboard__range-apply"
                       @click="applyRangeSelection"
                     >
-                      {{ $t('page.statistics.actions.apply') }}
+                      {{ $t('statistics.actions.apply') }}
                     </VbenButton>
                   </div>
                 </div>
@@ -748,17 +748,17 @@ onMounted(() => {
               @click="refreshStatistics"
             >
               <IconifyIcon aria-hidden="true" icon="lucide:refresh-cw" />
-              {{ $t('page.statistics.actions.refresh') }}
+              {{ $t('statistics.actions.refresh') }}
             </VbenButton>
           </div>
           <div class="statistics-dashboard__granularity-filter">
             <span class="statistics-dashboard__filter-label">
-              {{ $t('page.statistics.granularity.title') }}:
+              {{ $t('statistics.granularity.title') }}:
             </span>
             <ElSelect
               v-model="granularity"
               class="statistics-dashboard__granularity-select"
-              :aria-label="$t('page.statistics.granularity.title')"
+              :aria-label="$t('statistics.granularity.title')"
             >
               <ElOption
                 v-for="option in granularityOptions"
@@ -775,7 +775,7 @@ onMounted(() => {
           class="statistics-dashboard__alert"
           :closable="false"
           show-icon
-          :title="$t('page.statistics.messages.loadFailed')"
+          :title="$t('statistics.messages.loadFailed')"
           type="error"
         />
 
@@ -830,7 +830,7 @@ onMounted(() => {
                 <IconifyIcon icon="lucide:users-round" />
               </span>
               <h2 class="statistics-dashboard__chart-title">
-                {{ $t('page.statistics.trend.customerTitle') }}
+                {{ $t('statistics.trend.customerTitle') }}
               </h2>
             </div>
             <span class="statistics-dashboard__chart-granularity">
@@ -852,7 +852,7 @@ onMounted(() => {
                 <IconifyIcon icon="lucide:chart-no-axes-combined" />
               </span>
               <h2 class="statistics-dashboard__chart-title">
-                {{ $t('page.statistics.trend.financeTitle') }}
+                {{ $t('statistics.trend.financeTitle') }}
               </h2>
             </div>
             <span class="statistics-dashboard__chart-granularity">

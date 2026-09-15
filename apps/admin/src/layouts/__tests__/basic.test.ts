@@ -95,13 +95,11 @@ describe('admin basic layout', () => {
 
     expect(menus).not.toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ text: 'page.auth.github' }),
+        expect.objectContaining({ text: 'auth.github' }),
       ]),
     );
     expect(menus).not.toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ text: 'page.auth.help' }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ text: 'auth.help' })]),
     );
   });
 

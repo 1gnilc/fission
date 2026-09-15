@@ -11,17 +11,17 @@ export function useGridFormSchema(): VbenFormSchema[] {
     {
       component: 'Input',
       fieldName: 'name',
-      label: $t('page.finance.fields.name'),
+      label: $t('finance.fields.name'),
     },
     {
       component: 'Input',
       fieldName: 'symbol',
-      label: $t('page.finance.paymentBank.fields.symbol'),
+      label: $t('finance.paymentBank.fields.symbol'),
     },
     {
       component: 'Input',
       fieldName: 'bankCode',
-      label: $t('page.finance.paymentBank.fields.bankCode'),
+      label: $t('finance.paymentBank.fields.bankCode'),
     },
     {
       component: 'Select',
@@ -30,7 +30,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
         options: paymentProviderOptions,
       },
       fieldName: 'provider',
-      label: $t('page.finance.fields.provider'),
+      label: $t('finance.fields.provider'),
     },
   ];
 }
@@ -45,25 +45,25 @@ export function useColumns(): VxeTableGridColumns<PaymentBankApi.PaymentBank> {
     {
       field: 'name',
       minWidth: 160,
-      title: $t('page.finance.fields.name'),
+      title: $t('finance.fields.name'),
     },
     {
       field: 'symbol',
       minWidth: 150,
-      title: $t('page.finance.paymentBank.fields.symbol'),
+      title: $t('finance.paymentBank.fields.symbol'),
     },
     {
       field: 'providerBankCodes',
       minWidth: 260,
       showOverflow: false,
       slots: { default: 'providerBankCodes' },
-      title: $t('page.finance.paymentBank.fields.providerBankCodes'),
+      title: $t('finance.paymentBank.fields.providerBankCodes'),
     },
     {
       align: 'center',
       field: 'enabled',
       slots: { default: 'enabled' },
-      title: $t('page.finance.fields.status'),
+      title: $t('finance.fields.status'),
       width: 100,
     },
     {
@@ -71,7 +71,7 @@ export function useColumns(): VxeTableGridColumns<PaymentBankApi.PaymentBank> {
       field: 'operation',
       fixed: 'right',
       slots: { default: 'action' },
-      title: $t('page.rbacCommon.actions'),
+      title: $t('rbacCommon.actions'),
       width: 150,
     },
   ];

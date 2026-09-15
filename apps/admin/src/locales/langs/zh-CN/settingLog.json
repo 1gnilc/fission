@@ -1,0 +1,17 @@
+{
+  "title": "设置日志",
+  "filters": {
+    "name": "设置项",
+    "adminId": "管理员 ID",
+    "from": "开始时间",
+    "to": "结束时间",
+    "currentTimezone": "当前时区"
+  },
+  "table": {
+    "name": "设置项",
+    "oldValue": "旧值",
+    "newValue": "新值",
+    "adminId": "管理员 ID",
+    "createTime": "创建时间"
+  }
+}

@@ -143,10 +143,10 @@ async function enableAutomaticTier(row: CustomerApi.Summary) {
   if (row.autoTier || automaticTierUpdatingIds.value.has(row.id)) return;
   try {
     await ElMessageBox.confirm(
-      $t('page.customer.messages.automaticTierConfirm', {
+      $t('customer.messages.automaticTierConfirm', {
         name: row.nickname,
       }),
-      $t('page.customer.actions.enableAutomaticTier'),
+      $t('customer.actions.enableAutomaticTier'),
       { type: 'warning' },
     );
   } catch {
@@ -159,7 +159,7 @@ async function enableAutomaticTier(row: CustomerApi.Summary) {
   ]);
   try {
     await enableCustomerAutomaticTier(row.id);
-    ElMessage.success($t('page.customer.messages.automaticTierSuccess'));
+    ElMessage.success($t('customer.messages.automaticTierSuccess'));
     refresh();
   } finally {
     const remaining = new Set(automaticTierUpdatingIds.value);
@@ -171,20 +171,18 @@ async function enableAutomaticTier(row: CustomerApi.Summary) {
 async function onStatusChange(status: boolean, row: CustomerApi.Summary) {
   try {
     await ElMessageBox.confirm(
-      $t('page.customer.messages.statusConfirm', {
+      $t('customer.messages.statusConfirm', {
         name: row.nickname,
-        status: status
-          ? $t('page.rbacCommon.enabled')
-          : $t('page.rbacCommon.disabled'),
+        status: status ? $t('rbacCommon.enabled') : $t('rbacCommon.disabled'),
       }),
-      $t('page.customer.messages.statusTitle'),
+      $t('customer.messages.statusTitle'),
       { type: 'warning' },
     );
   } catch {
     return false;
   }
   await updateCustomerStatus(row.id, status);
-  ElMessage.success($t('page.customer.messages.statusSuccess'));
+  ElMessage.success($t('customer.messages.statusSuccess'));
   return true;
 }
 
@@ -194,34 +192,34 @@ async function onRealCustomerChange(
 ) {
   try {
     await ElMessageBox.confirm(
-      $t('page.customer.messages.realCustomerConfirm', {
+      $t('customer.messages.realCustomerConfirm', {
         name: row.nickname,
       }),
-      $t('page.customer.messages.realCustomerTitle'),
+      $t('customer.messages.realCustomerTitle'),
       { type: 'warning' },
     );
   } catch {
     return false;
   }
   await updateCustomerRealCustomer(row.id, realCustomer);
-  ElMessage.success($t('page.customer.messages.realCustomerSuccess'));
+  ElMessage.success($t('customer.messages.realCustomerSuccess'));
   return true;
 }
 
 async function resetPaymentPassword(row: CustomerApi.Summary) {
   try {
     await ElMessageBox.confirm(
-      $t('page.customer.messages.paymentPasswordResetConfirm', {
+      $t('customer.messages.paymentPasswordResetConfirm', {
         name: row.nickname,
       }),
-      $t('page.customer.messages.paymentPasswordResetTitle'),
+      $t('customer.messages.paymentPasswordResetTitle'),
       { type: 'warning' },
     );
   } catch {
     return;
   }
   await resetCustomerPaymentPassword(row.id);
-  ElMessage.success($t('page.customer.messages.paymentPasswordResetSuccess'));
+  ElMessage.success($t('customer.messages.paymentPasswordResetSuccess'));
   refresh();
 }
 
@@ -248,7 +246,7 @@ function formatNetwork(
     <ReferralTierDrawer @success="refresh" />
     <DailyEarningRateDrawer @success="refresh" />
     <WithdrawalAccountDrawer />
-    <Grid :table-title="$t('page.customer.title')">
+    <Grid :table-title="$t('customer.title')">
       <template #phone="{ row }">
         <span
           class="customer-list__phone"
@@ -280,8 +278,8 @@ function formatNetwork(
         <ElTag :type="row.online ? 'success' : 'info'" effect="plain">
           {{
             row.online
-              ? $t('page.customer.detail.onlineValue')
-              : $t('page.customer.detail.offlineValue')
+              ? $t('customer.detail.onlineValue')
+              : $t('customer.detail.offlineValue')
           }}
         </ElTag>
       </template>
@@ -313,55 +311,55 @@ function formatNetwork(
         <VbenTableAction
           :actions="[
             {
-              text: $t('page.customer.actions.detail'),
+              text: $t('customer.actions.detail'),
               onClick: () => openDetail(row),
             },
             {
-              text: $t('page.customer.actions.team'),
+              text: $t('customer.actions.team'),
               onClick: () => openTeam(row),
             },
           ]"
           :dropdown-actions="[
             {
               auth: 'customer:password:replace',
-              text: $t('page.customer.actions.replacePassword'),
+              text: $t('customer.actions.replacePassword'),
               onClick: () => openPassword(row),
             },
             {
               auth: 'customer:payment-password:reset',
-              text: $t('page.customer.actions.resetPaymentPassword'),
+              text: $t('customer.actions.resetPaymentPassword'),
               onClick: () => resetPaymentPassword(row),
             },
             {
               auth: 'customer:balance:add',
-              text: $t('page.customer.actions.addBalance'),
+              text: $t('customer.actions.addBalance'),
               onClick: () => openBalance(row, 'ADD'),
             },
             {
               auth: 'customer:balance:deduct',
-              text: $t('page.customer.actions.deductBalance'),
+              text: $t('customer.actions.deductBalance'),
               onClick: () => openBalance(row, 'DEDUCT'),
             },
             {
               auth: 'customer:referral-tier:update',
-              text: $t('page.customer.actions.updateReferralTier'),
+              text: $t('customer.actions.updateReferralTier'),
               onClick: () => openReferralTier(row),
             },
             {
               auth: 'customer:referral-tier:automatic',
               disabled: Boolean(row.autoTier),
               loading: automaticTierUpdatingIds.has(row.id),
-              text: $t('page.customer.actions.enableAutomaticTier'),
+              text: $t('customer.actions.enableAutomaticTier'),
               onClick: () => enableAutomaticTier(row),
             },
             {
               auth: 'customer:daily-earning-rate:update',
-              text: $t('page.customer.actions.updateDailyEarningRate'),
+              text: $t('customer.actions.updateDailyEarningRate'),
               onClick: () => openDailyEarningRate(row),
             },
             {
               auth: 'customer:withdrawal-account:manage',
-              text: $t('page.customer.actions.manageWithdrawalAccount'),
+              text: $t('customer.actions.manageWithdrawalAccount'),
               onClick: () => openWithdrawalAccount(row),
             },
           ]"

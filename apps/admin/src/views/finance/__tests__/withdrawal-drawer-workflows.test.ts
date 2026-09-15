@@ -52,7 +52,7 @@ describe('withdrawal Drawer workflows', () => {
     const dataButtons = wrapper
       .findAll('button')
       .filter(
-        (item) => item.text() === 'page.finance.paymentTransaction.clickToLoad',
+        (item) => item.text() === 'finance.paymentTransaction.clickToLoad',
       );
     expect(dataButtons).toHaveLength(2);
     await dataButtons[0]?.trigger('click');
@@ -62,13 +62,12 @@ describe('withdrawal Drawer workflows', () => {
     const callbackButtons = wrapper
       .findAll('button')
       .filter(
-        (item) =>
-          item.text() === 'page.finance.paymentTransaction.callbackLogs',
+        (item) => item.text() === 'finance.paymentTransaction.callbackLogs',
       );
     expect(callbackButtons).toHaveLength(2);
     await callbackButtons[1]?.trigger('click');
     await flushPromises();
-    await button(wrapper, 'page.finance.paymentTransaction.payload').trigger(
+    await button(wrapper, 'finance.paymentTransaction.payload').trigger(
       'click',
     );
     await flushPromises();
@@ -179,13 +178,11 @@ describe('withdrawal Drawer workflows', () => {
     expect(
       runtime.api.queryAdminWithdrawalTransferOrder,
     ).not.toHaveBeenCalled();
-    await button(wrapper, 'page.finance.withdrawal.queryTransferOrder').trigger(
+    await button(wrapper, 'finance.withdrawal.queryTransferOrder').trigger(
       'click',
     );
     await flushPromises();
-    expect(wrapper.text()).toContain(
-      'page.finance.transferOrderStatuses.SUCCEEDED',
-    );
+    expect(wrapper.text()).toContain('finance.transferOrderStatuses.SUCCEEDED');
     expect(submit).not.toHaveBeenCalled();
     await drawerOptions().onConfirm();
     expect(submit).toHaveBeenCalledWith(null);
@@ -209,7 +206,7 @@ describe('withdrawal Drawer workflows', () => {
       await options.onConfirm();
       expect(submit).not.toHaveBeenCalled();
       expect(wrapper.text()).toContain(
-        'page.finance.withdrawal.reasonRequiredInvalid',
+        'finance.withdrawal.reasonRequiredInvalid',
       );
       await wrapper.find('textarea').setValue('  Verified reason  ');
       await options.onBeforeClose();
@@ -249,7 +246,7 @@ describe('withdrawal Drawer workflows', () => {
     await flushPromises();
     expect(wrapper.find('textarea').exists()).toBe(false);
     expect(
-      button(wrapper, 'page.finance.withdrawal.queryTransferOrder').exists(),
+      button(wrapper, 'finance.withdrawal.queryTransferOrder').exists(),
     ).toBe(true);
     await expect(drawerOptions().onConfirm()).rejects.toBe(error);
     expect(runtime.drawerApi.close).not.toHaveBeenCalled();
@@ -355,7 +352,7 @@ describe('withdrawal Drawer workflows', () => {
     const wrapper = mount(TransferOrderQuery, {
       props: { transactionNo: 'A' },
     });
-    await button(wrapper, 'page.finance.withdrawal.queryTransferOrder').trigger(
+    await button(wrapper, 'finance.withdrawal.queryTransferOrder').trigger(
       'click',
     );
     await wrapper.setProps({ transactionNo: 'B' });

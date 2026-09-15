@@ -484,11 +484,9 @@ describe('finance record workflows', () => {
       wrapper
         .findAll('button')
         .map((element) => element.text())
-        .filter((text) => text.startsWith('page.finance.withdrawal.')),
+        .filter((text) => text.startsWith('finance.withdrawal.')),
     ).toEqual(
-      (actions as string[]).map(
-        (action) => `page.finance.withdrawal.${action}`,
-      ),
+      (actions as string[]).map((action) => `finance.withdrawal.${action}`),
     );
     wrapper.unmount();
   });
@@ -512,9 +510,7 @@ describe('finance record workflows', () => {
       });
       const wrapper = mountPage(WithdrawalPage);
       await flushPromises();
-      await button(wrapper, `page.finance.withdrawal.${action}`).trigger(
-        'click',
-      );
+      await button(wrapper, `finance.withdrawal.${action}`).trigger('click');
       await flushPromises();
       expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(
         true,
@@ -549,9 +545,7 @@ describe('finance record workflows', () => {
     });
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
-    await button(wrapper, 'page.finance.withdrawal.editRemark').trigger(
-      'click',
-    );
+    await button(wrapper, 'finance.withdrawal.editRemark').trigger('click');
     await flushPromises();
     expect(wrapper.find('textarea').element.value).toBe('Existing');
     row.id = 'WITH-2';
@@ -585,7 +579,7 @@ describe('finance record workflows', () => {
     await flushPromises();
     await button(
       wrapper,
-      'page.finance.withdrawal.confirmTransferSucceeded',
+      'finance.withdrawal.confirmTransferSucceeded',
     ).trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-test="connected-drawer"]').exists()).toBe(true);
@@ -679,7 +673,7 @@ describe('finance record workflows', () => {
     const wrapper = mountPage(DepositPage);
     await flushPromises();
 
-    await button(wrapper, 'page.finance.common.detail').trigger('click');
+    await button(wrapper, 'finance.common.detail').trigger('click');
 
     expect(runtime.drawerOpens).toContainEqual({
       id: '1',
@@ -696,11 +690,11 @@ describe('finance record workflows', () => {
     const wrapper = mountPage(DepositPage);
     await flushPromises();
 
-    await button(wrapper, 'page.finance.common.retry').trigger('click');
+    await button(wrapper, 'finance.common.retry').trigger('click');
     await flushPromises();
 
     expect(runtime.api.getPaymentChannels).toHaveBeenCalledTimes(2);
-    expect(wrapper.text()).not.toContain('page.finance.common.retry');
+    expect(wrapper.text()).not.toContain('finance.common.retry');
     wrapper.unmount();
   });
 
@@ -708,7 +702,7 @@ describe('finance record workflows', () => {
     const wrapper = mountPage(DepositPage);
     await flushPromises();
 
-    await button(wrapper, 'page.finance.deposit.complete').trigger('click');
+    await button(wrapper, 'finance.deposit.complete').trigger('click');
 
     expect(runtime.api.completeAdminDeposit).not.toHaveBeenCalled();
     expect(runtime.drawerOpens).toContainEqual({
@@ -813,7 +807,7 @@ describe('finance record workflows', () => {
       type: 'WITHDRAWAL',
     });
 
-    await button(wrapper, 'page.finance.common.detail').trigger('click');
+    await button(wrapper, 'finance.common.detail').trigger('click');
     expect(runtime.drawerOpens).toContainEqual({
       id: 'PT-ID-1',
       provider: 'shpay',
@@ -857,7 +851,7 @@ describe('finance record workflows', () => {
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
 
-    await button(wrapper, 'page.finance.common.detail').trigger('click');
+    await button(wrapper, 'finance.common.detail').trigger('click');
 
     expect(runtime.drawerOpens).toContainEqual({ withdrawalId: 'WITH-1' });
     wrapper.unmount();
@@ -869,11 +863,9 @@ describe('finance record workflows', () => {
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
 
-    await button(wrapper, 'page.finance.withdrawal.approve').trigger('click');
-    await button(wrapper, 'page.finance.withdrawal.reject').trigger('click');
-    await button(wrapper, 'page.finance.withdrawal.editRemark').trigger(
-      'click',
-    );
+    await button(wrapper, 'finance.withdrawal.approve').trigger('click');
+    await button(wrapper, 'finance.withdrawal.reject').trigger('click');
+    await button(wrapper, 'finance.withdrawal.editRemark').trigger('click');
     await flushPromises();
 
     expect(runtime.api.approveWithdrawal).not.toHaveBeenCalled();
@@ -886,7 +878,7 @@ describe('finance record workflows', () => {
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
 
-    await button(wrapper, 'page.finance.withdrawal.approve').trigger('click');
+    await button(wrapper, 'finance.withdrawal.approve').trigger('click');
     await flushPromises();
 
     expect(runtime.api.approveWithdrawal).toHaveBeenCalledOnce();
@@ -902,7 +894,7 @@ describe('finance record workflows', () => {
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
 
-    await button(wrapper, 'page.finance.withdrawal.initiateTransfer').trigger(
+    await button(wrapper, 'finance.withdrawal.initiateTransfer').trigger(
       'click',
     );
     expect(runtime.drawerOpens).toContainEqual({
@@ -928,18 +920,14 @@ describe('finance record workflows', () => {
     await flushPromises();
 
     expect(
-      button(wrapper, 'page.finance.withdrawal.retryTransfer').attributes(
+      button(wrapper, 'finance.withdrawal.retryTransfer').attributes(
         'disabled',
       ),
     ).toBeDefined();
     expect(
-      button(wrapper, 'page.finance.withdrawal.retryTransfer').attributes(
-        'title',
-      ),
-    ).toBe('page.finance.withdrawal.retryTransferTransactionMissing');
-    await button(wrapper, 'page.finance.withdrawal.retryTransfer').trigger(
-      'click',
-    );
+      button(wrapper, 'finance.withdrawal.retryTransfer').attributes('title'),
+    ).toBe('finance.withdrawal.retryTransferTransactionMissing');
+    await button(wrapper, 'finance.withdrawal.retryTransfer').trigger('click');
     await flushPromises();
 
     expect(runtime.api.retryWithdrawalTransfer).not.toHaveBeenCalled();
@@ -961,9 +949,7 @@ describe('finance record workflows', () => {
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
 
-    await button(wrapper, 'page.finance.withdrawal.retryTransfer').trigger(
-      'click',
-    );
+    await button(wrapper, 'finance.withdrawal.retryTransfer').trigger('click');
 
     expect(runtime.drawerOpens).toContainEqual({
       withdrawal: {
@@ -991,11 +977,11 @@ describe('finance record workflows', () => {
 
     await button(
       wrapper,
-      'page.finance.withdrawal.confirmTransferSucceeded',
+      'finance.withdrawal.confirmTransferSucceeded',
     ).trigger('click');
     expect(runtime.drawerOpens).toContainEqual({
-      title: 'page.finance.withdrawal.confirmTransferSucceeded',
-      impact: 'page.finance.withdrawal.confirmTransferSucceededImpact',
+      title: 'finance.withdrawal.confirmTransferSucceeded',
+      impact: 'finance.withdrawal.confirmTransferSucceededImpact',
       submit: expect.any(Function),
       withdrawal: {
         id: 'WITH-1',
@@ -1014,13 +1000,11 @@ describe('finance record workflows', () => {
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
 
-    expect(wrapper.text()).not.toContain('page.finance.withdrawal.approve');
-    expect(wrapper.text()).not.toContain('page.finance.withdrawal.reject');
+    expect(wrapper.text()).not.toContain('finance.withdrawal.approve');
+    expect(wrapper.text()).not.toContain('finance.withdrawal.reject');
+    expect(wrapper.text()).not.toContain('finance.withdrawal.initiateTransfer');
     expect(wrapper.text()).not.toContain(
-      'page.finance.withdrawal.initiateTransfer',
-    );
-    expect(wrapper.text()).not.toContain(
-      'page.finance.withdrawal.confirmTransferSucceeded',
+      'finance.withdrawal.confirmTransferSucceeded',
     );
     wrapper.unmount();
   });

@@ -28,8 +28,6 @@ import Completion from './components/completion.vue';
 import Detail from './components/detail.vue';
 import { useColumns, useGridFormSchema } from './data';
 
-import '../alert.css';
-
 const channels = ref<PaymentChannelApi.PaymentChannel[]>([]);
 const channelLoadFailed = ref(false);
 const loadFailed = ref(false);
@@ -164,29 +162,27 @@ onMounted(() => {
 
     <ElAlert
       v-if="channelLoadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
-      class="finance-record-alert"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
       show-icon
     >
       <ElButton @click="onRetryChannels">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
     <ElAlert
       v-if="loadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
-      class="finance-record-alert"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
       show-icon
     >
       <ElButton @click="onRetry">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
-    <Grid :table-title="$t('page.finance.deposit.title')">
+    <Grid :table-title="$t('finance.deposit.title')">
       <template #customer="{ row }">
         +{{ row.dialCode }} {{ row.phone }}
       </template>
@@ -209,13 +205,13 @@ onMounted(() => {
         <VbenTableAction
           :actions="[
             {
-              text: $t('page.finance.common.detail'),
+              text: $t('finance.common.detail'),
               onClick: () => onDetail(row),
             },
             {
               auth: 'finance:deposit:complete',
               ifShow: row.status === 'PENDING',
-              text: $t('page.finance.deposit.complete'),
+              text: $t('finance.deposit.complete'),
               onClick: () => onComplete(row),
             },
           ]"

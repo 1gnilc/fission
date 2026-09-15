@@ -27,7 +27,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
-    drawerApi.setState({ title: $t('page.customer.drawer.teamTitle') });
+    drawerApi.setState({ title: $t('customer.drawer.teamTitle') });
     await load();
   },
 });
@@ -49,14 +49,14 @@ async function load() {
   <Drawer class="w-full sm:max-w-6xl">
     <ElAlert
       v-if="failed"
-      :title="$t('page.customer.messages.teamInfoFailed')"
+      :title="$t('customer.messages.teamInfoFailed')"
       type="error"
       show-icon
     >
       <template #default>
         <VbenButton size="sm" variant="outline" @click="load">
           <IconifyIcon icon="lucide:refresh-cw" class="mr-2 size-4" />
-          {{ $t('page.customer.actions.retry') }}
+          {{ $t('customer.actions.retry') }}
         </VbenButton>
       </template>
     </ElAlert>
@@ -67,15 +67,15 @@ async function load() {
 
         <section class="customer-team-drawer__section">
           <h3 class="customer-team-drawer__section-title">
-            {{ $t('page.customer.detail.sections.team') }}
+            {{ $t('customer.detail.sections.team') }}
           </h3>
           <p class="customer-team-drawer__count-hint">
-            {{ $t('page.customer.team.countHint') }}
+            {{ $t('customer.team.countHint') }}
           </p>
           <ElTabs>
             <ElTabPane
               :label="
-                $t('page.customer.team.level1', {
+                $t('customer.team.level1', {
                   everDepositedCustomerCount:
                     teamInfo.level1EverDepositedCustomerCount,
                   teamCount: teamInfo.level1TeamCount,
@@ -86,7 +86,7 @@ async function load() {
             </ElTabPane>
             <ElTabPane
               :label="
-                $t('page.customer.team.level2', {
+                $t('customer.team.level2', {
                   everDepositedCustomerCount:
                     teamInfo.level2EverDepositedCustomerCount,
                   teamCount: teamInfo.level2TeamCount,
@@ -97,7 +97,7 @@ async function load() {
             </ElTabPane>
             <ElTabPane
               :label="
-                $t('page.customer.team.level3', {
+                $t('customer.team.level3', {
                   everDepositedCustomerCount:
                     teamInfo.level3EverDepositedCustomerCount,
                   teamCount: teamInfo.level3TeamCount,

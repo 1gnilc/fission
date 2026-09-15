@@ -134,24 +134,20 @@ describe('customer detail drawer', () => {
     await runtime.drawerOptions?.onOpenChange(true);
     await flushPromises();
 
-    expect(wrapper.text()).toContain('page.referralTiers.REGULAR');
+    expect(wrapper.text()).toContain('referralTiers.REGULAR');
     expect(wrapper.text()).toContain('3');
     expect(wrapper.text()).toContain('8.25%');
-    expect(wrapper.text()).toContain('page.customer.detail.realCustomer');
-    expect(wrapper.text()).toContain('page.customer.realCustomer.false');
-    expect(wrapper.text()).toContain(
-      'page.customer.detail.directRegistrationCount',
-    );
+    expect(wrapper.text()).toContain('customer.detail.realCustomer');
+    expect(wrapper.text()).toContain('customer.realCustomer.false');
+    expect(wrapper.text()).toContain('customer.detail.directRegistrationCount');
     expect(wrapper.text()).toContain('8');
     expect(wrapper.text()).not.toContain('team-1-7');
     expect(wrapper.text()).not.toContain('team-2-7');
     expect(wrapper.text()).not.toContain('team-3-7');
-    expect(wrapper.text()).not.toContain('page.customer.detail.sections.team');
+    expect(wrapper.text()).not.toContain('customer.detail.sections.team');
+    expect(wrapper.text()).not.toContain('customer.actions.updateReferralTier');
     expect(wrapper.text()).not.toContain(
-      'page.customer.actions.updateReferralTier',
-    );
-    expect(wrapper.text()).not.toContain(
-      'page.customer.actions.enableAutomaticTier',
+      'customer.actions.enableAutomaticTier',
     );
     expect(runtime.api.getCustomerInfo).toHaveBeenCalledWith('7');
     wrapper.unmount();

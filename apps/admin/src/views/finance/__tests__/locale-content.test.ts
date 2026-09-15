@@ -5,16 +5,21 @@ import { describe, expect, it } from 'vitest';
 
 const LOCALES = ['en-US', 'ha-NG', 'yo-NG', 'zh-CN'] as const;
 
-function pageMessages(locale: (typeof LOCALES)[number]) {
-  return JSON.parse(
-    readFileSync(
-      resolve(
-        process.cwd(),
-        `apps/admin/src/locales/langs/${locale}/page.json`,
+function localeMessages(locale: (typeof LOCALES)[number]) {
+  const readModule = (namespace: string) =>
+    JSON.parse(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          `apps/admin/src/locales/langs/${locale}/${namespace}.json`,
+        ),
+        'utf8',
       ),
-      'utf8',
-    ),
-  ) as {
+    );
+  return {
+    customer: readModule('customer'),
+    finance: readModule('finance'),
+  } as {
     customer: {
       detail: { dailyEarningRateOverride: string };
       form: { dailyEarningRate: string };
@@ -37,7 +42,7 @@ describe('finance locale content', () => {
   it.each(LOCALES)(
     'uses administrator-facing payment terminology in %s',
     (locale) => {
-      const messages = pageMessages(locale);
+      const messages = localeMessages(locale);
       const financeText = messageValues(messages.finance).join('\n');
 
       expect(financeText).not.toMatch(/\b(?:Attempt|Provider)\b/iu);
@@ -46,7 +51,7 @@ describe('finance locale content', () => {
   );
 
   it('uses concise Chinese form labels', () => {
-    const messages = pageMessages('zh-CN');
+    const messages = localeMessages('zh-CN');
 
     expect(messages.customer.form.dailyEarningRate).toBe('每日收益率（%）');
     expect(messages.customer.detail.dailyEarningRateOverride).toBe(
@@ -64,7 +69,7 @@ describe('finance locale content', () => {
     ['yo-NG', 'Àìmọ̀'],
     ['zh-CN', '未知'],
   ] as const)('localizes an unknown Provider balance in %s', (locale, text) => {
-    expect(pageMessages(locale).finance.paymentChannel.balanceUnknown).toBe(
+    expect(localeMessages(locale).finance.paymentChannel.balanceUnknown).toBe(
       text,
     );
   });
@@ -72,7 +77,7 @@ describe('finance locale content', () => {
   it.each(LOCALES)(
     'does not describe the Customer rate as an override in %s',
     (locale) => {
-      const messages = pageMessages(locale);
+      const messages = localeMessages(locale);
       const rateLabels = [
         messages.customer.form.dailyEarningRate,
         messages.customer.detail.dailyEarningRateOverride,

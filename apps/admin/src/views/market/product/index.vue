@@ -61,7 +61,7 @@ function onEdit(row: MarketApi.Product) {
 
 async function onDelete(row: MarketApi.Product) {
   await removeProduct(row.id);
-  ElMessage.success($t('page.marketProduct.messages.removeSuccess'));
+  ElMessage.success($t('marketProduct.messages.removeSuccess'));
   await gridApi.query();
 }
 </script>
@@ -69,7 +69,7 @@ async function onDelete(row: MarketApi.Product) {
 <template>
   <Page auto-content-height>
     <FormDrawer @success="gridApi.query()" />
-    <Grid :table-title="$t('page.marketProduct.title')">
+    <Grid :table-title="$t('marketProduct.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'market:product:create'"
@@ -77,7 +77,7 @@ async function onDelete(row: MarketApi.Product) {
           @click="onCreate"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.marketProduct.actions.create') }}
+          {{ $t('marketProduct.actions.create') }}
         </VbenButton>
       </template>
       <template #image="{ row }">
@@ -97,8 +97,8 @@ async function onDelete(row: MarketApi.Product) {
         >
           {{
             row.status === 'ENABLED'
-              ? $t('page.marketCommon.enabled')
-              : $t('page.marketCommon.disabled')
+              ? $t('marketCommon.enabled')
+              : $t('marketCommon.disabled')
           }}
         </ElTag>
       </template>
@@ -107,7 +107,7 @@ async function onDelete(row: MarketApi.Product) {
           :actions="[
             {
               auth: 'market:product:update',
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               onClick: () => onEdit(row),
             },
           ]"
@@ -115,9 +115,9 @@ async function onDelete(row: MarketApi.Product) {
             {
               auth: 'market:product:remove',
               danger: true,
-              text: $t('page.rbacCommon.remove'),
+              text: $t('rbacCommon.remove'),
               popConfirm: {
-                title: $t('page.marketProduct.messages.removeConfirm', {
+                title: $t('marketProduct.messages.removeConfirm', {
                   name: row.name,
                 }),
                 confirm: () => onDelete(row),

@@ -13,8 +13,8 @@ import { paymentProviderOptions } from '../payment-provider-options';
 
 const dateTimeRangeComponentProps = {
   clearable: true,
-  endPlaceholder: $t('page.finance.fields.rangeEnd'),
-  startPlaceholder: $t('page.finance.fields.rangeStart'),
+  endPlaceholder: $t('finance.fields.rangeEnd'),
+  startPlaceholder: $t('finance.fields.rangeStart'),
 } as const;
 
 export function useGridFormSchema(): VbenFormSchema[] {
@@ -22,12 +22,12 @@ export function useGridFormSchema(): VbenFormSchema[] {
     {
       component: 'Input',
       fieldName: 'transactionNo',
-      label: $t('page.finance.fields.transactionNo'),
+      label: $t('finance.fields.transactionNo'),
     },
     {
       component: 'Input',
       fieldName: 'providerTransactionNo',
-      label: $t('page.finance.fields.providerTransactionNo'),
+      label: $t('finance.fields.providerTransactionNo'),
     },
     {
       component: 'Select',
@@ -39,7 +39,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
         })),
       },
       fieldName: 'type',
-      label: $t('page.finance.fields.type'),
+      label: $t('finance.fields.type'),
     },
     {
       component: 'Select',
@@ -53,7 +53,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
         ),
       },
       fieldName: 'status',
-      label: $t('page.finance.fields.status'),
+      label: $t('finance.fields.status'),
     },
     {
       component: 'Select',
@@ -62,13 +62,13 @@ export function useGridFormSchema(): VbenFormSchema[] {
         options: paymentProviderOptions,
       },
       fieldName: 'provider',
-      label: $t('page.finance.fields.provider'),
+      label: $t('finance.fields.provider'),
     },
     {
       component: 'DateTimeRange',
       componentProps: dateTimeRangeComponentProps,
       fieldName: 'initiatedRange',
-      label: $t('page.finance.fields.initiatedRange'),
+      label: $t('finance.fields.initiatedRange'),
     },
   ];
 }
@@ -78,63 +78,63 @@ export function useColumns(): VxeTableGridColumns<PaymentTransactionApi.PaymentT
     {
       field: 'transactionNo',
       minWidth: 230,
-      title: $t('page.finance.fields.transactionNo'),
+      title: $t('finance.fields.transactionNo'),
     },
     {
       field: 'type',
       slots: { default: 'type' },
-      title: $t('page.finance.fields.type'),
+      title: $t('finance.fields.type'),
       width: 120,
     },
     {
       field: 'refId',
       minWidth: 130,
-      title: $t('page.finance.fields.reference'),
+      title: $t('finance.fields.reference'),
     },
     {
       field: 'operation',
       slots: { default: 'paymentOperation' },
-      title: $t('page.finance.fields.paymentOperation'),
+      title: $t('finance.fields.paymentOperation'),
       width: 130,
     },
     {
       field: 'amount',
-      title: $t('page.finance.fields.amount'),
+      title: $t('finance.fields.amount'),
       width: 130,
     },
     {
       field: 'status',
       slots: { default: 'status' },
-      title: $t('page.finance.fields.status'),
+      title: $t('finance.fields.status'),
       width: 120,
     },
     {
       field: 'channelTitle',
       minWidth: 230,
       slots: { default: 'paymentChannel' },
-      title: $t('page.finance.fields.paymentChannel'),
+      title: $t('finance.fields.paymentChannel'),
     },
     {
       field: 'providerTransactionNo',
       minWidth: 190,
-      title: $t('page.finance.fields.providerTransactionNo'),
+      title: $t('finance.fields.providerTransactionNo'),
     },
     {
       field: 'initiatedAt',
       formatter: 'formatDateTime',
-      title: $t('page.finance.fields.initiated'),
+      title: $t('finance.fields.initiated'),
       width: 180,
     },
     {
       field: 'createTime',
       formatter: 'formatDateTime',
-      title: $t('page.finance.fields.created'),
+      title: $t('finance.fields.created'),
       width: 180,
     },
     {
       field: 'completionTime',
       formatter: 'formatDateTime',
-      title: $t('page.finance.fields.completed'),
+      title: $t('finance.fields.completed'),
       width: 180,
     },
     {
@@ -142,7 +142,7 @@ export function useColumns(): VxeTableGridColumns<PaymentTransactionApi.PaymentT
       field: 'actions',
       fixed: 'right',
       slots: { default: 'action' },
-      title: $t('page.rbacCommon.actions'),
+      title: $t('rbacCommon.actions'),
       width: 110,
     },
   ];

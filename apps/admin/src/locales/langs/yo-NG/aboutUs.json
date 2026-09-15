@@ -1,0 +1,20 @@
+{
+  "title": "Àkóónú Nípa Wa",
+  "actions": {
+    "retry": "Tún gbìyànjú",
+    "save": "Fi pamọ́"
+  },
+  "form": {
+    "body": "Àkóónú",
+    "bodyPlaceholder": "Kọ àkóónú Nípa Wa"
+  },
+  "validation": {
+    "englishRequired": "Àkóónú Gẹ̀ẹ́sì jẹ́ dandan",
+    "uploadPending": "Dúró kí ìgbésókè àwọn àwòrán àkóónú parí"
+  },
+  "messages": {
+    "bodyImageUploadFailed": "Ìgbésókè àwòrán àkóónú kùnà. Tún gbìyànjú.",
+    "loadFailed": "A kò lè gba àkóónú Nípa Wa",
+    "saveSuccess": "A ti fi àkóónú Nípa Wa pamọ́"
+  }
+}

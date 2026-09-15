@@ -134,11 +134,11 @@ describe('customer daily earning rate drawer', () => {
     );
 
     expect(field).toMatchObject({
-      label: 'page.customer.form.dailyEarningRate',
+      label: 'customer.form.dailyEarningRate',
     });
     expect(field).not.toHaveProperty('help');
     expect(wrapper.get('[data-test="daily-rate-help"]').text()).toBe(
-      'page.customer.form.dailyEarningRateHelp',
+      'customer.form.dailyEarningRateHelp',
     );
     expect(wrapper.html().indexOf('daily-rate-help')).toBeLessThan(
       wrapper.html().indexOf('daily-rate-form'),

@@ -70,7 +70,7 @@ async function onSave() {
   try {
     await updateReferralTierRules(managedRules.value);
     initialValue.value = JSON.stringify(rules.value);
-    ElMessage.success($t('page.finance.messages.saved'));
+    ElMessage.success($t('finance.messages.saved'));
   } finally {
     saving.value = false;
   }
@@ -87,16 +87,16 @@ onBeforeRouteLeave(() => confirmDiscardChanges(dirty.value));
   <Page auto-content-height>
     <ElAlert
       v-if="loadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
       show-icon
     >
       <ElButton @click="onRetry">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
-    <Grid :table-title="$t('page.finance.referralTier.title')">
+    <Grid :table-title="$t('finance.referralTier.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'setting:referral-tier:update'"
@@ -105,7 +105,7 @@ onBeforeRouteLeave(() => confirmDiscardChanges(dirty.value));
           :loading="saving"
           @click="onSave"
         >
-          {{ $t('page.rbacCommon.save') }}
+          {{ $t('rbacCommon.save') }}
         </VbenButton>
       </template>
 

@@ -171,7 +171,7 @@ describe('about us content page workflow', () => {
     const editors = wrapper.findAllComponents({ name: 'VbenTiptap' });
     editors[0]?.vm.$emit('update:modelValue', '<p>Changed</p>');
     await wrapper.vm.$nextTick();
-    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await button(wrapper, 'aboutUs.actions.save').trigger('click');
     await flushPromises();
     expect(editors.map((editor) => editor.props('editable'))).toEqual([
       false,
@@ -203,7 +203,7 @@ describe('about us content page workflow', () => {
     await runtime.routeGuard?.();
     expect(runtime.confirm).toHaveBeenCalledOnce();
 
-    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await button(wrapper, 'aboutUs.actions.save').trigger('click');
     await flushPromises();
     expect(runtime.api.updateAboutUs).toHaveBeenCalledTimes(2);
     expect(editors.map((editor) => editor.props('editable'))).toEqual([
@@ -246,10 +246,10 @@ describe('about us content page workflow', () => {
         .map((editor) => editor.props('modelValue')),
     ).toEqual(['', '', '']);
 
-    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await button(wrapper, 'aboutUs.actions.save').trigger('click');
 
     expect(runtime.messages.error).toHaveBeenCalledWith(
-      'page.aboutUs.validation.englishRequired',
+      'aboutUs.validation.englishRequired',
     );
     expect(runtime.api.updateAboutUs).not.toHaveBeenCalled();
   });
@@ -297,7 +297,7 @@ describe('about us content page workflow', () => {
       ?.vm.$emit('update:modelValue', '<p> Exact body </p>');
     await wrapper.vm.$nextTick();
 
-    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await button(wrapper, 'aboutUs.actions.save').trigger('click');
     await flushPromises();
 
     expect(runtime.api.updateAboutUs).toHaveBeenCalledWith({
@@ -307,7 +307,7 @@ describe('about us content page workflow', () => {
       ],
     });
     expect(runtime.messages.success).toHaveBeenCalledWith(
-      'page.aboutUs.messages.saveSuccess',
+      'aboutUs.messages.saveSuccess',
     );
     const guard = runtime.routeGuard;
     if (!guard) throw new Error('Route guard was not registered');
@@ -327,7 +327,7 @@ describe('about us content page workflow', () => {
       ?.vm.$emit('update:modelValue', '<p>Changed</p>');
     await wrapper.vm.$nextTick();
 
-    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await button(wrapper, 'aboutUs.actions.save').trigger('click');
     await vi.waitFor(() =>
       expect(runtime.api.updateAboutUs).toHaveBeenCalledOnce(),
     );
@@ -338,7 +338,7 @@ describe('about us content page workflow', () => {
     if (!guard) throw new Error('Route guard was not registered');
     await expect(guard()).resolves.toBe(false);
 
-    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await button(wrapper, 'aboutUs.actions.save').trigger('click');
     await vi.waitFor(() =>
       expect(runtime.api.updateAboutUs).toHaveBeenCalledTimes(2),
     );
@@ -358,7 +358,7 @@ describe('about us content page workflow', () => {
 
     runtime.uploadImage.mockRejectedValueOnce(new Error('upload failed'));
     await expect(imageUpload.upload(image)).rejects.toThrow('upload failed');
-    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await button(wrapper, 'aboutUs.actions.save').trigger('click');
     expect(runtime.api.updateAboutUs).not.toHaveBeenCalled();
 
     runtime.uploadImage.mockResolvedValueOnce({
@@ -373,7 +373,7 @@ describe('about us content page workflow', () => {
         '<p>About us</p><img data-object-key="images/body.png">',
       );
     await wrapper.vm.$nextTick();
-    await button(wrapper, 'page.aboutUs.actions.save').trigger('click');
+    await button(wrapper, 'aboutUs.actions.save').trigger('click');
     await vi.waitFor(() =>
       expect(runtime.api.updateAboutUs).toHaveBeenCalledOnce(),
     );
@@ -386,7 +386,7 @@ describe('about us content page workflow', () => {
     const wrapper = mountPage();
     await flushPromises();
 
-    await button(wrapper, 'page.aboutUs.actions.retry').trigger('click');
+    await button(wrapper, 'aboutUs.actions.retry').trigger('click');
     await flushPromises();
 
     expect(runtime.api.getAboutUsInfo).toHaveBeenCalledTimes(2);

@@ -23,12 +23,12 @@ describe('deposit Drawer workflows', () => {
     const wrapper = mountDrawer(DepositCompletion);
     await drawerOptions().onOpenChange(true);
 
-    await button(wrapper, 'page.rbacCommon.search').trigger('click');
+    await button(wrapper, 'rbacCommon.search').trigger('click');
     await flushPromises();
 
     expect(wrapper.findAll('table')).toHaveLength(1);
     expect(wrapper.text()).toContain(
-      'page.finance.collectionOrderStatuses.SUCCEEDED',
+      'finance.collectionOrderStatuses.SUCCEEDED',
     );
     expect(wrapper.text()).toContain('PROVIDER-1');
     await wrapper.findAll('textarea')[1]?.setValue('Admin reason');
@@ -52,8 +52,8 @@ describe('deposit Drawer workflows', () => {
 
     await options.onConfirm();
     expect(runtime.api.completeAdminDeposit).not.toHaveBeenCalled();
-    expect(wrapper.get('.finance-record-alert').text()).toContain(
-      'page.finance.deposit.completeReasonInvalid',
+    expect(wrapper.get('.deposit-completion__validation').text()).toContain(
+      'finance.deposit.completeReasonInvalid',
     );
 
     await wrapper.findAll('textarea')[1]?.setValue('Admin reason');
@@ -89,16 +89,14 @@ describe('deposit Drawer workflows', () => {
     await drawerOptions().onOpenChange(true);
     await flushPromises();
 
-    await button(
-      wrapper,
-      'page.finance.paymentTransaction.clickToLoad',
-    ).trigger('click');
-    await button(
-      wrapper,
-      'page.finance.paymentTransaction.callbackLogs',
-    ).trigger('click');
+    await button(wrapper, 'finance.paymentTransaction.clickToLoad').trigger(
+      'click',
+    );
+    await button(wrapper, 'finance.paymentTransaction.callbackLogs').trigger(
+      'click',
+    );
     await flushPromises();
-    await button(wrapper, 'page.finance.paymentTransaction.payload').trigger(
+    await button(wrapper, 'finance.paymentTransaction.payload').trigger(
       'click',
     );
     await flushPromises();
@@ -134,16 +132,13 @@ describe('deposit Drawer workflows', () => {
       .mockResolvedValueOnce({ payload: 'latest payload' });
     const wrapper = mountDrawer(DepositDetail);
     await drawerOptions().onOpenChange(true);
-    await button(
-      wrapper,
-      'page.finance.paymentTransaction.callbackLogs',
-    ).trigger('click');
+    await button(wrapper, 'finance.paymentTransaction.callbackLogs').trigger(
+      'click',
+    );
     await flushPromises();
     const payloadButtons = wrapper
       .findAll('button')
-      .filter(
-        (item) => item.text() === 'page.finance.paymentTransaction.payload',
-      );
+      .filter((item) => item.text() === 'finance.paymentTransaction.payload');
     if (payloadButtons.length !== 2) throw new Error('Payload actions missing');
 
     await payloadButtons[0]?.trigger('click');

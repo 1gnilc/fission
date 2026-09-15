@@ -1,0 +1,35 @@
+{
+  "title": "Banners",
+  "actions": {
+    "create": "Create banner",
+    "selectImage": "Select Banner image"
+  },
+  "table": {
+    "image": "Banner image",
+    "sort": "Display order",
+    "status": "Status",
+    "createTime": "Created"
+  },
+  "form": {
+    "image": "Managed Image",
+    "imageHint": "JPEG, PNG, or WebP up to 3 MiB",
+    "sort": "Display order"
+  },
+  "drawer": {
+    "createTitle": "Create banner",
+    "editTitle": "Edit banner"
+  },
+  "validation": {
+    "imageInvalid": "Select a JPEG, PNG, or WebP image up to 3 MiB",
+    "singleImage": "Select one Banner image",
+    "imageRequired": "Select a Banner image"
+  },
+  "messages": {
+    "saveSuccess": "Banner saved",
+    "statusConfirm": "Change this Banner's visibility?",
+    "statusTitle": "Change Banner status",
+    "statusSuccess": "Banner status updated",
+    "removeConfirm": "Delete this Banner without deleting its Managed Image?",
+    "removeSuccess": "Banner deleted"
+  }
+}

@@ -8,18 +8,18 @@ export function useColumns(): VxeTableGridColumns<SettingApi.ReferralTierRule> {
     {
       field: 'tier',
       slots: { default: 'tier' },
-      title: $t('page.finance.fields.tier'),
+      title: $t('finance.fields.tier'),
       width: 180,
     },
     {
       field: 'threshold',
       slots: { default: 'threshold' },
-      title: $t('page.finance.fields.threshold'),
+      title: $t('finance.fields.threshold'),
     },
     {
       field: 'rate',
       slots: { default: 'rate' },
-      title: $t('page.finance.fields.rate'),
+      title: $t('finance.fields.rate'),
     },
   ];
 }

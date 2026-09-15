@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PaymentEvidence from '../components/payment-evidence.vue';
+import { PaymentEvidence } from '../components/payment-evidence';
 
 interface GridConfig {
   gridOptions: {
@@ -214,16 +214,14 @@ describe('payment Transaction evidence', () => {
     expect(runtime.api.getPaymentTransactionData).not.toHaveBeenCalled();
     expect(runtime.api.getProviderCallbackLogPage).not.toHaveBeenCalled();
 
-    await button(
-      wrapper,
-      'page.finance.paymentTransaction.clickToLoad',
-    ).trigger('click');
-    await button(
-      wrapper,
-      'page.finance.paymentTransaction.callbackLogs',
-    ).trigger('click');
+    await button(wrapper, 'finance.paymentTransaction.clickToLoad').trigger(
+      'click',
+    );
+    await button(wrapper, 'finance.paymentTransaction.callbackLogs').trigger(
+      'click',
+    );
     await flushPromises();
-    await button(wrapper, 'page.finance.paymentTransaction.payload').trigger(
+    await button(wrapper, 'finance.paymentTransaction.payload').trigger(
       'click',
     );
     await flushPromises();
@@ -261,10 +259,9 @@ describe('payment Transaction evidence', () => {
       },
     });
 
-    await button(
-      wrapper,
-      'page.finance.paymentTransaction.callbackLogs',
-    ).trigger('click');
+    await button(wrapper, 'finance.paymentTransaction.callbackLogs').trigger(
+      'click',
+    );
     await flushPromises();
 
     expect(runtime.gridConfig?.gridOptions.rowConfig).toEqual({
@@ -278,10 +275,10 @@ describe('payment Transaction evidence', () => {
       'HTTP 200',
     );
     expect(wrapper.get('.payment-evidence__payment-result').text()).toContain(
-      'page.finance.paymentSubTransactionTypes.INITIAL',
+      'finance.paymentSubTransactionTypes.INITIAL',
     );
     expect(wrapper.get('.payment-evidence__payment-result').text()).toContain(
-      'page.finance.paymentSubTransactionOutcomes.SUCCEEDED',
+      'finance.paymentSubTransactionOutcomes.SUCCEEDED',
     );
     expect(
       wrapper.get('.payment-evidence__payment-references').text(),
@@ -305,10 +302,9 @@ describe('payment Transaction evidence', () => {
       },
     });
 
-    await button(
-      wrapper,
-      'page.finance.paymentTransaction.clickToLoad',
-    ).trigger('click');
+    await button(wrapper, 'finance.paymentTransaction.clickToLoad').trigger(
+      'click',
+    );
     await flushPromises();
 
     const failedRefresh = deferred<{
@@ -319,16 +315,14 @@ describe('payment Transaction evidence', () => {
       failedRefresh.promise,
     );
     const refreshButtons = wrapper.findAll(
-      '.payment-evidence__synchronous-data [aria-label="page.finance.common.refresh"]',
+      '.payment-evidence__synchronous-data [aria-label="finance.common.refresh"]',
     );
     expect(refreshButtons).toHaveLength(2);
     const refreshButton = refreshButtons[0];
     const responseRefreshButton = refreshButtons[1];
     if (!refreshButton || !responseRefreshButton)
       throw new Error('Synchronous refresh buttons are missing');
-    expect(refreshButton.attributes('title')).toBe(
-      'page.finance.common.refresh',
-    );
+    expect(refreshButton.attributes('title')).toBe('finance.common.refresh');
 
     await refreshButton.trigger('click');
     expect(refreshButton.attributes('disabled')).toBeDefined();
@@ -350,7 +344,7 @@ describe('payment Transaction evidence', () => {
       refreshButton.get('[data-icon="lucide:refresh-cw"]').classes(),
     ).not.toContain('animate-spin');
     expect(wrapper.text()).not.toContain('provider request');
-    expect(wrapper.text()).toContain('page.finance.messages.loadFailed');
+    expect(wrapper.text()).toContain('finance.messages.loadFailed');
 
     runtime.api.getPaymentTransactionData.mockResolvedValueOnce({
       requestData: 'fresh request',
@@ -375,10 +369,9 @@ describe('payment Transaction evidence', () => {
       },
     });
 
-    await button(
-      wrapper,
-      'page.finance.paymentTransaction.callbackLogs',
-    ).trigger('click');
+    await button(wrapper, 'finance.paymentTransaction.callbackLogs').trigger(
+      'click',
+    );
     await flushPromises();
 
     const failedRefresh = deferred<{
@@ -389,21 +382,19 @@ describe('payment Transaction evidence', () => {
       failedRefresh.promise,
     );
     const refreshButton = wrapper.get(
-      '.payment-evidence__callback-heading [aria-label="page.finance.common.refresh"]',
+      '.payment-evidence__callback-heading [aria-label="finance.common.refresh"]',
     );
 
     await refreshButton.trigger('click');
     expect(refreshButton.attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain('Callback applied');
-    expect(wrapper.text()).toContain('page.finance.paymentTransaction.payload');
+    expect(wrapper.text()).toContain('finance.paymentTransaction.payload');
     failedRefresh.reject(new Error('refresh failed'));
     await flushPromises();
 
     expect(refreshButton.attributes('disabled')).toBeUndefined();
-    expect(wrapper.text()).toContain('page.finance.messages.loadFailed');
-    expect(wrapper.text()).not.toContain(
-      'page.finance.paymentTransaction.payload',
-    );
+    expect(wrapper.text()).toContain('finance.messages.loadFailed');
+    expect(wrapper.text()).not.toContain('finance.paymentTransaction.payload');
 
     runtime.api.getProviderCallbackLogPage.mockResolvedValueOnce({
       list: [{ id: 'LOG-2' }],

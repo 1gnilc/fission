@@ -1,0 +1,27 @@
+{
+  "title": "Product Categories",
+  "actions": {
+    "create": "Create category"
+  },
+  "table": {
+    "name": "Name",
+    "code": "Product code"
+  },
+  "form": {
+    "name": "Name",
+    "code": "Product code"
+  },
+  "validation": {
+    "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
+    "code": "Use 1 to 64 letters, digits, or underscores, starting with a letter"
+  },
+  "drawer": {
+    "createTitle": "Create product category",
+    "editTitle": "Edit product category"
+  },
+  "messages": {
+    "saveSuccess": "Product category saved",
+    "removeConfirm": "Delete product category {name}?",
+    "removeSuccess": "Product category deleted"
+  }
+}

@@ -31,7 +31,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         current.withdrawal.id,
         current.withdrawal.transactionNo,
       );
-      ElMessage.success($t('page.finance.messages.saved'));
+      ElMessage.success($t('finance.messages.saved'));
       emit('success');
       await drawerApi.close();
     } catch (error) {
@@ -49,7 +49,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     context.value = drawerApi.getData<TransferRetryData>();
-    const title = $t('page.finance.withdrawal.retryTransfer');
+    const title = $t('finance.withdrawal.retryTransfer');
     drawerApi.setState({ confirmText: title, title });
   },
 });
@@ -61,21 +61,21 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <ElDescriptionsItem label="ID">
         {{ context.withdrawal.id }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.amount')">
+      <ElDescriptionsItem :label="$t('finance.fields.amount')">
         {{ context.withdrawal.amount }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.transactionNo')">
+      <ElDescriptionsItem :label="$t('finance.fields.transactionNo')">
         {{ context.withdrawal.transactionNo || '-' }}
       </ElDescriptionsItem>
     </ElDescriptions>
     <ElAlert
       v-if="context"
       :title="
-        $t('page.finance.withdrawal.retryTransferImpact', {
+        $t('finance.withdrawal.retryTransferImpact', {
           transactionNo: context.withdrawal.transactionNo ?? '-',
         })
       "
-      class="finance-record-alert withdrawal-transfer-retry__alert"
+      class="withdrawal-transfer-retry__alert"
       show-icon
       type="warning"
     />

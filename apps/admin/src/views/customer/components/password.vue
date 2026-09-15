@@ -21,7 +21,7 @@ interface PasswordForm {
 }
 
 const passwordRule = z.string().refine(isValidCustomerPassword, {
-  message: $t('page.customer.validation.password'),
+  message: $t('customer.validation.password'),
 });
 
 const schema: VbenFormSchema<PasswordForm>[] = [
@@ -29,13 +29,13 @@ const schema: VbenFormSchema<PasswordForm>[] = [
     component: 'VbenInputPassword',
     componentProps: { passwordStrength: true },
     fieldName: 'newPassword',
-    label: $t('page.customer.form.newPassword'),
+    label: $t('customer.form.newPassword'),
     rules: passwordRule,
   },
   {
     component: 'VbenInputPassword',
     fieldName: 'confirmPassword',
-    label: $t('page.customer.form.confirmPassword'),
+    label: $t('customer.form.confirmPassword'),
     rules: 'required',
   },
 ];
@@ -57,7 +57,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!valid) return;
     const values = await formApi.getValues<PasswordForm>();
     if (values.newPassword !== values.confirmPassword) {
-      ElMessage.error($t('page.customer.validation.passwordMismatch'));
+      ElMessage.error($t('customer.validation.passwordMismatch'));
       return;
     }
 
@@ -65,7 +65,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     drawerApi.lock();
     try {
       await replaceCustomerPassword(customerId, values.newPassword);
-      ElMessage.success($t('page.customer.messages.passwordSuccess'));
+      ElMessage.success($t('customer.messages.passwordSuccess'));
       emit('success');
       await clearSecrets();
       await drawerApi.close();
@@ -75,7 +75,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   async onOpenChange(open) {
     if (!open) return;
-    drawerApi.setState({ title: $t('page.customer.drawer.passwordTitle') });
+    drawerApi.setState({ title: $t('customer.drawer.passwordTitle') });
     await formApi.reset();
     await nextTick();
     await clearSecrets();

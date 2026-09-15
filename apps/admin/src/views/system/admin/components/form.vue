@@ -30,7 +30,7 @@ const saved = ref(false);
 
 const passwordRule = z
   .string()
-  .max(32, { message: $t('page.profile.form.passwordMaxLength') })
+  .max(32, { message: $t('profile.form.passwordMaxLength') })
   .refine(
     (value) =>
       !value ||
@@ -40,7 +40,7 @@ const passwordRule = z
         /[A-Z]/.test(value) &&
         /\d/.test(value) &&
         /[^A-Za-z0-9]/.test(value)),
-    { message: $t('page.profile.form.passwordComplexity') },
+    { message: $t('profile.form.passwordComplexity') },
   );
 
 const schema: VbenFormSchema<AdminForm>[] = [
@@ -57,43 +57,43 @@ const schema: VbenFormSchema<AdminForm>[] = [
   {
     component: 'Input',
     fieldName: 'username',
-    label: $t('page.systemAdmin.form.username'),
+    label: $t('systemAdmin.form.username'),
     rules: 'required',
   },
   {
     component: 'VbenInputPassword',
     componentProps: {
       passwordStrength: true,
-      placeholder: $t('page.systemAdmin.form.passwordUnchanged'),
+      placeholder: $t('systemAdmin.form.passwordUnchanged'),
     },
     fieldName: 'password',
-    label: $t('page.systemAdmin.form.password'),
+    label: $t('systemAdmin.form.password'),
     rules: passwordRule,
   },
   {
     component: 'Input',
     fieldName: 'nickname',
-    label: $t('page.systemAdmin.form.nickname'),
+    label: $t('systemAdmin.form.nickname'),
     rules: 'required',
   },
   {
     component: 'Input',
     defaultValue: '/dashboard',
     fieldName: 'homePath',
-    label: $t('page.systemAdmin.form.homePath'),
+    label: $t('systemAdmin.form.homePath'),
     rules: 'required',
   },
   {
     component: 'Input',
     fieldName: 'avatarObjectKey',
-    label: $t('page.systemAdmin.form.avatar'),
+    label: $t('systemAdmin.form.avatar'),
   },
   {
     component: 'Input',
     componentProps: { rows: 3, type: 'textarea' },
     fieldName: 'desc',
     formItemClass: 'col-span-full',
-    label: $t('page.systemAdmin.form.description'),
+    label: $t('systemAdmin.form.description'),
   },
   {
     component: 'Switch',
@@ -105,7 +105,7 @@ const schema: VbenFormSchema<AdminForm>[] = [
       triggerFields: ['currentAdmin'],
     },
     fieldName: 'status',
-    label: $t('page.systemAdmin.form.status'),
+    label: $t('systemAdmin.form.status'),
   },
 ];
 
@@ -128,7 +128,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!valid) return;
     const values = await formApi.getValues<AdminForm>();
     if (!values.id && !values.password) {
-      ElMessage.error($t('page.systemAdmin.validation.password'));
+      ElMessage.error($t('systemAdmin.validation.password'));
       return;
     }
 
@@ -156,7 +156,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
             username: values.username ?? '',
           }));
       saved.value = true;
-      ElMessage.success($t('page.systemAdmin.messages.saveSuccess'));
+      ElMessage.success($t('systemAdmin.messages.saveSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -180,8 +180,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     };
     drawerApi.setState({
       title: row.id
-        ? $t('page.systemAdmin.drawer.editTitle')
-        : $t('page.systemAdmin.drawer.createTitle'),
+        ? $t('systemAdmin.drawer.editTitle')
+        : $t('systemAdmin.drawer.createTitle'),
     });
     await formApi.reset();
     await nextTick();

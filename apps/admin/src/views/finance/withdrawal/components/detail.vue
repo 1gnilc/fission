@@ -12,7 +12,7 @@ import { ElAlert, ElButton } from 'element-plus';
 import { getAdminWithdrawalDetail } from '#/api/finance';
 import { $t } from '#/locales';
 
-import PaymentEvidence from '../../components/payment-evidence.vue';
+import { PaymentEvidence } from '../../components/payment-evidence';
 import {
   paymentTransactionStatusMessageKeys,
   withdrawalStatusMessageKeys,
@@ -38,7 +38,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     withdrawalId.value = drawerApi.getData<WithdrawalDetailData>().withdrawalId;
-    drawerApi.setState({ title: $t('page.finance.withdrawal.detailTitle') });
+    drawerApi.setState({ title: $t('finance.withdrawal.detailTitle') });
     await loadDetail();
   },
 });
@@ -65,12 +65,11 @@ async function loadDetail() {
   <Drawer class="w-full sm:max-w-7xl">
     <ElAlert
       v-if="failed"
-      :title="$t('page.finance.messages.loadFailed')"
-      class="finance-record-alert"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
     >
       <ElButton @click="loadDetail">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
@@ -81,54 +80,54 @@ async function loadDetail() {
           <dd>{{ detail.id }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.fields.status') }}</dt>
+          <dt>{{ $t('finance.fields.status') }}</dt>
           <dd>{{ $t(withdrawalStatusMessageKeys[detail.status]) }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.fields.customer') }}</dt>
+          <dt>{{ $t('finance.fields.customer') }}</dt>
           <dd>+{{ detail.dialCode }} {{ detail.phone }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.fields.bankAccount') }}</dt>
+          <dt>{{ $t('finance.fields.bankAccount') }}</dt>
           <dd>
             {{ detail.bankName }} · {{ detail.accountNumber }} ·
             {{ detail.accountHolder }}
           </dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.fields.provider') }}</dt>
+          <dt>{{ $t('finance.fields.provider') }}</dt>
           <dd>{{ detail.provider || '-' }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.fields.providerChannelCode') }}</dt>
+          <dt>{{ $t('finance.fields.providerChannelCode') }}</dt>
           <dd>{{ detail.providerChannelCode || '-' }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.fields.amount') }}</dt>
+          <dt>{{ $t('finance.fields.amount') }}</dt>
           <dd>{{ detail.amount }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.fields.fee') }}</dt>
+          <dt>{{ $t('finance.fields.fee') }}</dt>
           <dd>{{ detail.fee }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.fields.netAmount') }}</dt>
+          <dt>{{ $t('finance.fields.netAmount') }}</dt>
           <dd>{{ detail.netAmount }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.withdrawal.rejectionReason') }}</dt>
+          <dt>{{ $t('finance.withdrawal.rejectionReason') }}</dt>
           <dd>{{ detail.rejectionReason || '-' }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.withdrawal.remark') }}</dt>
+          <dt>{{ $t('finance.withdrawal.remark') }}</dt>
           <dd>{{ detail.remark || '-' }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.withdrawal.errorMsg') }}</dt>
+          <dt>{{ $t('finance.withdrawal.errorMsg') }}</dt>
           <dd>{{ detail.errorMsg || '-' }}</dd>
         </div>
         <div>
-          <dt>{{ $t('page.finance.withdrawal.terminationReason') }}</dt>
+          <dt>{{ $t('finance.withdrawal.terminationReason') }}</dt>
           <dd>{{ detail.terminationReason || '-' }}</dd>
         </div>
       </dl>
@@ -137,7 +136,7 @@ async function loadDetail() {
         v-if="detail?.transferAttempts?.length"
         class="withdrawal-detail__attempts"
       >
-        <h3>{{ $t('page.finance.withdrawal.attemptHistory') }}</h3>
+        <h3>{{ $t('finance.withdrawal.attemptHistory') }}</h3>
         <article
           v-for="attempt in detail.transferAttempts"
           :key="attempt.id"

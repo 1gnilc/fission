@@ -335,9 +335,7 @@ describe('content management grid workflows', () => {
       global: { directives: { access: () => undefined } },
     });
 
-    expect(wrapper.text()).toContain(
-      'page.announcement.scopes.SPECIFIC_CUSTOMERS',
-    );
+    expect(wrapper.text()).toContain('announcement.scopes.SPECIFIC_CUSTOMERS');
     expect(wrapper.text()).toContain('2');
     expect(wrapper.text()).toContain('formatted:2026-08-21T10:15:30Z');
     expect(wrapper.text()).not.toContain('8012345678');
@@ -474,8 +472,8 @@ describe('content management grid workflows', () => {
 
     await action.onClick?.();
     expect(runtime.prompt).toHaveBeenCalledWith(
-      'page.news.messages.viewCountPrompt',
-      'page.news.messages.viewCountTitle',
+      'news.messages.viewCountPrompt',
+      'news.messages.viewCountTitle',
       expect.objectContaining({ inputType: 'number', inputValue: 12 }),
     );
     expect(runtime.api.setNewsViewCount).toHaveBeenCalledTimes(2);

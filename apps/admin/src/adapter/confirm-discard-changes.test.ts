@@ -39,11 +39,11 @@ describe('confirmDiscardChanges', () => {
     translate.mockImplementation((key) => `updated:${key}`);
     await confirmDiscardChanges(true);
     expect(confirm).toHaveBeenLastCalledWith(
-      'updated:page.unsavedChanges.message',
-      'updated:page.unsavedChanges.title',
+      'updated:unsavedChanges.message',
+      'updated:unsavedChanges.title',
       {
-        cancelButtonText: 'updated:page.unsavedChanges.keepEditing',
-        confirmButtonText: 'updated:page.unsavedChanges.discard',
+        cancelButtonText: 'updated:unsavedChanges.keepEditing',
+        confirmButtonText: 'updated:unsavedChanges.discard',
         type: 'warning',
       },
     );
@@ -56,18 +56,10 @@ describe('confirmDiscardChanges', () => {
   });
 
   it.each([
-    [
-      undefined,
-      'page.unsavedChanges.discard',
-      'page.unsavedChanges.keepEditing',
-    ],
-    [{}, 'page.unsavedChanges.discard', 'page.unsavedChanges.keepEditing'],
-    [
-      { confirmButtonText: 'Leave' },
-      'Leave',
-      'page.unsavedChanges.keepEditing',
-    ],
-    [{ cancelButtonText: 'Stay' }, 'page.unsavedChanges.discard', 'Stay'],
+    [undefined, 'unsavedChanges.discard', 'unsavedChanges.keepEditing'],
+    [{}, 'unsavedChanges.discard', 'unsavedChanges.keepEditing'],
+    [{ confirmButtonText: 'Leave' }, 'Leave', 'unsavedChanges.keepEditing'],
+    [{ cancelButtonText: 'Stay' }, 'unsavedChanges.discard', 'Stay'],
     [{ confirmButtonText: 'Leave', cancelButtonText: 'Stay' }, 'Leave', 'Stay'],
   ])(
     'uses independent button defaults for %j',
@@ -75,8 +67,8 @@ describe('confirmDiscardChanges', () => {
       confirm.mockResolvedValue(undefined);
       await expect(confirmDiscardChanges(true, options)).resolves.toBe(true);
       expect(confirm).toHaveBeenCalledWith(
-        'page.unsavedChanges.message',
-        'page.unsavedChanges.title',
+        'unsavedChanges.message',
+        'unsavedChanges.title',
         { confirmButtonText, cancelButtonText, type: 'warning' },
       );
     },

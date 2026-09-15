@@ -243,10 +243,10 @@ describe('product form workflow', () => {
     if (!form) throw new Error('Form options were not captured');
 
     const validationKeysByField = {
-      amount: 'page.marketProduct.validation.amount',
-      dailyEarningRate: 'page.marketProduct.validation.dailyEarningRate',
-      level: 'page.marketProduct.validation.level',
-      periodDays: 'page.marketProduct.validation.periodDays',
+      amount: 'marketProduct.validation.amount',
+      dailyEarningRate: 'marketProduct.validation.dailyEarningRate',
+      level: 'marketProduct.validation.level',
+      periodDays: 'marketProduct.validation.periodDays',
     };
     for (const [fieldName, message] of Object.entries(validationKeysByField)) {
       const rules = form.schema.find(

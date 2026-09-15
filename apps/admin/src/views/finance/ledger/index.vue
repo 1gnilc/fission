@@ -84,16 +84,16 @@ function onRetry() {
   <Page auto-content-height>
     <ElAlert
       v-if="loadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
       show-icon
     >
       <ElButton @click="onRetry">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
-    <Grid :table-title="$t('page.finance.ledger.title')">
+    <Grid :table-title="$t('finance.ledger.title')">
       <template #customer="{ row }">
         +{{ row.dialCode }} {{ row.phone }}
       </template>

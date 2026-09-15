@@ -104,7 +104,7 @@ function onCandidateChange(
       props.modelValue.length >= ContentConstants.AnnouncementRecipientLimit
     ) {
       ElMessage.warning(
-        $t('page.announcement.validation.recipientLimit', {
+        $t('announcement.validation.recipientLimit', {
           count: ContentConstants.AnnouncementRecipientLimit,
         }),
       );
@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
   <section class="announcement-recipient-selector">
     <div class="announcement-recipient-selector__panel">
       <h3 class="announcement-recipient-selector__title">
-        {{ $t('page.announcement.recipients.candidates') }}
+        {{ $t('announcement.recipients.candidates') }}
       </h3>
       <div class="announcement-recipient-selector__search-fields">
         <div>
@@ -178,7 +178,7 @@ onBeforeUnmount(() => {
             class="announcement-recipient-selector__label"
             for="announcement-recipient-dial-code"
           >
-            {{ $t('page.announcement.recipients.dialCode') }}
+            {{ $t('announcement.recipients.dialCode') }}
           </label>
           <ElInput
             id="announcement-recipient-dial-code"
@@ -194,7 +194,7 @@ onBeforeUnmount(() => {
             class="announcement-recipient-selector__label"
             for="announcement-recipient-prefix"
           >
-            {{ $t('page.announcement.recipients.phonePrefix') }}
+            {{ $t('announcement.recipients.phonePrefix') }}
           </label>
           <ElInput
             id="announcement-recipient-prefix"
@@ -203,13 +203,13 @@ onBeforeUnmount(() => {
             :formatter="normalizePhonePrefix"
             maxlength="15"
             :parser="normalizePhonePrefix"
-            :placeholder="$t('page.announcement.recipients.searchPlaceholder')"
+            :placeholder="$t('announcement.recipients.searchPlaceholder')"
             @update:model-value="onSearchInput"
           />
         </div>
       </div>
       <p class="announcement-recipient-selector__hint">
-        {{ $t('page.announcement.recipients.searchHint') }}
+        {{ $t('announcement.recipients.searchHint') }}
       </p>
 
       <div
@@ -219,17 +219,17 @@ onBeforeUnmount(() => {
         <template v-if="searchPrefix.length >= MINIMUM_PREFIX_LENGTH">
           <template v-if="searchFailed">
             <p class="announcement-recipient-selector__empty">
-              {{ $t('page.announcement.recipients.searchFailed') }}
+              {{ $t('announcement.recipients.searchFailed') }}
             </p>
             <VbenButton size="sm" variant="outline" @click="retrySearch">
-              {{ $t('page.announcement.recipients.retry') }}
+              {{ $t('announcement.recipients.retry') }}
             </VbenButton>
           </template>
           <p
             v-else-if="!searching && candidates.length === 0"
             class="announcement-recipient-selector__empty"
           >
-            {{ $t('page.announcement.recipients.noMatches') }}
+            {{ $t('announcement.recipients.noMatches') }}
           </p>
           <ul v-else class="announcement-recipient-selector__candidates">
             <li v-for="candidate in candidates" :key="candidate.id">
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
     <div class="announcement-recipient-selector__panel">
       <h3 class="announcement-recipient-selector__title">
         {{
-          $t('page.announcement.recipients.selected', {
+          $t('announcement.recipients.selected', {
             count: modelValue.length,
           })
         }}
@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
         v-if="modelValue.length === 0"
         class="announcement-recipient-selector__empty"
       >
-        {{ $t('page.announcement.recipients.noneSelected') }}
+        {{ $t('announcement.recipients.noneSelected') }}
       </p>
       <div v-else class="announcement-recipient-selector__selected-tags">
         <ElTag

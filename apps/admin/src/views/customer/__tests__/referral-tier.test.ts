@@ -96,16 +96,16 @@ describe('customer referral tier selection', () => {
     expect(field.component).toBe('Select');
     expect(field.componentProps.options).toEqual([
       {
-        label: 'page.referralTiers.REGULAR',
+        label: 'referralTiers.REGULAR',
         value: 'REGULAR',
       },
-      { label: 'page.referralTiers.GOLD', value: 'GOLD' },
+      { label: 'referralTiers.GOLD', value: 'GOLD' },
       {
-        label: 'page.referralTiers.PLATINUM',
+        label: 'referralTiers.PLATINUM',
         value: 'PLATINUM',
       },
       {
-        label: 'page.referralTiers.DIAMOND',
+        label: 'referralTiers.DIAMOND',
         value: 'DIAMOND',
       },
     ]);

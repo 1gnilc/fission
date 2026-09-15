@@ -31,7 +31,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         current.withdrawal.id,
         current.withdrawal.transactionNo ?? '',
       );
-      ElMessage.success($t('page.finance.messages.saved'));
+      ElMessage.success($t('finance.messages.saved'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -44,7 +44,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     context.value = drawerApi.getData<TransferAcknowledgementData>();
-    const title = $t('page.finance.withdrawal.confirmTransferAcknowledged');
+    const title = $t('finance.withdrawal.confirmTransferAcknowledged');
     drawerApi.setState({ confirmText: title, title });
   },
 });
@@ -56,17 +56,17 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <ElDescriptionsItem label="ID">
         {{ context.withdrawal.id }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.amount')">
+      <ElDescriptionsItem :label="$t('finance.fields.amount')">
         {{ context.withdrawal.amount }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.transactionNo')">
+      <ElDescriptionsItem :label="$t('finance.fields.transactionNo')">
         {{ context.withdrawal.transactionNo || '-' }}
       </ElDescriptionsItem>
     </ElDescriptions>
     <ElAlert
       v-if="context"
-      :title="$t('page.finance.withdrawal.confirmTransferAcknowledgedImpact')"
-      class="finance-record-alert withdrawal-transfer-acknowledgement__alert"
+      :title="$t('finance.withdrawal.confirmTransferAcknowledgedImpact')"
+      class="withdrawal-transfer-acknowledgement__alert"
       show-icon
       type="warning"
     />

@@ -65,8 +65,8 @@ function onEdit(row: ContentApi.Banner) {
 async function onEnabledChange(enabled: boolean, row: ContentApi.Banner) {
   try {
     await ElMessageBox.confirm(
-      $t('page.banner.messages.statusConfirm'),
-      $t('page.banner.messages.statusTitle'),
+      $t('banner.messages.statusConfirm'),
+      $t('banner.messages.statusTitle'),
       { type: 'warning' },
     );
   } catch {
@@ -74,7 +74,7 @@ async function onEnabledChange(enabled: boolean, row: ContentApi.Banner) {
   }
   try {
     await (enabled ? enableBanner(row.id) : disableBanner(row.id));
-    ElMessage.success($t('page.banner.messages.statusSuccess'));
+    ElMessage.success($t('banner.messages.statusSuccess'));
     return true;
   } catch {
     return false;
@@ -83,7 +83,7 @@ async function onEnabledChange(enabled: boolean, row: ContentApi.Banner) {
 
 async function onDelete(row: ContentApi.Banner) {
   await removeBanner(row.id);
-  ElMessage.success($t('page.banner.messages.removeSuccess'));
+  ElMessage.success($t('banner.messages.removeSuccess'));
   await gridApi.query();
 }
 
@@ -95,7 +95,7 @@ function refresh() {
 <template>
   <Page auto-content-height>
     <FormDrawer @success="refresh" />
-    <Grid :table-title="$t('page.banner.title')">
+    <Grid :table-title="$t('banner.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'content:banner:create'"
@@ -103,7 +103,7 @@ function refresh() {
           @click="onCreate"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.banner.actions.create') }}
+          {{ $t('banner.actions.create') }}
         </VbenButton>
       </template>
 
@@ -114,7 +114,7 @@ function refresh() {
           preview-teleported
           :src="row.imageUrl"
           :preview-src-list="[row.imageUrl]"
-          :alt="$t('page.banner.table.image')"
+          :alt="$t('banner.table.image')"
         />
       </template>
 
@@ -123,7 +123,7 @@ function refresh() {
           :actions="[
             {
               auth: 'content:banner:update',
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               onClick: () => onEdit(row),
             },
           ]"
@@ -131,9 +131,9 @@ function refresh() {
             {
               auth: 'content:banner:remove',
               danger: true,
-              text: $t('page.rbacCommon.remove'),
+              text: $t('rbacCommon.remove'),
               popConfirm: {
-                title: $t('page.banner.messages.removeConfirm'),
+                title: $t('banner.messages.removeConfirm'),
                 confirm: () => onDelete(row),
               },
             },

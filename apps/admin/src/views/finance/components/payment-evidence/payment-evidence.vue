@@ -20,8 +20,8 @@ import { $t } from '#/locales';
 import {
   paymentSubTransactionOutcomeMessageKeys,
   paymentSubTransactionTypeMessageKeys,
-} from '../message-keys';
-import { useCallbackColumns } from './payment-evidence-data';
+} from '../../message-keys';
+import { useCallbackColumns } from './data';
 import PaymentEvidenceHeading from './payment-evidence-heading.vue';
 
 const props = defineProps<{
@@ -155,14 +155,14 @@ function payloadFor(logId: string): string {
         type="primary"
         @click="loadTransactionData"
       >
-        {{ $t('page.finance.paymentTransaction.clickToLoad') }}
+        {{ $t('finance.paymentTransaction.clickToLoad') }}
       </ElButton>
       <template v-else>
         <PaymentEvidenceHeading
           class="payment-evidence__request-heading"
           access-code="finance:payment-transaction:data"
           :loading="transactionDataLoading"
-          :title="$t('page.finance.paymentTransaction.requestData')"
+          :title="$t('finance.paymentTransaction.requestData')"
           @refresh="loadTransactionData"
         />
         <pre class="payment-evidence__data">{{
@@ -172,7 +172,7 @@ function payloadFor(logId: string): string {
           class="payment-evidence__response-heading"
           access-code="finance:payment-transaction:data"
           :loading="transactionDataLoading"
-          :title="$t('page.finance.paymentTransaction.responseData')"
+          :title="$t('finance.paymentTransaction.responseData')"
           @refresh="loadTransactionData"
         />
         <pre class="payment-evidence__data">{{
@@ -181,7 +181,7 @@ function payloadFor(logId: string): string {
       </template>
       <ElAlert
         v-if="transactionDataLoadFailed"
-        :title="$t('page.finance.messages.loadFailed')"
+        :title="$t('finance.messages.loadFailed')"
         class="payment-evidence__alert"
         type="error"
       />
@@ -192,7 +192,7 @@ function payloadFor(logId: string): string {
       v-access:code="'finance:provider-callback:log'"
       @click="showCallbackLogs"
     >
-      {{ $t('page.finance.paymentTransaction.callbackLogs') }}
+      {{ $t('finance.paymentTransaction.callbackLogs') }}
     </ElButton>
 
     <template v-else>
@@ -200,17 +200,17 @@ function payloadFor(logId: string): string {
         class="payment-evidence__callback-heading"
         access-code="finance:provider-callback:log"
         :loading="callbackLogsLoading"
-        :title="$t('page.finance.paymentTransaction.callbackLogs')"
+        :title="$t('finance.paymentTransaction.callbackLogs')"
         @refresh="refreshCallbackLogs"
       />
       <ElAlert
         v-if="callbackLoadFailed"
-        :title="$t('page.finance.messages.loadFailed')"
+        :title="$t('finance.messages.loadFailed')"
         class="payment-evidence__alert"
         type="error"
       >
         <ElButton :loading="callbackLogsLoading" @click="refreshCallbackLogs">
-          {{ $t('page.finance.common.retry') }}
+          {{ $t('finance.common.retry') }}
         </ElButton>
       </ElAlert>
       <CallbackGrid class="payment-evidence__callback-grid">
@@ -227,7 +227,7 @@ function payloadFor(logId: string): string {
             class="payment-evidence__pair-list payment-evidence__payment-result"
           >
             <div>
-              <dt>{{ $t('page.finance.fields.paymentType') }}</dt>
+              <dt>{{ $t('finance.fields.paymentType') }}</dt>
               <dd>
                 {{
                   row.paymentType
@@ -237,7 +237,7 @@ function payloadFor(logId: string): string {
               </dd>
             </div>
             <div>
-              <dt>{{ $t('page.finance.fields.outcome') }}</dt>
+              <dt>{{ $t('finance.fields.outcome') }}</dt>
               <dd>
                 {{
                   row.outcome
@@ -253,13 +253,13 @@ function payloadFor(logId: string): string {
             class="payment-evidence__pair-list payment-evidence__payment-references"
           >
             <div>
-              <dt>{{ $t('page.finance.fields.paymentSubTransactionId') }}</dt>
+              <dt>{{ $t('finance.fields.paymentSubTransactionId') }}</dt>
               <dd :title="row.paymentSubTransactionId || '-'">
                 {{ row.paymentSubTransactionId || '-' }}
               </dd>
             </div>
             <div>
-              <dt>{{ $t('page.finance.fields.paymentNo') }}</dt>
+              <dt>{{ $t('finance.fields.paymentNo') }}</dt>
               <dd :title="row.paymentNo || '-'">{{ row.paymentNo || '-' }}</dd>
             </div>
           </dl>
@@ -284,7 +284,7 @@ function payloadFor(logId: string): string {
                   text
                   type="primary"
                 >
-                  {{ $t('page.finance.paymentTransaction.payload') }}
+                  {{ $t('finance.paymentTransaction.payload') }}
                 </ElButton>
               </template>
               <pre

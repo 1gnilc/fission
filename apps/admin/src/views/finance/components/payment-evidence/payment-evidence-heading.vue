@@ -21,9 +21,9 @@ const emit = defineEmits<{ refresh: [] }>();
     <ElButton
       v-access:code="accessCode"
       :aria-busy="loading"
-      :aria-label="$t('page.finance.common.refresh')"
+      :aria-label="$t('finance.common.refresh')"
       :disabled="loading"
-      :title="$t('page.finance.common.refresh')"
+      :title="$t('finance.common.refresh')"
       circle
       text
       @click="emit('refresh')"

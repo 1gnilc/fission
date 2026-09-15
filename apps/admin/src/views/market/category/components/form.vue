@@ -29,18 +29,18 @@ const schema: VbenFormSchema<ProductCategoryForm>[] = [
   {
     component: 'Input',
     fieldName: 'name',
-    label: $t('page.marketCategory.form.name'),
+    label: $t('marketCategory.form.name'),
     rules: z.string().refine(isValidMarketName, {
-      message: $t('page.marketCategory.validation.name'),
+      message: $t('marketCategory.validation.name'),
     }),
   },
   {
     component: 'Input',
     componentProps: { maxlength: 64 },
     fieldName: 'code',
-    label: $t('page.marketCategory.form.code'),
+    label: $t('marketCategory.form.code'),
     rules: z.string().refine(isValidCategoryCode, {
-      message: $t('page.marketCategory.validation.code'),
+      message: $t('marketCategory.validation.code'),
     }),
   },
 ];
@@ -69,7 +69,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         ? updateProductCategory({ ...values, id: values.id })
         : createProductCategory(values));
       saved.value = true;
-      ElMessage.success($t('page.marketCategory.messages.saveSuccess'));
+      ElMessage.success($t('marketCategory.messages.saveSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -87,8 +87,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     };
     drawerApi.setState({
       title: row.id
-        ? $t('page.marketCategory.drawer.editTitle')
-        : $t('page.marketCategory.drawer.createTitle'),
+        ? $t('marketCategory.drawer.editTitle')
+        : $t('marketCategory.drawer.createTitle'),
     });
     await formApi.reset();
     await nextTick();

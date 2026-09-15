@@ -38,7 +38,7 @@ onBeforeUnmount(() => {
 
 const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
-  confirmText: $t('page.finance.withdrawal.initiateTransfer'),
+  confirmText: $t('finance.withdrawal.initiateTransfer'),
   async onBeforeClose() {
     if (saved.value || forceClose.value) return true;
     return confirmDiscardChanges(Boolean(selectedPaymentChannelId.value));
@@ -51,7 +51,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     try {
       await initiateWithdrawalTransfer(current.id, paymentChannelId);
       saved.value = true;
-      ElMessage.success($t('page.finance.withdrawal.transferAccepted'));
+      ElMessage.success($t('finance.withdrawal.transferAccepted'));
       emit('success');
       await drawerApi.close();
     } catch (error) {
@@ -76,7 +76,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     channels.value = [];
     selectedPaymentChannelId.value = '';
     saved.value = false;
-    drawerApi.setState({ title: $t('page.finance.withdrawal.selectChannel') });
+    drawerApi.setState({ title: $t('finance.withdrawal.selectChannel') });
     loading.value = true;
     try {
       const result = await getWithdrawalTransferChannels(withdrawal.value.id);
@@ -94,17 +94,17 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <ElDescriptionsItem label="ID">
         {{ withdrawal.id }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.amount')">
+      <ElDescriptionsItem :label="$t('finance.fields.amount')">
         {{ withdrawal.amount }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.bankAccount')">
+      <ElDescriptionsItem :label="$t('finance.fields.bankAccount')">
         {{ withdrawal.bankName }} · {{ withdrawal.accountNumber }} ·
         {{ withdrawal.accountHolder }}
       </ElDescriptionsItem>
     </ElDescriptions>
     <ElAlert
-      :title="$t('page.finance.withdrawal.initiateTransferImpact')"
-      class="finance-record-alert withdrawal-transfer-initiation__warning"
+      :title="$t('finance.withdrawal.initiateTransferImpact')"
+      class="withdrawal-transfer-initiation__warning"
       show-icon
       type="warning"
     />
@@ -113,7 +113,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       class="w-full"
       :disabled="loading"
       :loading="loading"
-      :placeholder="$t('page.finance.withdrawal.selectChannel')"
+      :placeholder="$t('finance.withdrawal.selectChannel')"
     >
       <ElOption
         v-for="channel in channels"

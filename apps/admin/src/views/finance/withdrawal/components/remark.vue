@@ -35,7 +35,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!current) return;
     const normalizedInput = input.value.trim();
     if ([...normalizedInput].length > 500) {
-      validationError.value = $t('page.finance.withdrawal.remarkInvalid');
+      validationError.value = $t('finance.withdrawal.remarkInvalid');
       return;
     }
     validationError.value = '';
@@ -46,7 +46,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         normalizedInput || null,
       );
       saved.value = true;
-      ElMessage.success($t('page.finance.messages.saved'));
+      ElMessage.success($t('finance.messages.saved'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -63,7 +63,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     initialInput.value = input.value;
     validationError.value = '';
     saved.value = false;
-    const title = $t('page.finance.withdrawal.editRemark');
+    const title = $t('finance.withdrawal.editRemark');
     drawerApi.setState({ confirmText: title, title });
   },
 });
@@ -75,25 +75,25 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <ElDescriptionsItem label="ID">
         {{ context.withdrawal.id }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.amount')">
+      <ElDescriptionsItem :label="$t('finance.fields.amount')">
         {{ context.withdrawal.amount }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.transactionNo')">
+      <ElDescriptionsItem :label="$t('finance.fields.transactionNo')">
         {{ context.withdrawal.transactionNo || '-' }}
       </ElDescriptionsItem>
     </ElDescriptions>
     <ElInput
       v-model="input"
       class="withdrawal-remark__input"
-      :placeholder="$t('page.finance.withdrawal.remark')"
-      :aria-label="$t('page.finance.withdrawal.remark')"
+      :placeholder="$t('finance.withdrawal.remark')"
+      :aria-label="$t('finance.withdrawal.remark')"
       type="textarea"
       @input="validationError = ''"
     />
     <ElAlert
       v-if="validationError"
       :title="validationError"
-      class="finance-record-alert withdrawal-remark__alert"
+      class="withdrawal-remark__alert"
       show-icon
       type="error"
     />

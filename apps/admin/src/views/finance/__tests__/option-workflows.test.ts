@@ -348,9 +348,9 @@ describe('finance option resource workflows', () => {
     }
     expect(new Set(messages)).toEqual(
       new Set([
-        'page.finance.validation.nonNegativeAmount',
-        'page.finance.validation.positiveAmount',
-        'page.finance.validation.positiveIntegerAmount',
+        'finance.validation.nonNegativeAmount',
+        'finance.validation.positiveAmount',
+        'finance.validation.positiveIntegerAmount',
       ]),
     );
   });
@@ -484,9 +484,7 @@ describe('finance option resource workflows', () => {
     expect(
       bankWrapper
         .findAll('button')
-        .find(
-          (candidate) => candidate.text() === 'page.finance.paymentBank.import',
-        )
+        .find((candidate) => candidate.text() === 'finance.paymentBank.import')
         ?.attributes('data-variant'),
     ).toBe('outline');
     expect(actionWithAuth('finance:payment-bank:update')).toBeDefined();
@@ -587,30 +585,25 @@ describe('finance option resource workflows', () => {
       .filter((child) => child !== popover.element)
       .map((child) => child.textContent)
       .join('\n');
+    expect(inlineText).toContain('finance.paymentProviders.nekpay: NGR044');
     expect(inlineText).toContain(
-      'page.finance.paymentProviders.nekpay: NGR044',
+      'finance.paymentProviders.watchpay: WATCH-ACCESS-BANK',
     );
-    expect(inlineText).toContain(
-      'page.finance.paymentProviders.watchpay: WATCH-ACCESS-BANK',
-    );
-    expect(inlineText).not.toContain(
-      'page.finance.paymentProviders.suppay: 044',
+    expect(inlineText).not.toContain('finance.paymentProviders.suppay: 044');
+    expect(popover.get('[data-popover-content]').text()).toContain(
+      'finance.paymentProviders.nekpay: NGR044',
     );
     expect(popover.get('[data-popover-content]').text()).toContain(
-      'page.finance.paymentProviders.nekpay: NGR044',
+      'finance.paymentProviders.watchpay: WATCH-ACCESS-BANK',
     );
     expect(popover.get('[data-popover-content]').text()).toContain(
-      'page.finance.paymentProviders.watchpay: WATCH-ACCESS-BANK',
-    );
-    expect(popover.get('[data-popover-content]').text()).toContain(
-      'page.finance.paymentProviders.suppay: 044',
+      'finance.paymentProviders.suppay: 044',
     );
     expect(
-      wrapper.text().split('page.finance.paymentProviders.suppay: 044').length -
-        1,
+      wrapper.text().split('finance.paymentProviders.suppay: 044').length - 1,
     ).toBe(1);
     expect(runtime.translate).toHaveBeenCalledWith(
-      'page.finance.paymentBank.providerCodeCount',
+      'finance.paymentBank.providerCodeCount',
       { count: 3 },
     );
     expect(wrapper.findAll('span').some((node) => node.text() === '-')).toBe(
@@ -629,7 +622,7 @@ describe('finance option resource workflows', () => {
     const wrapper = mountPage(PaymentChannelPage);
     await flushPromises();
     const action = runtime.actions.find(
-      ({ text }) => text === 'page.finance.paymentChannel.queryBalance',
+      ({ text }) => text === 'finance.paymentChannel.queryBalance',
     );
     if (!action?.onClick) throw new Error('Missing Mch balance query action');
 
@@ -639,19 +632,19 @@ describe('finance option resource workflows', () => {
     expect(runtime.api.queryPaymentChannelMchBalance).toHaveBeenCalledWith('7');
     expect(runtime.api.getPaymentChannels).toHaveBeenCalledTimes(2);
     expect(runtime.translate).toHaveBeenCalledWith(
-      'page.finance.paymentChannel.balanceUnknown',
+      'finance.paymentChannel.balanceUnknown',
     );
     expect(runtime.translate).toHaveBeenCalledWith(
-      'page.finance.paymentChannel.balanceResult',
+      'finance.paymentChannel.balanceResult',
       {
         available: '150.00',
-        frozen: 'page.finance.paymentChannel.balanceUnknown',
-        total: 'page.finance.paymentChannel.balanceUnknown',
+        frozen: 'finance.paymentChannel.balanceUnknown',
+        total: 'finance.paymentChannel.balanceUnknown',
       },
     );
     expect(runtime.alert).toHaveBeenCalledWith(
-      'page.finance.paymentChannel.balanceResult',
-      'page.finance.paymentChannel.queryBalance',
+      'finance.paymentChannel.balanceResult',
+      'finance.paymentChannel.queryBalance',
     );
     wrapper.unmount();
   });
@@ -749,7 +742,7 @@ describe('finance option resource workflows', () => {
     await options.onConfirm();
 
     expect(runtime.messageError).toHaveBeenCalledWith(
-      'page.finance.paymentBank.messages.providerBankCodeRequired',
+      'finance.paymentBank.messages.providerBankCodeRequired',
     );
     expect(runtime.api.createPaymentBank).not.toHaveBeenCalled();
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
@@ -1043,7 +1036,7 @@ describe('finance option resource workflows', () => {
     await options.onConfirm();
 
     expect(runtime.messageError).toHaveBeenCalledWith(
-      'page.finance.paymentChannel.queryPairRequired',
+      'finance.paymentChannel.queryPairRequired',
     );
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
     expect(runtime.api.createPaymentChannel).not.toHaveBeenCalled();
@@ -1147,7 +1140,7 @@ describe('finance option resource workflows', () => {
     await options.onConfirm();
 
     expect(runtime.messageError).toHaveBeenCalledWith(
-      'page.finance.paymentChannel.queryPairRequired',
+      'finance.paymentChannel.queryPairRequired',
     );
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
     expect(runtime.api.updatePaymentChannel).not.toHaveBeenCalled();
@@ -1162,7 +1155,7 @@ describe('finance option resource workflows', () => {
     await options.onConfirm();
 
     expect(runtime.messageError).toHaveBeenCalledWith(
-      'page.finance.paymentChannel.queryPairRequired',
+      'finance.paymentChannel.queryPairRequired',
     );
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
     expect(runtime.api.createPaymentChannel).not.toHaveBeenCalled();

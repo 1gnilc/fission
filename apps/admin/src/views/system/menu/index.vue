@@ -122,19 +122,19 @@ async function onDelete(row: MenuApi.Menu) {
   );
   try {
     await ElMessageBox.confirm(
-      $t('page.systemMenu.messages.removeImpactConfirm', {
+      $t('systemMenu.messages.removeImpactConfirm', {
         descendants: subtreeIds.size - 1,
         name: $t(row.title),
         roles: affectedRoles.length,
       }),
-      $t('page.systemMenu.messages.removeTitle'),
+      $t('systemMenu.messages.removeTitle'),
       { type: 'warning' },
     );
   } catch {
     return;
   }
   await removeMenu(row.id);
-  ElMessage.success($t('page.systemMenu.messages.removeSuccess'));
+  ElMessage.success($t('systemMenu.messages.removeSuccess'));
   await gridApi.query();
 }
 
@@ -150,7 +150,7 @@ function refresh() {
 <template>
   <Page auto-content-height>
     <FormDrawer @success="refresh" />
-    <Grid :table-title="$t('page.systemMenu.title')">
+    <Grid :table-title="$t('systemMenu.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'system:menu:create'"
@@ -158,7 +158,7 @@ function refresh() {
           @click="onCreate()"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.systemMenu.actions.create') }}
+          {{ $t('systemMenu.actions.create') }}
         </VbenButton>
       </template>
 
@@ -189,9 +189,7 @@ function refresh() {
       <template #status="{ row }">
         <ElTag :type="row.status ? 'success' : 'info'" effect="plain">
           {{
-            row.status
-              ? $t('page.rbacCommon.enabled')
-              : $t('page.rbacCommon.disabled')
+            row.status ? $t('rbacCommon.enabled') : $t('rbacCommon.disabled')
           }}
         </ElTag>
       </template>
@@ -202,15 +200,15 @@ function refresh() {
             {
               auth: 'system:menu:create',
               disabled: !canAppend(row),
-              text: $t('page.systemMenu.actions.append'),
+              text: $t('systemMenu.actions.append'),
               onClick: () => onCreate(row.id),
             },
             {
               auth: 'system:menu:update',
               disabled: row.builtIn,
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               tooltip: row.builtIn
-                ? $t('page.rbacCommon.builtInProtected')
+                ? $t('rbacCommon.builtInProtected')
                 : undefined,
               onClick: () => onEdit(row),
             },
@@ -220,7 +218,7 @@ function refresh() {
               auth: 'system:menu:remove',
               danger: true,
               disabled: row.builtIn || hasBuiltInDescendant(row),
-              text: $t('page.rbacCommon.remove'),
+              text: $t('rbacCommon.remove'),
               onClick: () => onDelete(row),
             },
           ]"

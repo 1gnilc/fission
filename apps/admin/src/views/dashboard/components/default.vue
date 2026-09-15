@@ -39,13 +39,13 @@ const initials = computed(() => {
       </div>
       <div class="min-w-0">
         <p class="mb-1 text-sm text-muted-foreground">
-          {{ $t('page.dashboard.currentAdmin') }}
+          {{ $t('dashboard.currentAdmin') }}
         </p>
         <h1 class="break-words text-2xl font-semibold">
           {{ userInfo?.nickname || userInfo?.username }}
         </h1>
         <p class="mt-1 break-words text-sm text-muted-foreground">
-          {{ userInfo?.desc || $t('page.dashboard.emptyDescription') }}
+          {{ userInfo?.desc || $t('dashboard.emptyDescription') }}
         </p>
       </div>
     </header>
@@ -53,18 +53,18 @@ const initials = computed(() => {
     <div class="grid gap-5 py-6 lg:grid-cols-2">
       <section class="rounded-md border border-border bg-card p-5">
         <h2 class="text-base font-semibold">
-          {{ $t('page.dashboard.basicInfo') }}
+          {{ $t('dashboard.basicInfo') }}
         </h2>
         <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
           <div class="min-w-0">
             <dt class="text-muted-foreground">
-              {{ $t('page.dashboard.username') }}
+              {{ $t('dashboard.username') }}
             </dt>
             <dd class="mt-1 break-all font-medium">{{ userInfo?.username }}</dd>
           </div>
           <div class="min-w-0">
             <dt class="text-muted-foreground">
-              {{ $t('page.dashboard.defaultHome') }}
+              {{ $t('dashboard.defaultHome') }}
             </dt>
             <dd class="mt-1 break-all font-medium">
               {{ userInfo?.homePath || '/dashboard' }}
@@ -76,7 +76,7 @@ const initials = computed(() => {
       <section class="rounded-md border border-border bg-card p-5">
         <div class="flex items-center justify-between gap-3">
           <h2 class="text-base font-semibold">
-            {{ $t('page.dashboard.roleCodes') }}
+            {{ $t('dashboard.roleCodes') }}
           </h2>
           <span class="text-sm text-muted-foreground">{{
             roleCodes.length
@@ -92,7 +92,7 @@ const initials = computed(() => {
           </span>
         </div>
         <p v-else class="mt-4 text-sm text-muted-foreground">
-          {{ $t('page.dashboard.emptyRoleCodes') }}
+          {{ $t('dashboard.emptyRoleCodes') }}
         </p>
       </section>
     </div>
@@ -100,7 +100,7 @@ const initials = computed(() => {
     <section class="rounded-md border border-border bg-card p-5">
       <div class="flex items-center justify-between gap-3">
         <h2 class="text-base font-semibold">
-          {{ $t('page.dashboard.accessCodes') }}
+          {{ $t('dashboard.accessCodes') }}
         </h2>
         <span class="text-sm text-muted-foreground">{{
           accessCodes.length
@@ -119,7 +119,7 @@ const initials = computed(() => {
         </code>
       </div>
       <p v-else class="mt-4 text-sm text-muted-foreground">
-        {{ $t('page.dashboard.emptyAccessCodes') }}
+        {{ $t('dashboard.emptyAccessCodes') }}
       </p>
     </section>
   </main>

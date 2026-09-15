@@ -121,7 +121,7 @@ function remove(option: ChecklistOption) {
     <section class="shrink-0 border-b border-border pb-4">
       <div class="mb-3 flex items-center justify-between gap-3">
         <h3 class="text-sm font-medium">
-          {{ $t('page.rbacCommon.selected') }}
+          {{ $t('rbacCommon.selected') }}
         </h3>
         <span class="text-xs text-muted-foreground">
           {{ selected.length }} / {{ options.length }}
@@ -140,7 +140,7 @@ function remove(option: ChecklistOption) {
         </ElTag>
       </div>
       <span v-else class="text-sm text-muted-foreground">
-        {{ $t('page.rbacCommon.noneSelected') }}
+        {{ $t('rbacCommon.noneSelected') }}
       </span>
     </section>
 
@@ -149,7 +149,7 @@ function remove(option: ChecklistOption) {
       <ElInput
         v-model="filter"
         clearable
-        :placeholder="$t('page.rbacCommon.filterPlaceholder')"
+        :placeholder="$t('rbacCommon.filterPlaceholder')"
         class="mb-4 shrink-0"
       >
         <template #prefix>
@@ -189,7 +189,7 @@ function remove(option: ChecklistOption) {
         </ElCheckboxGroup>
         <ElEmpty
           v-else
-          :description="$t('page.rbacCommon.noMatches')"
+          :description="$t('rbacCommon.noMatches')"
           :image-size="72"
         />
       </div>

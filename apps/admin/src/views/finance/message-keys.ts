@@ -8,92 +8,91 @@ import type {
 import type { SettingApi } from '#/api/setting';
 
 export const referralTierMessageKeys = {
-  DIAMOND: 'page.referralTiers.DIAMOND',
-  GOLD: 'page.referralTiers.GOLD',
-  PLATINUM: 'page.referralTiers.PLATINUM',
-  REGULAR: 'page.referralTiers.REGULAR',
+  DIAMOND: 'referralTiers.DIAMOND',
+  GOLD: 'referralTiers.GOLD',
+  PLATINUM: 'referralTiers.PLATINUM',
+  REGULAR: 'referralTiers.REGULAR',
 } satisfies Record<SettingApi.ReferralTier, string>;
 
 export const ledgerDirectionMessageKeys = {
-  EXPENSE: 'page.finance.ledgerDirections.EXPENSE',
-  INCOME: 'page.finance.ledgerDirections.INCOME',
+  EXPENSE: 'finance.ledgerDirections.EXPENSE',
+  INCOME: 'finance.ledgerDirections.INCOME',
 } satisfies Record<LedgerApi.LedgerDirection, string>;
 
 export const ledgerTypeMessageKeys = {
-  COMPANY_REWARD: 'page.finance.ledgerTypes.COMPANY_REWARD',
-  DEPOSIT: 'page.finance.ledgerTypes.DEPOSIT',
-  DEPOSIT_GIFT: 'page.finance.ledgerTypes.DEPOSIT_GIFT',
-  PENALTY: 'page.finance.ledgerTypes.PENALTY',
-  PRODUCT_EARNING_TRANSFER: 'page.finance.ledgerTypes.PRODUCT_EARNING_TRANSFER',
-  PRODUCT_PURCHASE: 'page.finance.ledgerTypes.PRODUCT_PURCHASE',
-  REFERRAL_LEVEL_REWARD: 'page.finance.ledgerTypes.REFERRAL_LEVEL_REWARD',
-  REFERRAL_TIER_REWARD: 'page.finance.ledgerTypes.REFERRAL_TIER_REWARD',
-  REGISTRATION_GIFT: 'page.finance.ledgerTypes.REGISTRATION_GIFT',
-  WITHDRAWAL_HOLD: 'page.finance.ledgerTypes.WITHDRAWAL_HOLD',
-  WITHDRAWAL_RELEASE: 'page.finance.ledgerTypes.WITHDRAWAL_RELEASE',
-  WORK_EARNING: 'page.finance.ledgerTypes.WORK_EARNING',
+  COMPANY_REWARD: 'finance.ledgerTypes.COMPANY_REWARD',
+  DEPOSIT: 'finance.ledgerTypes.DEPOSIT',
+  DEPOSIT_GIFT: 'finance.ledgerTypes.DEPOSIT_GIFT',
+  PENALTY: 'finance.ledgerTypes.PENALTY',
+  PRODUCT_EARNING_TRANSFER: 'finance.ledgerTypes.PRODUCT_EARNING_TRANSFER',
+  PRODUCT_PURCHASE: 'finance.ledgerTypes.PRODUCT_PURCHASE',
+  REFERRAL_LEVEL_REWARD: 'finance.ledgerTypes.REFERRAL_LEVEL_REWARD',
+  REFERRAL_TIER_REWARD: 'finance.ledgerTypes.REFERRAL_TIER_REWARD',
+  REGISTRATION_GIFT: 'finance.ledgerTypes.REGISTRATION_GIFT',
+  WITHDRAWAL_HOLD: 'finance.ledgerTypes.WITHDRAWAL_HOLD',
+  WITHDRAWAL_RELEASE: 'finance.ledgerTypes.WITHDRAWAL_RELEASE',
+  WORK_EARNING: 'finance.ledgerTypes.WORK_EARNING',
 } satisfies Record<LedgerApi.LedgerType, string>;
 
 export const collectionOrderStatusMessageKeys = {
-  FAILED: 'page.finance.collectionOrderStatuses.FAILED',
-  SUCCEEDED: 'page.finance.collectionOrderStatuses.SUCCEEDED',
-  UNPAID: 'page.finance.collectionOrderStatuses.UNPAID',
+  FAILED: 'finance.collectionOrderStatuses.FAILED',
+  SUCCEEDED: 'finance.collectionOrderStatuses.SUCCEEDED',
+  UNPAID: 'finance.collectionOrderStatuses.UNPAID',
 } satisfies Record<DepositApi.CollectionOrderStatus, string>;
 
 export const transferOrderStatusMessageKeys = {
-  ACCEPTED: 'page.finance.transferOrderStatuses.ACCEPTED',
-  FAILED: 'page.finance.transferOrderStatuses.FAILED',
-  PROCESSING: 'page.finance.transferOrderStatuses.PROCESSING',
-  REJECTED: 'page.finance.transferOrderStatuses.REJECTED',
-  SUCCEEDED: 'page.finance.transferOrderStatuses.SUCCEEDED',
+  ACCEPTED: 'finance.transferOrderStatuses.ACCEPTED',
+  FAILED: 'finance.transferOrderStatuses.FAILED',
+  PROCESSING: 'finance.transferOrderStatuses.PROCESSING',
+  REJECTED: 'finance.transferOrderStatuses.REJECTED',
+  SUCCEEDED: 'finance.transferOrderStatuses.SUCCEEDED',
 } satisfies Record<WithdrawalApi.TransferOrderStatus, string>;
 
 export const depositStatusMessageKeys = {
-  CANCELLED: 'page.finance.depositStatuses.CANCELLED',
-  PAID: 'page.finance.depositStatuses.PAID',
-  PENDING: 'page.finance.depositStatuses.PENDING',
+  CANCELLED: 'finance.depositStatuses.CANCELLED',
+  PAID: 'finance.depositStatuses.PAID',
+  PENDING: 'finance.depositStatuses.PENDING',
 } satisfies Record<DepositApi.DepositStatus, string>;
 
 export const depositSourceMessageKeys = {
-  ADMIN: 'page.finance.depositSources.ADMIN',
-  PROVIDER: 'page.finance.depositSources.PROVIDER',
+  ADMIN: 'finance.depositSources.ADMIN',
+  PROVIDER: 'finance.depositSources.PROVIDER',
 } satisfies Record<DepositApi.DepositSource, string>;
 
 export const withdrawalStatusMessageKeys = {
-  APPROVED: 'page.finance.withdrawalStatuses.APPROVED',
-  PAID: 'page.finance.withdrawalStatuses.PAID',
-  PENDING: 'page.finance.withdrawalStatuses.PENDING',
-  REJECTED: 'page.finance.withdrawalStatuses.REJECTED',
-  TRANSFER_FAILED: 'page.finance.withdrawalStatuses.TRANSFER_FAILED',
-  TRANSFER_INITIATING: 'page.finance.withdrawalStatuses.TRANSFER_INITIATING',
-  TRANSFER_RETRY_PENDING:
-    'page.finance.withdrawalStatuses.TRANSFER_RETRY_PENDING',
-  TRANSFERRING: 'page.finance.withdrawalStatuses.TRANSFERRING',
+  APPROVED: 'finance.withdrawalStatuses.APPROVED',
+  PAID: 'finance.withdrawalStatuses.PAID',
+  PENDING: 'finance.withdrawalStatuses.PENDING',
+  REJECTED: 'finance.withdrawalStatuses.REJECTED',
+  TRANSFER_FAILED: 'finance.withdrawalStatuses.TRANSFER_FAILED',
+  TRANSFER_INITIATING: 'finance.withdrawalStatuses.TRANSFER_INITIATING',
+  TRANSFER_RETRY_PENDING: 'finance.withdrawalStatuses.TRANSFER_RETRY_PENDING',
+  TRANSFERRING: 'finance.withdrawalStatuses.TRANSFERRING',
 } satisfies Record<WithdrawalApi.WithdrawalStatus, string>;
 
 export const paymentTransactionStatusMessageKeys = {
-  CLOSED: 'page.finance.paymentTransactionStatuses.CLOSED',
-  COMPLETED: 'page.finance.paymentTransactionStatuses.COMPLETED',
-  FAILED: 'page.finance.paymentTransactionStatuses.FAILED',
-  IN_PROGRESS: 'page.finance.paymentTransactionStatuses.IN_PROGRESS',
+  CLOSED: 'finance.paymentTransactionStatuses.CLOSED',
+  COMPLETED: 'finance.paymentTransactionStatuses.COMPLETED',
+  FAILED: 'finance.paymentTransactionStatuses.FAILED',
+  IN_PROGRESS: 'finance.paymentTransactionStatuses.IN_PROGRESS',
 } satisfies Record<PaymentTransactionApi.PaymentTransactionStatus, string>;
 
 export const paymentTransactionTypeMessageKeys = {
-  DEPOSIT: 'page.finance.paymentTransactionTypes.DEPOSIT',
-  WITHDRAWAL: 'page.finance.paymentTransactionTypes.WITHDRAWAL',
+  DEPOSIT: 'finance.paymentTransactionTypes.DEPOSIT',
+  WITHDRAWAL: 'finance.paymentTransactionTypes.WITHDRAWAL',
 } satisfies Record<PaymentTransactionApi.PaymentTransactionType, string>;
 
 export const paymentOperationMessageKeys = {
-  COLLECTION: 'page.finance.paymentOperations.COLLECTION',
-  TRANSFER: 'page.finance.paymentOperations.TRANSFER',
+  COLLECTION: 'finance.paymentOperations.COLLECTION',
+  TRANSFER: 'finance.paymentOperations.TRANSFER',
 } satisfies Record<PaymentTransactionApi.PaymentOperation, string>;
 
 export const paymentSubTransactionTypeMessageKeys = {
-  INITIAL: 'page.finance.paymentSubTransactionTypes.INITIAL',
-  REPEAT: 'page.finance.paymentSubTransactionTypes.REPEAT',
+  INITIAL: 'finance.paymentSubTransactionTypes.INITIAL',
+  REPEAT: 'finance.paymentSubTransactionTypes.REPEAT',
 } satisfies Record<ProviderCallbackLogApi.PaymentSubTransactionType, string>;
 
 export const paymentSubTransactionOutcomeMessageKeys = {
-  FAILED: 'page.finance.paymentSubTransactionOutcomes.FAILED',
-  SUCCEEDED: 'page.finance.paymentSubTransactionOutcomes.SUCCEEDED',
+  FAILED: 'finance.paymentSubTransactionOutcomes.FAILED',
+  SUCCEEDED: 'finance.paymentSubTransactionOutcomes.SUCCEEDED',
 } satisfies Record<ProviderCallbackLogApi.PaymentSubTransactionOutcome, string>;

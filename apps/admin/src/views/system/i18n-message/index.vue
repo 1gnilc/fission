@@ -87,12 +87,12 @@ function openForm(row?: I18nMessageApi.MessageItem) {
 
 async function onDelete(row: I18nMessageApi.MessageItem) {
   await removeI18nMessage(row.messageKey);
-  ElMessage.success($t('page.i18nMessage.messages.removeSuccess'));
+  ElMessage.success($t('i18nMessage.messages.removeSuccess'));
   if (row.category === 'admin') {
     try {
       await reloadDynamicMessages();
     } catch {
-      ElMessage.warning($t('page.i18nMessage.messages.runtimeReloadFailed'));
+      ElMessage.warning($t('i18nMessage.messages.runtimeReloadFailed'));
     }
   }
   await gridApi.query();
@@ -110,7 +110,7 @@ onMounted(async () => {
 <template>
   <Page auto-content-height>
     <FormDrawer @success="refresh" />
-    <Grid :table-title="$t('page.i18nMessage.title')">
+    <Grid :table-title="$t('i18nMessage.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'system:i18n-message:save'"
@@ -119,7 +119,7 @@ onMounted(async () => {
           @click="openForm()"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.i18nMessage.actions.create') }}
+          {{ $t('i18nMessage.actions.create') }}
         </VbenButton>
       </template>
 
@@ -146,7 +146,7 @@ onMounted(async () => {
           :actions="[
             {
               auth: 'system:i18n-message:save',
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               onClick: () => openForm(row),
             },
           ]"
@@ -154,9 +154,9 @@ onMounted(async () => {
             {
               auth: 'system:i18n-message:remove',
               danger: true,
-              text: $t('page.i18nMessage.actions.remove'),
+              text: $t('i18nMessage.actions.remove'),
               popConfirm: {
-                title: $t('page.i18nMessage.messages.removeConfirm', {
+                title: $t('i18nMessage.messages.removeConfirm', {
                   key: row.messageKey,
                 }),
                 confirm: () => onDelete(row),

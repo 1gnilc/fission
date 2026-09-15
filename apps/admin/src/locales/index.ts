@@ -27,13 +27,13 @@ const elementLocale = ref<Language>(defaultLocale);
 // vue-i18n 找不到当前语言消息时，统一回退到英文。
 
 // Vite 将每个语言目录包装为延迟加载函数，避免首屏一次加载全部静态 JSON。
-const modules = import.meta.glob('./langs/**/*.json');
+const modules = import.meta.glob('./langs/*/*.json');
 // 后端返回的是按语言组织的完整快照；替换整个对象才能同步反映已删除的 key。
 const dynamicMessages = ref<Record<string, Record<string, unknown>>>({});
 
 // 将 ./langs/{locale}/{namespace}.json 聚合为按语言延迟加载的消息树。
 const localesMap = loadLocalesMapFromDir(
-  /\.\/langs\/([^/]+)\/(.*)\.json$/,
+  /\.\/langs\/([^/]+)\/([^/]+)\.json$/,
   modules,
 );
 /**

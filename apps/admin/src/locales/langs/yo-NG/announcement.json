@@ -1,0 +1,59 @@
+{
+  "title": "Àwọn ìkéde",
+  "actions": {
+    "create": "Ṣẹ̀dá ìkéde",
+    "retry": "Tún gbìyànjú"
+  },
+  "table": {
+    "title": "Àkọlé Gẹ̀ẹ́sì",
+    "scope": "Ààlà ìkéde",
+    "recipientCount": "Iye àwọn olùgbà",
+    "publishedAt": "Àkókò ìtẹ̀jáde",
+    "status": "Ipò",
+    "createTime": "A ṣẹ̀dá"
+  },
+  "form": {
+    "scope": "Ààlà ìkéde",
+    "enabledScopeHint": "Pa ìkéde yìí kí o tó yí ààlà rẹ̀ padà",
+    "title": "Àkọlé",
+    "body": "Àkóónú",
+    "bodyPlaceholder": "Kọ àkóónú ìkéde"
+  },
+  "scopes": {
+    "ALL_CUSTOMERS": "Gbogbo àwọn oníbàárà",
+    "SPECIFIC_CUSTOMERS": "Àwọn oníbàárà pàtó"
+  },
+  "recipients": {
+    "candidates": "Àbájáde ìṣàwárí fóònù",
+    "dialCode": "Kóòdù orílẹ̀-èdè",
+    "phonePrefix": "Ìbẹ̀rẹ̀ nọ́mbà fóònù",
+    "searchPlaceholder": "Tẹ díjítì 4 ó kéré tán",
+    "searchHint": "Ó lè fi Customers 20 hàn ní ẹ̀ẹ̀kan",
+    "searchFailed": "A kò lè ṣàwárí àwọn olùgbà",
+    "retry": "Tún gbìyànjú",
+    "noMatches": "Kò sí oníbàárà tó bá mu",
+    "selected": "Àwọn Customer tí a yàn: {count}",
+    "noneSelected": "A kò tíì yan Customer"
+  },
+  "drawer": {
+    "createTitle": "Ṣẹ̀dá ìkéde",
+    "editTitle": "Ṣàtúnṣe ìkéde"
+  },
+  "validation": {
+    "scopeRequired": "Yan ààlà ìkéde",
+    "recipientsRequired": "Yan olùgbà 1 sí {count} fún ìkéde pàtó",
+    "recipientLimit": "Ìkéde pàtó lè ní olùgbà {count} ní púpọ̀ jù",
+    "variantIncomplete": "Gẹ̀ẹ́sì jẹ́ dandan; ìtumọ̀ àṣàyàn nílò Àkọlé àti Àkóónú",
+    "uploadPending": "Dúró kí ìgbésókè àwọn àwòrán àkóónú parí"
+  },
+  "messages": {
+    "bodyImageUploadFailed": "Ìgbésókè àwòrán àkóónú kùnà. Tún gbìyànjú.",
+    "detailLoadFailed": "A kò lè gba àlàyé ìkéde",
+    "saveSuccess": "A ti fi ìkéde pamọ́",
+    "statusConfirm": "Yí ipò ìkéde yìí padà?",
+    "statusTitle": "Yí ipò ìkéde padà",
+    "statusSuccess": "A ti ṣàtúnṣe ipò ìkéde",
+    "removeConfirm": "Paarẹ́ ìkéde yìí kí o sì fi Managed Images rẹ̀ sílẹ̀?",
+    "removeSuccess": "A ti pa ìkéde rẹ́"
+  }
+}

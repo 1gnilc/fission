@@ -73,8 +73,8 @@ function onEdit(row: ContentApi.Announcement) {
 async function onEnabledChange(enabled: boolean, row: ContentApi.Announcement) {
   try {
     await ElMessageBox.confirm(
-      $t('page.announcement.messages.statusConfirm'),
-      $t('page.announcement.messages.statusTitle'),
+      $t('announcement.messages.statusConfirm'),
+      $t('announcement.messages.statusTitle'),
       { type: 'warning' },
     );
   } catch {
@@ -82,7 +82,7 @@ async function onEnabledChange(enabled: boolean, row: ContentApi.Announcement) {
   }
   try {
     await (enabled ? enableAnnouncement(row.id) : disableAnnouncement(row.id));
-    ElMessage.success($t('page.announcement.messages.statusSuccess'));
+    ElMessage.success($t('announcement.messages.statusSuccess'));
     await gridApi.query();
     return true;
   } catch {
@@ -92,7 +92,7 @@ async function onEnabledChange(enabled: boolean, row: ContentApi.Announcement) {
 
 async function onDelete(row: ContentApi.Announcement) {
   await removeAnnouncement(row.id);
-  ElMessage.success($t('page.announcement.messages.removeSuccess'));
+  ElMessage.success($t('announcement.messages.removeSuccess'));
   await gridApi.query();
 }
 
@@ -104,7 +104,7 @@ function refresh() {
 <template>
   <Page auto-content-height>
     <FormDrawer @success="refresh" />
-    <Grid :table-title="$t('page.announcement.title')">
+    <Grid :table-title="$t('announcement.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'content:announcement:create'"
@@ -112,7 +112,7 @@ function refresh() {
           @click="onCreate"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.announcement.actions.create') }}
+          {{ $t('announcement.actions.create') }}
         </VbenButton>
       </template>
 
@@ -137,7 +137,7 @@ function refresh() {
           :actions="[
             {
               auth: 'content:announcement:update',
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               onClick: () => onEdit(row),
             },
           ]"
@@ -145,9 +145,9 @@ function refresh() {
             {
               auth: 'content:announcement:remove',
               danger: true,
-              text: $t('page.rbacCommon.remove'),
+              text: $t('rbacCommon.remove'),
               popConfirm: {
-                title: $t('page.announcement.messages.removeConfirm'),
+                title: $t('announcement.messages.removeConfirm'),
                 confirm: () => onDelete(row),
               },
             },

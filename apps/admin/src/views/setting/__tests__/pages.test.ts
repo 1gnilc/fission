@@ -340,7 +340,7 @@ describe('setting administration pages', () => {
 
     const button = wrapper
       .findAll('button')
-      .find((candidate) => candidate.text().includes('page.rbacCommon.save'));
+      .find((candidate) => candidate.text().includes('rbacCommon.save'));
     expect(button).toBeDefined();
     expect(runtime.accessCodes).toContain('setting:customer-support:update');
 

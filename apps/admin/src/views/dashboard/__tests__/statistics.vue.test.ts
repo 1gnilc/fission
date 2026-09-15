@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import StatisticsDashboard from '../components/statistics-dashboard.vue';
+import StatisticsDashboard from '../components/statistics.vue';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -249,9 +249,9 @@ describe('statistics page', () => {
       timezone: 'Africa/Lagos',
       to: '2026-08-28T03:47:19.000Z',
     });
-    expect(wrapper.text()).not.toContain('page.statistics.overview.title');
-    expect(wrapper.text()).toContain('page.statistics.trend.customerTitle');
-    expect(wrapper.text()).toContain('page.statistics.trend.financeTitle');
+    expect(wrapper.text()).not.toContain('statistics.overview.title');
+    expect(wrapper.text()).toContain('statistics.trend.customerTitle');
+    expect(wrapper.text()).toContain('statistics.trend.financeTitle');
     expect(wrapper.text()).toContain('150.25');
     expect(wrapper.findAll('.statistics-dashboard__metric-card')).toHaveLength(
       10,
@@ -265,28 +265,26 @@ describe('statistics page', () => {
         card.get('.statistics-dashboard__metric-title').text(),
       ),
     ).toEqual([
-      'page.statistics.metrics.customerCount',
-      'page.statistics.metrics.depositCustomerCount',
-      'page.statistics.metrics.firstDepositCustomerCount',
-      'page.statistics.metrics.invitedRegistrationCustomerCount',
-      'page.statistics.metrics.invitedEverDepositedCustomerCount',
-      'page.statistics.metrics.depositAmount',
-      'page.statistics.metrics.withdrawalAmount',
-      'page.statistics.period.currentOnline',
-      'page.statistics.period.todayActive',
-      'page.statistics.metrics.workEarningAmount',
+      'statistics.metrics.customerCount',
+      'statistics.metrics.depositCustomerCount',
+      'statistics.metrics.firstDepositCustomerCount',
+      'statistics.metrics.invitedRegistrationCustomerCount',
+      'statistics.metrics.invitedEverDepositedCustomerCount',
+      'statistics.metrics.depositAmount',
+      'statistics.metrics.withdrawalAmount',
+      'statistics.period.currentOnline',
+      'statistics.period.todayActive',
+      'statistics.metrics.workEarningAmount',
     ]);
     expect(metricCards[3]?.text()).toContain(
-      'page.statistics.metrics.invitedRegistrationCustomerCount',
+      'statistics.metrics.invitedRegistrationCustomerCount',
     );
-    expect(metricCards[3]?.text()).toContain('page.statistics.period.today');
+    expect(metricCards[3]?.text()).toContain('statistics.period.today');
     expect(metricCards[3]?.text()).toContain('5');
-    expect(metricCards[3]?.text()).toContain(
-      'page.statistics.period.cumulative',
-    );
+    expect(metricCards[3]?.text()).toContain('statistics.period.cumulative');
     expect(metricCards[3]?.text()).toContain('25');
     expect(metricCards[4]?.text()).toContain(
-      'page.statistics.metrics.invitedEverDepositedCustomerCount',
+      'statistics.metrics.invitedEverDepositedCustomerCount',
     );
     expect(metricCards[4]?.text()).toContain('2');
     expect(metricCards[4]?.text()).toContain('11');
@@ -312,14 +310,14 @@ describe('statistics page', () => {
       true,
     );
     expect(wrapper.find('.statistics-dashboard__range-trigger').text()).toBe(
-      'page.statistics.rangePresets.last7Days',
+      'statistics.rangePresets.last7Days',
     );
     await wrapper.find('.statistics-dashboard__range-trigger').trigger('click');
     expect(
       wrapper.findAll('.statistics-dashboard__preset-button'),
     ).toHaveLength(8);
     expect(wrapper.find('.statistics-dashboard__refresh-button').text()).toBe(
-      'page.statistics.actions.refresh',
+      'statistics.actions.refresh',
     );
     expect(
       wrapper.find('.statistics-dashboard__refresh-button').classes(),
@@ -372,7 +370,7 @@ describe('statistics page', () => {
       true,
     );
     expect(wrapper.find('.statistics-dashboard__range-trigger').text()).toBe(
-      'page.statistics.rangePresets.last7Days',
+      'statistics.rangePresets.last7Days',
     );
     expect(
       wrapper
@@ -387,7 +385,7 @@ describe('statistics page', () => {
       false,
     );
     expect(wrapper.find('.statistics-dashboard__range-trigger').text()).toBe(
-      'page.statistics.rangePresets.lastMonth',
+      'statistics.rangePresets.lastMonth',
     );
     expect(runtime.api.getStatisticsOverview).toHaveBeenCalledTimes(1);
     expect(runtime.api.getStatisticsRange).toHaveBeenCalledWith({
@@ -529,7 +527,7 @@ describe('statistics page', () => {
     await flushPromises();
 
     expect(runtime.chartClears).toBe(previousClearCount + 2);
-    expect(wrapper.text()).toContain('page.statistics.messages.loadFailed');
+    expect(wrapper.text()).toContain('statistics.messages.loadFailed');
     wrapper.unmount();
   });
 
@@ -541,7 +539,7 @@ describe('statistics page', () => {
     const wrapper = mount(StatisticsDashboard);
     await flushPromises();
 
-    expect(wrapper.text()).toContain('page.statistics.messages.loadFailed');
+    expect(wrapper.text()).toContain('statistics.messages.loadFailed');
     expect(wrapper.findAll('.statistics-dashboard__metric-card')).toHaveLength(
       0,
     );

@@ -43,40 +43,40 @@ const schema: VbenFormSchema<RecipientForm>[] = [
     component: 'Select',
     componentProps: { clearable: true, filterable: true, options: [] },
     fieldName: 'paymentBankId',
-    label: $t('page.finance.withdrawal.recipientBank'),
+    label: $t('finance.withdrawal.recipientBank'),
     rules: 'selectRequired',
   },
   {
     component: 'Input',
     fieldName: 'accountHolder',
-    label: $t('page.finance.withdrawal.accountHolder'),
+    label: $t('finance.withdrawal.accountHolder'),
     rules: z
       .string()
       .refine((value) => isValidRecipientDisplayName(value, 100), {
-        message: $t('page.finance.withdrawal.recipientInvalid'),
+        message: $t('finance.withdrawal.recipientInvalid'),
       }),
   },
   {
     component: 'Input',
     fieldName: 'accountNumber',
-    label: $t('page.finance.withdrawal.accountNumber'),
+    label: $t('finance.withdrawal.accountNumber'),
     rules: z
       .string()
       .refine((value) => isValidRecipientProtocolValue(value, 191), {
-        message: $t('page.finance.withdrawal.recipientInvalid'),
+        message: $t('finance.withdrawal.recipientInvalid'),
       }),
   },
   {
     component: 'Input',
     componentProps: { type: 'textarea' },
     fieldName: 'reason',
-    label: $t('page.finance.withdrawal.recipientChangeReason'),
+    label: $t('finance.withdrawal.recipientChangeReason'),
     rules: z
       .string()
       .refine(
         (value) => !value.trim() || isValidRecipientProtocolValue(value, 500),
         {
-          message: $t('page.finance.withdrawal.recipientReasonInvalid'),
+          message: $t('finance.withdrawal.recipientReasonInvalid'),
         },
       ),
   },
@@ -91,7 +91,7 @@ const [Form, formApi] = useVbenForm<RecipientForm>({
 
 const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
-  confirmText: $t('page.rbacCommon.save'),
+  confirmText: $t('rbacCommon.save'),
   async onBeforeClose() {
     if (saved.value || !initialized.value) return true;
     return confirmDiscardChanges(
@@ -115,7 +115,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         reason: values.reason.trim() ? values.reason : null,
       });
       saved.value = true;
-      ElMessage.success($t('page.finance.messages.saved'));
+      ElMessage.success($t('finance.messages.saved'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -139,7 +139,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     };
     withdrawalId.value = withdrawal.id;
     saved.value = false;
-    drawerApi.setState({ title: $t('page.finance.withdrawal.editRecipient') });
+    drawerApi.setState({ title: $t('finance.withdrawal.editRecipient') });
     drawerApi.setState({ loading: true });
     try {
       await formApi.updateSchema([
@@ -184,11 +184,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
   <Drawer class="w-full sm:max-w-xl">
     <ElAlert
       :title="
-        $t('page.finance.withdrawal.recipientChangeImpact', {
+        $t('finance.withdrawal.recipientChangeImpact', {
           id: withdrawalId,
         })
       "
-      class="finance-record-alert withdrawal-recipient__warning"
+      class="withdrawal-recipient__warning"
       show-icon
       type="warning"
     />

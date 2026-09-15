@@ -1,0 +1,34 @@
+{
+  "title": "图片管理",
+  "actions": {
+    "upload": "上传图片",
+    "selectFile": "选择图片",
+    "previewImage": "预览图片",
+    "copyUrl": "复制 URL"
+  },
+  "drawer": {
+    "uploadTitle": "上传图片"
+  },
+  "form": {
+    "file": "图片",
+    "fileHint": "支持 JPEG、PNG、WebP，单个文件不超过 3 MiB"
+  },
+  "table": {
+    "preview": "预览",
+    "url": "URL",
+    "createTime": "创建时间"
+  },
+  "validation": {
+    "fileRequired": "请选择要上传的图片",
+    "invalidFile": "仅支持不超过 3 MiB 的 JPEG、PNG、WebP 图片",
+    "singleFile": "每次只能上传一张图片"
+  },
+  "messages": {
+    "uploadSuccess": "图片上传成功",
+    "uploadFailed": "图片上传失败，请稍后重试",
+    "copySuccess": "URL 复制成功",
+    "removeConfirm": "确定删除这张图片吗？",
+    "removeTitle": "删除图片",
+    "removeSuccess": "图片已删除"
+  }
+}

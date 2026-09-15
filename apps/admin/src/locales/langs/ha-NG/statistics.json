@@ -1,0 +1,58 @@
+{
+  "overview": {
+    "title": "Takaitaccen kasuwanci"
+  },
+  "metrics": {
+    "customerCount": "Yawan kwastomomi",
+    "newCustomerCount": "Sabbin kwastomomi",
+    "depositCustomerCount": "Kwastomomin ajiya",
+    "firstDepositCustomerCount": "Kwastomomin ajiya ta farko",
+    "invitedEverDepositedCustomerCount": "Kwastomomin gayyata da suka taɓa ajiya",
+    "invitedRegistrationCustomerCount": "Kwastomomin da suka yi rajista ta gayyata",
+    "depositAmount": "Adadin ajiya",
+    "withdrawalAmount": "Adadin cire kuɗi",
+    "activeCustomerCount": "Kwastomomi masu aiki",
+    "workEarningAmount": "Adadin ribar aiki"
+  },
+  "period": {
+    "today": "Yau",
+    "cumulative": "Jimilla",
+    "currentOnline": "Yanzu kan layi",
+    "todayActive": "Masu aiki yau"
+  },
+  "range": {
+    "dateTimeRange": "Tazarar lokaci",
+    "startDate": "Ranar farawa",
+    "endDate": "Ranar ƙarewa"
+  },
+  "rangePresets": {
+    "today": "Yau",
+    "yesterday": "Jiya",
+    "last24Hours": "Awanni 24 da suka gabata",
+    "last7Days": "Kwanaki 7 da suka gabata",
+    "last14Days": "Kwanaki 14 da suka gabata",
+    "last30Days": "Kwanaki 30 da suka gabata",
+    "thisMonth": "Wannan wata",
+    "lastMonth": "Watan da ya gabata",
+    "custom": "Na musamman"
+  },
+  "granularity": {
+    "title": "Ma'aunin lokaci",
+    "hour": "Kowane awa",
+    "day": "Kowace rana"
+  },
+  "actions": {
+    "apply": "Aiwatar",
+    "refresh": "Sabunta"
+  },
+  "messages": {
+    "hourRangeExceeded": "Ƙididdigar awa na iya rufe kwanaki 7 kawai",
+    "dayRangeExceeded": "Ƙididdigar rana na iya rufe kwanaki 90 kawai",
+    "rangeRequired": "Zaɓi zangon lokaci",
+    "loadFailed": "Ba a iya loda ƙididdiga ba. Sake gwadawa"
+  },
+  "trend": {
+    "customerTitle": "Yanayin kwastomomi",
+    "financeTitle": "Yanayin kuɗi"
+  }
+}

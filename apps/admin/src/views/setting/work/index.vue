@@ -56,7 +56,7 @@ async function save() {
     };
     await updateWorkSetting(submittedValues);
     initialValue.value = JSON.stringify(submittedValues);
-    ElMessage.success($t('page.finance.messages.saved'));
+    ElMessage.success($t('finance.messages.saved'));
   } finally {
     saving.value = false;
   }
@@ -78,16 +78,16 @@ onMounted(load);
   <Page>
     <section class="setting-page">
       <header class="setting-page__header">
-        <h1>{{ $t('page.finance.workSetting.title') }}</h1>
+        <h1>{{ $t('finance.workSetting.title') }}</h1>
       </header>
 
       <ElAlert
         v-if="loadFailed"
-        :title="$t('page.finance.messages.loadFailed')"
+        :title="$t('finance.messages.loadFailed')"
         type="error"
         show-icon
       >
-        <ElButton @click="load">{{ $t('page.finance.common.retry') }}</ElButton>
+        <ElButton @click="load">{{ $t('finance.common.retry') }}</ElButton>
       </ElAlert>
 
       <ElForm
@@ -98,7 +98,7 @@ onMounted(load);
         :model="form"
         :disabled="loading || saving"
       >
-        <ElFormItem :label="$t('page.finance.fields.allowedWeekdays')">
+        <ElFormItem :label="$t('finance.fields.allowedWeekdays')">
           <ElCheckboxGroup v-model="form.allowedWeekdays">
             <ElCheckbox
               v-for="option in weekdayOptions"
@@ -109,7 +109,7 @@ onMounted(load);
             </ElCheckbox>
           </ElCheckboxGroup>
         </ElFormItem>
-        <ElFormItem :label="$t('page.finance.fields.timeZone')">
+        <ElFormItem :label="$t('finance.fields.timeZone')">
           <ElSelect v-model="form.timeZone" filterable>
             <ElOption
               v-for="option in timeZoneOptions"
@@ -128,7 +128,7 @@ onMounted(load);
             :loading="saving"
             @click="save"
           >
-            {{ $t('page.rbacCommon.save') }}
+            {{ $t('rbacCommon.save') }}
           </ElButton>
         </div>
       </ElForm>

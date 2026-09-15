@@ -38,7 +38,7 @@ function onFileChange(file: UploadFile, files: UploadFiles) {
     files.splice(0);
     selected.value = false;
     void formApi.setFieldValue('files', [], false);
-    ElMessage.error($t('page.systemImage.validation.invalidFile'));
+    ElMessage.error($t('systemImage.validation.invalidFile'));
   }
 }
 
@@ -49,7 +49,7 @@ function onFileRemove() {
 async function handleSubmit(values: ImageUploadForm) {
   const file = values.files[0]?.raw;
   if (!file) {
-    ElMessage.error($t('page.systemImage.validation.fileRequired'));
+    ElMessage.error($t('systemImage.validation.fileRequired'));
     return;
   }
 
@@ -57,11 +57,11 @@ async function handleSubmit(values: ImageUploadForm) {
   try {
     await uploadImage(file);
     saved.value = true;
-    ElMessage.success($t('page.systemImage.messages.uploadSuccess'));
+    ElMessage.success($t('systemImage.messages.uploadSuccess'));
     emit('success');
     await drawerApi.close();
   } catch {
-    ElMessage.error($t('page.systemImage.messages.uploadFailed'));
+    ElMessage.error($t('systemImage.messages.uploadFailed'));
   } finally {
     drawerApi.unlock();
   }
@@ -77,7 +77,7 @@ const schema: VbenFormSchema<ImageUploadForm>[] = [
       listType: 'picture-card',
       onChange: onFileChange,
       onExceed: () =>
-        ElMessage.warning($t('page.systemImage.validation.singleFile')),
+        ElMessage.warning($t('systemImage.validation.singleFile')),
       onRemove: onFileRemove,
     },
     defaultValue: [],
@@ -91,14 +91,14 @@ const schema: VbenFormSchema<ImageUploadForm>[] = [
       }),
       triggerFields: ['files'],
     },
-    description: $t('page.systemImage.form.fileHint'),
+    description: $t('systemImage.form.fileHint'),
     fieldName: 'files',
     formItemClass: 'col-span-full',
-    label: $t('page.systemImage.form.file'),
+    label: $t('systemImage.form.file'),
     renderComponentContent: () => ({
       default: () =>
         h(IconifyIcon, {
-          'aria-label': $t('page.systemImage.actions.selectFile'),
+          'aria-label': $t('systemImage.actions.selectFile'),
           class: 'size-6',
           icon: 'lucide:plus',
         }),
@@ -127,7 +127,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!open) return;
     saved.value = false;
     selected.value = false;
-    drawerApi.setState({ title: $t('page.systemImage.drawer.uploadTitle') });
+    drawerApi.setState({ title: $t('systemImage.drawer.uploadTitle') });
     await formApi.reset();
     await nextTick();
     await formApi.setValues({ files: [] }, false);

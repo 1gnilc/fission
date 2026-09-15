@@ -59,8 +59,8 @@ const loadFailed = ref(false);
 const saved = ref(false);
 
 const bodyImages = useBodyImageUpload({
-  failed: 'page.announcement.messages.bodyImageUploadFailed',
-  pending: 'page.announcement.validation.uploadPending',
+  failed: 'announcement.messages.bodyImageUploadFailed',
+  pending: 'announcement.validation.uploadPending',
 });
 
 function createEmptyVariants(): VariantForm {
@@ -94,7 +94,7 @@ function validateVariants() {
     const hasBody = hasRichTextContent(variant.body);
     if (locale === 'en-US' ? !hasTitle || !hasBody : hasTitle !== hasBody) {
       activeLocale.value = locale;
-      ElMessage.error($t('page.announcement.validation.variantIncomplete'));
+      ElMessage.error($t('announcement.validation.variantIncomplete'));
       return false;
     }
   }
@@ -103,7 +103,7 @@ function validateVariants() {
 
 function validateScope() {
   if (!scope.value) {
-    ElMessage.error($t('page.announcement.validation.scopeRequired'));
+    ElMessage.error($t('announcement.validation.scopeRequired'));
     return false;
   }
   if (
@@ -112,7 +112,7 @@ function validateScope() {
       recipients.value.length > ContentConstants.AnnouncementRecipientLimit)
   ) {
     ElMessage.error(
-      $t('page.announcement.validation.recipientsRequired', {
+      $t('announcement.validation.recipientsRequired', {
         count: ContentConstants.AnnouncementRecipientLimit,
       }),
     );
@@ -191,7 +191,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         ? updateAnnouncement(announcementId.value, data)
         : createAnnouncement(data));
       saved.value = true;
-      ElMessage.success($t('page.announcement.messages.saveSuccess'));
+      ElMessage.success($t('announcement.messages.saveSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -213,8 +213,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     announcementEnabled.value = row?.enabled ?? false;
     drawerApi.setState({
       title: row
-        ? $t('page.announcement.drawer.editTitle')
-        : $t('page.announcement.drawer.createTitle'),
+        ? $t('announcement.drawer.editTitle')
+        : $t('announcement.drawer.createTitle'),
     });
     if (row) {
       await loadDetail();
@@ -230,19 +230,19 @@ const [Drawer, drawerApi] = useVbenDrawer({
   <Drawer class="w-full sm:max-w-5xl">
     <ElAlert
       v-if="loadFailed"
-      :title="$t('page.announcement.messages.detailLoadFailed')"
+      :title="$t('announcement.messages.detailLoadFailed')"
       type="error"
       show-icon
     >
       <VbenButton size="sm" variant="outline" @click="loadDetail">
-        {{ $t('page.announcement.actions.retry') }}
+        {{ $t('announcement.actions.retry') }}
       </VbenButton>
     </ElAlert>
 
     <template v-else>
       <div class="announcement-form__scope">
         <div class="announcement-form__label">
-          {{ $t('page.announcement.form.scope') }}
+          {{ $t('announcement.form.scope') }}
         </div>
         <ElRadioGroup
           :disabled="announcementEnabled"
@@ -258,7 +258,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           </ElRadio>
         </ElRadioGroup>
         <p v-if="announcementEnabled" class="announcement-form__hint">
-          {{ $t('page.announcement.form.enabledScopeHint') }}
+          {{ $t('announcement.form.enabledScopeHint') }}
         </p>
       </div>
 
@@ -278,7 +278,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
             class="announcement-form__label"
             :for="`announcement-title-${locale}`"
           >
-            {{ $t('page.announcement.form.title') }}
+            {{ $t('announcement.form.title') }}
           </label>
           <ElInput
             :id="`announcement-title-${locale}`"
@@ -287,12 +287,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
             show-word-limit
           />
           <div class="announcement-form__label mt-4">
-            {{ $t('page.announcement.form.body') }}
+            {{ $t('announcement.form.body') }}
           </div>
           <VbenTiptap
             v-model="variants[locale].body"
             :image-upload="bodyImages.options"
-            :placeholder="$t('page.announcement.form.bodyPlaceholder')"
+            :placeholder="$t('announcement.form.bodyPlaceholder')"
           />
         </ElTabPane>
       </ElTabs>

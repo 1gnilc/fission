@@ -110,17 +110,17 @@ function onRetry() {
 
     <ElAlert
       v-if="loadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
+      :title="$t('finance.messages.loadFailed')"
       class="payment-transaction-page__alert"
       type="error"
       show-icon
     >
       <ElButton @click="onRetry">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
-    <Grid :table-title="$t('page.finance.paymentTransaction.title')">
+    <Grid :table-title="$t('finance.paymentTransaction.title')">
       <template #type="{ row }">
         {{ $t(paymentTransactionTypeMessageKeys[row.type]) }}
       </template>
@@ -143,7 +143,7 @@ function onRetry() {
         <VbenTableAction
           :actions="[
             {
-              text: $t('page.finance.common.detail'),
+              text: $t('finance.common.detail'),
               onClick: () => onDetail(row),
             },
           ]"

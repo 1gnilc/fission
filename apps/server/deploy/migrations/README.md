@@ -15,3 +15,7 @@ Before deploying the Admin and Server changes for ADR-0041 together, run `202609
 Retry and manual-confirmation requests now require `expectedTransactionNo`; older clients must be upgraded with the Server. The application does not run this migration automatically.
 
 For environments that applied the earlier acknowledgement-table implementation, deploy the updated Server instances first, then run `20260913-remove-transfer-acknowledgement.sql` so no older instance can still write to the removed table. It drops the unneeded acknowledgement table and its contents; the corrected current schema never creates that table. Manual acknowledgement no longer accepts a reason or persists a separate audit record. It still requires the expected transaction number and retains its state-transition and idempotency checks.
+
+# Admin locale namespaces
+
+When upgrading an existing database to the Admin module-based locale files, run `20260915-admin-locale-namespaces.sql` together with the frontend update. It replaces the stored menu titles `page.dashboard.title` and `page.auth.profile` with `dashboard.title` and `auth.profile`. Only exact old-key matches are changed; custom titles remain intact. The script is safe to repeat and is not run automatically. Fresh databases receive the new keys from `02_admin.sql`.

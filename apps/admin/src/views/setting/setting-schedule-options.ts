@@ -4,13 +4,13 @@ import { SettingApi } from '#/api/setting';
 import { $t } from '#/locales';
 
 const weekdayMessageKeys = {
-  FRIDAY: 'page.finance.weekdays.FRIDAY',
-  MONDAY: 'page.finance.weekdays.MONDAY',
-  SATURDAY: 'page.finance.weekdays.SATURDAY',
-  SUNDAY: 'page.finance.weekdays.SUNDAY',
-  THURSDAY: 'page.finance.weekdays.THURSDAY',
-  TUESDAY: 'page.finance.weekdays.TUESDAY',
-  WEDNESDAY: 'page.finance.weekdays.WEDNESDAY',
+  FRIDAY: 'finance.weekdays.FRIDAY',
+  MONDAY: 'finance.weekdays.MONDAY',
+  SATURDAY: 'finance.weekdays.SATURDAY',
+  SUNDAY: 'finance.weekdays.SUNDAY',
+  THURSDAY: 'finance.weekdays.THURSDAY',
+  TUESDAY: 'finance.weekdays.TUESDAY',
+  WEDNESDAY: 'finance.weekdays.WEDNESDAY',
 } as const satisfies Record<SettingApi.Weekday, string>;
 
 export function useSettingScheduleOptions() {

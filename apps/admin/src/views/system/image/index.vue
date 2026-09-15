@@ -55,12 +55,12 @@ function onUpload() {
 
 async function onCopyUrl(url: string) {
   await copy(url);
-  ElMessage.success($t('page.systemImage.messages.copySuccess'));
+  ElMessage.success($t('systemImage.messages.copySuccess'));
 }
 
 async function onDelete(row: ImageApi.Image) {
   await removeImage(row.id);
-  ElMessage.success($t('page.systemImage.messages.removeSuccess'));
+  ElMessage.success($t('systemImage.messages.removeSuccess'));
   await gridApi.query();
 }
 </script>
@@ -68,18 +68,18 @@ async function onDelete(row: ImageApi.Image) {
 <template>
   <Page auto-content-height>
     <FormDrawer @success="gridApi.query()" />
-    <Grid :table-title="$t('page.systemImage.title')">
+    <Grid :table-title="$t('systemImage.title')">
       <template #toolbar-tools>
         <VbenButton size="sm" @click="onUpload">
           <IconifyIcon icon="lucide:upload" class="mr-2 size-4" />
-          {{ $t('page.systemImage.actions.upload') }}
+          {{ $t('systemImage.actions.upload') }}
         </VbenButton>
       </template>
 
       <template #preview="{ row }">
         <ElImage
-          :alt="$t('page.systemImage.actions.previewImage')"
-          :aria-label="$t('page.systemImage.actions.previewImage')"
+          :alt="$t('systemImage.actions.previewImage')"
+          :aria-label="$t('systemImage.actions.previewImage')"
           :preview-src-list="[row.url]"
           :src="row.url"
           class="image-management__preview"
@@ -96,11 +96,11 @@ async function onDelete(row: ImageApi.Image) {
         <div class="image-management__url">
           <span class="image-management__url-text">{{ row.url }}</span>
           <ElTooltip
-            :content="$t('page.systemImage.actions.copyUrl')"
+            :content="$t('systemImage.actions.copyUrl')"
             placement="top"
           >
             <ElButton
-              :aria-label="$t('page.systemImage.actions.copyUrl')"
+              :aria-label="$t('systemImage.actions.copyUrl')"
               circle
               text
               @click.stop="onCopyUrl(row.url)"
@@ -117,9 +117,9 @@ async function onDelete(row: ImageApi.Image) {
             {
               auth: 'system:image:remove',
               danger: true,
-              text: $t('page.rbacCommon.remove'),
+              text: $t('rbacCommon.remove'),
               popConfirm: {
-                title: $t('page.systemImage.messages.removeConfirm'),
+                title: $t('systemImage.messages.removeConfirm'),
                 confirm: () => onDelete(row),
               },
             },

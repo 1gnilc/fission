@@ -36,9 +36,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!current) return;
     const normalizedInput = input.value.trim();
     if ([...normalizedInput].length > 500) {
-      validationError.value = $t(
-        'page.finance.withdrawal.optionalReasonInvalid',
-      );
+      validationError.value = $t('finance.withdrawal.optionalReasonInvalid');
       return;
     }
     validationError.value = '';
@@ -46,7 +44,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     try {
       await current.submit(normalizedInput || null);
       saved.value = true;
-      ElMessage.success($t('page.finance.messages.saved'));
+      ElMessage.success($t('finance.messages.saved'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -75,17 +73,17 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <ElDescriptionsItem label="ID">
         {{ context.withdrawal.id }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.amount')">
+      <ElDescriptionsItem :label="$t('finance.fields.amount')">
         {{ context.withdrawal.amount }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.transactionNo')">
+      <ElDescriptionsItem :label="$t('finance.fields.transactionNo')">
         {{ context.withdrawal.transactionNo || '-' }}
       </ElDescriptionsItem>
     </ElDescriptions>
     <ElAlert
       v-if="context"
       :title="context.impact"
-      class="finance-record-alert withdrawal-transfer-reconciliation__alert"
+      class="withdrawal-transfer-reconciliation__alert"
       show-icon
       type="warning"
     />
@@ -96,15 +94,15 @@ const [Drawer, drawerApi] = useVbenDrawer({
     <ElInput
       v-model="input"
       class="withdrawal-transfer-reconciliation__input"
-      :placeholder="$t('page.finance.withdrawal.reconciliationReason')"
-      :aria-label="$t('page.finance.withdrawal.reconciliationReason')"
+      :placeholder="$t('finance.withdrawal.reconciliationReason')"
+      :aria-label="$t('finance.withdrawal.reconciliationReason')"
       type="textarea"
       @input="validationError = ''"
     />
     <ElAlert
       v-if="validationError"
       :title="validationError"
-      class="finance-record-alert withdrawal-transfer-reconciliation__alert"
+      class="withdrawal-transfer-reconciliation__alert"
       show-icon
       type="error"
     />

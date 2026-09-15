@@ -4,10 +4,10 @@ import { PaymentProviders } from '#/api/finance';
 import { $t } from '#/locales';
 
 const paymentProviderMessageKeys = {
-  nekpay: 'page.finance.paymentProviders.nekpay',
-  shpay: 'page.finance.paymentProviders.shpay',
-  suppay: 'page.finance.paymentProviders.suppay',
-  watchpay: 'page.finance.paymentProviders.watchpay',
+  nekpay: 'finance.paymentProviders.nekpay',
+  shpay: 'finance.paymentProviders.shpay',
+  suppay: 'finance.paymentProviders.suppay',
+  watchpay: 'finance.paymentProviders.watchpay',
 } satisfies Record<PaymentProvider, string>;
 
 const paymentProviderOptions = PaymentProviders.map((value) => ({

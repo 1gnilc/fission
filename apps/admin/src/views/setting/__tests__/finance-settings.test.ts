@@ -363,7 +363,7 @@ vi.mock('element-plus', async () => {
 function saveButton(wrapper: ReturnType<typeof mount>) {
   const result = wrapper
     .findAll('button')
-    .find((candidate) => candidate.text().includes('page.rbacCommon.save'));
+    .find((candidate) => candidate.text().includes('rbacCommon.save'));
   if (!result) throw new Error('Save button is missing');
   return result;
 }
@@ -682,7 +682,7 @@ describe('finance setting workflows', () => {
       },
     });
     await flushPromises();
-    expect(wrapper.text()).toContain('page.finance.weekdays.MONDAY');
+    expect(wrapper.text()).toContain('finance.weekdays.MONDAY');
     expect(runtime.api.getWorkSetting).toHaveBeenCalledOnce();
     expect(runtime.api.getWithdrawalSetting).not.toHaveBeenCalled();
     wrapper.unmount();
@@ -803,12 +803,12 @@ describe('finance setting workflows', () => {
         },
       });
       await flushPromises();
-      expect(wrapper.text()).toContain('page.finance.common.retry');
+      expect(wrapper.text()).toContain('finance.common.retry');
 
       await wrapper.get('button').trigger('click');
       await flushPromises();
       expect(load).toHaveBeenCalledTimes(2);
-      expect(wrapper.text()).not.toContain('page.finance.common.retry');
+      expect(wrapper.text()).not.toContain('finance.common.retry');
       expect(runtime.accessCodes).toContain(accessCode);
       wrapper.unmount();
     }
@@ -822,7 +822,7 @@ describe('finance setting workflows', () => {
     });
     await flushPromises();
     for (const tier of ['REGULAR', 'GOLD', 'PLATINUM', 'DIAMOND']) {
-      expect(wrapper.text()).toContain(`page.referralTiers.${tier}`);
+      expect(wrapper.text()).toContain(`referralTiers.${tier}`);
     }
     expect(wrapper.text()).toContain('0.00%');
     wrapper.unmount();

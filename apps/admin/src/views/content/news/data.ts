@@ -9,29 +9,29 @@ export function useGridFormSchema(): VbenFormSchema[] {
     {
       component: 'Input',
       fieldName: 'title',
-      label: $t('page.news.filters.title'),
+      label: $t('news.filters.title'),
     },
     {
       component: 'Select',
       componentProps: {
         clearable: true,
         options: [
-          { label: $t('page.rbacCommon.enabled'), value: true },
-          { label: $t('page.rbacCommon.disabled'), value: false },
+          { label: $t('rbacCommon.enabled'), value: true },
+          { label: $t('rbacCommon.disabled'), value: false },
         ],
       },
       fieldName: 'enabled',
-      label: $t('page.news.filters.status'),
+      label: $t('news.filters.status'),
     },
     {
       component: 'DateTimeRange',
       componentProps: {
         clearable: true,
-        endPlaceholder: $t('page.news.filters.to'),
-        startPlaceholder: $t('page.news.filters.from'),
+        endPlaceholder: $t('news.filters.to'),
+        startPlaceholder: $t('news.filters.from'),
       },
       fieldName: 'publicationTimeRange',
-      label: $t('page.news.table.publicationTime'),
+      label: $t('news.table.publicationTime'),
     },
   ];
 }
@@ -48,25 +48,25 @@ export function useColumns(
       align: 'center',
       field: 'coverImageUrl',
       slots: { default: 'cover' },
-      title: $t('page.news.table.cover'),
+      title: $t('news.table.cover'),
       width: 100,
     },
     {
       field: 'variants',
       minWidth: 240,
       slots: { default: 'title' },
-      title: $t('page.news.table.title'),
+      title: $t('news.table.title'),
     },
     {
       field: 'publicationTime',
       formatter: 'formatDateTime',
-      title: $t('page.news.table.publicationTime'),
+      title: $t('news.table.publicationTime'),
       width: 180,
     },
     {
       align: 'right',
       field: 'viewCount',
-      title: $t('page.news.table.viewCount'),
+      title: $t('news.table.viewCount'),
       width: 120,
     },
     {
@@ -76,7 +76,7 @@ export function useColumns(
         name: onEnabledChange ? 'CellSwitch' : 'CellTag',
       },
       field: 'enabled',
-      title: $t('page.news.table.status'),
+      title: $t('news.table.status'),
       width: 100,
     },
     {
@@ -84,7 +84,7 @@ export function useColumns(
       field: 'operation',
       fixed: 'right',
       slots: { default: 'action' },
-      title: $t('page.rbacCommon.actions'),
+      title: $t('rbacCommon.actions'),
       width: 210,
     },
   ];

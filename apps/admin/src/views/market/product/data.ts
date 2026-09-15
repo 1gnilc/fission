@@ -9,19 +9,19 @@ export function useGridFormSchema(): VbenFormSchema[] {
     {
       component: 'Input',
       fieldName: 'name',
-      label: $t('page.marketProduct.form.name'),
+      label: $t('marketProduct.form.name'),
     },
     {
       component: 'Select',
       componentProps: {
         clearable: true,
         options: [
-          { label: $t('page.marketCommon.enabled'), value: 'ENABLED' },
-          { label: $t('page.marketCommon.disabled'), value: 'DISABLED' },
+          { label: $t('marketCommon.enabled'), value: 'ENABLED' },
+          { label: $t('marketCommon.disabled'), value: 'DISABLED' },
         ],
       },
       fieldName: 'status',
-      label: $t('page.marketProduct.form.status'),
+      label: $t('marketProduct.form.status'),
     },
   ];
 }
@@ -32,52 +32,52 @@ export function useColumns(): VxeTableGridColumns<MarketApi.Product> {
       align: 'center',
       field: 'imageUrl',
       slots: { default: 'image' },
-      title: $t('page.marketProduct.table.image'),
+      title: $t('marketProduct.table.image'),
       width: 88,
     },
     {
       field: 'name',
       minWidth: 180,
-      title: $t('page.marketProduct.table.name'),
+      title: $t('marketProduct.table.name'),
     },
     {
       field: 'categoryName',
       minWidth: 160,
-      title: $t('page.marketProduct.table.category'),
+      title: $t('marketProduct.table.category'),
     },
     {
       align: 'center',
       field: 'level',
-      title: $t('page.marketProduct.table.level'),
+      title: $t('marketProduct.table.level'),
       width: 90,
     },
     {
       field: 'amount',
-      title: $t('page.marketProduct.table.amount'),
+      title: $t('marketProduct.table.amount'),
       width: 150,
     },
     {
       field: 'dailyEarningRate',
-      title: $t('page.marketProduct.table.dailyEarningRate'),
+      title: $t('marketProduct.table.dailyEarningRate'),
       width: 150,
     },
     {
       align: 'center',
       field: 'periodDays',
-      title: $t('page.marketProduct.table.periodDays'),
+      title: $t('marketProduct.table.periodDays'),
       width: 110,
     },
     {
       align: 'center',
       field: 'status',
       slots: { default: 'status' },
-      title: $t('page.marketProduct.table.status'),
+      title: $t('marketProduct.table.status'),
       width: 110,
     },
     {
       field: 'createTime',
       formatter: 'formatDateTime',
-      title: $t('page.marketCommon.createTime'),
+      title: $t('marketCommon.createTime'),
       width: 180,
     },
     {
@@ -85,7 +85,7 @@ export function useColumns(): VxeTableGridColumns<MarketApi.Product> {
       field: 'operation',
       fixed: 'right',
       slots: { default: 'action' },
-      title: $t('page.rbacCommon.actions'),
+      title: $t('rbacCommon.actions'),
       width: 160,
     },
   ];

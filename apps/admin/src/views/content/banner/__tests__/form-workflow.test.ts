@@ -247,10 +247,10 @@ describe('banner form workflow', () => {
     }
     Reflect.apply(onExceed, undefined, []);
     expect(runtime.messages.warning).toHaveBeenCalledWith(
-      'page.banner.validation.singleImage',
+      'banner.validation.singleImage',
     );
     expect(upload?.renderComponentContent?.().default?.().props).toMatchObject({
-      'aria-label': 'page.banner.actions.selectImage',
+      'aria-label': 'banner.actions.selectImage',
     });
   });
 
@@ -298,7 +298,7 @@ describe('banner form workflow', () => {
 
     await options.onConfirm();
     expect(runtime.messages.error).toHaveBeenCalledWith(
-      'page.banner.validation.imageRequired',
+      'banner.validation.imageRequired',
     );
     expect(runtime.api.createBanner).not.toHaveBeenCalled();
   });

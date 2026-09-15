@@ -54,8 +54,6 @@ import TransferRetry from './components/transfer-retry.vue';
 import { useColumns, useGridFormSchema } from './data';
 import { toWithdrawalQuery } from './query';
 
-import '../alert.css';
-
 const loadFailed = ref(false);
 const approvingIds = ref(new Set<string>());
 
@@ -143,8 +141,8 @@ async function onApprove(row: WithdrawalApi.WithdrawalRecord) {
   if (row.status !== 'PENDING') return;
   try {
     await ElMessageBox.confirm(
-      $t('page.finance.messages.actionConfirm'),
-      $t('page.finance.withdrawal.approve'),
+      $t('finance.messages.actionConfirm'),
+      $t('finance.withdrawal.approve'),
       { type: 'warning' },
     );
   } catch {
@@ -155,7 +153,7 @@ async function onApprove(row: WithdrawalApi.WithdrawalRecord) {
   approvingIds.value = new Set(approvingIds.value).add(id);
   try {
     await approveWithdrawal(id);
-    ElMessage.success($t('page.finance.messages.saved'));
+    ElMessage.success($t('finance.messages.saved'));
     await gridApi.query();
   } finally {
     const remaining = new Set(approvingIds.value);
@@ -170,9 +168,9 @@ function onReject(row: WithdrawalApi.WithdrawalRecord) {
   reasonConfirmationDrawerApi
     .setData({
       withdrawal: { ...row },
-      title: $t('page.finance.withdrawal.reject'),
-      impact: $t('page.finance.withdrawal.rejectImpact', { id }),
-      reasonLabel: $t('page.finance.withdrawal.rejectionReason'),
+      title: $t('finance.withdrawal.reject'),
+      impact: $t('finance.withdrawal.rejectImpact', { id }),
+      reasonLabel: $t('finance.withdrawal.rejectionReason'),
       submit: (reason) => rejectWithdrawal(id, reason),
     } satisfies ReasonConfirmationData)
     .open();
@@ -189,9 +187,7 @@ function onRetryTransfer(row: WithdrawalApi.WithdrawalRecord) {
   if (row.status !== 'TRANSFER_INITIATING') return;
   const { transactionNo } = row;
   if (!transactionNo) {
-    ElMessage.error(
-      $t('page.finance.withdrawal.retryTransferTransactionMissing'),
-    );
+    ElMessage.error($t('finance.withdrawal.retryTransferTransactionMissing'));
     return;
   }
   transferRetryDrawerApi
@@ -217,8 +213,8 @@ function onConfirmTransferSucceeded(row: WithdrawalApi.WithdrawalRecord) {
   transferReconciliationDrawerApi
     .setData({
       withdrawal: { ...row },
-      title: $t('page.finance.withdrawal.confirmTransferSucceeded'),
-      impact: $t('page.finance.withdrawal.confirmTransferSucceededImpact'),
+      title: $t('finance.withdrawal.confirmTransferSucceeded'),
+      impact: $t('finance.withdrawal.confirmTransferSucceededImpact'),
       submit: (reason) =>
         confirmWithdrawalTransferSucceeded(id, transactionNo ?? '', reason),
     } satisfies TransferReconciliationData)
@@ -231,8 +227,8 @@ function onConfirmTransferFailed(row: WithdrawalApi.WithdrawalRecord) {
   transferReconciliationDrawerApi
     .setData({
       withdrawal: { ...row },
-      title: $t('page.finance.withdrawal.confirmTransferFailed'),
-      impact: $t('page.finance.withdrawal.confirmTransferFailedImpact'),
+      title: $t('finance.withdrawal.confirmTransferFailed'),
+      impact: $t('finance.withdrawal.confirmTransferFailedImpact'),
       submit: (reason) =>
         confirmWithdrawalTransferFailed(id, transactionNo ?? '', reason),
     } satisfies TransferReconciliationData)
@@ -245,9 +241,9 @@ function onTerminateTransfer(row: WithdrawalApi.WithdrawalRecord) {
   reasonConfirmationDrawerApi
     .setData({
       withdrawal: { ...row },
-      title: $t('page.finance.withdrawal.terminateTransfer'),
-      impact: $t('page.finance.withdrawal.terminateTransferImpact', { id }),
-      reasonLabel: $t('page.finance.withdrawal.terminationReason'),
+      title: $t('finance.withdrawal.terminateTransfer'),
+      impact: $t('finance.withdrawal.terminateTransferImpact', { id }),
+      reasonLabel: $t('finance.withdrawal.terminationReason'),
       submit: (reason) => terminateWithdrawalTransfer(id, reason),
     } satisfies ReasonConfirmationData)
     .open();
@@ -301,17 +297,16 @@ function refreshWithdrawals() {
     />
     <ElAlert
       v-if="loadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
-      class="finance-record-alert"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
       show-icon
     >
       <ElButton @click="refreshWithdrawals">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
-    <Grid :table-title="$t('page.finance.withdrawal.title')">
+    <Grid :table-title="$t('finance.withdrawal.title')">
       <template #customer="{ row }">
         +{{ row.dialCode }} {{ row.phone }}
       </template>
@@ -332,28 +327,28 @@ function refreshWithdrawals() {
         <VbenTableAction
           :actions="[
             {
-              text: $t('page.finance.common.detail'),
+              text: $t('finance.common.detail'),
               onClick: () => onDetail(row),
             },
             {
               auth: 'finance:withdrawal:approve',
               ifShow: row.status === 'PENDING',
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.approve'),
+              text: $t('finance.withdrawal.approve'),
               onClick: () => onApprove(row),
             },
             {
               auth: 'finance:withdrawal:reject',
               ifShow: canRejectWithdrawal(row.status),
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.reject'),
+              text: $t('finance.withdrawal.reject'),
               onClick: () => onReject(row),
             },
             {
               auth: 'finance:withdrawal:transfer',
               ifShow: canStartTransferAttempt(row.status),
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.initiateTransfer'),
+              text: $t('finance.withdrawal.initiateTransfer'),
               onClick: () => onInitiateTransfer(row),
             },
             {
@@ -361,9 +356,9 @@ function refreshWithdrawals() {
               disabled: !row.transactionNo,
               ifShow: row.status === 'TRANSFER_INITIATING',
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.retryTransfer'),
+              text: $t('finance.withdrawal.retryTransfer'),
               tooltip: !row.transactionNo
-                ? $t('page.finance.withdrawal.retryTransferTransactionMissing')
+                ? $t('finance.withdrawal.retryTransferTransactionMissing')
                 : undefined,
               onClick: () => onRetryTransfer(row),
             },
@@ -373,41 +368,41 @@ function refreshWithdrawals() {
               auth: 'finance:withdrawal:transfer-acknowledged',
               ifShow: row.status === 'TRANSFER_INITIATING',
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.confirmTransferAcknowledged'),
+              text: $t('finance.withdrawal.confirmTransferAcknowledged'),
               onClick: () => onConfirmTransferAcknowledged(row),
             },
             {
               auth: 'finance:withdrawal:transfer-succeeded',
               ifShow: canReconcileTransfer(row.status),
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.confirmTransferSucceeded'),
+              text: $t('finance.withdrawal.confirmTransferSucceeded'),
               onClick: () => onConfirmTransferSucceeded(row),
             },
             {
               auth: 'finance:withdrawal:transfer-failed',
               ifShow: canReconcileTransfer(row.status),
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.confirmTransferFailed'),
+              text: $t('finance.withdrawal.confirmTransferFailed'),
               onClick: () => onConfirmTransferFailed(row),
             },
             {
               auth: 'finance:withdrawal:recipient',
               ifShow: canEditRecipient(row.status),
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.editRecipient'),
+              text: $t('finance.withdrawal.editRecipient'),
               onClick: () => onEditRecipient(row),
             },
             {
               auth: 'finance:withdrawal:terminate',
               ifShow: row.status === 'TRANSFER_RETRY_PENDING',
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.terminateTransfer'),
+              text: $t('finance.withdrawal.terminateTransfer'),
               onClick: () => onTerminateTransfer(row),
             },
             {
               auth: 'finance:withdrawal:remark',
               loading: approvingIds.has(row.id),
-              text: $t('page.finance.withdrawal.editRemark'),
+              text: $t('finance.withdrawal.editRemark'),
               onClick: () => onEditRemark(row),
             },
           ]"

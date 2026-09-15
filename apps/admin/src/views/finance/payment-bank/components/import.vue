@@ -44,7 +44,7 @@ let parseSequence = 0;
 
 const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
-  confirmText: $t('page.finance.paymentBank.import'),
+  confirmText: $t('finance.paymentBank.import'),
   async onBeforeClose() {
     if (saved.value) return true;
     return confirmDiscardChanges(
@@ -57,9 +57,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   async onConfirm() {
     if (parsing.value || parseError.value) return;
     if (banks.value.length === 0) {
-      parseError.value = $t(
-        'page.finance.paymentBank.messages.selectFileRequired',
-      );
+      parseError.value = $t('finance.paymentBank.messages.selectFileRequired');
       return;
     }
     drawerApi.lock();
@@ -70,7 +68,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       });
       saved.value = true;
       ElMessage.success(
-        $t('page.finance.paymentBank.messages.imported', {
+        $t('finance.paymentBank.messages.imported', {
           created: result.createdCount,
           merged: result.mergedCount,
           unchanged: result.unchangedCount,
@@ -88,7 +86,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     resetImport();
-    drawerApi.setState({ title: $t('page.finance.paymentBank.importTitle') });
+    drawerApi.setState({ title: $t('finance.paymentBank.importTitle') });
   },
 });
 
@@ -117,11 +115,11 @@ async function onFileSelected(event: Event) {
   blankRowCount.value = 0;
   parseError.value = '';
   if (!ACCEPTED_EXTENSIONS.has(fileExtension(file.name))) {
-    parseError.value = $t('page.finance.paymentBank.messages.fileTypeInvalid');
+    parseError.value = $t('finance.paymentBank.messages.fileTypeInvalid');
     return;
   }
   if (file.size > MAX_PAYMENT_BANK_IMPORT_FILE_BYTES) {
-    parseError.value = $t('page.finance.paymentBank.messages.fileTooLarge');
+    parseError.value = $t('finance.paymentBank.messages.fileTooLarge');
     return;
   }
 
@@ -135,18 +133,17 @@ async function onFileSelected(event: Event) {
     banks.value = result.banks;
     blankRowCount.value = result.blankRowCount;
     if (result.invalidRows.length > 0) {
-      parseError.value = $t(
-        'page.finance.paymentBank.messages.incompleteRows',
-        { rows: result.invalidRows.join(', ') },
-      );
+      parseError.value = $t('finance.paymentBank.messages.incompleteRows', {
+        rows: result.invalidRows.join(', '),
+      });
     } else if (result.tooMany) {
-      parseError.value = $t('page.finance.paymentBank.messages.tooManyRows');
+      parseError.value = $t('finance.paymentBank.messages.tooManyRows');
     } else if (result.banks.length === 0) {
-      parseError.value = $t('page.finance.paymentBank.messages.noRows');
+      parseError.value = $t('finance.paymentBank.messages.noRows');
     }
   } catch {
     if (sequence === parseSequence) {
-      parseError.value = $t('page.finance.paymentBank.messages.parseFailed');
+      parseError.value = $t('finance.paymentBank.messages.parseFailed');
     }
   } finally {
     if (sequence === parseSequence) parsing.value = false;
@@ -161,19 +158,19 @@ function fileExtension(name: string) {
 <template>
   <Drawer class="w-full sm:max-w-2xl">
     <ElAlert
-      :title="$t('page.finance.paymentBank.formatHint')"
+      :title="$t('finance.paymentBank.formatHint')"
       class="payment-bank-import__alert"
       show-icon
       type="info"
     />
 
     <label class="payment-bank-import__label">
-      {{ $t('page.finance.fields.provider') }}
+      {{ $t('finance.fields.provider') }}
     </label>
     <ElSelect
       v-model="selectedProvider"
       class="w-full"
-      :placeholder="$t('page.finance.fields.provider')"
+      :placeholder="$t('finance.fields.provider')"
     >
       <ElOption
         v-for="option in paymentProviderOptions"
@@ -192,11 +189,9 @@ function fileExtension(name: string) {
         @change="onFileSelected"
       />
       <ElButton :loading="parsing" @click="chooseFile">
-        {{ $t('page.finance.paymentBank.selectFile') }}
+        {{ $t('finance.paymentBank.selectFile') }}
       </ElButton>
-      <span>{{
-        selectedFileName || $t('page.finance.paymentBank.noFile')
-      }}</span>
+      <span>{{ selectedFileName || $t('finance.paymentBank.noFile') }}</span>
     </div>
 
     <ElAlert
@@ -208,16 +203,14 @@ function fileExtension(name: string) {
     />
 
     <ElDescriptions v-if="selectedFileName" :column="1" border>
-      <ElDescriptionsItem :label="$t('page.finance.paymentBank.parsedRows')">
+      <ElDescriptionsItem :label="$t('finance.paymentBank.parsedRows')">
         {{
-          $t('page.finance.paymentBank.messages.parsedCount', {
+          $t('finance.paymentBank.messages.parsedCount', {
             count: banks.length,
           })
         }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem
-        :label="$t('page.finance.paymentBank.filteredBlankRows')"
-      >
+      <ElDescriptionsItem :label="$t('finance.paymentBank.filteredBlankRows')">
         {{ blankRowCount }}
       </ElDescriptionsItem>
     </ElDescriptions>

@@ -47,7 +47,7 @@ function onFileChange(file: UploadFile, files: UploadFiles) {
     if (file.url?.startsWith('blob:')) URL.revokeObjectURL(file.url);
     files.splice(0);
     void formApi.setFieldValue('files', [], false);
-    ElMessage.error($t('page.banner.validation.imageInvalid'));
+    ElMessage.error($t('banner.validation.imageInvalid'));
   }
 }
 
@@ -65,8 +65,7 @@ const schema: VbenFormSchema<BannerForm>[] = [
       onRemove: () => {
         uploadedImage = undefined;
       },
-      onExceed: () =>
-        ElMessage.warning($t('page.banner.validation.singleImage')),
+      onExceed: () => ElMessage.warning($t('banner.validation.singleImage')),
     },
     defaultValue: [],
     dependencies: {
@@ -77,14 +76,14 @@ const schema: VbenFormSchema<BannerForm>[] = [
       }),
       triggerFields: ['files'],
     },
-    description: $t('page.banner.form.imageHint'),
+    description: $t('banner.form.imageHint'),
     fieldName: 'files',
     formItemClass: 'col-span-full',
-    label: $t('page.banner.form.image'),
+    label: $t('banner.form.image'),
     renderComponentContent: () => ({
       default: () =>
         h(IconifyIcon, {
-          'aria-label': $t('page.banner.actions.selectImage'),
+          'aria-label': $t('banner.actions.selectImage'),
           class: 'size-6',
           icon: 'lucide:plus',
         }),
@@ -101,7 +100,7 @@ const schema: VbenFormSchema<BannerForm>[] = [
     },
     defaultValue: 0,
     fieldName: 'sort',
-    label: $t('page.banner.form.sort'),
+    label: $t('banner.form.sort'),
     rules: 'selectRequired',
   },
 ];
@@ -126,7 +125,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const values = await formApi.getValues<BannerForm>();
     const file = values.files[0]?.raw;
     if (!file && !values.imageObjectKey) {
-      ElMessage.error($t('page.banner.validation.imageRequired'));
+      ElMessage.error($t('banner.validation.imageRequired'));
       return;
     }
 
@@ -146,7 +145,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       };
       await (values.id ? updateBanner(values.id, data) : createBanner(data));
       saved.value = true;
-      ElMessage.success($t('page.banner.messages.saveSuccess'));
+      ElMessage.success($t('banner.messages.saveSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -168,8 +167,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     };
     drawerApi.setState({
       title: row
-        ? $t('page.banner.drawer.editTitle')
-        : $t('page.banner.drawer.createTitle'),
+        ? $t('banner.drawer.editTitle')
+        : $t('banner.drawer.createTitle'),
     });
     await formApi.reset();
     await nextTick();

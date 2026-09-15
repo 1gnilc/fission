@@ -1,0 +1,329 @@
+{
+  "common": {
+    "create": "新建",
+    "detail": "详情",
+    "edit": "编辑",
+    "empty": "暂无数据",
+    "remove": "删除",
+    "retry": "重试",
+    "refresh": "刷新"
+  },
+  "depositAmount": {
+    "title": "充值金额选项"
+  },
+  "paymentChannel": {
+    "fields": {
+      "availableBalance": "可用余额",
+      "appId": "应用号",
+      "collectionEndpoint": "收款地址",
+      "collectionOrderQueryEndpoint": "收款订单查询地址",
+      "collectionOrderQuerySecret": "收款订单查询密钥",
+      "collectionSecret": "收款密钥",
+      "mchId": "商户号",
+      "mchBalanceQueryEndpoint": "商户余额查询地址",
+      "mchBalanceQuerySecret": "商户余额查询密钥",
+      "priority": "优先级",
+      "provider": "支付通道类型",
+      "providerChannelCode": "支付通道编码",
+      "title": "支付通道标题",
+      "transferEndpoint": "转账地址",
+      "transferOrderQueryEndpoint": "转账订单查询地址",
+      "transferOrderQuerySecret": "转账订单查询密钥",
+      "transferSecret": "转账密钥"
+    },
+    "balanceUnknown": "未知",
+    "balanceResult": "总余额：{total}；冻结余额：{frozen}；可用余额：{available}",
+    "configurationTooLong": "支付通道地址和密钥不能超过 512 个字符。",
+    "endpointInvalid": "请输入有效的 HTTPS 支付通道地址。",
+    "queryBalance": "查询商户余额",
+    "queryPairRequired": "查询地址和查询密钥必须同时配置，或同时留空。",
+    "secretRequired": "请输入支付通道密钥。",
+    "title": "支付通道"
+  },
+  "paymentProviders": {
+    "nekpay": "NekPay",
+    "shpay": "SHPay",
+    "suppay": "Suppay",
+    "watchpay": "WatchPay"
+  },
+  "depositSources": {
+    "ADMIN": "后台确认",
+    "PROVIDER": "平台回调"
+  },
+  "depositStatuses": {
+    "CANCELLED": "已取消",
+    "PAID": "已支付",
+    "PENDING": "待支付"
+  },
+  "collectionOrderStatuses": {
+    "FAILED": "支付失败",
+    "SUCCEEDED": "支付成功",
+    "UNPAID": "未支付"
+  },
+  "paymentSubTransactionTypes": {
+    "INITIAL": "首次支付",
+    "REPEAT": "重复支付"
+  },
+  "paymentSubTransactionOutcomes": {
+    "FAILED": "失败",
+    "SUCCEEDED": "成功"
+  },
+  "deposit": {
+    "callbackLogs": "支付通道回调日志",
+    "complete": "手工完成",
+    "completeAmount": "实际支付金额",
+    "completeAmountInvalid": "请输入最多 6 位小数的正数金额。",
+    "completeReason": "请输入管理员手工完成原因",
+    "completeReasonInvalid": "管理员手工完成原因必须为 1 至 500 个字符",
+    "detailTitle": "充值详情",
+    "payload": "回调载荷",
+    "queryOrder": "支付通道订单",
+    "title": "充值记录"
+  },
+  "fields": {
+    "amount": "金额",
+    "appliedRange": "申请时间",
+    "balanceAfter": "变动后余额",
+    "balanceBefore": "变动前余额",
+    "bankAccount": "银行账户",
+    "callbackUrl": "回调 URL",
+    "checkoutUrl": "收银台 URL",
+    "collectionRedirectUrl": "收款跳转 URL",
+    "created": "创建时间",
+    "createdRange": "创建时间",
+    "credit": "入账金额",
+    "customer": "客户",
+    "dialCode": "国家区号",
+    "direction": "方向",
+    "endpoint": "地址",
+    "fee": "手续费",
+    "feeRate": "手续费率",
+    "gift": "赠送金额",
+    "incomeExpenseType": "收支类型",
+    "initiatedRange": "发起时间",
+    "maximum": "最大金额",
+    "minimum": "最小金额",
+    "name": "名称",
+    "message": "消息",
+    "mchId": "商户号",
+    "netAmount": "实际到账",
+    "levelRate": "L{level} 推荐奖励比例",
+    "allowedWeekdays": "允许的星期",
+    "submissionEnd": "申请结束时间",
+    "submissionStart": "申请开始时间",
+    "submissionWindowEnabled": "限制提现申请时间",
+    "timeZone": "时区",
+    "phone": "手机号",
+    "paidRange": "付款时间",
+    "originalAmount": "原始金额",
+    "paidAmount": "实收金额",
+    "paymentChannel": "支付通道",
+    "paymentSubTransactionId": "支付子交易 ID",
+    "paymentNo": "支付单号",
+    "paymentOperation": "支付操作",
+    "paymentType": "支付类型",
+    "outcome": "支付结果",
+    "principal": "充值本金",
+    "provider": "支付通道类型",
+    "providerChannelCode": "支付通道编码",
+    "providerTransactionNo": "支付通道交易号",
+    "queriedAt": "查询时间",
+    "rate": "奖励比例",
+    "reason": "原因",
+    "reference": "业务引用",
+    "remark": "备注",
+    "result": "结果",
+    "rangeEnd": "结束",
+    "rangeStart": "开始",
+    "reviewedRange": "审核时间",
+    "redirectOrigins": "支付跳转允许来源",
+    "redirectOriginsHint": "每行输入一个完整来源地址",
+    "status": "状态",
+    "initiated": "发起时间",
+    "completed": "完成时间",
+    "source": "来源",
+    "threshold": "达标直邀人数门槛",
+    "tier": "推荐等级",
+    "transactionNo": "支付交易号",
+    "transactionStatus": "交易状态",
+    "type": "类型",
+    "title": "通道名称",
+    "updated": "更新时间",
+    "providerAmount": "渠道原始金额",
+    "platformAmount": "平台金额"
+  },
+  "messages": {
+    "actionConfirm": "确定执行该操作吗？",
+    "loadFailed": "数据加载失败",
+    "removeConfirm": "确定删除该记录吗？",
+    "removed": "记录已删除",
+    "saved": "记录已保存"
+  },
+  "ledger": {
+    "title": "客户余额账本"
+  },
+  "ledgerDirections": {
+    "EXPENSE": "支出",
+    "INCOME": "收入"
+  },
+  "ledgerTypes": {
+    "DEPOSIT": "充值本金",
+    "DEPOSIT_GIFT": "充值赠送",
+    "COMPANY_REWARD": "公司奖励",
+    "PENALTY": "罚款",
+    "PRODUCT_EARNING_TRANSFER": "收益产品收益转入余额",
+    "PRODUCT_PURCHASE": "收益产品购买",
+    "REFERRAL_LEVEL_REWARD": "推荐层级奖励",
+    "REFERRAL_TIER_REWARD": "推荐等级奖励",
+    "REGISTRATION_GIFT": "注册赠送",
+    "WITHDRAWAL_HOLD": "提现冻结",
+    "WITHDRAWAL_RELEASE": "提现释放",
+    "WORK_EARNING": "工作收益"
+  },
+  "paymentSetting": {
+    "title": "支付设置"
+  },
+  "referralLevelSetting": {
+    "title": "分层推荐奖励设置"
+  },
+  "referralTier": {
+    "title": "推荐等级规则"
+  },
+  "validation": {
+    "decimal": "请输入小数最多两位的金额",
+    "nonNegativeAmount": "请输入不小于 0 的金额，整数最多 17 位、小数最多 2 位",
+    "positiveAmount": "请输入大于 0 的金额，整数最多 17 位、小数最多 2 位",
+    "positiveIntegerAmount": "请输入大于 0 的整数金额，允许使用 1000.00 这类零小数形式",
+    "redirectOriginsInvalid": "请输入不重复的 HTTPS 来源；仅 localhost 可使用 HTTP",
+    "submissionWindowInvalid": "请至少选择一个星期，并确保同一天内开始时间早于结束时间"
+  },
+  "withdrawalAmount": {
+    "title": "提现金额选项"
+  },
+  "paymentBank": {
+    "fields": {
+      "bankCode": "银行编码",
+      "providerBankCode": "{paymentChannel} 银行编码",
+      "providerBankCodes": "支付商银行编码",
+      "symbol": "银行标识"
+    },
+    "providerCodeCount": "共 {count} 个支付商银行编码",
+    "filteredBlankRows": "已过滤空白行",
+    "formatHint": "读取第一个工作表：第一列为银行编码，第二列为名称；可包含“银行编码 / 名称”表头，CSV 请使用 UTF-8 编码。",
+    "import": "导入",
+    "importTitle": "批量导入支付银行",
+    "messages": {
+      "fileTooLarge": "表格文件不能超过 10 MB",
+      "fileTypeInvalid": "仅支持 .xlsx、.xls、.csv、.ods 文件",
+      "incompleteRows": "以下行的银行编码或名称存在空值：{rows}",
+      "imported": "新增 {created} 条，合并 {merged} 条，未变更 {unchanged} 条",
+      "noRows": "文件中没有可导入的银行数据",
+      "parseFailed": "表格解析失败，请检查文件内容和格式",
+      "parsedCount": "本轮已解析 {count} 条",
+      "providerBankCodeRequired": "已启用的支付银行至少需要一个支付商银行编码",
+      "selectFileRequired": "请先选择并成功解析表格文件",
+      "tooManyRows": "单次最多导入 1000 条银行数据"
+    },
+    "noFile": "尚未选择文件",
+    "parsedRows": "解析结果",
+    "selectFile": "选择表格文件",
+    "title": "支付银行"
+  },
+  "paymentTransaction": {
+    "title": "支付交易",
+    "detail": "支付交易详情",
+    "callbackLogs": "支付通道回调日志",
+    "payload": "回调负载",
+    "clickToLoad": "点击查询",
+    "requestData": "请求报文",
+    "responseData": "同步响应数据",
+    "paymentDetails": "支付信息"
+  },
+  "paymentTransactionTypes": {
+    "DEPOSIT": "充值",
+    "WITHDRAWAL": "提现"
+  },
+  "paymentOperations": {
+    "COLLECTION": "收款",
+    "TRANSFER": "转账"
+  },
+  "paymentTransactionStatuses": {
+    "CLOSED": "已关闭",
+    "COMPLETED": "已完成",
+    "FAILED": "失败",
+    "IN_PROGRESS": "处理中"
+  },
+  "transferOrderStatuses": {
+    "ACCEPTED": "已受理",
+    "FAILED": "转账失败",
+    "PROCESSING": "处理中",
+    "REJECTED": "已拒绝",
+    "SUCCEEDED": "转账成功"
+  },
+  "withdrawalSetting": {
+    "title": "提现设置"
+  },
+  "workSetting": {
+    "title": "工作设置"
+  },
+  "weekdays": {
+    "FRIDAY": "星期五",
+    "MONDAY": "星期一",
+    "SATURDAY": "星期六",
+    "SUNDAY": "星期日",
+    "THURSDAY": "星期四",
+    "TUESDAY": "星期二",
+    "WEDNESDAY": "星期三"
+  },
+  "withdrawalStatuses": {
+    "APPROVED": "已批准",
+    "PAID": "已支付",
+    "PENDING": "待审核",
+    "REJECTED": "已拒绝",
+    "TRANSFER_FAILED": "失败",
+    "TRANSFER_INITIATING": "转账发起中",
+    "TRANSFER_RETRY_PENDING": "待重试转账",
+    "TRANSFERRING": "转账中"
+  },
+  "withdrawal": {
+    "accountHolder": "账户持有人",
+    "accountNumber": "账户号码",
+    "approve": "审核通过",
+    "attemptHistory": "转账处理记录",
+    "confirmTransferAcknowledged": "确认通道已受理",
+    "confirmTransferAcknowledgedImpact": "仅在外部证据表明支付通道已受理或正在处理该笔转账时确认。",
+    "confirmTransferFailed": "确认转账失败",
+    "confirmTransferFailedImpact": "此操作会将当前转账处理记录标记为失败，继续保留提现占用金额，并等待改选支付通道重试或终止整笔提现。仅在外部证据确认转账失败或被拒绝后执行。",
+    "confirmTransferSucceeded": "确认转账成功",
+    "confirmTransferSucceededImpact": "此操作会不可逆地将提现标记为最终状态 PAID。仅在支付通道后台确认转账成功后执行。",
+    "detailTitle": "提现详情",
+    "editRecipient": "修改转账收款人",
+    "editRemark": "编辑备注",
+    "errorMsg": "转账发起错误",
+    "initiateTransfer": "发起打款",
+    "queryTransferOrder": "查询支付通道订单",
+    "initiateTransferImpact": "此操作会向支付通道发送转账请求。若受理结果仍不确定，可使用固定支付通道和原交易号重试当前转账处理记录。",
+    "recipientChangeReason": "修改原因（选填）",
+    "recipientChangeImpact": "此操作会修改提现 {id} 的收款人，下一次转账请求将使用新的银行信息，历史转账处理记录保持不变。",
+    "recipientInvalid": "请输入有效且首尾无空白的转账收款人银行信息",
+    "recipientReasonInvalid": "修改原因可留空；填写时最多 500 个字符且首尾无空白",
+    "recipientBank": "提现银行",
+    "reasonRequiredInvalid": "请输入 1 至 500 个字符的原因",
+    "optionalReasonInvalid": "确认依据可留空，最多 500 个字符",
+    "remarkInvalid": "备注最多 500 个字符",
+    "reject": "驳回",
+    "rejectImpact": "此操作会驳回提现 {id} 并释放占用余额，请核对提现记录后提交。",
+    "rejectionReason": "驳回原因",
+    "reconciliationReason": "确认依据（选填）",
+    "remark": "备注",
+    "retryTransfer": "重试发起转账",
+    "retryTransferImpact": "此操作会通过固定支付通道重新发送交易号为 {transactionNo} 的转账请求。仅在确认当前转账处理记录没有正在执行的支付通道请求时操作。",
+    "retryTransferTransactionMissing": "当前转账交易号缺失，请刷新提现记录后再重试。",
+    "selectChannel": "选择支付通道",
+    "terminateTransfer": "终止该笔提现",
+    "terminateTransferImpact": "此操作会将提现 {id} 永久标记为失败、释放占用余额，并禁止后续再次发起转账。请输入最终终止原因。",
+    "terminationReason": "终止原因",
+    "transferAccepted": "转账发起已受理",
+    "title": "提现记录"
+  }
+}

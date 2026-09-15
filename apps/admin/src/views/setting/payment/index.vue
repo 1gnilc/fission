@@ -55,14 +55,14 @@ async function save() {
     const redirectOrigins = normalizeOrigins(submittedValues.redirectOrigins);
     if (redirectOrigins === undefined) {
       redirectOriginsError.value = $t(
-        'page.finance.validation.redirectOriginsInvalid',
+        'finance.validation.redirectOriginsInvalid',
       );
       return;
     }
 
     await updatePaymentSetting({ redirectOrigins });
     initialValue.value = JSON.stringify(submittedValues);
-    ElMessage.success($t('page.finance.messages.saved'));
+    ElMessage.success($t('finance.messages.saved'));
   } finally {
     saving.value = false;
   }
@@ -118,16 +118,16 @@ watch(
   <Page>
     <section class="setting-page">
       <header class="setting-page__header">
-        <h1>{{ $t('page.finance.paymentSetting.title') }}</h1>
+        <h1>{{ $t('finance.paymentSetting.title') }}</h1>
       </header>
 
       <ElAlert
         v-if="loadFailed"
-        :title="$t('page.finance.messages.loadFailed')"
+        :title="$t('finance.messages.loadFailed')"
         type="error"
         show-icon
       >
-        <ElButton @click="load">{{ $t('page.finance.common.retry') }}</ElButton>
+        <ElButton @click="load">{{ $t('finance.common.retry') }}</ElButton>
       </ElAlert>
 
       <ElForm
@@ -140,11 +140,11 @@ watch(
       >
         <ElFormItem
           :error="redirectOriginsError"
-          :label="$t('page.finance.fields.redirectOrigins')"
+          :label="$t('finance.fields.redirectOrigins')"
         >
           <ElInput
             v-model="form.redirectOrigins"
-            :placeholder="$t('page.finance.fields.redirectOriginsHint')"
+            :placeholder="$t('finance.fields.redirectOriginsHint')"
             :rows="8"
             type="textarea"
           />
@@ -158,7 +158,7 @@ watch(
             :loading="saving"
             @click="save"
           >
-            {{ $t('page.rbacCommon.save') }}
+            {{ $t('rbacCommon.save') }}
           </ElButton>
         </div>
       </ElForm>

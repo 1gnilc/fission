@@ -74,14 +74,14 @@ async function onQueryMchBalance(row: PaymentChannelApi.PaymentChannel) {
   try {
     const result = await queryPaymentChannelMchBalance(row.id);
     await gridApi.query();
-    const unknownBalance = $t('page.finance.paymentChannel.balanceUnknown');
+    const unknownBalance = $t('finance.paymentChannel.balanceUnknown');
     await ElMessageBox.alert(
-      $t('page.finance.paymentChannel.balanceResult', {
+      $t('finance.paymentChannel.balanceResult', {
         available: result.availableAmount,
         frozen: result.frozenAmount ?? unknownBalance,
         total: result.totalAmount ?? unknownBalance,
       }),
-      $t('page.finance.paymentChannel.queryBalance'),
+      $t('finance.paymentChannel.queryBalance'),
     );
   } finally {
     const remaining = new Set(queryingBalanceIds.value);
@@ -97,16 +97,16 @@ async function onQueryMchBalance(row: PaymentChannelApi.PaymentChannel) {
 
     <ElAlert
       v-if="loadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
       show-icon
     >
       <ElButton @click="onRefresh">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
-    <Grid :table-title="$t('page.finance.paymentChannel.title')">
+    <Grid :table-title="$t('finance.paymentChannel.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'finance:payment-channel:create'"
@@ -114,19 +114,13 @@ async function onQueryMchBalance(row: PaymentChannelApi.PaymentChannel) {
           @click="onCreate"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.finance.common.create') }}
+          {{ $t('finance.common.create') }}
         </VbenButton>
       </template>
 
       <template #enabled="{ row }">
         <ElTag :type="row.enabled ? 'success' : 'info'" effect="plain">
-          {{
-            $t(
-              row.enabled
-                ? 'page.rbacCommon.enabled'
-                : 'page.rbacCommon.disabled',
-            )
-          }}
+          {{ $t(row.enabled ? 'rbacCommon.enabled' : 'rbacCommon.disabled') }}
         </ElTag>
       </template>
 
@@ -135,12 +129,12 @@ async function onQueryMchBalance(row: PaymentChannelApi.PaymentChannel) {
           :actions="[
             {
               auth: 'finance:payment-channel:update',
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               onClick: () => onEdit(row),
             },
             {
               loading: queryingBalanceIds.has(row.id),
-              text: $t('page.finance.paymentChannel.queryBalance'),
+              text: $t('finance.paymentChannel.queryBalance'),
               onClick: () => onQueryMchBalance(row),
             },
           ]"

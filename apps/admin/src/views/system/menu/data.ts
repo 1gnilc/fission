@@ -7,11 +7,11 @@ import { $t } from '#/locales';
 export type MenuType = MenuApi.Menu['type'];
 
 export const menuTypeMessageKeys = {
-  button: 'page.systemMenu.types.button',
-  catalog: 'page.systemMenu.types.catalog',
-  embedded: 'page.systemMenu.types.embedded',
-  link: 'page.systemMenu.types.link',
-  menu: 'page.systemMenu.types.menu',
+  button: 'systemMenu.types.button',
+  catalog: 'systemMenu.types.catalog',
+  embedded: 'systemMenu.types.embedded',
+  link: 'systemMenu.types.link',
+  menu: 'systemMenu.types.menu',
 } as const satisfies Record<MenuType, string>;
 
 export const menuTypeTagTypes = {
@@ -97,7 +97,7 @@ export function useGridFormSchema(): VbenFormSchema[] {
     {
       component: 'Input',
       fieldName: 'keyword',
-      label: $t('page.systemMenu.filters.keyword'),
+      label: $t('systemMenu.filters.keyword'),
     },
   ];
 }
@@ -108,37 +108,37 @@ export function useColumns(): VxeTableGridColumns<MenuApi.Menu> {
       field: 'title',
       minWidth: 260,
       slots: { default: 'title' },
-      title: $t('page.systemMenu.table.title'),
+      title: $t('systemMenu.table.title'),
       treeNode: true,
     },
     {
       field: 'name',
       minWidth: 150,
-      title: $t('page.systemMenu.table.name'),
+      title: $t('systemMenu.table.name'),
     },
     {
       align: 'center',
       field: 'type',
       slots: { default: 'type' },
-      title: $t('page.systemMenu.table.type'),
+      title: $t('systemMenu.table.type'),
       width: 110,
     },
     {
       field: 'accessCode',
       minWidth: 230,
       slots: { default: 'accessCode' },
-      title: $t('page.systemMenu.table.accessCode'),
+      title: $t('systemMenu.table.accessCode'),
     },
     {
       field: 'path',
       minWidth: 180,
-      title: $t('page.systemMenu.table.path'),
+      title: $t('systemMenu.table.path'),
     },
     {
       align: 'center',
       field: 'status',
       slots: { default: 'status' },
-      title: $t('page.systemMenu.table.status'),
+      title: $t('systemMenu.table.status'),
       width: 100,
     },
     {
@@ -146,7 +146,7 @@ export function useColumns(): VxeTableGridColumns<MenuApi.Menu> {
       field: 'operation',
       fixed: 'right',
       slots: { default: 'action' },
-      title: $t('page.rbacCommon.actions'),
+      title: $t('rbacCommon.actions'),
       width: 190,
     },
   ];

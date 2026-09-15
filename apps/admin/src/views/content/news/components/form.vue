@@ -53,8 +53,8 @@ const saved = ref(false);
 let uploadedImage: undefined | { fileUid: number; objectKey: string };
 
 const bodyImages = useBodyImageUpload({
-  failed: 'page.news.messages.bodyImageUploadFailed',
-  pending: 'page.news.validation.uploadPending',
+  failed: 'news.messages.bodyImageUploadFailed',
+  pending: 'news.validation.uploadPending',
 });
 
 function createEmptyVariants(): VariantForm {
@@ -74,7 +74,7 @@ function onFileChange(file: UploadFile, files: UploadFiles) {
     if (file.url?.startsWith('blob:')) URL.revokeObjectURL(file.url);
     files.splice(0);
     void formApi.setFieldValue('files', [], false);
-    ElMessage.error($t('page.news.validation.coverInvalid'));
+    ElMessage.error($t('news.validation.coverInvalid'));
   }
 }
 
@@ -92,7 +92,7 @@ const schema: VbenFormSchema<NewsFieldsForm>[] = [
       onRemove: () => {
         uploadedImage = undefined;
       },
-      onExceed: () => ElMessage.warning($t('page.news.validation.singleImage')),
+      onExceed: () => ElMessage.warning($t('news.validation.singleImage')),
     },
     defaultValue: [],
     dependencies: {
@@ -103,14 +103,14 @@ const schema: VbenFormSchema<NewsFieldsForm>[] = [
       }),
       triggerFields: ['files'],
     },
-    description: $t('page.news.form.coverHint'),
+    description: $t('news.form.coverHint'),
     fieldName: 'files',
     formItemClass: 'col-span-full',
-    label: $t('page.news.form.cover'),
+    label: $t('news.form.cover'),
     renderComponentContent: () => ({
       default: () =>
         h(IconifyIcon, {
-          'aria-label': $t('page.news.actions.selectImage'),
+          'aria-label': $t('news.actions.selectImage'),
           class: 'size-6',
           icon: 'lucide:plus',
         }),
@@ -125,7 +125,7 @@ const schema: VbenFormSchema<NewsFieldsForm>[] = [
     },
     fieldName: 'publicationTime',
     formItemClass: 'col-span-full',
-    label: $t('page.news.form.publicationTime'),
+    label: $t('news.form.publicationTime'),
     rules: 'required',
   },
 ];
@@ -144,7 +144,7 @@ function validateVariants() {
     const hasBody = hasRichTextContent(variant.body);
     if (locale === 'en-US' ? !hasTitle || !hasBody : hasTitle !== hasBody) {
       activeLocale.value = locale;
-      ElMessage.error($t('page.news.validation.variantIncomplete'));
+      ElMessage.error($t('news.validation.variantIncomplete'));
       return false;
     }
   }
@@ -172,7 +172,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const values = await formApi.getValues();
     const coverFile = values.files[0]?.raw;
     if (!coverFile && !values.coverImageObjectKey) {
-      ElMessage.error($t('page.news.validation.coverRequired'));
+      ElMessage.error($t('news.validation.coverRequired'));
       return;
     }
     const publicationTime = toUtcInstant(values.publicationTime);
@@ -198,7 +198,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       };
       await (values.id ? updateNews(values.id, data) : createNews(data));
       saved.value = true;
-      ElMessage.success($t('page.news.messages.saveSuccess'));
+      ElMessage.success($t('news.messages.saveSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -229,9 +229,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
     variants.value = nextVariants;
     drawerApi.setState({
-      title: row
-        ? $t('page.news.drawer.editTitle')
-        : $t('page.news.drawer.createTitle'),
+      title: row ? $t('news.drawer.editTitle') : $t('news.drawer.createTitle'),
     });
     await formApi.reset();
     await nextTick();
@@ -254,7 +252,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         :name="locale"
       >
         <label class="news-form__label" :for="`news-title-${locale}`">
-          {{ $t('page.news.form.title') }}
+          {{ $t('news.form.title') }}
         </label>
         <ElInput
           :id="`news-title-${locale}`"
@@ -262,11 +260,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
           maxlength="255"
           show-word-limit
         />
-        <div class="news-form__label mt-4">{{ $t('page.news.form.body') }}</div>
+        <div class="news-form__label mt-4">{{ $t('news.form.body') }}</div>
         <VbenTiptap
           v-model="variants[locale].body"
           :image-upload="bodyImages.options"
-          :placeholder="$t('page.news.form.bodyPlaceholder')"
+          :placeholder="$t('news.form.bodyPlaceholder')"
         />
       </ElTabPane>
     </ElTabs>

@@ -1,0 +1,8 @@
+{
+  "form": {
+    "normalRegistrationCountryCodes": "Àwọn orílẹ̀-èdè/agbegbe deede"
+  },
+  "validation": {
+    "normalRegistrationCountryCodes": "Tẹ àwọn kóòdù orílẹ̀-èdè tàbí agbègbè lẹ́tà méjì tí kò tún ara wọn ṣe"
+  }
+}

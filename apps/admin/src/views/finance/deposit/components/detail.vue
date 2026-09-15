@@ -15,7 +15,7 @@ import {
 import { getAdminDepositDetail } from '#/api/finance';
 import { $t } from '#/locales';
 
-import PaymentEvidence from '../../components/payment-evidence.vue';
+import { PaymentEvidence } from '../../components/payment-evidence';
 
 const deposit = ref<DepositApi.Deposit>();
 const detail = ref<DepositApi.DepositDetail>();
@@ -31,7 +31,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     deposit.value = drawerApi.getData<DepositApi.Deposit>();
-    drawerApi.setState({ title: $t('page.finance.deposit.detailTitle') });
+    drawerApi.setState({ title: $t('finance.deposit.detailTitle') });
     await loadDetail();
   },
 });
@@ -56,12 +56,11 @@ async function loadDetail() {
   <Drawer class="w-full sm:max-w-7xl">
     <ElAlert
       v-if="detailFailed"
-      :title="$t('page.finance.messages.loadFailed')"
-      class="finance-record-alert"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
     >
       <ElButton @click="loadDetail">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
@@ -73,31 +72,25 @@ async function loadDetail() {
         class="deposit-detail__descriptions"
         label-width="10rem"
       >
-        <ElDescriptionsItem
-          :label="$t('page.finance.fields.transactionStatus')"
-        >
+        <ElDescriptionsItem :label="$t('finance.fields.transactionStatus')">
           {{ detail?.transactionStatus }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.provider')">
+        <ElDescriptionsItem :label="$t('finance.fields.provider')">
           {{ detail?.provider }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem
-          :label="$t('page.finance.fields.providerChannelCode')"
-        >
+        <ElDescriptionsItem :label="$t('finance.fields.providerChannelCode')">
           {{ detail?.providerChannelCode || '-' }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.checkoutUrl')">
+        <ElDescriptionsItem :label="$t('finance.fields.checkoutUrl')">
           {{ detail?.checkoutUrl || '-' }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem
-          :label="$t('page.finance.fields.collectionRedirectUrl')"
-        >
+        <ElDescriptionsItem :label="$t('finance.fields.collectionRedirectUrl')">
           {{ detail?.collectionRedirectUrl }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.callbackUrl')">
+        <ElDescriptionsItem :label="$t('finance.fields.callbackUrl')">
           {{ detail?.callbackUrl }}
         </ElDescriptionsItem>
-        <ElDescriptionsItem :label="$t('page.finance.fields.reason')">
+        <ElDescriptionsItem :label="$t('finance.fields.reason')">
           {{ detail?.completionReason || '-' }}
         </ElDescriptionsItem>
       </ElDescriptions>

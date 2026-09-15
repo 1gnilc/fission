@@ -46,7 +46,7 @@ const schema: VbenFormSchema<BalanceForm>[] = [
     },
     defaultValue: INITIAL_BALANCE_AMOUNT,
     fieldName: 'amount',
-    label: $t('page.customer.form.balanceAmount'),
+    label: $t('customer.form.balanceAmount'),
     rules: z
       .string()
       .refine(
@@ -55,7 +55,7 @@ const schema: VbenFormSchema<BalanceForm>[] = [
           hasAtMostDecimalPlaces(value) &&
           new Decimal(value).gt(0),
         {
-          message: $t('page.customer.validation.balanceAmount'),
+          message: $t('customer.validation.balanceAmount'),
         },
       ),
   },
@@ -95,8 +95,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       ElMessage.success(
         $t(
           current.operation === 'ADD'
-            ? 'page.customer.messages.balanceAddSuccess'
-            : 'page.customer.messages.balanceDeductSuccess',
+            ? 'customer.messages.balanceAddSuccess'
+            : 'customer.messages.balanceDeductSuccess',
         ),
       );
       emit('success');
@@ -115,8 +115,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     drawerApi.setState({
       title: $t(
         payload.value.operation === 'ADD'
-          ? 'page.customer.drawer.balanceAddTitle'
-          : 'page.customer.drawer.balanceDeductTitle',
+          ? 'customer.drawer.balanceAddTitle'
+          : 'customer.drawer.balanceDeductTitle',
       ),
     });
     await formApi.reset();
@@ -133,12 +133,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
       <ElDescriptionsItem label="ID">
         {{ payload.customerId }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.customer.detail.nickname')">
+      <ElDescriptionsItem :label="$t('customer.detail.nickname')">
         {{ payload.customerName }}
       </ElDescriptionsItem>
     </ElDescriptions>
     <p class="customer-balance__warning">
-      {{ $t('page.customer.messages.balanceAdjustmentWarning') }}
+      {{ $t('customer.messages.balanceAdjustmentWarning') }}
     </p>
     <Form />
   </Drawer>

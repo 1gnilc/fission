@@ -13,12 +13,12 @@ export function useColumns(): VxeTableGridColumns<WithdrawalAmountOptionApi.With
     {
       field: 'amount',
       minWidth: 240,
-      title: $t('page.finance.fields.amount'),
+      title: $t('finance.fields.amount'),
     },
     {
       field: 'updateTime',
       slots: { default: 'updated' },
-      title: $t('page.finance.fields.updated'),
+      title: $t('finance.fields.updated'),
       minWidth: 180,
     },
     {
@@ -26,7 +26,7 @@ export function useColumns(): VxeTableGridColumns<WithdrawalAmountOptionApi.With
       field: 'operation',
       fixed: 'right',
       slots: { default: 'action' },
-      title: $t('page.rbacCommon.actions'),
+      title: $t('rbacCommon.actions'),
       width: 150,
     },
   ];

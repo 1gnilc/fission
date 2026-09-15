@@ -1,0 +1,47 @@
+{
+  "title": "收益产品",
+  "actions": {
+    "create": "新增产品",
+    "selectImage": "选择产品图片"
+  },
+  "table": {
+    "image": "图片",
+    "name": "产品名称",
+    "category": "产品分类",
+    "level": "产品等级",
+    "amount": "金额",
+    "dailyEarningRate": "每日收益比例（%）",
+    "periodDays": "周期（天）",
+    "status": "状态"
+  },
+  "form": {
+    "image": "图片",
+    "imageHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+    "name": "产品名称",
+    "category": "产品分类",
+    "level": "产品等级",
+    "amount": "金额",
+    "dailyEarningRate": "每日收益比例（%）",
+    "periodDays": "周期（天）",
+    "status": "启用状态"
+  },
+  "validation": {
+    "imageInvalid": "请选择不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+    "imageRequired": "请选择产品图片",
+    "singleImage": "只能选择一张产品图片",
+    "name": "请输入 1 至 100 个字符，且不能包含首尾空格或控制字符",
+    "level": "请输入 1 至 255 的整数",
+    "periodDays": "请输入 1 至 3650 的整数",
+    "amount": "请输入 0.01 至 9999999999.99，最多两位小数",
+    "dailyEarningRate": "请输入 0.01 至 100.00，最多两位小数"
+  },
+  "drawer": {
+    "createTitle": "新增收益产品",
+    "editTitle": "修改收益产品"
+  },
+  "messages": {
+    "saveSuccess": "收益产品已保存",
+    "removeConfirm": "确定删除收益产品“{name}”吗？",
+    "removeSuccess": "收益产品已删除"
+  }
+}

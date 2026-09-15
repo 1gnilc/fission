@@ -44,8 +44,8 @@ const dirty = computed(
 );
 
 const bodyImages = useBodyImageUpload({
-  failed: 'page.aboutUs.messages.bodyImageUploadFailed',
-  pending: 'page.aboutUs.validation.uploadPending',
+  failed: 'aboutUs.messages.bodyImageUploadFailed',
+  pending: 'aboutUs.validation.uploadPending',
 });
 
 function createEmptyBodies(): BodyForm {
@@ -90,7 +90,7 @@ async function save() {
     if (!canUpdate) return;
     if (!hasRichTextContent(bodies.value['en-US'])) {
       activeLocale.value = 'en-US';
-      ElMessage.error($t('page.aboutUs.validation.englishRequired'));
+      ElMessage.error($t('aboutUs.validation.englishRequired'));
       return;
     }
     if (!bodyImages.validateBeforeSubmit()) return;
@@ -99,7 +99,7 @@ async function save() {
     const submittedBodies = { ...bodies.value };
     await updateAboutUs({ variants: toVariants(submittedBodies) });
     initialBodies.value = submittedBodies;
-    ElMessage.success($t('page.aboutUs.messages.saveSuccess'));
+    ElMessage.success($t('aboutUs.messages.saveSuccess'));
   } finally {
     saving.value = false;
   }
@@ -115,19 +115,19 @@ onMounted(load);
     <section class="about-us-management">
       <header class="about-us-management__header">
         <h1 class="about-us-management__title">
-          {{ $t('page.aboutUs.title') }}
+          {{ $t('aboutUs.title') }}
         </h1>
       </header>
 
       <ElAlert
         v-if="loadFailed"
-        :title="$t('page.aboutUs.messages.loadFailed')"
+        :title="$t('aboutUs.messages.loadFailed')"
         type="error"
         show-icon
       >
         <VbenButton size="sm" variant="outline" @click="load">
           <IconifyIcon icon="lucide:refresh-cw" class="mr-2 size-4" />
-          {{ $t('page.aboutUs.actions.retry') }}
+          {{ $t('aboutUs.actions.retry') }}
         </VbenButton>
       </ElAlert>
 
@@ -144,7 +144,7 @@ onMounted(load);
             :name="locale"
           >
             <div class="about-us-management__label">
-              {{ $t('page.aboutUs.form.body') }}
+              {{ $t('aboutUs.form.body') }}
             </div>
             <VbenTiptap
               v-model="bodies[locale]"
@@ -152,7 +152,7 @@ onMounted(load);
               :image-upload="bodyImages.options"
               :max-height="EDITOR_HEIGHT"
               :min-height="EDITOR_HEIGHT"
-              :placeholder="$t('page.aboutUs.form.bodyPlaceholder')"
+              :placeholder="$t('aboutUs.form.bodyPlaceholder')"
             />
           </ElTabPane>
         </ElTabs>
@@ -164,7 +164,7 @@ onMounted(load);
             :loading="saving"
             @click="save"
           >
-            {{ $t('page.aboutUs.actions.save') }}
+            {{ $t('aboutUs.actions.save') }}
           </VbenButton>
         </div>
       </div>

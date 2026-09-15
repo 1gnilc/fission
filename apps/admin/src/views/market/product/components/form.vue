@@ -50,7 +50,7 @@ function onFileChange(file: UploadFile, files: UploadFiles) {
     if (file.url?.startsWith('blob:')) URL.revokeObjectURL(file.url);
     files.splice(0);
     void formApi.setFieldValue('files', [], false);
-    ElMessage.error($t('page.marketProduct.validation.imageInvalid'));
+    ElMessage.error($t('marketProduct.validation.imageInvalid'));
   }
 }
 
@@ -77,7 +77,7 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
       triggerFields: ['id'],
     },
     fieldName: 'categoryId',
-    label: $t('page.marketProduct.form.category'),
+    label: $t('marketProduct.form.category'),
     rules: 'selectRequired',
   },
   {
@@ -90,11 +90,11 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
       triggerFields: ['id'],
     },
     fieldName: 'level',
-    label: $t('page.marketProduct.form.level'),
+    label: $t('marketProduct.form.level'),
     rules: createRequiredNumberRule({
       integer: true,
       max: 255,
-      message: $t('page.marketProduct.validation.level'),
+      message: $t('marketProduct.validation.level'),
       min: 1,
     }),
   },
@@ -103,9 +103,9 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
     componentProps: { maxlength: 100 },
     fieldName: 'name',
     formItemClass: 'col-span-full',
-    label: $t('page.marketProduct.form.name'),
+    label: $t('marketProduct.form.name'),
     rules: z.string().refine(isValidMarketName, {
-      message: $t('page.marketProduct.validation.name'),
+      message: $t('marketProduct.validation.name'),
     }),
   },
   {
@@ -120,7 +120,7 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
         uploadedImage = undefined;
       },
       onExceed: () =>
-        ElMessage.warning($t('page.marketProduct.validation.singleImage')),
+        ElMessage.warning($t('marketProduct.validation.singleImage')),
     },
     defaultValue: [],
     dependencies: {
@@ -131,14 +131,14 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
       }),
       triggerFields: ['files'],
     },
-    description: $t('page.marketProduct.form.imageHint'),
+    description: $t('marketProduct.form.imageHint'),
     fieldName: 'files',
     formItemClass: 'col-span-full',
-    label: $t('page.marketProduct.form.image'),
+    label: $t('marketProduct.form.image'),
     renderComponentContent: () => ({
       default: () =>
         h(IconifyIcon, {
-          'aria-label': $t('page.marketProduct.actions.selectImage'),
+          'aria-label': $t('marketProduct.actions.selectImage'),
           class: 'size-6',
           icon: 'lucide:plus',
         }),
@@ -148,11 +148,11 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
     component: 'InputNumber',
     componentProps: { controls: false, max: 3650, min: 1, precision: 0 },
     fieldName: 'periodDays',
-    label: $t('page.marketProduct.form.periodDays'),
+    label: $t('marketProduct.form.periodDays'),
     rules: createRequiredNumberRule({
       integer: true,
       max: 3650,
-      message: $t('page.marketProduct.validation.periodDays'),
+      message: $t('marketProduct.validation.periodDays'),
       min: 1,
     }),
   },
@@ -160,22 +160,22 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
     component: 'Input',
     componentProps: { inputmode: 'decimal' },
     fieldName: 'amount',
-    label: $t('page.marketProduct.form.amount'),
+    label: $t('marketProduct.form.amount'),
     rules: z
-      .string({ error: $t('page.marketProduct.validation.amount') })
+      .string({ error: $t('marketProduct.validation.amount') })
       .refine((value) => validDecimal(value, '9999999999.99'), {
-        message: $t('page.marketProduct.validation.amount'),
+        message: $t('marketProduct.validation.amount'),
       }),
   },
   {
     component: 'Input',
     componentProps: { inputmode: 'decimal' },
     fieldName: 'dailyEarningRate',
-    label: $t('page.marketProduct.form.dailyEarningRate'),
+    label: $t('marketProduct.form.dailyEarningRate'),
     rules: z
-      .string({ error: $t('page.marketProduct.validation.dailyEarningRate') })
+      .string({ error: $t('marketProduct.validation.dailyEarningRate') })
       .refine((value) => validDecimal(value, '100'), {
-        message: $t('page.marketProduct.validation.dailyEarningRate'),
+        message: $t('marketProduct.validation.dailyEarningRate'),
       }),
   },
   {
@@ -183,7 +183,7 @@ const schema: VbenFormSchema<ProductFormValues>[] = [
     componentProps: { activeValue: 'ENABLED', inactiveValue: 'DISABLED' },
     defaultValue: 'ENABLED',
     fieldName: 'status',
-    label: $t('page.marketProduct.form.status'),
+    label: $t('marketProduct.form.status'),
   },
 ];
 
@@ -207,7 +207,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const values = await formApi.getValues();
     const file = values.files[0]?.raw;
     if (!file && !values.imageObjectKey) {
-      ElMessage.error($t('page.marketProduct.validation.imageRequired'));
+      ElMessage.error($t('marketProduct.validation.imageRequired'));
       return;
     }
 
@@ -235,7 +235,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         ? updateProduct({ ...data, id: values.id })
         : createProduct(data));
       saved.value = true;
-      ElMessage.success($t('page.marketProduct.messages.saveSuccess'));
+      ElMessage.success($t('marketProduct.messages.saveSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -268,8 +268,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (row.periodDays !== undefined) values.periodDays = row.periodDays;
     drawerApi.setState({
       title: row.id
-        ? $t('page.marketProduct.drawer.editTitle')
-        : $t('page.marketProduct.drawer.createTitle'),
+        ? $t('marketProduct.drawer.editTitle')
+        : $t('marketProduct.drawer.createTitle'),
     });
     await formApi.reset();
     await nextTick();

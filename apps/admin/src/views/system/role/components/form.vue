@@ -30,20 +30,20 @@ const schema: VbenFormSchema[] = [
   {
     component: 'Input',
     fieldName: 'code',
-    label: $t('page.systemRole.form.code'),
+    label: $t('systemRole.form.code'),
     rules: 'required',
   },
   {
     component: 'Input',
     fieldName: 'name',
-    label: $t('page.systemRole.form.name'),
+    label: $t('systemRole.form.name'),
     rules: 'required',
   },
   {
     component: 'Input',
     componentProps: { rows: 4, type: 'textarea' },
     fieldName: 'remark',
-    label: $t('page.systemRole.form.remark'),
+    label: $t('systemRole.form.remark'),
   },
 ];
 
@@ -77,7 +77,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         ? updateRole({ id: values.id, ...data })
         : createRole(data));
       saved.value = true;
-      ElMessage.success($t('page.systemRole.messages.saveSuccess'));
+      ElMessage.success($t('systemRole.messages.saveSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -96,8 +96,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     };
     drawerApi.setState({
       title: row.id
-        ? $t('page.systemRole.drawer.editTitle')
-        : $t('page.systemRole.drawer.createTitle'),
+        ? $t('systemRole.drawer.editTitle')
+        : $t('systemRole.drawer.createTitle'),
     });
     await formApi.reset();
     await nextTick();

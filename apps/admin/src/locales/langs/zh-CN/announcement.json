@@ -1,0 +1,59 @@
+{
+  "title": "公告管理",
+  "actions": {
+    "create": "新增公告",
+    "retry": "重试"
+  },
+  "table": {
+    "title": "英文标题",
+    "scope": "适用范围",
+    "recipientCount": "接收者数量",
+    "publishedAt": "发布时间",
+    "status": "状态",
+    "createTime": "创建时间"
+  },
+  "form": {
+    "scope": "适用范围",
+    "enabledScopeHint": "需要先禁用公告才能切换适用范围",
+    "title": "标题",
+    "body": "正文",
+    "bodyPlaceholder": "请输入公告正文"
+  },
+  "scopes": {
+    "ALL_CUSTOMERS": "全部客户",
+    "SPECIFIC_CUSTOMERS": "指定客户"
+  },
+  "recipients": {
+    "candidates": "手机号搜索候选区",
+    "dialCode": "国际区号",
+    "phonePrefix": "手机号前缀",
+    "searchPlaceholder": "请输入至少 4 位数字",
+    "searchHint": "每次最多可显示20个客户",
+    "searchFailed": "无法搜索公告接收者",
+    "retry": "重试",
+    "noMatches": "没有匹配的客户",
+    "selected": "已选客户：{count}",
+    "noneSelected": "尚未选择客户"
+  },
+  "drawer": {
+    "createTitle": "新增公告",
+    "editTitle": "编辑公告"
+  },
+  "validation": {
+    "scopeRequired": "请选择适用范围",
+    "recipientsRequired": "指定 Customer 公告必须选择 1 至 {count} 名接收者",
+    "recipientLimit": "指定 Customer 公告最多可选择 {count} 名接收者",
+    "variantIncomplete": "英文必填；可选翻译必须同时填写标题和正文",
+    "uploadPending": "请等待正文图片上传完成"
+  },
+  "messages": {
+    "bodyImageUploadFailed": "正文图片上传失败，请重试。",
+    "detailLoadFailed": "无法加载公告详情",
+    "saveSuccess": "公告已保存",
+    "statusConfirm": "确定修改此公告的可见状态吗？",
+    "statusTitle": "修改公告状态",
+    "statusSuccess": "公告状态已更新",
+    "removeConfirm": "确定删除此公告且保留其托管图片吗？",
+    "removeSuccess": "公告已删除"
+  }
+}

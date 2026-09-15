@@ -1,0 +1,20 @@
+{
+  "title": "About Us Content",
+  "actions": {
+    "retry": "Retry",
+    "save": "Save"
+  },
+  "form": {
+    "body": "Body",
+    "bodyPlaceholder": "Write the About Us Body"
+  },
+  "validation": {
+    "englishRequired": "English Body is required",
+    "uploadPending": "Wait for Body image uploads to finish"
+  },
+  "messages": {
+    "bodyImageUploadFailed": "Body image upload failed. Try again.",
+    "loadFailed": "About Us Content could not be loaded",
+    "saveSuccess": "About Us Content saved"
+  }
+}

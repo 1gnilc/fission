@@ -1,0 +1,17 @@
+{
+  "title": "Setting Logs",
+  "filters": {
+    "name": "Setting item",
+    "adminId": "Administrator ID",
+    "from": "Start time",
+    "to": "End time",
+    "currentTimezone": "Current timezone"
+  },
+  "table": {
+    "name": "Setting item",
+    "oldValue": "Old value",
+    "newValue": "New value",
+    "adminId": "Administrator ID",
+    "createTime": "Created"
+  }
+}

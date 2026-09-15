@@ -27,28 +27,26 @@ function display(value: null | number | string | undefined) {
 <template>
   <section class="customer-referral-summary">
     <h3 class="customer-referral-summary__title">
-      {{ $t('page.customer.detail.sections.referral') }}
+      {{ $t('customer.detail.sections.referral') }}
     </h3>
     <ElDescriptions :column="2" border>
-      <ElDescriptionsItem :label="$t('page.customer.detail.invitationCode')">
+      <ElDescriptionsItem :label="$t('customer.detail.invitationCode')">
         {{ display(detail.invitationCode) }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.customer.detail.referralTier')">
+      <ElDescriptionsItem :label="$t('customer.detail.referralTier')">
         {{ formatReferralTier(detail.referralTier) }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.customer.detail.qualifiedCount')">
+      <ElDescriptionsItem :label="$t('customer.detail.qualifiedCount')">
         {{ display(detail.qualifiedCount) }}
       </ElDescriptionsItem>
       <ElDescriptionsItem
-        :label="$t('page.customer.detail.directRegistrationCount')"
+        :label="$t('customer.detail.directRegistrationCount')"
       >
         {{ display(detail.directRegistrationCount) }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.customer.detail.automaticTier')">
+      <ElDescriptionsItem :label="$t('customer.detail.automaticTier')">
         {{
-          detail.autoTier
-            ? $t('page.rbacCommon.enabled')
-            : $t('page.rbacCommon.disabled')
+          detail.autoTier ? $t('rbacCommon.enabled') : $t('rbacCommon.disabled')
         }}
       </ElDescriptionsItem>
     </ElDescriptions>

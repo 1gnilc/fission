@@ -57,6 +57,6 @@ const [Grid] = useVbenVxeGrid<SettingApi.SettingLog>({
 
 <template>
   <Page auto-content-height>
-    <Grid :table-title="$t('page.settingLog.title')" />
+    <Grid :table-title="$t('settingLog.title')" />
   </Page>
 </template>

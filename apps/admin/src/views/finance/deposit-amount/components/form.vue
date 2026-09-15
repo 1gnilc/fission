@@ -42,7 +42,7 @@ const schema: VbenFormSchema<DepositAmountForm>[] = [
     },
     defaultValue: '0.00',
     fieldName: 'amount',
-    label: $t('page.finance.fields.amount'),
+    label: $t('finance.fields.amount'),
     rules: z
       .string()
       .refine(
@@ -51,7 +51,7 @@ const schema: VbenFormSchema<DepositAmountForm>[] = [
           hasAtMostDecimalPlaces(value) &&
           new Decimal(value).gt(0),
         {
-          message: $t('page.finance.validation.positiveAmount'),
+          message: $t('finance.validation.positiveAmount'),
         },
       ),
   },
@@ -65,14 +65,14 @@ const schema: VbenFormSchema<DepositAmountForm>[] = [
     },
     defaultValue: '0.00',
     fieldName: 'gift',
-    label: $t('page.finance.fields.gift'),
+    label: $t('finance.fields.gift'),
     rules: z
       .string()
       .refine(
         (value) =>
           AMOUNT_INPUT_PATTERN.test(value) && hasAtMostDecimalPlaces(value),
         {
-          message: $t('page.finance.validation.nonNegativeAmount'),
+          message: $t('finance.validation.nonNegativeAmount'),
         },
       ),
   },
@@ -106,7 +106,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         ? updateDepositAmountOption(values.id, data)
         : createDepositAmountOption(data));
       saved.value = true;
-      ElMessage.success($t('page.finance.messages.saved'));
+      ElMessage.success($t('finance.messages.saved'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -124,9 +124,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       id: row.id,
     };
     drawerApi.setState({
-      title: row.id
-        ? $t('page.finance.common.edit')
-        : $t('page.finance.common.create'),
+      title: row.id ? $t('finance.common.edit') : $t('finance.common.create'),
     });
     await formApi.reset();
     await nextTick();

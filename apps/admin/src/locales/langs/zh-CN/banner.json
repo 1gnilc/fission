@@ -1,0 +1,35 @@
+{
+  "title": "Banner 管理",
+  "actions": {
+    "create": "新增 Banner",
+    "selectImage": "选择 Banner 图片"
+  },
+  "table": {
+    "image": "Banner 图片",
+    "sort": "展示顺序",
+    "status": "状态",
+    "createTime": "创建时间"
+  },
+  "form": {
+    "image": "托管图片",
+    "imageHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+    "sort": "展示顺序"
+  },
+  "drawer": {
+    "createTitle": "新增 Banner",
+    "editTitle": "编辑 Banner"
+  },
+  "validation": {
+    "imageInvalid": "请选择不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+    "singleImage": "只能选择一张 Banner 图片",
+    "imageRequired": "请选择 Banner 图片"
+  },
+  "messages": {
+    "saveSuccess": "Banner 已保存",
+    "statusConfirm": "确定修改此 Banner 的可见状态吗？",
+    "statusTitle": "修改 Banner 状态",
+    "statusSuccess": "Banner 状态已更新",
+    "removeConfirm": "确定删除此 Banner 且保留其托管图片吗？",
+    "removeSuccess": "Banner 已删除"
+  }
+}

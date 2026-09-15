@@ -32,7 +32,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
     customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
-    drawerApi.setState({ title: $t('page.customer.drawer.detailTitle') });
+    drawerApi.setState({ title: $t('customer.drawer.detailTitle') });
     await load();
   },
 });
@@ -71,14 +71,14 @@ function formatNetwork(
   <Drawer class="w-full sm:max-w-6xl">
     <ElAlert
       v-if="failed"
-      :title="$t('page.customer.messages.detailFailed')"
+      :title="$t('customer.messages.detailFailed')"
       type="error"
       show-icon
     >
       <template #default>
         <VbenButton size="sm" variant="outline" @click="load">
           <IconifyIcon icon="lucide:refresh-cw" class="mr-2 size-4" />
-          {{ $t('page.customer.actions.retry') }}
+          {{ $t('customer.actions.retry') }}
         </VbenButton>
       </template>
     </ElAlert>
@@ -87,19 +87,19 @@ function formatNetwork(
       <template v-if="detail">
         <section class="customer-detail__section">
           <h3 class="customer-detail__section-title">
-            {{ $t('page.customer.detail.sections.identity') }}
+            {{ $t('customer.detail.sections.identity') }}
           </h3>
           <ElDescriptions :column="2" border>
-            <ElDescriptionsItem :label="$t('page.customer.detail.phone')">
+            <ElDescriptionsItem :label="$t('customer.detail.phone')">
               +{{ detail.dialCode }} {{ detail.phone }}
             </ElDescriptionsItem>
-            <ElDescriptionsItem :label="$t('page.customer.detail.nickname')">
+            <ElDescriptionsItem :label="$t('customer.detail.nickname')">
               {{ detail.nickname }}
             </ElDescriptionsItem>
-            <ElDescriptionsItem :label="$t('page.customer.detail.email')">
+            <ElDescriptionsItem :label="$t('customer.detail.email')">
               {{ display(detail.email) }}
             </ElDescriptionsItem>
-            <ElDescriptionsItem :label="$t('page.customer.detail.created')">
+            <ElDescriptionsItem :label="$t('customer.detail.created')">
               {{ formatDateTime(detail.createTime) }}
             </ElDescriptionsItem>
           </ElDescriptions>
@@ -107,75 +107,67 @@ function formatNetwork(
 
         <section class="customer-detail__section">
           <h3 class="customer-detail__section-title">
-            {{ $t('page.customer.detail.sections.account') }}
+            {{ $t('customer.detail.sections.account') }}
           </h3>
           <ElDescriptions :column="2" border>
-            <ElDescriptionsItem :label="$t('page.customer.detail.status')">
+            <ElDescriptionsItem :label="$t('customer.detail.status')">
               <ElTag :type="detail.status ? 'success' : 'info'" effect="plain">
                 {{
                   detail.status
-                    ? $t('page.rbacCommon.enabled')
-                    : $t('page.rbacCommon.disabled')
+                    ? $t('rbacCommon.enabled')
+                    : $t('rbacCommon.disabled')
                 }}
               </ElTag>
             </ElDescriptionsItem>
-            <ElDescriptionsItem :label="$t('page.customer.detail.online')">
+            <ElDescriptionsItem :label="$t('customer.detail.online')">
               <ElTag :type="detail.online ? 'success' : 'info'" effect="plain">
                 {{
                   detail.online
-                    ? $t('page.customer.detail.onlineValue')
-                    : $t('page.customer.detail.offlineValue')
+                    ? $t('customer.detail.onlineValue')
+                    : $t('customer.detail.offlineValue')
                 }}
               </ElTag>
             </ElDescriptionsItem>
-            <ElDescriptionsItem
-              :label="$t('page.customer.detail.realCustomer')"
-            >
+            <ElDescriptionsItem :label="$t('customer.detail.realCustomer')">
               <ElTag
                 :type="detail.realCustomer ? 'success' : 'info'"
                 effect="plain"
               >
                 {{
                   detail.realCustomer
-                    ? $t('page.customer.realCustomer.true')
-                    : $t('page.customer.realCustomer.false')
+                    ? $t('customer.realCustomer.true')
+                    : $t('customer.realCustomer.false')
                 }}
               </ElTag>
             </ElDescriptionsItem>
-            <ElDescriptionsItem
-              :label="$t('page.customer.detail.paymentPassword')"
-            >
+            <ElDescriptionsItem :label="$t('customer.detail.paymentPassword')">
               <ElTag
                 :type="detail.paymentPasswordSet ? 'success' : 'info'"
                 effect="plain"
               >
                 {{
                   detail.paymentPasswordSet
-                    ? $t('page.customer.detail.paymentPasswordSet')
-                    : $t('page.customer.detail.paymentPasswordUnset')
+                    ? $t('customer.detail.paymentPasswordSet')
+                    : $t('customer.detail.paymentPasswordUnset')
                 }}
               </ElTag>
             </ElDescriptionsItem>
-            <ElDescriptionsItem :label="$t('page.customer.detail.balance')">
+            <ElDescriptionsItem :label="$t('customer.detail.balance')">
               <span class="tabular-nums">
                 {{ detail.currency }} {{ display(detail.balance) }}
               </span>
             </ElDescriptionsItem>
             <ElDescriptionsItem
-              :label="$t('page.customer.detail.dailyEarningRateOverride')"
+              :label="$t('customer.detail.dailyEarningRateOverride')"
             >
               {{ formatRate(detail.dailyEarningRateOverride) }}
             </ElDescriptionsItem>
-            <ElDescriptionsItem
-              :label="$t('page.customer.detail.depositTotal')"
-            >
+            <ElDescriptionsItem :label="$t('customer.detail.depositTotal')">
               <span class="tabular-nums">
                 {{ detail.currency }} {{ display(detail.depositTotal) }}
               </span>
             </ElDescriptionsItem>
-            <ElDescriptionsItem
-              :label="$t('page.customer.detail.withdrawTotal')"
-            >
+            <ElDescriptionsItem :label="$t('customer.detail.withdrawTotal')">
               <span class="tabular-nums">
                 {{ detail.currency }} {{ display(detail.withdrawTotal) }}
               </span>
@@ -187,10 +179,10 @@ function formatNetwork(
 
         <section class="customer-detail__section">
           <h3 class="customer-detail__section-title">
-            {{ $t('page.customer.detail.sections.network') }}
+            {{ $t('customer.detail.sections.network') }}
           </h3>
           <ElDescriptions :column="1" border>
-            <ElDescriptionsItem :label="$t('page.customer.detail.regNetwork')">
+            <ElDescriptionsItem :label="$t('customer.detail.regNetwork')">
               {{
                 formatNetwork(
                   detail.regIp,
@@ -200,9 +192,7 @@ function formatNetwork(
                 )
               }}
             </ElDescriptionsItem>
-            <ElDescriptionsItem
-              :label="$t('page.customer.detail.activeNetwork')"
-            >
+            <ElDescriptionsItem :label="$t('customer.detail.activeNetwork')">
               {{
                 formatNetwork(
                   detail.activeIp,

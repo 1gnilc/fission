@@ -44,12 +44,10 @@ const schema: VbenFormSchema<SettingForm>[] = [
       reserveKeyword: false,
     },
     fieldName: 'normalRegistrationCountryCodes',
-    label: $t('page.regSetting.form.normalRegistrationCountryCodes'),
+    label: $t('regSetting.form.normalRegistrationCountryCodes'),
     rules: z.array(
       z.string().regex(COUNTRY_CODE_PATTERN, {
-        message: $t(
-          'page.regSetting.validation.normalRegistrationCountryCodes',
-        ),
+        message: $t('regSetting.validation.normalRegistrationCountryCodes'),
       }),
     ),
   },
@@ -62,14 +60,14 @@ const schema: VbenFormSchema<SettingForm>[] = [
       type: 'number',
     },
     fieldName: 'regGiftAmount',
-    label: $t('page.regSetting.form.giftAmount'),
+    label: $t('regSetting.form.giftAmount'),
     rules: z
       .string()
       .refine(
         (value) =>
           AMOUNT_INPUT_PATTERN.test(value) && hasAtMostDecimalPlaces(value),
         {
-          message: $t('page.regSetting.validation.giftAmount'),
+          message: $t('regSetting.validation.giftAmount'),
         },
       ),
   },
@@ -147,7 +145,7 @@ async function save() {
     initialValues.value = structuredClone(candidate);
     currentValues.value = structuredClone(candidate);
     await formApi.setValues(candidate, false);
-    ElMessage.success($t('page.regSetting.messages.saveSuccess'));
+    ElMessage.success($t('regSetting.messages.saveSuccess'));
   } finally {
     saving.value = false;
   }
@@ -162,17 +160,17 @@ onMounted(load);
   <Page>
     <section class="setting-page">
       <header class="setting-page__header">
-        <h1>{{ $t('page.regSetting.title') }}</h1>
+        <h1>{{ $t('regSetting.title') }}</h1>
       </header>
 
       <ElAlert
         v-if="loadFailed"
-        :title="$t('page.regSetting.messages.loadFailed')"
+        :title="$t('regSetting.messages.loadFailed')"
         type="error"
         show-icon
       >
         <ElButton @click="load">
-          {{ $t('page.regSetting.actions.retry') }}
+          {{ $t('regSetting.actions.retry') }}
         </ElButton>
       </ElAlert>
 
@@ -191,7 +189,7 @@ onMounted(load);
             :loading="saving"
             @click="save"
           >
-            {{ $t('page.rbacCommon.save') }}
+            {{ $t('rbacCommon.save') }}
           </ElButton>
         </div>
       </div>

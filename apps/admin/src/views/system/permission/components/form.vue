@@ -42,27 +42,27 @@ const schema: VbenFormSchema[] = [
   {
     component: 'Input',
     fieldName: 'code',
-    label: $t('page.systemPermission.form.code'),
+    label: $t('systemPermission.form.code'),
     rules: 'required',
   },
   {
     component: 'Input',
     fieldName: 'name',
-    label: $t('page.systemPermission.form.name'),
+    label: $t('systemPermission.form.name'),
     rules: 'required',
   },
   {
     component: 'Input',
     componentProps: {
-      placeholder: $t('page.systemPermission.form.qualifierPlaceholder'),
+      placeholder: $t('systemPermission.form.qualifierPlaceholder'),
     },
     fieldName: 'targetQualifier',
-    label: $t('page.systemPermission.form.qualifier'),
+    label: $t('systemPermission.form.qualifier'),
   },
   {
     component: 'Input',
     fieldName: 'targetIdentifier',
-    label: $t('page.systemPermission.form.targetIdentifier'),
+    label: $t('systemPermission.form.targetIdentifier'),
     rules: 'required',
   },
   {
@@ -70,14 +70,14 @@ const schema: VbenFormSchema[] = [
     componentProps: { rows: 3, type: 'textarea' },
     fieldName: 'remark',
     formItemClass: 'col-span-full',
-    label: $t('page.systemPermission.form.remark'),
+    label: $t('systemPermission.form.remark'),
   },
   {
     component: 'Switch',
     defaultValue: false,
-    description: $t('page.systemPermission.form.publicHint'),
+    description: $t('systemPermission.form.publicHint'),
     fieldName: 'publicAccess',
-    label: $t('page.systemPermission.form.publicAccess'),
+    label: $t('systemPermission.form.publicAccess'),
   },
 ];
 
@@ -102,8 +102,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!initialPublicAccess.value && values.publicAccess) {
       try {
         await ElMessageBox.confirm(
-          $t('page.systemPermission.messages.publicConfirm'),
-          $t('page.systemPermission.messages.publicTitle'),
+          $t('systemPermission.messages.publicConfirm'),
+          $t('systemPermission.messages.publicTitle'),
           { type: 'warning' },
         );
       } catch {
@@ -125,7 +125,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         ? updatePermission({ id: values.id, ...data })
         : createPermission(data));
       saved.value = true;
-      ElMessage.success($t('page.systemPermission.messages.saveSuccess'));
+      ElMessage.success($t('systemPermission.messages.saveSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -148,8 +148,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     };
     drawerApi.setState({
       title: row.id
-        ? $t('page.systemPermission.drawer.editTitle')
-        : $t('page.systemPermission.drawer.createTitle'),
+        ? $t('systemPermission.drawer.editTitle')
+        : $t('systemPermission.drawer.createTitle'),
     });
     await formApi.reset();
     await nextTick();

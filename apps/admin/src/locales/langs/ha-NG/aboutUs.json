@@ -1,0 +1,20 @@
+{
+  "title": "Abubuwan Game da Mu",
+  "actions": {
+    "retry": "Sake gwadawa",
+    "save": "Ajiye"
+  },
+  "form": {
+    "body": "Abun ciki",
+    "bodyPlaceholder": "Rubuta abun cikin Game da Mu"
+  },
+  "validation": {
+    "englishRequired": "Abun cikin Turanci wajibi ne",
+    "uploadPending": "Jira hotunan abun ciki su gama lodawa"
+  },
+  "messages": {
+    "bodyImageUploadFailed": "Loda hoton abun ciki ya gaza. Sake gwadawa.",
+    "loadFailed": "Ba a iya loda abubuwan Game da Mu ba",
+    "saveSuccess": "An ajiye abubuwan Game da Mu"
+  }
+}

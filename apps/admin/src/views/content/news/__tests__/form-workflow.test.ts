@@ -297,10 +297,10 @@ describe('news form workflow', () => {
     }
     Reflect.apply(onExceed, undefined, []);
     expect(runtime.messages.warning).toHaveBeenCalledWith(
-      'page.news.validation.singleImage',
+      'news.validation.singleImage',
     );
     expect(upload?.renderComponentContent?.().default?.().props).toMatchObject({
-      'aria-label': 'page.news.actions.selectImage',
+      'aria-label': 'news.actions.selectImage',
     });
   });
 
@@ -339,7 +339,7 @@ describe('news form workflow', () => {
     expect(runtime.api.updateNews).not.toHaveBeenCalled();
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
     expect(runtime.messages.error).toHaveBeenCalledWith(
-      'page.news.messages.bodyImageUploadFailed',
+      'news.messages.bodyImageUploadFailed',
     );
 
     runtime.uploadImage.mockResolvedValueOnce({
@@ -370,7 +370,7 @@ describe('news form workflow', () => {
     await options.onOpenChange(true);
     await options.onConfirm();
     expect(runtime.messages.error).toHaveBeenCalledWith(
-      'page.news.validation.variantIncomplete',
+      'news.validation.variantIncomplete',
     );
     expect(runtime.api.createNews).not.toHaveBeenCalled();
   });

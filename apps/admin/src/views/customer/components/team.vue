@@ -22,12 +22,12 @@ function useColumns(): VxeTableGridColumns<CustomerApi.TeamCustomer> {
       field: 'phone',
       minWidth: 170,
       slots: { default: 'phone' },
-      title: $t('page.customer.team.phone'),
+      title: $t('customer.team.phone'),
     },
     {
       field: 'nickname',
       minWidth: 150,
-      title: $t('page.customer.team.nickname'),
+      title: $t('customer.team.nickname'),
     },
     {
       align: 'center',
@@ -36,45 +36,45 @@ function useColumns(): VxeTableGridColumns<CustomerApi.TeamCustomer> {
         options: [
           {
             effect: 'plain',
-            label: $t('page.customer.realCustomer.true'),
+            label: $t('customer.realCustomer.true'),
             type: 'success',
             value: true,
           },
           {
             effect: 'plain',
-            label: $t('page.customer.realCustomer.false'),
+            label: $t('customer.realCustomer.false'),
             type: 'info',
             value: false,
           },
         ],
       },
       field: 'realCustomer',
-      title: $t('page.customer.team.realCustomer'),
+      title: $t('customer.team.realCustomer'),
       width: 110,
     },
     {
       align: 'center',
       cellRender: { name: 'CellTag' },
       field: 'status',
-      title: $t('page.customer.team.status'),
+      title: $t('customer.team.status'),
       width: 100,
     },
     {
       field: 'depositTotal',
       minWidth: 140,
       slots: { default: 'depositTotal' },
-      title: $t('page.customer.team.depositTotal'),
+      title: $t('customer.team.depositTotal'),
     },
     {
       field: 'withdrawTotal',
       minWidth: 140,
       slots: { default: 'withdrawTotal' },
-      title: $t('page.customer.team.withdrawTotal'),
+      title: $t('customer.team.withdrawTotal'),
     },
     {
       field: 'registrationTime',
       formatter: 'formatDateTime',
-      title: $t('page.customer.team.registrationTime'),
+      title: $t('customer.team.registrationTime'),
       width: 180,
     },
   ];
@@ -86,20 +86,20 @@ function useColumns(): VxeTableGridColumns<CustomerApi.TeamCustomer> {
         options: [
           {
             effect: 'plain',
-            label: $t('page.customer.team.qualified'),
+            label: $t('customer.team.qualified'),
             type: 'success',
             value: true,
           },
           {
             effect: 'plain',
-            label: $t('page.customer.team.unqualified'),
+            label: $t('customer.team.unqualified'),
             type: 'info',
             value: false,
           },
         ],
       },
       field: 'qualified',
-      title: $t('page.customer.team.qualifiedDirect'),
+      title: $t('customer.team.qualifiedDirect'),
       width: 120,
     });
   }

@@ -41,20 +41,20 @@ const schema: VbenFormSchema<PaymentBankForm>[] = [
     component: 'Input',
     componentProps: { maxlength: 100 },
     fieldName: 'name',
-    label: $t('page.finance.fields.name'),
+    label: $t('finance.fields.name'),
     rules: 'required',
   },
   {
     component: 'Switch',
     defaultValue: true,
     fieldName: 'enabled',
-    label: $t('page.finance.fields.status'),
+    label: $t('finance.fields.status'),
   },
   ...paymentProviderOptions.map(({ label, value }) => ({
     component: 'Input' as const,
     componentProps: { maxlength: 191 },
     fieldName: providerBankCodeFieldName(value),
-    label: $t('page.finance.paymentBank.fields.providerBankCode', {
+    label: $t('finance.paymentBank.fields.providerBankCode', {
       paymentChannel: label,
     }),
   })),
@@ -87,7 +87,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     });
     if (values.enabled && providerBankCodes.length === 0) {
       ElMessage.error(
-        $t('page.finance.paymentBank.messages.providerBankCodeRequired'),
+        $t('finance.paymentBank.messages.providerBankCodeRequired'),
       );
       return;
     }
@@ -102,7 +102,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         ? updatePaymentBank(values.id, data)
         : createPaymentBank(data));
       saved.value = true;
-      ElMessage.success($t('page.finance.messages.saved'));
+      ElMessage.success($t('finance.messages.saved'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -126,9 +126,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       values[providerBankCodeFieldName(provider)] = bankCode;
     });
     drawerApi.setState({
-      title: row.id
-        ? $t('page.finance.common.edit')
-        : $t('page.finance.common.create'),
+      title: row.id ? $t('finance.common.edit') : $t('finance.common.create'),
     });
     await formApi.reset();
     await nextTick();

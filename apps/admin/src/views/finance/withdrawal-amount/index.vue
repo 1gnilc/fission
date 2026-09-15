@@ -64,7 +64,7 @@ function onEdit(row: WithdrawalAmountOptionApi.WithdrawalAmountOption) {
 
 async function onDelete(row: WithdrawalAmountOptionApi.WithdrawalAmountOption) {
   await removeWithdrawalAmountOption(row.id);
-  ElMessage.success($t('page.finance.messages.removed'));
+  ElMessage.success($t('finance.messages.removed'));
   await gridApi.query();
 }
 
@@ -79,16 +79,16 @@ function onRefresh() {
 
     <ElAlert
       v-if="loadFailed"
-      :title="$t('page.finance.messages.loadFailed')"
+      :title="$t('finance.messages.loadFailed')"
       type="error"
       show-icon
     >
       <ElButton @click="onRefresh">
-        {{ $t('page.finance.common.retry') }}
+        {{ $t('finance.common.retry') }}
       </ElButton>
     </ElAlert>
 
-    <Grid :table-title="$t('page.finance.withdrawalAmount.title')">
+    <Grid :table-title="$t('finance.withdrawalAmount.title')">
       <template #toolbar-tools>
         <VbenButton
           v-access:code="'finance:withdrawal-amount:create'"
@@ -96,7 +96,7 @@ function onRefresh() {
           @click="onCreate"
         >
           <IconifyIcon icon="lucide:plus" class="mr-2 size-4" />
-          {{ $t('page.finance.common.create') }}
+          {{ $t('finance.common.create') }}
         </VbenButton>
       </template>
 
@@ -109,7 +109,7 @@ function onRefresh() {
           :actions="[
             {
               auth: 'finance:withdrawal-amount:update',
-              text: $t('page.rbacCommon.edit'),
+              text: $t('rbacCommon.edit'),
               onClick: () => onEdit(row),
             },
           ]"
@@ -117,9 +117,9 @@ function onRefresh() {
             {
               auth: 'finance:withdrawal-amount:remove',
               danger: true,
-              text: $t('page.rbacCommon.remove'),
+              text: $t('rbacCommon.remove'),
               popConfirm: {
-                title: $t('page.finance.messages.removeConfirm'),
+                title: $t('finance.messages.removeConfirm'),
                 confirm: () => onDelete(row),
               },
             },

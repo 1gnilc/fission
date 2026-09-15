@@ -8,17 +8,17 @@ export function useColumns(): VxeTableGridColumns<MarketApi.ProductCategory> {
     {
       field: 'name',
       minWidth: 220,
-      title: $t('page.marketCategory.table.name'),
+      title: $t('marketCategory.table.name'),
     },
     {
       field: 'code',
       minWidth: 180,
-      title: $t('page.marketCategory.table.code'),
+      title: $t('marketCategory.table.code'),
     },
     {
       field: 'createTime',
       formatter: 'formatDateTime',
-      title: $t('page.marketCommon.createTime'),
+      title: $t('marketCommon.createTime'),
       width: 180,
     },
     {
@@ -26,7 +26,7 @@ export function useColumns(): VxeTableGridColumns<MarketApi.ProductCategory> {
       field: 'operation',
       fixed: 'right',
       slots: { default: 'action' },
-      title: $t('page.rbacCommon.actions'),
+      title: $t('rbacCommon.actions'),
       width: 160,
     },
   ];

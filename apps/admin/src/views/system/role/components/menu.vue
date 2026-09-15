@@ -64,7 +64,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       initialSelected.value = menuIds;
       currentSelected.value = menuIds;
       saved.value = true;
-      ElMessage.success($t('page.systemRole.messages.menusSuccess'));
+      ElMessage.success($t('systemRole.messages.menusSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -77,7 +77,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     role.value = drawerApi.getData<RoleApi.Role>();
     drawerApi.setState({
       loading: true,
-      title: $t('page.systemRole.drawer.menusTitle', {
+      title: $t('systemRole.drawer.menusTitle', {
         name: role.value.name,
       }),
     });

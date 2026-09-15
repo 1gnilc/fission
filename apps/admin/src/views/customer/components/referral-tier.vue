@@ -35,7 +35,7 @@ const schema: VbenFormSchema<ReferralTierForm>[] = [
     component: 'Select',
     componentProps: { options: useReferralTierOptions() },
     fieldName: 'tier',
-    label: $t('page.customer.form.referralTier'),
+    label: $t('customer.form.referralTier'),
     rules: 'selectRequired',
   },
 ];
@@ -65,7 +65,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     try {
       await updateCustomerReferralTier(customerId, values.tier);
       saved.value = true;
-      ElMessage.success($t('page.customer.messages.referralTierSuccess'));
+      ElMessage.success($t('customer.messages.referralTierSuccess'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -77,7 +77,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     saved.value = false;
     const payload = drawerApi.getData<ReferralTierPayload>();
     const values: ReferralTierForm = { tier: payload.tier };
-    drawerApi.setState({ title: $t('page.customer.drawer.referralTierTitle') });
+    drawerApi.setState({ title: $t('customer.drawer.referralTierTitle') });
     await formApi.reset();
     await nextTick();
     await formApi.setValues(values, false);

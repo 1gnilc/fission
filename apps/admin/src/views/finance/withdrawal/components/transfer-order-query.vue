@@ -46,7 +46,7 @@ async function queryProviderOrder() {
     :loading="querying"
     @click="queryProviderOrder"
   >
-    {{ $t('page.finance.withdrawal.queryTransferOrder') }}
+    {{ $t('finance.withdrawal.queryTransferOrder') }}
   </ElButton>
   <ElDescriptions
     v-if="queryResult"
@@ -54,18 +54,16 @@ async function queryProviderOrder() {
     :column="1"
     border
   >
-    <ElDescriptionsItem :label="$t('page.finance.fields.status')">
+    <ElDescriptionsItem :label="$t('finance.fields.status')">
       {{ $t(transferOrderStatusMessageKeys[queryResult.status]) }}
     </ElDescriptionsItem>
-    <ElDescriptionsItem
-      :label="$t('page.finance.fields.providerTransactionNo')"
-    >
+    <ElDescriptionsItem :label="$t('finance.fields.providerTransactionNo')">
       {{ queryResult.providerTransactionNo }}
     </ElDescriptionsItem>
-    <ElDescriptionsItem :label="$t('page.finance.fields.amount')">
+    <ElDescriptionsItem :label="$t('finance.fields.amount')">
       {{ queryResult.transferAmount }}
     </ElDescriptionsItem>
-    <ElDescriptionsItem :label="$t('page.finance.fields.queriedAt')">
+    <ElDescriptionsItem :label="$t('finance.fields.queriedAt')">
       {{ queryResult.queriedAt }}
     </ElDescriptionsItem>
   </ElDescriptions>

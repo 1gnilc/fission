@@ -183,7 +183,7 @@ describe('announcement form workflow', () => {
     expect(runtime.api.updateAnnouncement).not.toHaveBeenCalled();
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
     expect(runtime.messages.error).toHaveBeenCalledWith(
-      'page.announcement.messages.bodyImageUploadFailed',
+      'announcement.messages.bodyImageUploadFailed',
     );
 
     runtime.uploadImage.mockResolvedValueOnce({
@@ -210,7 +210,7 @@ describe('announcement form workflow', () => {
     await options.onConfirm();
 
     expect(runtime.messages.error).toHaveBeenCalledWith(
-      'page.announcement.validation.variantIncomplete',
+      'announcement.validation.variantIncomplete',
     );
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
     expect(runtime.api.createAnnouncement).not.toHaveBeenCalled();
@@ -236,7 +236,7 @@ describe('announcement form workflow', () => {
     await options.onConfirm();
 
     expect(runtime.messages.error).toHaveBeenCalledWith(
-      'page.announcement.validation.scopeRequired',
+      'announcement.validation.scopeRequired',
     );
     expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
     expect(runtime.api.createAnnouncement).not.toHaveBeenCalled();
@@ -317,9 +317,7 @@ describe('announcement form workflow', () => {
     expect(wrapper.findComponent({ name: 'RecipientSelector' }).exists()).toBe(
       false,
     );
-    expect(wrapper.get('button').text()).toBe(
-      'page.announcement.actions.retry',
-    );
+    expect(wrapper.get('button').text()).toBe('announcement.actions.retry');
 
     await wrapper.get('button').trigger('click');
     await vi.waitFor(() =>

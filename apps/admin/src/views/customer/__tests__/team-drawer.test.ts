@@ -125,19 +125,17 @@ describe('customer team drawer', () => {
 
     expect(runtime.api.getCustomerTeamInfo).toHaveBeenCalledWith('7');
     expect(runtime.api.getCustomerInfo).not.toHaveBeenCalled();
-    expect(wrapper.text()).toContain('page.customer.detail.invitationCode');
+    expect(wrapper.text()).toContain('customer.detail.invitationCode');
     expect(wrapper.text()).toContain('ADA7');
-    expect(wrapper.text()).toContain('page.referralTiers.REGULAR');
-    expect(wrapper.text()).toContain(
-      'page.customer.detail.directRegistrationCount',
-    );
+    expect(wrapper.text()).toContain('referralTiers.REGULAR');
+    expect(wrapper.text()).toContain('customer.detail.directRegistrationCount');
     expect(wrapper.text()).toContain('team-1-7');
     expect(wrapper.text()).toContain('team-2-7');
     expect(wrapper.text()).toContain('team-3-7');
-    expect(wrapper.text()).toContain('page.customer.team.level1:8/4');
-    expect(wrapper.text()).toContain('page.customer.team.level2:5/2');
-    expect(wrapper.text()).toContain('page.customer.team.level3:3/1');
-    expect(wrapper.text()).toContain('page.customer.team.countHint');
+    expect(wrapper.text()).toContain('customer.team.level1:8/4');
+    expect(wrapper.text()).toContain('customer.team.level2:5/2');
+    expect(wrapper.text()).toContain('customer.team.level3:3/1');
+    expect(wrapper.text()).toContain('customer.team.countHint');
     wrapper.unmount();
   });
 });

@@ -33,7 +33,7 @@ const validationError = ref('');
 
 const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
-  confirmText: $t('page.finance.deposit.complete'),
+  confirmText: $t('finance.deposit.complete'),
   async onBeforeClose() {
     if (saved.value) return true;
     return confirmDiscardChanges(
@@ -47,11 +47,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const completionReason = reason.value.trim();
     if (!current) return;
     if (!completionReason || [...completionReason].length > 500) {
-      validationError.value = $t('page.finance.deposit.completeReasonInvalid');
+      validationError.value = $t('finance.deposit.completeReasonInvalid');
       return;
     }
     if (!isPositiveAmount(completionAmount)) {
-      validationError.value = $t('page.finance.deposit.completeAmountInvalid');
+      validationError.value = $t('finance.deposit.completeAmountInvalid');
       return;
     }
 
@@ -63,7 +63,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         completionReason,
       );
       saved.value = true;
-      ElMessage.success($t('page.finance.messages.saved'));
+      ElMessage.success($t('finance.messages.saved'));
       emit('success');
       await drawerApi.close();
     } finally {
@@ -81,7 +81,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     validationError.value = '';
     queryResult.value = undefined;
     saved.value = false;
-    drawerApi.setState({ title: $t('page.finance.deposit.complete') });
+    drawerApi.setState({ title: $t('finance.deposit.complete') });
   },
 });
 
@@ -110,52 +110,52 @@ function isPositiveAmount(value: string) {
 <template>
   <Drawer class="w-full sm:max-w-2xl">
     <ElDescriptions v-if="deposit" :column="1" border>
-      <ElDescriptionsItem :label="$t('page.finance.fields.transactionNo')">
+      <ElDescriptionsItem :label="$t('finance.fields.transactionNo')">
         {{ deposit.transactionNo }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.principal')">
+      <ElDescriptionsItem :label="$t('finance.fields.principal')">
         {{ deposit.principal }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.fields.customer')">
+      <ElDescriptionsItem :label="$t('finance.fields.customer')">
         +{{ deposit.dialCode }} {{ deposit.phone }}
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('page.finance.deposit.queryOrder')">
+      <ElDescriptionsItem :label="$t('finance.deposit.queryOrder')">
         <ElButton
           :loading="querying"
           text
           type="primary"
           @click="queryProviderOrder"
         >
-          {{ $t('page.rbacCommon.search') }}
+          {{ $t('rbacCommon.search') }}
         </ElButton>
       </ElDescriptionsItem>
       <ElDescriptionsItem
         v-if="queryResult"
-        :label="$t('page.finance.fields.status')"
+        :label="$t('finance.fields.status')"
       >
         {{ $t(collectionOrderStatusMessageKeys[queryResult.status]) }}
       </ElDescriptionsItem>
       <ElDescriptionsItem
         v-if="queryResult"
-        :label="$t('page.finance.fields.providerTransactionNo')"
+        :label="$t('finance.fields.providerTransactionNo')"
       >
         {{ queryResult.providerTransactionNo }}
       </ElDescriptionsItem>
       <ElDescriptionsItem
         v-if="queryResult"
-        :label="$t('page.finance.fields.originalAmount')"
+        :label="$t('finance.fields.originalAmount')"
       >
         {{ queryResult.originalAmount }}
       </ElDescriptionsItem>
       <ElDescriptionsItem
         v-if="queryResult"
-        :label="$t('page.finance.fields.paidAmount')"
+        :label="$t('finance.fields.paidAmount')"
       >
         {{ queryResult.paidAmount }}
       </ElDescriptionsItem>
       <ElDescriptionsItem
         v-if="queryResult"
-        :label="$t('page.finance.fields.queriedAt')"
+        :label="$t('finance.fields.queriedAt')"
       >
         {{ queryResult.queriedAt }}
       </ElDescriptionsItem>
@@ -164,20 +164,20 @@ function isPositiveAmount(value: string) {
     <ElInput
       v-model="providerAmount"
       class="deposit-completion__amount"
-      :placeholder="$t('page.finance.deposit.completeAmount')"
+      :placeholder="$t('finance.deposit.completeAmount')"
       @input="validationError = ''"
     />
     <ElInput
       v-model="reason"
       class="deposit-completion__reason"
-      :placeholder="$t('page.finance.deposit.completeReason')"
+      :placeholder="$t('finance.deposit.completeReason')"
       type="textarea"
       @input="validationError = ''"
     />
     <ElAlert
       v-if="validationError"
       :title="validationError"
-      class="deposit-completion__validation finance-record-alert"
+      class="deposit-completion__validation"
       show-icon
       type="error"
     />

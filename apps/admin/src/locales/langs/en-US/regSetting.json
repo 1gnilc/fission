@@ -1,0 +1,18 @@
+{
+  "title": "Reg Setting",
+  "form": {
+    "giftAmount": "Registration gift amount",
+    "normalRegistrationCountryCodes": "Normal countries/regions"
+  },
+  "actions": {
+    "retry": "Retry"
+  },
+  "validation": {
+    "giftAmount": "Enter 0 to 17 integer digits and at most two decimal places",
+    "normalRegistrationCountryCodes": "Enter unique two-letter country or region codes"
+  },
+  "messages": {
+    "loadFailed": "Reg Setting could not be loaded",
+    "saveSuccess": "Reg Setting saved"
+  }
+}
