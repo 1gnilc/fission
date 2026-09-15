@@ -32,6 +32,10 @@ public class ContentBodyHtmlProcessor {
     private static final Pattern COLOR_VALUE = Pattern.compile(
             "(?i)(#[0-9a-f]{3,8}|rgba?\\([0-9.,%\\s]+\\)|hsla?\\([0-9.,%/\\s]+\\)|[a-z]+)");
     private static final Pattern TEXT_ALIGN_VALUE = Pattern.compile("left|center|right|justify");
+    private static final Pattern FONT_SIZE_VALUE = Pattern.compile("[1-9][0-9]{0,2}px");
+    private static final Pattern IMAGE_DIMENSION_VALUE = Pattern.compile("[1-9][0-9]{0,4}");
+    private static final Pattern CODE_LANGUAGE_CLASS = Pattern.compile(
+            "language-[A-Za-z0-9][A-Za-z0-9_+.-]{0,63}");
 
     private final ImageService imageService;
     private final I18nMessageService i18nMessageService;
@@ -49,8 +53,8 @@ public class ContentBodyHtmlProcessor {
         validateChildren(document.body());
         boolean hasVisibleText = StringUtils.isNotBlank(
                 document.body().text().replace('\u00A0', ' '));
-        boolean hasManagedImage = !document.select("img[data-object-key]").isEmpty();
-        Preconditions.checkArgument(hasVisibleText || hasManagedImage,
+        boolean hasImage = !document.select("img").isEmpty();
+        Preconditions.checkArgument(hasVisibleText || hasImage,
                 i18nMessageService.get("system.content.body.required"));
     }
 
@@ -95,11 +99,18 @@ public class ContentBodyHtmlProcessor {
         }
         if ("img".equals(tag)) {
             String objectKey = element.attr("data-object-key");
-            Preconditions.checkArgument(StringUtils.isNotBlank(objectKey)
-                            && imageService.isReady(objectKey),
+            String source = element.attr("src");
+            boolean managed = StringUtils.isNotBlank(objectKey);
+            boolean external = StringUtils.isNotBlank(source);
+            Preconditions.checkArgument(managed != external,
                     i18nMessageService.get("system.content.image.invalid"));
-            Preconditions.checkArgument(!element.hasAttr("src"),
-                    i18nMessageService.get("system.content.image.invalid"));
+            if (managed) {
+                Preconditions.checkArgument(imageService.isReady(objectKey),
+                        i18nMessageService.get("system.content.image.invalid"));
+            } else {
+                Preconditions.checkArgument(isSafeExternalImage(source),
+                        i18nMessageService.get("system.content.image.invalid"));
+            }
         }
     }
 
@@ -114,14 +125,18 @@ public class ContentBodyHtmlProcessor {
             };
             case "img" -> switch (name) {
                 case "data-object-key" -> StringUtils.isNotBlank(value);
+                case "src" -> isSafeExternalImage(value);
                 case "alt", "title" -> true;
                 case "class" -> "vben-tiptap__image".equals(value);
+                case "width", "height" -> IMAGE_DIMENSION_VALUE.matcher(value).matches();
                 default -> false;
             };
             case "ol" -> "start".equals(name) && value.matches("[1-9][0-9]*");
             case "span" -> "style".equals(name) && isAllowedStyle(tag, value);
             case "mark" -> ("style".equals(name) && isAllowedStyle(tag, value))
                     || ("data-color".equals(name) && isColor(value));
+            case "code", "pre" -> "class".equals(name)
+                    && CODE_LANGUAGE_CLASS.matcher(value).matches();
             default -> TEXT_ALIGN_TAGS.contains(tag)
                     && "style".equals(name)
                     && isAllowedStyle(tag, value);
@@ -145,7 +160,9 @@ public class ContentBodyHtmlProcessor {
             boolean valid = TEXT_ALIGN_TAGS.contains(tag)
                     ? "text-align".equals(property) && TEXT_ALIGN_VALUE.matcher(value).matches()
                     : "span".equals(tag)
-                    ? "color".equals(property) && isColor(value)
+                    ? ("color".equals(property) && isColor(value))
+                    || ("font-size".equals(property)
+                        && FONT_SIZE_VALUE.matcher(value).matches())
                     : "mark".equals(tag)
                     && "background-color".equals(property) && isColor(value);
             if (!valid) {
@@ -165,7 +182,20 @@ public class ContentBodyHtmlProcessor {
             URI uri = new URI(value);
             String scheme = uri.getScheme();
             return scheme != null
-                    && Set.of("https", "mailto", "tel").contains(scheme.toLowerCase(Locale.ROOT));
+                    && Set.of("http", "https", "mailto", "tel")
+                    .contains(scheme.toLowerCase(Locale.ROOT));
+        } catch (URISyntaxException exception) {
+            return false;
+        }
+    }
+
+    private boolean isSafeExternalImage(String value) {
+        try {
+            URI uri = new URI(value);
+            String scheme = uri.getScheme();
+            return scheme != null
+                    && uri.getHost() != null
+                    && Set.of("http", "https").contains(scheme.toLowerCase(Locale.ROOT));
         } catch (URISyntaxException exception) {
             return false;
         }

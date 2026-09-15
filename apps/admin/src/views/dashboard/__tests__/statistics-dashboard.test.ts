@@ -168,6 +168,8 @@ describe('statistics page', () => {
       todayFirstDepositCustomerCount: '1',
       todayInvitedEverDepositedCustomerCount: '2',
       todayInvitedRegistrationCustomerCount: '5',
+      todayDirectEverDepositedCustomerCount: '3',
+      todayDirectRegistrationCustomerCount: '7',
       todayNewCustomerCount: '3',
       todayWithdrawalAmount: '80.00',
       todayWorkEarningAmount: '12.50',
@@ -176,6 +178,8 @@ describe('statistics page', () => {
       totalDepositCustomerCount: '12',
       totalInvitedEverDepositedCustomerCount: '11',
       totalInvitedRegistrationCustomerCount: '25',
+      totalDirectEverDepositedCustomerCount: '13',
+      totalDirectRegistrationCustomerCount: '27',
       totalWithdrawalAmount: '400.00',
       totalWorkEarningAmount: '120.00',
     });
@@ -187,6 +191,10 @@ describe('statistics page', () => {
           depositAmount: '100.25',
           depositCustomerCount: '2',
           firstDepositCustomerCount: '1',
+          invitedRegistrationCustomerCount: '2',
+          invitedEverDepositedCustomerCount: '1',
+          directRegistrationCustomerCount: '1',
+          directEverDepositedCustomerCount: '0',
           newCustomerCount: '3',
           withdrawalAmount: '40.00',
         },
@@ -196,6 +204,10 @@ describe('statistics page', () => {
         depositAmount: '700.25',
         depositCustomerCount: '7',
         firstDepositCustomerCount: '3',
+        invitedRegistrationCustomerCount: '6',
+        invitedEverDepositedCustomerCount: '3',
+        directRegistrationCustomerCount: '4',
+        directEverDepositedCustomerCount: '2',
         newCustomerCount: '10',
         withdrawalAmount: '300.00',
       },
@@ -217,10 +229,10 @@ describe('statistics page', () => {
 
     expect(
       wrapper.findAll('.statistics-dashboard__metric-card--loading'),
-    ).toHaveLength(10);
+    ).toHaveLength(12);
     expect(
       wrapper.findAll('.statistics-dashboard__range-card--loading'),
-    ).toHaveLength(6);
+    ).toHaveLength(10);
     expect(wrapper.findAll('.statistics-dashboard__chart-card')).toHaveLength(
       2,
     );
@@ -254,10 +266,10 @@ describe('statistics page', () => {
     expect(wrapper.text()).toContain('page.statistics.trend.financeTitle');
     expect(wrapper.text()).toContain('150.25');
     expect(wrapper.findAll('.statistics-dashboard__metric-card')).toHaveLength(
-      10,
+      12,
     );
     expect(wrapper.findAll('.statistics-dashboard__metric-icon')).toHaveLength(
-      10,
+      12,
     );
     const metricCards = wrapper.findAll('.statistics-dashboard__metric-card');
     expect(
@@ -270,6 +282,8 @@ describe('statistics page', () => {
       'page.statistics.metrics.firstDepositCustomerCount',
       'page.statistics.metrics.invitedRegistrationCustomerCount',
       'page.statistics.metrics.invitedEverDepositedCustomerCount',
+      'page.statistics.metrics.directRegistrationCustomerCount',
+      'page.statistics.metrics.directEverDepositedCustomerCount',
       'page.statistics.metrics.depositAmount',
       'page.statistics.metrics.withdrawalAmount',
       'page.statistics.period.currentOnline',
@@ -290,18 +304,22 @@ describe('statistics page', () => {
     );
     expect(metricCards[4]?.text()).toContain('2');
     expect(metricCards[4]?.text()).toContain('11');
-    expect(metricCards[7]?.text()).toContain('4');
-    expect(metricCards[7]?.text()).not.toContain('9');
-    expect(metricCards[8]?.text()).toContain('9');
-    expect(metricCards[8]?.text()).not.toContain('4');
+    expect(metricCards[5]?.text()).toContain('7');
+    expect(metricCards[5]?.text()).toContain('27');
+    expect(metricCards[6]?.text()).toContain('3');
+    expect(metricCards[6]?.text()).toContain('13');
+    expect(metricCards[9]?.text()).toContain('4');
+    expect(metricCards[9]?.text()).not.toContain('9');
+    expect(metricCards[10]?.text()).toContain('9');
+    expect(metricCards[10]?.text()).not.toContain('4');
     expect(
-      [5, 6, 9].map((index) =>
+      [7, 8, 11].map((index) =>
         metricCards[index]
           ?.get('.statistics-dashboard__metric-currency')
           .text(),
       ),
     ).toEqual(['NGN', 'NGN', 'NGN']);
-    for (const index of [5, 6, 9]) {
+    for (const index of [7, 8, 11]) {
       expect(
         metricCards[index]
           ?.get('.statistics-dashboard__metric-value-number')
@@ -328,17 +346,34 @@ describe('statistics page', () => {
       wrapper.find('.statistics-dashboard__granularity-select').exists(),
     ).toBe(true);
     expect(wrapper.findAll('.statistics-dashboard__range-card')).toHaveLength(
-      6,
+      10,
     );
     expect(wrapper.findAll('.statistics-dashboard__chart-card')).toHaveLength(
       2,
     );
     expect(runtime.chartRenders).toHaveLength(2);
+    expect(runtime.chartRenders[0]).toHaveProperty('series.length', 8);
+    expect(runtime.chartRenders[0]).toMatchObject({
+      series: expect.arrayContaining([
+        expect.objectContaining({
+          name: 'page.statistics.metrics.invitedRegistrationCustomerCount',
+          data: ['2'],
+        }),
+        expect.objectContaining({
+          name: 'page.statistics.metrics.directEverDepositedCustomerCount',
+          data: ['0'],
+        }),
+      ]),
+    });
     expect((runtime.chartRenders[0] as { color?: string[] }).color).toEqual([
       '#3b82f6',
       '#10b981',
       '#8b5cf6',
       '#06b6d4',
+      '#f59e0b',
+      '#f43f5e',
+      '#6366f1',
+      '#84cc16',
     ]);
     expect((runtime.chartRenders[1] as { color?: string[] }).color).toEqual([
       '#10b981',
@@ -481,7 +516,7 @@ describe('statistics page', () => {
         .attributes('aria-busy'),
     ).toBe('true');
     expect(wrapper.findAll('.statistics-dashboard__range-card')).toHaveLength(
-      6,
+      10,
     );
     expect(wrapper.text()).toContain('700.25');
     expect(runtime.chartClears).toBe(previousClearCount);

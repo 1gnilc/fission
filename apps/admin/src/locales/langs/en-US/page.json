@@ -85,9 +85,11 @@
     "filters": {
       "dialCode": "Calling code",
       "phone": "Phone number",
-      "nickname": "Nickname",
       "status": "Account status",
-      "realCustomer": "Real customer"
+      "realCustomer": "Real customer",
+      "everDeposited": "Deposit status",
+      "activeRange": "Active time",
+      "registeredRange": "Registration time"
     },
     "actions": {
       "addBalance": "Add balance",
@@ -99,6 +101,8 @@
       "replacePassword": "Replace password",
       "resetPaymentPassword": "Reset payment password",
       "retry": "Retry",
+      "setAgent": "Set as agent",
+      "setNonAgent": "Set as non-agent",
       "updateDailyEarningRate": "Edit daily earning rate",
       "updateReferralTier": "Change referral tier"
     },
@@ -106,9 +110,13 @@
       "true": "Real customer",
       "false": "Non-real customer"
     },
+    "agent": {
+      "true": "Agent",
+      "false": "Non-agent"
+    },
     "table": {
       "phone": "Phone number",
-      "countryWarning": "Red indicates an abnormal country/region",
+      "referrerPhone": "Referrer",
       "nickname": "Nickname",
       "balance": "Balance",
       "depositTotal": "Total deposit amount",
@@ -120,8 +128,11 @@
       "directCount": "Direct invites",
       "directCountHint": "Registered / qualified",
       "realCustomer": "Real customer",
+      "agent": "Agent",
+      "activeTime": "Active time",
       "status": "Status",
-      "createTime": "Registered"
+      "createTime": "Registered",
+      "phoneHint": "Red indicates a country/region abnormality; yellow indicates a deposited Customer. Red takes priority when both apply."
     },
     "drawer": {
       "balanceAddTitle": "Add Customer balance",
@@ -150,6 +161,7 @@
       "email": "Email",
       "status": "Account status",
       "realCustomer": "Real customer",
+      "agent": "Agent",
       "paymentPassword": "Payment password",
       "paymentPasswordSet": "Set",
       "paymentPasswordUnset": "Not set",
@@ -174,7 +186,8 @@
         "referral": "Invitation and referrals",
         "team": "Team",
         "network": "Network information"
-      }
+      },
+      "everDeposited": "Deposit status"
     },
     "team": {
       "level1": "L1 ({teamCount}/{everDepositedCustomerCount})",
@@ -182,6 +195,7 @@
       "level3": "L3 ({teamCount}/{everDepositedCustomerCount})",
       "countHint": "Team customers / ever-deposited customers",
       "phone": "Phone number",
+      "referrerPhone": "Referrer phone",
       "nickname": "Nickname",
       "realCustomer": "Real customer",
       "status": "Account status",
@@ -210,17 +224,24 @@
       "teamInfoFailed": "Customer team information could not be loaded",
       "dailyEarningRateSuccess": "Customer daily earning rate updated",
       "passwordSuccess": "Customer password replaced",
-      "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set? No replacement password will be generated and Customer Sessions remain active.",
+      "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set?",
       "paymentPasswordResetTitle": "Reset payment password",
       "paymentPasswordResetSuccess": "Customer payment password reset",
       "referralTierSuccess": "Customer referral tier updated",
       "realCustomerTitle": "Change real customer",
       "realCustomerConfirm": "Change {name}'s real customer classification? Operational statistics will be recalculated immediately.",
       "realCustomerSuccess": "Real customer classification updated",
+      "agentTitle": "Change agent classification",
+      "agentConfirm": "Change {name}'s agent classification?",
+      "agentSuccess": "Agent classification updated",
       "statusConfirm": "Set {name} to {status}?",
       "statusTitle": "Change Customer status",
       "statusSuccess": "Customer status updated",
       "withdrawalAccountSuccess": "Customer withdrawal account saved"
+    },
+    "depositStatus": {
+      "deposited": "Deposited",
+      "notDeposited": "Not deposited"
     }
   },
   "statistics": {
@@ -234,6 +255,8 @@
       "firstDepositCustomerCount": "First-deposit customers",
       "invitedEverDepositedCustomerCount": "Invited ever-deposited customers",
       "invitedRegistrationCustomerCount": "Customers registered by invitation",
+      "directEverDepositedCustomerCount": "Direct ever-deposited customers",
+      "directRegistrationCustomerCount": "Direct registration customers",
       "depositAmount": "Deposit amount",
       "withdrawalAmount": "Withdrawal amount",
       "activeCustomerCount": "Active customers",
@@ -854,7 +877,8 @@
       "transactionStatus": "Transaction status",
       "type": "Type",
       "title": "Channel name",
-      "updated": "Updated"
+      "updated": "Updated",
+      "dailyLimit": "Daily withdrawal limit"
     },
     "messages": {
       "actionConfirm": "Confirm this operation?",
@@ -899,7 +923,8 @@
       "positiveAmount": "Enter an amount greater than 0, using at most 17 integer digits and 2 decimal places",
       "positiveIntegerAmount": "Enter a whole-unit amount greater than 0; zero decimals such as 1000.00 are accepted",
       "redirectOriginsInvalid": "Enter unique HTTPS origins only; HTTP is allowed only for localhost",
-      "submissionWindowInvalid": "Select at least one weekday and a same-day start time before the end time"
+      "submissionWindowInvalid": "Select at least one weekday and a same-day start time before the end time",
+      "dailyLimit": "Daily withdrawal limit must be a positive integer"
     },
     "withdrawalAmount": {
       "title": "Withdrawal amount options"
@@ -1011,10 +1036,54 @@
       "recipientChangeImpact": "This changes the recipient for withdrawal {id}. The next transfer request uses the new bank details; historical transfer processing records remain unchanged.",
       "recipientInvalid": "Enter valid transfer recipient bank information without leading or trailing whitespace",
       "recipientReasonInvalid": "Enter a change reason of 1 to 500 characters without leading or trailing whitespace",
-      "operationReasonInvalid": "The operation reason must contain 1 to 500 characters. A remark may be empty but cannot exceed 500 characters",
+      "operationReasonInvalid": "Required reasons must contain 1 to 500 characters. Rejection reasons and remarks may be empty; supplied values must have no boundary whitespace and cannot exceed 500 characters",
       "reject": "Reject",
       "rejectImpact": "This rejects Withdrawal {id} and releases its held balance. Verify the Withdrawal before submitting.",
       "rejectionReason": "Rejection reason",
+      "rejectionReasonOptional": "Rejection reason (optional)",
+      "batch": {
+        "action": {
+          "approve": "Batch approve",
+          "reject": "Batch reject",
+          "transfer": "Batch initiate transfers"
+        },
+        "mode": {
+          "approve": "Batch approve",
+          "reject": "Batch reject",
+          "transfer": "Batch initiate transfers"
+        },
+        "title": {
+          "approve": "Confirm batch approval",
+          "reject": "Confirm batch rejection",
+          "transfer": "Confirm batch transfer initiation"
+        },
+        "confirm": {
+          "approve": "Confirm approval ({count})",
+          "reject": "Confirm rejection ({count})",
+          "transfer": "Confirm transfer initiation ({count})"
+        },
+        "succeeded": {
+          "approve": "Approved",
+          "reject": "Rejected",
+          "transfer": "Transfer initiation accepted"
+        },
+        "selected": "{count} selected",
+        "next": "Next",
+        "cancel": "Cancel",
+        "back": "Back to selection",
+        "close": "Close",
+        "resultTitle": "Batch operation results",
+        "amount": "Withdrawal amount",
+        "fee": "Fee",
+        "transferAmount": "Transfer amount",
+        "rejectionReasonOptional": "Rejection reason (optional)",
+        "rejectionReasonInvalid": "A supplied rejection reason must have no boundary whitespace and cannot exceed 500 characters",
+        "noChannel": "No available payment channel",
+        "channelLoadFailed": "Payment channels could not be loaded",
+        "channelRequired": "Some records have no available payment channel. Return to selection to adjust them.",
+        "failed": "Operation failed. Refer to the refreshed Withdrawal state.",
+        "currentStateUnavailable": "Current state could not be read"
+      },
       "reconciliationReason": "Enter the external reconciliation reason",
       "remark": "Remark",
       "retryTransfer": "Retry transfer initiation",
@@ -1030,16 +1099,20 @@
   },
   "customerSupport": {
     "title": "Customer Support Settings",
-    "actions": { "retry": "Retry" },
+    "actions": {
+      "retry": "Retry"
+    },
     "form": {
       "supportLink": "Telegram Support Link",
       "channelLink": "Telegram Channel Link",
       "botLink": "Telegram Bot Link",
-      "supportHours": "Support Hours"
+      "supportHours": "Support Hours",
+      "thirdPartySupportScriptUrl": "Third-party Support Script URL"
     },
     "validation": {
       "telegramLink": "Enter a secure t.me link with a destination path",
-      "supportHours": "Enter the Support Hours display text"
+      "supportHours": "Enter the Support Hours display text",
+      "thirdPartySupportScriptUrl": "Enter a valid HTTP or HTTPS script URL"
     },
     "messages": {
       "loadFailed": "Customer Support Settings could not be loaded",

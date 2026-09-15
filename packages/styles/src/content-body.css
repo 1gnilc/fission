@@ -1,0 +1,75 @@
+/* Document flow follows Quill core: https://github.com/slab/quill/blob/main/packages/quill/src/assets/core.styl */
+.content-body {
+  max-width: 100%;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.42;
+  color: inherit;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Enter creates a paragraph in Tiptap; spacing belongs to authored blank lines. */
+.content-body :where(h1, h2, h3, h4, h5, h6, p, blockquote, pre, ul, ol, li) {
+  padding: 0;
+  margin: 0;
+}
+
+.content-body :where(h1, h2, h3, h4, h5, h6) {
+  font-size: revert;
+  font-weight: revert;
+}
+
+.content-body :where(ul, ol) {
+  padding-inline-start: 1.5em;
+  list-style: revert;
+}
+
+.content-body blockquote {
+  padding-inline-start: 1em;
+}
+
+.content-body :where(strong, b) {
+  font-weight: revert;
+}
+
+.content-body :where(em, i) {
+  font-style: revert;
+}
+
+/* Tiptap stores an author-inserted blank line as an empty paragraph. */
+.content-body p:empty::after {
+  content: '\00a0';
+}
+
+.content-body a {
+  color: revert;
+  text-decoration: revert;
+}
+
+.content-body :where(code, pre) {
+  font-family: revert;
+  font-size: revert;
+}
+
+.content-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+.content-body hr {
+  height: revert;
+  margin: 0.5em 0;
+  color: revert;
+  border: revert;
+}
+
+.content-body img {
+  display: revert;
+  max-width: 100%;
+  height: auto;
+  vertical-align: revert;
+}

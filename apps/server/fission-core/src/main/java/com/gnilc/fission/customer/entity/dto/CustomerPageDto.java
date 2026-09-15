@@ -2,6 +2,7 @@ package com.gnilc.fission.customer.entity.dto;
 
 import com.gnilc.common.utils.PageParams;
 import lombok.Data;
+import java.time.Instant;
 import lombok.EqualsAndHashCode;
 
 /** Customer 后台分页筛选。 */
@@ -14,8 +15,11 @@ public class CustomerPageDto extends PageParams {
     /** 精确匹配的本地手机号。 */
     private String phone;
 
-    /** 模糊匹配的 Customer 昵称。 */
-    private String nickname;
+    private Boolean everDeposited;
+    private Instant activeTimeFrom;
+    private Instant activeTimeTo;
+    private Instant createTimeFrom;
+    private Instant createTimeTo;
 
     /** 精确匹配的 Customer Account Status。 */
     private Boolean status;

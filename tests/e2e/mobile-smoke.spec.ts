@@ -1,5 +1,7 @@
 import type { Page } from 'playwright/test';
 
+import { Buffer } from 'node:buffer';
+
 import { expect, test } from 'playwright/test';
 
 const PASSWORD = 'Strong#456';
@@ -7,6 +9,18 @@ const PASSWORD = 'Strong#456';
 interface ApiEnvelope<T = unknown> {
   code: number;
   data: T;
+}
+
+declare global {
+  interface Window {
+    __thirdPartySupportLoads?: number;
+  }
+}
+
+async function readApiResponse<T = unknown>(response: {
+  json: () => Promise<unknown>;
+}) {
+  return (await response.json()) as ApiEnvelope<T>;
 }
 
 test('Customer registration, self-service, Team, and invitation sharing work on Mobile', async ({
@@ -164,6 +178,175 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
       ),
     ).toBe(true);
     await page.goto('/#/team');
+  }
+});
+
+test('shared rich text and third-party support preserve authored content across Mobile routes', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const scriptUrl = 'https://support.example.test/client.js?tenant=fission-e2e';
+  const imageUrl = 'https://content.example.test/small.png?version=1';
+  await page.route(scriptUrl, async (route) => {
+    await route.fulfill({
+      body: 'window.__thirdPartySupportLoads = (window.__thirdPartySupportLoads || 0) + 1;',
+      contentType: 'text/javascript',
+    });
+  });
+  await page.route(imageUrl, async (route) => {
+    await route.fulfill({
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=',
+        'base64',
+      ),
+      contentType: 'image/png',
+    });
+  });
+
+  const adminLogin = await page.request.post('/api/sys/admin/login', {
+    data: { password: '123456', username: 'admin' },
+  });
+  const admin = await readApiResponse<{ accessToken: string }>(adminLogin);
+  const adminHeaders = {
+    Authorization: `Bearer ${admin.data.accessToken}`,
+  };
+  const previousResponse = await page.request.post(
+    '/api/content/customer-support',
+  );
+  const previous = await readApiResponse<{
+    supportHours: string;
+    telegramBotLink: null | string;
+    telegramChannelLink: null | string;
+    telegramSupportLink: null | string;
+  }>(previousResponse);
+  const longCode = '0123456789'.repeat(60);
+  const body =
+    '<h1>Primary heading</h1><h4>Fourth heading</h4>' +
+    '<p><span style="color: #123abc; font-size: 22px"><strong>Authored emphasis</strong></span></p>' +
+    '<p>Authored  whitespace</p>' +
+    '<p>First line</p><p>Second line</p><p></p><p>After blank line</p>' +
+    '<p>Soft first<br>Soft second</p>' +
+    '<blockquote>Native quotation</blockquote>' +
+    '<p><a href="https://example.com/native">Native link</a></p>' +
+    '<ol start="3"><li>Third item</li><li>Fourth item</li></ol>' +
+    `<pre><code class="language-js">${longCode}</code></pre>` +
+    `<img src="${imageUrl}" width="32" height="18" alt="Small editorial image">`;
+
+  try {
+    const settingUpdate = await page.request.post(
+      '/api/setting/customer-support/update',
+      {
+        data: {
+          supportHours: previous.data.supportHours,
+          telegramBotLink: previous.data.telegramBotLink,
+          telegramChannelLink: previous.data.telegramChannelLink,
+          telegramSupportLink: 'https://t.me/FissionSupport',
+          thirdPartySupportScriptUrl: scriptUrl,
+        },
+        headers: adminHeaders,
+      },
+    );
+    const settingUpdateBody = await readApiResponse(settingUpdate);
+    expect(settingUpdateBody.code).toBe(0);
+    const aboutUpdate = await page.request.post('/api/about-us/update', {
+      data: { variants: [{ body, locale: 'en-US' }] },
+      headers: adminHeaders,
+    });
+    const aboutUpdateBody = await readApiResponse(aboutUpdate);
+    expect(aboutUpdateBody.code).toBe(0);
+
+    await page.goto('/#/my/about-us');
+    const richText = page.locator('.about-us-page__rich-text');
+    await expect(richText).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => window.__thirdPartySupportLoads))
+      .toBe(1);
+    const h1Size = await richText
+      .locator('h1')
+      .evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize),
+      );
+    const h4Size = await richText
+      .locator('h4')
+      .evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize),
+      );
+    expect(h1Size).toBeGreaterThan(h4Size);
+    await expect(richText.locator('ol')).toHaveCSS(
+      'list-style-type',
+      'decimal',
+    );
+    await expect(richText.locator('span')).toHaveCSS('font-size', '22px');
+    await expect(richText.locator('strong')).toHaveCSS(
+      'color',
+      'rgb(18, 58, 188)',
+    );
+    expect(await richText.locator('p').nth(1).innerText()).toBe(
+      'Authored  whitespace',
+    );
+    const firstLine = await richText
+      .getByText('First line', { exact: true })
+      .boundingBox();
+    const secondLine = await richText
+      .getByText('Second line', { exact: true })
+      .boundingBox();
+    const afterBlankLine = await richText
+      .getByText('After blank line', { exact: true })
+      .boundingBox();
+    expect(firstLine).not.toBeNull();
+    expect(secondLine).not.toBeNull();
+    expect(afterBlankLine).not.toBeNull();
+    if (firstLine && secondLine && afterBlankLine) {
+      expect(secondLine.y - firstLine.y).toBe(firstLine.height);
+      expect(afterBlankLine.y - secondLine.y).toBe(firstLine.height * 2);
+      const softBreak = await richText.getByText('Soft first').boundingBox();
+      expect(softBreak?.height).toBe(firstLine.height * 2);
+    }
+    await expect(richText.locator('blockquote')).toHaveCSS(
+      'border-left-width',
+      '0px',
+    );
+    await expect(richText.locator('pre')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    );
+    await expect(richText.locator('pre')).toHaveCSS('border-radius', '0px');
+    await expect(richText.locator('a')).toHaveCSS(
+      'text-decoration-line',
+      'underline',
+    );
+    const imageBox = await richText
+      .getByAltText('Small editorial image')
+      .boundingBox();
+    expect(imageBox?.width).toBeLessThanOrEqual(32);
+    expect(
+      await richText
+        .locator('pre')
+        .evaluate((element) => element.scrollWidth > element.clientWidth),
+    ).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+
+    await page.goto('/#/service');
+    await expect(
+      page.locator('a[href="https://t.me/FissionSupport"]'),
+    ).toBeVisible();
+    await page.goto('/#/my/about-us');
+    expect(await page.evaluate(() => window.__thirdPartySupportLoads)).toBe(1);
+  } finally {
+    await page.request.post('/api/setting/customer-support/update', {
+      data: {
+        supportHours: previous.data.supportHours,
+        telegramBotLink: previous.data.telegramBotLink,
+        telegramChannelLink: previous.data.telegramChannelLink,
+        telegramSupportLink: previous.data.telegramSupportLink,
+        thirdPartySupportScriptUrl: null,
+      },
+      headers: adminHeaders,
+    });
   }
 });
 

@@ -16,11 +16,13 @@ import {
   enableCustomerAutomaticTier,
   getCustomerPage,
   resetCustomerPaymentPassword,
+  updateCustomerAgent,
   updateCustomerRealCustomer,
   updateCustomerStatus,
 } from '#/api';
 import { $t } from '#/locales';
 
+import { toUtcRange } from '../query';
 import { formatReferralTier, useColumns, useGridFormSchema } from './data';
 import Balance from './modules/balance.vue';
 import DailyEarningRate from './modules/daily-earning-rate.vue';
@@ -80,10 +82,17 @@ const [Grid, gridApi] = useVbenVxeGrid<CustomerApi.Summary>({
     proxyConfig: {
       ajax: {
         async query({ page }, args) {
+          const { activeRange, registeredRange, ...filters } = args;
+          const active = toUtcRange(activeRange);
+          const registered = toUtcRange(registeredRange);
           const result = await getCustomerPage({
+            ...filters,
             currentPage: page.currentPage,
             pageSize: page.pageSize,
-            ...args,
+            activeTimeFrom: active.from,
+            activeTimeTo: active.to,
+            createTimeFrom: registered.from,
+            createTimeTo: registered.to,
           });
           return { list: result.list, total: result.totalCount };
         },
@@ -208,6 +217,22 @@ async function onRealCustomerChange(
   return true;
 }
 
+async function toggleAgent(row: CustomerApi.Summary) {
+  const agent = !row.agent;
+  try {
+    await ElMessageBox.confirm(
+      $t('page.customer.messages.agentConfirm', { name: row.nickname }),
+      $t('page.customer.messages.agentTitle'),
+      { type: 'warning' },
+    );
+  } catch {
+    return false;
+  }
+  await updateCustomerAgent(row.id, agent);
+  ElMessage.success($t('page.customer.messages.agentSuccess'));
+  refresh();
+}
+
 async function resetPaymentPassword(row: CustomerApi.Summary) {
   try {
     await ElMessageBox.confirm(
@@ -253,7 +278,9 @@ function formatNetwork(
         <span
           class="customer-list__phone"
           :class="{
-            'customer-list__phone--warning': row.countryAbnormal,
+            'customer-list__phone--danger': row.countryAbnormal,
+            'customer-list__phone--warning':
+              !row.countryAbnormal && row.everDeposited,
           }"
         >
           +{{ row.dialCode }} {{ row.phone }}
@@ -262,6 +289,16 @@ function formatNetwork(
 
       <template #balance="{ row }">
         <span class="tabular-nums">{{ row.currency }} {{ row.balance }}</span>
+      </template>
+
+      <template #referrerPhone="{ row }">
+        <span class="whitespace-nowrap">
+          {{
+            row.referrerDialCode && row.referrerPhone
+              ? `+${row.referrerDialCode} ${row.referrerPhone}`
+              : '-'
+          }}
+        </span>
       </template>
 
       <template #depositTotal="{ row }">
@@ -333,6 +370,13 @@ function formatNetwork(
               onClick: () => resetPaymentPassword(row),
             },
             {
+              auth: 'customer:agent:update',
+              text: row.agent
+                ? $t('page.customer.actions.setNonAgent')
+                : $t('page.customer.actions.setAgent'),
+              onClick: () => toggleAgent(row),
+            },
+            {
               auth: 'customer:balance:add',
               text: $t('page.customer.actions.addBalance'),
               onClick: () => openBalance(row, 'ADD'),
@@ -377,8 +421,13 @@ function formatNetwork(
   white-space: nowrap;
 }
 
-.customer-list__phone--warning {
+.customer-list__phone--danger {
   font-weight: 600;
   color: var(--el-color-danger);
+}
+
+.customer-list__phone--warning {
+  font-weight: 600;
+  color: var(--el-color-warning);
 }
 </style>

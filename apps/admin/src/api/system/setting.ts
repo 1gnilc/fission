@@ -44,6 +44,7 @@ export namespace SettingApi {
     telegramBotLink: null | string;
     telegramChannelLink: null | string;
     telegramSupportLink: null | string;
+    thirdPartySupportScriptUrl: null | string;
   }
 
   export interface SettingLogQuery extends PageParams {
@@ -54,6 +55,7 @@ export namespace SettingApi {
   }
 
   export interface WithdrawalSetting {
+    dailyLimit: string;
     feeRate: string;
     maxAmount: string;
     minAmount: string;

@@ -186,6 +186,20 @@ const overviewCards = computed<StatisticCard[]>(() => {
       'lucide:user-round-check',
       'indigo',
     ),
+    pairCard(
+      'page.statistics.metrics.directRegistrationCustomerCount',
+      data.todayDirectRegistrationCustomerCount,
+      data.totalDirectRegistrationCustomerCount,
+      'lucide:contact-round',
+      'cyan',
+    ),
+    pairCard(
+      'page.statistics.metrics.directEverDepositedCustomerCount',
+      data.todayDirectEverDepositedCustomerCount,
+      data.totalDirectEverDepositedCustomerCount,
+      'lucide:badge-check',
+      'indigo',
+    ),
     moneyPairCard(
       'page.statistics.metrics.depositAmount',
       data.todayDepositAmount,
@@ -228,6 +242,30 @@ const rangeCards = computed<StatisticCard[]>(() => {
   const data = rangeResult.value?.summary;
   if (!data) return [];
   return [
+    summaryCard(
+      'page.statistics.metrics.invitedRegistrationCustomerCount',
+      data.invitedRegistrationCustomerCount,
+      'lucide:users-round',
+      'cyan',
+    ),
+    summaryCard(
+      'page.statistics.metrics.invitedEverDepositedCustomerCount',
+      data.invitedEverDepositedCustomerCount,
+      'lucide:user-round-check',
+      'emerald',
+    ),
+    summaryCard(
+      'page.statistics.metrics.directRegistrationCustomerCount',
+      data.directRegistrationCustomerCount,
+      'lucide:network',
+      'amber',
+    ),
+    summaryCard(
+      'page.statistics.metrics.directEverDepositedCustomerCount',
+      data.directEverDepositedCustomerCount,
+      'lucide:badge-check',
+      'rose',
+    ),
     summaryCard(
       'page.statistics.metrics.newCustomerCount',
       data.newCustomerCount,
@@ -484,7 +522,16 @@ async function renderTrends(
   };
   const customerOptions: ECOption = {
     ...shared,
-    color: ['#3b82f6', '#10b981', '#8b5cf6', '#06b6d4'],
+    color: [
+      '#3b82f6',
+      '#10b981',
+      '#8b5cf6',
+      '#06b6d4',
+      '#f59e0b',
+      '#f43f5e',
+      '#6366f1',
+      '#84cc16',
+    ],
     series: [
       lineSeries(
         'page.statistics.metrics.newCustomerCount',
@@ -505,6 +552,26 @@ async function renderTrends(
         'page.statistics.metrics.activeCustomerCount',
         points,
         'activeCustomerCount',
+      ),
+      lineSeries(
+        'page.statistics.metrics.invitedRegistrationCustomerCount',
+        points,
+        'invitedRegistrationCustomerCount',
+      ),
+      lineSeries(
+        'page.statistics.metrics.invitedEverDepositedCustomerCount',
+        points,
+        'invitedEverDepositedCustomerCount',
+      ),
+      lineSeries(
+        'page.statistics.metrics.directRegistrationCustomerCount',
+        points,
+        'directRegistrationCustomerCount',
+      ),
+      lineSeries(
+        'page.statistics.metrics.directEverDepositedCustomerCount',
+        points,
+        'directEverDepositedCustomerCount',
       ),
     ],
   };
@@ -626,7 +693,7 @@ onMounted(() => {
           </div>
         </article>
         <article
-          v-for="placeholderIndex in overviewLoading && !overview ? 10 : 0"
+          v-for="placeholderIndex in overviewLoading && !overview ? 12 : 0"
           :key="`overview-loading-${placeholderIndex}`"
           aria-hidden="true"
           class="statistics-dashboard__metric-card statistics-dashboard__metric-card--loading"
@@ -796,7 +863,7 @@ onMounted(() => {
             </div>
           </article>
           <article
-            v-for="placeholderIndex in rangeLoading && !rangeResult ? 6 : 0"
+            v-for="placeholderIndex in rangeLoading && !rangeResult ? 10 : 0"
             :key="`range-loading-${placeholderIndex}`"
             aria-hidden="true"
             class="statistics-dashboard__range-card statistics-dashboard__range-card--loading"
@@ -887,8 +954,8 @@ onMounted(() => {
 
 .statistics-dashboard__metrics {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.875rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
 .statistics-dashboard__metric-card,
@@ -906,11 +973,11 @@ onMounted(() => {
 
   position: relative;
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: 0.75rem;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.625rem;
   min-width: 0;
-  min-height: 7.5rem;
-  padding: 0.75rem;
+  min-height: 6.25rem;
+  padding: 0.625rem 0.75rem;
   overflow: hidden;
   border-radius: var(--statistics-dashboard-radius);
   transition:
@@ -921,10 +988,10 @@ onMounted(() => {
 
 .statistics-dashboard__metric-card::after {
   position: absolute;
-  top: -2.75rem;
-  right: -2.75rem;
-  width: 7rem;
-  height: 7rem;
+  top: -2rem;
+  right: -2rem;
+  width: 5rem;
+  height: 5rem;
   pointer-events: none;
   content: '';
   background: color-mix(
@@ -1006,9 +1073,9 @@ onMounted(() => {
 }
 
 .statistics-dashboard__metric-icon {
-  width: 2.5rem;
-  height: 2.5rem;
-  font-size: 1.25rem;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
   border-radius: var(--statistics-dashboard-inner-radius);
 }
 
@@ -1041,21 +1108,21 @@ onMounted(() => {
 .statistics-dashboard__skeleton--metric-title {
   width: 58%;
   height: 0.75rem;
-  margin-top: 0.25rem;
+  margin-top: 0.125rem;
   border-radius: 999px;
 }
 
 .statistics-dashboard__skeleton--metric-value {
   width: 72%;
-  height: 1.625rem;
-  margin-top: 0.75rem;
+  height: 1.75rem;
+  margin-top: 0.5rem;
   border-radius: 999px;
 }
 
 .statistics-dashboard__skeleton--metric-secondary {
   width: 48%;
-  height: 0.625rem;
-  margin-top: 0.75rem;
+  height: 0.75rem;
+  margin-top: 0.5rem;
   border-radius: 999px;
 }
 
@@ -1072,27 +1139,26 @@ onMounted(() => {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.8125rem;
   font-weight: 600;
-  line-height: 1.25rem;
   color: hsl(var(--muted-foreground));
 }
 
 .statistics-dashboard__metric-title {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   overflow-wrap: anywhere;
 }
 
 .statistics-dashboard__range-title {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   white-space: nowrap;
 }
 
 .statistics-dashboard__metric-period,
 .statistics-dashboard__chart-granularity {
   flex: none;
-  padding: 0.125rem 0.45rem;
-  font-size: 0.6875rem;
   font-weight: 600;
-  line-height: 1rem;
   color: var(--statistics-dashboard-tone);
   background: color-mix(
     in srgb,
@@ -1102,14 +1168,20 @@ onMounted(() => {
   border-radius: 999px;
 }
 
+.statistics-dashboard__metric-period {
+  padding: 0.0625rem 0.375rem;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
 .statistics-dashboard__metric-value {
   display: flex;
   gap: 0.3em;
   align-items: baseline;
   max-width: 100%;
-  margin-top: 0.25rem;
+  margin-top: 0.125rem;
   overflow: hidden;
-  font-size: clamp(1.125rem, 1.35vw, 1.5rem);
+  font-size: clamp(1.25rem, 1.6vw, 1.75rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -1138,9 +1210,9 @@ onMounted(() => {
   display: flex;
   gap: 0.375rem;
   align-items: baseline;
-  margin-top: 0.35rem;
+  margin-top: 0.25rem;
   font-size: 0.75rem;
-  line-height: 1.15rem;
+  line-height: 1.25rem;
   color: hsl(var(--muted-foreground));
 }
 
@@ -1148,6 +1220,7 @@ onMounted(() => {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--statistics-dashboard-tone);
@@ -1334,7 +1407,7 @@ onMounted(() => {
 
 .statistics-dashboard__range-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.75rem;
   padding-top: 1rem;
   margin-top: 1rem;
@@ -1451,9 +1524,13 @@ onMounted(() => {
 
 .statistics-dashboard__chart-granularity {
   --statistics-dashboard-tone: #64748b;
+
+  padding: 0.125rem 0.45rem;
+  font-size: 0.6875rem;
+  line-height: 1rem;
 }
 
-@media (max-width: 1399px) {
+@media (max-width: 1199px) {
   .statistics-dashboard__range-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

@@ -38,6 +38,7 @@ type SettingKind = 'payment' | 'referral-level' | 'withdrawal' | 'work';
 
 interface DomainSettingForm {
   allowedWeekdays: SettingApi.Weekday[];
+  dailyLimit: string;
   feeRate: string;
   level1Rate: string;
   level2Rate: string;
@@ -148,6 +149,13 @@ async function save() {
     return;
   }
   if (props.kind === 'withdrawal') {
+    if (
+      !/^[1-9][0-9]*$/.test(form.dailyLimit) ||
+      Number(form.dailyLimit) > 2_147_483_647
+    ) {
+      ElMessage.error($t('page.finance.validation.dailyLimit'));
+      return;
+    }
     const minAmount = canonicalizePositiveIntegerAmount(form.minAmount);
     const maxAmount = canonicalizePositiveIntegerAmount(form.maxAmount);
     if (minAmount === undefined || maxAmount === undefined) {
@@ -165,6 +173,7 @@ async function save() {
       });
     } else if (props.kind === 'withdrawal') {
       await updateWithdrawalSetting({
+        dailyLimit: form.dailyLimit,
         feeRate: form.feeRate,
         maxAmount: withdrawalMaxAmount,
         minAmount: withdrawalMinAmount,
@@ -246,6 +255,7 @@ function normalizeOrigins(value: string) {
 function emptyForm(): DomainSettingForm {
   return {
     allowedWeekdays: [],
+    dailyLimit: '1',
     feeRate: '0.00',
     level1Rate: '0.00',
     level2Rate: '0.00',
@@ -341,6 +351,16 @@ watch(
             <ElInput
               v-model="form.maxAmount"
               :min="1"
+              inputmode="numeric"
+              step="1"
+              type="number"
+            />
+          </ElFormItem>
+          <ElFormItem :label="$t('page.finance.fields.dailyLimit')">
+            <ElInput
+              v-model="form.dailyLimit"
+              :min="1"
+              :max="2_147_483_647"
               inputmode="numeric"
               step="1"
               type="number"

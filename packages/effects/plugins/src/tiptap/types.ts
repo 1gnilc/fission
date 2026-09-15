@@ -68,6 +68,7 @@ export interface ToolbarAction {
     name: string;
   };
   can?: (editor: Editor) => boolean;
+  customInput?: ToolbarCustomInput;
   icon?: Component;
   indicatorColor?: (editor: Editor) => string | undefined;
   isActive?: (editor: Editor) => boolean;
@@ -82,6 +83,21 @@ export interface ToolbarAction {
     currentColor?: (editor: Editor) => string | undefined;
   };
   triggerText?: ((editor?: Editor) => string) | string;
+}
+
+export interface ToolbarCustomInput {
+  apply: (editor: Editor, value: string) => void;
+  clear: (editor: Editor) => void;
+  current: (editor: Editor) => TextStyleSelection;
+  inputType: 'color' | 'number';
+  normalize?: (value: string) => string;
+  placeholder: string;
+  validate: (value: string) => boolean;
+}
+
+export interface TextStyleSelection {
+  mixed: boolean;
+  value?: string;
 }
 
 export interface ToolbarMenuItem {

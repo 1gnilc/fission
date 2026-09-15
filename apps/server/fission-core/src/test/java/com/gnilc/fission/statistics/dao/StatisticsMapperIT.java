@@ -35,6 +35,9 @@ class StatisticsMapperIT {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private org.mybatis.spring.SqlSessionTemplate sqlSession;
+
     @Test
     void aggregatesCurrentRealCustomersAndKeepsDisabledCustomerHistory() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
@@ -114,7 +117,7 @@ class StatisticsMapperIT {
     }
 
     @Test
-    void countsDirectRegistrationsFromCurrentRealReferrers() {
+    void acquisitionUsesTheInviteeForInclusionAndTheCurrentReferrerAgentFlagForAttribution() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
         Long realDisabledReferrer = insertCustomer(
                 9911L, "8059900011", "990011", true, false,
@@ -154,26 +157,41 @@ class StatisticsMapperIT {
 
         assertThat(included.getTodayInvitedRegistrationCustomerCount()).isEqualTo(2L);
         assertThat(included.getTotalInvitedRegistrationCustomerCount()).isEqualTo(3L);
+        assertThat(statistics.selectRangeSummary(FROM, TO).getInvitedRegistrationCustomerCount()).isEqualTo(2L);
+        assertThat(statistics.selectTrend(List.of(new StatisticsBucketBoundary(0, FROM, FROM, TO, true)))
+                .get(0).getInvitedRegistrationCustomerCount()).isEqualTo(2L);
+        assertThat(included.getTodayDirectRegistrationCustomerCount()).isZero();
+        assertThat(included.getTotalDirectRegistrationCustomerCount()).isZero();
 
         jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?",
                 realDisabledReferrer);
 
-        StatisticsOverviewBo reclassified = statistics.selectOverview(FROM, TO.minusNanos(1));
+        StatisticsOverviewBo referrerRealFlagIgnored =
+                statistics.selectOverview(FROM, TO.minusNanos(1));
 
-        assertThat(reclassified.getTodayInvitedRegistrationCustomerCount()).isZero();
-        assertThat(reclassified.getTotalInvitedRegistrationCustomerCount()).isZero();
+        assertThat(referrerRealFlagIgnored.getTodayInvitedRegistrationCustomerCount())
+                .isEqualTo(2L);
+        assertThat(referrerRealFlagIgnored.getTotalInvitedRegistrationCustomerCount())
+                .isEqualTo(3L);
 
-        jdbc.update("UPDATE nv_customer SET real_customer = 1 WHERE id = ?",
+        jdbc.update("UPDATE nv_customer SET agent = 1 WHERE id = ?",
                 realDisabledReferrer);
 
         StatisticsOverviewBo restored = statistics.selectOverview(FROM.minusNanos(1), TO);
 
-        assertThat(restored.getTodayInvitedRegistrationCustomerCount()).isEqualTo(2L);
-        assertThat(restored.getTotalInvitedRegistrationCustomerCount()).isEqualTo(3L);
+        assertThat(restored.getTodayInvitedRegistrationCustomerCount()).isEqualTo(1L);
+        assertThat(restored.getTotalInvitedRegistrationCustomerCount()).isEqualTo(1L);
+        assertThat(restored.getTodayDirectRegistrationCustomerCount()).isEqualTo(1L);
+        assertThat(restored.getTotalDirectRegistrationCustomerCount()).isEqualTo(2L);
+        // JDBC fixture changes bypass MyBatis session-cache invalidation.
+        sqlSession.clearCache();
+        var reclassified = statistics.selectRangeSummary(FROM, TO);
+        assertThat(reclassified.getInvitedRegistrationCustomerCount()).isEqualTo(1L);
+        assertThat(reclassified.getDirectRegistrationCustomerCount()).isEqualTo(1L);
     }
 
     @Test
-    void countsInvitedEverDepositedCustomersFromBothCurrentRealClassifications() {
+    void everDepositedAcquisitionUsesFirstPaidDepositAndCurrentAgentAttribution() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
         Long realReferrer = insertCustomer(
                 9921L, "8059900021", "990021", true, false,
@@ -225,15 +243,27 @@ class StatisticsMapperIT {
 
         StatisticsOverviewBo included = statistics.selectOverview(FROM, TO);
 
-        assertThat(included.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
-        assertThat(included.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(3L);
+        assertThat(included.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(3L);
+        assertThat(included.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(4L);
+        assertThat(statistics.selectRangeSummary(FROM, TO).getInvitedEverDepositedCustomerCount()).isEqualTo(3L);
+        var noon = Instant.parse("2026-08-28T12:00:00Z");
+        var trend = statistics.selectTrend(List.of(
+                new StatisticsBucketBoundary(0, FROM, FROM, noon, false),
+                new StatisticsBucketBoundary(1, noon, noon, TO, true)));
+        assertThat(trend).extracting(StatisticsTrendPointBo::getInvitedEverDepositedCustomerCount)
+                .containsExactly(3L, 0L);
+        assertThat(included.getTodayDirectEverDepositedCustomerCount()).isZero();
+        assertThat(included.getTotalDirectEverDepositedCustomerCount()).isZero();
 
         jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?", realReferrer);
 
-        StatisticsOverviewBo referrerExcluded = statistics.selectOverview(FROM, TO.minusNanos(1));
+        StatisticsOverviewBo referrerRealFlagIgnored =
+                statistics.selectOverview(FROM, TO.minusNanos(1));
 
-        assertThat(referrerExcluded.getTodayInvitedEverDepositedCustomerCount()).isZero();
-        assertThat(referrerExcluded.getTotalInvitedEverDepositedCustomerCount()).isZero();
+        assertThat(referrerRealFlagIgnored.getTodayInvitedEverDepositedCustomerCount())
+                .isEqualTo(3L);
+        assertThat(referrerRealFlagIgnored.getTotalInvitedEverDepositedCustomerCount())
+                .isEqualTo(4L);
 
         jdbc.update("UPDATE nv_customer SET real_customer = 1 WHERE id = ?", realReferrer);
         jdbc.update("UPDATE nv_customer SET real_customer = 0 WHERE id = ?",
@@ -241,17 +271,27 @@ class StatisticsMapperIT {
 
         StatisticsOverviewBo inviteeExcluded = statistics.selectOverview(FROM.minusNanos(1), TO);
 
-        assertThat(inviteeExcluded.getTodayInvitedEverDepositedCustomerCount()).isZero();
-        assertThat(inviteeExcluded.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(inviteeExcluded.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(inviteeExcluded.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(3L);
 
         jdbc.update("UPDATE nv_customer SET real_customer = 1 WHERE id = ?",
                 firstDepositedToday);
 
+        jdbc.update("UPDATE nv_customer SET agent = 1 WHERE id = ?", realReferrer);
         StatisticsOverviewBo restored = statistics.selectOverview(
                 FROM.minusNanos(1), TO.minusNanos(1));
 
         assertThat(restored.getTodayInvitedEverDepositedCustomerCount()).isEqualTo(1L);
-        assertThat(restored.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(3L);
+        assertThat(restored.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(restored.getTodayDirectEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(restored.getTotalDirectEverDepositedCustomerCount()).isEqualTo(3L);
+        // JDBC fixture changes bypass MyBatis session-cache invalidation.
+        sqlSession.clearCache();
+        var reclassified = statistics.selectRangeSummary(FROM, TO);
+        assertThat(reclassified.getInvitedEverDepositedCustomerCount()).isEqualTo(1L);
+        assertThat(reclassified.getDirectEverDepositedCustomerCount()).isEqualTo(2L);
+        assertThat(statistics.selectTrend(List.of(new StatisticsBucketBoundary(0, FROM, FROM, TO, true)))
+                .get(0).getDirectEverDepositedCustomerCount()).isEqualTo(2L);
     }
 
     @Test

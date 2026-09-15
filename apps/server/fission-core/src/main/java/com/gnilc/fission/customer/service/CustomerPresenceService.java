@@ -61,7 +61,8 @@ public class CustomerPresenceService {
     @Transactional
     public void touch(CustomerBo customer) {
         Long customerId = customer.getId();
-        Instant activeHour = clock.instant().truncatedTo(ChronoUnit.HOURS);
+        Instant activeTime = clock.instant();
+        Instant activeHour = activeTime.truncatedTo(ChronoUnit.HOURS);
         activityHourDao.insertIgnore(customerId, activeHour);
         String key = key(customerId);
         Long transition = redis.execute(
@@ -80,7 +81,8 @@ public class CustomerPresenceService {
                     network.getIp(),
                     network.getCountryCode(),
                     network.getRegion(),
-                    network.getCity());
+                    network.getCity(),
+                    activeTime);
             if (updated != 1) {
                 throw new UnknownErrorException(
                         i18nMessageService.get("system.customer.presence.update.failed"));

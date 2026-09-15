@@ -4,6 +4,8 @@ status: accepted
 
 # Derive Operational Statistics from Current Real Customer Classification
 
+ADR-0042 supersedes the invitation-filtering and acquisition-attribution portions below. Acquisition contributions now require a real referred Customer and are categorized by the direct Referrer's independent Customer Agent Classification, rather than the Referrer's real flag; the other statistics, time, activity, and access decisions remain accepted.
+
 Classify every Customer with an Admin-managed Real Customer flag that defaults to true. The flag participates only in Admin Operational Statistics: every statistics query joins the current Customer row and excludes a Customer whose current classification is not real. Changing the flag therefore removes or restores that Customer's complete historical contribution without rewriting Customer, finance, referral, market, Ledger, or Payment records. Customer access, Referral Relationships, qualification, tier progression, rewards, and financial processing remain unchanged. Disabled real Customers retain their historical contribution, while Current Online Customers must also be enabled.
 
 Attribute Invited Registration Customers to their direct Referrer. Count each current, non-deleted referred Customer once when its current, non-deleted Referrer is classified as real; the referred Customer's own Real Customer Classification and either Customer's Account Status do not filter this metric. Use the referred Customer's creation time for the today interval and no time filter for the cumulative value. A Referrer-less top-level Customer is not an invited registration. The Referrer's current classification retroactively excludes or restores its complete invitation contribution.

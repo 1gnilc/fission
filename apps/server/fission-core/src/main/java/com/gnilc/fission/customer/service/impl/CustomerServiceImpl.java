@@ -17,6 +17,7 @@ import com.gnilc.fission.common.ip2.Ip2LocationService;
 import com.gnilc.fission.customer.dao.CustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.dto.CustomerBalanceAdjustmentDto;
+import com.gnilc.fission.customer.entity.dto.CustomerAgentDto;
 import com.gnilc.fission.customer.entity.dto.CustomerDailyEarningRateDto;
 import com.gnilc.fission.customer.entity.dto.CustomerLoginDto;
 import com.gnilc.fission.customer.entity.dto.CustomerLoginPasswordChangeDto;
@@ -55,6 +56,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -325,24 +327,28 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 i18nMessageService.get("system.customer.query.required"));
         String dialCode = dto.getDialCode();
         String phone = dto.getPhone();
-        String nickname = dto.getNickname();
         boolean dialCodeSpecified = StringUtils.isNotBlank(dialCode);
         boolean phoneSpecified = StringUtils.isNotBlank(phone);
-        boolean nicknameSpecified = StringUtils.isNotBlank(nickname);
         Preconditions.checkArgument(
                 !dialCodeSpecified || SUPPORTED_DIAL_CODES.contains(dialCode),
                 i18nMessageService.get(
                         "system.customer.countryCallingCode.unsupported"));
         Preconditions.checkArgument(!phoneSpecified || phone.matches("[0-9]{1,15}"),
                 i18nMessageService.get("system.customer.phone.invalid"));
-        Preconditions.checkArgument(!nicknameSpecified
-                        || (TEXT_VALUE_PATTERN.matcher(nickname).matches()
-                            && nickname.codePointCount(0, nickname.length()) <= NICKNAME_MAX_LENGTH),
-                i18nMessageService.get("system.customer.nickname.invalid"));
+        Preconditions.checkArgument(
+                (dto.getActiveTimeFrom() == null || dto.getActiveTimeTo() == null
+                    || !dto.getActiveTimeFrom().isAfter(dto.getActiveTimeTo()))
+                && (dto.getCreateTimeFrom() == null || dto.getCreateTimeTo() == null
+                    || !dto.getCreateTimeFrom().isAfter(dto.getCreateTimeTo())),
+                i18nMessageService.get("system.customer.time.range.invalid"));
         IPage<CustomerBo> page = lambdaQuery()
                 .eq(dialCodeSpecified, CustomerBo::getDialCode, dialCode)
                 .eq(phoneSpecified, CustomerBo::getPhone, phone)
-                .like(nicknameSpecified, CustomerBo::getNickname, nickname)
+                .eq(dto.getEverDeposited() != null, CustomerBo::getEverDeposited, dto.getEverDeposited())
+                .ge(dto.getActiveTimeFrom() != null, CustomerBo::getActiveTime, dto.getActiveTimeFrom())
+                .le(dto.getActiveTimeTo() != null, CustomerBo::getActiveTime, dto.getActiveTimeTo())
+                .ge(dto.getCreateTimeFrom() != null, CustomerBo::getCreateTime, dto.getCreateTimeFrom())
+                .le(dto.getCreateTimeTo() != null, CustomerBo::getCreateTime, dto.getCreateTimeTo())
                 .eq(dto.getStatus() != null, CustomerBo::getStatus, dto.getStatus())
                 .eq(dto.getRealCustomer() != null,
                         CustomerBo::getRealCustomer, dto.getRealCustomer())
@@ -354,6 +360,11 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 .toList();
         Map<Long, Long> directRegistrationCounts =
                 teamCustomerService.getDirectRegistrationCounts(customerIds);
+        Map<Long, CustomerBo> referrers = getCustomersById(page.getRecords().stream()
+                .map(CustomerBo::getReferrerId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList());
         List<CustomerSummaryVo> customers = new ArrayList<>(page.getRecords().size());
         List<String> normalCountryCodes =
                 settingService.getNormalRegistrationCountryCodes();
@@ -369,7 +380,15 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             result.setAvatar(customer.getAvatar());
             result.setEmail(customer.getEmail());
             result.setStatus(customer.getStatus());
+            result.setEverDeposited(customer.getEverDeposited());
             result.setRealCustomer(customer.getRealCustomer());
+            result.setAgent(customer.getAgent());
+            CustomerBo referrer = customer.getReferrerId() == null
+                    ? null : referrers.get(customer.getReferrerId());
+            if (referrer != null) {
+                result.setReferrerDialCode(referrer.getDialCode());
+                result.setReferrerPhone(referrer.getPhone());
+            }
             result.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
             result.setBalance(customer.getBalance());
             result.setDepositTotal(customer.getDepositTotal());
@@ -380,6 +399,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             result.setReferralTier(customer.getReferralTier());
             result.setAutoTier(customer.getAutoTier());
             result.setOnline(customerPresenceService.isOnline(customer.getId()));
+            result.setActiveTime(customer.getActiveTime());
             result.setRegIp(customer.getRegIp());
             result.setRegCountryCode(customer.getRegCountryCode());
             result.setCountryAbnormal(
@@ -421,7 +441,9 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         result.setAvatar(customer.getAvatar());
         result.setEmail(customer.getEmail());
         result.setStatus(customer.getStatus());
+        result.setEverDeposited(customer.getEverDeposited());
         result.setRealCustomer(customer.getRealCustomer());
+        result.setAgent(customer.getAgent());
         result.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
         result.setBalance(customer.getBalance());
         result.setDailyEarningRateOverride(customer.getDailyEarningRateOverride());
@@ -508,6 +530,39 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                         .eq(CustomerBo::getId, customer.getId())
                         .update(),
                 i18nMessageService.get("system.customer.realCustomer.update.failed"));
+    }
+
+    /** 更新指定 Customer Agent Classification。 */
+    @Transactional
+    @Override
+    public void updateAgent(CustomerAgentDto dto) {
+        Long customerId = dto == null ? null : dto.getCustomerId();
+        Boolean agent = dto == null ? null : dto.getAgent();
+        Preconditions.checkArgument(agent != null,
+                i18nMessageService.get("system.customer.agent.required"));
+        CustomerBo customer = customerContextService.requireCustomer(customerId);
+        if (Objects.equals(customer.getAgent(), agent)) {
+            return;
+        }
+        Preconditions.checkError(lambdaUpdate()
+                        .set(CustomerBo::getAgent, agent)
+                        .eq(CustomerBo::getId, customer.getId())
+                        .update(),
+                i18nMessageService.get("system.customer.agent.update.failed"));
+    }
+
+    private Map<Long, CustomerBo> getCustomersById(List<Long> customerIds) {
+        if (customerIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, CustomerBo> customers = new HashMap<>();
+        for (CustomerBo customer : lambdaQuery()
+                .eq(CustomerBo::getDel, 0)
+                .in(CustomerBo::getId, customerIds)
+                .list()) {
+            customers.put(customer.getId(), customer);
+        }
+        return customers;
     }
 
     /** 设置或清空指定 Customer 的 Daily Earning Rate Override。 */

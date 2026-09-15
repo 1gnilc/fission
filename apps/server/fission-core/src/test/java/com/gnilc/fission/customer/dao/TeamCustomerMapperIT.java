@@ -125,6 +125,7 @@ class TeamCustomerMapperIT {
                 UPDATE nv_customer
                    SET ever_deposited = 1,
                        real_customer = 0,
+                       agent = 1,
                        status = 0
                  WHERE id IN (?, ?)
                 """, levelOneEverDeposited.getId(), levelTwoEverDeposited.getId());
@@ -249,11 +250,13 @@ class TeamCustomerMapperIT {
         jdbcTemplate.update("""
                 UPDATE nv_customer
                    SET real_customer = 0,
+                       agent = 1,
+                       referrer_id = ?,
                        status = 0,
                        deposit_total = 123.45,
                        withdraw_total = 67.89
                  WHERE id = ?
-                """, member.getId());
+                """, root.getId(), member.getId());
         jdbcTemplate.update("""
                 UPDATE nv_team_customer
                    SET qualified = 1
@@ -267,6 +270,8 @@ class TeamCustomerMapperIT {
             assertThat(teamCustomer.getId()).isEqualTo(member.getId());
             assertThat(teamCustomer.getDialCode()).isEqualTo("234");
             assertThat(teamCustomer.getPhone()).isEqualTo("8050000032");
+            assertThat(teamCustomer.getReferrerDialCode()).isEqualTo("234");
+            assertThat(teamCustomer.getReferrerPhone()).isEqualTo("8050000031");
             assertThat(teamCustomer.getNickname()).isEqualTo("8050000032");
             assertThat(teamCustomer.getRealCustomer()).isFalse();
             assertThat(teamCustomer.getStatus()).isFalse();

@@ -261,6 +261,7 @@ describe('finance setting workflows', () => {
       { rate: '20.00', threshold: '20', tier: 'DIAMOND' },
     ]);
     runtime.api.getWithdrawalSetting.mockResolvedValue({
+      dailyLimit: '1',
       feeRate: '1.50',
       maxAmount: '100.00',
       minAmount: '10.00',
@@ -374,7 +375,8 @@ describe('finance setting workflows', () => {
     });
     await flushPromises();
     const numbers = wrapper.findAll('input[type="number"]');
-    expect(numbers).toHaveLength(3);
+    expect(numbers).toHaveLength(4);
+    await numbers[3]?.setValue('3');
     await numbers[0]?.setValue('2.50');
     await numbers[1]?.setValue('10.00');
     await numbers[2]?.setValue('99999999999999999.00');
@@ -382,6 +384,7 @@ describe('finance setting workflows', () => {
     await flushPromises();
 
     expect(runtime.api.updateWithdrawalSetting).toHaveBeenCalledWith({
+      dailyLimit: '3',
       feeRate: '2.50',
       maxAmount: '99999999999999999',
       minAmount: '10',

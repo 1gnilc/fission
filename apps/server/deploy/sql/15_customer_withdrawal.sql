@@ -185,3 +185,7 @@ FROM (
     SELECT 1000000.00
 ) source
 WHERE NOT EXISTS (SELECT 1 FROM nv_withdrawal_amount_option);
+
+INSERT INTO nv_setting (name, value)
+SELECT 'WITHDRAWAL_DAILY_LIMIT', '1'
+WHERE NOT EXISTS (SELECT 1 FROM nv_setting WHERE name = 'WITHDRAWAL_DAILY_LIMIT');

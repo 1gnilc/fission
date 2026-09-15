@@ -1,4 +1,5 @@
 export {
+  ALargeSmall,
   TextAlignCenter as AlignCenter,
   TextAlignStart as AlignLeft,
   TextAlignEnd as AlignRight,

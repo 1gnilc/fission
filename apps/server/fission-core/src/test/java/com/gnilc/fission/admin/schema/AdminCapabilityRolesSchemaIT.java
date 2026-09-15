@@ -121,7 +121,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(207);
+                """, Integer.class)).isEqualTo(208);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_menu binding
@@ -130,7 +130,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(153);
+                """, Integer.class)).isEqualTo(154);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role

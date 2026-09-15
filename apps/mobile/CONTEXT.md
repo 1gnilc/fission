@@ -10,6 +10,8 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Online Presence**: The Customer-level indication that a Customer Session accessed current Customer information within the previous 15 minutes, shared by all Customer Sessions. Qualifying activity renews it, while ending one Session does not clear presence created by another Session.
 
+**Customer Active Time**: The instant captured with the most recent Customer Active Network snapshot when Customer Online Presence changes from offline to online. It is shared by all Customer Sessions, retained after presence expires, unknown before the first transition, and distinct from login time and Customer Activity Hour.
+
 **Client IP**: The network address attributed to a Customer request for presence, registration, and audit. It may be a valid forwarded address, the direct peer address, or unknown when neither is available. _Avoid_: Proxy IP
 
 **Customer Access Baseline Role**: The mandatory built-in `customer` role retained by every non-deleted Customer, including a Customer whose account status is disabled. _Avoid_: Customer Admin Role, Mobile User Role
@@ -28,7 +30,9 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Account Status**: The enabled or disabled access state of a Customer, distinct from any financial restriction. Disabled status revokes Customer Sessions and blocks Customer-initiated access while preserving identity, financial records, Referral Relationships, passive rewards, qualification counting, and tier progression; re-enabling requires a new login. _Avoid_: Reward Status, Financial Freeze
 
-**Real Customer Classification**: The Admin-managed classification of whether a Customer contributes to Operational Statistics, defaulting to real. The current classification retroactively includes or excludes that Customer's historical statistical contribution without changing Customer access, Referral Relationships, qualifications, rewards, financial processing, or durable business records. _Avoid_: Customer Account Status, Financial Eligibility, Reward Status
+**Real Customer Classification**: The Admin-managed classification of whether a Customer's own facts contribute to the Admin homepage's Operational Statistics, defaulting to real. The current classification retroactively includes or excludes that Customer's historical statistical contribution without determining the acquisition category of referred Customers or changing Customer access, Referral Relationships, team business counts, qualification progress, booked rewards, financial processing, or durable business records. _Distinct from_: Customer Agent Classification. _Avoid_: Customer Account Status, Financial Eligibility, Reward Status
+
+**Customer Agent Classification**: The Admin-managed classification of a Customer as an agent or non-agent, defaulting to non-agent and independent of Real Customer Classification, Customer Account Status, and Referral Tier. A Referrer's current classification determines whether their referred Customers' historical acquisition contributions belong to Direct or Invited Operational Statistics; it does not determine whether the Referrer's own facts are counted.
 
 **Customer Activity Hour**: The durable fact that the existing Customer Online Presence touch flow ran for one Customer in one UTC hour. At most one fact exists per Customer and UTC hour; it supports historical activity statistics but does not replace current Redis-backed Customer Online Presence. _Avoid_: Customer Session, Login Record, Current Online Status
 
@@ -38,11 +42,15 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ## Editorial Content
 
+**External Content Image**: An image embedded in editorial rich text by a directly referenced external URL, retaining the external source's delivery lifecycle. It is not uploaded or confirmed through the Fission image lifecycle. _Distinct from_: Managed Image.
+
 **Banner**: An Admin-managed carousel resource that references a Managed Image and is presented by Mobile while enabled. Its ordering is explicit and independent of creation time.
 
 **News**: A localized editorial article with a cover image, publication time, and view count. Mobile exposes only enabled News resources.
 
-**Customer Support Settings**: The Admin-managed support hours, direct Telegram support link, Telegram Bot support link, and broadcast Telegram channel link presented by Mobile. Direct support, Bot support, and the broadcast channel are distinct destinations; Mobile owns the fixed localized guidance explaining when to contact the Bot.
+**Customer Support Settings**: The Admin-managed support hours, direct Telegram support link, Telegram Bot support link, broadcast Telegram channel link, and optional Third-Party Customer Support presented by Mobile. Direct support, Bot support, and the broadcast channel are distinct destinations; Mobile owns the fixed localized guidance explaining when to contact the Bot.
+
+**Third-Party Customer Support**: An optional Admin-configured external support service available throughout Mobile to both anonymous visitors and Customers, alongside the existing Telegram destinations. It is absent when no service is configured.
 
 **About Us Content**: The optional singleton localized rich-text body maintained by Admin and presented by Mobile. Admin updates it in place without create, delete, enable, disable, or version lifecycles. _Avoid_: About Us Setting, About Us Publication
 
@@ -214,7 +222,9 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Withdrawal Status**: The lifecycle state of a Withdrawal: `PENDING`, `APPROVED`, `TRANSFER_INITIATING`, `TRANSFERRING`, `TRANSFER_RETRY_PENDING`, `REJECTED`, `PAID`, or `TRANSFER_FAILED`. `TRANSFER_INITIATING` permits retry only within its fixed Transfer Attempt before Provider acknowledgement, `TRANSFERRING` means acknowledged but not paid, and conclusive failure enters `TRANSFER_RETRY_PENDING` while retaining the Withdrawal Hold and permitting another Payment Channel and attempt; Admin may reject only `PENDING` or `APPROVED` and may terminate retry pending only without an active attempt, while `REJECTED`, `PAID`, and `TRANSFER_FAILED` are final and Customers cannot cancel a Withdrawal. _Avoid_: Transfer Status
 
-**Withdrawal Termination Reason**: The required immutable Admin reason recorded when a `TRANSFER_RETRY_PENDING` Withdrawal is finally terminated as `TRANSFER_FAILED`. It is distinct from an attempt-completion reason, review-rejection reason, and editable Withdrawal Remark. _Avoid_: Transfer Error, Rejection Reason, Remark
+**Withdrawal Rejection Reason**: The optional Admin explanation recorded when a `PENDING` or `APPROVED` Withdrawal is rejected. Omitting it does not change Withdrawal Release, and it is distinct from Withdrawal Termination Reason, an attempt-completion reason, and editable Withdrawal Remark.
+
+**Withdrawal Termination Reason**: The required immutable Admin reason recorded when a `TRANSFER_RETRY_PENDING` Withdrawal is finally terminated as `TRANSFER_FAILED`. It is distinct from an attempt-completion reason, Withdrawal Rejection Reason, and editable Withdrawal Remark. _Avoid_: Transfer Error, Rejection Reason, Remark
 
 **Transfer**: The Provider-facing operation that sends funds for a Withdrawal to its bank account through a Payment Channel and is carried by a Payment Transaction whose Payment Operation is `TRANSFER`. _Distinct from_: Withdrawal. _Avoid_: Provider Payment, Pay-out
 
@@ -246,9 +256,11 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Withdrawal Fee**: The percentage-based charge calculated from the requested Withdrawal amount and rounded `HALF_UP` to a whole NGN amount. The fee and resulting net payout are fixed at submission.
 
-**Withdrawal Submission Time Zone**: The Admin-configured IANA Time Zone ID in which the Withdrawal Submission Window is evaluated, defaulting to `Africa/Lagos`. It is independent of the Work Schedule Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
+**Withdrawal Submission Time Zone**: The Admin-configured IANA Time Zone ID used to evaluate the Withdrawal Submission Window and the Customer's daily Withdrawal limit, defaulting to `Africa/Lagos`. It is independent of the Work Schedule Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
 
 **Withdrawal Submission Window**: The optional weekly schedule that determines when a Customer may submit a Withdrawal, evaluated in the Withdrawal Submission Time Zone. The same configured Allowed Weekdays and daily time range drive backend enforcement and Mobile presentation; clearing the schedule removes the restriction. _Avoid_: Withdrawal Processing Window, Withdrawal Time Limit
+
+**Daily Withdrawal Limit**: The current Admin-configured positive integer allowance governing new Withdrawals per Customer per natural calendar day in the Withdrawal Submission Time Zone, defaulting to one and attributed to submission date rather than payment date. A rejected Withdrawal or a finally failed Withdrawal whose held funds have been released no longer consumes that day's allowance; a Withdrawal awaiting another Transfer Attempt still does.
 
 **Withdrawal Hold**: The full requested Withdrawal amount removed from Customer Balance when a pending Withdrawal is created. The non-final Withdrawal represents the held funds; approval and Transfer do not deduct them again.
 

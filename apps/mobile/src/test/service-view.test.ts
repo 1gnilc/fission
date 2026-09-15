@@ -20,6 +20,7 @@ const settings: ContentApi.CustomerSupportSettings = {
   telegramBotLink: 'https://t.me/QualitySupportBot',
   telegramChannelLink: 'https://t.me/novum_channel',
   telegramSupportLink: 'https://t.me/novum_support',
+  thirdPartySupportScriptUrl: null,
 };
 
 describe('service view', () => {

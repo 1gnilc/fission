@@ -53,10 +53,30 @@
 
     <update id="updateActiveNetwork">
         UPDATE nv_customer
-           SET active_ip = #{activeIp},
-               active_country_code = #{activeCountryCode},
-               active_region = #{activeRegion},
-               active_city = #{activeCity},
+           SET active_ip = CASE
+                   WHEN active_time IS NULL OR active_time &lt;= #{activeTime}
+                   THEN #{activeIp}
+                   ELSE active_ip
+               END,
+               active_country_code = CASE
+                   WHEN active_time IS NULL OR active_time &lt;= #{activeTime}
+                   THEN #{activeCountryCode}
+                   ELSE active_country_code
+               END,
+               active_region = CASE
+                   WHEN active_time IS NULL OR active_time &lt;= #{activeTime}
+                   THEN #{activeRegion}
+                   ELSE active_region
+               END,
+               active_city = CASE
+                   WHEN active_time IS NULL OR active_time &lt;= #{activeTime}
+                   THEN #{activeCity}
+                   ELSE active_city
+               END,
+               active_time = GREATEST(
+                   COALESCE(active_time, #{activeTime}),
+                   #{activeTime}
+               ),
                update_time = UTC_TIMESTAMP(6)
          WHERE id = #{customerId}
            AND del = 0

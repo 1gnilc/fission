@@ -191,8 +191,16 @@ describe('finance operation API contracts', () => {
       ['/withdrawal-admin/info/3%2Funsafe'],
       ['/withdrawal-admin/approve/3'],
       ['/withdrawal-admin/reject/4', { reason: 'Identity mismatch' }],
-      ['/withdrawal-admin/initiate-transfer/5', { paymentChannelId: '9' }],
-      ['/withdrawal-admin/query-transfer-order/PT%2F5'],
+      [
+        '/withdrawal-admin/initiate-transfer/5',
+        { paymentChannelId: '9' },
+        { showErrorMessage: true, timeout: 130_000 },
+      ],
+      [
+        '/withdrawal-admin/query-transfer-order/PT%2F5',
+        undefined,
+        { timeout: 130_000 },
+      ],
       [
         '/withdrawal-admin/confirm-transfer-succeeded/6',
         { reason: 'Bank confirmed credit' },

@@ -11,4 +11,5 @@ public class WithdrawalSettings {
     BigDecimal minAmount;
     BigDecimal maxAmount;
     WithdrawalSubmissionWindow submissionWindow;
+    int dailyLimit;
 }

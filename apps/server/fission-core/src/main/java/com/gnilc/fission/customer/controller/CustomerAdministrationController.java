@@ -3,6 +3,7 @@ package com.gnilc.fission.customer.controller;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.fission.customer.entity.dto.CustomerBalanceAdjustmentDto;
+import com.gnilc.fission.customer.entity.dto.CustomerAgentDto;
 import com.gnilc.fission.customer.entity.dto.CustomerDailyEarningRateDto;
 import com.gnilc.fission.customer.entity.dto.CustomerLoginPasswordReplacementDto;
 import com.gnilc.fission.customer.entity.dto.CustomerPageDto;
@@ -73,6 +74,13 @@ public class CustomerAdministrationController {
     @PostMapping("/real-customer/update")
     public R<?> updateRealCustomer(@RequestBody CustomerRealCustomerDto dto) {
         customerService.updateRealCustomer(dto);
+        return R.success();
+    }
+
+    /** 更新指定 Customer Agent Classification。 */
+    @PostMapping("/agent/update")
+    public R<?> updateAgent(@RequestBody CustomerAgentDto dto) {
+        customerService.updateAgent(dto);
         return R.success();
     }
 

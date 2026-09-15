@@ -75,6 +75,9 @@ public class CustomerBo implements Serializable {
     /** 是否为参与运营统计的真实 Customer。 */
     private Boolean realCustomer = Boolean.TRUE;
 
+    /** 是否为代理 Customer。 */
+    private Boolean agent = Boolean.FALSE;
+
     /** Customer 可用 NGN 余额。 */
     private BigDecimal balance;
 
@@ -132,4 +135,7 @@ public class CustomerBo implements Serializable {
 
     /** Active IP 的城市或 unknown。 */
     private String activeCity;
+
+    /** 最近一次离线到在线转换的时间。 */
+    private Instant activeTime;
 }

@@ -135,6 +135,8 @@
         SELECT member.id,
                member.dial_code,
                member.phone,
+               referrer.dial_code AS referrer_dial_code,
+               referrer.phone AS referrer_phone,
                member.nickname,
                member.create_time AS registration_time,
                member.real_customer,
@@ -146,6 +148,9 @@
           JOIN nv_customer member
             ON member.id = relationship.team_customer_id
            AND member.del = 0
+          LEFT JOIN nv_customer referrer
+            ON referrer.id = member.referrer_id
+           AND referrer.del = 0
          WHERE relationship.customer_id = #{customerId}
            AND relationship.level = #{level}
          ORDER BY member.create_time DESC, member.id DESC

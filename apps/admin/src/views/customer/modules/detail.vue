@@ -121,6 +121,22 @@ function formatNetwork(
                 }}
               </ElTag>
             </ElDescriptionsItem>
+            <ElDescriptionsItem
+              :label="$t('page.customer.detail.everDeposited')"
+            >
+              <ElTag
+                :type="detail.everDeposited ? 'warning' : 'info'"
+                effect="plain"
+              >
+                {{
+                  $t(
+                    detail.everDeposited
+                      ? 'page.customer.depositStatus.deposited'
+                      : 'page.customer.depositStatus.notDeposited',
+                  )
+                }}
+              </ElTag>
+            </ElDescriptionsItem>
             <ElDescriptionsItem :label="$t('page.customer.detail.online')">
               <ElTag :type="detail.online ? 'success' : 'info'" effect="plain">
                 {{
@@ -141,6 +157,15 @@ function formatNetwork(
                   detail.realCustomer
                     ? $t('page.customer.realCustomer.true')
                     : $t('page.customer.realCustomer.false')
+                }}
+              </ElTag>
+            </ElDescriptionsItem>
+            <ElDescriptionsItem :label="$t('page.customer.detail.agent')">
+              <ElTag :type="detail.agent ? 'success' : 'info'" effect="plain">
+                {{
+                  detail.agent
+                    ? $t('page.customer.agent.true')
+                    : $t('page.customer.agent.false')
                 }}
               </ElTag>
             </ElDescriptionsItem>

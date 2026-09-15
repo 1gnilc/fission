@@ -29,6 +29,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.Executors;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.time.Instant;
+import java.time.Clock;
+import org.springframework.boot.test.mock.mockito.SpyBean;
+import static org.mockito.Mockito.doReturn;
+import java.time.ZoneId;
+import java.sql.Timestamp;
 
 import static io.restassured.RestAssured.given;
 import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
@@ -54,6 +63,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     private static final String TRANSFER_SECRET = "transfer-test-secret";
     private static final String PROVIDER_TRANSACTION_NO = "NEK-TRANSFER-1";
 
+    @SpyBean private Clock clock;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MchMd5Signer signer;
     @Autowired private ObjectMapper objectMapper;
@@ -74,7 +84,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         grantDefaultAdminRoles(
                 jdbc,
                 "finance:withdrawal:review",
-                "finance:withdrawal:execute");
+                "finance:withdrawal:execute",
+                "setting:payment-withdrawal:manage");
         startProvider();
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
@@ -497,6 +508,12 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 "SELECT status FROM nv_withdrawal WHERE id = ?",
                 String.class,
                 withdrawalId)).isEqualTo("TRANSFER_RETRY_PENDING");
+        given().header("Authorization", bearer(customerToken)).contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit").then().statusCode(200).body("code", equalTo(10002));
+        assertThat(customerBalance()).isEqualByComparingTo("1000");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal WHERE customer_id = ?",
+                Integer.class, customerId)).isEqualTo(1);
         assertThat(jdbc.queryForList(
                 "SELECT type FROM nv_customer_ledger WHERE customer_id = ? "
                         + "AND ref = ? ORDER BY id",
@@ -592,6 +609,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 SELECT COUNT(*) FROM nv_payment_transaction
                  WHERE type = 'WITHDRAWAL' AND ref_id = ?
                 """, Integer.class, withdrawalId)).isEqualTo(2);
+        assertThat(submitWithdrawal()).isNotEqualTo(withdrawalId);
     }
 
     @Test
@@ -608,10 +626,17 @@ class WithdrawalApiIT extends AdminApiTestSupport {
 
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
-                .body(Map.of("reason", "Account could not receive funds"))
+                .body("{\"reason\":null}")
                 .post("/api/withdrawal-admin/reject/{id}", withdrawalId)
                 .then().statusCode(200).body("code", equalTo(0));
         assertThat(customerBalance()).isEqualByComparingTo("2000.00");
+        assertThat(jdbc.queryForMap("""
+                SELECT status, rejection_reason, review_time
+                  FROM nv_withdrawal
+                 WHERE id = ?
+                """, withdrawalId))
+                .containsEntry("status", "REJECTED")
+                .containsEntry("rejection_reason", null);
         assertThat(jdbc.queryForList(
                 "SELECT type FROM nv_customer_ledger WHERE customer_id = ? "
                         + "AND ref = ? ORDER BY id",
@@ -619,6 +644,18 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 customerId,
                 withdrawalId.toString()))
                 .containsExactly("WITHDRAWAL_HOLD", "WITHDRAWAL_RELEASE");
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body("{\"reason\":null}")
+                .post("/api/withdrawal-admin/reject/{id}", withdrawalId)
+                .then().statusCode(200).body("code", equalTo(10002));
+        assertThat(customerBalance()).isEqualByComparingTo("2000.00");
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM nv_customer_ledger WHERE customer_id = ? AND ref = ?",
+                Integer.class,
+                customerId,
+                withdrawalId.toString())).isEqualTo(2);
 
         register("8051000020", "123456");
         String otherToken = loginCustomer("8051000020", "Strong#456");
@@ -742,6 +779,121 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                   FROM nv_product
                  WHERE name = 'VIP Qualification Product'
                 """, Long.class);
+    }
+
+    @Test
+    void dailyLimitRejectsAnExtraApplicationAndRejectionRestoresAllowance() {
+        Long first = submitWithdrawal();
+        given().header("Authorization", bearer(customerToken))
+                .header("Accept-Language", "zh-CN")
+                .contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit")
+                .then().statusCode(200).body("code", equalTo(10002))
+                .body("message", equalTo("每日提现次数已达到上限"));
+        assertThat(customerBalance()).isEqualByComparingTo("1000");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal WHERE customer_id = ?",
+                Integer.class, customerId)).isEqualTo(1);
+        TokenPair admin = loginAsDefaultAdmin();
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body("{}")
+                .post("/api/withdrawal-admin/reject/{id}", first)
+                .then().statusCode(200).body("code", equalTo(0));
+        assertThat(submitWithdrawal()).isNotEqualTo(first);
+        assertThat(customerBalance()).isEqualByComparingTo("1000");
+    }
+
+    @Test
+    void concurrentSubmissionsCannotExceedTheDailyAllowance() throws Exception {
+        jdbc.update("UPDATE nv_customer SET balance = 10000 WHERE id = ?", customerId);
+        var executor = Executors.newFixedThreadPool(4);
+        var ready = new CountDownLatch(4);
+        var start = new CountDownLatch(1);
+        try {
+            var requests = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+            for (int i = 0; i < 4; i++) {
+                requests.add(executor.submit(() -> {
+                    ready.countDown();
+                    if (!start.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("Start timed out");
+                    return given().header("Authorization", bearer(customerToken))
+                            .contentType(ContentType.JSON)
+                            .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                            .post("/api/withdrawal/submit").then().statusCode(200)
+                            .extract().path("code");
+                }));
+            }
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            var codes = new java.util.ArrayList<Integer>();
+            for (var request : requests) codes.add(request.get(30, TimeUnit.SECONDS));
+            assertThat(codes).containsExactlyInAnyOrder(0, 10002, 10002, 10002);
+            assertThat(customerBalance()).isEqualByComparingTo("9000");
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal WHERE customer_id = ?",
+                    Integer.class, customerId)).isEqualTo(1);
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void updatedLimitsApplyToExistingDailyUsageAndSubmissionDayUsesConfiguredTimezone() {
+        jdbc.update("UPDATE nv_customer SET balance = 10000 WHERE id = ?", customerId);
+        TokenPair admin = loginAsDefaultAdmin();
+        Map<String, Object> settings = given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/setting/withdrawal").then().statusCode(200)
+                .body("data.dailyLimit", equalTo("1")).extract().path("data");
+        for (String invalid : List.of("0", "-1", "1.5", "")) {
+            settings.put("dailyLimit", invalid);
+            given().header("Authorization", bearer(admin.getAccessToken()))
+                    .contentType(ContentType.JSON).body(settings)
+                    .post("/api/setting/withdrawal/update").then().statusCode(200)
+                    .body("code", equalTo(10001));
+        }
+        Long first = submitWithdrawal();
+        settings.put("dailyLimit", "3");
+        settings.put("submissionTimeZone", "Pacific/Kiritimati");
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(settings)
+                .post("/api/setting/withdrawal/update").then().statusCode(200).body("code", equalTo(0));
+        submitWithdrawal();
+        submitWithdrawal();
+        settings.put("dailyLimit", "1");
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(settings)
+                .post("/api/setting/withdrawal/update").then().statusCode(200).body("code", equalTo(0));
+        given().header("Authorization", bearer(customerToken)).contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit").then().statusCode(200).body("code", equalTo(10002));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_setting_log WHERE name = 'WITHDRAWAL_DAILY_LIMIT'",
+                Integer.class)).isEqualTo(2);
+        var zone = ZoneId.of("Pacific/Kiritimati");
+        var dayStart = Instant.now().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant();
+        jdbc.update("UPDATE nv_withdrawal SET create_time = ? WHERE customer_id = ?",
+                Timestamp.from(dayStart.minusSeconds(1)), customerId);
+        Long today = submitWithdrawal();
+        assertThat(today).isNotEqualTo(first);
+        assertThat(customerBalance()).isEqualByComparingTo("6000");
+    }
+
+    @Test
+    void dailyAllowanceIncludesLocalMidnightAndExcludesNextMidnightAcrossDst() {
+        doReturn(Instant.parse("2026-03-08T16:00:00Z")).when(clock).instant();
+        jdbc.update("UPDATE nv_customer SET balance = 10000 WHERE id = ?", customerId);
+        jdbc.update("UPDATE nv_setting SET value = 'America/New_York' WHERE name = 'WITHDRAWAL_SUBMISSION_TIME_ZONE'");
+        Long first = submitWithdrawal();
+        // March 8 in New York is 23 hours: 05:00Z through March 9 04:00Z.
+        jdbc.update("UPDATE nv_withdrawal SET create_time = '2026-03-08 05:00:00' WHERE id = ?", first);
+        given().header("Authorization", bearer(customerToken)).contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit").then().body("code", equalTo(10002));
+        jdbc.update("UPDATE nv_withdrawal SET create_time = '2026-03-09 04:00:00' WHERE id = ?", first);
+        Long today = submitWithdrawal();
+        jdbc.update("UPDATE nv_withdrawal SET create_time = '2026-03-09 03:59:59' WHERE id = ?", today);
+        given().header("Authorization", bearer(customerToken)).contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit").then().body("code", equalTo(10002));
+        assertThat(customerBalance()).isEqualByComparingTo("8000");
     }
 
     private Long submitWithdrawal() {

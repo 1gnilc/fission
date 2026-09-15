@@ -41,6 +41,7 @@ export namespace ContentApi {
     telegramBotLink: null | string;
     telegramChannelLink: null | string;
     telegramSupportLink: null | string;
+    thirdPartySupportScriptUrl: null | string;
   }
 }
 

@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getCurrentAboutUsContent } from '#/api/core';
+import RichTextBody from '#/components/content/rich-text-body.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 
 const { t } = useI18n();
@@ -44,9 +45,7 @@ onMounted(load);
       </van-button>
     </div>
     <article v-else-if="content" class="about-us-page__content">
-      <!-- 后端已校验 HTML，并且只提供托管图片 URL。 -->
-      <!-- eslint-disable-next-line vue/no-v-html -->
-      <div class="about-us-page__rich-text" v-html="content.body"></div>
+      <RichTextBody class="about-us-page__rich-text" :content="content.body" />
     </article>
     <div v-else class="about-us-page__state">
       <van-empty :description="t('aboutUs.empty')" />

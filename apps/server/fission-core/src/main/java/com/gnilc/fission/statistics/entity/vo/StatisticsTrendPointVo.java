@@ -12,6 +12,10 @@ import java.time.Instant;
 public class StatisticsTrendPointVo {
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Instant bucketStart;
+    private Long invitedRegistrationCustomerCount;
+    private Long invitedEverDepositedCustomerCount;
+    private Long directRegistrationCustomerCount;
+    private Long directEverDepositedCustomerCount;
     private Long newCustomerCount;
     private Long depositCustomerCount;
     private Long firstDepositCustomerCount;

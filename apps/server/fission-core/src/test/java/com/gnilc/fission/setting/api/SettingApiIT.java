@@ -148,7 +148,8 @@ class SettingApiIT extends AdminApiTestSupport {
                 .body("data.supportHours", equalTo("10:00 - 22:00"))
                 .body("data.telegramBotLink", org.hamcrest.Matchers.nullValue())
                 .body("data.telegramSupportLink", org.hamcrest.Matchers.nullValue())
-                .body("data.telegramChannelLink", org.hamcrest.Matchers.nullValue());
+                .body("data.telegramChannelLink", org.hamcrest.Matchers.nullValue())
+                .body("data.thirdPartySupportScriptUrl", org.hamcrest.Matchers.nullValue());
 
         TokenPair pair = loginAsDefaultAdmin();
         given().header("Authorization", bearer(pair.getAccessToken()))
@@ -158,6 +159,7 @@ class SettingApiIT extends AdminApiTestSupport {
                           "telegramSupportLink": "https://t.me/NovumSupport",
                           "telegramChannelLink": "https://t.me/NovumChannel",
                           "telegramBotLink": "https://t.me/QualitySupportBot",
+                          "thirdPartySupportScriptUrl": "https://support.example.test/client.js?tenant=fission",
                           "supportHours": "  Daily 10:00 - 22:00  "
                         }
                         """)
@@ -171,6 +173,8 @@ class SettingApiIT extends AdminApiTestSupport {
                 .body("data.telegramBotLink", equalTo("https://t.me/QualitySupportBot"))
                 .body("data.telegramSupportLink", equalTo("https://t.me/NovumSupport"))
                 .body("data.telegramChannelLink", equalTo("https://t.me/NovumChannel"))
+                .body("data.thirdPartySupportScriptUrl", equalTo(
+                        "https://support.example.test/client.js?tenant=fission"))
                 .body("data.supportHours", equalTo("  Daily 10:00 - 22:00  "));
 
         assertThat(jdbc.queryForList("""
@@ -178,7 +182,8 @@ class SettingApiIT extends AdminApiTestSupport {
                   FROM nv_setting_log
                  WHERE name IN (
                     'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK',
-                    'TELEGRAM_BOT_LINK', 'SUPPORT_HOURS'
+                    'TELEGRAM_BOT_LINK', 'SUPPORT_HOURS',
+                    'THIRD_PARTY_SUPPORT_SCRIPT_URL'
                  )
                  ORDER BY id
                 """))
@@ -190,6 +195,8 @@ class SettingApiIT extends AdminApiTestSupport {
                         tuple("TELEGRAM_SUPPORT_LINK", null, "https://t.me/NovumSupport"),
                         tuple("TELEGRAM_CHANNEL_LINK", null, "https://t.me/NovumChannel"),
                         tuple("TELEGRAM_BOT_LINK", null, "https://t.me/QualitySupportBot"),
+                        tuple("THIRD_PARTY_SUPPORT_SCRIPT_URL", null,
+                                "https://support.example.test/client.js?tenant=fission"),
                         tuple("SUPPORT_HOURS", "10:00 - 22:00", "  Daily 10:00 - 22:00  "));
 
         given().header("Authorization", bearer(pair.getAccessToken()))
@@ -199,6 +206,7 @@ class SettingApiIT extends AdminApiTestSupport {
                           "telegramSupportLink": null,
                           "telegramChannelLink": null,
                           "telegramBotLink": null,
+                          "thirdPartySupportScriptUrl": null,
                           "supportHours": "24 hours"
                         }
                         """)
@@ -209,17 +217,19 @@ class SettingApiIT extends AdminApiTestSupport {
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM nv_setting
                  WHERE name IN (
-                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK', 'TELEGRAM_BOT_LINK'
+                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK',
+                    'TELEGRAM_BOT_LINK', 'THIRD_PARTY_SUPPORT_SCRIPT_URL'
                  )
                 """, Integer.class)).isZero();
         assertThat(jdbc.queryForList("""
                 SELECT name, new_value
                   FROM nv_setting_log
                  WHERE name IN (
-                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK', 'TELEGRAM_BOT_LINK'
+                    'TELEGRAM_SUPPORT_LINK', 'TELEGRAM_CHANNEL_LINK',
+                    'TELEGRAM_BOT_LINK', 'THIRD_PARTY_SUPPORT_SCRIPT_URL'
                  )
                    AND new_value IS NULL
-                """)).hasSize(3);
+                """)).hasSize(4);
     }
 
     @Test
@@ -230,8 +240,9 @@ class SettingApiIT extends AdminApiTestSupport {
                 .contentType(ContentType.JSON)
                 .body("""
                         {
-                          "telegramSupportLink": "https://example.com/support",
+                          "telegramSupportLink": "https://t.me/NovumSupport",
                           "telegramChannelLink": "https://t.me/NovumChannel",
+                          "thirdPartySupportScriptUrl": "javascript:alert(1)",
                           "supportHours": "Never persisted"
                         }
                         """)

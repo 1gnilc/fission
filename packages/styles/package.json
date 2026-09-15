@@ -34,6 +34,10 @@
     "./global": {
       "types": "./src/style-exports.d.ts",
       "default": "./src/global/index.scss"
+    },
+    "./content-body": {
+      "types": "./src/style-exports.d.ts",
+      "default": "./src/content-body.css"
     }
   },
   "dependencies": {

@@ -16,7 +16,8 @@
   },
   "customerSupport": {
     "form": {
-      "botLink": "Haɗin Telegram Bot"
+      "botLink": "Haɗin Telegram Bot",
+      "thirdPartySupportScriptUrl": "Adireshin script na tallafin ɓangare na uku"
     }
   },
   "aboutUs": {
@@ -103,9 +104,11 @@
     "filters": {
       "dialCode": "Lambar kiran ƙasa",
       "phone": "Lambar waya",
-      "nickname": "Laƙabi",
       "status": "Matsayin asusu",
-      "realCustomer": "Kwastoma na gaske"
+      "realCustomer": "Kwastoma na gaske",
+      "everDeposited": "Matsayin caji",
+      "activeRange": "Lokacin aiki",
+      "registeredRange": "Lokacin rajista"
     },
     "actions": {
       "addBalance": "Ƙara ma'auni",
@@ -117,6 +120,8 @@
       "replacePassword": "Sauya kalmar sirri",
       "resetPaymentPassword": "Sake saita kalmar sirrin biyan kuɗi",
       "retry": "Sake gwadawa",
+      "setAgent": "Saita a matsayin agent",
+      "setNonAgent": "Saita a matsayin ba agent ba",
       "updateDailyEarningRate": "Gyara daily earning rate",
       "updateReferralTier": "Canja matakin referral"
     },
@@ -124,9 +129,13 @@
       "true": "Kwastoma na gaske",
       "false": "Ba kwastoma na gaske ba"
     },
+    "agent": {
+      "true": "Agent",
+      "false": "Ba agent ba"
+    },
     "table": {
       "phone": "Lambar waya",
-      "countryWarning": "Ja yana nuna ƙasa ko yanki mara kyau",
+      "referrerPhone": "Mai gayyata",
       "nickname": "Laƙabi",
       "balance": "Ma'auni",
       "depositTotal": "Jimillar adadin ajiya",
@@ -138,8 +147,11 @@
       "directCount": "Gayyata kai tsaye",
       "directCountHint": "Rajista / waɗanda suka cancanta",
       "realCustomer": "Kwastoma na gaske",
+      "agent": "Agent",
+      "activeTime": "Lokacin aiki",
       "status": "Matsayi",
-      "createTime": "Lokacin rajista"
+      "createTime": "Lokacin rajista",
+      "phoneHint": "Ja yana nuna matsalar ƙasa/yanki; rawaya yana nuna abokin ciniki ya yi caji. Ja ya fi fifiko idan duka sun faru."
     },
     "drawer": {
       "balanceAddTitle": "Ƙara ma'aunin Customer",
@@ -168,6 +180,7 @@
       "email": "Imel",
       "status": "Matsayin asusu",
       "realCustomer": "Kwastoma na gaske",
+      "agent": "Agent",
       "paymentPassword": "Kalmar sirrin biyan kuɗi",
       "paymentPasswordSet": "An saita",
       "paymentPasswordUnset": "Ba a saita ba",
@@ -192,7 +205,8 @@
         "referral": "Gayyata da referrals",
         "team": "Tawaga",
         "network": "Bayanan cibiyar sadarwa"
-      }
+      },
+      "everDeposited": "Matsayin caji"
     },
     "team": {
       "level1": "L1 ({teamCount}/{everDepositedCustomerCount})",
@@ -200,6 +214,7 @@
       "level3": "L3 ({teamCount}/{everDepositedCustomerCount})",
       "countHint": "Kwastomomin ƙungiya / kwastomomin da suka taɓa ajiya",
       "phone": "Lambar waya",
+      "referrerPhone": "Lambar wayar mai gayyata",
       "nickname": "Laƙabi",
       "realCustomer": "Kwastoma na gaske",
       "status": "Matsayin asusu",
@@ -228,17 +243,24 @@
       "teamInfoFailed": "Ba a iya loda bayanan ƙungiyar Customer ba",
       "dailyEarningRateSuccess": "An sabunta daily earning rate na Customer",
       "passwordSuccess": "An sauya kalmar sirrin Customer",
-      "paymentPasswordResetConfirm": "A sake saita kalmar sirrin biyan kuɗin {name} zuwa ba a saita ba? Ba za a samar da wata kalma ba kuma zaman Customer zai ci gaba.",
+      "paymentPasswordResetConfirm": "A sake saita kalmar sirrin biyan kuɗin {name} zuwa ba a saita ba?",
       "paymentPasswordResetTitle": "Sake saita kalmar sirrin biyan kuɗi",
       "paymentPasswordResetSuccess": "An sake saita kalmar sirrin biyan kuɗin Customer",
       "referralTierSuccess": "An sabunta matakin referral na Customer",
       "realCustomerTitle": "Canja kwastoma na gaske",
       "realCustomerConfirm": "A canja rabe-raben kwastoma na gaske na {name}? Za a sake lissafa ƙididdigar aiki nan take.",
       "realCustomerSuccess": "An sabunta rabe-raben kwastoma na gaske",
+      "agentTitle": "Canja rabe-raben agent",
+      "agentConfirm": "Canja rabe-raben agent na {name}?",
+      "agentSuccess": "An sabunta rabe-raben agent",
       "statusConfirm": "A saita {name} zuwa {status}?",
       "statusTitle": "Canja matsayin Customer",
       "statusSuccess": "An sabunta matsayin Customer",
       "withdrawalAccountSuccess": "An adana Withdrawal Account na Customer"
+    },
+    "depositStatus": {
+      "deposited": "Ya yi caji",
+      "notDeposited": "Bai yi caji ba"
     }
   },
   "statistics": {
@@ -252,6 +274,8 @@
       "firstDepositCustomerCount": "Kwastomomin ajiya ta farko",
       "invitedEverDepositedCustomerCount": "Kwastomomin gayyata da suka taɓa ajiya",
       "invitedRegistrationCustomerCount": "Kwastomomin da suka yi rajista ta gayyata",
+      "directEverDepositedCustomerCount": "Kwastomomin direct da suka taɓa ajiya",
+      "directRegistrationCustomerCount": "Kwastomomin rajista direct",
       "depositAmount": "Adadin ajiya",
       "withdrawalAmount": "Adadin cire kuɗi",
       "activeCustomerCount": "Kwastomomi masu aiki",
@@ -455,7 +479,8 @@
       "transactionStatus": "Matsayin transaction",
       "type": "Nau'i",
       "title": "Sunan tasha",
-      "updated": "An sabunta"
+      "updated": "An sabunta",
+      "dailyLimit": "Iyakar cire kuɗi a rana"
     },
     "messages": {
       "actionConfirm": "Tabbatar da wannan aikin?",
@@ -500,7 +525,8 @@
       "positiveAmount": "Shigar da adadi fiye da 0, wanda bai wuce lambobi 17 kafin digo da gurbi 2 bayan digo ba",
       "positiveIntegerAmount": "Shigar da cikakken adadi fiye da 0; ana karɓar siffofin sifili kamar 1000.00",
       "redirectOriginsInvalid": "Shigar da HTTPS origins na musamman kawai; HTTP na localhost ne kawai",
-      "submissionWindowInvalid": "Zaɓi aƙalla rana ɗaya kuma farkon lokaci ya kasance kafin ƙarshen lokaci"
+      "submissionWindowInvalid": "Zaɓi aƙalla rana ɗaya kuma farkon lokaci ya kasance kafin ƙarshen lokaci",
+      "dailyLimit": "Iyakar cire kuɗi a rana dole ta zama cikakkiyar lamba daga 1"
     },
     "withdrawalAmount": {
       "title": "Zaɓuɓɓukan adadin cire kuɗi"

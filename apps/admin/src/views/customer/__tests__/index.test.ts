@@ -1,6 +1,8 @@
 /* eslint-disable vue/one-component-per-file -- Inline stubs keep the page behavior test self-contained. */
 import { flushPromises, mount } from '@vue/test-utils';
 
+import { getCurrentTimezone, setCurrentTimezone } from '@vben/utils';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CustomerPage from '../index.vue';
@@ -20,8 +22,17 @@ interface CustomerColumn {
 }
 
 interface CustomerGridConfig {
+  formOptions: { schema: Array<{ fieldName: string }> };
   gridOptions: {
     columns: CustomerColumn[];
+    proxyConfig: {
+      ajax: {
+        query: (
+          context: { page: { currentPage: number; pageSize: number } },
+          args: Record<string, unknown>,
+        ) => Promise<unknown>;
+      };
+    };
   };
 }
 
@@ -62,6 +73,7 @@ function realCustomerColumn(config: CustomerGridConfig): StatusColumn {
 
 const runtime = vi.hoisted(() => ({
   grantedCodes: new Set([
+    'customer:agent:update',
     'customer:balance:add',
     'customer:balance:deduct',
     'customer:daily-earning-rate:update',
@@ -80,6 +92,7 @@ const runtime = vi.hoisted(() => ({
     enableCustomerAutomaticTier: vi.fn(),
     getCustomerPage: vi.fn(),
     resetCustomerPaymentPassword: vi.fn(),
+    updateCustomerAgent: vi.fn(),
     updateCustomerStatus: vi.fn(),
     updateCustomerRealCustomer: vi.fn(),
   },
@@ -89,6 +102,7 @@ const runtime = vi.hoisted(() => ({
   query: vi.fn(),
   row: {
     autoTier: false,
+    agent: false,
     directRegistrationCount: '8' as string | undefined,
     id: '7',
     nickname: 'Ada',
@@ -97,6 +111,7 @@ const runtime = vi.hoisted(() => ({
     qualifiedCount: '3',
     realCustomer: true,
     countryAbnormal: true,
+    everDeposited: true,
     referralTier: 'REGULAR',
   },
 }));
@@ -224,6 +239,7 @@ vi.mock('element-plus', async () => {
 describe('customer administration page', () => {
   beforeEach(() => {
     runtime.grantedCodes = new Set([
+      'customer:agent:update',
       'customer:balance:add',
       'customer:balance:deduct',
       'customer:daily-earning-rate:update',
@@ -239,12 +255,14 @@ describe('customer administration page', () => {
     runtime.drawerApis.length = 0;
     runtime.gridConfigs.length = 0;
     runtime.row.autoTier = false;
+    runtime.row.agent = false;
     runtime.row.directRegistrationCount = '8';
     runtime.row.referralTier = 'REGULAR';
     vi.clearAllMocks();
     runtime.api.enableCustomerAutomaticTier.mockResolvedValue(undefined);
     runtime.api.getCustomerPage.mockResolvedValue({ list: [], totalCount: 0 });
     runtime.api.resetCustomerPaymentPassword.mockResolvedValue(undefined);
+    runtime.api.updateCustomerAgent.mockResolvedValue(undefined);
     runtime.api.updateCustomerStatus.mockResolvedValue(undefined);
     runtime.api.updateCustomerRealCustomer.mockResolvedValue(undefined);
     runtime.confirm.mockResolvedValue(undefined);
@@ -261,6 +279,7 @@ describe('customer administration page', () => {
       'page.customer.actions.team',
       'page.customer.actions.replacePassword',
       'page.customer.actions.resetPaymentPassword',
+      'page.customer.actions.setAgent',
       'page.customer.actions.addBalance',
       'page.customer.actions.deductBalance',
       'page.customer.actions.updateReferralTier',
@@ -270,12 +289,15 @@ describe('customer administration page', () => {
     ]);
     expect(runtime.actions[2]?.auth).toBe('customer:password:replace');
     expect(runtime.actions[3]?.auth).toBe('customer:payment-password:reset');
-    expect(runtime.actions[4]?.auth).toBe('customer:balance:add');
-    expect(runtime.actions[5]?.auth).toBe('customer:balance:deduct');
-    expect(runtime.actions[6]?.auth).toBe('customer:referral-tier:update');
-    expect(runtime.actions[7]?.auth).toBe('customer:referral-tier:automatic');
-    expect(runtime.actions[8]?.auth).toBe('customer:daily-earning-rate:update');
-    expect(runtime.actions[9]?.auth).toBe('customer:withdrawal-account:manage');
+    expect(runtime.actions[4]?.auth).toBe('customer:agent:update');
+    expect(runtime.actions[5]?.auth).toBe('customer:balance:add');
+    expect(runtime.actions[6]?.auth).toBe('customer:balance:deduct');
+    expect(runtime.actions[7]?.auth).toBe('customer:referral-tier:update');
+    expect(runtime.actions[8]?.auth).toBe('customer:referral-tier:automatic');
+    expect(runtime.actions[9]?.auth).toBe('customer:daily-earning-rate:update');
+    expect(runtime.actions[10]?.auth).toBe(
+      'customer:withdrawal-account:manage',
+    );
 
     await runtime.actions[0]?.onClick();
     expect(runtime.drawerApis[0]?.setData).toHaveBeenCalledWith({
@@ -334,6 +356,17 @@ describe('customer administration page', () => {
     const thirdConfig = runtime.gridConfigs.at(-1);
     if (!thirdConfig) throw new Error('Grid configuration is missing');
     expect(statusColumn(thirdConfig).cellRender.name).toBe('CellSwitch');
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.grantedCodes = new Set(['customer:agent:update']);
+    wrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(runtime.actions.map((action) => action.text)).toEqual([
+      'page.customer.actions.detail',
+      'page.customer.actions.team',
+      'page.customer.actions.setAgent',
+    ]);
     wrapper.unmount();
 
     runtime.actions.length = 0;
@@ -413,15 +446,24 @@ describe('customer administration page', () => {
       'online',
       'referralTier',
       'directRegistrationCount',
+      'referrerPhone',
       'balance',
       'depositTotal',
       'withdrawTotal',
+      'activeTime',
       'activeIp',
       'realCustomer',
       'status',
       'createTime',
       'operation',
     ]);
+    expect(
+      config.gridOptions.columns.find(({ field }) => field === 'agent'),
+    ).toBeUndefined();
+    expect(
+      config.gridOptions.columns.find(({ field }) => field === 'referrerPhone')
+        ?.title,
+    ).toBe('page.customer.table.referrerPhone');
     expect(realCustomerColumn(config).cellRender.props).toMatchObject({
       'aria-label': 'page.customer.table.realCustomer',
     });
@@ -447,6 +489,87 @@ describe('customer administration page', () => {
     missingCountWrapper.unmount();
   });
 
+  it('changes agent classification from the Customer action menu', async () => {
+    runtime.grantedCodes = new Set(['customer:agent:update']);
+    const wrapper = mount(CustomerPage);
+    await flushPromises();
+    const action = runtime.actions.find(
+      ({ auth }) => auth === 'customer:agent:update',
+    );
+    if (!action) throw new Error('Agent classification action is missing');
+
+    await action.onClick();
+
+    expect(runtime.api.updateCustomerAgent).toHaveBeenCalledWith('7', true);
+    expect(runtime.query).toHaveBeenCalledOnce();
+    wrapper.unmount();
+
+    runtime.actions.length = 0;
+    runtime.row.agent = true;
+    const agentWrapper = mount(CustomerPage);
+    await flushPromises();
+    expect(
+      runtime.actions.find(({ auth }) => auth === 'customer:agent:update')
+        ?.text,
+    ).toBe('page.customer.actions.setNonAgent');
+    agentWrapper.unmount();
+  });
+
+  it('submits deposit and independent date filters as UTC instants and clears them', async () => {
+    const previousTimezone = getCurrentTimezone();
+    setCurrentTimezone('Africa/Lagos');
+    const wrapper = mount(CustomerPage);
+    const config = runtime.gridConfigs.at(-1);
+    if (!config) throw new Error('Grid configuration not captured');
+    expect(
+      config.formOptions.schema.map((field) => field.fieldName),
+    ).not.toContain('nickname');
+    runtime.api.getCustomerPage.mockResolvedValue({ list: [], totalCount: 0 });
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 1, pageSize: 20 } },
+      {
+        everDeposited: false,
+        activeRange: ['2026-08-11 13:00:00', undefined],
+        registeredRange: [undefined, '2026-08-10 11:00:00'],
+      },
+    );
+    expect(runtime.api.getCustomerPage).toHaveBeenLastCalledWith({
+      currentPage: 1,
+      pageSize: 20,
+      everDeposited: false,
+      activeTimeFrom: '2026-08-11T12:00:00.000Z',
+      activeTimeTo: undefined,
+      createTimeFrom: undefined,
+      createTimeTo: '2026-08-10T10:00:00.000Z',
+    });
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 1, pageSize: 20 } },
+      {
+        activeRange: [],
+        registeredRange: [],
+      },
+    );
+    expect(runtime.api.getCustomerPage).toHaveBeenLastCalledWith({
+      currentPage: 1,
+      pageSize: 20,
+      activeTimeFrom: undefined,
+      activeTimeTo: undefined,
+      createTimeFrom: undefined,
+      createTimeTo: undefined,
+    });
+    wrapper.unmount();
+    setCurrentTimezone(previousTimezone);
+  });
+
+  it('highlights a deposited Customer in warning yellow when the country is normal', async () => {
+    runtime.row.countryAbnormal = false;
+    const wrapper = mount(CustomerPage);
+    expect(wrapper.find('.customer-list__phone--warning').exists()).toBe(true);
+    expect(wrapper.find('.customer-list__phone--danger').exists()).toBe(false);
+    wrapper.unmount();
+    runtime.row.countryAbnormal = true;
+  });
+
   it('warns on abnormal registration countries and gates the real Customer switch', async () => {
     const wrapper = mount(CustomerPage);
     const config = runtime.gridConfigs.at(-1);
@@ -456,10 +579,9 @@ describe('customer administration page', () => {
     );
     const realCustomer = realCustomerColumn(config);
 
-    expect(phone?.titleSuffix?.content).toBe(
-      'page.customer.table.countryWarning',
-    );
-    expect(wrapper.find('.customer-list__phone--warning').exists()).toBe(true);
+    expect(phone?.titleSuffix?.content).toBe('page.customer.table.phoneHint');
+    expect(wrapper.find('.customer-list__phone--danger').exists()).toBe(true);
+    expect(wrapper.find('.customer-list__phone--warning').exists()).toBe(false);
     expect(realCustomer.cellRender.name).toBe('CellSwitch');
     const beforeChange = realCustomer.cellRender.attrs?.beforeChange;
     if (!beforeChange)

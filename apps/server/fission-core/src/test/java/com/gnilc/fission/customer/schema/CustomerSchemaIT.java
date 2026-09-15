@@ -58,12 +58,13 @@ class CustomerSchemaIT {
         assertThat(columnNames("nv_customer")).containsExactly(
                 "id", "del", "create_time", "update_time", "user_id", "dial_code",
                 "phone", "password", "payment_password", "nickname", "avatar", "email",
-                "status", "real_customer", "balance", "daily_earning_rate_override",
+                "status", "real_customer", "agent", "balance", "daily_earning_rate_override",
                 "deposit_total", "withdraw_total", "qualified_count",
                 "ever_purchased_product", "referral_tier", "auto_tier",
                 "invitation_code", "referrer_id", "reg_ip",
                 "reg_country_code", "reg_region", "reg_city", "active_ip",
-                "active_country_code", "active_region", "active_city");
+                "active_country_code", "active_region", "active_city",
+                "active_time");
         assertThat(indexNames("nv_customer")).containsExactlyInAnyOrder(
                 "PRIMARY", "uk_phone_identity", "uk_user_id", "uk_invitation_code",
                 "idx_referrer", "idx_status", "idx_customer_real_created");
@@ -74,6 +75,13 @@ class CustomerSchemaIT {
                    AND table_name = 'nv_customer'
                    AND column_name = 'real_customer'
                 """, String.class)).isEqualTo("1");
+        assertThat(jdbc.queryForObject("""
+                SELECT column_default
+                  FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'nv_customer'
+                   AND column_name = 'agent'
+                """, String.class)).isEqualTo("0");
         assertThat(jdbc.queryForObject("""
                 SELECT column_default
                   FROM information_schema.columns
@@ -92,7 +100,7 @@ class CustomerSchemaIT {
         assertThat(count("nv_customer", "1 = 1")).isEqualTo(1);
         assertThat(jdbc.queryForMap("""
                 SELECT dial_code, phone, nickname, invitation_code, referrer_id,
-                       status, del, password
+                       status, agent, active_time, del, password
                   FROM nv_customer
                  WHERE dial_code = '234' AND phone = '80666888'
                 """))
@@ -102,6 +110,8 @@ class CustomerSchemaIT {
                 .containsEntry("invitation_code", "666888")
                 .containsEntry("referrer_id", null)
                 .containsEntry("status", true)
+                .containsEntry("agent", false)
+                .containsEntry("active_time", null)
                 .containsEntry("del", 0)
                 .containsEntry(
                         "password",
@@ -132,6 +142,7 @@ class CustomerSchemaIT {
                  WHERE code = 'customer'
                 """, customerUserId);
         jdbc.update("UPDATE az_role SET del = 1, built_in = 0 WHERE code = 'customer'");
+        jdbc.update("UPDATE nv_customer SET agent = 1 WHERE user_id = ?", customerUserId);
 
         runScript("sql/schema/08_customer.sql");
         runScript("sql/schema/08_customer.sql");
@@ -143,6 +154,10 @@ class CustomerSchemaIT {
         assertThat(customerRoleBindingCount()).isEqualTo(1);
         assertThat(activeCustomerRoleBindingCount(customerUserId)).isEqualTo(1);
         assertThat(deletedCustomerRoleBindingCount(customerUserId)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT agent FROM nv_customer WHERE user_id = ?",
+                Boolean.class,
+                customerUserId)).isTrue();
     }
 
     @Test

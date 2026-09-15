@@ -8,6 +8,7 @@ import { useRoute } from 'vue-router';
 import { formatDateTime } from '@vben/utils';
 
 import { getEnabledNewsDetail } from '#/api/core';
+import RichTextBody from '#/components/content/rich-text-body.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 
 import { formatViewCount, getBusinessCode } from './data';
@@ -116,9 +117,7 @@ onMounted(load);
           />
         </figure>
 
-        <!-- Backend validates this HTML and supplies only Managed Image URLs. -->
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <div class="news-page__rich-text" v-html="article.body"></div>
+        <RichTextBody class="news-page__rich-text" :content="article.body" />
       </article>
     </van-pull-refresh>
   </main>
@@ -201,49 +200,6 @@ onMounted(load);
   &__rich-text {
     margin-top: 24px;
     color: var(--color-text-2);
-    overflow-wrap: anywhere;
-
-    :deep(p) {
-      margin: 0 0 18px;
-      font-size: 16px;
-      line-height: 1.8;
-      white-space: normal !important;
-    }
-
-    :deep(strong) {
-      font-weight: 700;
-      color: var(--color-text);
-    }
-
-    :deep(h1),
-    :deep(h2),
-    :deep(h3),
-    :deep(h4) {
-      margin: 28px 0 10px;
-      font-size: 18px;
-      font-weight: 700;
-      line-height: 1.4;
-      color: var(--color-text);
-    }
-
-    :deep(img) {
-      display: block;
-      width: 100%;
-      max-width: 100%;
-      height: auto;
-      border-radius: 8px;
-    }
-
-    :deep(a) {
-      color: var(--color-primary);
-      overflow-wrap: anywhere;
-    }
-
-    :deep(pre) {
-      max-width: 100%;
-      padding: 12px;
-      overflow-x: auto;
-    }
   }
 }
 
@@ -256,10 +212,6 @@ onMounted(load);
 
     &__title {
       font-size: 23px;
-    }
-
-    &__rich-text :deep(p) {
-      font-size: 15px;
     }
   }
 }

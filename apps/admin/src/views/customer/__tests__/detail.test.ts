@@ -16,6 +16,7 @@ const customer = {
   currency: 'NGN' as const,
   dailyEarningRateOverride: '8.25',
   depositTotal: '200.00',
+  everDeposited: true,
   dialCode: '234',
   directRegistrationCount: '8',
   email: 'ada@example.test',
@@ -139,6 +140,8 @@ describe('customer detail drawer', () => {
     expect(wrapper.text()).toContain('8.25%');
     expect(wrapper.text()).toContain('page.customer.detail.realCustomer');
     expect(wrapper.text()).toContain('page.customer.realCustomer.false');
+    expect(wrapper.text()).toContain('page.customer.detail.everDeposited');
+    expect(wrapper.text()).toContain('page.customer.depositStatus.deposited');
     expect(wrapper.text()).toContain(
       'page.customer.detail.directRegistrationCount',
     );

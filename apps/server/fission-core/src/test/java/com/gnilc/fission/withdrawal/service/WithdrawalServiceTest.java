@@ -188,7 +188,7 @@ class WithdrawalServiceTest {
                         EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
                         LocalTime.of(9, 0),
                         LocalTime.of(12, 0),
-                        ZoneId.of("Africa/Lagos"))));
+                        ZoneId.of("Africa/Lagos")), 1));
         when(i18nMessageService.get("system.withdrawal.submissionWindow.closed"))
                 .thenReturn("Withdrawal applications are not accepted at this time.");
         WithdrawalSubmitDto dto = new WithdrawalSubmitDto();
@@ -236,7 +236,7 @@ class WithdrawalServiceTest {
                         EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
                         LocalTime.of(9, 0),
                         LocalTime.of(12, 0),
-                        ZoneId.of("Africa/Lagos"))));
+                        ZoneId.of("Africa/Lagos")), 1));
         when(withdrawalRecordService.save(any(WithdrawalBo.class)))
                 .thenAnswer(invocation -> {
                     invocation.<WithdrawalBo>getArgument(0).setId(91L);

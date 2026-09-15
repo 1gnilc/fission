@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import type { WithdrawalBatchOperation } from './batch';
 import type { WithdrawalOperation } from './operation';
 
-import type { VxeTableGridOptions } from '#/adapter/vxe-table';
+import type {
+  VxeTableGridColumns,
+  VxeTableGridOptions,
+} from '#/adapter/vxe-table';
 import type { FinanceApi } from '#/api';
 
 import { ref } from 'vue';
 
-import { Page, useVbenDrawer } from '@vben/common-ui';
+import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { trimToNull } from '@vben/utils';
 
 import {
@@ -23,7 +27,9 @@ import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
 import { withdrawalStatusMessageKeys } from '../message-keys';
+import { isWithdrawalBatchEligible } from './batch';
 import { useColumns, useGridFormSchema } from './data';
+import Batch from './modules/batch.vue';
 import Detail from './modules/detail.vue';
 import Operation from './modules/operation.vue';
 import Recipient from './modules/recipient.vue';
@@ -33,6 +39,22 @@ import '../alert.css';
 
 const loadFailed = ref(false);
 const operatingIds = ref(new Set<string>());
+const batchMode = ref<WithdrawalBatchOperation>();
+const selectedRows = ref<FinanceApi.Withdrawal[]>([]);
+let preserveBatchSelectionForNextQuery = false;
+
+function createWithdrawalColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
+  return [
+    {
+      className: 'withdrawal-list__batch-selection',
+      field: 'batchSelection',
+      headerClassName: 'withdrawal-list__batch-selection',
+      type: 'checkbox',
+      width: 52,
+    },
+    ...(useColumns() ?? []),
+  ];
+}
 
 const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
   connectedComponent: Detail,
@@ -50,6 +72,10 @@ const [TransferInitiationDrawer, transferInitiationDrawerApi] = useVbenDrawer({
   connectedComponent: TransferInitiation,
   destroyOnClose: true,
 });
+const [BatchDrawer, batchDrawerApi] = useVbenDrawer({
+  connectedComponent: Batch,
+  destroyOnClose: true,
+});
 
 const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Withdrawal>({
   formOptions: {
@@ -59,13 +85,24 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Withdrawal>({
     collapsed: true,
   },
   gridOptions: {
-    columns: useColumns(),
+    checkboxConfig: {
+      checkMethod: ({ row }) =>
+        Boolean(
+          batchMode.value && isWithdrawalBatchEligible(batchMode.value, row),
+        ),
+      highlight: true,
+      reserve: true,
+    },
+    columns: createWithdrawalColumns(),
     height: 'auto',
     keepSource: true,
     pagerConfig: {},
     proxyConfig: {
       ajax: {
         async query({ page }, args) {
+          const preserveBatchSelection = preserveBatchSelectionForNextQuery;
+          preserveBatchSelectionForNextQuery = false;
+          if (!preserveBatchSelection) exitBatchMode();
           loadFailed.value = false;
           const filters = trimToNull({
             amountMax: args.amountMax,
@@ -111,7 +148,55 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Withdrawal>({
       zoom: true,
     },
   } as VxeTableGridOptions<FinanceApi.Withdrawal>,
+  gridEvents: {
+    checkboxAll: syncBatchSelection,
+    checkboxChange: syncBatchSelection,
+    pageChange: preserveBatchSelectionOnPageChange,
+  },
 });
+
+function syncBatchSelection() {
+  const records = [
+    ...gridApi.grid.getCheckboxReserveRecords(),
+    ...gridApi.grid.getCheckboxRecords(),
+  ];
+  selectedRows.value = [
+    ...new Map(records.map((row) => [row.id, row])).values(),
+  ];
+}
+
+function preserveBatchSelectionOnPageChange() {
+  preserveBatchSelectionForNextQuery = Boolean(batchMode.value);
+}
+
+function enterBatchMode(operation: WithdrawalBatchOperation) {
+  exitBatchMode();
+  batchMode.value = operation;
+  selectedRows.value = [];
+}
+
+function exitBatchMode() {
+  if (!batchMode.value) return;
+  gridApi.grid.clearCheckboxRow();
+  gridApi.grid.clearCheckboxReserve();
+  batchMode.value = undefined;
+  selectedRows.value = [];
+}
+
+function openBatchConfirmation() {
+  if (!batchMode.value || selectedRows.value.length === 0) return;
+  batchDrawerApi
+    .setData({
+      operation: batchMode.value,
+      withdrawals: [...selectedRows.value],
+    })
+    .open();
+}
+
+function onBatchComplete() {
+  exitBatchMode();
+  void gridApi.query();
+}
 
 function onDetail(row: FinanceApi.Withdrawal) {
   detailDrawerApi.setData(row).open();
@@ -233,7 +318,11 @@ function onDrawerSuccess() {
 </script>
 
 <template>
-  <Page auto-content-height>
+  <Page
+    auto-content-height
+    class="withdrawal-list"
+    :class="{ 'withdrawal-list--batch': batchMode }"
+  >
     <DetailDrawer />
     <OperationDrawer @refresh="onDrawerSuccess" @success="onDrawerSuccess" />
     <RecipientDrawer @success="onDrawerSuccess" />
@@ -241,6 +330,7 @@ function onDrawerSuccess() {
       @refresh="onDrawerSuccess"
       @success="onDrawerSuccess"
     />
+    <BatchDrawer @complete="onBatchComplete" />
     <ElAlert
       v-if="loadFailed"
       :title="$t('page.finance.messages.loadFailed')"
@@ -254,6 +344,65 @@ function onDrawerSuccess() {
     </ElAlert>
 
     <Grid :table-title="$t('page.finance.withdrawal.title')">
+      <template #toolbar-tools>
+        <template v-if="!batchMode">
+          <VbenButton
+            v-access:code="'finance:withdrawal:approve'"
+            class="withdrawal-list__batch-entry withdrawal-list__batch-entry--approve shadow-none"
+            size="sm"
+            variant="outline"
+            @click="enterBatchMode('approve')"
+          >
+            {{ $t('page.finance.withdrawal.batch.action.approve') }}
+          </VbenButton>
+          <VbenButton
+            v-access:code="'finance:withdrawal:reject'"
+            class="withdrawal-list__batch-entry withdrawal-list__batch-entry--reject shadow-none"
+            size="sm"
+            variant="outline"
+            @click="enterBatchMode('reject')"
+          >
+            {{ $t('page.finance.withdrawal.batch.action.reject') }}
+          </VbenButton>
+          <VbenButton
+            v-access:code="'finance:withdrawal:transfer'"
+            class="withdrawal-list__batch-entry withdrawal-list__batch-entry--transfer shadow-none"
+            size="sm"
+            variant="outline"
+            @click="enterBatchMode('transfer')"
+          >
+            {{ $t('page.finance.withdrawal.batch.action.transfer') }}
+          </VbenButton>
+        </template>
+        <div v-else class="withdrawal-list__batch-toolbar">
+          <span class="withdrawal-list__batch-mode">
+            {{ $t(`page.finance.withdrawal.batch.mode.${batchMode}`) }}
+          </span>
+          <span class="withdrawal-list__batch-selected">
+            {{
+              $t('page.finance.withdrawal.batch.selected', {
+                count: selectedRows.length,
+              })
+            }}
+          </span>
+          <VbenButton
+            class="withdrawal-list__batch-action shadow-none"
+            size="sm"
+            :disabled="selectedRows.length === 0"
+            @click="openBatchConfirmation"
+          >
+            {{ $t('page.finance.withdrawal.batch.next') }}
+          </VbenButton>
+          <VbenButton
+            class="withdrawal-list__batch-action shadow-none"
+            size="sm"
+            variant="outline"
+            @click="exitBatchMode"
+          >
+            {{ $t('page.finance.withdrawal.batch.cancel') }}
+          </VbenButton>
+        </div>
+      </template>
       <template #customer="{ row }">
         +{{ row.dialCode }} {{ row.phone }}
       </template>
@@ -368,3 +517,84 @@ function onDrawerSuccess() {
     </Grid>
   </Page>
 </template>
+
+<style scoped>
+.withdrawal-list__batch-mode {
+  font-weight: 600;
+}
+
+.withdrawal-list__batch-entry {
+  color: var(--withdrawal-list-batch-tone);
+  background: color-mix(
+    in srgb,
+    var(--withdrawal-list-batch-tone) 8%,
+    hsl(var(--background))
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--withdrawal-list-batch-tone) 48%,
+    hsl(var(--border))
+  );
+}
+
+.withdrawal-list__batch-entry + .withdrawal-list__batch-entry {
+  margin-inline-start: 0.5rem;
+}
+
+.withdrawal-list__batch-entry:hover {
+  color: var(--withdrawal-list-batch-tone);
+  background: color-mix(
+    in srgb,
+    var(--withdrawal-list-batch-tone) 14%,
+    hsl(var(--background))
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--withdrawal-list-batch-tone) 70%,
+    hsl(var(--border))
+  );
+}
+
+.withdrawal-list__batch-entry--approve {
+  --withdrawal-list-batch-tone: #10b981;
+}
+
+.withdrawal-list__batch-entry--reject {
+  --withdrawal-list-batch-tone: #f43f5e;
+}
+
+.withdrawal-list__batch-entry--transfer {
+  --withdrawal-list-batch-tone: #3b82f6;
+}
+
+.withdrawal-list__batch-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.withdrawal-list__batch-selected {
+  margin-right: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+
+.withdrawal-list__batch-action {
+  min-width: 4rem;
+  height: 2rem;
+}
+
+.withdrawal-list:not(.withdrawal-list--batch)
+  :deep(.withdrawal-list__batch-selection) {
+  visibility: hidden;
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+
+.withdrawal-list:not(.withdrawal-list--batch)
+  :deep(.vxe-table--main-wrapper col:first-child) {
+  width: 0 !important;
+}
+</style>

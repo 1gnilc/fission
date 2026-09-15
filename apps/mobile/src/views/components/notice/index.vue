@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RichTextBody from '#/components/content/rich-text-body.vue';
+
 defineOptions({ name: 'NoticeDialog' });
 
 defineProps<{
@@ -50,8 +52,7 @@ function close() {
     </header>
 
     <div class="notice-dialog__body">
-      <!-- eslint-disable-next-line vue/no-v-html -->
-      <div class="notice-dialog__content" v-html="content"></div>
+      <RichTextBody class="notice-dialog__content" :content="content" />
     </div>
 
     <footer class="notice-dialog__footer">
@@ -159,48 +160,6 @@ function close() {
   &__content {
     min-width: 0;
     max-width: 100%;
-    font-size: 14px;
-    line-height: 1.6;
-    overflow-wrap: anywhere;
-
-    :deep(p),
-    :deep(ul),
-    :deep(ol) {
-      margin: 0 0 12px;
-    }
-
-    :deep(p),
-    :deep(span) {
-      white-space: normal !important;
-    }
-
-    :deep(p:last-child),
-    :deep(ul:last-child),
-    :deep(ol:last-child) {
-      margin-bottom: 0;
-    }
-
-    :deep(ul),
-    :deep(ol) {
-      padding-left: 20px;
-    }
-
-    :deep(a) {
-      font-weight: 600;
-      color: #1677a6;
-      text-decoration: underline;
-    }
-
-    :deep(img),
-    :deep(video) {
-      max-width: 100%;
-      height: auto;
-    }
-
-    :deep(table) {
-      width: 100%;
-      border-collapse: collapse;
-    }
   }
 
   &__footer {

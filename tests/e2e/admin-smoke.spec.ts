@@ -82,20 +82,58 @@ function rowContaining(page: Page, text: string) {
   return page.locator('.vxe-body--row').filter({ hasText: text });
 }
 
-test('statistics overview renders ten cards as two rows of five', async ({
+test('statistics overview renders the complete acquisition metrics', async ({
   page,
 }) => {
   await loginSuccessfully(page, 'admin', '123456');
   const cards = page.locator('.statistics-dashboard__metric-card');
-  await expect(cards).toHaveCount(10);
+  await expect(cards).toHaveCount(12);
+  await expect(
+    page
+      .locator('.statistics-dashboard__metrics')
+      .getByText(/Direct registration customers|直属注册客户数/),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator('.statistics-dashboard__metrics')
+      .getByText(/Direct ever-deposited customers|直属充值客户数/),
+  ).toBeVisible();
 
-  const cardTops = await cards.evaluateAll((elements) =>
-    elements.map((element) => Math.round(element.getBoundingClientRect().top)),
-  );
-
-  expect(new Set(cardTops.slice(0, 5))).toHaveProperty('size', 1);
-  expect(new Set(cardTops.slice(5))).toHaveProperty('size', 1);
-  expect(cardTops[0]).toBeLessThan(cardTops[5] ?? 0);
+  const overviewLayout = await page
+    .locator('.statistics-dashboard__metrics')
+    .evaluate((element) => {
+      const cardBoxes = [
+        ...element.querySelectorAll('.statistics-dashboard__metric-card'),
+      ].map((card) => card.getBoundingClientRect());
+      const iconBox = element
+        .querySelector('.statistics-dashboard__metric-icon')
+        ?.getBoundingClientRect();
+      if (!iconBox) throw new Error('Metric icon is missing');
+      return {
+        columns: new Set(cardBoxes.map((box) => Math.round(box.left))).size,
+        iconSize: iconBox.width,
+        rows: new Set(cardBoxes.map((box) => Math.round(box.top))).size,
+      };
+    });
+  expect(overviewLayout).toMatchObject({ columns: 4, rows: 3 });
+  expect(overviewLayout.iconSize).toBeLessThanOrEqual(32);
+  const rangeCards = page.locator('.statistics-dashboard__range-card');
+  await expect(rangeCards).toHaveCount(10);
+  const rangeLayout = await rangeCards.evaluateAll((elements) => {
+    const boxes = elements.map((e) => e.getBoundingClientRect());
+    return {
+      columns: new Set(boxes.map((b) => Math.round(b.left))).size,
+      rows: new Set(boxes.map((b) => Math.round(b.top))).size,
+    };
+  });
+  expect(rangeLayout).toEqual({ columns: 5, rows: 2 });
+  await expect(
+    page.locator('.statistics-dashboard__charts canvas').first(),
+  ).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('statistics-range.png'),
+    fullPage: true,
+  });
 
   const numberRightInset = await cards
     .first()
@@ -114,6 +152,205 @@ test('statistics overview renders ten cards as two rows of five', async ({
       );
     });
   expect(numberRightInset).toBeGreaterThanOrEqual(1);
+});
+
+test('withdrawal batch approval selects eligible rows before confirmation', async ({
+  page,
+}) => {
+  await loginSuccessfully(page, 'admin', '123456');
+  const approvedIds = new Set<string>();
+  const withdrawal = (id: string, phone: string, status: string) => ({
+    accountHolder: `Customer ${id}`,
+    accountNumber: `000000000${id}`,
+    amount: '1000.00',
+    bankName: 'E2E Bank',
+    createTime: '2026-09-09T00:00:00Z',
+    customerId: id,
+    dialCode: '234',
+    errorMsg: null,
+    fee: '10.00',
+    id,
+    netAmount: '990.00',
+    nickname: `Customer ${id}`,
+    paidTime: null,
+    paymentBankId: '1',
+    paymentChannelId: null,
+    phone,
+    provider: null,
+    providerChannelCode: null,
+    rejectionReason: null,
+    remark: null,
+    reviewTime: null,
+    status,
+    terminationReason: null,
+    transactionNo: `PT-${id}-202609090000000000`,
+  });
+  await page.route('**/api/withdrawal-admin/page', async (route) => {
+    const request = route.request().postDataJSON() as { currentPage?: number };
+    const list =
+      request.currentPage === 2
+        ? [withdrawal('201', '8000000201', 'PENDING')]
+        : [
+            withdrawal(
+              '101',
+              '8000000101',
+              approvedIds.has('101') ? 'APPROVED' : 'PENDING',
+            ),
+            withdrawal('102', '8000000102', 'APPROVED'),
+            withdrawal('103', '8000000103', 'REJECTED'),
+          ];
+    await route.fulfill({
+      contentType: 'application/json',
+      json: {
+        code: 0,
+        data: {
+          list,
+          totalCount: 21,
+        },
+      },
+    });
+  });
+  await page.route('**/api/withdrawal-admin/approve/*', async (route) => {
+    approvedIds.add(route.request().url().split('/').at(-1) ?? '');
+    await route.fulfill({
+      contentType: 'application/json',
+      json: { code: 0, data: null },
+    });
+  });
+  await page.route('**/api/withdrawal-admin/info/*', async (route) => {
+    const id = route.request().url().split('/').at(-1) ?? '';
+    await route.fulfill({
+      contentType: 'application/json',
+      json: {
+        code: 0,
+        data: withdrawal(id, `8000000${id}`, 'APPROVED'),
+      },
+    });
+  });
+  await page.goto('/customer/withdrawal');
+  const row = rowContaining(page, '8000000101').first();
+  await expect(row).toContainText(/Pending|待审核/);
+  const normalModeLayout = await row.evaluate((element) => {
+    const cells = [
+      ...element.querySelectorAll<HTMLElement>('.vxe-body--column'),
+    ];
+    const textBox = (cell: HTMLElement) => {
+      const content = cell.querySelector('.vxe-cell');
+      if (!content) throw new Error('VXE cell content is missing');
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      const box = range.getBoundingClientRect();
+      return { left: box.left, right: box.right };
+    };
+    const idCell = cells[1];
+    const transactionCell = cells[2];
+    if (!idCell || !transactionCell) {
+      throw new Error('Withdrawal identity columns are missing');
+    }
+    return {
+      dataColumnWidths: cells
+        .slice(1)
+        .map((cell) => cell.getBoundingClientRect().width),
+      id: textBox(idCell),
+      transaction: textBox(transactionCell),
+    };
+  });
+  expect(Math.min(...normalModeLayout.dataColumnWidths)).toBeGreaterThan(0);
+  expect(normalModeLayout.transaction.left).toBeGreaterThanOrEqual(
+    normalModeLayout.id.right,
+  );
+  const fixedActionWidth = await page
+    .locator('.vxe-table--fixed-right-wrapper .vxe-body--column')
+    .first()
+    .evaluate((element) => element.getBoundingClientRect().width);
+  expect(fixedActionWidth).toBeGreaterThan(0);
+  const batchEntryStyles = await page
+    .locator('.vxe-grid--toolbar-wrapper')
+    .getByRole('button', { name: /Batch|批量/u })
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const style = getComputedStyle(button);
+        const shadow = style.boxShadow;
+        if (shadow === 'none') {
+          return { color: style.color, shadowIsTransparent: true };
+        }
+        const alphaValues = [
+          ...shadow.matchAll(/rgba\([^)]*,\s*([\d.]+)\)/gu),
+        ].map((match) => Number(match[1]));
+        return {
+          color: style.color,
+          shadowIsTransparent:
+            alphaValues.length > 0 && alphaValues.every((alpha) => alpha === 0),
+        };
+      }),
+    );
+  expect(
+    batchEntryStyles.map(({ shadowIsTransparent }) => shadowIsTransparent),
+  ).toEqual([true, true, true]);
+  expect(new Set(batchEntryStyles.map(({ color }) => color)).size).toBe(3);
+  await page.getByRole('button', { name: /Batch approve|批量通过/ }).click();
+  const batchToolbar = page.locator('.withdrawal-list__batch-toolbar');
+  const nextButton = batchToolbar.getByRole('button', {
+    name: /^(Next|下一步)$/u,
+  });
+  const cancelButton = batchToolbar.getByRole('button', {
+    name: /^(Cancel|取消)$/u,
+  });
+  await expect(
+    batchToolbar.locator('.withdrawal-list__batch-selected'),
+  ).toHaveCSS('font-weight', '500');
+  const [nextBox, cancelBox] = await Promise.all([
+    nextButton.boundingBox(),
+    cancelButton.boundingBox(),
+  ]);
+  expect(nextBox?.height).toBe(cancelBox?.height);
+  await expect(
+    rowContaining(page, '8000000102').first().locator('.vxe-cell--checkbox'),
+  ).toHaveClass(/is--disabled/u);
+  await expect(
+    rowContaining(page, '8000000103').first().locator('.vxe-cell--checkbox'),
+  ).toHaveClass(/is--disabled/u);
+  const checkbox = row.locator('.vxe-cell--checkbox');
+  await expect(checkbox).not.toHaveClass(/is--disabled/u);
+  await checkbox.click();
+  await expect(page.getByText(/1 selected|已选 1 笔/)).toBeVisible();
+  await page.locator('.vxe-pager--next-btn').click();
+  const secondPageRow = rowContaining(page, '8000000201').first();
+  await expect(secondPageRow).toContainText(/Pending|待审核/);
+  await expect(page.getByText(/1 selected|已选 1 笔/)).toBeVisible();
+  await secondPageRow.locator('.vxe-cell--checkbox').click();
+  await expect(page.getByText(/2 selected|已选 2 笔/)).toBeVisible();
+  await page.getByRole('button', { name: /Next|下一步/ }).click();
+  const drawer = page.getByRole('dialog').filter({
+    hasText: /Confirm batch approval|确认批量通过/,
+  });
+  await drawer
+    .getByRole('button', { name: /Confirm approval \(2\)|确认通过（2）/ })
+    .click();
+  const resultDrawer = page.getByRole('dialog').filter({
+    hasText: /Batch operation results|批量操作结果/,
+  });
+  await expect(resultDrawer).toContainText(/Approved|已批准/);
+  await expect.poll(() => approvedIds.size).toBe(2);
+  const statusPairs = resultDrawer.locator('.withdrawal-batch__statuses');
+  await expect(statusPairs).toHaveCount(2);
+  for (const pair of await statusPairs.all()) {
+    const tags = pair.locator('.el-tag');
+    await expect(tags.first()).toHaveText(/Pending|待审核/);
+    await expect(tags.last()).toHaveText(/Approved|已批准/);
+    const previous = await tags.first().boundingBox();
+    const current = await tags.last().boundingBox();
+    if (!previous || !current)
+      throw new Error('Withdrawal statuses are not measurable');
+    expect(current.x).toBeGreaterThan(previous.x + previous.width);
+    expect(current.y).toBe(previous.y);
+  }
+  await expect(resultDrawer.locator('.withdrawal-batch__results')).toHaveCount(
+    0,
+  );
+  await resultDrawer.screenshot({
+    path: test.info().outputPath('batch-inline-results.png'),
+  });
 });
 
 test('failed login can be retried and the resulting session can log out', async ({
@@ -290,6 +527,89 @@ test('baseline administrators cannot see or call management capabilities', async
   expect(removeBody.code).toBe(0);
 });
 
+test('Customer filters and deposit phone colors use the agreed presentation', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await loginSuccessfully(page, 'admin', '123456');
+  await page.goto('/customer/list');
+  await expect(page.locator('.customer-list__phone').first()).toBeVisible({
+    timeout: 30_000,
+  });
+  let source: Record<string, unknown> | undefined;
+  await page.route('**/api/customer/page', async (route) => {
+    const response = await route.fetch();
+    const body = await readApiResponse<{
+      list: Array<Record<string, unknown>>;
+      totalCount: number;
+    }>(response);
+    source ??= body.data.list[0];
+    if (!source) throw new Error('Customer fixture is missing');
+    body.data.list = [
+      {
+        ...source,
+        id: '9069001',
+        phone: '9069001',
+        countryAbnormal: false,
+        everDeposited: true,
+      },
+      {
+        ...source,
+        id: '9069002',
+        phone: '9069002',
+        countryAbnormal: true,
+        everDeposited: true,
+      },
+      {
+        ...source,
+        id: '9069003',
+        phone: '9069003',
+        countryAbnormal: false,
+        everDeposited: false,
+      },
+    ];
+    body.data.totalCount = 3;
+    await route.fulfill({ response, json: body });
+  });
+  await page.getByRole('button', { name: /^(Search|搜索)$/ }).click();
+  const yellow = page
+    .locator('.customer-list__phone')
+    .filter({ hasText: '9069001' });
+  const red = page
+    .locator('.customer-list__phone')
+    .filter({ hasText: '9069002' });
+  await expect(yellow).toBeVisible();
+  await expect(yellow).toHaveClass(/--warning/);
+  await expect(red).toHaveClass(/--danger/);
+  expect(await yellow.evaluate((e) => getComputedStyle(e).color)).not.toBe(
+    await red.evaluate((e) => getComputedStyle(e).color),
+  );
+  await expect(page.locator('input[name="nickname"]')).toHaveCount(0);
+  const expand = page.getByText(/^(Expand|展开)$/);
+  if (await expand.isVisible()) await expand.click();
+  const activeStart = page.locator('input[name="activeRange"]');
+  await expect(activeStart).toBeVisible();
+  await activeStart.fill('2026-08-11 13:00:00');
+  await activeStart.press('Tab');
+  const registeredEnd = page.locator('input[name="registeredRange_end"]');
+  await registeredEnd.fill('2026-08-10 11:00:00');
+  await registeredEnd.press('Tab');
+  const query = page.waitForRequest(
+    (r) => r.url().endsWith('/api/customer/page') && r.method() === 'POST',
+  );
+  await page.getByRole('button', { name: /^(Search|搜索)$/ }).click();
+  const request = await query;
+  const params = request.postDataJSON();
+  expect(params.activeTimeFrom).toBeTruthy();
+  expect(params.createTimeTo).toBeTruthy();
+  expect(params).not.toHaveProperty('nickname');
+  expect(params).not.toHaveProperty('activeRange');
+  await page.screenshot({
+    path: test.info().outputPath('customer-filters.png'),
+    fullPage: true,
+  });
+});
+
 test('Customer administration stays read-only and handles credential and detail workflows', async ({
   page,
 }) => {
@@ -309,6 +629,12 @@ test('Customer administration stays read-only and handles credential and detail 
   await expect(detailButton).toBeVisible();
   await expect(customerActions).toBeVisible();
   await expect(
+    page.getByRole('columnheader', { name: /^(Agent|代理)$/u }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('columnheader', { name: /^(Referrer|邀请人)$/u }),
+  ).toBeVisible();
+  await expect(
     page.getByRole('button', { name: /Add Customer|新增客户/ }),
   ).toHaveCount(0);
 
@@ -324,6 +650,9 @@ test('Customer administration stays read-only and handles credential and detail 
   await expect(detailDrawer).toBeHidden();
 
   await customerActions.click();
+  await expect(
+    page.getByRole('menuitem', { name: /Set as agent|设为代理/u }),
+  ).toBeVisible();
   await page
     .getByRole('menuitem', { name: /Replace password|重置密码/ })
     .click();
@@ -349,7 +678,7 @@ test('Customer administration stays read-only and handles credential and detail 
   const resetDialog = page.getByRole('dialog').filter({
     hasText: /Reset payment password|重置支付密码/,
   });
-  await expect(resetDialog).toContainText(
+  await expect(resetDialog).not.toContainText(
     /No replacement password will be generated|系统不会生成替代密码/,
   );
   const resetResponsePromise = page.waitForResponse((response) =>

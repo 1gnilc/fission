@@ -27,6 +27,7 @@ import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDef
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.notNullValue;
 
 @ApiTest
 @Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class})
@@ -46,6 +47,57 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 "customer:account:manage",
                 "customer:balance-and-earning:manage",
                 "customer:referral:manage");
+    }
+
+    @Test
+    void customerFiltersCombineDepositFactAndInclusiveRegistrationAndActiveRanges() {
+        TokenPair admin = loginAsDefaultAdmin();
+        Long id = customerId();
+        jdbc.update("UPDATE nv_customer SET create_time = '2026-08-10 10:00:00', "
+                + "active_time = '2026-08-11 12:00:00', ever_deposited = 1, balance = 0 WHERE id = ?", id);
+        Map<String, Object> query = new java.util.HashMap<>(Map.of(
+                "currentPage", 1, "pageSize", 20, "phone", "8031234567",
+                "everDeposited", true,
+                "createTimeFrom", "2026-08-10T10:00:00Z", "createTimeTo", "2026-08-10T10:00:00Z",
+                "activeTimeFrom", "2026-08-11T12:00:00Z", "activeTimeTo", "2026-08-11T12:00:00Z"));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().statusCode(200).body("code", equalTo(0))
+                .body("data.totalCount", equalTo(1)).body("data.list[0].everDeposited", equalTo(true));
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .get("/api/customer/info/{id}", id).then().statusCode(200)
+                .body("data.everDeposited", equalTo(true));
+        for (var boundary : Map.of(
+                "createTimeFrom", "2026-08-10T10:00:01Z",
+                "createTimeTo", "2026-08-10T09:59:59Z",
+                "activeTimeFrom", "2026-08-11T12:00:01Z",
+                "activeTimeTo", "2026-08-11T11:59:59Z").entrySet()) {
+            var outside = new java.util.HashMap<>(query);
+            outside.put(boundary.getKey(), boundary.getValue());
+            String opposite = boundary.getKey().endsWith("From")
+                    ? boundary.getKey().replace("From", "To") : boundary.getKey().replace("To", "From");
+            outside.remove(opposite);
+            given().header("Authorization", bearer(admin.getAccessToken()))
+                    .contentType(ContentType.JSON).body(outside).post("/api/customer/page")
+                    .then().body("code", equalTo(0)).body("data.totalCount", equalTo(0));
+        }
+        query.put("everDeposited", false);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().body("data.totalCount", equalTo(0));
+        query.remove("everDeposited");
+        jdbc.update("UPDATE nv_customer SET active_time = NULL WHERE id = ?", id);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().body("data.totalCount", equalTo(0));
+        query.remove("activeTimeFrom"); query.remove("activeTimeTo");
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().body("data.totalCount", equalTo(1));
+        query.put("createTimeFrom", "2026-08-12T00:00:00Z");
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON).body(query).post("/api/customer/page")
+                .then().body("code", equalTo(10001));
     }
 
     @Test
@@ -190,6 +242,84 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void agentClassificationIsIndependentAndRequiresCustomerAccountManagement() {
+        TokenPair admin = loginAsDefaultAdmin();
+        Long customerId = customerId();
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId, "agent", true))
+                .post("/api/customer/agent/update")
+                .then().statusCode(200).body("code", equalTo(0));
+
+        assertThat(jdbc.queryForMap("""
+                SELECT agent, real_customer
+                  FROM nv_customer
+                 WHERE id = ?
+                """, customerId))
+                .containsEntry("agent", true)
+                .containsEntry("real_customer", true);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .get("/api/customer/info/{id}", customerId)
+                .then().statusCode(200)
+                .body("data.agent", equalTo(true))
+                .body("data.realCustomer", equalTo(true));
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId))
+                .post("/api/customer/agent/update")
+                .then().statusCode(200).body("code", equalTo(10001));
+    }
+
+    @Test
+    void customerRowsExposePersistentActivityAndEachMembersDirectReferrerPhone() {
+        Long rootId = customerId();
+        registerCustomer("8051234591", "123456");
+        Long levelOneId = customerId("8051234591");
+        registerCustomer("8051234592", invitationCode(levelOneId));
+        Long levelTwoId = customerId("8051234592");
+        assertThat(jdbc.queryForObject(
+                "SELECT agent FROM nv_customer WHERE id = ?",
+                Boolean.class,
+                levelTwoId)).isFalse();
+
+        String customerToken = loginCustomer("8051234592", "Strong#456")
+                .getAccessToken();
+        given().header("Authorization", bearer(customerToken))
+                .get("/api/customer/user-info")
+                .then().statusCode(200).body("code", equalTo(0));
+        redis.delete("customer:online:" + levelTwoId);
+
+        TokenPair admin = loginAsDefaultAdmin();
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "currentPage", 1,
+                        "pageSize", 20,
+                        "phone", "8051234592"))
+                .post("/api/customer/page")
+                .then().statusCode(200)
+                .body("data.list[0].online", equalTo(false))
+                .body("data.list[0].activeTime", notNullValue())
+                .body("data.list[0].referrerDialCode", equalTo("234"))
+                .body("data.list[0].referrerPhone", equalTo("8051234591"));
+
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "currentPage", 1,
+                        "customerId", rootId,
+                        "level", 2,
+                        "pageSize", 20))
+                .post("/api/customer/team/page")
+                .then().statusCode(200)
+                .body("data.list[0].id", equalTo(levelTwoId.toString()))
+                .body("data.list[0].referrerDialCode", equalTo("234"))
+                .body("data.list[0].referrerPhone", equalTo("8051234591"));
+    }
+
+    @Test
     void customerAdministrationEndpointsRejectAnAdminWithoutDomainPermission() {
         TokenPair admin = loginAsLimitedAdmin();
         Long customerId = customerId();
@@ -211,6 +341,11 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 .contentType(ContentType.JSON)
                 .body(Map.of("customerId", customerId, "status", false))
                 .post("/api/customer/status/update")
+                .then().statusCode(403);
+        given().header("Authorization", bearer(admin.getAccessToken()))
+                .contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId, "agent", true))
+                .post("/api/customer/agent/update")
                 .then().statusCode(403);
         given().header("Authorization", bearer(admin.getAccessToken()))
                 .contentType(ContentType.JSON)
@@ -427,7 +562,16 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
     }
 
     private CustomerTokens loginCustomer(String password) {
-        Response response = loginCustomerResponse(password);
+        return loginCustomer("8031234567", password);
+    }
+
+    private CustomerTokens loginCustomer(String phone, String password) {
+        Response response = given().contentType(ContentType.JSON)
+                .body(Map.of(
+                        "dialCode", "234",
+                        "phone", phone,
+                        "password", password))
+                .post("/api/customer/login");
         response.then().statusCode(200).body("code", equalTo(0));
         return new CustomerTokens(
                 response.path("data.accessToken"),
@@ -447,6 +591,31 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
         return jdbc.queryForObject(
                 "SELECT id FROM nv_customer WHERE phone = '8031234567'",
                 Long.class);
+    }
+
+    private Long customerId(String phone) {
+        return jdbc.queryForObject(
+                "SELECT id FROM nv_customer WHERE phone = ?",
+                Long.class,
+                phone);
+    }
+
+    private String invitationCode(Long customerId) {
+        return jdbc.queryForObject(
+                "SELECT invitation_code FROM nv_customer WHERE id = ?",
+                String.class,
+                customerId);
+    }
+
+    private void registerCustomer(String phone, String invitationCode) {
+        given().contentType(ContentType.JSON)
+                .body(Map.of(
+                        "dialCode", "234",
+                        "phone", phone,
+                        "password", "Strong#456",
+                        "invitationCode", invitationCode))
+                .post("/api/customer/register")
+                .then().statusCode(200).body("code", equalTo(0));
     }
 
     private String passwordHash() {
