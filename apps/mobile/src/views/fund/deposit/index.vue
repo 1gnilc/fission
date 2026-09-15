@@ -64,7 +64,11 @@ async function loadCatalog() {
   try {
     const catalog = await getDepositCatalog();
     depositAmountOptions.value = catalog.amounts;
-    selectedAmount.value = catalog.amounts[0]?.amount ?? '';
+    if (
+      !catalog.amounts.some(({ amount }) => amount === selectedAmount.value)
+    ) {
+      selectedAmount.value = catalog.amounts[0]?.amount ?? '';
+    }
   } catch {
     depositAmountOptions.value = [];
     selectedAmount.value = '';
@@ -95,6 +99,15 @@ async function submitDeposit() {
       await auth.getUserInfo();
       historyQuery = { transactionNo: result.transactionNo };
     } else if (result.checkoutUrl) {
+      try {
+        await showDialog({
+          message: t('deposit.paymentGuidance'),
+          showCancelButton: true,
+        });
+      } catch (error: unknown) {
+        if (error === 'cancel') return;
+        throw error;
+      }
       window.location.assign(result.checkoutUrl);
     }
   } catch (error: unknown) {
