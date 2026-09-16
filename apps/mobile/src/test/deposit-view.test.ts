@@ -113,7 +113,7 @@ describe('deposit view', () => {
 
     expect(assign).not.toHaveBeenCalled();
     expect(document.querySelector('.van-dialog__message')?.textContent).toBe(
-      '为更快完成支付，请不要使用钱包支付，请使用银行卡支付。',
+      '为更快完成支付，请使用银行卡，不要使用钱包。如果钱包无法支付成功，请使用银行卡进行支付。',
     );
     expect(
       wrapper.get('.deposit-page__submit').attributes('disabled'),
