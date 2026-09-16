@@ -332,17 +332,23 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
     @Override
     public CollectionOrderQueryResult queryCollectionOrder(
             CollectionOrderQueryRequest request) throws PaymentQueryException {
-        if (request == null) {
-            throw queryFailure(
-                    "COLLECTION_QUERY_FAILED",
-                    new ShPayProtocolException(
-                            "SHPay Collection Order Query request is missing"));
-        }
+        String reference = PaymentErrorSanitizer.transactionNo(request == null ? null : request.getTransactionNo());
+        long started = System.nanoTime();
+        String phase = "REQUEST_VALIDATE";
+        LOGGER.info("event=payment.query.started provider={} queryType=COLLECTION_ORDER transactionNo={}", provider(), reference);
         try {
+            if (request == null) {
+                throw new ShPayProtocolException(
+                        "SHPay Collection Order Query request is missing");
+            }
+            phase = "PROVIDER_QUERY";
             JsonNode result = queryOrder(
-                    request.getConfig(),
+                    "COLLECTION_ORDER", request.getConfig(),
                     request.getTransactionNo(),
                     request.getProviderTransactionNo());
+            phase = "RESULT_MAPPING";
+            LOGGER.debug("event=payment.query.step provider={} queryType=COLLECTION_ORDER transactionNo={} phase={}",
+                    provider(), reference, phase);
             CollectionOrderStatus status = switch (requiredText(
                     result, "transStatus")) {
                 case "SUCCESS" -> CollectionOrderStatus.SUCCEEDED;
@@ -352,34 +358,51 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                         "QUERY_STATUS_INVALID");
             };
             BigDecimal paidAmount = decimal(result, "transAmt", 4);
-            return new CollectionOrderQueryResult(
+            var queryResult = new CollectionOrderQueryResult(
                     status,
                     requiredText(result, "transNo"),
                     request.getAmount(),
                     paidAmount);
+            LOGGER.info("event=payment.query.completed provider={} queryType=COLLECTION_ORDER transactionNo={} "
+                    + "queryResult=SUCCEEDED paymentStatus={} elapsedMs={}",
+                    provider(), reference, status, (System.nanoTime() - started) / 1_000_000);
+            return queryResult;
         } catch (ShPayProtocolException exception) {
+            logQueryFailure("COLLECTION_ORDER", reference, null, phase, started, exception);
             throw queryFailure("COLLECTION_QUERY_FAILED", exception);
+        } catch (PaymentQueryException exception) {
+            logQueryFailure("COLLECTION_ORDER", reference, null, phase, started, exception);
+            throw exception;
+        } catch (RuntimeException exception) {
+            logQueryFailure("COLLECTION_ORDER", reference, null, phase, started, exception);
+            throw exception;
         }
     }
 
     @Override
     public TransferOrderQueryResult queryTransferOrder(
             TransferOrderQueryRequest request) throws PaymentQueryException {
-        if (request == null) {
-            throw queryFailure(
-                    "TRANSFER_QUERY_FAILED",
-                    new ShPayProtocolException(
-                            "SHPay Transfer Order Query request is missing"));
-        }
+        String reference = PaymentErrorSanitizer.transactionNo(request == null ? null : request.getTransactionNo());
+        long started = System.nanoTime();
+        String phase = "REQUEST_VALIDATE";
+        LOGGER.info("event=payment.query.started provider={} queryType=TRANSFER_ORDER transactionNo={}", provider(), reference);
         try {
+            if (request == null) {
+                throw new ShPayProtocolException(
+                        "SHPay Transfer Order Query request is missing");
+            }
             if (request.getAmount() == null) {
                 throw new ShPayProtocolException(
                         "SHPay Transfer Order Query expected Amount is missing");
             }
+            phase = "PROVIDER_QUERY";
             JsonNode result = queryOrder(
-                    request.getConfig(),
+                    "TRANSFER_ORDER", request.getConfig(),
                     request.getTransactionNo(),
                     request.getProviderTransactionNo());
+            phase = "RESULT_MAPPING";
+            LOGGER.debug("event=payment.query.step provider={} queryType=TRANSFER_ORDER transactionNo={} phase={}",
+                    provider(), reference, phase);
             TransferOrderStatus status = switch (requiredText(
                     result, "transStatus")) {
                 case "SUCCESS" -> TransferOrderStatus.SUCCEEDED;
@@ -397,31 +420,62 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                 throw new ShPayProtocolException(
                         "SHPay Transfer Order Query Provider Amount does not match expected Amount");
             }
-            return new TransferOrderQueryResult(
+            var queryResult = new TransferOrderQueryResult(
                     status, requiredText(result, "transNo"), amount);
+            LOGGER.info("event=payment.query.completed provider={} queryType=TRANSFER_ORDER transactionNo={} "
+                    + "queryResult=SUCCEEDED paymentStatus={} elapsedMs={}",
+                    provider(), reference, status, (System.nanoTime() - started) / 1_000_000);
+            return queryResult;
         } catch (ShPayProtocolException exception) {
+            logQueryFailure("TRANSFER_ORDER", reference, null, phase, started, exception);
             throw queryFailure("TRANSFER_QUERY_FAILED", exception);
+        } catch (PaymentQueryException exception) {
+            logQueryFailure("TRANSFER_ORDER", reference, null, phase, started, exception);
+            throw exception;
+        } catch (RuntimeException exception) {
+            logQueryFailure("TRANSFER_ORDER", reference, null, phase, started, exception);
+            throw exception;
         }
     }
 
     @Override
     public MchBalanceQueryResult queryMchBalance(
             MchBalanceQueryRequest request) throws PaymentQueryException {
+        Long channelId = request == null ? null : request.getPaymentChannelId();
+        long started = System.nanoTime();
+        String phase = "REQUEST_BUILD";
+        LOGGER.info("event=payment.query.started provider={} queryType=MCH_BALANCE paymentChannelId={}", provider(), channelId);
         try {
             PaymentQueryConfig config = requireQueryConfig(request);
             LinkedHashMap<String, String> fields = queryIdentityFields(config);
+            phase = "REQUEST_SIGN";
+            LOGGER.debug("event=payment.query.step provider={} queryType=MCH_BALANCE paymentChannelId={} phase={}", provider(), channelId, phase);
             fields.put("sign", signer.sign(fields, config.getSecret()));
-            JsonNode result = successfulResult(httpClient.get(
-                    queryUri(config.getEndpoint(), fields)));
+            phase = "REQUEST_ENCODE";
+            URI endpoint = queryUri(config.getEndpoint(), fields);
+            phase = "HTTP_EXCHANGE";
+            ProviderHttpResponse response = executeQueryHttp(endpoint, "MCH_BALANCE", "notApplicable", channelId);
+            phase = "RESPONSE_PROCESS";
+            JsonNode result = successfulResult(response, "MCH_BALANCE", "notApplicable", channelId);
+            phase = "RESPONSE_BIND";
+            LOGGER.debug("event=payment.query.step provider={} queryType=MCH_BALANCE paymentChannelId={} phase={}", provider(), channelId, phase);
             requireText(result, "appId", config.getAppId());
             requireText(result, "currency", CURRENCY);
-            return new MchBalanceQueryResult(
-                    null, null, decimal(result, "availableAmt", 6));
+            phase = "RESULT_MAPPING";
+            var queryResult = new MchBalanceQueryResult(null, null, decimal(result, "availableAmt", 6));
+            LOGGER.info("event=payment.query.completed provider={} queryType=MCH_BALANCE paymentChannelId={} "
+                    + "queryResult=SUCCEEDED elapsedMs={}",
+                    provider(), channelId, (System.nanoTime() - started) / 1_000_000);
+            return queryResult;
         } catch (PaymentQueryException exception) {
+            logQueryFailure("MCH_BALANCE", "notApplicable", channelId, phase, started, exception);
             throw exception;
-        } catch (PaymentProviderTransportException
-                 | ShPayProtocolException exception) {
+        } catch (PaymentProviderTransportException | ShPayProtocolException exception) {
+            logQueryFailure("MCH_BALANCE", "notApplicable", channelId, phase, started, exception);
             throw queryFailure("BALANCE_QUERY_FAILED", exception);
+        } catch (RuntimeException exception) {
+            logQueryFailure("MCH_BALANCE", "notApplicable", channelId, phase, started, exception);
+            throw exception;
         }
     }
 
@@ -816,40 +870,64 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
     }
 
     private JsonNode queryOrder(
+            String queryType,
             PaymentQueryConfig config,
             String transactionNo,
             String providerTransactionNo) throws PaymentQueryException,
             ShPayProtocolException {
-        if (transactionNo == null || transactionNo.isBlank()) {
-            throw new ShPayProtocolException("QUERY_TRANSACTION_MISSING");
-        }
-        QueryRateLimitDecision decision = orderQueryRateLimiter.acquire(
-                transactionNo);
-        if (decision == null) {
-            throw new ShPayProtocolException("QUERY_RATE_LIMIT_RESULT_MISSING");
-        }
-        if (!decision.isAllowed()) {
-            throw new PaymentOrderQueryRateLimitedException(
-                    decision.getRemaining());
-        }
-        LinkedHashMap<String, String> fields = queryIdentityFields(config);
-        fields.put("outTradeNo", transactionNo);
-        fields.put("sign", signer.sign(fields, config.getSecret()));
-        ProviderHttpResponse response;
+        long started = System.nanoTime();
+        String reference = PaymentErrorSanitizer.transactionNo(transactionNo);
+        String phase = "REQUEST_VALIDATE";
         try {
-            response = httpClient.get(queryUri(config.getEndpoint(), fields));
-        } catch (PaymentProviderTransportException exception) {
-            throw queryFailure("ORDER_QUERY_FAILED", exception);
+            if (transactionNo == null || transactionNo.isBlank()) {
+                throw new ShPayProtocolException("QUERY_TRANSACTION_MISSING");
+            }
+            phase = "RATE_LIMIT";
+            LOGGER.debug("event=payment.query.step provider={} queryType={} transactionNo={} phase={}", provider(), queryType, reference, phase);
+            QueryRateLimitDecision decision = orderQueryRateLimiter.acquire(
+                    transactionNo);
+            if (decision == null) {
+                throw new ShPayProtocolException("QUERY_RATE_LIMIT_RESULT_MISSING");
+            }
+            if (!decision.isAllowed()) {
+                throw new PaymentOrderQueryRateLimitedException(
+                        decision.getRemaining());
+            }
+            phase = "REQUEST_BUILD";
+            LOGGER.debug("event=payment.query.step provider={} queryType={} transactionNo={} phase={}", provider(), queryType, reference, phase);
+            LinkedHashMap<String, String> fields = queryIdentityFields(config);
+            fields.put("outTradeNo", transactionNo);
+            phase = "REQUEST_SIGN";
+            LOGGER.debug("event=payment.query.step provider={} queryType={} transactionNo={} phase={}", provider(), queryType, reference, phase);
+            fields.put("sign", signer.sign(fields, config.getSecret()));
+            ProviderHttpResponse response;
+            try {
+                phase = "REQUEST_ENCODE";
+                URI endpoint = queryUri(config.getEndpoint(), fields);
+                phase = "HTTP_EXCHANGE";
+                response = executeQueryHttp(endpoint, queryType, reference, null);
+            } catch (PaymentProviderTransportException exception) {
+                throw queryFailure("ORDER_QUERY_FAILED", exception);
+            }
+            phase = "RESPONSE_PROCESS";
+            JsonNode result = successfulResult(response, queryType, reference, null);
+            phase = "RESPONSE_BIND";
+            LOGGER.debug("event=payment.query.step provider={} queryType={} transactionNo={} phase={}", provider(), queryType, reference, phase);
+            requireText(result, "outTradeNo", transactionNo);
+            String actualProviderTransactionNo = requiredText(result, "transNo");
+            if (providerTransactionNo != null
+                    && !providerTransactionNo.equals(actualProviderTransactionNo)) {
+                throw new ShPayProtocolException(
+                        "QUERY_PROVIDER_TRANSACTION_MISMATCH");
+            }
+            return result;
+        } catch (PaymentQueryException | ShPayProtocolException exception) {
+            logQueryFailure(queryType, reference, null, phase, started, exception);
+            throw exception;
+        } catch (RuntimeException exception) {
+            logQueryFailure(queryType, reference, null, phase, started, exception);
+            throw exception;
         }
-        JsonNode result = successfulResult(response);
-        requireText(result, "outTradeNo", transactionNo);
-        String actualProviderTransactionNo = requiredText(result, "transNo");
-        if (providerTransactionNo != null
-                && !providerTransactionNo.equals(actualProviderTransactionNo)) {
-            throw new ShPayProtocolException(
-                    "QUERY_PROVIDER_TRANSACTION_MISMATCH");
-        }
-        return result;
     }
 
     private LinkedHashMap<String, String> queryIdentityFields(
@@ -931,19 +1009,71 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                 || "::1".equals(host);
     }
 
-    private JsonNode successfulResult(ProviderHttpResponse response)
+    private ProviderHttpResponse executeQueryHttp(
+            URI endpoint, String queryType, String transactionNo, Long channelId)
+            throws PaymentProviderTransportException {
+        long started = System.nanoTime();
+        LOGGER.info("event=payment.query.http.started provider={} queryType={} transactionNo={} paymentChannelId={} "
+                + "method=GET endpoint={}",
+                provider(), queryType, transactionNo, channelId, PaymentErrorSanitizer.endpoint(endpoint));
+        ProviderHttpResponse response = httpClient.get(endpoint);
+        LOGGER.info("event=payment.query.http.received provider={} queryType={} transactionNo={} "
+                + "paymentChannelId={} httpStatus={} contentType={} bodyBytes={} bodySha256={} elapsedMs={}",
+                provider(), queryType, transactionNo, channelId,
+                response == null ? null : response.getStatusCode(),
+                response == null ? "missing" : PaymentErrorSanitizer.sanitize(response.getContentType(), "missing"),
+                response == null ? null : response.getBodyBytes(), response == null ? null : response.getBodySha256(),
+                (System.nanoTime() - started) / 1_000_000);
+        return response;
+    }
+
+    private void logQueryFailure(
+            String queryType, String transactionNo, Long channelId, String phase, long started, Exception exception) {
+        if (exception instanceof PaymentOrderQueryRateLimitedException limited) {
+            LOGGER.info("event=payment.query.stopped provider={} queryType={} transactionNo={} "
+                    + "queryResult=RATE_LIMITED retryAfterMs={}",
+                    provider(), queryType, transactionNo, limited.getRetryAfter().toMillis());
+            return;
+        }
+        Throwable detail = exception.getCause() == null ? exception : exception.getCause();
+        var logger = exception instanceof RuntimeException || exception instanceof PaymentProviderTransportException
+                || detail instanceof PaymentProviderTransportException ? LOGGER.atError() : LOGGER.atWarn();
+        logger.log("event=payment.query.failed provider={} queryType={} transactionNo={} paymentChannelId={} "
+                + "phase={} reason={} elapsedMs={} stack={}",
+                provider(), queryType, transactionNo, channelId, phase, PaymentErrorSanitizer.reason(detail),
+                (System.nanoTime() - started) / 1_000_000, PaymentErrorSanitizer.stackTrace(exception));
+    }
+
+    private JsonNode successfulResult(
+            ProviderHttpResponse response, String queryType, String transactionNo, Long channelId)
             throws ShPayProtocolException {
-        JsonNode root = responseRoot(response);
-        JsonNode success = requiredSuccessFlag(root);
-        if (!success.booleanValue()) {
-            throw new ShPayProtocolException(
-                    "SHPay Provider rejected the query");
+        String phase = response == null || response.getBody() == null ? "RESPONSE_VALIDATE"
+                : response.getStatusCode() < 200 || response.getStatusCode() >= 300 ? "HTTP_STATUS" : "RESPONSE_PARSE";
+        try {
+            LOGGER.debug("event=payment.query.step provider={} queryType={} transactionNo={} paymentChannelId={} phase={}",
+                    provider(), queryType, transactionNo, channelId, phase);
+            JsonNode root = responseRoot(response);
+            phase = "PROVIDER_RESULT";
+            JsonNode success = requiredSuccessFlag(root);
+            if (!success.booleanValue()) {
+                LOGGER.warn("event=payment.query.provider.rejected provider={} queryType={} transactionNo={} "
+                        + "paymentChannelId={} responseVerified=false providerCode={} providerReason={}",
+                        provider(), queryType, transactionNo, channelId,
+                        PaymentErrorSanitizer.sanitize(root.path("code").asText(null), "missing"),
+                        PaymentErrorSanitizer.sanitize(root.path("message").asText(null), "missing"));
+                throw new ShPayProtocolException("SHPay Provider rejected the query");
+            }
+            if (!root.path("result").isObject()) {
+                throw new ShPayProtocolException("SHPay Provider response Result is missing");
+            }
+            return root.path("result");
+        } catch (ShPayProtocolException exception) {
+            LOGGER.warn("event=payment.query.response.invalid provider={} queryType={} transactionNo={} "
+                    + "paymentChannelId={} phase={} reason={} stack={}",
+                    provider(), queryType, transactionNo, channelId, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
-        if (!root.path("result").isObject()) {
-            throw new ShPayProtocolException(
-                    "SHPay Provider response Result is missing");
-        }
-        return root.path("result");
     }
 
     private JsonNode successfulInitiationResult(
@@ -994,7 +1124,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         if (response.getStatusCode() < 200
                 || response.getStatusCode() >= 300) {
             throw new ShPayProtocolException(
-                    "SHPay Provider HTTP status is not successful");
+                    "SHPay Provider HTTP status is not successful: " + response.getStatusCode());
         }
         try {
             JsonNode root = objectMapper.readerFor(JsonNode.class)

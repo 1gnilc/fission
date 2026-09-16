@@ -1,5 +1,7 @@
 package com.gnilc.fission.payment.strategy.provider.suppay;
 
+import com.gnilc.fission.payment.http.PaymentProviderTransportException;
+import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionOutcome;
 import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
@@ -280,12 +282,13 @@ class SuppayPaymentChannelStrategyTest {
                 response(responseBody));
 
         MchBalanceQueryResult result = strategy.queryMchBalance(
-                new MchBalanceQueryRequest(new PaymentQueryConfig(
+                new MchBalanceQueryRequest(99L, new PaymentQueryConfig(
                         "test_mch_001",
                         "2001",
                         URI.create("https://provider.test/balance"),
                         "synthetic-balance-query-secret")));
 
+        assertThat(logs.messages()).contains("paymentChannelId=99", "queryResult=SUCCEEDED");
         assertThat(result.getTotalAmount()).isNull();
         assertThat(result.getFrozenAmount()).isNull();
         assertThat(result.getAvailableAmount())
@@ -654,6 +657,27 @@ class SuppayPaymentChannelStrategyTest {
 
         verifyNoInteractions(subTransactions);
         assertThat(response.getStatus()).isEqualTo(400);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HTTP_STATUS", "PROVIDER_RESULT", "RESPONSE_VERIFY", "HTTP_EXCHANGE"})
+    void balanceQueryFailuresCarryChannelIdentityAndSpecificReason(String phase) throws Exception {
+        String body = phase.equals("PROVIDER_RESULT")
+                ? "{\"code\":\"DENIED\",\"msg\":\"Query denied secret=private-key\"}"
+                : "{\"code\":\"SUCCESS\",\"mch_id\":\"test_mch_001\",\"balance\":\"1000.00\",\"sign\":\"private-signature\"}";
+        when(httpClient.postForm(any(), any())).thenReturn(ProviderHttpResponse.fromBytes(
+                phase.equals("HTTP_STATUS") ? 503 : 200, body.getBytes(StandardCharsets.UTF_8), "application/json"));
+        if (phase.equals("HTTP_EXCHANGE")) when(httpClient.postForm(any(), any()))
+                .thenThrow(new PaymentProviderTransportException("connection timed out secret=private-key"));
+        assertThatThrownBy(() -> strategy.queryMchBalance(new MchBalanceQueryRequest(99L,
+                new PaymentQueryConfig("test_mch_001", "2001", URI.create("https://provider.test/balance"), "synthetic-balance-query-secret"))))
+                .isInstanceOf(PaymentQueryExecutionException.class);
+        assertThat(logs.messages(phase.equals("HTTP_EXCHANGE") ? Level.ERROR : Level.WARN))
+                .anySatisfy(message -> assertThat(message).contains("paymentChannelId=99", "phase=" + phase));
+        assertThat(logs.messages()).doesNotContain("private-key", "private-signature", "synthetic-balance-query-secret");
+        if (phase.equals("PROVIDER_RESULT")) assertThat(logs.messages()).contains(
+                "responseVerified=false", "providerCode=DENIED", "providerReason=Query denied");
+        if (phase.equals("HTTP_STATUS")) assertThat(logs.messages()).contains("httpStatus=503", "not successful: 503");
     }
 
     private CollectionInitiationRequest collectionRequest() {

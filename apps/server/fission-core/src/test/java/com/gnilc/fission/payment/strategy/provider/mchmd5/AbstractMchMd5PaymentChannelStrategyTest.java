@@ -1,5 +1,10 @@
 package com.gnilc.fission.payment.strategy.provider.mchmd5;
 
+import java.time.Duration;
+import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimitedException;
+import com.gnilc.fission.payment.http.PaymentProviderTransportException;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.fission.payment.entity.bo.ProviderCallbackLogBo;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
@@ -290,8 +295,9 @@ class AbstractMchMd5PaymentChannelStrategyTest {
         assertThat(log.getValue().getMessage()).isEqualTo("TAKEN_OVER");
     }
 
-    @Test
-    void transferOrderQueryUsesTheDocumentedMchTransferIdField()
+    @ParameterizedTest
+    @ValueSource(strings = {"2", "3", "4"})
+    void transferOrderQueryUsesTheDocumentedMchTransferIdField(String tradeResult)
             throws Exception {
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("respCode", "SUCCESS");
@@ -300,7 +306,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
         fields.put("transferAmount", "10");
         fields.put("applyDate", "2026-08-18 01:02:03");
         fields.put("tradeNo", "provider-1");
-        fields.put("tradeResult", "4");
+        fields.put("tradeResult", tradeResult);
         fields.put("signType", "MD5");
         fields.put("sign", signer.sign(fields, "secret"));
         when(httpClient.postForm(any(), any())).thenReturn(response(fields));
@@ -318,7 +324,20 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                         INITIATED_AT,
                         "provider-1"));
 
-        assertThat(result.getStatus()).isEqualTo(TransferOrderStatus.PROCESSING);
+        TransferOrderStatus expected = switch (tradeResult) {
+            case "2" -> TransferOrderStatus.FAILED;
+            case "3" -> TransferOrderStatus.REJECTED;
+            default -> TransferOrderStatus.PROCESSING;
+        };
+        assertThat(result.getStatus()).isEqualTo(expected);
+        assertThat(logs.messages(Level.INFO)).anySatisfy(message -> assertThat(message)
+                .contains("queryResult=SUCCEEDED", "paymentStatus=" + expected));
+        assertThat(logs.messages(Level.WARN)).isEmpty();
+        assertThat(logs.messages(Level.ERROR)).isEmpty();
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(orderQueryRateLimiter, httpClient);
+        order.verify(orderQueryRateLimiter).acquire(TRANSACTION_NO);
+        order.verify(httpClient).postForm(any(), any());
+        verifyNoInteractions(initiationRecorder, subTransactions);
         verify(httpClient).postForm(
                 eq(URI.create(
                         "https://query.example.test/custom-transfer-status")),
@@ -337,6 +356,9 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 .isInstanceOf(UnsupportedPaymentQueryException.class);
 
         verifyNoInteractions(orderQueryRateLimiter, httpClient);
+        assertThat(logs.messages()).contains("queryResult=UNSUPPORTED").doesNotContain("stack=");
+        assertThat(logs.messages(Level.WARN)).isEmpty();
+        assertThat(logs.messages(Level.ERROR)).isEmpty();
     }
 
     @Test
@@ -353,7 +375,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
         when(httpClient.postForm(any(), any())).thenReturn(response(fields));
 
         MchBalanceQueryResult result = strategy.queryMchBalance(
-                new MchBalanceQueryRequest(new PaymentQueryConfig(
+                new MchBalanceQueryRequest(99L, new PaymentQueryConfig(
                         "merchant-1",
                         "520",
                         URI.create(
@@ -365,6 +387,8 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 eq(URI.create("https://query.example.test/custom-balance")),
                 any());
         verifyNoInteractions(orderQueryRateLimiter);
+        assertThat(logs.messages()).contains("queryType=MCH_BALANCE", "paymentChannelId=99")
+                .contains("bodyBytes=", "bodySha256=", "queryResult=SUCCEEDED");
     }
 
     @Test
@@ -398,7 +422,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
         assertThatThrownBy(() -> strategy.queryTransferOrder(validTransferQuery()))
                 .isInstanceOf(PaymentQueryExecutionException.class)
                 .cause()
-                .hasMessage("MchMd5 Provider HTTP status is not successful");
+                .hasMessage("MchMd5 Provider HTTP status is not successful: 503");
     }
 
     @Test
@@ -421,6 +445,53 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 .cause()
                 .hasMessage(
                         "MchMd5 Provider Amount does not match expected Amount for field transferAmount");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HTTP_STATUS", "PROVIDER_RESULT", "RESPONSE_VERIFY", "RESPONSE_BIND", "RATE_LIMIT", "HTTP_EXCHANGE"})
+    void queryDiagnosticsIdentifyFailurePhaseWithoutRawPayload(String phase) throws Exception {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("respCode", phase.equals("PROVIDER_RESULT") ? "DECLINED" : "SUCCESS");
+        fields.put("errorMsg", "Provider denied secret=private-key");
+        fields.put("mchId", "merchant-1");
+        fields.put("mchTransferId", TRANSACTION_NO);
+        fields.put("transferAmount", phase.equals("RESPONSE_BIND") ? "11" : "10");
+        fields.put("applyDate", "2026-08-18 01:02:03");
+        fields.put("tradeNo", "provider-1");
+        fields.put("tradeResult", "4");
+        fields.put("signType", "MD5");
+        fields.put("sign", signer.sign(fields, "secret"));
+        if (phase.equals("RESPONSE_VERIFY")) fields.put("sign", "private-signature");
+        ProviderHttpResponse response = phase.equals("HTTP_STATUS")
+                ? ProviderHttpResponse.fromBytes(503, "secret=private-body".getBytes(StandardCharsets.UTF_8), "text/plain")
+                : response(fields);
+        when(httpClient.postForm(any(), any())).thenReturn(response);
+        IllegalStateException redisFailure = new IllegalStateException("Redis unavailable secret=private-key");
+        if (phase.equals("RATE_LIMIT")) when(orderQueryRateLimiter.acquire(any())).thenThrow(redisFailure);
+        if (phase.equals("HTTP_EXCHANGE")) when(httpClient.postForm(any(), any()))
+                .thenThrow(new PaymentProviderTransportException("connection timed out secret=private-key"));
+        assertThatThrownBy(() -> strategy.queryTransferOrder(validTransferQuery()))
+                .isInstanceOf(phase.equals("RATE_LIMIT") ? IllegalStateException.class : PaymentQueryExecutionException.class);
+        Level level = phase.equals("RATE_LIMIT") || phase.equals("HTTP_EXCHANGE") ? Level.ERROR : Level.WARN;
+        assertThat(logs.messages(level)).anySatisfy(message -> assertThat(message)
+                .contains("event=payment.query.failed", "phase=" + phase, "transactionNo=" + TRANSACTION_NO));
+        assertThat(logs.messages()).doesNotContain("private-key", "private-signature", "private-body", fields.get("sign"));
+        if (phase.equals("PROVIDER_RESULT")) assertThat(logs.messages()).contains(
+                "responseVerified=false", "providerCode=DECLINED", "providerReason=Provider denied");
+        if (phase.equals("HTTP_STATUS")) assertThat(logs.messages()).contains("httpStatus=503", "not successful: 503");
+        if (phase.equals("RATE_LIMIT")) verifyNoInteractions(httpClient);
+        verifyNoInteractions(initiationRecorder, subTransactions);
+    }
+
+    @Test
+    void orderRateLimitIsAnInfoOutcomeWithoutHttpOrStacks() {
+        when(orderQueryRateLimiter.acquire(TRANSACTION_NO)).thenReturn(QueryRateLimitDecision.denied(Duration.ofMillis(1201)));
+        assertThatThrownBy(() -> strategy.queryTransferOrder(validTransferQuery()))
+                .isInstanceOf(PaymentOrderQueryRateLimitedException.class);
+        assertThat(logs.messages()).contains("queryResult=RATE_LIMITED", "retryAfterMs=1201").doesNotContain("stack=");
+        assertThat(logs.messages(Level.WARN)).isEmpty();
+        assertThat(logs.messages(Level.ERROR)).isEmpty();
+        verifyNoInteractions(httpClient);
     }
 
     private CollectionOrderQueryRequest collectionOrderQueryRequest() {

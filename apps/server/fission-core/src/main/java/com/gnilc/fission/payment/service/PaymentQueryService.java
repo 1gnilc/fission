@@ -5,6 +5,9 @@ import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
+import com.gnilc.fission.payment.PaymentErrorSanitizer;
+import com.gnilc.fission.payment.entity.enums.PaymentProvider;
+import com.gnilc.fission.payment.http.PaymentProviderTransportException;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
@@ -25,6 +28,8 @@ import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimited
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -39,6 +44,7 @@ import java.time.Duration;
  */
 @Service
 public class PaymentQueryService {
+    private static final Logger LOGGER = LoggerFactory.getLogger(PaymentQueryService.class);
     private final PaymentTransactionService paymentTransactionService;
     private final PaymentChannelService paymentChannelService;
     private final PaymentChannelStrategyRegistry strategyRegistry;
@@ -60,82 +66,196 @@ public class PaymentQueryService {
 
     /** 使用交易快照事实和当前通道查询配置查询对应的代收订单。 */
     public CollectionOrderQueryVo queryCollectionOrder(String transactionNo) {
-        PaymentTransactionBo transaction = requireTransaction(
-                transactionNo,
-                PaymentTransactionType.DEPOSIT,
-                PaymentOperation.COLLECTION);
-        PaymentChannelBo channel = paymentChannelService.getForQuery(
-                transaction.getPaymentChannelId());
-        PaymentChannelStrategy strategy = strategyRegistry.require(
-                transaction.getProvider());
-        CollectionOrderQueryResult result = execute(
-                () -> strategy.queryCollectionOrder(new CollectionOrderQueryRequest(
-                        collectionConfig(transaction, channel),
-                        transaction.getTransactionNo(),
-                        transaction.getAmount(),
-                        transaction.getInitiatedAt(),
-                        transaction.getProviderTransactionNo())),
-                i18nMessageService.get(
-                        "system.payment.query.collection.unsupported"),
-                i18nMessageService.get(
-                        "system.payment.query.collection.failed"));
-        return new CollectionOrderQueryVo(
-                result.getStatus(),
-                result.getProviderTransactionNo(),
-                result.getOriginalAmount(),
-                result.getPaidAmount(),
-                clock.instant());
+        long started = System.nanoTime();
+        String reference = PaymentErrorSanitizer.transactionNo(transactionNo);
+        String phase = "TRANSACTION_LOOKUP";
+        Long paymentChannelId = null;
+        PaymentProvider provider = null;
+        LOGGER.info("event=payment.query.application.started queryType=COLLECTION_ORDER transactionNo={}", reference);
+        try {
+            PaymentTransactionBo transaction = requireTransaction(
+                    transactionNo,
+                    PaymentTransactionType.DEPOSIT,
+                    PaymentOperation.COLLECTION);
+            provider = transaction.getProvider();
+            paymentChannelId = transaction.getPaymentChannelId();
+            phase = "CHANNEL_CONFIG";
+            LOGGER.debug("event=payment.query.application.step queryType=COLLECTION_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            PaymentChannelBo channel = paymentChannelService.getForQuery(
+                    transaction.getPaymentChannelId());
+            phase = "STRATEGY_RESOLVE";
+            LOGGER.debug("event=payment.query.application.step queryType=COLLECTION_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            PaymentChannelStrategy strategy = strategyRegistry.require(
+                    transaction.getProvider());
+            phase = "QUERY_CONFIG";
+            LOGGER.debug("event=payment.query.application.step queryType=COLLECTION_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            PaymentQueryConfig config = collectionConfig(transaction, channel);
+            phase = "PROVIDER_QUERY";
+            LOGGER.debug("event=payment.query.application.step queryType=COLLECTION_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            CollectionOrderQueryResult result = execute(
+                    () -> strategy.queryCollectionOrder(new CollectionOrderQueryRequest(
+                            config,
+                            transaction.getTransactionNo(),
+                            transaction.getAmount(),
+                            transaction.getInitiatedAt(),
+                            transaction.getProviderTransactionNo())),
+                    i18nMessageService.get(
+                            "system.payment.query.collection.unsupported"),
+                    i18nMessageService.get(
+                            "system.payment.query.collection.failed"));
+            phase = "RESULT_MAPPING";
+            LOGGER.debug("event=payment.query.application.step queryType=COLLECTION_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            var view = new CollectionOrderQueryVo(
+                    result.getStatus(),
+                    result.getProviderTransactionNo(),
+                    result.getOriginalAmount(),
+                    result.getPaidAmount(),
+                    clock.instant());
+            LOGGER.info("event=payment.query.application.completed queryType=COLLECTION_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} queryResult=SUCCEEDED paymentStatus={} elapsedMs={}",
+                    reference, paymentChannelId, provider, result.getStatus(), (System.nanoTime() - started) / 1_000_000);
+            return view;
+        } catch (RuntimeException exception) {
+            logQueryFailure("COLLECTION_ORDER", reference, paymentChannelId, provider, phase, started, exception);
+            throw exception;
+        }
     }
 
     /** 使用交易快照事实和当前通道查询配置查询对应的代付订单。 */
     public TransferOrderQueryVo queryTransferOrder(String transactionNo) {
-        PaymentTransactionBo transaction = requireTransaction(
-                transactionNo,
-                PaymentTransactionType.WITHDRAWAL,
-                PaymentOperation.TRANSFER);
-        PaymentChannelBo channel = paymentChannelService.getForQuery(
-                transaction.getPaymentChannelId());
-        PaymentChannelStrategy strategy = strategyRegistry.require(
-                transaction.getProvider());
-        TransferOrderQueryResult result = execute(
-                () -> strategy.queryTransferOrder(new TransferOrderQueryRequest(
-                        transferConfig(transaction, channel),
-                        transaction.getTransactionNo(),
-                        transaction.getAmount(),
-                        transaction.getInitiatedAt(),
-                        transaction.getProviderTransactionNo())),
-                i18nMessageService.get(
-                        "system.payment.query.transfer.unsupported"),
-                i18nMessageService.get(
-                        "system.payment.query.transfer.failed"));
-        return new TransferOrderQueryVo(
-                result.getStatus(),
-                result.getProviderTransactionNo(),
-                result.getTransferAmount(),
-                clock.instant());
+        long started = System.nanoTime();
+        String reference = PaymentErrorSanitizer.transactionNo(transactionNo);
+        String phase = "TRANSACTION_LOOKUP";
+        Long paymentChannelId = null;
+        PaymentProvider provider = null;
+        LOGGER.info("event=payment.query.application.started queryType=TRANSFER_ORDER transactionNo={}", reference);
+        try {
+            PaymentTransactionBo transaction = requireTransaction(
+                    transactionNo,
+                    PaymentTransactionType.WITHDRAWAL,
+                    PaymentOperation.TRANSFER);
+            provider = transaction.getProvider();
+            paymentChannelId = transaction.getPaymentChannelId();
+            phase = "CHANNEL_CONFIG";
+            LOGGER.debug("event=payment.query.application.step queryType=TRANSFER_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            PaymentChannelBo channel = paymentChannelService.getForQuery(
+                    transaction.getPaymentChannelId());
+            phase = "STRATEGY_RESOLVE";
+            LOGGER.debug("event=payment.query.application.step queryType=TRANSFER_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            PaymentChannelStrategy strategy = strategyRegistry.require(
+                    transaction.getProvider());
+            phase = "QUERY_CONFIG";
+            LOGGER.debug("event=payment.query.application.step queryType=TRANSFER_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            PaymentQueryConfig config = transferConfig(transaction, channel);
+            phase = "PROVIDER_QUERY";
+            LOGGER.debug("event=payment.query.application.step queryType=TRANSFER_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            TransferOrderQueryResult result = execute(
+                    () -> strategy.queryTransferOrder(new TransferOrderQueryRequest(
+                            config,
+                            transaction.getTransactionNo(),
+                            transaction.getAmount(),
+                            transaction.getInitiatedAt(),
+                            transaction.getProviderTransactionNo())),
+                    i18nMessageService.get(
+                            "system.payment.query.transfer.unsupported"),
+                    i18nMessageService.get(
+                            "system.payment.query.transfer.failed"));
+            phase = "RESULT_MAPPING";
+            LOGGER.debug("event=payment.query.application.step queryType=TRANSFER_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} phase={}",
+                    reference, paymentChannelId, provider, phase);
+            var view = new TransferOrderQueryVo(
+                    result.getStatus(),
+                    result.getProviderTransactionNo(),
+                    result.getTransferAmount(),
+                    clock.instant());
+            LOGGER.info("event=payment.query.application.completed queryType=TRANSFER_ORDER transactionNo={} "
+                    + "paymentChannelId={} provider={} queryResult=SUCCEEDED paymentStatus={} elapsedMs={}",
+                    reference, paymentChannelId, provider, result.getStatus(), (System.nanoTime() - started) / 1_000_000);
+            return view;
+        } catch (RuntimeException exception) {
+            logQueryFailure("TRANSFER_ORDER", reference, paymentChannelId, provider, phase, started, exception);
+            throw exception;
+        }
     }
 
     /** 查询当前支付通道的 Mch 余额，并只在成功后刷新可用余额字段。 */
     public MchBalanceQueryVo queryMchBalance(Long paymentChannelId) {
-        PaymentChannelBo channel = paymentChannelService
-                .getForQuery(paymentChannelId);
-        PaymentChannelStrategy strategy = strategyRegistry.require(
-                channel.getProvider());
-        MchBalanceQueryResult result = execute(
-                () -> strategy.queryMchBalance(new MchBalanceQueryRequest(
-                        mchBalanceConfig(channel))),
-                i18nMessageService.get(
-                        "system.payment.query.mchBalance.unsupported"),
-                i18nMessageService.get(
-                        "system.payment.query.mchBalance.failed"));
-        // Provider 查询和验签全部成功后才覆盖旧余额；失败时保留原值。
-        paymentChannelService.updateAvailableBalance(
-                channel.getId(), result.getAvailableAmount());
-        return new MchBalanceQueryVo(
-                result.getTotalAmount(),
-                result.getFrozenAmount(),
-                result.getAvailableAmount(),
-                clock.instant());
+        long started = System.nanoTime();
+        String phase = "CHANNEL_CONFIG";
+        PaymentProvider provider = null;
+        LOGGER.info("event=payment.query.application.started queryType=MCH_BALANCE paymentChannelId={}", paymentChannelId);
+        try {
+            PaymentChannelBo channel = paymentChannelService
+                    .getForQuery(paymentChannelId);
+            provider = channel.getProvider();
+            phase = "STRATEGY_RESOLVE";
+            LOGGER.debug("event=payment.query.application.step queryType=MCH_BALANCE paymentChannelId={} "
+                    + "provider={} phase={}",
+                    paymentChannelId, provider, phase);
+            PaymentChannelStrategy strategy = strategyRegistry.require(
+                    channel.getProvider());
+            phase = "QUERY_CONFIG";
+            LOGGER.debug("event=payment.query.application.step queryType=MCH_BALANCE paymentChannelId={} "
+                    + "provider={} phase={}",
+                    paymentChannelId, provider, phase);
+            PaymentQueryConfig config = mchBalanceConfig(channel);
+            phase = "PROVIDER_QUERY";
+            LOGGER.debug("event=payment.query.application.step queryType=MCH_BALANCE paymentChannelId={} "
+                    + "provider={} phase={}",
+                    paymentChannelId, provider, phase);
+            MchBalanceQueryResult result = execute(
+                    () -> strategy.queryMchBalance(new MchBalanceQueryRequest(
+                            channel.getId(), config)),
+                    i18nMessageService.get(
+                            "system.payment.query.mchBalance.unsupported"),
+                    i18nMessageService.get(
+                            "system.payment.query.mchBalance.failed"));
+            LOGGER.info("event=payment.query.provider.completed queryType=MCH_BALANCE paymentChannelId={} "
+                    + "provider={} queryResult=SUCCEEDED",
+                    paymentChannelId, provider);
+            phase = "BALANCE_UPDATE";
+            LOGGER.debug("event=payment.query.application.step queryType=MCH_BALANCE paymentChannelId={} "
+                    + "provider={} phase={}",
+                    paymentChannelId, provider, phase);
+            // Only a successful Provider query can replace the stored available balance.
+            paymentChannelService.updateAvailableBalance(
+                    channel.getId(), result.getAvailableAmount());
+            phase = "RESULT_MAPPING";
+            LOGGER.debug("event=payment.query.application.step queryType=MCH_BALANCE paymentChannelId={} "
+                    + "provider={} phase={}",
+                    paymentChannelId, provider, phase);
+            var view = new MchBalanceQueryVo(
+                    result.getTotalAmount(),
+                    result.getFrozenAmount(),
+                    result.getAvailableAmount(),
+                    clock.instant());
+            LOGGER.info("event=payment.query.application.completed queryType=MCH_BALANCE paymentChannelId={} "
+                    + "provider={} queryResult=SUCCEEDED balanceUpdate=SAVED elapsedMs={}",
+                    paymentChannelId, provider, (System.nanoTime() - started) / 1_000_000);
+            return view;
+        } catch (RuntimeException exception) {
+            logQueryFailure("MCH_BALANCE", "notApplicable", paymentChannelId, provider, phase, started, exception);
+            throw exception;
+        }
     }
 
     private PaymentTransactionBo requireTransaction(
@@ -238,6 +358,33 @@ public class PaymentQueryService {
             throw new PaymentChannelStrategyContractException(
                     "Unsupported PaymentQueryException subtype", exception);
         }
+    }
+
+    private void logQueryFailure(
+            String queryType, String transactionNo, Long paymentChannelId, PaymentProvider provider,
+            String phase, long started, RuntimeException exception) {
+        Throwable cause = exception.getCause();
+        if (cause instanceof UnsupportedPaymentQueryException
+                || cause instanceof PaymentOrderQueryRateLimitedException) {
+            LOGGER.info("event=payment.query.application.stopped queryType={} transactionNo={} paymentChannelId={} "
+                    + "provider={} phase={} queryResult={} retryAfterMs={} elapsedMs={}",
+                    queryType, transactionNo, paymentChannelId, provider, phase,
+                    cause instanceof UnsupportedPaymentQueryException ? "UNSUPPORTED" : "RATE_LIMITED",
+                    cause instanceof PaymentOrderQueryRateLimitedException limited ? limited.getRetryAfter().toMillis() : null,
+                    (System.nanoTime() - started) / 1_000_000);
+            return;
+        }
+        var logger = cause instanceof PaymentQueryExecutionException
+                && !(cause.getCause() instanceof PaymentProviderTransportException) ? LOGGER.atWarn() : LOGGER.atError();
+        logger.log("event=payment.query.application.failed queryType={} transactionNo={} paymentChannelId={} "
+                + "provider={} phase={} providerQuery={} balanceUpdate={} reason={} elapsedMs={} stack={}",
+                queryType, transactionNo, paymentChannelId, provider, phase,
+                ("BALANCE_UPDATE".equals(phase) || "RESULT_MAPPING".equals(phase)) ? "SUCCEEDED" : "NOT_COMPLETED",
+                "BALANCE_UPDATE".equals(phase) ? "FAILED"
+                        : "MCH_BALANCE".equals(queryType) && "RESULT_MAPPING".equals(phase) ? "SAVED" : "NOT_ATTEMPTED",
+                PaymentErrorSanitizer.reason(cause instanceof PaymentQueryExecutionException && cause.getCause() != null
+                        ? cause.getCause() : exception),
+                (System.nanoTime() - started) / 1_000_000, PaymentErrorSanitizer.stackTrace(exception));
     }
 
     private long ceilingSeconds(Duration duration) {

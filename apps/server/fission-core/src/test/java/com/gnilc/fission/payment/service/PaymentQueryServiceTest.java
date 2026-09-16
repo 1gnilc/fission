@@ -22,6 +22,11 @@ import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimited
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
 import org.junit.jupiter.api.BeforeEach;
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import static org.mockito.Mockito.doThrow;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -187,6 +192,7 @@ class PaymentQueryServiceTest {
         ArgumentCaptor<MchBalanceQueryRequest> request =
                 ArgumentCaptor.forClass(MchBalanceQueryRequest.class);
         verify(strategy).queryMchBalance(request.capture());
+        assertThat(request.getValue().getPaymentChannelId()).isEqualTo(9L);
         assertThat(request.getValue().getConfig().getMchId()).isEqualTo("mch-1");
         assertThat(request.getValue().getConfig().getProviderChannelCode())
                 .isEqualTo("520");
@@ -332,6 +338,71 @@ class PaymentQueryServiceTest {
         assertInvalidCollectionSnapshot(
                 transaction,
                 "Payment Query Initiated At is missing");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void expectedQueryStopsUseInfoWithoutFailureStacks(boolean rateLimited) throws Exception {
+        when(transactions.getByTransactionNo("DEP-1", false)).thenReturn(collectionTransaction());
+        when(strategy.queryCollectionOrder(any())).thenThrow(rateLimited
+                ? new PaymentOrderQueryRateLimitedException(Duration.ofMillis(1201))
+                : new UnsupportedPaymentQueryException());
+        try (PaymentLogCapture logs = new PaymentLogCapture(Level.INFO)) {
+            assertThatThrownBy(() -> queries.queryCollectionOrder("DEP-1"))
+                    .isInstanceOf(IllegalConditionException.class);
+            assertThat(logs.messages()).contains("queryResult=" + (rateLimited ? "RATE_LIMITED" : "UNSUPPORTED"))
+                    .doesNotContain("stack=", "secret");
+            if (rateLimited) assertThat(logs.messages()).contains("retryAfterMs=1201");
+            assertThat(logs.messages(Level.WARN)).isEmpty();
+            assertThat(logs.messages(Level.ERROR)).isEmpty();
+        }
+    }
+
+    @Test
+    void failedPaymentStateIsStillASuccessfulQuery() throws Exception {
+        when(transactions.getByTransactionNo("TRF-1", false)).thenReturn(transferTransaction());
+        when(strategy.queryTransferOrder(any())).thenReturn(new TransferOrderQueryResult(
+                TransferOrderStatus.FAILED, "PROVIDER-2", new BigDecimal("80")));
+        try (PaymentLogCapture logs = new PaymentLogCapture(Level.INFO)) {
+            assertThat(queries.queryTransferOrder("TRF-1").getStatus()).isEqualTo(TransferOrderStatus.FAILED);
+            assertThat(logs.messages(Level.INFO)).anySatisfy(message -> assertThat(message)
+                    .contains("queryResult=SUCCEEDED", "paymentStatus=FAILED", "transactionNo=TRF-1"));
+            assertThat(logs.messages(Level.ERROR)).isEmpty();
+            assertThat(logs.messages(Level.WARN)).isEmpty();
+        }
+        verify(transactions, never()).updateById(any());
+        verify(channels, never()).updateAvailableBalance(any(), any());
+    }
+
+    @Test
+    void balancePersistenceFailurePreservesProviderSuccessAndOriginalException() throws Exception {
+        when(strategy.queryMchBalance(any())).thenReturn(new MchBalanceQueryResult(null, null, BigDecimal.TEN));
+        IllegalStateException failure = new IllegalStateException("balance save failed", new IllegalArgumentException("secret=private-value"));
+        doThrow(failure).when(channels).updateAvailableBalance(9L, BigDecimal.TEN);
+        try (PaymentLogCapture logs = new PaymentLogCapture(Level.INFO)) {
+            assertThatThrownBy(() -> queries.queryMchBalance(9L)).isSameAs(failure);
+            assertThat(logs.messages(Level.ERROR)).singleElement().asString()
+                    .contains("paymentChannelId=9", "phase=BALANCE_UPDATE", "providerQuery=SUCCEEDED",
+                            "balanceUpdate=FAILED", "Caused by:")
+                    .doesNotContain("private-value");
+            assertThat(logs.messages()).doesNotContain("event=payment.query.application.completed");
+        }
+        verify(strategy).queryMchBalance(any());
+        verify(channels).updateAvailableBalance(9L, BigDecimal.TEN);
+    }
+
+    @Test
+    void invalidCurrentEndpointFailsDuringConfigBeforeCallingProvider() throws Exception {
+        when(transactions.getByTransactionNo("DEP-1", false)).thenReturn(collectionTransaction());
+        PaymentChannelBo channel = channel();
+        channel.setCollectionOrderQueryEndpoint("https://provider.test/invalid uri?secret=private-value");
+        when(channels.getForQuery(9L)).thenReturn(channel);
+        try (PaymentLogCapture logs = new PaymentLogCapture(Level.INFO)) {
+            assertThatThrownBy(() -> queries.queryCollectionOrder("DEP-1")).isInstanceOf(IllegalArgumentException.class);
+            assertThat(logs.messages(Level.ERROR)).singleElement().asString()
+                    .contains("phase=QUERY_CONFIG", "paymentChannelId=9").doesNotContain("private-value");
+        }
+        verify(strategy, never()).queryCollectionOrder(any());
     }
 
     private void assertInvalidCollectionSnapshot(

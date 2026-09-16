@@ -345,32 +345,78 @@ public final class SuppayPaymentChannelStrategy
     @Override
     public TransferOrderQueryResult queryTransferOrder(
             TransferOrderQueryRequest request) throws PaymentQueryException {
+        LOGGER.info("event=payment.query.stopped provider={} queryType=TRANSFER_ORDER transactionNo={} "
+                + "queryResult=UNSUPPORTED",
+                provider(), PaymentErrorSanitizer.transactionNo(request == null ? null : request.getTransactionNo()));
         throw new UnsupportedPaymentQueryException();
     }
 
     @Override
     public MchBalanceQueryResult queryMchBalance(
             MchBalanceQueryRequest request) throws PaymentQueryException {
+        Long channelId = request == null ? null : request.getPaymentChannelId();
+        long started = System.nanoTime();
+        String phase = "REQUEST_BUILD";
+        LOGGER.info("event=payment.query.started provider={} queryType=MCH_BALANCE paymentChannelId={}", provider(), channelId);
         try {
             PreparedQuery prepared = prepareBalanceQuery(request);
-            ProviderHttpResponse response = httpClient.postForm(
-                    prepared.getEndpoint(), prepared.getEncodedBody());
+            phase = "HTTP_EXCHANGE";
+            long sent = System.nanoTime();
+            LOGGER.info("event=payment.query.http.started provider={} queryType=MCH_BALANCE paymentChannelId={} "
+                    + "method=POST endpoint={}",
+                    provider(), channelId, PaymentErrorSanitizer.endpoint(prepared.getEndpoint()));
+            ProviderHttpResponse response = httpClient.postForm(prepared.getEndpoint(), prepared.getEncodedBody());
+            LOGGER.info("event=payment.query.http.received provider={} queryType=MCH_BALANCE paymentChannelId={} "
+                    + "httpStatus={} contentType={} bodyBytes={} bodySha256={} elapsedMs={}",
+                    provider(), channelId, response == null ? null : response.getStatusCode(),
+                    response == null ? "missing" : PaymentErrorSanitizer.sanitize(response.getContentType(), "missing"),
+                    response == null ? null : response.getBodyBytes(), response == null ? null : response.getBodySha256(),
+                    (System.nanoTime() - sent) / 1_000_000);
+            phase = "HTTP_STATUS";
             requireSuccessfulQueryResponse(response);
+            phase = "RESPONSE_PARSE";
+            LOGGER.debug("event=payment.query.step provider={} queryType=MCH_BALANCE paymentChannelId={} phase={}", provider(), channelId, phase);
             LinkedHashMap<String, String> fields = parseJson(response);
+            phase = "PROVIDER_RESULT";
+            if (!"SUCCESS".equals(fields.get("code"))) {
+                LOGGER.warn("event=payment.query.provider.rejected provider={} queryType=MCH_BALANCE "
+                        + "paymentChannelId={} responseVerified=false providerCode={} providerReason={}",
+                        provider(), channelId, PaymentErrorSanitizer.sanitize(fields.get("code"), "missing"),
+                        PaymentErrorSanitizer.sanitize(fields.get("msg"), "missing"));
+            }
             requireEqual(fields, "code", "SUCCESS");
+            phase = "RESPONSE_VERIFY";
+            LOGGER.debug("event=payment.query.step provider={} queryType=MCH_BALANCE paymentChannelId={} phase={}", provider(), channelId, phase);
             verifySignedFields(fields, prepared.getSecret());
+            phase = "RESPONSE_BIND";
+            LOGGER.debug("event=payment.query.step provider={} queryType=MCH_BALANCE paymentChannelId={} phase={}", provider(), channelId, phase);
             requireEqual(fields, "mch_id", prepared.getMchId());
+            phase = "RESULT_MAPPING";
             BigDecimal balance = decimal(fields, "balance");
             if (balance.signum() < 0) {
                 throw new SuppayProtocolException("BALANCE_INVALID");
             }
+            LOGGER.info("event=payment.query.completed provider={} queryType=MCH_BALANCE paymentChannelId={} "
+                    + "queryResult=SUCCEEDED elapsedMs={}",
+                    provider(), channelId, (System.nanoTime() - started) / 1_000_000);
             return new MchBalanceQueryResult(null, null, balance);
-        } catch (PaymentProviderTransportException
-                | SuppayProtocolException
-                | IllegalArgumentException exception) {
-            throw new PaymentQueryExecutionException(
-                    "PAYMENT_QUERY_EXECUTION_FAILED", exception);
+        } catch (PaymentProviderTransportException | SuppayProtocolException | IllegalArgumentException exception) {
+            logBalanceQueryFailure(channelId, phase, started, exception);
+            throw new PaymentQueryExecutionException("PAYMENT_QUERY_EXECUTION_FAILED", exception);
+        } catch (RuntimeException exception) {
+            logBalanceQueryFailure(channelId, phase, started, exception);
+            throw exception;
         }
+    }
+
+    private void logBalanceQueryFailure(Long channelId, String phase, long started, Exception exception) {
+        var logger = exception instanceof PaymentProviderTransportException
+                || exception instanceof RuntimeException && !(exception instanceof IllegalArgumentException)
+                ? LOGGER.atError() : LOGGER.atWarn();
+        logger.log("event=payment.query.failed provider={} queryType=MCH_BALANCE paymentChannelId={} phase={} "
+                + "reason={} elapsedMs={} stack={}",
+                provider(), channelId, phase, PaymentErrorSanitizer.reason(exception),
+                (System.nanoTime() - started) / 1_000_000, PaymentErrorSanitizer.stackTrace(exception));
     }
 
     @Override
@@ -741,28 +787,41 @@ public final class SuppayPaymentChannelStrategy
 
     private PreparedQuery prepareBalanceQuery(MchBalanceQueryRequest request)
             throws SuppayProtocolException {
-        if (request == null) {
-            throw new SuppayProtocolException(
-                    "Suppay Mch Balance Query request is missing");
+        Long channelId = request == null ? null : request.getPaymentChannelId();
+        String phase = "REQUEST_VALIDATE";
+        long started = System.nanoTime();
+        try {
+            LOGGER.debug("event=payment.query.step provider={} queryType=MCH_BALANCE paymentChannelId={} phase={}", provider(), channelId, phase);
+            if (request == null) {
+                throw new SuppayProtocolException(
+                        "Suppay Mch Balance Query request is missing");
+            }
+            if (request.getConfig() == null) {
+                throw new SuppayProtocolException(
+                        "Suppay Mch Balance Query config is missing");
+            }
+            requireSafeEndpoint(request.getConfig().getEndpoint());
+            requireNonBlank(request.getConfig().getMchId(), "MCH_ID_MISSING");
+            requireNonBlank(request.getConfig().getSecret(), "SECRET_MISSING");
+            LinkedHashMap<String, String> fields = new LinkedHashMap<>();
+            fields.put("mch_id", request.getConfig().getMchId());
+            fields.put("querydate", DATE_FORMATTER.format(clock.instant()));
+            phase = "REQUEST_SIGN";
+            LOGGER.debug("event=payment.query.step provider={} queryType=MCH_BALANCE paymentChannelId={} phase={}", provider(), channelId, phase);
+            fields.put("sign", signer.sign(fields, request.getConfig().getSecret()));
+            phase = "REQUEST_ENCODE";
+            LOGGER.debug("event=payment.query.step provider={} queryType=MCH_BALANCE paymentChannelId={} phase={}", provider(), channelId, phase);
+            String encodedBody = PaymentProviderFormCodec.encode(fields);
+            PaymentTransactionDataRules.requireRequest(encodedBody);
+            return new PreparedQuery(
+                    request.getConfig().getMchId(),
+                    request.getConfig().getEndpoint(),
+                    request.getConfig().getSecret(),
+                    encodedBody);
+        } catch (SuppayProtocolException | RuntimeException exception) {
+            logBalanceQueryFailure(channelId, phase, started, exception);
+            throw exception;
         }
-        if (request.getConfig() == null) {
-            throw new SuppayProtocolException(
-                    "Suppay Mch Balance Query config is missing");
-        }
-        requireSafeEndpoint(request.getConfig().getEndpoint());
-        requireNonBlank(request.getConfig().getMchId(), "MCH_ID_MISSING");
-        requireNonBlank(request.getConfig().getSecret(), "SECRET_MISSING");
-        LinkedHashMap<String, String> fields = new LinkedHashMap<>();
-        fields.put("mch_id", request.getConfig().getMchId());
-        fields.put("querydate", DATE_FORMATTER.format(clock.instant()));
-        fields.put("sign", signer.sign(fields, request.getConfig().getSecret()));
-        String encodedBody = PaymentProviderFormCodec.encode(fields);
-        PaymentTransactionDataRules.requireRequest(encodedBody);
-        return new PreparedQuery(
-                request.getConfig().getMchId(),
-                request.getConfig().getEndpoint(),
-                request.getConfig().getSecret(),
-                encodedBody);
     }
 
     private void requireSuccessfulQueryResponse(ProviderHttpResponse response)
@@ -778,7 +837,7 @@ public final class SuppayPaymentChannelStrategy
         if (response.getStatusCode() < 200
                 || response.getStatusCode() >= 300) {
             throw new SuppayProtocolException(
-                    "Suppay Provider HTTP status is not successful");
+                    "Suppay Provider HTTP status is not successful: " + response.getStatusCode());
         }
     }
 

@@ -1,5 +1,8 @@
 package com.gnilc.fission.payment.strategy.provider.shpay;
 
+import java.time.Duration;
+import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimitedException;
+import com.gnilc.fission.payment.http.PaymentProviderTransportException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.fission.payment.entity.bo.ProviderCallbackLogBo;
@@ -332,10 +335,12 @@ class ShPayPaymentChannelStrategyTest {
                 """));
 
         var result = strategy.queryMchBalance(
-                new MchBalanceQueryRequest(queryConfig("balance")));
+                new MchBalanceQueryRequest(99L, queryConfig("balance")));
 
         assertThat(result.getAvailableAmount())
                 .isEqualByComparingTo("1500.123456");
+        assertThat(logs.messages()).contains("paymentChannelId=99", "queryType=MCH_BALANCE", "queryResult=SUCCEEDED")
+                .doesNotContain(SECRET, "mchtId=", "sign=");
     }
 
     @Test
@@ -548,7 +553,7 @@ class ShPayPaymentChannelStrategyTest {
         assertBalanceQueryFailure(
                 "SHPay Provider HTTP response body is missing");
         assertBalanceQueryFailure(
-                "SHPay Provider HTTP status is not successful");
+                "SHPay Provider HTTP status is not successful: 503");
         assertBalanceQueryFailure(
                 "SHPay Provider response Result is missing");
     }
@@ -663,6 +668,61 @@ class ShPayPaymentChannelStrategyTest {
         if (scenario.equals("mapping")) {
             verify(subTransactions, never()).apply(any());
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HTTP_STATUS", "PROVIDER_RESULT", "RESPONSE_PARSE", "RESPONSE_BIND", "RESULT_MAPPING", "HTTP_EXCHANGE"})
+    void queryLogsPreciseFailuresWithoutLeakingSignedGetParameters(String phase) throws Exception {
+        String body = """
+                {"success":true,"result":{"transNo":"SHPAY-ORDER-1","outTradeNo":"%s","transStatus":"%s","transAmt":"40.1234"}}
+                """.formatted(phase.equals("RESPONSE_BIND") ? "other-order" : TRANSACTION_NO,
+                        phase.equals("RESULT_MAPPING") ? "UNKNOWN" : "SUCCESS");
+        if (phase.equals("PROVIDER_RESULT")) body = """
+                {"success":false,"code":"DENIED","message":"Query denied secret=private-key sign=private-sign"}
+                """;
+        if (phase.equals("RESPONSE_PARSE")) body = "{\"secret\":\"private-key\",\"sign\":invalid-private-token}";
+        when(httpClient.get(any())).thenReturn(ProviderHttpResponse.fromBytes(
+                phase.equals("HTTP_STATUS") ? 503 : 200, body.getBytes(StandardCharsets.UTF_8), "application/json"));
+        if (phase.equals("HTTP_EXCHANGE")) when(httpClient.get(any()))
+                .thenThrow(new PaymentProviderTransportException("connection timed out secret=private-key"));
+        assertThatThrownBy(() -> strategy.queryCollectionOrder(new CollectionOrderQueryRequest(
+                queryConfig("pay-query"), TRANSACTION_NO, new BigDecimal("100.12"), NOW, "SHPAY-ORDER-1")))
+                .isInstanceOf(PaymentQueryExecutionException.class);
+        Level level = phase.equals("HTTP_EXCHANGE") ? Level.ERROR : Level.WARN;
+        assertThat(logs.messages(level)).anySatisfy(message -> assertThat(message)
+                .contains("phase=" + phase, "transactionNo=" + TRANSACTION_NO));
+        assertThat(logs.messages()).doesNotContain("private-key", "private-sign", "invalid-private-token", SECRET, "mchtId=", "outTradeNo=");
+        if (phase.equals("PROVIDER_RESULT")) assertThat(logs.messages()).contains(
+                "responseVerified=false", "providerCode=DENIED", "providerReason=Query denied");
+        if (phase.equals("HTTP_STATUS")) assertThat(logs.messages()).contains("httpStatus=503", "not successful: 503");
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(rateLimiter, httpClient);
+        order.verify(rateLimiter).acquire(TRANSACTION_NO);
+        order.verify(httpClient).get(any());
+    }
+
+    @Test
+    void rateLimitedQueryIsInfoAndDoesNotSendHttp() throws Exception {
+        when(rateLimiter.acquire(TRANSACTION_NO)).thenReturn(QueryRateLimitDecision.denied(Duration.ofSeconds(5)));
+        assertThatThrownBy(() -> strategy.queryCollectionOrder(new CollectionOrderQueryRequest(
+                queryConfig("pay-query"), TRANSACTION_NO, BigDecimal.TEN, NOW, null)))
+                .isInstanceOf(PaymentOrderQueryRateLimitedException.class);
+        assertThat(logs.messages()).contains("queryResult=RATE_LIMITED", "retryAfterMs=5000").doesNotContain("stack=");
+        assertThat(logs.messages(Level.WARN)).isEmpty();
+        assertThat(logs.messages(Level.ERROR)).isEmpty();
+        verify(httpClient, never()).get(any());
+    }
+
+    @Test
+    void unsignedQueryResponseDoesNotClaimSignatureVerification() throws Exception {
+        when(httpClient.get(any())).thenReturn(response("""
+                {"success":true,"result":{"appId":6293704266165152,"currency":"NGN","availableAmt":"0"}}
+                """));
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.DEBUG)) {
+            strategy.queryMchBalance(new MchBalanceQueryRequest(99L, queryConfig("balance")));
+            assertThat(capture.messages()).contains("phase=REQUEST_SIGN", "phase=RESPONSE_BIND", "queryResult=SUCCEEDED")
+                    .doesNotContain("phase=RESPONSE_VERIFY", "phase=RESPONSE_VERIFIED", SECRET, "mchtId=", "sign=");
+        }
+        verify(rateLimiter, never()).acquire(any());
     }
 
     private CollectionInitiationRequest collectionRequest() {

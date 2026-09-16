@@ -1,6 +1,8 @@
 package com.gnilc.fission.payment.strategy;
 
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
+import com.gnilc.fission.payment.PaymentErrorSanitizer;
+import org.slf4j.LoggerFactory;
 import com.gnilc.fission.payment.strategy.collection.CollectionCallbackContext;
 import com.gnilc.fission.payment.strategy.collection.CollectionInitiationRequest;
 import com.gnilc.fission.payment.strategy.collection.CollectionInitiationResult;
@@ -45,15 +47,19 @@ public interface PaymentChannelStrategy {
     default CollectionOrderQueryResult queryCollectionOrder(
             CollectionOrderQueryRequest request)
             throws PaymentQueryException {
+        LoggerFactory.getLogger(PaymentChannelStrategy.class).info(
+                "event=payment.query.stopped provider={} queryType=COLLECTION_ORDER transactionNo={} "
+                        + "queryResult=UNSUPPORTED",
+                provider(), PaymentErrorSanitizer.transactionNo(request == null ? null : request.getTransactionNo()));
         throw new UnsupportedPaymentQueryException();
     }
 
-    /** 查询代付订单，只返回经过验签和订单绑定校验的结果。 */
+    /** 查询代付订单，只返回通过对应 Provider 协议校验和订单绑定校验的结果。 */
     TransferOrderQueryResult queryTransferOrder(
             TransferOrderQueryRequest request)
             throws PaymentQueryException;
 
-    /** 查询 Mch 余额，只返回经过验签和 Mch 绑定校验的结果。 */
+    /** 查询 Mch 余额，只返回通过对应 Provider 协议校验和 Mch 绑定校验的结果。 */
     MchBalanceQueryResult queryMchBalance(
             MchBalanceQueryRequest request)
             throws PaymentQueryException;

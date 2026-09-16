@@ -204,14 +204,29 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     public final TransferOrderQueryResult queryTransferOrder(
             TransferOrderQueryRequest request)
             throws PaymentQueryException {
+        QueryContext context = newTransferOrderQueryContext(request);
+        LOGGER.info("event=payment.query.started provider={} queryType=TRANSFER_ORDER transactionNo={} paymentChannelId={}",
+                provider(), queryReference(context), queryChannelId(context));
         if (request != null && request.getConfig() == null) {
+            LOGGER.info("event=payment.query.stopped provider={} queryType=TRANSFER_ORDER transactionNo={} "
+                    + "paymentChannelId={} queryResult=UNSUPPORTED",
+                    provider(), queryReference(context), queryChannelId(context));
             throw new UnsupportedPaymentQueryException();
         }
-        QueryContext context = newTransferOrderQueryContext(request);
         try {
-            return executeTransferOrderQuery(context);
+            var result = executeTransferOrderQuery(context);
+            LOGGER.info("event=payment.query.completed provider={} queryType=TRANSFER_ORDER transactionNo={} "
+                    + "paymentChannelId={} queryResult=SUCCEEDED paymentStatus={} elapsedMs={}",
+                    provider(), queryReference(context), queryChannelId(context),
+                    result.getStatus(),
+                    (System.nanoTime() - context.executionState.started) / 1_000_000);
+            return result;
         } catch (PaymentQueryException exception) {
+            logQueryFailure(context, exception);
             requireLegalQueryFailure(context, exception);
+            throw exception;
+        } catch (RuntimeException exception) {
+            logQueryFailure(context, exception);
             throw exception;
         }
     }
@@ -221,14 +236,29 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     public final MchBalanceQueryResult queryMchBalance(
             MchBalanceQueryRequest request)
             throws PaymentQueryException {
+        QueryContext context = newMchBalanceQueryContext(request);
+        LOGGER.info("event=payment.query.started provider={} queryType=MCH_BALANCE transactionNo={} paymentChannelId={}",
+                provider(), queryReference(context), queryChannelId(context));
         if (request != null && request.getConfig() == null) {
+            LOGGER.info("event=payment.query.stopped provider={} queryType=MCH_BALANCE transactionNo={} "
+                    + "paymentChannelId={} queryResult=UNSUPPORTED",
+                    provider(), queryReference(context), queryChannelId(context));
             throw new UnsupportedPaymentQueryException();
         }
-        QueryContext context = newMchBalanceQueryContext(request);
         try {
-            return executeMchBalanceQuery(context);
+            var result = executeMchBalanceQuery(context);
+            LOGGER.info("event=payment.query.completed provider={} queryType=MCH_BALANCE transactionNo={} "
+                    + "paymentChannelId={} queryResult=SUCCEEDED paymentStatus={} elapsedMs={}",
+                    provider(), queryReference(context), queryChannelId(context),
+                    "notApplicable",
+                    (System.nanoTime() - context.executionState.started) / 1_000_000);
+            return result;
         } catch (PaymentQueryException exception) {
+            logQueryFailure(context, exception);
             requireLegalQueryFailure(context, exception);
+            throw exception;
+        } catch (RuntimeException exception) {
+            logQueryFailure(context, exception);
             throw exception;
         }
     }
@@ -237,14 +267,30 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     protected final CollectionOrderQueryResult executeCollectionOrderQuery(
             CollectionOrderQueryRequest request)
             throws PaymentQueryException {
+        QueryContext context = newCollectionOrderQueryContext(request);
+        LOGGER.info("event=payment.query.started provider={} queryType=COLLECTION_ORDER transactionNo={} "
+                + "paymentChannelId={}",
+                provider(), queryReference(context), queryChannelId(context));
         if (request != null && request.getConfig() == null) {
+            LOGGER.info("event=payment.query.stopped provider={} queryType=COLLECTION_ORDER transactionNo={} "
+                    + "paymentChannelId={} queryResult=UNSUPPORTED",
+                    provider(), queryReference(context), queryChannelId(context));
             throw new UnsupportedPaymentQueryException();
         }
-        QueryContext context = newCollectionOrderQueryContext(request);
         try {
-            return executeCollectionOrderQuery(context);
+            var result = executeCollectionOrderQuery(context);
+            LOGGER.info("event=payment.query.completed provider={} queryType=COLLECTION_ORDER transactionNo={} "
+                    + "paymentChannelId={} queryResult=SUCCEEDED paymentStatus={} elapsedMs={}",
+                    provider(), queryReference(context), queryChannelId(context),
+                    result.getStatus(),
+                    (System.nanoTime() - context.executionState.started) / 1_000_000);
+            return result;
         } catch (PaymentQueryException exception) {
+            logQueryFailure(context, exception);
             requireLegalQueryFailure(context, exception);
+            throw exception;
+        } catch (RuntimeException exception) {
+            logQueryFailure(context, exception);
             throw exception;
         }
     }
@@ -1051,17 +1097,21 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             QueryContext context) throws PaymentQueryException {
         prepareQuery(context, this::assembleCollectionOrderQueryFields);
         if (context.isHandled()) {
+            queryStep(context, "HANDLED_RESULT_VALIDATE");
             return requireCollectionQuerySuccessResult(context);
         }
         acquireOrderQueryPermit(context);
         sendAndVerifyQuery(context);
         try {
+            queryStep(context, "RESPONSE_BIND");
             validateCommonQueryBinding(context);
             validateCollectionQueryBinding(context);
+            queryStep(context, "RESULT_MAPPING");
             context.setResult(mapCollectionQueryResult(context));
         } catch (MchMd5ProtocolException exception) {
             throw queryExecutionFailure(context, exception);
         }
+        queryStep(context, "RESULT_VALIDATE");
         return requireCollectionQuerySuccessResult(context);
     }
 
@@ -1069,17 +1119,21 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             QueryContext context) throws PaymentQueryException {
         prepareQuery(context, this::assembleTransferOrderQueryFields);
         if (context.isHandled()) {
+            queryStep(context, "HANDLED_RESULT_VALIDATE");
             return requireTransferQuerySuccessResult(context);
         }
         acquireOrderQueryPermit(context);
         sendAndVerifyQuery(context);
         try {
+            queryStep(context, "RESPONSE_BIND");
             validateCommonQueryBinding(context);
             validateTransferQueryBinding(context);
+            queryStep(context, "RESULT_MAPPING");
             context.setResult(mapTransferQueryResult(context));
         } catch (MchMd5ProtocolException exception) {
             throw queryExecutionFailure(context, exception);
         }
+        queryStep(context, "RESULT_VALIDATE");
         return requireTransferQuerySuccessResult(context);
     }
 
@@ -1087,15 +1141,19 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             QueryContext context) throws PaymentQueryException {
         prepareQuery(context, this::assembleMchBalanceQueryFields);
         if (context.isHandled()) {
+            queryStep(context, "HANDLED_RESULT_VALIDATE");
             return requireMchBalanceQuerySuccessResult(context);
         }
         sendAndVerifyQuery(context);
         try {
+            queryStep(context, "RESPONSE_BIND");
             validateCommonQueryBinding(context);
+            queryStep(context, "RESULT_MAPPING");
             context.setResult(mapMchBalanceQueryResult(context));
         } catch (MchMd5ProtocolException exception) {
             throw queryExecutionFailure(context, exception);
         }
+        queryStep(context, "RESULT_VALIDATE");
         return requireMchBalanceQuerySuccessResult(context);
     }
 
@@ -1103,12 +1161,16 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             QueryContext context,
             QueryAssembler assembler) throws PaymentQueryExecutionException {
         try {
+            queryStep(context, "REQUEST_BUILD");
             assembler.assemble(context);
             if (context.isHandled()) {
                 return;
             }
+            queryStep(context, "REQUEST_VALIDATE");
             validateQueryRequest(context);
+            queryStep(context, "REQUEST_SIGN");
             signQuery(context);
+            queryStep(context, "REQUEST_ENCODE");
             context.setEncodedRequest(encodeAndValidateQuery(context));
         } catch (MchMd5RequestValidationException exception) {
             throw queryExecutionFailure(context, exception);
@@ -1118,6 +1180,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     protected final void acquireOrderQueryPermit(QueryContext context)
             throws PaymentOrderQueryRateLimitedException {
         // 限频必须先于 Provider I/O；即使后续查询失败也不释放本次窗口。
+        queryStep(context, "RATE_LIMIT");
         QueryRateLimitDecision decision = orderQueryRateLimiter.acquire(
                 transactionNo(context));
         if (!decision.isAllowed()) {
@@ -1127,25 +1190,46 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
                     decision.getRemaining());
         }
         context.executionState.markOrderQueryPermitAcquired();
+        queryStep(context, "RATE_LIMIT_ALLOWED");
     }
 
     private void sendAndVerifyQuery(QueryContext context)
             throws PaymentQueryExecutionException {
         try {
-            // Query 是人工辅助读取，不使用 Initiation Recorder，也不写订单状态。
+            // Queries do not record initiation payloads or mutate payment state.
+            queryStep(context, "HTTP_EXCHANGE");
             context.executionState.markHttpIoStarted();
-            ProviderHttpResponse response = httpClient.postForm(
-                    context.getEndpoint(), context.getEncodedRequest());
+            long sent = System.nanoTime();
+            LOGGER.info("event=payment.query.http.started provider={} queryType={} transactionNo={} "
+                    + "paymentChannelId={} method=POST endpoint={}",
+                    provider(), context.executionState.queryType, queryReference(context), queryChannelId(context),
+                    PaymentErrorSanitizer.endpoint(context.getEndpoint()));
+            ProviderHttpResponse response = httpClient.postForm(context.getEndpoint(), context.getEncodedRequest());
             context.setHttpResponse(response);
+            LOGGER.info("event=payment.query.http.received provider={} queryType={} transactionNo={} "
+                    + "paymentChannelId={} httpStatus={} contentType={} bodyBytes={} bodySha256={} elapsedMs={}",
+                    provider(), context.executionState.queryType, queryReference(context), queryChannelId(context),
+                    response == null ? null : response.getStatusCode(),
+                    response == null ? "missing" : safe(response.getContentType(), "missing"),
+                    response == null ? null : response.getBodyBytes(), response == null ? null : response.getBodySha256(),
+                    (System.nanoTime() - sent) / 1_000_000);
+            queryStep(context, "HTTP_STATUS");
             requireSuccessfulHttpResponse(response);
+            queryStep(context, "RESPONSE_PARSE");
             parseQueryResponse(context);
-            requireValue(
-                    "SUCCESS",
-                    requiredRespCode(context.getResponseFields()),
-                    "QUERY_RESP_CODE_INVALID");
+            queryStep(context, "PROVIDER_RESULT");
+            String code = requiredRespCode(context.getResponseFields());
+            if (!"SUCCESS".equals(code)) {
+                LOGGER.warn("event=payment.query.provider.rejected provider={} queryType={} transactionNo={} "
+                        + "paymentChannelId={} responseVerified=false providerCode={} providerReason={}",
+                        provider(), context.executionState.queryType, queryReference(context), queryChannelId(context),
+                        safe(code, "missing"), safe(context.getResponseFields().get("errorMsg"), "missing"));
+            }
+            requireValue("SUCCESS", code, "QUERY_RESP_CODE_INVALID");
+            queryStep(context, "RESPONSE_VERIFY");
             verifyQueryResponse(context);
-        } catch (PaymentProviderTransportException
-                | MchMd5ProtocolException exception) {
+            queryStep(context, "RESPONSE_VERIFIED");
+        } catch (PaymentProviderTransportException | MchMd5ProtocolException exception) {
             throw queryExecutionFailure(context, exception);
         }
     }
@@ -1340,7 +1424,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         if (response.getStatusCode() < 200
                 || response.getStatusCode() >= 300) {
             throw new MchMd5ProtocolException(
-                    "MchMd5 Provider HTTP status is not successful");
+                    "MchMd5 Provider HTTP status is not successful: " + response.getStatusCode());
         }
     }
 
@@ -1621,6 +1705,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             CollectionOrderQueryRequest request) {
         QueryContext context = new QueryContext();
         context.setRequest(request);
+        context.executionState.queryType = "COLLECTION_ORDER";
         return context;
     }
 
@@ -1628,6 +1713,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             TransferOrderQueryRequest request) {
         QueryContext context = new QueryContext();
         context.setRequest(request);
+        context.executionState.queryType = "TRANSFER_ORDER";
         return context;
     }
 
@@ -1635,6 +1721,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             MchBalanceQueryRequest request) {
         QueryContext context = new QueryContext();
         context.setRequest(request);
+        context.executionState.queryType = "MCH_BALANCE";
         return context;
     }
 
@@ -2085,6 +2172,47 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         }
     }
 
+    private String queryReference(QueryContext context) {
+        if (context.getRequest() instanceof CollectionOrderQueryRequest request) {
+            return PaymentErrorSanitizer.transactionNo(request.getTransactionNo());
+        }
+        if (context.getRequest() instanceof TransferOrderQueryRequest request) {
+            return PaymentErrorSanitizer.transactionNo(request.getTransactionNo());
+        }
+        return "MCH_BALANCE".equals(context.executionState.queryType) ? "notApplicable" : "missing";
+    }
+
+    private Long queryChannelId(QueryContext context) {
+        return context.getRequest() instanceof MchBalanceQueryRequest request ? request.getPaymentChannelId() : null;
+    }
+
+    private void queryStep(QueryContext context, String phase) {
+        context.executionState.phase = phase;
+        LOGGER.debug("event=payment.query.step provider={} queryType={} transactionNo={} paymentChannelId={} phase={}",
+                provider(), context.executionState.queryType, queryReference(context), queryChannelId(context), phase);
+    }
+
+    private void logQueryFailure(QueryContext context, Exception exception) {
+        if (exception instanceof PaymentOrderQueryRateLimitedException
+                || exception instanceof UnsupportedPaymentQueryException) {
+            LOGGER.info("event=payment.query.stopped provider={} queryType={} transactionNo={} paymentChannelId={} "
+                    + "queryResult={} retryAfterMs={}",
+                    provider(), context.executionState.queryType, queryReference(context), queryChannelId(context),
+                    exception instanceof UnsupportedPaymentQueryException ? "UNSUPPORTED" : "RATE_LIMITED",
+                    exception instanceof PaymentOrderQueryRateLimitedException limited ? limited.getRetryAfter().toMillis() : null);
+            return;
+        }
+        Throwable detail = exception.getCause() == null ? exception : exception.getCause();
+        var logger = exception instanceof RuntimeException || detail instanceof PaymentProviderTransportException
+                ? LOGGER.atError() : LOGGER.atWarn();
+        logger.log("event=payment.query.failed provider={} queryType={} transactionNo={} paymentChannelId={} "
+                + "phase={} reason={} elapsedMs={} stack={}",
+                provider(), context.executionState.queryType, queryReference(context), queryChannelId(context),
+                context.executionState.phase, PaymentErrorSanitizer.reason(detail),
+                (System.nanoTime() - context.executionState.started) / 1_000_000,
+                PaymentErrorSanitizer.stackTrace(exception));
+    }
+
     @FunctionalInterface
     private interface QueryAssembler {
         void assemble(QueryContext context)
@@ -2199,6 +2327,9 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
 
     @Getter
     private static final class QueryExecutionState {
+        private String queryType;
+        private String phase = "REQUEST_PREPARE";
+        private final long started = System.nanoTime();
         private boolean httpIoStarted;
         private boolean orderQueryPermitAcquired;
         private boolean orderQueryRateLimitDenied;
