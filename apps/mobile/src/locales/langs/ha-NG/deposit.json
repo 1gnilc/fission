@@ -9,7 +9,7 @@
   "gift": "Kyautar ajiya",
   "giftValue": "Kyauta +{amount}",
   "paymentChannel": "Hanyar biyan kuɗi",
-  "paymentGuidance": "Don kammala biyan kuɗi da sauri, kada ku yi amfani da walat; ku yi amfani da katin banki.",
+  "paymentGuidance": "Don kammala biyan kuɗi da sauri, ku yi amfani da katin banki, kada ku yi amfani da walat. Idan biyan kuɗi da walat bai yi nasara ba, ku yi amfani da katin banki don biyan kuɗi.",
   "principal": "Asalin kuɗin ajiya",
   "records": "Tarihin ajiya",
   "submit": "Ci gaba zuwa biya",

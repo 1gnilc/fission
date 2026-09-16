@@ -85,7 +85,13 @@ function rowContaining(page: Page, text: string) {
 test('statistics overview renders the complete acquisition metrics', async ({
   page,
 }) => {
+  const overviewResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().endsWith('/api/statistics/overview'),
+  );
   await loginSuccessfully(page, 'admin', '123456');
+  await overviewResponse;
   const cards = page.locator('.statistics-dashboard__metric-card');
   await expect(cards).toHaveCount(12);
   await expect(
@@ -227,7 +233,13 @@ test('withdrawal batch approval selects eligible rows before confirmation', asyn
       },
     });
   });
+  const withdrawalsResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().endsWith('/api/withdrawal-admin/page'),
+  );
   await page.goto('/customer/withdrawal');
+  await withdrawalsResponse;
   const row = rowContaining(page, '8000000101').first();
   await expect(row).toContainText(/Pending|待审核/);
   const normalModeLayout = await row.evaluate((element) => {
