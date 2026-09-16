@@ -9,7 +9,7 @@
   "gift": "充值赠送",
   "giftValue": "赠送 +{amount}",
   "paymentChannel": "支付通道",
-  "paymentGuidance": "为更快完成支付，请不要使用钱包支付，请使用银行卡支付。",
+  "paymentGuidance": "为更快完成支付，请使用银行卡，不要使用钱包。如果钱包无法支付成功，请使用银行卡进行支付。",
   "principal": "充值本金",
   "records": "充值记录",
   "submit": "前往支付",

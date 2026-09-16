@@ -9,7 +9,7 @@
   "gift": "Deposit gift",
   "giftValue": "+{amount} gift",
   "paymentChannel": "Payment channel",
-  "paymentGuidance": "To complete your payment faster, please use a bank card instead of a wallet.",
+  "paymentGuidance": "To complete your payment faster, please use a bank card, not a wallet. If payment with a wallet is unsuccessful, please use a bank card to pay.",
   "principal": "Deposit principal",
   "records": "Deposit records",
   "submit": "Continue to payment",
