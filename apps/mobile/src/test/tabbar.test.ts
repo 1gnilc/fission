@@ -1,14 +1,21 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { TabbarItem, Tabbar as VanTabbar } from 'vant';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Tabbar from '#/components/tabbar/index.vue';
 
 import { RouteStub } from './support/route-stub';
 import { setupTestI18n } from './support/setup-i18n';
+
+enableAutoUnmount(afterEach);
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+});
 
 describe('mobile tabbar', () => {
   it('uses the confirmed five destinations', async () => {

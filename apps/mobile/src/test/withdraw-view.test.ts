@@ -1,11 +1,11 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { AxiosError } from 'axios';
 import { createPinia, setActivePinia } from 'pinia';
 import { Dialog, NumberKeyboard, PasswordInput } from 'vant';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { useAuthStore, usePreferences } from '#/stores';
@@ -22,6 +22,8 @@ vi.mock('#/api/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#/api/core')>()),
   ...financeApi,
 }));
+
+enableAutoUnmount(afterEach);
 
 describe('withdraw view', () => {
   it('links to Withdrawal history and accepts only configured amounts', async () => {
@@ -179,7 +181,10 @@ describe('withdraw view', () => {
     const wrapper = mount(WithdrawView, {
       global: {
         plugins: [pinia, router, i18n],
-        stubs: { teleport: true },
+        stubs: {
+          NavBar: { template: '<nav><slot name="right" /></nav>' },
+          teleport: true,
+        },
       },
     });
     await flushPromises();

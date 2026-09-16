@@ -1,9 +1,9 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { ActionSheet } from 'vant';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { usePreferences } from '#/stores';
 import LoginView from '#/views/my/login/index.vue';
@@ -13,6 +13,8 @@ import { setupTestI18n } from './support/setup-i18n';
 vi.mock('#/router', () => ({
   router: { currentRoute: { value: { fullPath: '/' } } },
 }));
+
+enableAutoUnmount(afterEach);
 
 describe('login view', () => {
   it('echoes the selected dial code', async () => {
@@ -27,7 +29,7 @@ describe('login view', () => {
     await router.isReady();
     const i18n = await setupTestI18n();
     const wrapper = mount(LoginView, {
-      global: { plugins: [pinia, router, i18n] },
+      global: { plugins: [pinia, router, i18n], stubs: { NavBar: true } },
     });
 
     const sheets = wrapper.findAllComponents(ActionSheet);
