@@ -1,5 +1,8 @@
 package com.gnilc.fission.payment.service;
 
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
+
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerService;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -686,6 +690,57 @@ class PaymentSubTransactionApplicationTest {
                 source,
                 adminId,
                 reason);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"paymentNo", "outcome", "providerAmount", "paymentType", "duplicate", "adminConfirmation"})
+    void collectionConflictDiagnosticsPreserveNumericAndAdminConfirmationRules(String scenario) {
+        PaymentSubTransactionService subTransactions = mock(PaymentSubTransactionService.class);
+        PaymentTransactionService transactions = mock(PaymentTransactionService.class);
+        DepositRecordService deposits = mock(DepositRecordService.class);
+        PaymentSubTransactionApplication application = application(subTransactions, transactions, deposits,
+                mock(CustomerService.class), mock(CustomerBalanceMovementService.class),
+                mock(ReferralSettlementService.class), mock(WithdrawalTransferService.class));
+        PaymentTransactionBo transaction = collectionTransaction();
+        transaction.setProviderTransactionNo("PROVIDER-ORDER-1");
+        PaymentSubTransactionBo existing = new PaymentSubTransactionBo();
+        existing.setId(88L);
+        existing.setPaymentType(PaymentSubTransactionType.INITIAL);
+        existing.setPaymentNo("PAY-1");
+        existing.setOutcome(PaymentSubTransactionOutcome.SUCCEEDED);
+        existing.setProviderAmount(new BigDecimal("40.000000"));
+        switch (scenario) {
+            case "paymentNo" -> existing.setPaymentNo("OTHER-PAYMENT");
+            case "outcome" -> existing.setOutcome(PaymentSubTransactionOutcome.FAILED);
+            case "providerAmount" -> existing.setProviderAmount(new BigDecimal("41"));
+            case "paymentType" -> existing.setPaymentType(PaymentSubTransactionType.REPEAT);
+            case "adminConfirmation" -> {
+                transaction.setCompletionSource(PaymentCompletionSource.ADMIN);
+                existing.setPaymentNo(null);
+            }
+        }
+        when(transactions.getByTransactionNo(TRANSACTION_NO, true)).thenReturn(transaction);
+        when(subTransactions.getInitial(TRANSACTION_NO)).thenReturn(existing);
+        boolean duplicate = scenario.equals("duplicate") || scenario.equals("adminConfirmation");
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            PaymentSubTransactionResult result = application.apply(
+                    providerCollection(PaymentSubTransactionType.INITIAL, "PAY-1", "40"));
+            assertThat(result.getStatus()).isEqualTo(duplicate
+                    ? PaymentSubTransactionStatus.DUPLICATE : PaymentSubTransactionStatus.CONFLICT);
+            if (duplicate) {
+                assertThat(capture.messages(Level.WARN)).isEmpty();
+            } else {
+                assertThat(capture.messages(Level.WARN)).singleElement().asString()
+                        .contains("event=payment.subtransaction.conflict", "transactionNo=" + TRANSACTION_NO,
+                                "subTransactionId=88", "field=" + scenario, "expected=", "actual=");
+                if (scenario.equals("providerAmount")) {
+                    assertThat(capture.messages()).contains("field=providerAmount expected=41 actual=40");
+                }
+            }
+        }
+        verify(subTransactions, never()).insert(any());
+        verify(transactions, never()).updateById(any());
+        verifyNoInteractions(deposits);
     }
 
     private PaymentSubTransactionApplication application(

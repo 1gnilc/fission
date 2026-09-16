@@ -463,54 +463,85 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             HttpServletRequest request,
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
-        if (context == null) {
-            throw invalid(
-                    "SHPay Collection Callback context is missing", null);
-        }
-        if (context.getConfig() == null) {
-            throw invalid(
-                    "SHPay Collection Callback config is missing", null);
-        }
-        Map<String, String> fields = verifiedCallback(
-                context.getTransactionNo(),
-                context.getProviderTransactionNo(),
-                context.getConfig().getSecret(),
-                "PAYIN",
-                request,
-                snapshot);
-        String status = required(fields, "transStatus");
-        if (!"SUCCESS".equals(status)) {
-            if (!"PROCESSING".equals(status)
-                    && !"FAIL".equals(status)
-                    && !"REFUNDED".equals(status)) {
-                throw invalid("CALLBACK_STATUS_INVALID", null);
+        String reference = PaymentErrorSanitizer.transactionNo(context == null ? null : context.getTransactionNo());
+        String phase = "CONTEXT_VALIDATE";
+        try {
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CONTEXT_VALIDATE",
+                    PaymentProvider.SHPAY, PaymentOperation.COLLECTION, reference);
+            if (context == null) {
+                throw invalid(
+                        "SHPay Collection Callback context is missing", null);
             }
-            return new ProviderCallbackExecutor.CallbackCompletion(
-                    ProviderCallbackLogResult.RECORDED,
-                    status);
+            if (context.getConfig() == null) {
+                throw invalid(
+                        "SHPay Collection Callback config is missing", null);
+            }
+            phase = "CALLBACK_VERIFY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_VERIFY",
+                    PaymentProvider.SHPAY, PaymentOperation.COLLECTION, reference);
+            Map<String, String> fields = verifiedCallback(
+                    context.getTransactionNo(),
+                    context.getProviderTransactionNo(),
+                    context.getConfig().getSecret(),
+                    "PAYIN",
+                    request,
+                    snapshot);
+            phase = "RESULT_MAPPING";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=RESULT_MAPPING",
+                    PaymentProvider.SHPAY, PaymentOperation.COLLECTION, reference);
+            String status = required(fields, "transStatus");
+            if (!"SUCCESS".equals(status)) {
+                if (!"PROCESSING".equals(status)
+                        && !"FAIL".equals(status)
+                        && !"REFUNDED".equals(status)) {
+                    throw invalid("CALLBACK_STATUS_INVALID", null);
+                }
+                return new ProviderCallbackExecutor.CallbackCompletion(
+                        ProviderCallbackLogResult.RECORDED,
+                        status);
+            }
+            String paymentNo = required(fields, "reference");
+            String initialAmount = fields.get("transAmt");
+            String repeatAmount = fields.get("paymentAmount");
+            boolean initial = initialAmount != null && !initialAmount.isEmpty();
+            boolean repeat = repeatAmount != null && !repeatAmount.isEmpty();
+            if (initial == repeat) {
+                throw invalid("COLLECTION_PAYMENT_AMOUNT_FIELDS_INVALID", null);
+            }
+            VerifiedPaymentSubTransaction command = new VerifiedPaymentSubTransaction(
+                    PaymentOperation.COLLECTION,
+                    context.getTransactionNo(),
+                    initial ? PaymentSubTransactionType.INITIAL
+                            : PaymentSubTransactionType.REPEAT,
+                    PaymentSubTransactionOutcome.SUCCEEDED,
+                    required(fields, "transNo"),
+                    paymentNo,
+                    callbackAmount(initial ? initialAmount : repeatAmount),
+                    PaymentCompletionSource.PROVIDER,
+                    null,
+                    null);
+            phase = "BUSINESS_APPLY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=BUSINESS_APPLY",
+                    PaymentProvider.SHPAY, PaymentOperation.COLLECTION, reference);
+            PaymentSubTransactionResult result = subTransactions.apply(command);
+            return completion(result);
+        } catch (InvalidPaymentCallbackException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SHPAY, PaymentOperation.COLLECTION, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SHPAY, PaymentOperation.COLLECTION, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
-        String paymentNo = required(fields, "reference");
-        String initialAmount = fields.get("transAmt");
-        String repeatAmount = fields.get("paymentAmount");
-        boolean initial = initialAmount != null && !initialAmount.isEmpty();
-        boolean repeat = repeatAmount != null && !repeatAmount.isEmpty();
-        if (initial == repeat) {
-            throw invalid("COLLECTION_PAYMENT_AMOUNT_FIELDS_INVALID", null);
-        }
-        PaymentSubTransactionResult result = subTransactions.apply(
-                new VerifiedPaymentSubTransaction(
-                        PaymentOperation.COLLECTION,
-                        context.getTransactionNo(),
-                        initial ? PaymentSubTransactionType.INITIAL
-                                : PaymentSubTransactionType.REPEAT,
-                        PaymentSubTransactionOutcome.SUCCEEDED,
-                        required(fields, "transNo"),
-                        paymentNo,
-                        callbackAmount(initial ? initialAmount : repeatAmount),
-                        PaymentCompletionSource.PROVIDER,
-                        null,
-                        null));
-        return completion(result);
     }
 
     private ProviderCallbackExecutor.CallbackCompletion transferCompletion(
@@ -518,58 +549,89 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             HttpServletRequest request,
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
-        if (context == null) {
-            throw invalid(
-                    "SHPay Transfer Callback context is missing", null);
-        }
-        if (context.getConfig() == null) {
-            throw invalid(
-                    "SHPay Transfer Callback config is missing", null);
-        }
-        if (context.getAmount() == null) {
-            throw invalid(
-                    "SHPay Transfer Callback expected Amount is missing",
+        String reference = PaymentErrorSanitizer.transactionNo(context == null ? null : context.getTransactionNo());
+        String phase = "CONTEXT_VALIDATE";
+        try {
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CONTEXT_VALIDATE",
+                    PaymentProvider.SHPAY, PaymentOperation.TRANSFER, reference);
+            if (context == null) {
+                throw invalid(
+                        "SHPay Transfer Callback context is missing", null);
+            }
+            if (context.getConfig() == null) {
+                throw invalid(
+                        "SHPay Transfer Callback config is missing", null);
+            }
+            if (context.getAmount() == null) {
+                throw invalid(
+                        "SHPay Transfer Callback expected Amount is missing",
+                        null);
+            }
+            phase = "CALLBACK_VERIFY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_VERIFY",
+                    PaymentProvider.SHPAY, PaymentOperation.TRANSFER, reference);
+            Map<String, String> fields = verifiedCallback(
+                    context.getTransactionNo(),
+                    context.getProviderTransactionNo(),
+                    context.getConfig().getSecret(),
+                    "PAYOUT",
+                    request,
+                    snapshot);
+            phase = "RESULT_MAPPING";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=RESULT_MAPPING",
+                    PaymentProvider.SHPAY, PaymentOperation.TRANSFER, reference);
+            String status = required(fields, "transStatus");
+            if ("PROCESSING".equals(status)) {
+                return new ProviderCallbackExecutor.CallbackCompletion(
+                        ProviderCallbackLogResult.RECORDED, status);
+            }
+            PaymentSubTransactionOutcome outcome = switch (status) {
+                case "SUCCESS" -> PaymentSubTransactionOutcome.SUCCEEDED;
+                case "FAIL" -> PaymentSubTransactionOutcome.FAILED;
+                default -> throw invalid("TRANSFER_CALLBACK_STATUS_INVALID", null);
+            };
+            BigDecimal amount = callbackAmount(required(fields, "transAmt"));
+            if (!(amount != null && amount.signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(amount, 0))) {
+                throw invalid("TRANSFER_CALLBACK_AMOUNT_NOT_INTEGER", null);
+            }
+            if (amount.compareTo(context.getAmount()) != 0) {
+                throw invalid(
+                        "SHPay Transfer Callback Provider Amount does not match expected Amount",
+                        null);
+            }
+            VerifiedPaymentSubTransaction command = new VerifiedPaymentSubTransaction(
+                    PaymentOperation.TRANSFER,
+                    context.getTransactionNo(),
+                    null,
+                    outcome,
+                    required(fields, "transNo"),
+                    required(fields, "reference"),
+                    amount,
+                    PaymentCompletionSource.PROVIDER,
+                    null,
                     null);
+            phase = "BUSINESS_APPLY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=BUSINESS_APPLY",
+                    PaymentProvider.SHPAY, PaymentOperation.TRANSFER, reference);
+            PaymentSubTransactionResult result = subTransactions.apply(command);
+            return completion(result);
+        } catch (InvalidPaymentCallbackException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SHPAY, PaymentOperation.TRANSFER, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SHPAY, PaymentOperation.TRANSFER, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
-        Map<String, String> fields = verifiedCallback(
-                context.getTransactionNo(),
-                context.getProviderTransactionNo(),
-                context.getConfig().getSecret(),
-                "PAYOUT",
-                request,
-                snapshot);
-        String status = required(fields, "transStatus");
-        if ("PROCESSING".equals(status)) {
-            return new ProviderCallbackExecutor.CallbackCompletion(
-                    ProviderCallbackLogResult.RECORDED, status);
-        }
-        PaymentSubTransactionOutcome outcome = switch (status) {
-            case "SUCCESS" -> PaymentSubTransactionOutcome.SUCCEEDED;
-            case "FAIL" -> PaymentSubTransactionOutcome.FAILED;
-            default -> throw invalid("TRANSFER_CALLBACK_STATUS_INVALID", null);
-        };
-        BigDecimal amount = callbackAmount(required(fields, "transAmt"));
-        if (!(amount != null && amount.signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(amount, 0))) {
-            throw invalid("TRANSFER_CALLBACK_AMOUNT_NOT_INTEGER", null);
-        }
-        if (amount.compareTo(context.getAmount()) != 0) {
-            throw invalid(
-                    "SHPay Transfer Callback Provider Amount does not match expected Amount",
-                    null);
-        }
-        PaymentSubTransactionResult result = subTransactions.apply(
-                new VerifiedPaymentSubTransaction(
-                        PaymentOperation.TRANSFER,
-                        context.getTransactionNo(),
-                        null,
-                        outcome,
-                        required(fields, "transNo"),
-                        required(fields, "reference"),
-                        amount,
-                        PaymentCompletionSource.PROVIDER,
-                        null,
-                        null));
-        return completion(result);
     }
 
     private Map<String, String> verifiedCallback(
@@ -580,7 +642,14 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
             HttpServletRequest request,
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
+        String reference = PaymentErrorSanitizer.transactionNo(transactionNo);
+        PaymentOperation operation = "PAYIN".equals(event) ? PaymentOperation.COLLECTION : PaymentOperation.TRANSFER;
+        String phase = "TRANSPORT_VALIDATE";
         try {
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=TRANSPORT_VALIDATE",
+                    PaymentProvider.SHPAY, operation, reference);
+
             if (request == null) {
                 throw new ShPayProtocolException(
                         "SHPay Callback request is missing");
@@ -608,14 +677,35 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                 throw new ShPayProtocolException(
                         "SHPay Callback request snapshot is missing");
             }
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=TRANSPORT_VALIDATE",
+                    PaymentProvider.SHPAY, operation, reference);
+            phase = "CALLBACK_PARSE";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    PaymentProvider.SHPAY, operation, reference);
             Map<String, String> fields = new LinkedHashMap<>(
                     snapshot.requireSingleValueFields());
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    PaymentProvider.SHPAY, operation, reference);
+            phase = "SIGNATURE_VERIFY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    PaymentProvider.SHPAY, operation, reference);
             if (!signer.verify(
                     callbackSignedFields(fields),
                     secret,
                     required(fields, "sign"))) {
                 throw new ShPayProtocolException("CALLBACK_SIGNATURE_INVALID");
             }
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    PaymentProvider.SHPAY, operation, reference);
+            phase = "FIELD_BINDING";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    PaymentProvider.SHPAY, operation, reference);
             requireEqual(fields, "event", event);
             requireEqual(fields, "outTradeNo", transactionNo);
             String providerTransactionNo = required(fields, "transNo");
@@ -626,9 +716,29 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                         "PROVIDER_TRANSACTION_NUMBER_MISMATCH");
             }
             required(fields, "completionTime");
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    PaymentProvider.SHPAY, operation, reference);
             return fields;
         } catch (ShPayProtocolException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SHPAY, operation, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+
             throw invalid(exception.getMessage(), exception);
+        } catch (InvalidPaymentCallbackException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SHPAY, operation, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SHPAY, operation, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 

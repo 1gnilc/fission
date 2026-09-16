@@ -10,12 +10,19 @@ import java.util.List;
 
 /** Captures the actual payment log output and restores logger configuration after each test. */
 public final class PaymentLogCapture implements AutoCloseable {
-    private final Logger logger = (Logger) LoggerFactory.getLogger("com.gnilc.fission.payment");
-    private final Level previousLevel = logger.getLevel();
-    private final boolean previousAdditive = logger.isAdditive();
+    private final Logger logger;
+    private final Level previousLevel;
+    private final boolean previousAdditive;
     private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
 
     public PaymentLogCapture(Level level) {
+        this(level, "com.gnilc.fission.payment");
+    }
+
+    public PaymentLogCapture(Level level, String loggerName) {
+        logger = (Logger) LoggerFactory.getLogger(loggerName);
+        previousLevel = logger.getLevel();
+        previousAdditive = logger.isAdditive();
         appender.start();
         logger.addAppender(appender);
         logger.setLevel(level);

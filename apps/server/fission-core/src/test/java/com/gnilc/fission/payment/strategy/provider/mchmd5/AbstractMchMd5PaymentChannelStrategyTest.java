@@ -239,10 +239,14 @@ class AbstractMchMd5PaymentChannelStrategyTest {
         Map<String, String> fields = signedCollectionCallback();
         fields.put("sign", "invalid-signature");
 
-        strategy.handleCollectionCallback(
-                collectionCallbackContext(),
-                formRequest(fields),
-                new MockHttpServletResponse());
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            strategy.handleCollectionCallback(
+                    collectionCallbackContext(),
+                    formRequest(fields),
+                    new MockHttpServletResponse());
+            assertThat(capture.messages()).contains("phase=SIGNATURE_VERIFY", "transactionNo=")
+                    .doesNotContain(fields.get("sign"), SECRET);
+        }
 
         verify(subTransactions, never()).apply(any());
     }

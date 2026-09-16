@@ -3,6 +3,9 @@ package com.gnilc.fission.payment.strategy.callback;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.fission.payment.PaymentErrorSanitizer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.Value;
 
@@ -30,6 +33,7 @@ import static com.gnilc.fission.payment.PaymentTransactionDataRules.MAX_BYTES;
  */
 @Value
 public final class ProviderCallbackRequestSnapshot {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProviderCallbackRequestSnapshot.class);
     private static final int CONTENT_TYPE_LIMIT = 191;
     private static final TypeReference<LinkedHashMap<String, Object>> JSON_MAP =
             new TypeReference<>() {
@@ -51,13 +55,14 @@ public final class ProviderCallbackRequestSnapshot {
     /** 有界读取并解析 JSON、表单或文本请求，不采集来源 IP。 */
     static ProviderCallbackRequestSnapshot capture(
             HttpServletRequest servletRequest,
-            ObjectMapper objectMapper) throws IOException {
+            ObjectMapper objectMapper,
+            String transactionNo) throws IOException {
         String contentType = truncateContentType(servletRequest.getContentType());
         String mediaType = mediaType(contentType);
         servletRequest.setCharacterEncoding(StandardCharsets.UTF_8.name());
         if (isJson(mediaType) || isText(mediaType)) {
             return captureBody(
-                    servletRequest, objectMapper, contentType, mediaType);
+                    servletRequest, objectMapper, contentType, mediaType, transactionNo);
         }
         if (!isParameters(mediaType)) {
             return invalid(
@@ -99,7 +104,9 @@ public final class ProviderCallbackRequestSnapshot {
         for (Map.Entry<String, List<String>> entry : fieldValues.entrySet()) {
             if (entry.getValue().size() != 1) {
                 throw new InvalidPaymentCallbackException(
-                        "CALLBACK_FIELD_VALUE_COUNT_INVALID", null);
+                        "CALLBACK_FIELD_VALUE_COUNT_INVALID field="
+                                + PaymentErrorSanitizer.transactionNo(entry.getKey())
+                                + " count=" + entry.getValue().size(), null);
             }
             result.put(entry.getKey(), entry.getValue().get(0));
         }
@@ -122,7 +129,8 @@ public final class ProviderCallbackRequestSnapshot {
             HttpServletRequest servletRequest,
             ObjectMapper objectMapper,
             String contentType,
-            String mediaType) throws IOException {
+            String mediaType,
+            String transactionNo) throws IOException {
         byte[] received = servletRequest.getInputStream().readNBytes(MAX_BYTES + 1);
         boolean truncated = received.length > MAX_BYTES;
         byte[] stored = truncated
@@ -132,6 +140,10 @@ public final class ProviderCallbackRequestSnapshot {
         try {
             raw = decode(stored);
         } catch (CharacterCodingException exception) {
+            LOGGER.warn("event=payment.callback.capture.invalid transactionNo={} phase=REQUEST_DECODE "
+                    + "receivedBytes={} truncated={} reason={} stack={}",
+                    PaymentErrorSanitizer.transactionNo(transactionNo), received.length, truncated,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             return invalid(
                     Map.of(), "", contentType, truncated,
                     "CALLBACK_PAYLOAD_NOT_UTF8");
@@ -150,6 +162,10 @@ public final class ProviderCallbackRequestSnapshot {
             return new ProviderCallbackRequestSnapshot(
                     values, sanitizedPayload, contentType, false, null);
         } catch (IOException | RuntimeException exception) {
+            LOGGER.warn("event=payment.callback.capture.invalid transactionNo={} phase=REQUEST_PARSE "
+                    + "receivedBytes={} reason={} stack={}",
+                    PaymentErrorSanitizer.transactionNo(transactionNo), received.length,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             return invalid(
                     Map.of(), sanitizedPayload, contentType, false,
                     "CALLBACK_PAYLOAD_INVALID");
@@ -186,7 +202,7 @@ public final class ProviderCallbackRequestSnapshot {
                 values.put(name, List.of(value.toString()));
             } else {
                 throw new IllegalArgumentException(
-                        "Callback JSON field is invalid");
+                        "Callback JSON field is invalid: field=" + PaymentErrorSanitizer.transactionNo(name));
             }
         });
         return Map.copyOf(values);

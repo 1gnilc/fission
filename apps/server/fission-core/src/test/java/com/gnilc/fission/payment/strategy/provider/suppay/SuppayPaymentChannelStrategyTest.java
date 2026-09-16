@@ -446,10 +446,14 @@ class SuppayPaymentChannelStrategyTest {
                 signedFields, COLLECTION_SECRET));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        strategy.handleTransferCallback(
-                transferCallbackContext(),
-                formRequest(fields),
-                response);
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            strategy.handleTransferCallback(
+                    transferCallbackContext(),
+                    formRequest(fields),
+                    response);
+            assertThat(capture.messages()).contains("phase=SIGNATURE_VERIFY", "transactionNo=")
+                    .doesNotContain(fields.get("sign"), TRANSFER_SECRET);
+        }
 
         verifyNoInteractions(subTransactions);
         assertThat(response.getStatus()).isEqualTo(400);
@@ -638,10 +642,15 @@ class SuppayPaymentChannelStrategyTest {
                 "providerOrder".equals(mismatch)
                         ? "other-provider-order" : "pt123456789");
 
-        strategy.handleCollectionCallback(
-                context,
-                formRequest(collectionCallbackFields()),
-                response);
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            strategy.handleCollectionCallback(
+                    context,
+                    formRequest(collectionCallbackFields()),
+                    response);
+            assertThat(capture.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                    .contains("phase=FIELD_BINDING", "reason="));
+            assertThat(capture.messages()).doesNotContain(COLLECTION_SECRET);
+        }
 
         verifyNoInteractions(subTransactions);
         assertThat(response.getStatus()).isEqualTo(400);

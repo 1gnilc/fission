@@ -1,6 +1,12 @@
 package com.gnilc.fission.payment.strategy.callback;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import java.util.concurrent.atomic.AtomicInteger;
 import com.gnilc.fission.payment.entity.bo.ProviderCallbackLogBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
@@ -318,6 +324,155 @@ class ProviderCallbackExecutorTest {
         verify(callbackLogService).appendIndependent(log.capture());
         assertThat(log.getValue().getMessage())
                 .isEqualTo("Payment Sub-Transaction Result Status is missing");
+    }
+
+    @ParameterizedTest
+    @EnumSource(ProviderCallbackLogResult.class)
+    void everyProcessingResultIsVisibleWithoutDebugLogging(ProviderCallbackLogResult result) {
+        ProviderCallbackLogService logs = mock(ProviderCallbackLogService.class);
+        when(logs.appendIndependent(any())).thenReturn(true);
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            executor(logs, new CallbackResponseWriter()).executePlanned(
+                    PaymentProvider.NEKPAY, PaymentOperation.COLLECTION, 77L, TRANSACTION_NO,
+                    formRequest(), new MockHttpServletResponse(),
+                    snapshot -> new ProviderCallbackExecutor.CallbackCompletion(result, "provider status", 88L),
+                    ProviderCallbackExecutorTest::acknowledgement);
+            Level expected = switch (result) {
+                case INVALID, CONFLICT -> Level.WARN;
+                case PROCESSING_FAILED -> Level.ERROR;
+                default -> Level.INFO;
+            };
+            assertThat(capture.messages(expected)).anySatisfy(message -> assertThat(message)
+                    .contains("event=payment.callback.processed", "result=" + result, "subTransactionId=88"));
+            assertThat(capture.messages()).contains("businessResult=" + result, "logSave=SAVED",
+                    "ackWrite=COMPLETED", "elapsedMs=", "transactionNo=" + TRANSACTION_NO)
+                    .doesNotContain("sensitive-signature");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void acknowledgementPolicyFailureIsNotReportedAsStorageOrWriteFailure(int failedCall) throws Exception {
+        ProviderCallbackLogService logs = mock(ProviderCallbackLogService.class);
+        when(logs.appendIndependent(any())).thenReturn(true);
+        CallbackResponseWriter writer = spy(new CallbackResponseWriter());
+        AtomicInteger calls = new AtomicInteger();
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            executor(logs, writer).execute(PaymentProvider.NEKPAY, PaymentOperation.COLLECTION,
+                    77L, TRANSACTION_NO, formRequest(), new MockHttpServletResponse(), snapshot -> applied(),
+                    result -> {
+                        if (calls.incrementAndGet() == failedCall) {
+                            throw new IllegalStateException("policy failed secret=policy-secret",
+                                    new IllegalArgumentException("sign=signature-value"));
+                        }
+                        return acknowledgement(result);
+                    });
+            assertThat(capture.messages(Level.ERROR)).singleElement().satisfies(message -> assertThat(message)
+                    .contains("phase=" + (failedCall == 1 ? "ACK_PLAN" : "ACK_RESOLVE"),
+                            "reason=policy failed", "Caused by:", "ProviderCallbackExecutorTest")
+                    .doesNotContain("phase=LOG_SAVE", "phase=ACK_WRITE", "policy-secret", "signature-value"));
+            assertThat(capture.messages()).contains("businessResult=APPLIED",
+                    "logSave=" + (failedCall == 1 ? "NOT_ATTEMPTED" : "SAVED"),
+                    "ackWrite=" + (failedCall == 1 ? "COMPLETED" : "NOT_ATTEMPTED"));
+        }
+        verify(logs, times(failedCall == 1 ? 0 : 1)).appendIndependent(any());
+        verify(writer, times(failedCall == 1 ? 1 : 0)).write(any(), anyInt(), anyString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void storageFailureKeepsAppliedResultAndExplainsTheFallbackAck(boolean throwsException) throws Exception {
+        ProviderCallbackLogService logs = mock(ProviderCallbackLogService.class);
+        if (throwsException) {
+            when(logs.appendIndependent(any())).thenThrow(new IllegalStateException("database unavailable"));
+        }
+        CallbackResponseWriter writer = spy(new CallbackResponseWriter());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            executor(logs, writer).execute(PaymentProvider.NEKPAY, PaymentOperation.COLLECTION,
+                    77L, TRANSACTION_NO, formRequest(), response, snapshot -> applied(),
+                    ProviderCallbackExecutorTest::acknowledgement);
+            assertThat(capture.messages(Level.ERROR)).singleElement().asString().contains("phase=LOG_SAVE");
+            assertThat(capture.messages()).contains("businessResult=APPLIED", "logSave=FAILED",
+                    "ackResult=PROCESSING_FAILED", "plannedHttpStatus=200", "responseHttpStatus=500", "ackWrite=COMPLETED");
+        }
+        verify(logs).appendIndependent(any());
+        verify(writer).write(response, 500, "failure");
+    }
+
+    @Test
+    void writeFailureKeepsSavedBusinessEvidenceAndDoesNotRetry() throws Exception {
+        ProviderCallbackLogService logs = mock(ProviderCallbackLogService.class);
+        when(logs.appendIndependent(any())).thenReturn(true);
+        CallbackResponseWriter writer = mock(CallbackResponseWriter.class);
+        doThrow(new IOException("client disconnected secret=private-secret"))
+                .when(writer).write(any(), anyInt(), anyString());
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            executor(logs, writer).execute(PaymentProvider.NEKPAY, PaymentOperation.COLLECTION,
+                    77L, TRANSACTION_NO, formRequest(), new MockHttpServletResponse(), snapshot -> applied(),
+                    ProviderCallbackExecutorTest::acknowledgement);
+            assertThat(capture.messages(Level.ERROR)).singleElement().asString()
+                    .contains("phase=ACK_WRITE", "client disconnected", "java.io.IOException")
+                    .doesNotContain("private-secret");
+            assertThat(capture.messages()).contains("businessResult=APPLIED", "logSave=SAVED",
+                    "plannedHttpStatus=200", "responseHttpStatus=200", "ackWrite=FAILED");
+        }
+        ArgumentCaptor<ProviderCallbackLogBo> saved = ArgumentCaptor.forClass(ProviderCallbackLogBo.class);
+        verify(logs).appendIndependent(saved.capture());
+        assertThat(saved.getValue().getResult()).isEqualTo(ProviderCallbackLogResult.APPLIED);
+        assertThat(saved.getValue().getHttpStatus()).isEqualTo(200);
+        verify(writer).write(any(), anyInt(), anyString());
+    }
+
+    @Test
+    void invalidCallbackIncludesTheCauseWithoutExposingPayloadSecrets() {
+        ProviderCallbackLogService logs = mock(ProviderCallbackLogService.class);
+        when(logs.appendIndependent(any())).thenReturn(true);
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            executor(logs, new CallbackResponseWriter()).execute(
+                    PaymentProvider.NEKPAY, PaymentOperation.COLLECTION, 77L, TRANSACTION_NO,
+                    formRequest(), new MockHttpServletResponse(), snapshot -> {
+                        throw new InvalidPaymentCallbackException("CALLBACK_SIGNATURE_INVALID",
+                                new IllegalArgumentException("secret=hidden-secret sign=hidden-signature"));
+                    }, ProviderCallbackExecutorTest::acknowledgement);
+            assertThat(capture.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                    .contains("CALLBACK_SIGNATURE_INVALID", "Caused by:", "IllegalArgumentException"));
+            assertThat(capture.messages()).doesNotContain("hidden-secret", "hidden-signature", "sensitive-signature");
+        }
+    }
+
+    @Test
+    void requestReadFailureIsDistinguishedFromProviderProcessing() throws Exception {
+        ProviderCallbackLogService logs = mock(ProviderCallbackLogService.class);
+        when(logs.appendIndependent(any())).thenReturn(true);
+        MockHttpServletRequest request = spy(formRequest());
+        request.setContentType("application/json");
+        when(request.getInputStream()).thenThrow(new IOException("body read failed"));
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            executor(logs, new CallbackResponseWriter()).execute(
+                    PaymentProvider.NEKPAY, PaymentOperation.COLLECTION, 77L, TRANSACTION_NO,
+                    request, new MockHttpServletResponse(), snapshot -> {
+                        throw new AssertionError("Provider processing must not run");
+                    }, ProviderCallbackExecutorTest::acknowledgement);
+            assertThat(capture.messages(Level.ERROR)).anySatisfy(message -> assertThat(message)
+                    .contains("phase=REQUEST_CAPTURE", "body read failed"));
+        }
+    }
+
+    @Test
+    void missingAcknowledgementIsReportedAsPolicyContractFailure() {
+        ProviderCallbackLogService logs = mock(ProviderCallbackLogService.class);
+        CallbackResponseWriter writer = mock(CallbackResponseWriter.class);
+        AtomicInteger calls = new AtomicInteger();
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            executor(logs, writer).execute(PaymentProvider.NEKPAY, PaymentOperation.COLLECTION,
+                    77L, TRANSACTION_NO, formRequest(), new MockHttpServletResponse(), snapshot -> applied(),
+                    result -> calls.incrementAndGet() == 1 ? null : acknowledgement(result));
+            assertThat(capture.messages(Level.ERROR)).singleElement().asString()
+                    .contains("phase=ACK_PLAN", "Provider Callback Acknowledgement is missing");
+            assertThat(capture.messages()).contains("logSave=NOT_ATTEMPTED", "ackResult=PROCESSING_FAILED");
+        }
+        org.mockito.Mockito.verifyNoInteractions(logs);
     }
 
     private ProviderCallbackExecutor executor(

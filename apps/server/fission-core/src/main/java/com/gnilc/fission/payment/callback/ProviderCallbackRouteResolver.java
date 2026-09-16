@@ -31,61 +31,86 @@ final class ProviderCallbackRouteResolver {
     Resolution resolve(
             String transactionNo,
             PaymentOperation expectedOperation) {
+        String reference = PaymentErrorSanitizer.transactionNo(transactionNo);
+        LOGGER.info("event=payment.callback.routing.started operation={} transactionNo={}", expectedOperation, reference);
         if (!PaymentTransactionNumbers.isValidFormat(transactionNo)) {
             LOGGER.warn(
-                    "Provider callback rejected before routing: operation={}, reason=invalid transaction number",
-                    expectedOperation);
+                    "event=payment.callback.routing.rejected operation={} transactionNo={} "
+                            + "reason=TRANSACTION_NUMBER_INVALID httpStatus=400",
+                    expectedOperation, reference);
             return Resolution.rejected(400);
         }
         PaymentTransactionBo transaction;
         try {
+            LOGGER.debug("event=payment.callback.transaction.resolving operation={} transactionNo={}", expectedOperation, reference);
             transaction = paymentTransactionService.getByTransactionNo(transactionNo, false);
         } catch (RuntimeException exception) {
             LOGGER.error(
-                    "Provider callback transaction resolution failed: operation={}, transactionNo={}, exception={}, reason={}",
+                    "event=payment.callback.routing.failed operation={} transactionNo={} phase=TRANSACTION_LOOKUP "
+                            + "exception={} reason={} stack={}",
                     expectedOperation,
                     transactionNo,
                     exception.getClass().getSimpleName(),
-                    PaymentErrorSanitizer.sanitize(
-                            exception.getMessage(), "transaction resolution failed"));
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             return Resolution.rejected(500);
         }
-        if (!isExecutable(transactionNo, transaction, expectedOperation)) {
+        String rejection = rejectionReason(transactionNo, transaction, expectedOperation);
+        if (rejection != null) {
             LOGGER.warn(
-                    "Provider callback rejected before routing: operation={}, transactionNo={}, reason=transaction unavailable or operation snapshot mismatch",
-                    expectedOperation,
-                    transactionNo);
+                    "event=payment.callback.routing.rejected operation={} transactionNo={} reason={} httpStatus=404",
+                    expectedOperation, transactionNo, rejection);
             return Resolution.rejected(404);
         }
         try {
-            return Resolution.resolved(
-                    transaction,
-                    strategies.require(transaction.getProvider()));
+            LOGGER.debug("event=payment.callback.snapshot.validated operation={} transactionNo={} provider={} "
+                    + "transactionId={}",
+                    expectedOperation, reference, transaction.getProvider(), transaction.getId());
+            PaymentChannelStrategy strategy = strategies.require(transaction.getProvider());
+            LOGGER.debug("event=payment.callback.routing.resolved operation={} transactionNo={} provider={} strategy={}",
+                    expectedOperation, reference, transaction.getProvider(), strategy.getClass().getSimpleName());
+            return Resolution.resolved(transaction, strategy);
         } catch (RuntimeException exception) {
             LOGGER.error(
-                    "Provider callback Strategy resolution failed: operation={}, transactionNo={}, provider={}, exception={}, reason={}",
+                    "event=payment.callback.routing.failed operation={} transactionNo={} provider={} "
+                            + "phase=STRATEGY_RESOLVE exception={} reason={} stack={}",
                     expectedOperation,
                     transactionNo,
                     transaction.getProvider(),
                     exception.getClass().getSimpleName(),
-                    PaymentErrorSanitizer.sanitize(
-                            exception.getMessage(), "Strategy resolution failed"));
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             return Resolution.rejected(500);
         }
     }
 
-    private boolean isExecutable(
+    private String rejectionReason(
             String transactionNo,
             PaymentTransactionBo transaction,
             PaymentOperation expectedOperation) {
-        return transaction != null
-                && transaction.getId() != null
-                && transaction.getOperation() == expectedOperation
-                && transaction.getProvider() != null
-                && transaction.getAmount() != null
-                && transactionNo.equals(transaction.getTransactionNo())
-                && StringUtils.isNoneBlank(
-                        transaction.getMchId(), transaction.getSecret());
+        if (transaction == null) {
+            return "TRANSACTION_NOT_FOUND";
+        }
+        if (transaction.getId() == null) {
+            return "TRANSACTION_ID_MISSING";
+        }
+        if (transaction.getOperation() != expectedOperation) {
+            return "OPERATION_MISMATCH";
+        }
+        if (transaction.getProvider() == null) {
+            return "SNAPSHOT_PROVIDER_MISSING";
+        }
+        if (transaction.getAmount() == null) {
+            return "SNAPSHOT_AMOUNT_MISSING";
+        }
+        if (!transactionNo.equals(transaction.getTransactionNo())) {
+            return "TRANSACTION_NUMBER_MISMATCH";
+        }
+        if (StringUtils.isBlank(transaction.getMchId())) {
+            return "SNAPSHOT_MCH_ID_MISSING";
+        }
+        if (StringUtils.isBlank(transaction.getSecret())) {
+            return "SNAPSHOT_SECRET_MISSING";
+        }
+        return null;
     }
 
     @Value

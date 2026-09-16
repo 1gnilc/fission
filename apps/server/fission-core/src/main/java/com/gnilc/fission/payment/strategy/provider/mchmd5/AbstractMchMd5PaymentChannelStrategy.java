@@ -692,40 +692,88 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
 
     protected PaymentSubTransactionResult processCollectionCallback(
             CallbackContext context) throws MchMd5ProtocolException {
-        CollectionCallbackContext operationContext =
-                collectionCallbackContext(context);
-        Map<String, String> fields = context.getCallbackFields();
-        String providerTransactionNo = required(fields, "orderNo");
-        return subTransactions.apply(new VerifiedPaymentSubTransaction(
-                PaymentOperation.COLLECTION,
-                operationContext.getTransactionNo(),
-                PaymentSubTransactionType.INITIAL,
-                PaymentSubTransactionOutcome.SUCCEEDED,
-                providerTransactionNo,
-                providerTransactionNo,
-                decimal(fields, "amount"),
-                PaymentCompletionSource.PROVIDER,
-                null,
-                null));
+        String reference = PaymentErrorSanitizer.transactionNo(callbackTransactionNo(context));
+        String phase = "RESULT_MAPPING";
+        try {
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=RESULT_MAPPING",
+                    provider(), context.getOperation(), reference);
+            CollectionCallbackContext operationContext =
+                    collectionCallbackContext(context);
+            Map<String, String> fields = context.getCallbackFields();
+            String providerTransactionNo = required(fields, "orderNo");
+            VerifiedPaymentSubTransaction command = new VerifiedPaymentSubTransaction(
+                    PaymentOperation.COLLECTION,
+                    operationContext.getTransactionNo(),
+                    PaymentSubTransactionType.INITIAL,
+                    PaymentSubTransactionOutcome.SUCCEEDED,
+                    providerTransactionNo,
+                    providerTransactionNo,
+                    decimal(fields, "amount"),
+                    PaymentCompletionSource.PROVIDER,
+                    null,
+                    null);
+            phase = "BUSINESS_APPLY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=BUSINESS_APPLY",
+                    provider(), context.getOperation(), reference);
+            return subTransactions.apply(command);
+        } catch (MchMd5ProtocolException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        }
     }
 
     protected PaymentSubTransactionResult processTransferCallback(
             CallbackContext context) throws MchMd5ProtocolException {
-        TransferCallbackContext operationContext =
-                transferCallbackContext(context);
-        Map<String, String> fields = context.getCallbackFields();
-        String providerTransactionNo = required(fields, "tradeNo");
-        return subTransactions.apply(new VerifiedPaymentSubTransaction(
-                PaymentOperation.TRANSFER,
-                operationContext.getTransactionNo(),
-                null,
-                transferOutcome(required(fields, "tradeResult")),
-                providerTransactionNo,
-                providerTransactionNo,
-                decimal(fields, "transferAmount"),
-                PaymentCompletionSource.PROVIDER,
-                null,
-                null));
+        String reference = PaymentErrorSanitizer.transactionNo(callbackTransactionNo(context));
+        String phase = "RESULT_MAPPING";
+        try {
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=RESULT_MAPPING",
+                    provider(), context.getOperation(), reference);
+            TransferCallbackContext operationContext =
+                    transferCallbackContext(context);
+            Map<String, String> fields = context.getCallbackFields();
+            String providerTransactionNo = required(fields, "tradeNo");
+            VerifiedPaymentSubTransaction command = new VerifiedPaymentSubTransaction(
+                    PaymentOperation.TRANSFER,
+                    operationContext.getTransactionNo(),
+                    null,
+                    transferOutcome(required(fields, "tradeResult")),
+                    providerTransactionNo,
+                    providerTransactionNo,
+                    decimal(fields, "transferAmount"),
+                    PaymentCompletionSource.PROVIDER,
+                    null,
+                    null);
+            phase = "BUSINESS_APPLY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=BUSINESS_APPLY",
+                    provider(), context.getOperation(), reference);
+            return subTransactions.apply(command);
+        } catch (MchMd5ProtocolException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        }
     }
 
     protected int callbackHttpStatus(ProviderCallbackLogResult result) {
@@ -1106,19 +1154,71 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             CallbackContext context,
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
+        String reference = PaymentErrorSanitizer.transactionNo(callbackTransactionNo(context));
+        String phase = "CALLBACK_PARSE";
         try {
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    provider(), context.getOperation(), reference);
             context.setRequestSnapshot(snapshot);
             parseCallback(context);
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    provider(), context.getOperation(), reference);
+            phase = "SIGNATURE_VERIFY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    provider(), context.getOperation(), reference);
             verifyCallback(context);
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    provider(), context.getOperation(), reference);
+            phase = "AFTER_VERIFIED";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=AFTER_VERIFIED",
+                    provider(), context.getOperation(), reference);
             afterCallbackVerified(context);
             if (context.isHandled()) {
+                LOGGER.debug("event=payment.callback.stage.handled provider={} operation={} transactionNo={} "
+                        + "phase=AFTER_VERIFIED",
+                        provider(), context.getOperation(), reference);
                 return requireCallbackCompletion(context);
             }
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=AFTER_VERIFIED",
+                    provider(), context.getOperation(), reference);
+            phase = "FIELD_BINDING";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    provider(), context.getOperation(), reference);
             validateCollectionCallbackBinding(context);
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    provider(), context.getOperation(), reference);
+            phase = "RESULT_PROCESSING";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=RESULT_PROCESSING",
+                    provider(), context.getOperation(), reference);
             return completion(processCollectionCallback(context));
         } catch (MchMd5ProtocolException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             throw new InvalidPaymentCallbackException(
                     exception.getMessage(), exception);
+        } catch (InvalidPaymentCallbackException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
@@ -1126,19 +1226,71 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             CallbackContext context,
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
+        String reference = PaymentErrorSanitizer.transactionNo(callbackTransactionNo(context));
+        String phase = "CALLBACK_PARSE";
         try {
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    provider(), context.getOperation(), reference);
             context.setRequestSnapshot(snapshot);
             parseCallback(context);
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    provider(), context.getOperation(), reference);
+            phase = "SIGNATURE_VERIFY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    provider(), context.getOperation(), reference);
             verifyCallback(context);
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    provider(), context.getOperation(), reference);
+            phase = "AFTER_VERIFIED";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=AFTER_VERIFIED",
+                    provider(), context.getOperation(), reference);
             afterCallbackVerified(context);
             if (context.isHandled()) {
+                LOGGER.debug("event=payment.callback.stage.handled provider={} operation={} transactionNo={} "
+                        + "phase=AFTER_VERIFIED",
+                        provider(), context.getOperation(), reference);
                 return requireCallbackCompletion(context);
             }
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=AFTER_VERIFIED",
+                    provider(), context.getOperation(), reference);
+            phase = "FIELD_BINDING";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    provider(), context.getOperation(), reference);
             validateTransferCallbackBinding(context);
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    provider(), context.getOperation(), reference);
+            phase = "RESULT_PROCESSING";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=RESULT_PROCESSING",
+                    provider(), context.getOperation(), reference);
             return completion(processTransferCallback(context));
         } catch (MchMd5ProtocolException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             throw new InvalidPaymentCallbackException(
                     exception.getMessage(), exception);
+        } catch (InvalidPaymentCallbackException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 

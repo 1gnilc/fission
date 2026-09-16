@@ -12,6 +12,7 @@ import com.gnilc.fission.deposit.entity.enums.DepositStatus;
 import com.gnilc.fission.deposit.service.DepositRecordService;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
 import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
+import com.gnilc.fission.payment.PaymentErrorSanitizer;
 import com.gnilc.fission.payment.PaymentTransactionNumbers;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
@@ -24,6 +25,8 @@ import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.referral.service.ReferralSettlementService;
 import com.gnilc.fission.withdrawal.service.WithdrawalTransferService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -38,6 +41,7 @@ import java.util.Objects;
 /** Applies one verified Payment Sub-Transaction exactly once. */
 @Service
 public class PaymentSubTransactionApplication {
+    private static final Logger LOGGER = LoggerFactory.getLogger(PaymentSubTransactionApplication.class);
     private final PaymentSubTransactionService subTransactions;
     private final PaymentTransactionService transactions;
     private final DepositRecordService deposits;
@@ -274,6 +278,20 @@ public class PaymentSubTransactionApplication {
         return result;
     }
 
+    private void logConflict(
+            PaymentTransactionBo transaction,
+            VerifiedPaymentSubTransaction command,
+            Long subTransactionId,
+            String field,
+            Object expected,
+            Object actual) {
+        LOGGER.warn("event=payment.subtransaction.conflict provider={} operation={} transactionNo={} source={} "
+                + "subTransactionId={} field={} expected={} actual={}",
+                transaction.getProvider(), command.getOperation(),
+                PaymentErrorSanitizer.transactionNo(command.getTransactionNo()), command.getSource(),
+                subTransactionId, field, expected, actual);
+    }
+
     private boolean same(
             PaymentTransactionBo transaction,
             PaymentSubTransactionBo existing,
@@ -284,10 +302,31 @@ public class PaymentSubTransactionApplication {
                 && transaction.getCompletionSource()
                 == PaymentCompletionSource.ADMIN
                 && command.getSource() == PaymentCompletionSource.PROVIDER;
-        return existing.getPaymentType() == command.getPaymentType()
-                && existing.getOutcome() == command.getOutcome()
+        boolean typeMatches = existing.getPaymentType() == command.getPaymentType();
+        boolean outcomeMatches = existing.getOutcome() == command.getOutcome();
+        boolean numberMatches = exactPaymentNumber || providerConfirmationAfterAdmin;
+        boolean matches = typeMatches && outcomeMatches
                 && existing.getProviderAmount().compareTo(command.getProviderAmount()) == 0
-                && (exactPaymentNumber || providerConfirmationAfterAdmin);
+                && numberMatches;
+        if (!typeMatches) {
+            logConflict(transaction, command, existing.getId(), "paymentType",
+                    existing.getPaymentType(), command.getPaymentType());
+        }
+        if (!outcomeMatches) {
+            logConflict(transaction, command, existing.getId(), "outcome",
+                    existing.getOutcome(), command.getOutcome());
+        }
+        if (!matches && (existing.getProviderAmount() == null
+                || existing.getProviderAmount().compareTo(command.getProviderAmount()) != 0)) {
+            logConflict(transaction, command, existing.getId(), "providerAmount",
+                    existing.getProviderAmount(), command.getProviderAmount());
+        }
+        if (!numberMatches) {
+            logConflict(transaction, command, existing.getId(), "paymentNo",
+                    PaymentErrorSanitizer.transactionNo(existing.getPaymentNo()),
+                    PaymentErrorSanitizer.transactionNo(command.getPaymentNo()));
+        }
+        return matches;
     }
 
     private void requireProviderTransactionNoMatches(

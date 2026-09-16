@@ -43,6 +43,8 @@ import ch.qos.logback.classic.Level;
 import com.gnilc.fission.payment.PaymentLogCapture;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -345,8 +347,12 @@ class ShPayPaymentChannelStrategyTest {
         signCallback(fields);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        strategy.handleCollectionCallback(
-                callbackContext(), jsonRequest(fields), response);
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.DEBUG)) {
+            strategy.handleCollectionCallback(
+                    callbackContext(), jsonRequest(fields), response);
+            assertThat(capture.messages()).contains("phase=FIELD_BINDING", "transactionNo=")
+                    .doesNotContain(fields.get("sign"));
+        }
 
         ArgumentCaptor<VerifiedPaymentSubTransaction> command =
                 ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
@@ -369,8 +375,12 @@ class ShPayPaymentChannelStrategyTest {
         fields.put("transAmt", "40.1235");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        strategy.handleCollectionCallback(
-                callbackContext(), jsonRequest(fields), response);
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            strategy.handleCollectionCallback(
+                    callbackContext(), jsonRequest(fields), response);
+            assertThat(capture.messages()).contains("phase=SIGNATURE_VERIFY", "transactionNo=")
+                    .doesNotContain(fields.get("sign"));
+        }
 
         verify(subTransactions, never()).apply(any());
         assertThat(response.getStatus()).isEqualTo(400);
@@ -630,6 +640,29 @@ class ShPayPaymentChannelStrategyTest {
                 .isInstanceOf(PaymentQueryExecutionException.class)
                 .cause()
                 .hasMessage(message);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mapping", "application"})
+    void callbackDistinguishesInvalidAmountsFromApplicationFailures(String scenario) throws Exception {
+        Map<String, String> fields = callbackFields();
+        fields.put("transAmt", scenario.equals("mapping") ? "-1" : "40.1234");
+        signCallback(fields);
+        if (scenario.equals("application")) {
+            when(subTransactions.apply(any())).thenThrow(new IllegalStateException("application unavailable"));
+        }
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            strategy.handleCollectionCallback(callbackContext(), jsonRequest(fields), response);
+            Level level = scenario.equals("mapping") ? Level.WARN : Level.ERROR;
+            String phase = scenario.equals("mapping") ? "RESULT_MAPPING" : "BUSINESS_APPLY";
+            assertThat(capture.messages(level)).anySatisfy(message -> assertThat(message)
+                    .contains("event=payment.callback.provider.failed", "phase=" + phase));
+        }
+        assertThat(response.getStatus()).isEqualTo(scenario.equals("mapping") ? 400 : 500);
+        if (scenario.equals("mapping")) {
+            verify(subTransactions, never()).apply(any());
+        }
     }
 
     private CollectionInitiationRequest collectionRequest() {

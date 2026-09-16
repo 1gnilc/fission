@@ -9,7 +9,6 @@ import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.enums.ProviderCallbackLogResult;
 import com.gnilc.fission.payment.service.ProviderCallbackLogService;
 import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
-import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -81,11 +80,27 @@ public final class ProviderCallbackExecutor {
             HttpServletResponse response,
             PlannedCallbackHandler handler,
             AcknowledgementPolicy acknowledgementPolicy) {
+        long started = System.nanoTime();
+        String phase = "REQUEST_CAPTURE";
+        String reference = PaymentErrorSanitizer.transactionNo(transactionNo);
+        LOGGER.info("event=payment.callback.started provider={} operation={} transactionNo={}",
+                provider, operation, reference);
         ProviderCallbackRequestSnapshot snapshot = null;
         CallbackCompletion completion;
         try {
+            LOGGER.debug("event=payment.callback.capture.started provider={} operation={} transactionNo={} "
+                    + "method={} contentType={}",
+                    provider, operation, reference,
+                    request == null ? "missing" : safe(request.getMethod(), "missing"),
+                    request == null ? "missing" : safe(request.getContentType(), "missing"));
             snapshot = ProviderCallbackRequestSnapshot.capture(
-                    request, objectMapper);
+                    request, objectMapper, transactionNo);
+            LOGGER.debug("event=payment.callback.captured provider={} operation={} transactionNo={} contentType={} "
+                    + "truncated={} validationError={}",
+                    provider, operation, reference,
+                    safe(snapshot.getContentType(), "missing"), snapshot.isTruncated(),
+                    snapshot.getValidationErrorCode());
+            phase = "PROVIDER_PROCESSING";
             completion = handler.process(snapshot);
             if (completion == null) {
                 throw new PaymentChannelStrategyContractException(
@@ -96,13 +111,28 @@ public final class ProviderCallbackExecutor {
                         "Provider Callback Log Result is missing");
             }
         } catch (InvalidPaymentCallbackException exception) {
+            LOGGER.warn("event=payment.callback.invalid provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider, operation, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             completion = invalidCompletion(exception.getMessage());
         } catch (Exception exception) {
             logProcessingFailure(
-                    provider, operation, transactionNo, exception);
+                    provider, operation, transactionNo, phase, exception);
             completion = processingFailedCompletion(
                     processingDiagnostic(exception));
         }
+        var resultLogger = switch (completion.getLogResult()) {
+            case INVALID, CONFLICT -> LOGGER.atWarn();
+            case PROCESSING_FAILED -> LOGGER.atError();
+            default -> LOGGER.atInfo();
+        };
+        resultLogger.log("event=payment.callback.processed provider={} operation={} transactionNo={} result={} "
+                + "subTransactionId={} reason={} elapsedMs={}",
+                provider, operation, reference, completion.getLogResult(),
+                completion.getPaymentSubTransactionId(),
+                safe(completion.getSanitizedDiagnostic(), "missing"),
+                (System.nanoTime() - started) / 1_000_000);
         finalizeCallback(
                 provider,
                 operation,
@@ -111,7 +141,8 @@ public final class ProviderCallbackExecutor {
                 response,
                 snapshot,
                 completion,
-                acknowledgementPolicy);
+                acknowledgementPolicy,
+                started);
     }
 
     private void finalizeCallback(
@@ -122,45 +153,70 @@ public final class ProviderCallbackExecutor {
             HttpServletResponse response,
             ProviderCallbackRequestSnapshot snapshot,
             CallbackCompletion planned,
-            AcknowledgementPolicy acknowledgementPolicy) {
+            AcknowledgementPolicy acknowledgementPolicy,
+            long started) {
+        String reference = PaymentErrorSanitizer.transactionNo(transactionNo);
+        String phase = "ACK_PLAN";
+        String logSave = "NOT_ATTEMPTED";
+        String ackWrite = "NOT_ATTEMPTED";
+        Integer plannedHttpStatus = null;
+        Integer responseHttpStatus = null;
         CallbackCompletion responsePlan = planned;
         try {
+            LOGGER.debug("event=payment.callback.ack.resolving provider={} operation={} transactionNo={} phase={} result={}",
+                    provider, operation, reference, phase, planned.getLogResult());
             Acknowledgement acknowledgement = acknowledgementPolicy.resolve(
                     planned.getLogResult());
-            if (!callbackLogService.appendIndependent(toCallbackLog(
-                    paymentTransactionId,
-                    transactionNo,
-                    snapshot,
-                    planned,
-                    acknowledgement))) {
-                throw new IllegalStateException(
-                        "Provider Callback Log was not appended");
+            if (acknowledgement == null) {
+                throw new PaymentChannelStrategyContractException("Provider Callback Acknowledgement is missing");
             }
+            plannedHttpStatus = acknowledgement.getHttpStatus();
+            LOGGER.debug("event=payment.callback.ack.planned provider={} operation={} transactionNo={} plannedHttpStatus={}",
+                    provider, operation, reference, plannedHttpStatus);
+            phase = "LOG_SAVE";
+            logSave = "FAILED";
+            LOGGER.debug("event=payment.callback.log.saving provider={} operation={} transactionNo={} result={}",
+                    provider, operation, reference, planned.getLogResult());
+            if (!callbackLogService.appendIndependent(toCallbackLog(
+                    paymentTransactionId, transactionNo, snapshot, planned, acknowledgement))) {
+                throw new IllegalStateException("Provider Callback Log was not appended");
+            }
+            logSave = "SAVED";
+            LOGGER.debug("event=payment.callback.log.saved provider={} operation={} transactionNo={} result={} "
+                    + "plannedHttpStatus={}",
+                    provider, operation, reference, planned.getLogResult(), plannedHttpStatus);
         } catch (Exception exception) {
-            logFinalizationFailure(
-                    provider,
-                    operation,
-                    transactionNo,
-                    "LOG_SAVE",
-                    exception);
-            responsePlan = processingFailedCompletion(
-                    "CALLBACK_LOG_SAVE_FAILED");
+            logFinalizationFailure(provider, operation, transactionNo, phase, exception);
+            responsePlan = processingFailedCompletion("LOG_SAVE".equals(phase)
+                    ? "CALLBACK_LOG_SAVE_FAILED" : "CALLBACK_ACK_PLAN_FAILED");
         }
         try {
+            phase = "ACK_RESOLVE";
+            LOGGER.debug("event=payment.callback.ack.resolving provider={} operation={} transactionNo={} phase={} result={}",
+                    provider, operation, reference, phase, responsePlan.getLogResult());
             Acknowledgement acknowledgement = acknowledgementPolicy.resolve(
                     responsePlan.getLogResult());
-            callbackResponseWriter.write(
-                    response,
-                    acknowledgement.getHttpStatus(),
-                    acknowledgement.getBody());
+            if (acknowledgement == null) {
+                throw new PaymentChannelStrategyContractException("Provider Callback Acknowledgement is missing");
+            }
+            responseHttpStatus = acknowledgement.getHttpStatus();
+            phase = "ACK_WRITE";
+            ackWrite = "FAILED";
+            LOGGER.debug("event=payment.callback.ack.writing provider={} operation={} transactionNo={} "
+                    + "responseHttpStatus={}",
+                    provider, operation, reference, responseHttpStatus);
+            callbackResponseWriter.write(response, responseHttpStatus, acknowledgement.getBody());
+            ackWrite = "COMPLETED";
         } catch (Exception exception) {
-            logFinalizationFailure(
-                    provider,
-                    operation,
-                    transactionNo,
-                    "ACK_WRITE",
-                    exception);
+            logFinalizationFailure(provider, operation, transactionNo, phase, exception);
         }
+        // A completed Servlet write is not confirmation that the Provider received the ACK.
+        LOGGER.info("event=payment.callback.completed provider={} operation={} transactionNo={} businessResult={} "
+                + "subTransactionId={} logSave={} ackResult={} plannedHttpStatus={} responseHttpStatus={} "
+                + "ackWrite={} elapsedMs={}",
+                provider, operation, reference, planned.getLogResult(), planned.getPaymentSubTransactionId(),
+                logSave, responsePlan.getLogResult(), plannedHttpStatus, responseHttpStatus,
+                ackWrite, (System.nanoTime() - started) / 1_000_000);
     }
 
     private ProviderCallbackLogBo toCallbackLog(
@@ -237,14 +293,12 @@ public final class ProviderCallbackExecutor {
             PaymentProvider provider,
             PaymentOperation operation,
             String transactionNo,
+            String phase,
             Exception exception) {
-        LOGGER.error(
-                "Provider Callback processing failed: provider={}, operation={}, transactionNo={}, exception={}",
-                provider,
-                operation,
-                transactionNo,
-                exception.getClass().getSimpleName(),
-                exception);
+        LOGGER.error("event=payment.callback.processing.failed provider={} operation={} transactionNo={} phase={} "
+                + "reason={} stack={}",
+                provider, operation, PaymentErrorSanitizer.transactionNo(transactionNo), phase,
+                PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
     }
 
     private void logFinalizationFailure(
@@ -253,14 +307,10 @@ public final class ProviderCallbackExecutor {
             String transactionNo,
             String phase,
             Exception exception) {
-        LOGGER.error(
-                "Provider Callback finalization failed: provider={}, operation={}, transactionNo={}, phase={}, exception={}, reason={}",
-                provider,
-                operation,
-                transactionNo,
-                phase,
-                exception.getClass().getSimpleName(),
-                safe(exception.getMessage(), "callback finalization failed"));
+        LOGGER.error("event=payment.callback.finalization.failed provider={} operation={} transactionNo={} phase={} "
+                + "reason={} stack={}",
+                provider, operation, PaymentErrorSanitizer.transactionNo(transactionNo), phase,
+                PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
     }
 
     private String safe(String value, String fallback) {

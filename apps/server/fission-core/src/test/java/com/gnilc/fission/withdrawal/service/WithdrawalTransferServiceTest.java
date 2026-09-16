@@ -1,5 +1,8 @@
 package com.gnilc.fission.withdrawal.service;
 
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
+
 import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
@@ -31,6 +34,7 @@ import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
 import java.math.BigDecimal;
@@ -248,6 +252,59 @@ class WithdrawalTransferServiceTest {
 
         verifyNoInteractions(
                 withdrawalDao, paymentTransactions, paymentSubTransactions);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"providerTransactionNo", "paymentNo", "outcome", "providerAmount", "paymentType",
+            "paymentTransactionStatus", "withdrawalStatus", "duplicate", "adminConfirmation"})
+    void finalOutcomeDiagnosticsDescribeOnlyActualConflicts(String scenario) {
+        PaymentTransactionBo transaction = activeAttempt();
+        transaction.setAmount(new BigDecimal("100"));
+        transaction.setProviderTransactionNo("PROVIDER-1");
+        WithdrawalBo withdrawal = initiatingWithdrawal();
+        withdrawal.setNetAmount(new BigDecimal("100"));
+        PaymentSubTransactionBo existing = new PaymentSubTransactionBo();
+        existing.setId(88L);
+        existing.setPaymentNo("PAY-1");
+        existing.setOutcome(PaymentSubTransactionOutcome.FAILED);
+        existing.setProviderAmount(new BigDecimal("100.000000"));
+        switch (scenario) {
+            case "providerTransactionNo" -> transaction.setProviderTransactionNo("OTHER-PROVIDER");
+            case "paymentNo" -> existing.setPaymentNo("OTHER-PAYMENT");
+            case "outcome" -> existing.setOutcome(PaymentSubTransactionOutcome.SUCCEEDED);
+            case "providerAmount" -> existing.setProviderAmount(new BigDecimal("101"));
+            case "paymentType" -> existing.setPaymentType(PaymentSubTransactionType.REPEAT);
+            case "paymentTransactionStatus" -> transaction.setStatus(PaymentTransactionStatus.COMPLETED);
+            case "withdrawalStatus" -> withdrawal.setStatus(WithdrawalStatus.PENDING);
+            case "adminConfirmation" -> {
+                transaction.setCompletionSource(PaymentCompletionSource.ADMIN);
+                existing.setPaymentNo(null);
+            }
+        }
+        boolean statusConflict = scenario.endsWith("Status");
+        when(paymentTransactions.getByTransactionNo(TRANSACTION_NO, true)).thenReturn(transaction);
+        when(withdrawalDao.selectByIdForUpdate(7L)).thenReturn(withdrawal);
+        when(paymentSubTransactions.getFinalTransfer(TRANSACTION_NO)).thenReturn(statusConflict ? null : existing);
+        boolean duplicate = scenario.equals("duplicate") || scenario.equals("adminConfirmation");
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO, WithdrawalTransferService.class.getName())) {
+            PaymentSubTransactionResult result = transfers.applyProviderOutcome(outcome(
+                    PaymentOperation.TRANSFER, null, PaymentSubTransactionOutcome.FAILED, new BigDecimal("100"),
+                    PaymentCompletionSource.PROVIDER, "PROVIDER-1", "PAY-1"));
+            assertThat(result.getStatus()).isEqualTo(duplicate
+                    ? PaymentSubTransactionStatus.DUPLICATE : PaymentSubTransactionStatus.CONFLICT);
+            if (duplicate) {
+                assertThat(capture.messages(Level.WARN)).isEmpty();
+            } else {
+                assertThat(capture.messages(Level.WARN)).singleElement().asString()
+                        .contains("event=payment.subtransaction.conflict", "transactionNo=" + TRANSACTION_NO,
+                                "source=PROVIDER", "field=" + scenario, "expected=", "actual=");
+                if (scenario.equals("providerAmount")) {
+                    assertThat(capture.messages()).contains("field=providerAmount expected=101 actual=100");
+                }
+            }
+        }
+        verify(paymentSubTransactions, never()).insert(any());
+        verify(paymentTransactions, never()).updateById(any());
     }
 
     private static Stream<Arguments> invalidProviderOutcomes() {

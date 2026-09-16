@@ -1,6 +1,8 @@
 package com.gnilc.fission.payment.strategy.callback;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
@@ -23,7 +25,7 @@ class ProviderCallbackRequestSnapshotTest {
 
         ProviderCallbackRequestSnapshot snapshot =
                 ProviderCallbackRequestSnapshot.capture(
-                        request, objectMapper);
+                        request, objectMapper, "PT-test");
 
         assertThat(snapshot.requireSingleValueFields())
                 .containsEntry("mchOrderNo", "PT1")
@@ -45,11 +47,11 @@ class ProviderCallbackRequestSnapshotTest {
 
         ProviderCallbackRequestSnapshot snapshot =
                 ProviderCallbackRequestSnapshot.capture(
-                        request, objectMapper);
+                        request, objectMapper, "PT-test");
 
         assertThatThrownBy(snapshot::requireSingleValueFields)
                 .isInstanceOf(InvalidPaymentCallbackException.class)
-                .hasMessage("CALLBACK_FIELD_VALUE_COUNT_INVALID");
+                .hasMessage("CALLBACK_FIELD_VALUE_COUNT_INVALID field=tag count=2");
     }
 
     @Test
@@ -60,7 +62,7 @@ class ProviderCallbackRequestSnapshotTest {
 
         ProviderCallbackRequestSnapshot snapshot =
                 ProviderCallbackRequestSnapshot.capture(
-                        request, objectMapper);
+                        request, objectMapper, "PT-test");
 
         assertThatThrownBy(snapshot::requireSingleValueFields)
                 .isInstanceOf(InvalidPaymentCallbackException.class)
@@ -74,7 +76,7 @@ class ProviderCallbackRequestSnapshotTest {
 
         ProviderCallbackRequestSnapshot snapshot =
                 ProviderCallbackRequestSnapshot.capture(
-                        request, objectMapper);
+                        request, objectMapper, "PT-test");
 
         assertThatThrownBy(snapshot::requireSingleValueFields)
                 .isInstanceOf(InvalidPaymentCallbackException.class)
@@ -87,7 +89,7 @@ class ProviderCallbackRequestSnapshotTest {
                 "application/json", "{\"orderNo\":\"PT1\"}");
         ProviderCallbackRequestSnapshot snapshot =
                 ProviderCallbackRequestSnapshot.capture(
-                        request, objectMapper);
+                        request, objectMapper, "PT-test");
 
         assertThatThrownBy(snapshot::requireFormSingleValueFields)
                 .isInstanceOf(InvalidPaymentCallbackException.class)
@@ -102,11 +104,35 @@ class ProviderCallbackRequestSnapshotTest {
         request.addParameter("orderNo", "PT1");
         ProviderCallbackRequestSnapshot snapshot =
                 ProviderCallbackRequestSnapshot.capture(
-                        request, objectMapper);
+                        request, objectMapper, "PT-test");
 
         assertThat(snapshot.requireFormSingleValueFields())
                 .containsEntry("orderNo", "PT1")
                 .hasSize(1);
+    }
+
+    @Test
+    void malformedJsonReportsLocationWithoutEchoingRawContent() throws Exception {
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            ProviderCallbackRequestSnapshot snapshot = ProviderCallbackRequestSnapshot.capture(
+                    request("application/json", "{\"secret\":\"hidden-secret\",\"sign\":unquoted-sensitive-token}"),
+                    objectMapper, "PT-test");
+            assertThat(snapshot.getValidationErrorCode()).isEqualTo("CALLBACK_PAYLOAD_INVALID");
+            assertThat(capture.messages(Level.WARN)).singleElement().asString()
+                    .contains("transactionNo=PT-test", "phase=REQUEST_PARSE", "line 1", "column")
+                    .doesNotContain("hidden-secret", "unquoted-sensitive-token");
+        }
+    }
+
+    @Test
+    void malformedUtf8ReportsDecodeFailure() throws Exception {
+        MockHttpServletRequest request = request("application/json", "");
+        request.setContent(new byte[]{(byte) 0xc3, 0x28});
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            ProviderCallbackRequestSnapshot snapshot = ProviderCallbackRequestSnapshot.capture(request, objectMapper, "PT-test");
+            assertThat(snapshot.getValidationErrorCode()).isEqualTo("CALLBACK_PAYLOAD_NOT_UTF8");
+            assertThat(capture.messages()).contains("phase=REQUEST_DECODE", "receivedBytes=2");
+        }
     }
 
     private MockHttpServletRequest request(String contentType, String body) {

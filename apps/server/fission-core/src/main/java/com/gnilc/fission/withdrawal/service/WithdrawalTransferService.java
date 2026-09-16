@@ -39,6 +39,8 @@ import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +53,7 @@ import java.util.Objects;
 
 @Service
 public class WithdrawalTransferService {
+    private static final Logger LOGGER = LoggerFactory.getLogger(WithdrawalTransferService.class);
     private final WithdrawalDao withdrawalDao;
     private final PaymentBankService paymentBanks;
     private final PaymentChannelService paymentChannels;
@@ -449,6 +452,9 @@ public class WithdrawalTransferService {
                         transaction.getTransactionNo());
         if (!providerTransactionNoMatches(
                 transaction, command.getProviderTransactionNo())) {
+            logConflict(transaction, command, existing == null ? null : existing.getId(), "providerTransactionNo",
+                    PaymentErrorSanitizer.transactionNo(transaction.getProviderTransactionNo()),
+                    PaymentErrorSanitizer.transactionNo(command.getProviderTransactionNo()));
             return paymentResult(PaymentSubTransactionStatus.CONFLICT, existing);
         }
         if (existing != null) {
@@ -490,6 +496,14 @@ public class WithdrawalTransferService {
         }
         if (transaction.getStatus() != PaymentTransactionStatus.IN_PROGRESS
                 || !isActiveWithdrawal(withdrawal.getStatus())) {
+            if (transaction.getStatus() != PaymentTransactionStatus.IN_PROGRESS) {
+                logConflict(transaction, command, null, "paymentTransactionStatus",
+                        PaymentTransactionStatus.IN_PROGRESS, transaction.getStatus());
+            }
+            if (!isActiveWithdrawal(withdrawal.getStatus())) {
+                logConflict(transaction, command, null, "withdrawalStatus",
+                        "TRANSFER_INITIATING|TRANSFERRING", withdrawal.getStatus());
+            }
             return paymentResult(PaymentSubTransactionStatus.CONFLICT, null);
         }
 
@@ -605,6 +619,20 @@ public class WithdrawalTransferService {
                 providerTransactionNo);
     }
 
+    private void logConflict(
+            PaymentTransactionBo transaction,
+            VerifiedPaymentSubTransaction command,
+            Long subTransactionId,
+            String field,
+            Object expected,
+            Object actual) {
+        LOGGER.warn("event=payment.subtransaction.conflict provider={} operation={} transactionNo={} source={} "
+                + "subTransactionId={} field={} expected={} actual={}",
+                transaction.getProvider(), command.getOperation(),
+                PaymentErrorSanitizer.transactionNo(command.getTransactionNo()), command.getSource(),
+                subTransactionId, field, expected, actual);
+    }
+
     private boolean sameFinalOutcome(
             PaymentTransactionBo transaction,
             PaymentSubTransactionBo existing,
@@ -615,10 +643,31 @@ public class WithdrawalTransferService {
                 && transaction.getCompletionSource()
                 == PaymentCompletionSource.ADMIN
                 && command.getSource() == PaymentCompletionSource.PROVIDER;
-        return existing.getPaymentType() == null
-                && existing.getOutcome() == command.getOutcome()
+        boolean typeMatches = existing.getPaymentType() == null;
+        boolean outcomeMatches = existing.getOutcome() == command.getOutcome();
+        boolean numberMatches = exactPaymentNumber || providerConfirmationAfterAdmin;
+        boolean matches = typeMatches && outcomeMatches
                 && existing.getProviderAmount().compareTo(command.getProviderAmount()) == 0
-                && (exactPaymentNumber || providerConfirmationAfterAdmin);
+                && numberMatches;
+        if (!typeMatches) {
+            logConflict(transaction, command, existing.getId(), "paymentType",
+                    existing.getPaymentType(), command.getPaymentType());
+        }
+        if (!outcomeMatches) {
+            logConflict(transaction, command, existing.getId(), "outcome",
+                    existing.getOutcome(), command.getOutcome());
+        }
+        if (!matches && (existing.getProviderAmount() == null
+                || existing.getProviderAmount().compareTo(command.getProviderAmount()) != 0)) {
+            logConflict(transaction, command, existing.getId(), "providerAmount",
+                    existing.getProviderAmount(), command.getProviderAmount());
+        }
+        if (!numberMatches) {
+            logConflict(transaction, command, existing.getId(), "paymentNo",
+                    PaymentErrorSanitizer.transactionNo(existing.getPaymentNo()),
+                    PaymentErrorSanitizer.transactionNo(command.getPaymentNo()));
+        }
+        return matches;
     }
 
     private PaymentSubTransactionResult paymentResult(

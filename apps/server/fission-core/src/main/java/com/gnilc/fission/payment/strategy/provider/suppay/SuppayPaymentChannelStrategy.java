@@ -412,7 +412,13 @@ public final class SuppayPaymentChannelStrategy
             HttpServletRequest request,
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
+        String reference = PaymentErrorSanitizer.transactionNo(context == null ? null : context.getTransactionNo());
+        String phase = "CONTEXT_VALIDATE";
         try {
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CONTEXT_VALIDATE",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference);
+
             requirePost(request);
             if (context == null) {
                 throw new SuppayProtocolException(
@@ -425,9 +431,30 @@ public final class SuppayPaymentChannelStrategy
             requireNonBlank(
                     context.getConfig().getSecret(),
                     "COLLECTION_CALLBACK_SECRET_MISSING");
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=CONTEXT_VALIDATE",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference);
+            phase = "CALLBACK_PARSE";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference);
             Map<String, String> fields = new LinkedHashMap<>(
                     snapshot.requireFormSingleValueFields());
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference);
+            phase = "SIGNATURE_VERIFY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference);
             verifySignedFields(fields, context.getConfig().getSecret());
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference);
+            phase = "FIELD_BINDING";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference);
             requireEqual(fields, "tradeResult", "1");
             requireEqual(
                     fields, "mch_id", context.getConfig().getMchId());
@@ -446,6 +473,13 @@ public final class SuppayPaymentChannelStrategy
             requireProviderTransactionNo(
                     context.getProviderTransactionNo(),
                     providerTransactionNo);
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference);
+            phase = "BUSINESS_APPLY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=BUSINESS_APPLY",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference);
             return subTransactions.apply(new VerifiedPaymentSubTransaction(
                     PaymentOperation.COLLECTION,
                     context.getTransactionNo(),
@@ -458,8 +492,25 @@ public final class SuppayPaymentChannelStrategy
                     null,
                     null));
         } catch (SuppayProtocolException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+
             throw new InvalidPaymentCallbackException(
                     exception.getMessage(), exception);
+        } catch (InvalidPaymentCallbackException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
@@ -468,7 +519,13 @@ public final class SuppayPaymentChannelStrategy
             HttpServletRequest request,
             ProviderCallbackRequestSnapshot snapshot)
             throws InvalidPaymentCallbackException {
+        String reference = PaymentErrorSanitizer.transactionNo(context == null ? null : context.getTransactionNo());
+        String phase = "CONTEXT_VALIDATE";
         try {
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CONTEXT_VALIDATE",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference);
+
             requirePost(request);
             if (context == null) {
                 throw new SuppayProtocolException(
@@ -481,10 +538,31 @@ public final class SuppayPaymentChannelStrategy
             requireNonBlank(
                     context.getConfig().getSecret(),
                     "TRANSFER_CALLBACK_SECRET_MISSING");
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=CONTEXT_VALIDATE",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference);
+            phase = "CALLBACK_PARSE";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference);
             Map<String, String> fields = new LinkedHashMap<>(
                     snapshot.requireFormSingleValueFields());
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=CALLBACK_PARSE",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference);
+            phase = "SIGNATURE_VERIFY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference);
             verifyTransferCallbackSignature(
                     fields, context.getConfig().getSecret());
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=SIGNATURE_VERIFY",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference);
+            phase = "FIELD_BINDING";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference);
             requireEqual(fields, "respCode", "SUCCESS");
             requireEqual(
                     fields, "mchId", context.getConfig().getMchId());
@@ -510,6 +588,13 @@ public final class SuppayPaymentChannelStrategy
                 default -> throw new SuppayProtocolException(
                         "TRANSFER_CALLBACK_OUTCOME_INVALID");
             };
+            LOGGER.debug("event=payment.callback.stage.completed provider={} operation={} transactionNo={} "
+                    + "phase=FIELD_BINDING",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference);
+            phase = "BUSINESS_APPLY";
+            LOGGER.debug("event=payment.callback.stage.started provider={} operation={} transactionNo={} "
+                    + "phase=BUSINESS_APPLY",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference);
             return subTransactions.apply(new VerifiedPaymentSubTransaction(
                     PaymentOperation.TRANSFER,
                     context.getTransactionNo(),
@@ -522,8 +607,25 @@ public final class SuppayPaymentChannelStrategy
                     null,
                     null));
         } catch (SuppayProtocolException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+
             throw new InvalidPaymentCallbackException(
                     exception.getMessage(), exception);
+        } catch (InvalidPaymentCallbackException exception) {
+            LOGGER.warn("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.callback.provider.failed provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    PaymentProvider.SUPPAY, PaymentOperation.TRANSFER, reference, phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 

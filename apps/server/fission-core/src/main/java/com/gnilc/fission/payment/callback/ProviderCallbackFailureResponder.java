@@ -22,21 +22,26 @@ final class ProviderCallbackFailureResponder {
             HttpServletResponse response) {
         try {
             if (response.isCommitted()) {
+                LOGGER.warn("event=payment.callback.routing.ack.skipped operation={} transactionNo={} "
+                        + "plannedHttpStatus={} reason=RESPONSE_ALREADY_COMMITTED",
+                        operation, PaymentErrorSanitizer.transactionNo(transactionNo), status);
                 return;
             }
             response.setStatus(status);
             response.setContentType("text/plain");
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.getWriter().write("failure");
+            LOGGER.info("event=payment.callback.routing.ack.completed operation={} transactionNo={} responseHttpStatus={}",
+                    operation, PaymentErrorSanitizer.transactionNo(transactionNo), status);
         } catch (IOException | RuntimeException exception) {
             LOGGER.error(
-                    "Provider callback pre-routing response failed: operation={}, transactionNo={}, status={}, exception={}, reason={}",
+                    "event=payment.callback.routing.ack.failed operation={} transactionNo={} responseHttpStatus={} "
+                            + "exception={} reason={} stack={}",
                     operation,
-                    transactionNo,
+                    PaymentErrorSanitizer.transactionNo(transactionNo),
                     status,
                     exception.getClass().getSimpleName(),
-                    PaymentErrorSanitizer.sanitize(
-                            exception.getMessage(), "response write failed"));
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
         }
     }
 }

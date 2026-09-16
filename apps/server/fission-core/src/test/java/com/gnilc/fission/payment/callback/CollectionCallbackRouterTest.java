@@ -1,6 +1,10 @@
 package com.gnilc.fission.payment.callback;
 
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
@@ -122,6 +126,55 @@ class CollectionCallbackRouterTest {
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyInt(),
                 org.mockito.ArgumentMatchers.any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TRANSACTION_NOT_FOUND", "TRANSACTION_ID_MISSING", "OPERATION_MISMATCH",
+            "SNAPSHOT_PROVIDER_MISSING", "SNAPSHOT_AMOUNT_MISSING", "TRANSACTION_NUMBER_MISMATCH",
+            "SNAPSHOT_MCH_ID_MISSING", "SNAPSHOT_SECRET_MISSING"})
+    void routingRejectionsExplainTheMissingOrMismatchedSnapshotFact(String reason) {
+        PaymentTransactionBo transaction = transaction(PaymentOperation.COLLECTION);
+        switch (reason) {
+            case "TRANSACTION_ID_MISSING" -> transaction.setId(null);
+            case "OPERATION_MISMATCH" -> transaction.setOperation(PaymentOperation.TRANSFER);
+            case "SNAPSHOT_PROVIDER_MISSING" -> transaction.setProvider(null);
+            case "SNAPSHOT_AMOUNT_MISSING" -> transaction.setAmount(null);
+            case "TRANSACTION_NUMBER_MISMATCH" -> transaction.setTransactionNo("PT-other");
+            case "SNAPSHOT_MCH_ID_MISSING" -> transaction.setMchId(null);
+            case "SNAPSHOT_SECRET_MISSING" -> transaction.setSecret(null);
+        }
+        when(transactions.getByTransactionNo(TRANSACTION_NO, false))
+                .thenReturn(reason.equals("TRANSACTION_NOT_FOUND") ? null : transaction);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            router.handle(TRANSACTION_NO, new MockHttpServletRequest(), response);
+            assertThat(capture.messages(Level.WARN)).singleElement().asString()
+                    .contains("reason=" + reason, "httpStatus=404", "transactionNo=" + TRANSACTION_NO)
+                    .doesNotContain("secret-1", "merchant-1");
+        }
+        verify(failures).write(PaymentOperation.COLLECTION, TRANSACTION_NO, 404, response);
+        verify(strategies, never()).require(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void lookupFailureIncludesSanitizedCauseAndPhase() {
+        when(transactions.getByTransactionNo(TRANSACTION_NO, false)).thenThrow(
+                new IllegalStateException("lookup failed", new IllegalArgumentException("secret=hidden-secret")));
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            router.handle(TRANSACTION_NO, new MockHttpServletRequest(), new MockHttpServletResponse());
+            assertThat(capture.messages(Level.ERROR)).singleElement().asString()
+                    .contains("phase=TRANSACTION_LOOKUP", "lookup failed", "Caused by:")
+                    .doesNotContain("hidden-secret");
+        }
+    }
+
+    @Test
+    void malformedRouteReferenceCannotInjectLogLines() {
+        try (PaymentLogCapture capture = new PaymentLogCapture(Level.INFO)) {
+            router.handle("PT\nsecret=hidden-secret", new MockHttpServletRequest(), new MockHttpServletResponse());
+            assertThat(capture.messages()).contains("transactionNo=invalid", "reason=TRANSACTION_NUMBER_INVALID")
+                    .doesNotContain("hidden-secret");
+        }
     }
 
     private PaymentTransactionBo transaction(PaymentOperation operation) {
