@@ -82,10 +82,13 @@ const schema: VbenFormSchema[] = [
 ];
 
 const [Form, formApi] = useVbenForm({
-  commonConfig: { componentProps: { class: 'w-full' } },
+  commonConfig: {
+    componentProps: { class: 'w-full' },
+    labelWidth: 130,
+  },
   schema,
   showDefaultActions: false,
-  wrapperClass: 'grid-cols-1 sm:grid-cols-2',
+  wrapperClass: 'grid-cols-1',
 });
 
 const [Drawer, drawerApi] = useVbenDrawer({

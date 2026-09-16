@@ -274,13 +274,13 @@ const [Drawer, drawerApi] = useVbenDrawer({
     await formApi.reset();
     await nextTick();
     await formApi.setValues(values, false);
-    initialValues.value = structuredClone(values);
+    initialValues.value = await formApi.getValues();
   },
 });
 </script>
 
 <template>
-  <Drawer class="w-full sm:max-w-2xl">
+  <Drawer class="w-full sm:max-w-3xl">
     <Form />
   </Drawer>
 </template>

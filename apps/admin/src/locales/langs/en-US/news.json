@@ -8,8 +8,8 @@
   "filters": {
     "title": "Search titles",
     "status": "Status",
-    "from": "Published from",
-    "to": "Published to"
+    "from": "Start Time",
+    "to": "End Time"
   },
   "table": {
     "cover": "Cover Image",

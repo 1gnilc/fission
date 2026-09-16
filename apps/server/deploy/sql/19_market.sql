@@ -191,13 +191,13 @@ CREATE TEMPORARY TABLE market_menu_seed (
 INSERT INTO market_menu_seed
     (name, parent_name, type, access_code, path, component, icon, menu_order, title)
 VALUES
-    ('MarketManagement', 'ROOT', 'catalog', NULL, '/market-management',
+    ('MarketManagement', 'ROOT', 'catalog', NULL, '/market',
      'BasicLayout', 'lucide:store', 40, 'menu.market.title'),
     ('ProductCategory', 'MarketManagement', 'menu', NULL,
-     '/market-management/category', '/market/category/index', 'lucide:folders', 10,
+     '/market/category', '/market/category/index', 'lucide:folders', 10,
      'menu.market.category.title'),
     ('Product', 'MarketManagement', 'menu', NULL,
-     '/market-management/product', '/market/product/index', 'lucide:package', 20,
+     '/market/product', '/market/product/index', 'lucide:package', 20,
      'menu.market.product.title'),
     ('ProductCategoryCreate', 'ProductCategory', 'button', 'market:category:create',
      NULL, NULL, NULL, 1, 'menu.market.category.create'),

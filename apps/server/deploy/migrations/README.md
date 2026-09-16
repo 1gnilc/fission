@@ -19,3 +19,9 @@ For environments that applied the earlier acknowledgement-table implementation, 
 # Admin locale namespaces
 
 When upgrading an existing database to the Admin module-based locale files, run `20260915-admin-locale-namespaces.sql` together with the frontend update. It replaces the stored menu titles `page.dashboard.title` and `page.auth.profile` with `dashboard.title` and `auth.profile`. Only exact old-key matches are changed; custom titles remain intact. The script is safe to repeat and is not run automatically. Fresh databases receive the new keys from `02_admin.sql`.
+
+# Admin Market paths
+
+Run `20260917-admin-market-paths.sql` for existing databases to rename the built-in Market directory and its Product Category and Product routes from `/market-management` to `/market`. Menu identities and role grants stay the same. The script only changes exact old paths, is safe to repeat, and is not run automatically. Fresh databases receive the new paths from `19_market.sql`.
+
+After migration, invalidate the Admin navigation cache keys matching `sys:admin:menu-routes:*` in the application's Redis database, or allow their 30-minute TTL to expire, then reload Admin to fetch the route tree again. Update bookmarks to `/market/category` and `/market/product`; the old paths are no longer registered.
