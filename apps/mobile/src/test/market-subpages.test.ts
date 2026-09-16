@@ -2,7 +2,7 @@ import type { Component } from 'vue';
 
 import type { ProductLedgerEntry, ProductOrder } from '#/api/core';
 
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
@@ -30,6 +30,8 @@ const mocks = {
   getProductLedgerEntryPage: vi.mocked(getProductLedgerEntryPage),
   getProductOrderPage: vi.mocked(getProductOrderPage),
 };
+
+enableAutoUnmount(afterEach);
 
 describe('market subpages', () => {
   beforeEach(() => {
@@ -163,7 +165,7 @@ describe('market subpages', () => {
     const i18n = await setupI18n(createApp({}));
 
     return mount(component, {
-      global: { plugins: [pinia, router, i18n] },
+      global: { plugins: [pinia, router, i18n], stubs: { NavBar: true } },
     });
   }
 });

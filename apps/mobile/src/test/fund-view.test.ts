@@ -1,9 +1,9 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
@@ -16,6 +16,8 @@ vi.mock('#/views/fund/ledger/records.vue', () => ({
     template: '<div />',
   },
 }));
+
+enableAutoUnmount(afterEach);
 
 describe('fund view', () => {
   it('composes Ledger records through its embedded interface', async () => {
@@ -32,6 +34,7 @@ describe('fund view', () => {
     const wrapper = mount(FundView, {
       global: {
         plugins: [pinia, router, await setupI18n(createApp({}))],
+        stubs: { NavBar: true },
       },
     });
 

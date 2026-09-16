@@ -181,7 +181,7 @@ describe('finance record views', () => {
     const wrapper = mount(component, {
       global: {
         plugins: [pinia, router, i18n],
-        stubs: { teleport: true },
+        stubs: { NavBar: true, teleport: true },
       },
     });
     await vi.waitFor(() => {

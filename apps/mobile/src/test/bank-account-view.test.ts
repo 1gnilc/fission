@@ -1,6 +1,6 @@
 import type { RouterHistory } from 'vue-router';
 
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
 import {
   createMemoryHistory,
@@ -10,7 +10,7 @@ import {
 
 import { createPinia, setActivePinia } from 'pinia';
 import { Dialog, List, NumberKeyboard, PasswordInput, PullRefresh } from 'vant';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { useAuthStore, usePreferences } from '#/stores';
@@ -63,6 +63,8 @@ function paymentBankPage(
 ) {
   return { currentPage, list, pageSize: 30, totalCount, totalPage };
 }
+
+enableAutoUnmount(afterEach);
 
 describe('bank account views', () => {
   it('keeps the change action but directs the Customer to their manager', async () => {
@@ -610,7 +612,7 @@ describe('bank account views', () => {
     const wrapper = mount(component, {
       global: {
         plugins: [pinia, router, i18n],
-        stubs: { teleport: true },
+        stubs: { NavBar: true, teleport: true },
       },
     });
     await flushPromises();

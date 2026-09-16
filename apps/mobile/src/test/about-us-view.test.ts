@@ -1,9 +1,9 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { usePreferences } from '#/stores';
@@ -15,8 +15,16 @@ const api = vi.hoisted(() => ({
 
 vi.mock('#/api/core', () => api);
 
+enableAutoUnmount(afterEach);
+
+afterEach(() => {
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+});
+
 describe('about us view', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     vi.clearAllMocks();
     api.getCurrentAboutUsContent.mockResolvedValue(null);
   });
