@@ -39,6 +39,9 @@ import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentExce
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import org.junit.jupiter.api.BeforeEach;
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -79,8 +82,16 @@ class ShPayPaymentChannelStrategyTest {
     private final ShPaySigner signer = new ShPaySigner();
     private ShPayPaymentChannelStrategy strategy;
 
+    private PaymentLogCapture logs;
+
+    @AfterEach
+    void restoreLogs() {
+        logs.close();
+    }
+
     @BeforeEach
     void setUp() {
+        logs = new PaymentLogCapture(Level.INFO);
         when(rateLimiter.acquire(any())).thenReturn(
                 QueryRateLimitDecision.allowed());
         when(callbackLogs.appendIndependent(any())).thenReturn(true);
@@ -103,6 +114,8 @@ class ShPayPaymentChannelStrategyTest {
     @Test
     void collectionInitiationUsesConfiguredMerchantAndAppWithConstants()
             throws Exception {
+        logs.close();
+        logs = new PaymentLogCapture(Level.DEBUG);
         when(httpClient.postJson(any(), any())).thenReturn(response("""
                 {
                   "success": true,
@@ -136,6 +149,10 @@ class ShPayPaymentChannelStrategyTest {
                 SECRET,
                 signedFields.get("sign"))).isTrue();
         assertThat(result.getProviderTransactionNo()).isEqualTo("SHPAY-ORDER-1");
+        assertThat(logs.messages(Level.INFO)).anySatisfy(message -> assertThat(message)
+                .contains("provider=SHPAY", "operation=COLLECTION", "outcome=ACCEPTED", "elapsedMs="));
+        assertThat(logs.messages()).doesNotContain(SECRET, "quality888@gmail.com", "RESPONSE_VERIFY");
+
     }
 
     @Test
@@ -156,6 +173,13 @@ class ShPayPaymentChannelStrategyTest {
                         exception -> assertThat(
                                 exception.getSanitizedProviderReason())
                                 .isEqualTo("Amount rejected"));
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("event=payment.provider.rejected", "phase=PROVIDER_RESULT",
+                        "providerCode=INVALID_AMOUNT", "providerReason=Amount rejected", TRANSACTION_NO));
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("outcome=REJECTED", "providerReason=Amount rejected"));
+        assertThat(logs.messages(Level.DEBUG)).isEmpty();
+
     }
 
     @Test
@@ -166,6 +190,23 @@ class ShPayPaymentChannelStrategyTest {
                 collectionRequest()))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
                 .hasMessage("SHPAY_COLLECTION_RESPONSE_INVALID");
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("phase=RESPONSE_PARSE", "outcome=UNCERTAIN",
+                        "SHPay Provider response Success flag is missing or invalid", TRANSACTION_NO));
+
+    }
+
+    @Test
+    void parseFailureLogsLocationWithoutEchoingProviderPayload() throws Exception {
+        when(httpClient.postJson(any(), any())).thenReturn(response(
+                "{\"result\": privateResponseToken}"));
+
+        assertThatThrownBy(() -> strategy.initiateCollection(collectionRequest()))
+                .isInstanceOf(PaymentInitiationUncertainException.class);
+
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("phase=RESPONSE_PARSE", "JsonParseException", "line 1", "column"));
+        assertThat(logs.messages()).doesNotContain("privateResponseToken");
     }
 
     @Test

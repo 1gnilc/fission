@@ -5,6 +5,7 @@ import com.gnilc.common.utils.DecimalUtils;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.fission.payment.PaymentErrorSanitizer;
 import com.gnilc.fission.payment.PaymentTransactionDataRules;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
@@ -45,6 +46,8 @@ import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -56,6 +59,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -64,6 +68,7 @@ import java.util.regex.Pattern;
 @Component
 public final class SuppayPaymentChannelStrategy
         implements PaymentChannelStrategy {
+    private static final Logger LOGGER = LoggerFactory.getLogger(SuppayPaymentChannelStrategy.class);
     private static final TypeReference<LinkedHashMap<String, Object>> JSON_MAP =
             new TypeReference<>() {
             };
@@ -109,41 +114,115 @@ public final class SuppayPaymentChannelStrategy
     public CollectionInitiationResult initiateCollection(
             CollectionInitiationRequest request)
             throws PaymentInitiationException {
-        PreparedRequest prepared;
+        String transactionNo = PaymentErrorSanitizer.transactionNo(
+                request == null ? null : request.getTransactionNo());
+        long started = System.nanoTime();
+        String phase = "REQUEST_BUILD";
+        Map<String, String> responseFields = null;
+        LOGGER.info("event=payment.initiation.started provider={} operation=COLLECTION transactionNo={}",
+                provider(), transactionNo);
+        LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION transactionNo={} phase={}",
+                provider(), transactionNo, phase);
         try {
-            prepared = prepareCollectionRequest(request);
-        } catch (SuppayProtocolException | IllegalArgumentException exception) {
-            throw new PaymentInitiationNotSentException(
-                    "INITIATION_REQUEST_INVALID", exception);
-        }
-        ProviderHttpResponse response = initiationExchange.execute(
-                request.getTransactionNo(),
-                request.getConfig().getEndpoint(),
-                prepared.getEncodedBody());
-        try {
-            LinkedHashMap<String, String> fields = parseJson(response);
-            String code = required(fields, "code");
-            if ("FAIL".equals(code)) {
+            PreparedRequest prepared;
+            try {
+                prepared = prepareCollectionRequest(request);
+            } catch (SuppayProtocolException | IllegalArgumentException exception) {
+                throw new PaymentInitiationNotSentException(
+                        "INITIATION_REQUEST_INVALID", exception);
+            }
+            phase = "PROVIDER_EXCHANGE";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                    + "transactionNo={} phase={}",
+                    provider(), transactionNo, phase);
+            ProviderHttpResponse response = initiationExchange.execute(
+                    provider(), PaymentOperation.COLLECTION, request.getTransactionNo(),
+                    request.getConfig().getEndpoint(),
+                    prepared.getEncodedBody());
+            try {
+                phase = "RESPONSE_PARSE";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                LinkedHashMap<String, String> fields = parseJson(response);
+                responseFields = fields;
+                phase = "PROVIDER_CODE_CHECK";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                String code = required(fields, "code");
+                LOGGER.debug("event=payment.provider.code provider={} operation=COLLECTION transactionNo={} "
+                        + "providerCode={}",
+                        provider(), transactionNo, PaymentErrorSanitizer.sanitize(code, "missing"));
+                if ("FAIL".equals(code)) {
+                    throw new PaymentInitiationUncertainException(
+                            "PROVIDER_RESP_CODE_FAIL", null);
+                }
+                requireEqual(fields, "code", "SUCCESS");
+                phase = "RESPONSE_VERIFY";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                verifySignedFields(
+                        fields, prepared.getSecret(), Set.of("tradeResult"));
+                phase = "RESPONSE_BIND";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                validateCollectionResponseBinding(fields, request);
+                phase = "PROVIDER_RESULT";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                String message = required(fields, "msg");
+                if (!"success".equals(message)) {
+                    LOGGER.warn("event=payment.provider.rejected provider={} operation=COLLECTION "
+                            + "transactionNo={} phase=PROVIDER_RESULT providerCode={} providerReason={}",
+                            provider(), transactionNo, PaymentErrorSanitizer.sanitize(code, "missing"),
+                            PaymentErrorSanitizer.sanitize(message, "missing"));
+                    throw new PaymentInitiationRejectedException(
+                            "PROVIDER_REJECTED", message, null);
+                }
+                phase = "RESULT_MAP";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                var initiated = new CollectionInitiationResult(
+                        checkoutUrl(required(fields, "payInfo")),
+                        required(fields, "ptOrderNo"));
+                LOGGER.info("event=payment.initiation.completed provider={} operation=COLLECTION "
+                        + "transactionNo={} outcome=ACCEPTED elapsedMs={}",
+                        provider(), transactionNo, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
+                return initiated;
+            } catch (PaymentInitiationException exception) {
+                throw exception;
+            } catch (SuppayProtocolException exception) {
                 throw new PaymentInitiationUncertainException(
-                        "PROVIDER_RESP_CODE_FAIL", null);
+                        "COLLECTION_RESPONSE_INVALID", exception);
             }
-            requireEqual(fields, "code", "SUCCESS");
-            verifySignedFields(
-                    fields, prepared.getSecret(), Set.of("tradeResult"));
-            validateCollectionResponseBinding(fields, request);
-            String message = required(fields, "msg");
-            if (!"success".equals(message)) {
-                throw new PaymentInitiationRejectedException(
-                        "PROVIDER_REJECTED", message, null);
-            }
-            return new CollectionInitiationResult(
-                    checkoutUrl(required(fields, "payInfo")),
-                    required(fields, "ptOrderNo"));
+
         } catch (PaymentInitiationException exception) {
+            String outcome = exception instanceof PaymentInitiationRejectedException ? "REJECTED"
+                    : exception instanceof PaymentInitiationNotSentException ? "NOT_SENT" : "UNCERTAIN";
+            LOGGER.warn("event=payment.initiation.failed provider={} operation=COLLECTION transactionNo={} "
+                    + "phase={} outcome={} code={} providerCode={} tradeResult={} providerReason={} "
+                    + "elapsedMs={} stack={}",
+                    provider(), transactionNo, phase, outcome, PaymentErrorSanitizer.reason(exception),
+                    PaymentErrorSanitizer.sanitize(responseFields == null ? null : responseFields.get("code"), "missing"),
+                    PaymentErrorSanitizer.sanitize(responseFields == null ? null : responseFields.get("tradeResult"), "missing"),
+                    exception instanceof PaymentInitiationRejectedException rejected
+                            ? rejected.getSanitizedProviderReason()
+                            : PaymentErrorSanitizer.sanitize(responseFields == null ? null : responseFields.get("msg"), "none"),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
             throw exception;
-        } catch (SuppayProtocolException exception) {
-            throw new PaymentInitiationUncertainException(
-                    "COLLECTION_RESPONSE_INVALID", exception);
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.failed provider={} operation=COLLECTION transactionNo={} "
+                    + "phase={} outcome=ERROR reason={} elapsedMs={} stack={}",
+                    provider(), transactionNo, phase, PaymentErrorSanitizer.reason(exception),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
@@ -151,45 +230,115 @@ public final class SuppayPaymentChannelStrategy
     public TransferInitiationResult initiateTransfer(
             TransferInitiationRequest request)
             throws PaymentInitiationException {
-        PreparedRequest prepared;
+        String transactionNo = PaymentErrorSanitizer.transactionNo(
+                request == null ? null : request.getTransactionNo());
+        long started = System.nanoTime();
+        String phase = "REQUEST_BUILD";
+        Map<String, String> responseFields = null;
+        LOGGER.info("event=payment.initiation.started provider={} operation=TRANSFER transactionNo={}",
+                provider(), transactionNo);
+        LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER transactionNo={} phase={}",
+                provider(), transactionNo, phase);
         try {
-            prepared = prepareTransferRequest(request);
-        } catch (SuppayProtocolException | IllegalArgumentException exception) {
-            throw new PaymentInitiationNotSentException(
-                    "INITIATION_REQUEST_INVALID", exception);
-        }
-        ProviderHttpResponse response = initiationExchange.execute(
-                request.getTransactionNo(),
-                request.getConfig().getEndpoint(),
-                prepared.getEncodedBody());
-        try {
-            LinkedHashMap<String, String> fields = parseJson(response);
-            String code = required(fields, "code");
-            if ("FAIL".equals(code)) {
-                throw new PaymentInitiationUncertainException(
-                        "PROVIDER_RESP_CODE_FAIL", null);
+            PreparedRequest prepared;
+            try {
+                prepared = prepareTransferRequest(request);
+            } catch (SuppayProtocolException | IllegalArgumentException exception) {
+                throw new PaymentInitiationNotSentException(
+                        "INITIATION_REQUEST_INVALID", exception);
             }
-            requireEqual(fields, "code", "SUCCESS");
-            /*
-             * Suppay 代付请求和 Callback 使用代付密钥，但真实同步响应固定使用
-             * 代收密钥签名。这里只改变同步响应验签，禁止把代收密钥用于请求或
-             * Callback，也不要把这条 Provider 特例下沉到通用 MCH-MD5 签名器。
-             */
-            verifySignedFields(
-                    fields, request.getConfig().getCollectionSecret());
-            validateTransferResponseBinding(fields, request);
-            String providerTransactionNo = required(fields, "ptOrderNo");
-            required(fields, "applyDate");
-            if (!"0".equals(required(fields, "tradeResult"))) {
+            phase = "PROVIDER_EXCHANGE";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                    + "transactionNo={} phase={}",
+                    provider(), transactionNo, phase);
+            ProviderHttpResponse response = initiationExchange.execute(
+                    provider(), PaymentOperation.TRANSFER, request.getTransactionNo(),
+                    request.getConfig().getEndpoint(),
+                    prepared.getEncodedBody());
+            try {
+                phase = "RESPONSE_PARSE";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                LinkedHashMap<String, String> fields = parseJson(response);
+                responseFields = fields;
+                phase = "PROVIDER_CODE_CHECK";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                String code = required(fields, "code");
+                LOGGER.debug("event=payment.provider.code provider={} operation=TRANSFER transactionNo={} "
+                        + "providerCode={}",
+                        provider(), transactionNo, PaymentErrorSanitizer.sanitize(code, "missing"));
+                if ("FAIL".equals(code)) {
+                    throw new PaymentInitiationUncertainException(
+                            "PROVIDER_RESP_CODE_FAIL", null);
+                }
+                requireEqual(fields, "code", "SUCCESS");
+                /*
+                 * Suppay 代付请求和 Callback 使用代付密钥，但真实同步响应固定使用
+                 * 代收密钥签名。这里只改变同步响应验签，禁止把代收密钥用于请求或
+                 * Callback，也不要把这条 Provider 特例下沉到通用 MCH-MD5 签名器。
+                 */
+                phase = "RESPONSE_VERIFY";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                verifySignedFields(
+                        fields, request.getConfig().getCollectionSecret());
+                phase = "RESPONSE_BIND";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                validateTransferResponseBinding(fields, request);
+                String providerTransactionNo = required(fields, "ptOrderNo");
+                required(fields, "applyDate");
+                phase = "PROVIDER_RESULT";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                if (!"0".equals(required(fields, "tradeResult"))) {
+                    throw new PaymentInitiationUncertainException(
+                            "INVALID_TRADE_RESULT", null);
+                }
+                phase = "RESULT_MAP";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                var initiated = new TransferInitiationResult(providerTransactionNo);
+                LOGGER.info("event=payment.initiation.completed provider={} operation=TRANSFER "
+                        + "transactionNo={} outcome=ACCEPTED elapsedMs={}",
+                        provider(), transactionNo, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
+                return initiated;
+            } catch (PaymentInitiationException exception) {
+                throw exception;
+            } catch (SuppayProtocolException exception) {
                 throw new PaymentInitiationUncertainException(
-                        "INVALID_TRADE_RESULT", null);
+                        "TRANSFER_RESPONSE_INVALID", exception);
             }
-            return new TransferInitiationResult(providerTransactionNo);
+
         } catch (PaymentInitiationException exception) {
+            String outcome = exception instanceof PaymentInitiationRejectedException ? "REJECTED"
+                    : exception instanceof PaymentInitiationNotSentException ? "NOT_SENT" : "UNCERTAIN";
+            LOGGER.warn("event=payment.initiation.failed provider={} operation=TRANSFER transactionNo={} "
+                    + "phase={} outcome={} code={} providerCode={} tradeResult={} providerReason={} "
+                    + "elapsedMs={} stack={}",
+                    provider(), transactionNo, phase, outcome, PaymentErrorSanitizer.reason(exception),
+                    PaymentErrorSanitizer.sanitize(responseFields == null ? null : responseFields.get("code"), "missing"),
+                    PaymentErrorSanitizer.sanitize(responseFields == null ? null : responseFields.get("tradeResult"), "missing"),
+                    exception instanceof PaymentInitiationRejectedException rejected
+                            ? rejected.getSanitizedProviderReason()
+                            : PaymentErrorSanitizer.sanitize(responseFields == null ? null : responseFields.get("msg"), "none"),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
             throw exception;
-        } catch (SuppayProtocolException exception) {
-            throw new PaymentInitiationUncertainException(
-                    "TRANSFER_RESPONSE_INVALID", exception);
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.failed provider={} operation=TRANSFER transactionNo={} "
+                    + "phase={} outcome=ERROR reason={} elapsedMs={} stack={}",
+                    provider(), transactionNo, phase, PaymentErrorSanitizer.reason(exception),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
@@ -435,6 +584,9 @@ public final class SuppayPaymentChannelStrategy
         fields.put("orderNo", request.getTransactionNo());
         fields.put("payCode", request.getConfig().getProviderChannelCode());
         fields.put("amount", formatCollectionAmount(request.getAmount()));
+        LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION transactionNo={} "
+                + "phase=REQUEST_SIGN",
+                provider(), PaymentErrorSanitizer.transactionNo(request.getTransactionNo()));
         fields.put("sign", signer.sign(fields, request.getConfig().getSecret()));
         String encodedBody = PaymentProviderFormCodec.encode(fields);
         PaymentTransactionDataRules.requireRequest(encodedBody);
@@ -475,6 +627,9 @@ public final class SuppayPaymentChannelStrategy
         fields.put("accountNo", request.getRecipient().getAccountNumber());
         fields.put("payeeName", request.getRecipient().getAccountHolder());
         fields.put("notifyUrl", callbackUrl(request.getCallbackUrl()));
+        LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER transactionNo={} "
+                + "phase=REQUEST_SIGN",
+                provider(), PaymentErrorSanitizer.transactionNo(request.getTransactionNo()));
         fields.put("sign", signer.sign(fields, request.getConfig().getSecret()));
         String encodedBody = PaymentProviderFormCodec.encode(fields);
         PaymentTransactionDataRules.requireRequest(encodedBody);

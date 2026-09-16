@@ -36,6 +36,9 @@ import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
 import org.junit.jupiter.api.BeforeEach;
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -82,8 +85,16 @@ class AbstractMchMd5PaymentChannelStrategyTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private TestStrategy strategy;
 
+    private PaymentLogCapture logs;
+
+    @AfterEach
+    void restoreLogs() {
+        logs.close();
+    }
+
     @BeforeEach
     void setUp() {
+        logs = new PaymentLogCapture(Level.INFO);
         when(orderQueryRateLimiter.acquire(any()))
                 .thenReturn(QueryRateLimitDecision.allowed());
         when(callbackLogService.appendIndependent(any())).thenReturn(true);
@@ -106,6 +117,24 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 .isInstanceOf(PaymentInitiationNotSentException.class);
 
         verifyNoInteractions(httpClient, initiationRecorder);
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("outcome=NOT_SENT", TRANSACTION_NO));
+        assertThat(logs.messages()).doesNotContain("event=payment.http.started");
+
+    }
+
+    @Test
+    void invalidSignatureReportsItsPhaseWithoutDebugLogging() throws Exception {
+        Map<String, String> fields = signedTransferResponse("4");
+        fields.put("sign", "invalid-signature");
+        when(httpClient.postForm(any(), any())).thenReturn(response(fields));
+
+        assertThatThrownBy(() -> strategy.initiateTransfer(transferRequest(BigDecimal.TEN)))
+                .isInstanceOf(PaymentInitiationUncertainException.class);
+
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("phase=RESPONSE_VERIFY", "SIGNATURE_INVALID", TRANSACTION_NO));
+        assertThat(logs.messages()).doesNotContain("invalid-signature");
     }
 
     @Test
@@ -131,16 +160,27 @@ class AbstractMchMd5PaymentChannelStrategyTest {
         assertThatThrownBy(() -> strategy.initiateTransfer(
                 transferRequest(BigDecimal.TEN)))
                 .isInstanceOf(PaymentInitiationUncertainException.class);
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("providerCode=FAIL", "providerReason=Provider result is pending", "outcome=UNCERTAIN"));
+
     }
 
     @Test
     void verifiedTransferFailureIsRejected() throws Exception {
-        when(httpClient.postForm(any(), any())).thenReturn(response(
-                signedTransferResponse("2")));
+        Map<String, String> fields = signedTransferResponse("2");
+        fields.put("errorMsg", "Insufficient balance accountName=\"Private Customer\"");
+        fields.remove("sign");
+        fields.put("sign", signer.sign(fields, SECRET));
+        when(httpClient.postForm(any(), any())).thenReturn(response(fields));
 
         assertThatThrownBy(() -> strategy.initiateTransfer(
                 transferRequest(BigDecimal.TEN)))
                 .isInstanceOf(PaymentInitiationRejectedException.class);
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("outcome=REJECTED", "providerCode=SUCCESS", "tradeResult=2",
+                        "providerReason=Insufficient balance", TRANSACTION_NO));
+        assertThat(logs.messages()).doesNotContain("Private Customer");
+
     }
 
     @Test

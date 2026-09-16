@@ -1,6 +1,9 @@
 package com.gnilc.fission.payment.http;
 
+import com.gnilc.fission.payment.PaymentErrorSanitizer;
 import com.gnilc.fission.payment.config.PaymentProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -12,12 +15,14 @@ import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.concurrent.TimeUnit;
 
 import static com.gnilc.fission.payment.PaymentTransactionDataRules.MAX_BYTES;
 
 /** 不跟随重定向，并对超时、响应大小和响应编码实施强约束的 HTTP Adapter。 */
 @Component
 public class JavaPaymentProviderHttpClient implements PaymentProviderHttpClient {
+    private static final Logger LOGGER = LoggerFactory.getLogger(JavaPaymentProviderHttpClient.class);
     private final HttpClient client;
     private final PaymentProperties properties;
 
@@ -69,24 +74,55 @@ public class JavaPaymentProviderHttpClient implements PaymentProviderHttpClient 
 
     private ProviderHttpResponse execute(HttpRequest request)
             throws PaymentProviderTransportException {
+        long started = System.nanoTime();
+        String phase = "HTTP_SEND";
+        Integer status = null;
         try {
             HttpResponse<InputStream> response = client.send(
                     request,
                     HttpResponse.BodyHandlers.ofInputStream());
+            status = response.statusCode();
+            phase = "RESPONSE_READ";
+            LOGGER.debug("event=payment.http.headers.received method={} endpoint={} httpStatus={}",
+                    request.method(), PaymentErrorSanitizer.endpoint(request.uri()), status);
+            byte[] body = readBounded(response.body());
+            phase = "RESPONSE_DECODE";
             return ProviderHttpResponse.fromBytes(
                     response.statusCode(),
-                    readBounded(response.body()),
+                    body,
                     response.headers().firstValue("Content-Type").orElse(null));
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
+            LOGGER.error("event=payment.http.interrupted method={} endpoint={} phase={} httpStatus={} "
+                    + "elapsedMs={} stack={}",
+                    request.method(), PaymentErrorSanitizer.endpoint(request.uri()), phase, status,
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
             throw new PaymentProviderTransportException(
                     "Payment Provider request was interrupted", exception);
         } catch (HttpTimeoutException exception) {
+            LOGGER.error("event=payment.http.timeout method={} endpoint={} phase={} httpStatus={} elapsedMs={} "
+                    + "stack={}",
+                    request.method(), PaymentErrorSanitizer.endpoint(request.uri()), phase, status,
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
             throw new PaymentProviderTransportException(
                     "Payment Provider request timed out", exception);
         } catch (IOException exception) {
+            LOGGER.error("event=payment.http.io.failed method={} endpoint={} phase={} httpStatus={} "
+                    + "elapsedMs={} stack={}",
+                    request.method(), PaymentErrorSanitizer.endpoint(request.uri()), phase, status,
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
             throw new PaymentProviderTransportException(
                     "Payment Provider request failed", exception);
+        } catch (PaymentProviderTransportException | RuntimeException exception) {
+            LOGGER.error("event=payment.http.response.failed method={} endpoint={} phase={} httpStatus={} "
+                    + "elapsedMs={} reason={} stack={}",
+                    request.method(), PaymentErrorSanitizer.endpoint(request.uri()), phase, status,
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 

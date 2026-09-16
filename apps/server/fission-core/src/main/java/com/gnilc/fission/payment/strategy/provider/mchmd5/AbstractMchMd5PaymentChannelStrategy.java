@@ -73,6 +73,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.Objects;
 
 /**
@@ -129,14 +130,33 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             throws PaymentInitiationException {
         InitiationContext context = newInitiationContext(
                 PaymentOperation.COLLECTION, request);
+        long started = System.nanoTime();
+        String phase = "REQUEST_PREPARE";
+        LOGGER.info("event=payment.initiation.started provider={} operation={} transactionNo={}",
+                provider(), context.getOperation(), safeTransactionNo(context));
         try {
             prepareCollectionRequest(context);
+            phase = "PROVIDER_EXCHANGE";
             performInitiationExchange(context);
+            phase = "RESPONSE_PROCESS";
             processCollectionResponse(context);
-            return requireCollectionSuccessResult(context);
+            phase = "RESULT_VALIDATE";
+            var result = requireCollectionSuccessResult(context);
+            LOGGER.info("event=payment.initiation.completed provider={} operation={} transactionNo={} "
+                    + "outcome=ACCEPTED elapsedMs={}",
+                    provider(), context.getOperation(), safeTransactionNo(context),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
+            return result;
         } catch (PaymentInitiationException exception) {
             requireLegalInitiationFailure(context, exception);
-            logInitiationFailure(context, exception);
+            logInitiationFailure(context, phase, started, exception);
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.failed provider={} operation={} transactionNo={} phase={} "
+                    + "outcome=ERROR reason={} elapsedMs={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
             throw exception;
         }
     }
@@ -148,14 +168,33 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             throws PaymentInitiationException {
         InitiationContext context = newInitiationContext(
                 PaymentOperation.TRANSFER, request);
+        long started = System.nanoTime();
+        String phase = "REQUEST_PREPARE";
+        LOGGER.info("event=payment.initiation.started provider={} operation={} transactionNo={}",
+                provider(), context.getOperation(), safeTransactionNo(context));
         try {
             prepareTransferRequest(context);
+            phase = "PROVIDER_EXCHANGE";
             performInitiationExchange(context);
+            phase = "RESPONSE_PROCESS";
             processTransferResponse(context);
-            return requireTransferSuccessResult(context);
+            phase = "RESULT_VALIDATE";
+            var result = requireTransferSuccessResult(context);
+            LOGGER.info("event=payment.initiation.completed provider={} operation={} transactionNo={} "
+                    + "outcome=ACCEPTED elapsedMs={}",
+                    provider(), context.getOperation(), safeTransactionNo(context),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
+            return result;
         } catch (PaymentInitiationException exception) {
             requireLegalInitiationFailure(context, exception);
-            logInitiationFailure(context, exception);
+            logInitiationFailure(context, phase, started, exception);
+            throw exception;
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.failed provider={} operation={} transactionNo={} phase={} "
+                    + "outcome=ERROR reason={} elapsedMs={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
             throw exception;
         }
     }
@@ -370,7 +409,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         ProviderHttpResponse response;
         try {
             response = initiationExchange.execute(
-                    transactionNo(context),
+                    provider(), context.getOperation(), transactionNo(context),
                     context.getEndpoint(),
                     context.getEncodedRequest());
         } catch (PaymentInitiationUncertainException exception) {
@@ -732,6 +771,10 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             String providerReason,
             Throwable cause) {
         requireResponseVerifiedAndBound(context);
+        LOGGER.warn("event=payment.provider.rejected provider={} operation={} transactionNo={} "
+                + "phase=PROVIDER_RESULT code={} providerReason={}",
+                provider(), context.getOperation(), safeTransactionNo(context),
+                safe(diagnostic, "PROVIDER_REJECTED"), safe(providerReason, "missing"));
         return new PaymentInitiationRejectedException(
                 diagnostic, providerReason, cause);
     }
@@ -746,33 +789,77 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
 
     private void prepareCollectionRequest(InitiationContext context)
             throws PaymentInitiationException {
+        String phase = "REQUEST_BUILD";
         try {
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             assembleCommonCollectionFields(context);
             beforeInitiationSigning(context);
             if (context.isHandled()) {
                 return;
             }
+            phase = "REQUEST_VALIDATE";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             validateInitiationRequest(context);
+            phase = "REQUEST_SIGN";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             signInitiation(context);
+            phase = "REQUEST_ENCODE";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             context.setEncodedRequest(encodeAndValidateRequestData(context));
         } catch (MchMd5RequestValidationException exception) {
+            LOGGER.warn("event=payment.request.invalid provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             throw notSent(context, "INITIATION_REQUEST_INVALID", exception);
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.step.failed provider={} operation={} transactionNo={} "
+                    + "phase={} reason={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
     private void prepareTransferRequest(InitiationContext context)
             throws PaymentInitiationException {
+        String phase = "REQUEST_BUILD";
         try {
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             assembleCommonTransferFields(context);
             beforeInitiationSigning(context);
             if (context.isHandled()) {
                 return;
             }
+            phase = "REQUEST_VALIDATE";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             validateInitiationRequest(context);
+            phase = "REQUEST_SIGN";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             signInitiation(context);
+            phase = "REQUEST_ENCODE";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             context.setEncodedRequest(encodeAndValidateRequestData(context));
         } catch (MchMd5RequestValidationException exception) {
+            LOGGER.warn("event=payment.request.invalid provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             throw notSent(context, "INITIATION_REQUEST_INVALID", exception);
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.step.failed provider={} operation={} transactionNo={} "
+                    + "phase={} reason={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
@@ -781,14 +868,25 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         if (context.isHandled()) {
             return;
         }
+        String phase = "RESPONSE_PARSE";
         try {
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             parseInitiationResponse(context);
+            phase = "PROVIDER_CODE_CHECK";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             String respCode = requiredRespCode(context.getResponseFields());
+            LOGGER.debug("event=payment.provider.code provider={} operation={} transactionNo={} providerCode={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), safe(respCode, "missing"));
             // Provider 文档明确 FAIL 不代表最终业务状态，因此不能记为拒绝。
             if ("FAIL".equals(respCode)) {
                 throw uncertain(context, "PROVIDER_RESP_CODE_FAIL", null);
             }
             requireValue("SUCCESS", respCode, "RESP_CODE_INVALID");
+            phase = "RESPONSE_VERIFY";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             verifyInitiationResponse(context);
             context.executionState.markResponseVerified();
             // Hook 只建立在可信签名之上，子类不能接触“伪已验签”响应。
@@ -796,8 +894,16 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
             if (context.isHandled()) {
                 return;
             }
+            phase = "RESPONSE_BIND";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             validateCollectionResponseBinding(context);
             context.executionState.markResponseBound();
+            phase = "PROVIDER_RESULT";
+            LOGGER.debug("event=payment.provider.result provider={} operation={} transactionNo={} phase={} "
+                    + "tradeResult={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    safe(context.getResponseFields().get("tradeResult"), "missing"));
             String tradeResult = required(
                     context.getResponseFields(), "tradeResult");
             if ("1".equals(tradeResult)) {
@@ -810,8 +916,18 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
                         null);
             }
         } catch (MchMd5ProtocolException exception) {
+            LOGGER.warn("event=payment.response.invalid provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             throw uncertain(
                     context, "COLLECTION_RESPONSE_INVALID", exception);
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.step.failed provider={} operation={} transactionNo={} "
+                    + "phase={} reason={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
@@ -820,22 +936,41 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         if (context.isHandled()) {
             return;
         }
+        String phase = "RESPONSE_PARSE";
         try {
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             parseInitiationResponse(context);
+            phase = "PROVIDER_CODE_CHECK";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             String respCode = requiredRespCode(context.getResponseFields());
+            LOGGER.debug("event=payment.provider.code provider={} operation={} transactionNo={} providerCode={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), safe(respCode, "missing"));
             // FAIL 的业务含义不确定，Attempt 必须继续保持进行中。
             if ("FAIL".equals(respCode)) {
                 throw uncertain(context, "PROVIDER_RESP_CODE_FAIL", null);
             }
             requireValue("SUCCESS", respCode, "RESP_CODE_INVALID");
+            phase = "RESPONSE_VERIFY";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             verifyInitiationResponse(context);
             context.executionState.markResponseVerified();
             afterInitiationResponseVerified(context);
             if (context.isHandled()) {
                 return;
             }
+            phase = "RESPONSE_BIND";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation={} transactionNo={} phase={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase);
             validateTransferResponseBinding(context);
             context.executionState.markResponseBound();
+            phase = "PROVIDER_RESULT";
+            LOGGER.debug("event=payment.provider.result provider={} operation={} transactionNo={} phase={} "
+                    + "tradeResult={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    safe(context.getResponseFields().get("tradeResult"), "missing"));
             // 只有验签和订单绑定都通过后，tradeResult 才能形成确定结论。
             switch (required(context.getResponseFields(), "tradeResult")) {
                 case "0", "1", "4" -> context.setResult(
@@ -849,8 +984,18 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
                         context, "INVALID_TRADE_RESULT", null);
             }
         } catch (MchMd5ProtocolException exception) {
+            LOGGER.warn("event=payment.response.invalid provider={} operation={} transactionNo={} phase={} "
+                    + "reason={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
             throw uncertain(
                     context, "TRANSFER_RESPONSE_INVALID", exception);
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.step.failed provider={} operation={} transactionNo={} "
+                    + "phase={} reason={} stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context), phase,
+                    PaymentErrorSanitizer.reason(exception), PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
@@ -1257,9 +1402,15 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
                     exception);
         }
         if (!legal) {
-            throw new PaymentChannelStrategyContractException(
-                    "Initiation exception contradicts execution state",
-                    exception);
+            var failure = new PaymentChannelStrategyContractException(
+                    "Initiation exception contradicts execution state", exception);
+            LOGGER.error("event=payment.initiation.contract.failed provider={} operation={} transactionNo={} "
+                    + "phase=FAILURE_CLASSIFICATION httpIoStarted={} responseVerified={} responseBound={} "
+                    + "stack={}",
+                    provider(), context.getOperation(), safeTransactionNo(context),
+                    context.executionState.isHttpIoStarted(), context.executionState.isResponseVerified(),
+                    context.executionState.isResponseBound(), PaymentErrorSanitizer.stackTrace(failure));
+            throw failure;
         }
     }
 
@@ -1753,18 +1904,30 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
 
     private void logInitiationFailure(
             InitiationContext context,
+            String phase,
+            long started,
             PaymentInitiationException exception) {
-        LOGGER.warn(
-                "Provider initiation did not return success: provider={}, operation={}, transactionNo={}, failure={}",
-                provider(),
-                context.getOperation(),
-                safeTransactionNo(context),
-                exception.getClass().getSimpleName());
+        String outcome = exception instanceof PaymentInitiationRejectedException ? "REJECTED"
+                : exception instanceof PaymentInitiationNotSentException ? "NOT_SENT" : "UNCERTAIN";
+        Map<String, String> fields = context.getResponseFields();
+        LOGGER.warn("event=payment.initiation.failed provider={} operation={} transactionNo={} phase={} "
+                + "outcome={} code={} providerCode={} tradeResult={} providerReason={} elapsedMs={} "
+                + "stack={}",
+                provider(), context.getOperation(), safeTransactionNo(context), phase, outcome,
+                PaymentErrorSanitizer.reason(exception),
+                safe(fields == null ? null : fields.get("respCode"), "missing"),
+                safe(fields == null ? null : fields.get("tradeResult"), "missing"),
+                exception instanceof PaymentInitiationRejectedException rejected
+                        ? rejected.getSanitizedProviderReason()
+                        : safe(fields == null ? null : fields.get(
+                                context.getOperation() == PaymentOperation.TRANSFER ? "errorMsg" : "tradeMsg"), "none"),
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                PaymentErrorSanitizer.stackTrace(exception));
     }
 
     private String safeTransactionNo(InitiationContext context) {
         try {
-            return transactionNo(context);
+            return PaymentErrorSanitizer.transactionNo(transactionNo(context));
         } catch (RuntimeException exception) {
             return "missing";
         }

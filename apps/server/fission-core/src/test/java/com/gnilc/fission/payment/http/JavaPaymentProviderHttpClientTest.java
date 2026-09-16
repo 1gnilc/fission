@@ -2,6 +2,8 @@ package com.gnilc.fission.payment.http;
 
 import com.gnilc.fission.payment.config.PaymentProperties;
 import com.sun.net.httpserver.HttpServer;
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
 import org.junit.jupiter.api.Test;
 
 import java.net.InetAddress;
@@ -108,7 +110,7 @@ class JavaPaymentProviderHttpClientTest {
             exchange.close();
         });
         server.start();
-        try {
+        try (var logs = new PaymentLogCapture(Level.INFO)) {
             JavaPaymentProviderHttpClient client =
                     new JavaPaymentProviderHttpClient(new PaymentProperties());
 
@@ -119,6 +121,8 @@ class JavaPaymentProviderHttpClientTest {
                     .isInstanceOf(PaymentProviderTransportException.class)
                     .hasMessage(
                             "Payment Provider response is not valid UTF-8");
+            assertThat(logs.messages(Level.ERROR)).anySatisfy(message -> assertThat(message)
+                    .contains("event=payment.http.response.failed", "httpStatus=200", "phase=RESPONSE_DECODE"));
         } finally {
             server.stop(0);
         }
@@ -136,7 +140,7 @@ class JavaPaymentProviderHttpClientTest {
             exchange.close();
         });
         server.start();
-        try {
+        try (var logs = new PaymentLogCapture(Level.INFO)) {
             JavaPaymentProviderHttpClient client =
                     new JavaPaymentProviderHttpClient(new PaymentProperties());
             URI endpoint = URI.create("http://127.0.0.1:"
@@ -146,6 +150,8 @@ class JavaPaymentProviderHttpClientTest {
                     .isInstanceOf(PaymentProviderTransportException.class)
                     .hasMessage(
                             "Payment Provider response exceeds the 64 KiB limit");
+            assertThat(logs.messages(Level.ERROR)).anySatisfy(message -> assertThat(message)
+                    .contains("event=payment.http.response.failed", "httpStatus=200", "phase=RESPONSE_READ"));
         } finally {
             server.stop(0);
         }

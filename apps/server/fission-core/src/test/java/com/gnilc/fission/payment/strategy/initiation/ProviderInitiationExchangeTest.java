@@ -1,9 +1,15 @@
 package com.gnilc.fission.payment.strategy.initiation;
 
+import com.gnilc.fission.payment.entity.enums.PaymentOperation;
+import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.http.PaymentProviderHttpClient;
 import com.gnilc.fission.payment.http.PaymentProviderTransportException;
 import com.gnilc.fission.payment.http.ProviderHttpResponse;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
@@ -28,6 +34,18 @@ class ProviderInitiationExchangeTest {
             URI.create("https://provider.test/initiate");
     private static final String REQUEST_DATA = "amount=10&sign=abc";
 
+    private PaymentLogCapture logs;
+
+    @BeforeEach
+    void captureLogs() {
+        logs = new PaymentLogCapture(Level.INFO);
+    }
+
+    @AfterEach
+    void restoreLogs() {
+        logs.close();
+    }
+
     @Test
     void successfulExchangeAuditsRequestBeforeIoAndResponseBeforeReturn()
             throws Exception {
@@ -46,9 +64,14 @@ class ProviderInitiationExchangeTest {
                 new ProviderInitiationExchange(httpClient, recorder);
 
         ProviderHttpResponse result = exchange.execute(
-                TRANSACTION_NO, ENDPOINT, REQUEST_DATA);
+                PaymentProvider.NEKPAY, PaymentOperation.COLLECTION, TRANSACTION_NO, ENDPOINT, REQUEST_DATA);
 
         assertThat(result).isSameAs(response);
+        assertThat(logs.messages(Level.INFO)).anySatisfy(message -> assertThat(message)
+                .contains("event=payment.http.started", "provider=NEKPAY", "operation=COLLECTION", TRANSACTION_NO));
+        assertThat(logs.messages(Level.INFO)).anySatisfy(message -> assertThat(message)
+                .contains("event=payment.http.completed", "httpStatus=200", "responseSha256=", "elapsedMs="));
+        assertThat(logs.messages()).doesNotContain(REQUEST_DATA, response.getBody());
         InOrder order = inOrder(recorder, httpClient);
         order.verify(recorder).recordRequest(TRANSACTION_NO, REQUEST_DATA);
         order.verify(httpClient).postForm(ENDPOINT, REQUEST_DATA);
@@ -70,10 +93,13 @@ class ProviderInitiationExchangeTest {
                 new ProviderInitiationExchange(httpClient, recorder);
 
         assertThatThrownBy(() -> exchange.execute(
-                TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
+                PaymentProvider.NEKPAY, PaymentOperation.COLLECTION, TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
                 .isSameAs(failure);
 
         verifyNoInteractions(httpClient);
+        assertThat(logs.messages(Level.ERROR)).anySatisfy(message -> assertThat(message)
+                .contains("phase=REQUEST_SAVE", "database unavailable", TRANSACTION_NO));
+        assertThat(logs.messages()).doesNotContain("event=payment.http.started");
     }
 
     @Test
@@ -93,13 +119,16 @@ class ProviderInitiationExchangeTest {
                 new ProviderInitiationExchange(httpClient, recorder);
 
         assertThatThrownBy(() -> exchange.execute(
-                TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
+                PaymentProvider.NEKPAY, PaymentOperation.COLLECTION, TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
                 .hasMessage(
-                        "Provider initiation HTTP status is not successful");
+                        "Provider initiation HTTP status is not successful: 503");
 
         verify(recorder).recordResponse(
                 TRANSACTION_NO, response.getBody());
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("phase=HTTP_STATUS_CHECK", "httpStatus=503", TRANSACTION_NO));
+        assertThat(logs.messages()).doesNotContain(response.getBody());
     }
 
     @Test
@@ -115,10 +144,12 @@ class ProviderInitiationExchangeTest {
                 new ProviderInitiationExchange(httpClient, recorder);
 
         assertThatThrownBy(() -> exchange.execute(
-                TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
+                PaymentProvider.NEKPAY, PaymentOperation.COLLECTION, TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
                 .hasMessage("INITIATION_TRANSPORT_FAILURE");
 
+        assertThat(logs.messages(Level.ERROR)).anySatisfy(message -> assertThat(message)
+                .contains("event=payment.http.failed", "phase=HTTP_EXCHANGE", "transport unavailable", TRANSACTION_NO));
         verify(recorder).recordRequest(TRANSACTION_NO, REQUEST_DATA);
         verify(recorder, never()).recordResponse(anyString(), anyString());
     }
@@ -134,7 +165,7 @@ class ProviderInitiationExchangeTest {
                 new ProviderInitiationExchange(httpClient, recorder);
 
         assertThatThrownBy(() -> exchange.execute(
-                TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
+                PaymentProvider.NEKPAY, PaymentOperation.COLLECTION, TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
                 .hasMessage("Provider initiation HTTP response is missing");
 
@@ -154,11 +185,52 @@ class ProviderInitiationExchangeTest {
                 new ProviderInitiationExchange(httpClient, recorder);
 
         assertThatThrownBy(() -> exchange.execute(
-                TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
+                PaymentProvider.NEKPAY, PaymentOperation.COLLECTION, TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
                 .hasMessage(
                         "Provider initiation HTTP response body is missing");
 
         verify(recorder, never()).recordResponse(anyString(), anyString());
     }
+    @Test
+    void responseSaveFailureIsVisibleAfterHttpSuccessWithoutChangingTheThrownFailure() throws Exception {
+        var httpClient = mock(PaymentProviderHttpClient.class);
+        var recorder = mock(PaymentInitiationRecorder.class);
+        var response = ProviderHttpResponse.fromBytes(200,
+                "{\"secret\":\"response-secret\"}".getBytes(StandardCharsets.UTF_8), "application/json");
+        when(httpClient.postJson(ENDPOINT, REQUEST_DATA)).thenReturn(response);
+        var failure = new IllegalStateException("database unavailable accountNo=private-account");
+        doThrow(failure).when(recorder).recordResponse(TRANSACTION_NO, response.getBody());
+        var exchange = new ProviderInitiationExchange(httpClient, recorder);
+
+        assertThatThrownBy(() -> exchange.executeJson(
+                PaymentProvider.SHPAY, PaymentOperation.TRANSFER, TRANSACTION_NO, ENDPOINT, REQUEST_DATA))
+                .isSameAs(failure);
+
+        assertThat(logs.messages(Level.ERROR)).anySatisfy(message -> assertThat(message)
+                .contains("provider=SHPAY", "operation=TRANSFER", "phase=RESPONSE_SAVE", "database unavailable"));
+        assertThat(logs.messages()).contains("httpStatus=200")
+                .doesNotContain("response-secret", "private-account", "outcome=ACCEPTED");
+    }
+
+    @Test
+    void debugStepsDoNotExposeRequestOrEndpointCredentials() throws Exception {
+        logs.close();
+        logs = new PaymentLogCapture(Level.DEBUG);
+        var httpClient = mock(PaymentProviderHttpClient.class);
+        var recorder = mock(PaymentInitiationRecorder.class);
+        var endpoint = URI.create("https://user:password@provider.test/initiate?token=private-token");
+        String body = "accountName=PrivateCustomer&sign=private-sign&secret=private-secret";
+        when(httpClient.postForm(endpoint, body)).thenReturn(ProviderHttpResponse.fromBytes(
+                200, "{\"accountNo\":\"private-account\"}".getBytes(StandardCharsets.UTF_8), "application/json"));
+
+        new ProviderInitiationExchange(httpClient, recorder).execute(
+                PaymentProvider.SUPPAY, PaymentOperation.COLLECTION, TRANSACTION_NO, endpoint, body);
+
+        assertThat(logs.messages()).contains("event=payment.request.saved", "event=payment.response.saved",
+                        "endpoint=https://provider.test/initiate", "requestBytes=")
+                .doesNotContain("PrivateCustomer", "private-sign", "private-secret", "private-account",
+                        "password", "private-token", "invocationId");
+    }
+
 }

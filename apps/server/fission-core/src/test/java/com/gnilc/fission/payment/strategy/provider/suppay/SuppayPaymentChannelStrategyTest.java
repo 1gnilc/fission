@@ -38,6 +38,9 @@ import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedExc
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
 import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import org.junit.jupiter.api.BeforeEach;
+import ch.qos.logback.classic.Level;
+import com.gnilc.fission.payment.PaymentLogCapture;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -85,8 +88,16 @@ class SuppayPaymentChannelStrategyTest {
             mock(ProviderCallbackLogService.class);
     private SuppayPaymentChannelStrategy strategy;
 
+    private PaymentLogCapture logs;
+
+    @AfterEach
+    void restoreLogs() {
+        logs.close();
+    }
+
     @BeforeEach
     void setUp() {
+        logs = new PaymentLogCapture(Level.INFO);
         when(callbackLogService.appendIndependent(any())).thenReturn(true);
         strategy = new SuppayPaymentChannelStrategy(
                 new ProviderInitiationExchange(
@@ -225,6 +236,10 @@ class SuppayPaymentChannelStrategyTest {
                 transferRequest()))
                 .isInstanceOf(PaymentInitiationUncertainException.class)
                 .hasRootCauseMessage("SIGNATURE_INVALID");
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("operation=TRANSFER", "phase=RESPONSE_VERIFY", "SIGNATURE_INVALID", "outcome=UNCERTAIN"));
+        assertThat(logs.messages()).doesNotContain(COLLECTION_SECRET, TRANSFER_SECRET);
+
     }
 
     @Test
@@ -467,6 +482,10 @@ class SuppayPaymentChannelStrategyTest {
         assertThatThrownBy(() -> strategy.initiateCollection(
                 collectionRequest()))
                 .isInstanceOf(PaymentInitiationUncertainException.class);
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("provider=SUPPAY", "phase=PROVIDER_CODE_CHECK", "providerCode=FAIL",
+                        "providerReason=pending", "outcome=UNCERTAIN", TRANSACTION_NO));
+
     }
 
     @Test
@@ -479,6 +498,9 @@ class SuppayPaymentChannelStrategyTest {
         assertThatThrownBy(() -> strategy.initiateCollection(
                 collectionRequest()))
                 .isInstanceOf(PaymentInitiationRejectedException.class);
+        assertThat(logs.messages(Level.WARN)).anySatisfy(message -> assertThat(message)
+                .contains("phase=PROVIDER_RESULT", "providerReason=order failed", "outcome=REJECTED"));
+
     }
 
     @Test

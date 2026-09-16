@@ -5,6 +5,7 @@ import com.gnilc.common.utils.DecimalUtils;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gnilc.fission.payment.PaymentErrorSanitizer;
 import com.gnilc.fission.payment.PaymentTransactionDataRules;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
@@ -50,6 +51,8 @@ import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -63,10 +66,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /** SHPay JSON protocol Adapter. */
 @Component
 public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ShPayPaymentChannelStrategy.class);
     private static final String COUNTRY_CODE = "NG";
     private static final String CURRENCY = "NGN";
     private static final String COLLECTION_EMAIL = "quality888@gmail.com";
@@ -119,52 +124,105 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
     public CollectionInitiationResult initiateCollection(
             CollectionInitiationRequest request)
             throws PaymentInitiationException {
-        if (request == null) {
-            throw new PaymentInitiationNotSentException(
-                    "SHPAY_COLLECTION_REQUEST_INVALID",
-                    new ShPayProtocolException(
-                            "SHPay Collection request is missing"));
-        }
-        if (request.getConfig() == null) {
-            throw new PaymentInitiationNotSentException(
-                    "SHPAY_COLLECTION_REQUEST_INVALID",
-                    new ShPayProtocolException(
-                            "SHPay Collection config is missing"));
-        }
-        String body;
+        String transactionNo = PaymentErrorSanitizer.transactionNo(
+                request == null ? null : request.getTransactionNo());
+        long started = System.nanoTime();
+        String phase = "REQUEST_BUILD";
+        LOGGER.info("event=payment.initiation.started provider={} operation=COLLECTION transactionNo={}",
+                provider(), transactionNo);
+        LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION transactionNo={} phase={}",
+                provider(), transactionNo, phase);
         try {
-            requireProviderEndpoint(request.getConfig().getEndpoint());
-            LinkedHashMap<String, String> fields = commonInitiationFields(
-                    request.getConfig().getMchId(),
-                    request.getConfig().getAppId(),
-                    request.getTransactionNo(),
-                    request.getCallbackUrl(),
-                    request.getAmount(),
-                    request.getDescription());
-            fields.put("countryCode", COUNTRY_CODE);
-            fields.put("email", COLLECTION_EMAIL);
-            body = initiationBody(
-                    fields, request.getConfig().getSecret());
-            PaymentTransactionDataRules.requireRequest(body);
-        } catch (ShPayProtocolException | IllegalArgumentException exception) {
-            throw new PaymentInitiationNotSentException(
-                    "SHPAY_COLLECTION_REQUEST_INVALID", exception);
-        }
-        ProviderHttpResponse response = initiationExchange.executeJson(
-                request.getTransactionNo(),
-                request.getConfig().getEndpoint(),
-                body);
-        try {
-            JsonNode result = successfulInitiationResult(response);
-            requireText(result, "outTradeNo", request.getTransactionNo());
-            return new CollectionInitiationResult(
-                    secureUri(requiredText(result, "link")),
-                    requiredText(result, "transNo"));
+            if (request == null) {
+                throw new PaymentInitiationNotSentException(
+                        "SHPAY_COLLECTION_REQUEST_INVALID",
+                        new ShPayProtocolException(
+                                "SHPay Collection request is missing"));
+            }
+            if (request.getConfig() == null) {
+                throw new PaymentInitiationNotSentException(
+                        "SHPAY_COLLECTION_REQUEST_INVALID",
+                        new ShPayProtocolException(
+                                "SHPay Collection config is missing"));
+            }
+            String body;
+            try {
+                requireProviderEndpoint(request.getConfig().getEndpoint());
+                LinkedHashMap<String, String> fields = commonInitiationFields(
+                        request.getConfig().getMchId(),
+                        request.getConfig().getAppId(),
+                        request.getTransactionNo(),
+                        request.getCallbackUrl(),
+                        request.getAmount(),
+                        request.getDescription());
+                fields.put("countryCode", COUNTRY_CODE);
+                fields.put("email", COLLECTION_EMAIL);
+                phase = "REQUEST_SIGN";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                body = initiationBody(
+                        fields, request.getConfig().getSecret());
+                PaymentTransactionDataRules.requireRequest(body);
+            } catch (ShPayProtocolException | IllegalArgumentException exception) {
+                throw new PaymentInitiationNotSentException(
+                        "SHPAY_COLLECTION_REQUEST_INVALID", exception);
+            }
+            phase = "PROVIDER_EXCHANGE";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                    + "transactionNo={} phase={}",
+                    provider(), transactionNo, phase);
+            ProviderHttpResponse response = initiationExchange.executeJson(
+                    provider(), PaymentOperation.COLLECTION, request.getTransactionNo(),
+                    request.getConfig().getEndpoint(),
+                    body);
+            try {
+                phase = "RESPONSE_PARSE";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                JsonNode result = successfulInitiationResult(response, transactionNo, PaymentOperation.COLLECTION);
+                phase = "RESPONSE_BIND";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                requireText(result, "outTradeNo", request.getTransactionNo());
+                phase = "RESULT_MAP";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=COLLECTION "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                var initiated = new CollectionInitiationResult(
+                        secureUri(requiredText(result, "link")),
+                        requiredText(result, "transNo"));
+                LOGGER.info("event=payment.initiation.completed provider={} operation=COLLECTION "
+                        + "transactionNo={} outcome=ACCEPTED elapsedMs={}",
+                        provider(), transactionNo, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
+                return initiated;
+            } catch (PaymentInitiationException exception) {
+                throw exception;
+            } catch (ShPayProtocolException exception) {
+                throw new PaymentInitiationUncertainException(
+                        "SHPAY_COLLECTION_RESPONSE_INVALID", exception);
+            }
+
         } catch (PaymentInitiationException exception) {
+            String outcome = exception instanceof PaymentInitiationRejectedException ? "REJECTED"
+                    : exception instanceof PaymentInitiationNotSentException ? "NOT_SENT" : "UNCERTAIN";
+            LOGGER.warn("event=payment.initiation.failed provider={} operation=COLLECTION transactionNo={} "
+                    + "phase={} outcome={} code={} providerReason={} elapsedMs={} stack={}",
+                    provider(), transactionNo, phase, outcome, PaymentErrorSanitizer.reason(exception),
+                    exception instanceof PaymentInitiationRejectedException rejected
+                            ? rejected.getSanitizedProviderReason() : "none",
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
             throw exception;
-        } catch (ShPayProtocolException exception) {
-            throw new PaymentInitiationUncertainException(
-                    "SHPAY_COLLECTION_RESPONSE_INVALID", exception);
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.failed provider={} operation=COLLECTION transactionNo={} "
+                    + "phase={} outcome=ERROR reason={} elapsedMs={} stack={}",
+                    provider(), transactionNo, phase, PaymentErrorSanitizer.reason(exception),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
@@ -172,49 +230,102 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
     public TransferInitiationResult initiateTransfer(
             TransferInitiationRequest request)
             throws PaymentInitiationException {
-        if (request == null) {
-            throw new PaymentInitiationNotSentException(
-                    "SHPAY_TRANSFER_REQUEST_INVALID",
-                    new ShPayProtocolException(
-                            "SHPay Transfer request is missing"));
-        }
-        String body;
+        String transactionNo = PaymentErrorSanitizer.transactionNo(
+                request == null ? null : request.getTransactionNo());
+        long started = System.nanoTime();
+        String phase = "REQUEST_BUILD";
+        LOGGER.info("event=payment.initiation.started provider={} operation=TRANSFER transactionNo={}",
+                provider(), transactionNo);
+        LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER transactionNo={} phase={}",
+                provider(), transactionNo, phase);
         try {
-            requireProviderEndpoint(request.getConfig().getEndpoint());
-            if (!(request.getAmount() != null && request.getAmount().signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(request.getAmount(), 0))) {
-                throw new ShPayProtocolException("TRANSFER_AMOUNT_NOT_INTEGER");
+            if (request == null) {
+                throw new PaymentInitiationNotSentException(
+                        "SHPAY_TRANSFER_REQUEST_INVALID",
+                        new ShPayProtocolException(
+                                "SHPay Transfer request is missing"));
             }
-            LinkedHashMap<String, String> fields = commonInitiationFields(
-                    request.getConfig().getMchId(),
-                    request.getConfig().getAppId(),
-                    request.getTransactionNo(),
-                    request.getCallbackUrl(),
-                    request.getAmount(),
-                    request.getDescription());
-            fields.put("countryCode", COUNTRY_CODE);
-            fields.put("accountName", request.getRecipient().getAccountHolder());
-            fields.put("accountNo", request.getRecipient().getAccountNumber());
-            fields.put("bankCode", request.getRecipient().getProviderBankCode());
-            body = initiationBody(
-                    fields, request.getConfig().getSecret());
-            PaymentTransactionDataRules.requireRequest(body);
-        } catch (ShPayProtocolException | IllegalArgumentException exception) {
-            throw new PaymentInitiationNotSentException(
-                    "SHPAY_TRANSFER_REQUEST_INVALID", exception);
-        }
-        ProviderHttpResponse response = initiationExchange.executeJson(
-                request.getTransactionNo(),
-                request.getConfig().getEndpoint(),
-                body);
-        try {
-            JsonNode result = successfulInitiationResult(response);
-            requireText(result, "outTradeNo", request.getTransactionNo());
-            return new TransferInitiationResult(requiredText(result, "transNo"));
+            String body;
+            try {
+                requireProviderEndpoint(request.getConfig().getEndpoint());
+                if (!(request.getAmount() != null && request.getAmount().signum() > 0 && DecimalUtils.hasAtMostDecimalPlaces(request.getAmount(), 0))) {
+                    throw new ShPayProtocolException("TRANSFER_AMOUNT_NOT_INTEGER");
+                }
+                LinkedHashMap<String, String> fields = commonInitiationFields(
+                        request.getConfig().getMchId(),
+                        request.getConfig().getAppId(),
+                        request.getTransactionNo(),
+                        request.getCallbackUrl(),
+                        request.getAmount(),
+                        request.getDescription());
+                fields.put("countryCode", COUNTRY_CODE);
+                fields.put("accountName", request.getRecipient().getAccountHolder());
+                fields.put("accountNo", request.getRecipient().getAccountNumber());
+                fields.put("bankCode", request.getRecipient().getProviderBankCode());
+                phase = "REQUEST_SIGN";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                body = initiationBody(
+                        fields, request.getConfig().getSecret());
+                PaymentTransactionDataRules.requireRequest(body);
+            } catch (ShPayProtocolException | IllegalArgumentException exception) {
+                throw new PaymentInitiationNotSentException(
+                        "SHPAY_TRANSFER_REQUEST_INVALID", exception);
+            }
+            phase = "PROVIDER_EXCHANGE";
+            LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                    + "transactionNo={} phase={}",
+                    provider(), transactionNo, phase);
+            ProviderHttpResponse response = initiationExchange.executeJson(
+                    provider(), PaymentOperation.TRANSFER, request.getTransactionNo(),
+                    request.getConfig().getEndpoint(),
+                    body);
+            try {
+                phase = "RESPONSE_PARSE";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                JsonNode result = successfulInitiationResult(response, transactionNo, PaymentOperation.TRANSFER);
+                phase = "RESPONSE_BIND";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                requireText(result, "outTradeNo", request.getTransactionNo());
+                phase = "RESULT_MAP";
+                LOGGER.debug("event=payment.initiation.step.started provider={} operation=TRANSFER "
+                        + "transactionNo={} phase={}",
+                        provider(), transactionNo, phase);
+                var initiated = new TransferInitiationResult(requiredText(result, "transNo"));
+                LOGGER.info("event=payment.initiation.completed provider={} operation=TRANSFER "
+                        + "transactionNo={} outcome=ACCEPTED elapsedMs={}",
+                        provider(), transactionNo, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
+                return initiated;
+            } catch (PaymentInitiationException exception) {
+                throw exception;
+            } catch (ShPayProtocolException exception) {
+                throw new PaymentInitiationUncertainException(
+                        "SHPAY_TRANSFER_RESPONSE_INVALID", exception);
+            }
+
         } catch (PaymentInitiationException exception) {
+            String outcome = exception instanceof PaymentInitiationRejectedException ? "REJECTED"
+                    : exception instanceof PaymentInitiationNotSentException ? "NOT_SENT" : "UNCERTAIN";
+            LOGGER.warn("event=payment.initiation.failed provider={} operation=TRANSFER transactionNo={} "
+                    + "phase={} outcome={} code={} providerReason={} elapsedMs={} stack={}",
+                    provider(), transactionNo, phase, outcome, PaymentErrorSanitizer.reason(exception),
+                    exception instanceof PaymentInitiationRejectedException rejected
+                            ? rejected.getSanitizedProviderReason() : "none",
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
             throw exception;
-        } catch (ShPayProtocolException exception) {
-            throw new PaymentInitiationUncertainException(
-                    "SHPAY_TRANSFER_RESPONSE_INVALID", exception);
+        } catch (RuntimeException exception) {
+            LOGGER.error("event=payment.initiation.failed provider={} operation=TRANSFER transactionNo={} "
+                    + "phase={} outcome=ERROR reason={} elapsedMs={} stack={}",
+                    provider(), transactionNo, phase, PaymentErrorSanitizer.reason(exception),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+                    PaymentErrorSanitizer.stackTrace(exception));
+            throw exception;
         }
     }
 
@@ -725,12 +836,18 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         return root.path("result");
     }
 
-    private JsonNode successfulInitiationResult(ProviderHttpResponse response)
+    private JsonNode successfulInitiationResult(
+            ProviderHttpResponse response, String transactionNo, PaymentOperation operation)
             throws ShPayProtocolException, PaymentInitiationRejectedException {
         JsonNode root = responseRoot(response);
         JsonNode success = requiredSuccessFlag(root);
         if (!success.booleanValue()) {
             JsonNode message = root.get("message");
+            LOGGER.warn("event=payment.provider.rejected provider={} operation={} transactionNo={} "
+                    + "phase=PROVIDER_RESULT providerSuccess=false providerCode={} providerReason={}",
+                    provider(), operation, transactionNo,
+                    PaymentErrorSanitizer.sanitize(root.path("code").asText(null), "missing"),
+                    PaymentErrorSanitizer.sanitize(message == null || message.isNull() ? null : message.asText(), "missing"));
             throw new PaymentInitiationRejectedException(
                     "PROVIDER_REJECTED",
                     message == null || message.isNull()
