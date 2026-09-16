@@ -3,11 +3,11 @@ package com.gnilc.fission.withdrawal.service;
 import com.gnilc.common.utils.DecimalUtils;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
+import com.gnilc.common.utils.StringRules;
 import com.gnilc.fission.context.UserContextService;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.enums.PasswordVerifyResult;
@@ -30,7 +30,6 @@ import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.setting.service.WithdrawalSettings;
 import com.gnilc.fission.setting.service.WithdrawalSubmissionWindow;
-import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAccountBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAmountOptionBo;
@@ -290,9 +289,8 @@ public class WithdrawalService {
 
     public PageResult<WithdrawalVo> getPage(WithdrawalQueryDto dto) {
         validateQuery(dto);
-        IPage<?> requested = dto.getPage();
         IPage<WithdrawalVo> page = withdrawalDao.selectWithdrawalPage(
-                new Page<>(requested.getCurrent(), requested.getSize()), dto);
+                dto.getPage(), dto);
         enrich(page.getRecords());
         return PageResult.of(page);
     }
@@ -455,7 +453,7 @@ public class WithdrawalService {
         Preconditions.checkArgument(remark == null
                         || !remark.isEmpty()
                         && remark.codePointCount(0, remark.length()) <= 500
-                        && !ClientBusinessStringRules.hasBoundaryWhitespace(remark),
+                        && !StringRules.hasEdgeWhitespace(remark),
                 i18nMessageService.get("system.withdrawal.remark.invalid"));
         Preconditions.checkCondition(withdrawalDao.updateRemark(id, remark) == 1,
                 i18nMessageService.get("system.withdrawal.notFound"));
@@ -573,7 +571,7 @@ public class WithdrawalService {
                 i18nMessageService.get(
                         "system.withdrawal.recipient.paymentBank.required"));
         Preconditions.checkArgument(
-                ClientBusinessStringRules.isCanonicalDisplayName(
+                StringRules.isSingleSpacedText(
                         dto.getAccountHolder(), 100),
                 i18nMessageService.get(
                         "system.withdrawal.recipient.accountHolder.invalid"));
@@ -586,7 +584,7 @@ public class WithdrawalService {
     private boolean validProtocolValue(String value, int maximum) {
         return StringUtils.isNotEmpty(value)
                 && value.codePointCount(0, value.length()) <= maximum
-                && !ClientBusinessStringRules.hasBoundaryWhitespace(value);
+                && !StringRules.hasEdgeWhitespace(value);
     }
 
     private void validateQuery(WithdrawalQueryDto dto) {
@@ -629,7 +627,7 @@ public class WithdrawalService {
     private String validateOptionalReason(String value, String errorMessage) {
         if (value == null || value.isBlank()) return null;
         Preconditions.checkArgument(value.codePointCount(0, value.length()) <= 500
-                        && !ClientBusinessStringRules.hasBoundaryWhitespace(value), errorMessage);
+                        && !StringRules.hasEdgeWhitespace(value), errorMessage);
         return value;
     }
 
@@ -644,7 +642,7 @@ public class WithdrawalService {
     private String validateRequired(String value, String errorMessage) {
         Preconditions.checkArgument(StringUtils.isNotEmpty(value)
                         && value.codePointCount(0, value.length()) <= 500
-                        && !ClientBusinessStringRules.hasBoundaryWhitespace(value),
+                        && !StringRules.hasEdgeWhitespace(value),
                 errorMessage);
         return value;
     }

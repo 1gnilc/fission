@@ -4,6 +4,7 @@ import com.gnilc.common.utils.DecimalUtils;
 
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.common.utils.StringRules;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.deposit.entity.bo.DepositBo;
@@ -22,7 +23,6 @@ import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.referral.service.ReferralSettlementService;
-import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.withdrawal.service.WithdrawalTransferService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -198,7 +198,7 @@ public class PaymentSubTransactionApplication {
             requireContract(reason != null
                             && !reason.isEmpty()
                             && reason.codePointCount(0, reason.length()) <= 500
-                            && !ClientBusinessStringRules.hasBoundaryWhitespace(
+                            && !StringRules.hasEdgeWhitespace(
                             reason),
                     "Admin completion reason is invalid");
         } else {
@@ -240,7 +240,7 @@ public class PaymentSubTransactionApplication {
         return value == null
                 || !value.isEmpty()
                 && value.codePointCount(0, value.length()) <= 191
-                && !ClientBusinessStringRules.hasBoundaryWhitespace(value)
+                && !StringRules.hasEdgeWhitespace(value)
                 && value.codePoints().noneMatch(codePoint -> {
                     int type = Character.getType(codePoint);
                     return type == Character.CONTROL

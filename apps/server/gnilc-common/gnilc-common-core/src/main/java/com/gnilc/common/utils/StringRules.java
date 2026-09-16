@@ -1,12 +1,17 @@
-package com.gnilc.fission.utils;
+package com.gnilc.common.utils;
 
-/** accepted ADR-0022 下客户端业务字符串的无状态格式规则。 */
-public final class ClientBusinessStringRules {
-    private ClientBusinessStringRules() {
+/** Stateless string format checks that leave the input unchanged. */
+public final class StringRules {
+    private StringRules() {
     }
 
-    /** 校验仅使用单个内部 ASCII 空格的 Unicode 展示名称。 */
-    public static boolean isCanonicalDisplayName(String value, int maxCodePoints) {
+    /**
+     * Checks non-empty text within the code-point limit, allowing only single internal
+     * ASCII spaces among characters recognized by {@link Character#isWhitespace(int)}.
+     * Control and format characters are rejected. Other characters, including non-breaking
+     * spaces not recognized by that predicate, are accepted.
+     */
+    public static boolean isSingleSpacedText(String value, int maxCodePoints) {
         if (value == null || value.isEmpty()) {
             return false;
         }
@@ -31,8 +36,11 @@ public final class ClientBusinessStringRules {
         return true;
     }
 
-    /** 判断字符串首尾是否包含 Unicode 空白。 */
-    public static boolean hasBoundaryWhitespace(String value) {
+    /**
+     * Checks whether either edge is whitespace according to {@link Character#isWhitespace(int)}.
+     * Returns false for null or empty input.
+     */
+    public static boolean hasEdgeWhitespace(String value) {
         if (value == null || value.isEmpty()) {
             return false;
         }

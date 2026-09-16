@@ -1,7 +1,6 @@
 package com.gnilc.fission.payment.service.impl;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
@@ -50,13 +49,11 @@ public class ProviderCallbackLogServiceImpl
         Preconditions.checkArgument(dto != null
                         && PaymentTransactionNumbers.isValidFormat(dto.getTransactionNo()),
                 i18nMessageService.get("system.payment.callbackLog.query.invalid"));
-        IPage<?> requested = dto.getPage();
-        long pageSize = Math.min(requested.getSize(), 100L);
         IPage<ProviderCallbackLogBo> page = lambdaQuery()
                 .eq(ProviderCallbackLogBo::getTransactionNo, dto.getTransactionNo())
                 .orderByDesc(ProviderCallbackLogBo::getCreateTime)
                 .orderByDesc(ProviderCallbackLogBo::getId)
-                .page(new Page<>(requested.getCurrent(), pageSize));
+                .page(dto.getPage());
         List<Long> subTransactionIds = page.getRecords().stream()
                 .map(ProviderCallbackLogBo::getPaymentSubTransactionId)
                 .filter(java.util.Objects::nonNull)

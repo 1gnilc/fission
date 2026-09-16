@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.fission.deposit.dao.DepositDao;
 import com.gnilc.fission.deposit.entity.bo.DepositBo;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.fission.deposit.entity.enums.DepositStatus;
 import com.gnilc.fission.deposit.service.DepositRecordService;
 import org.springframework.stereotype.Service;
@@ -39,13 +38,12 @@ public class DepositRecordServiceImpl extends ServiceImpl<DepositDao, DepositBo>
     public IPage<DepositBo> getCustomerPage(
             Long customerId,
             DepositStatus status,
-            long currentPage,
-            long pageSize) {
+            IPage<DepositBo> page) {
         return lambdaQuery()
                 .eq(DepositBo::getCustomerId, customerId)
                 .eq(status != null, DepositBo::getStatus, status)
                 .orderByDesc(DepositBo::getCreateTime)
                 .orderByDesc(DepositBo::getId)
-                .page(new Page<>(currentPage, pageSize));
+                .page(page);
     }
 }

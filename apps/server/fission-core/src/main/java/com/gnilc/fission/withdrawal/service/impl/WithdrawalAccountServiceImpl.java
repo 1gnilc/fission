@@ -5,13 +5,13 @@ import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.common.utils.StringRules;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.enums.PasswordVerifyResult;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.service.PaymentBankService;
-import com.gnilc.fission.utils.ClientBusinessStringRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalAccountDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAccountBo;
 import com.gnilc.fission.withdrawal.entity.dto.CustomerWithdrawalAccountDto;
@@ -165,7 +165,7 @@ public class WithdrawalAccountServiceImpl
 
     private String validateAccountHolder(String value) {
         Preconditions.checkArgument(
-                ClientBusinessStringRules.isCanonicalDisplayName(value, 100),
+                StringRules.isSingleSpacedText(value, 100),
                 i18nMessageService.get("system.withdrawal.account.accountHolder.invalid"));
         return value;
     }

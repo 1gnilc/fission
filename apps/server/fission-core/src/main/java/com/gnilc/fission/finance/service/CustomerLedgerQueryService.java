@@ -4,7 +4,6 @@ import com.gnilc.common.utils.DecimalUtils;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
@@ -77,9 +76,8 @@ public class CustomerLedgerQueryService {
                         || dto.getCreatedTo() == null
                         || !dto.getCreatedFrom().isAfter(dto.getCreatedTo()),
                 i18nMessageService.get("system.ledger.time.range.invalid"));
-        IPage<?> requested = dto.getPage();
         return PageResult.of(customerLedgerDao.selectLedgerPage(
-                new Page<>(requested.getCurrent(), requested.getSize()), dto));
+                dto.getPage(), dto));
     }
 
     private void validateDirectionType(LedgerDirection direction, LedgerType type) {

@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.common.utils.StringRules;
 import com.gnilc.fission.payment.dao.PaymentChannelDao;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
 import com.gnilc.fission.payment.entity.dto.PaymentChannelDto;
@@ -15,7 +16,6 @@ import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.vo.PaymentChannelVo;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
-import com.gnilc.fission.utils.ClientBusinessStringRules;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -151,7 +151,7 @@ public class PaymentChannelServiceImpl
                 i18nMessageService.get("system.payment.channel.required"));
         PaymentChannelBo channel = new PaymentChannelBo();
         Preconditions.checkArgument(
-                ClientBusinessStringRules.isCanonicalDisplayName(dto.getTitle(), 100),
+                StringRules.isSingleSpacedText(dto.getTitle(), 100),
                 i18nMessageService.get("system.payment.channel.title.invalid"));
         channel.setTitle(dto.getTitle());
         Preconditions.checkArgument(dto.getProvider() != null,
@@ -309,7 +309,7 @@ public class PaymentChannelServiceImpl
             String messageKey) {
         Preconditions.checkArgument(StringUtils.isNotEmpty(value)
                         && value.codePointCount(0, value.length()) <= maxLength
-                        && !ClientBusinessStringRules.hasBoundaryWhitespace(value),
+                        && !StringRules.hasEdgeWhitespace(value),
                 i18nMessageService.get(messageKey));
         return value;
     }

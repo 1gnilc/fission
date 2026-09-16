@@ -3,12 +3,12 @@ package com.gnilc.fission.deposit.service;
 import com.gnilc.common.utils.DecimalUtils;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.exception.UnknownErrorException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
+import com.gnilc.common.utils.StringRules;
 import com.gnilc.fission.context.UserContextService;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.service.CustomerContextService;
@@ -49,7 +49,6 @@ import com.gnilc.fission.payment.strategy.collection.CollectionInitiationResult;
 import com.gnilc.fission.payment.strategy.exception.PaymentInitiationException;
 import com.gnilc.fission.setting.SettingKeys;
 import com.gnilc.fission.setting.service.SettingService;
-import com.gnilc.fission.utils.ClientBusinessStringRules;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -183,10 +182,8 @@ public class DepositService {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.deposit.query.required"));
         CustomerBo customer = customerContextService.requireCurrentCustomer();
-        IPage<?> requested = dto.getPage();
         IPage<DepositBo> page = depositRecordService.getCustomerPage(
-                customer.getId(), dto.getStatus(),
-                requested.getCurrent(), requested.getSize());
+                customer.getId(), dto.getStatus(), dto.getPage());
         List<Long> depositIds = page.getRecords().stream()
                 .map(DepositBo::getId)
                 .toList();
@@ -357,7 +354,7 @@ public class DepositService {
         Preconditions.checkError(value != null
                         && !value.isEmpty()
                         && value.codePointCount(0, value.length()) <= 191
-                        && !ClientBusinessStringRules.hasBoundaryWhitespace(value)
+                        && !StringRules.hasEdgeWhitespace(value)
                         && !CONTROL_PATTERN.matcher(value).find(),
                 i18nMessageService.get("system.deposit.initiate.failed"));
         return value;
@@ -367,7 +364,7 @@ public class DepositService {
         Preconditions.checkArgument(value != null, message);
         Preconditions.checkArgument(!value.isEmpty()
                         && value.length() <= 2048
-                        && !ClientBusinessStringRules.hasBoundaryWhitespace(value)
+                        && !StringRules.hasEdgeWhitespace(value)
                         && !CONTROL_PATTERN.matcher(value).find(),
                 message);
         try {
@@ -446,9 +443,8 @@ public class DepositService {
 
     public PageResult<DepositVo> getPage(DepositQueryDto dto) {
         validateQuery(dto);
-        IPage<?> requested = dto.getPage();
         IPage<DepositVo> page = depositDao.selectDepositPage(
-                new Page<>(requested.getCurrent(), requested.getSize()), dto);
+                dto.getPage(), dto);
         return PageResult.of(page);
     }
 
@@ -484,7 +480,7 @@ public class DepositService {
         Preconditions.checkArgument(reason != null
                         && !reason.isEmpty()
                         && reason.codePointCount(0, reason.length()) <= 500
-                        && !ClientBusinessStringRules.hasBoundaryWhitespace(
+                        && !StringRules.hasEdgeWhitespace(
                         reason),
                 i18nMessageService.get(
                         "system.deposit.completion.reason.invalid"));

@@ -14,6 +14,5 @@ public interface DepositRecordService extends IService<DepositBo> {
     IPage<DepositBo> getCustomerPage(
             Long customerId,
             DepositStatus status,
-            long currentPage,
-            long pageSize);
+            IPage<DepositBo> page);
 }
