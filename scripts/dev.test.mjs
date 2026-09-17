@@ -1,5 +1,6 @@
 import { ChildProcess } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +14,7 @@ import {
   runDevelopment,
   startServices,
   superviseServices,
+  tryReservePort,
 } from './dev.mjs';
 
 const temporaryDirectories = [];
@@ -90,6 +92,23 @@ describe('development launcher configuration', () => {
         occupiedPorts.has(port) ? null : { port, release },
       ),
     ).resolves.toEqual({ port: 5090, release });
+  });
+
+  it('rejects a port occupied on localhost without closing its listener', async () => {
+    const existing = createServer();
+    await new Promise((resolve, reject) => {
+      existing.once('error', reject);
+      existing.listen({ host: 'localhost', port: 0 }, resolve);
+    });
+    let reservation;
+    try {
+      reservation = await tryReservePort(existing.address().port);
+      expect(reservation).toBeNull();
+      expect(existing.listening).toBe(true);
+    } finally {
+      await reservation?.release();
+      await new Promise((resolve) => existing.close(resolve));
+    }
   });
 
   it('reserves selected ports so services never receive the same port', async () => {

@@ -27,5 +27,9 @@
   "selectBank": "Yan báńkì",
   "selectBankTitle": "Yan báńkì",
   "title": "Àkọọ́lẹ̀ báńkì",
-  "verifyPaymentPassword": "Jẹ́rìí ọ̀rọ̀ aṣínà ìsanwó"
+  "verifyPaymentPassword": "Jẹ́rìí ọ̀rọ̀ aṣínà ìsanwó",
+  "dialCode": "Kóòdù orílẹ̀-èdè",
+  "phone": "Fóònù olùgbà",
+  "phonePlaceholder": "Tẹ díjítì {length} láìsí kóòdù orílẹ̀-èdè",
+  "phoneRemoveLeadingZero": "Fún nọ́ńbà Nàìjíríà onídíjítì 11 tó bẹ̀rẹ̀ pẹ̀lú 0, yọ 0 àkọ́kọ́ kúrò kí o sì tẹ díjítì 10 tó kù."
 }

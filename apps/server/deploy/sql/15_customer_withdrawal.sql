@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS nv_payment_provider_bank_code (
         bank_code, payment_bank_id, provider
     ),
     CONSTRAINT ck_payment_provider_bank_code_provider CHECK (
-        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay')
+        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay')
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Payment Provider Bank Code';
@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal_account (
     customer_id bigint NOT NULL COMMENT 'Customer ID',
     payment_bank_id bigint NOT NULL COMMENT 'Payment Bank ID',
     account_holder varchar(100) NOT NULL COMMENT 'Account Holder',
+    dial_code varchar(4) NOT NULL COMMENT 'Withdrawal contact Country Calling Code',
+    phone varchar(15) NOT NULL COMMENT 'Withdrawal contact national phone',
     account_number varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
         COMMENT '规范化 Account Number',
     PRIMARY KEY (id),
@@ -75,6 +77,8 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal (
     customer_id bigint NOT NULL COMMENT 'Customer ID',
     payment_bank_id bigint NOT NULL COMMENT 'Payment Bank ID snapshot',
     account_holder varchar(100) NOT NULL COMMENT 'Account Holder snapshot',
+    recipient_dial_code varchar(4) DEFAULT NULL COMMENT 'Recipient Country Calling Code snapshot',
+    recipient_phone varchar(15) DEFAULT NULL COMMENT 'Recipient national phone snapshot',
     account_number varchar(191) NOT NULL COMMENT '完整 account number snapshot',
     bank_name varchar(100) NOT NULL COMMENT 'Bank Name snapshot',
     amount decimal(23,6) NOT NULL COMMENT 'Requested amount',
@@ -129,10 +133,14 @@ CREATE TABLE IF NOT EXISTS nv_withdrawal_recipient_change_log (
     before_payment_bank_id bigint NOT NULL,
     before_bank_name varchar(100) NOT NULL,
     before_account_holder varchar(100) NOT NULL,
+    before_dial_code varchar(4) DEFAULT NULL,
+    before_phone varchar(15) DEFAULT NULL,
     before_account_number varchar(191) NOT NULL,
     after_payment_bank_id bigint NOT NULL,
     after_bank_name varchar(100) NOT NULL,
     after_account_holder varchar(100) NOT NULL,
+    after_dial_code varchar(4) DEFAULT NULL,
+    after_phone varchar(15) DEFAULT NULL,
     after_account_number varchar(191) NOT NULL,
     PRIMARY KEY (id),
     KEY idx_withdrawal_recipient_change_log_withdrawal (

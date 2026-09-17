@@ -27,5 +27,9 @@
   "selectBank": "Zabi banki",
   "selectBankTitle": "Zabi banki",
   "title": "Asusun banki",
-  "verifyPaymentPassword": "Tabbatar da kalmar sirrin biyan kuɗi"
+  "verifyPaymentPassword": "Tabbatar da kalmar sirrin biyan kuɗi",
+  "dialCode": "Lambar ƙasa",
+  "phone": "Wayar mai karɓa",
+  "phonePlaceholder": "Shigar da lambobi {length} ba tare da lambar ƙasa ba",
+  "phoneRemoveLeadingZero": "Idan lambar Najeriya tana da lambobi 11 kuma ta fara da 0, cire 0 na farko sannan ka shigar da sauran lambobi 10."
 }

@@ -770,6 +770,7 @@
       "title": "支付通道"
     },
     "paymentProviders": {
+      "kakapay": "KakaPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -1094,7 +1095,9 @@
       "terminateTransferImpact": "此操作会将提现 {id} 永久标记为失败、释放占用余额，并禁止后续再次发起转账。请输入最终终止原因。",
       "terminationReason": "终止原因",
       "transferAccepted": "转账发起已受理",
-      "title": "提现记录"
+      "title": "提现记录",
+      "recipientPhone": "收款手机号",
+      "phoneInvalid": "请选择区号 +234，并填写 10 位手机号。"
     }
   },
   "customerSupport": {

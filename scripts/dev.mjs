@@ -61,7 +61,15 @@ async function loadStartingPorts(root = repositoryRoot) {
   };
 }
 
-function tryReservePort(port) {
+async function tryReservePort(port) {
+  // macOS permits a wildcard bind alongside an existing localhost listener.
+  const loopback = await reservePortAtAddress(port, 'localhost');
+  if (!loopback) return null;
+  await loopback.release();
+  return reservePortAtAddress(port);
+}
+
+function reservePortAtAddress(port, host) {
   return new Promise((resolveReservation, reject) => {
     const server = createServer();
     server.unref();
@@ -72,7 +80,7 @@ function tryReservePort(port) {
         reject(error);
       }
     });
-    server.listen({ exclusive: true, port }, () => {
+    server.listen({ exclusive: true, host, port }, () => {
       let releasePromise;
       resolveReservation({
         port,

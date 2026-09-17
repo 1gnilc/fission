@@ -116,6 +116,8 @@ describe('customer and Setting API contracts', () => {
     await saveCustomerWithdrawalAccount({
       accountHolder: 'Amina Bello',
       accountNumber: 'AB1234',
+      dialCode: '234',
+      phone: '8098765432',
       customerId: '7',
       paymentBankId: '44',
     });
@@ -163,6 +165,8 @@ describe('customer and Setting API contracts', () => {
         {
           accountHolder: 'Amina Bello',
           accountNumber: 'AB1234',
+          dialCode: '234',
+          phone: '8098765432',
           customerId: '7',
           paymentBankId: '44',
         },

@@ -173,6 +173,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "accountHolder", "API Customer",
+                        "dialCode", "234",
+                        "phone", "8098765432",
                         "accountNumber", "1000000099",
                         "paymentBankId", paymentBankId,
                         "paymentPassword", PAYMENT_PASSWORD))
@@ -194,6 +196,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "accountHolder", "API Customer",
+                        "dialCode", "234",
+                        "phone", "8098765432",
                         "accountNumber", "2000000099",
                         "paymentBankId", paymentBankId,
                         "paymentPassword", PAYMENT_PASSWORD))
@@ -205,6 +209,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .post("/api/withdrawal-account/query")
                 .then().statusCode(200)
                 .body("data.accountNumber", equalTo("1000000099"))
+                .body("data.dialCode", equalTo("234"))
+                .body("data.phone", equalTo("8098765432"))
                 .body("data.paymentBankId", equalTo(paymentBankId.toString()))
                 .body("data.bankName", equalTo("Access Bank"));
     }
@@ -455,6 +461,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .body("data.totalCount", equalTo(1))
                 .body("data.list[0].customerId", equalTo(customerId.toString()))
                 .body("data.list[0].accountNumber", equalTo("1000000099"))
+                .body("data.list[0].recipientDialCode", equalTo("234"))
+                .body("data.list[0].recipientPhone", equalTo("8098765432"))
                 .body("data.list[0].remark", equalTo("Bank transfer confirmed"))
                 .body("data.list[0].errorMsg", nullValue());
         assertThat(customerBalance()).isEqualByComparingTo("1000.00");
@@ -529,6 +537,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .body(Map.of(
                         "paymentBankId", fallbackPaymentBankId,
                         "accountHolder", "Fallback Recipient",
+                        "dialCode", "234",
+                        "phone", "8076543210",
                         "accountNumber", "2000000099",
                         "reason", "Use the externally verified fallback account"))
                 .post("/api/withdrawal-admin/recipient/{id}", withdrawalId)
@@ -541,6 +551,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                    AND after_payment_bank_id = ?
                    AND before_account_number = '1000000099'
                    AND after_account_number = '2000000099'
+                   AND before_dial_code = '234' AND before_phone = '8098765432'
+                   AND after_dial_code = '234' AND after_phone = '8076543210'
                 """, Integer.class, withdrawalId, paymentBankId,
                 fallbackPaymentBankId)).isEqualTo(1);
 

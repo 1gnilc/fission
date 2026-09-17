@@ -372,6 +372,7 @@
       "title": "Payment Channels"
     },
     "paymentProviders": {
+      "kakapay": "KakaPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -652,7 +653,9 @@
       "terminateTransferImpact": "Èyí yóò fi yíyọ owó {id} sí ìkùnà ìkẹyìn, tú owó tí a dì mú, kí ó sì dènà ìfiránṣẹ́ owó míì. Tẹ ìdí ìparí sílẹ̀.",
       "terminationReason": "Termination reason",
       "transferAccepted": "A gba ìbẹ̀rẹ̀ Transfer",
-      "title": "Yíyọ owó"
+      "title": "Yíyọ owó",
+      "recipientPhone": "Fóònù olùgbà",
+      "phoneInvalid": "Yan kóòdù orílẹ̀-èdè àti nọ́mbà fóònù tó péye (234: díjítì 10)."
     }
   }
 }

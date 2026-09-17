@@ -8,6 +8,9 @@ import lombok.ToString;
 public class WithdrawalAccountDto {
     private Long paymentBankId;
     private String accountHolder;
+    private String dialCode;
+    @ToString.Exclude
+    private String phone;
 
     @ToString.Exclude
     private String accountNumber;

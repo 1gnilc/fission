@@ -3,10 +3,12 @@ package com.gnilc.fission.deposit.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
 import com.gnilc.fission.customer.support.CustomerApiTestConfiguration;
+import com.gnilc.fission.payment.strategy.provider.kakapay.KakaPaySigner;
 import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import com.gnilc.fission.payment.strategy.provider.shpay.ShPaySigner;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
+import com.gnilc.fission.utils.IdUtils;
 import com.gnilc.test.annotation.ApiTest;
 import com.gnilc.test.api.ApiTestSupport;
 import com.sun.net.httpserver.HttpServer;
@@ -68,6 +70,7 @@ class DepositApiIT extends ApiTestSupport {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MchMd5Signer signer;
     @Autowired private ShPaySigner shPaySigner;
+    @Autowired private KakaPaySigner kakaPaySigner;
     @Autowired private ObjectMapper objectMapper;
 
     private final AtomicReference<Map<String, String>> collectionRequest =
@@ -309,6 +312,60 @@ class DepositApiIT extends ApiTestSupport {
                 "SELECT type FROM nv_customer_ledger WHERE ref = ? ORDER BY id",
                 String.class,
                 depositId.toString())).containsExactly("DEPOSIT", "DEPOSIT_GIFT");
+    }
+
+    @Test
+    void kakaPayCallbackRoutesItsStoredSnapshotAndCreditsActualPaymentOnlyOnce() {
+        Long customerId = customerId("8031234567");
+        String transactionNo = IdUtils.generateTransactionNo();
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    create_time, title, provider, provider_channel_code, mch_id,
+                    collection_endpoint, collection_secret, transfer_endpoint, transfer_secret
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 'KakaPay Callback Channel', 'kakapay', '15002', ?,
+                    'https://provider.example.test/kakapay', ?, 'https://provider.example.test/kakapay', ?
+                )
+                """, MCH_ID, COLLECTION_SECRET, COLLECTION_SECRET);
+        Long channelId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_channel WHERE provider = 'kakapay'", Long.class);
+        jdbc.update("""
+                INSERT INTO nv_deposit (create_time, customer_id, principal, gift, status)
+                VALUES (UTC_TIMESTAMP(6), ?, 100, 5, 'PENDING')
+                """, customerId);
+        Long depositId = jdbc.queryForObject(
+                "SELECT id FROM nv_deposit WHERE customer_id = ?", Long.class, customerId);
+        jdbc.update("""
+                INSERT INTO nv_payment_transaction (
+                    create_time, type, ref_id, operation, transaction_no, status, amount,
+                    initiated_at, callback_url, payment_channel_id, channel_title, provider,
+                    provider_channel_code, mch_id, endpoint, secret, provider_transaction_no
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 'DEPOSIT', ?, 'COLLECTION', ?, 'IN_PROGRESS', 100,
+                    UTC_TIMESTAMP(6), 'https://api.example.test/callback', ?, 'KakaPay Callback Channel',
+                    'kakapay', '15002', ?, 'https://provider.example.test/kakapay', ?, 'KAKA-CB-1'
+                )
+                """, depositId, transactionNo, channelId, MCH_ID, COLLECTION_SECRET);
+        Map<String, String> callback = new LinkedHashMap<>(Map.of(
+                "merchantId", MCH_ID, "reference", transactionNo, "payMethod", "15002",
+                "amount", "100.00", "realAmount", "95.25", "state", "success",
+                "transactionId", "KAKA-CB-1"));
+        callback.put("sign", kakaPaySigner.sign(callback, COLLECTION_SECRET));
+        for (int delivery = 0; delivery < 2; delivery++) {
+            given().contentType(ContentType.JSON).body(callback)
+                    .post("/api/provider-callback/collection/{transactionNo}", transactionNo)
+                    .then().statusCode(200).body(equalTo("ok"));
+        }
+        assertThat(jdbc.queryForObject("SELECT balance FROM nv_customer WHERE id = ?",
+                BigDecimal.class, customerId)).isEqualByComparingTo("95.25");
+        assertThat(jdbc.queryForObject("SELECT paid_amount FROM nv_deposit WHERE id = ?",
+                BigDecimal.class, depositId)).isEqualByComparingTo("95.25");
+        assertThat(jdbc.queryForObject("SELECT status FROM nv_deposit WHERE id = ?",
+                String.class, depositId)).isEqualTo("PAID");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_payment_sub_transaction WHERE transaction_no = ?",
+                Integer.class, transactionNo)).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT result FROM nv_provider_callback_log WHERE transaction_no = ? ORDER BY id",
+                String.class, transactionNo)).containsExactly("APPLIED", "DUPLICATE");
     }
 
     @Test

@@ -305,7 +305,7 @@ class SuppayPaymentChannelStrategyTest {
                 new CollectionCallbackContext(
                         77L,
                         new CollectionCallbackConfig(
-                                "test_mch_001", COLLECTION_SECRET),
+                                "test_mch_001", "2001", COLLECTION_SECRET),
                         TRANSACTION_NO,
                         new BigDecimal("100.00"),
                         "pt123456789"),
@@ -340,7 +340,7 @@ class SuppayPaymentChannelStrategyTest {
                 new CollectionCallbackContext(
                         77L,
                         new CollectionCallbackConfig(
-                                "test_mch_001", COLLECTION_SECRET),
+                                "test_mch_001", "2001", COLLECTION_SECRET),
                         TRANSACTION_NO,
                         new BigDecimal("3000.00"),
                         "pt123456789"),
@@ -608,6 +608,7 @@ class SuppayPaymentChannelStrategyTest {
                 new CollectionCallbackConfig(
                         "merchant".equals(mismatch)
                                 ? "other-merchant" : "test_mch_001",
+                        "2001",
                         COLLECTION_SECRET),
                 "order".equals(mismatch) ? "other-order" : TRANSACTION_NO,
                 "amount".equals(mismatch)
@@ -663,7 +664,7 @@ class SuppayPaymentChannelStrategyTest {
                 Instant.parse("2022-12-12T12:12:12Z"),
                 URI.create("http://www.baidu.com"),
                 "Withdrawal test123456",
-                new TransferRecipient("044", payeeName, "123456789"));
+                new TransferRecipient("044", payeeName, "123456789", "234", "8012345678"));
     }
 
     private Map<String, String> collectionResponseFields() {
@@ -711,7 +712,7 @@ class SuppayPaymentChannelStrategyTest {
         return new CollectionCallbackContext(
                 77L,
                 new CollectionCallbackConfig(
-                        "test_mch_001", COLLECTION_SECRET),
+                        "test_mch_001", "2001", COLLECTION_SECRET),
                 TRANSACTION_NO,
                 new BigDecimal("100.00"),
                 "pt123456789");

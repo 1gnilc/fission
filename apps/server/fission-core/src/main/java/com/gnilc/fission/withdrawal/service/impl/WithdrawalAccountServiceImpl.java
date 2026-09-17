@@ -12,6 +12,7 @@ import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.utils.ClientBusinessStringRules;
+import com.gnilc.fission.utils.PhoneNumberRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalAccountDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAccountBo;
 import com.gnilc.fission.withdrawal.entity.dto.CustomerWithdrawalAccountDto;
@@ -60,7 +61,8 @@ public class WithdrawalAccountServiceImpl
         Preconditions.checkCondition(getByCustomerId(customer.getId()) == null,
                 i18nMessageService.get("system.withdrawal.account.alreadyBound"));
         AccountValues values = validate(
-                dto.getPaymentBankId(), dto.getAccountHolder(), dto.getAccountNumber());
+                dto.getPaymentBankId(), dto.getAccountHolder(), dto.getAccountNumber(),
+                dto.getDialCode(), dto.getPhone());
         verifyPaymentPassword(customer, dto.getPaymentPassword());
         bindAccount(customer.getId(), values);
     }
@@ -78,7 +80,8 @@ public class WithdrawalAccountServiceImpl
                 i18nMessageService.get("system.withdrawal.account.required"));
         CustomerBo customer = customerContextService.requireCustomer(dto.getCustomerId());
         AccountValues values = validate(
-                dto.getPaymentBankId(), dto.getAccountHolder(), dto.getAccountNumber());
+                dto.getPaymentBankId(), dto.getAccountHolder(), dto.getAccountNumber(),
+                dto.getDialCode(), dto.getPhone());
         return toVo(saveAccount(customer.getId(), values));
     }
 
@@ -143,13 +146,15 @@ public class WithdrawalAccountServiceImpl
     private AccountValues validate(
             Long paymentBankId,
             String accountHolder,
-            String accountNumber) {
+            String accountNumber, String dialCode, String phone) {
         String validatedHolder = validateAccountHolder(accountHolder);
         String validatedNumber = validateAccountNumber(accountNumber);
+        Preconditions.checkArgument(PhoneNumberRules.isValid(dialCode, phone),
+                i18nMessageService.get("system.withdrawal.phone.invalid"));
         PaymentBankBo bank = paymentBankService.getEnabled(paymentBankId);
         Preconditions.checkCondition(bank != null,
                 i18nMessageService.get("system.payment.bank.unavailable"));
-        return new AccountValues(validatedHolder, validatedNumber, bank.getId());
+        return new AccountValues(validatedHolder, validatedNumber, bank.getId(), dialCode, phone);
     }
 
     private void verifyPaymentPassword(CustomerBo customer, String paymentPassword) {
@@ -186,6 +191,8 @@ public class WithdrawalAccountServiceImpl
         account.setPaymentBankId(values.getPaymentBankId());
         account.setAccountHolder(values.getAccountHolder());
         account.setAccountNumber(values.getAccountNumber());
+        account.setDialCode(values.getDialCode());
+        account.setPhone(values.getPhone());
     }
 
     private InvalidArgumentException duplicateIdentity(DuplicateKeyException cause) {
@@ -203,6 +210,8 @@ public class WithdrawalAccountServiceImpl
         result.setPaymentBankId(account.getPaymentBankId());
         result.setAccountHolder(account.getAccountHolder());
         result.setAccountNumber(account.getAccountNumber());
+        result.setDialCode(account.getDialCode());
+        result.setPhone(account.getPhone());
         if (bank != null) {
             result.setBankName(bank.getName());
         }
@@ -215,5 +224,7 @@ public class WithdrawalAccountServiceImpl
         String accountHolder;
         String accountNumber;
         Long paymentBankId;
+        String dialCode;
+        String phone;
     }
 }

@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
+import { CONTACT_PHONE_LENGTHS, isValidContactPhone } from '@vben/utils/shared';
+
 import axios from 'axios';
 
 import { bindWithdrawalAccount } from '#/api/core';
@@ -17,16 +19,37 @@ const auth = useAuthStore();
 const paymentPassword = ref('');
 const submitting = ref(false);
 const showPaymentKeyboard = ref(false);
+const showDialCodes = ref(false);
+const dialCodeActions = Object.keys(CONTACT_PHONE_LENGTHS).map((value) => ({
+  name: `+${value}`,
+  value,
+}));
 const showPaymentPasswordDialog = ref(false);
 const selectedBank = computed(() =>
   bankOptions.find(({ id }) => id === bankAccountDraft.paymentBankId),
 );
+const phoneError = computed(() => {
+  const { dialCode, phone } = bankAccountDraft;
+  if (!phone || isValidContactPhone(dialCode, phone)) return '';
+  if (dialCode === '234' && /^0[0-9]{10}$/.test(phone)) {
+    return t('bankAccount.phoneRemoveLeadingZero');
+  }
+  return t('bankAccount.phonePlaceholder', {
+    length: CONTACT_PHONE_LENGTHS[dialCode],
+  });
+});
 const canSubmit = computed(
   () =>
     bankAccountDraft.accountHolder.trim().length > 0 &&
     bankAccountDraft.accountNumber.trim().length > 0 &&
-    bankAccountDraft.paymentBankId.length > 0,
+    bankAccountDraft.paymentBankId.length > 0 &&
+    isValidContactPhone(bankAccountDraft.dialCode, bankAccountDraft.phone),
 );
+
+function selectDialCode(action: (typeof dialCodeActions)[number]) {
+  bankAccountDraft.dialCode = action.value;
+  showDialCodes.value = false;
+}
 
 function selectBank() {
   void router.push({ name: 'bank-account-options' });
@@ -76,6 +99,8 @@ async function saveVerifiedAccount() {
       accountNumber: bankAccountDraft.accountNumber
         .replaceAll(/\s/gu, '')
         .replaceAll(/[a-z]/g, (value) => value.toUpperCase()),
+      dialCode: bankAccountDraft.dialCode,
+      phone: bankAccountDraft.phone,
       paymentPassword: secret,
       paymentBankId: bankAccountDraft.paymentBankId,
     };
@@ -148,6 +173,54 @@ watch(paymentPassword, (value) => {
             </template>
           </van-field>
 
+          <div
+            class="bank-account-bind__setting bank-account-bind__phone-setting"
+          >
+            <label
+              class="bank-account-bind__phone-label"
+              for="bank-account-phone"
+            >
+              <span class="bank-account-bind__setting-icon" aria-hidden="true">
+                <van-icon name="phone-o" />
+              </span>
+              <span class="bank-account-bind__setting-label">{{
+                t('bankAccount.phone')
+              }}</span>
+            </label>
+            <div class="bank-account-bind__phone-row">
+              <button
+                class="bank-account-bind__dial-code"
+                type="button"
+                :aria-label="t('bankAccount.dialCode')"
+                @click="showDialCodes = true"
+              >
+                <span>+{{ bankAccountDraft.dialCode }}</span>
+                <van-icon name="arrow-down" aria-hidden="true" />
+              </button>
+              <van-field
+                id="bank-account-phone"
+                v-model="bankAccountDraft.phone"
+                class="bank-account-bind__phone-field"
+                autocomplete="tel-national"
+                type="tel"
+                clearable
+                name="phone"
+                :placeholder="
+                  t('bankAccount.phonePlaceholder', {
+                    length: CONTACT_PHONE_LENGTHS[bankAccountDraft.dialCode],
+                  })
+                "
+              />
+            </div>
+            <p
+              v-if="phoneError"
+              class="bank-account-bind__phone-error"
+              role="alert"
+            >
+              {{ phoneError }}
+            </p>
+          </div>
+
           <button
             class="bank-account-bind__setting bank-account-bind__bank"
             type="button"
@@ -187,6 +260,13 @@ watch(paymentPassword, (value) => {
         </van-button>
       </form>
     </div>
+
+    <van-action-sheet
+      v-model:show="showDialCodes"
+      :actions="dialCodeActions"
+      :title="t('bankAccount.dialCode')"
+      @select="selectDialCode"
+    />
 
     <van-dialog
       v-model:show="showPaymentPasswordDialog"
@@ -306,6 +386,52 @@ watch(paymentPassword, (value) => {
     color: var(--color-text-2);
   }
 
+  &__phone-setting {
+    padding: 15px 16px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  &__phone-label {
+    display: grid;
+    grid-template: 'icon label' auto / 24px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  &__phone-error {
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--van-field-error-message-color);
+  }
+
+  &__phone-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  &__dial-code {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px 0 0;
+    font-size: 14px;
+    color: var(--color-text);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-right: 1px solid var(--color-border);
+  }
+
+  :deep(.van-field.bank-account-bind__phone-field) {
+    min-width: 0;
+    padding: 6px 0 6px 12px;
+    background: transparent;
+  }
+
   &__bank {
     display: grid;
     grid-template:
@@ -389,6 +515,7 @@ watch(paymentPassword, (value) => {
     border-radius: 8px;
   }
 
+  &__dial-code:focus-visible,
   &__bank:focus-visible,
   &__pin-control:focus-visible {
     outline: 2px solid var(--color-primary);
@@ -418,7 +545,8 @@ watch(paymentPassword, (value) => {
       padding-left: 12px;
     }
 
-    &__bank {
+    &__bank,
+    &__phone-setting {
       padding-right: 12px;
       padding-left: 12px;
     }

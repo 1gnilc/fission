@@ -14,6 +14,10 @@ import com.gnilc.fission.withdrawal.entity.dto.CustomerWithdrawalAccountDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalAccountDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import com.gnilc.common.exception.InvalidArgumentException;
+import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -64,7 +68,10 @@ class WithdrawalAccountServiceImplTest {
 
         accounts.bindCurrent(dto("123456"));
 
-        verify(accounts).save(any(WithdrawalAccountBo.class));
+        ArgumentCaptor<WithdrawalAccountBo> saved = ArgumentCaptor.forClass(WithdrawalAccountBo.class);
+        verify(accounts).save(saved.capture());
+        assertThat(saved.getValue().getDialCode()).isEqualTo("234");
+        assertThat(saved.getValue().getPhone()).isEqualTo("8012345678");
         verify(accounts, never()).updateById(any(WithdrawalAccountBo.class));
         verify(paymentPasswords).verifyPaymentPassword(7L, "123456");
     }
@@ -105,9 +112,39 @@ class WithdrawalAccountServiceImplTest {
         dto.setPaymentBankId(44L);
         dto.setAccountHolder("Amina Bello");
         dto.setAccountNumber("AB1234");
+        dto.setDialCode("234");
+        dto.setPhone("8012345678");
 
-        assertThat(accounts.saveForCustomer(dto).getId()).isEqualTo(9L);
+        var result = accounts.saveForCustomer(dto);
+        assertThat(result.getId()).isEqualTo(9L);
+        assertThat(result.getDialCode()).isEqualTo("234");
+        assertThat(result.getPhone()).isEqualTo("8012345678");
 
+        verify(paymentPasswords, never()).verifyPaymentPassword(any(), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1,8012345678", "+234,8012345678", "234,801234567", "234,08012345678",
+            "234,2348012345678", "234,801234567a", "234,８012345678", "NULL,8012345678", "234,NULL"
+    }, nullValues = "NULL")
+    void bothBindingAndAdminSaveRejectUnsupportedOrMalformedPhones(String dialCode, String phone) {
+        when(customerContext.requireCurrentCustomer()).thenReturn(customer(7L));
+        when(customerContext.requireCustomer(7L)).thenReturn(customer(7L));
+        WithdrawalAccountDto binding = dto("123456");
+        binding.setDialCode(dialCode);
+        binding.setPhone(phone);
+        CustomerWithdrawalAccountDto admin = new CustomerWithdrawalAccountDto();
+        admin.setCustomerId(7L);
+        admin.setPaymentBankId(binding.getPaymentBankId());
+        admin.setAccountHolder(binding.getAccountHolder());
+        admin.setAccountNumber(binding.getAccountNumber());
+        admin.setDialCode(dialCode);
+        admin.setPhone(phone);
+        assertThatThrownBy(() -> accounts.bindCurrent(binding)).isInstanceOf(InvalidArgumentException.class);
+        assertThatThrownBy(() -> accounts.saveForCustomer(admin)).isInstanceOf(InvalidArgumentException.class);
+        verify(accounts, never()).save(any(WithdrawalAccountBo.class));
+        verify(accounts, never()).updateById(any(WithdrawalAccountBo.class));
         verify(paymentPasswords, never()).verifyPaymentPassword(any(), any());
     }
 
@@ -116,6 +153,8 @@ class WithdrawalAccountServiceImplTest {
         dto.setPaymentBankId(44L);
         dto.setAccountHolder("Amina Bello");
         dto.setAccountNumber("AB1234");
+        dto.setDialCode("234");
+        dto.setPhone("8012345678");
         dto.setPaymentPassword(paymentPassword);
         return dto;
     }

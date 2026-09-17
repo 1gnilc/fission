@@ -3,6 +3,8 @@ package com.gnilc.fission.finance.schema;
 import com.gnilc.fission.support.SystemTestApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
@@ -20,6 +22,7 @@ import org.testcontainers.utility.DockerImageName;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -364,6 +367,73 @@ class CustomerFinanceSchemaIT {
                     'https://provider.test/transfer', 'transfer-secret'
                 )
                 """, suppayChannelId)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void kakaPayIsAcceptedByFreshAndUpgradedSchemasWithoutLosingExistingRows(boolean upgrade) {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+        runScript("sql/schema/14_customer_referral.sql");
+        runScript("sql/schema/15_customer_withdrawal.sql");
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    create_time, title, provider, provider_channel_code, mch_id,
+                    collection_endpoint, collection_secret, transfer_endpoint, transfer_secret
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 'Existing Channel', 'nekpay', '520', 'test-merchant',
+                    'https://provider.test', 'test-secret', 'https://provider.test', 'test-secret'
+                )
+                """);
+        if (upgrade) {
+            restorePreKakaPaySchema();
+            runScript("sql/schema/upgrade/2026-09-17-qint-0917-to-kakapay.sql");
+        }
+        assertThat(jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    create_time, title, provider, provider_channel_code, mch_id,
+                    collection_endpoint, collection_secret, transfer_endpoint, transfer_secret
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 'KakaPay Test', 'kakapay', '15002', 'test-merchant',
+                    'https://provider.test', 'test-secret', 'https://provider.test', 'test-secret'
+                )
+                """)).isEqualTo(1);
+        Long channelId = jdbc.queryForObject(
+                "SELECT id FROM nv_payment_channel WHERE provider = 'kakapay'", Long.class);
+        assertThat(jdbc.update("""
+                INSERT INTO nv_payment_transaction (
+                    create_time, type, ref_id, operation, transaction_no, status, amount,
+                    initiated_at, callback_url, payment_channel_id, channel_title, provider,
+                    provider_channel_code, provider_bank_code, mch_id, endpoint, secret
+                ) VALUES (
+                    UTC_TIMESTAMP(6), 'WITHDRAWAL', 1, 'TRANSFER', 'KAKA-SCHEMA-1',
+                    'IN_PROGRESS', 100, UTC_TIMESTAMP(6), 'https://callback.test', ?,
+                    'KakaPay Test', 'kakapay', '15002', '044', 'test-merchant',
+                    'https://provider.test', 'test-secret'
+                )
+                """, channelId)).isEqualTo(1);
+        jdbc.update("""
+                INSERT INTO nv_payment_bank (create_time, name, symbol, enabled)
+                VALUES (UTC_TIMESTAMP(6), 'AccessBank', 'ACCESSBANK', 1)
+                """);
+        Long bankId = jdbc.queryForObject("SELECT id FROM nv_payment_bank", Long.class);
+        assertThat(jdbc.update("""
+                INSERT INTO nv_payment_provider_bank_code (create_time, payment_bank_id, provider, bank_code)
+                VALUES (UTC_TIMESTAMP(6), ?, 'kakapay', '044')
+                """, bankId)).isEqualTo(1);
+        if (upgrade) {
+            assertThatThrownBy(() -> runScript("sql/schema/upgrade/2026-09-17-qint-0917-to-kakapay.sql"))
+                    .hasMessageContaining("qint_0917_upgrade_precondition");
+        }
+        assertThat(jdbc.queryForList("SELECT title FROM nv_payment_channel ORDER BY id", String.class))
+                .containsExactly("Existing Channel", "KakaPay Test");
+        assertThat(jdbc.queryForObject("SELECT provider FROM nv_payment_transaction", String.class))
+                .isEqualTo("kakapay");
+        assertThat(jdbc.queryForObject("SELECT bank_code FROM nv_payment_provider_bank_code", String.class))
+                .isEqualTo("044");
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE nv_payment_channel SET provider = 'unknown' WHERE id = ?", channelId))
+                .isInstanceOf(RuntimeException.class);
     }
 
     @Test
@@ -979,6 +1049,76 @@ class CustomerFinanceSchemaIT {
         return jdbc.queryForList(
                 "SELECT amount FROM nv_deposit_amount_option ORDER BY amount",
                 BigDecimal.class);
+    }
+
+    @Test
+    void withdrawalPhoneUpgradeBackfillsOnlyValidCustomerContactsAndPreservesHistory() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+        runScript("sql/schema/14_customer_referral.sql");
+        runScript("sql/schema/15_customer_withdrawal.sql");
+        restorePreKakaPaySchema();
+        jdbc.update("""
+                INSERT INTO nv_payment_bank (id, create_time, name, symbol, enabled)
+                VALUES (41, UTC_TIMESTAMP(6), 'Migration Bank', 'MIGRATIONBANK', 1)
+                """);
+        String[][] contacts = {
+                {"234", "8012345678"}, {"234", "0123456789"},
+                {"1", "8012345678"}, {"234", "801234567"}, {"234", "08012345678"},
+                {"234", "2348012345678"}, {"234", "801234567a"}, {"234", "８012345688"}
+        };
+        for (int index = 0; index < contacts.length; index++) {
+            long id = 41L + index;
+            jdbc.update("""
+                    INSERT INTO nv_customer (
+                        id, del, create_time, user_id, dial_code, phone, password,
+                        nickname, status, invitation_code, reg_ip
+                    ) VALUES (?, 0, UTC_TIMESTAMP(6), ?, ?, ?, 'hash', 'Migration Customer',
+                        1, ?, '127.0.0.1')
+                    """, id, id, contacts[index][0], contacts[index][1], "9100" + id);
+            jdbc.update("""
+                    INSERT INTO nv_withdrawal_account (
+                        create_time, customer_id, payment_bank_id, account_holder, account_number
+                    ) VALUES (UTC_TIMESTAMP(6), ?, 41, 'Saved Holder', ?)
+                    """, id, "ACC" + id);
+        }
+        jdbc.update("""
+                INSERT INTO nv_withdrawal (
+                    id, create_time, customer_id, payment_bank_id, account_holder, account_number,
+                    bank_name, amount, fee, net_amount, status
+                ) VALUES (41, UTC_TIMESTAMP(6), 43, 41, 'Historical Holder', 'HISTORY43',
+                    'Migration Bank', 1000, 0, 1000, 'APPROVED')
+                """);
+        var history = jdbc.queryForMap("SELECT account_holder, account_number, status, amount FROM nv_withdrawal WHERE id = 41");
+
+        runScript("sql/schema/upgrade/2026-09-17-qint-0917-to-kakapay.sql");
+
+        assertThat(jdbc.queryForList("SELECT customer_id FROM nv_withdrawal_account ORDER BY customer_id", Long.class))
+                .containsExactly(41L, 42L);
+        assertThat(jdbc.queryForMap("SELECT dial_code, phone FROM nv_withdrawal_account WHERE customer_id = 41"))
+                .containsEntry("dial_code", "234").containsEntry("phone", "8012345678");
+        assertThat(jdbc.queryForObject("SELECT phone FROM nv_withdrawal_account WHERE customer_id = 42", String.class))
+                .isEqualTo("0123456789");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_customer WHERE id BETWEEN 41 AND 48", Integer.class))
+                .isEqualTo(8);
+        assertThat(jdbc.queryForMap("SELECT account_holder, account_number, status, amount FROM nv_withdrawal WHERE id = 41"))
+                .isEqualTo(history);
+        assertThat(jdbc.queryForObject("SELECT recipient_phone FROM nv_withdrawal WHERE id = 41", String.class)).isNull();
+        assertThat(columnDefinition("nv_withdrawal_account", "phone")).containsEntry("is_nullable", "NO");
+    }
+
+    private void restorePreKakaPaySchema() {
+        jdbc.execute("ALTER TABLE nv_withdrawal_account DROP COLUMN dial_code, DROP COLUMN phone");
+        jdbc.execute("ALTER TABLE nv_withdrawal DROP COLUMN recipient_dial_code, DROP COLUMN recipient_phone");
+        jdbc.execute("ALTER TABLE nv_withdrawal_recipient_change_log DROP COLUMN before_dial_code, "
+                + "DROP COLUMN before_phone, DROP COLUMN after_dial_code, DROP COLUMN after_phone");
+        Map<String, String> checks = Map.of(
+                "nv_payment_channel", "ck_payment_channel_provider",
+                "nv_payment_transaction", "ck_payment_transaction_provider",
+                "nv_payment_provider_bank_code", "ck_payment_provider_bank_code_provider");
+        checks.forEach((table, constraint) -> jdbc.execute("ALTER TABLE " + table
+                + " DROP CHECK " + constraint + ", ADD CONSTRAINT " + constraint
+                + " CHECK (provider IN ('nekpay', 'watchpay', 'suppay', 'shpay'))"));
     }
 
     private void seedCustomer() {

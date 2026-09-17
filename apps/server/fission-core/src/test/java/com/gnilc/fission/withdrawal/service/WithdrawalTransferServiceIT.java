@@ -432,14 +432,14 @@ class WithdrawalTransferServiceIT {
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
-                "2000000047",
+                "2000000047", "234", "8012345678",
                 "Use the verified recipient",
                 77L);
         transfers.replaceRecipient(
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
-                "2000000047",
+                "2000000047", "234", "8012345678",
                 "Repeat the accepted request",
                 77L);
 
@@ -488,7 +488,7 @@ class WithdrawalTransferServiceIT {
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
-                "2000000047",
+                "2000000047", "234", "8012345678",
                 "Correct before the first attempt",
                 77L);
 
@@ -517,7 +517,7 @@ class WithdrawalTransferServiceIT {
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
-                "2000000047",
+                "2000000047", "234", "8012345678",
                 "Cannot change an active attempt",
                 77L)).isInstanceOf(IllegalConditionException.class);
 
@@ -884,7 +884,7 @@ class WithdrawalTransferServiceIT {
                     withdrawalId,
                     replacementBankId,
                     "Replacement Holder",
-                    "2000000047",
+                    "2000000047", "234", "8012345678",
                     "Use the verified recipient",
                     77L)).isInstanceOf(RuntimeException.class);
         } finally {
@@ -929,7 +929,7 @@ class WithdrawalTransferServiceIT {
                     withdrawalId,
                     replacementBankId,
                     "Replacement Holder",
-                    "2000000047",
+                    "2000000047", "234", "8012345678",
                     "Use the verified recipient",
                     77L)).isInstanceOf(RuntimeException.class);
         } finally {
@@ -1052,7 +1052,7 @@ class WithdrawalTransferServiceIT {
                         withdrawalId,
                         replacementBankId,
                         "Replacement Holder",
-                        "2000000047",
+                        "2000000047", "234", "8012345678",
                         "Use the verified recipient",
                         77L);
             });
@@ -1093,6 +1093,30 @@ class WithdrawalTransferServiceIT {
         } catch (IllegalConditionException exception) {
             return false;
         }
+    }
+
+    @Test
+    void kakaPayRequiresARealPhoneBeforeCreatingAnAttemptAndUsesTheRecipientSnapshotOnRetry() {
+        insertApprovedWithdrawal();
+        jdbc.update("UPDATE nv_payment_channel SET provider = 'kakapay', provider_channel_code = '15002' WHERE id = ?", paymentChannelId);
+        jdbc.update("UPDATE nv_payment_provider_bank_code SET provider = 'kakapay', bank_code = '044' WHERE payment_bank_id = ?", paymentBankId);
+
+        assertThatThrownBy(() -> transfers.createAttempt(withdrawalId, paymentChannelId))
+                .isInstanceOf(com.gnilc.common.exception.InvalidArgumentException.class);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_payment_transaction WHERE type = 'WITHDRAWAL' AND ref_id = ?",
+                Integer.class, withdrawalId)).isZero();
+        transfers.replaceRecipient(withdrawalId, paymentBankId, "Verified Holder", "1000000047",
+                "234", "8098765432", "Confirm real recipient phone", 77L);
+        var handle = transfers.createAttempt(withdrawalId, paymentChannelId);
+        jdbc.update("UPDATE nv_customer SET phone = '8000000000' WHERE id = ?", customerId);
+
+        var prepared = transfers.prepareInvocation(transfers.resumeAttempt(withdrawalId));
+        assertThat(prepared.getRequest().getTransactionNo()).isEqualTo(handle.getTransactionNo());
+        assertThat(prepared.getRequest().getRecipient().getDialCode()).isEqualTo("234");
+        assertThat(prepared.getRequest().getRecipient().getPhone()).isEqualTo("8098765432");
+        assertThatThrownBy(() -> transfers.replaceRecipient(withdrawalId, paymentBankId, "Changed Holder", "1000000047",
+                "234", "8000000001", "Cannot change an active attempt", 77L))
+                .isInstanceOf(com.gnilc.common.exception.IllegalConditionException.class);
     }
 
     private TransferCase insertApprovedWithdrawal() {

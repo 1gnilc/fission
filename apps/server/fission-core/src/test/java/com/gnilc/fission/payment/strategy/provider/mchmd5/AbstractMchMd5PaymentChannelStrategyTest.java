@@ -228,7 +228,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
         takeover.handleCollectionCallback(
                 new CollectionCallbackContext(
                         77L,
-                        new CollectionCallbackConfig("merchant-1", SECRET),
+                        new CollectionCallbackConfig("merchant-1", null, SECRET),
                         TRANSACTION_NO,
                         BigDecimal.TEN,
                         null),
@@ -396,7 +396,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
     private CollectionCallbackContext collectionCallbackContext() {
         return new CollectionCallbackContext(
                 77L,
-                new CollectionCallbackConfig("merchant-1", SECRET),
+                new CollectionCallbackConfig("merchant-1", null, SECRET),
                 TRANSACTION_NO,
                 BigDecimal.TEN,
                 "provider-1");
@@ -476,7 +476,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 URI.create("https://merchant.test/callback"),
                 "Withdrawal " + TRANSACTION_NO,
                 new TransferRecipient(
-                        "NGR044", "Synthetic Recipient", "0000000000"));
+                        "NGR044", "Synthetic Recipient", "0000000000", "234", "8012345678"));
     }
 
     private TransferChannelConfig transferConfig() {

@@ -677,7 +677,9 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                         "customerId", customerId,
                         "paymentBankId", paymentBankId,
                         "accountHolder", accountHolder,
-                        "accountNumber", accountNumber))
+                        "accountNumber", accountNumber,
+                        "dialCode", "234",
+                        "phone", "8098765432"))
                 .post("/api/customer/withdrawal-account/save")
                 .then()
                 .statusCode(200)

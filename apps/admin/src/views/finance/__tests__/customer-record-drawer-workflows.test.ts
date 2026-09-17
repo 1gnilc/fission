@@ -304,6 +304,8 @@ function withdrawal(overrides: Record<string, unknown> = {}) {
   return {
     accountHolder: 'Ada Customer',
     accountNumber: '0123456789',
+    recipientDialCode: '234',
+    recipientPhone: '8098765432',
     bankName: 'Access Bank',
     id: 'WITH-1',
     paymentBankId: 'BANK-1',
@@ -854,6 +856,8 @@ describe('customer record Drawer workflows', () => {
       {
         accountHolder: 'Ada Customer',
         accountNumber: '0123456789',
+        dialCode: '234',
+        phone: '8098765432',
         paymentBankId: 'BANK-1',
         reason: 'Bank details verified',
       },

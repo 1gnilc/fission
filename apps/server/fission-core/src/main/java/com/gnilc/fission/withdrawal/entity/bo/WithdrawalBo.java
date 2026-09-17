@@ -31,6 +31,9 @@ public class WithdrawalBo implements Serializable {
     private Long customerId;
     private Long paymentBankId;
     private String accountHolder;
+    private String recipientDialCode;
+    @ToString.Exclude
+    private String recipientPhone;
 
     @ToString.Exclude
     private String accountNumber;

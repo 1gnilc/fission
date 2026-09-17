@@ -8,11 +8,13 @@ public class TransferRecipient {
     String providerBankCode;
     String accountHolder;
     String accountNumber;
+    String dialCode;
+    String phone;
 
     @Override
     public String toString() {
         return "TransferRecipient[providerBankCode=" + providerBankCode
                 + ", accountHolder=" + accountHolder
-                + ", accountNumber=[REDACTED]]";
+                + ", accountNumber=[REDACTED], phone=[REDACTED]]";
     }
 }

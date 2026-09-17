@@ -5,6 +5,7 @@ import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
+import { CONTACT_PHONE_LENGTHS } from '@vben/utils/shared';
 
 import { ElMessage } from 'element-plus';
 
@@ -15,6 +16,7 @@ import {
   saveCustomerWithdrawalAccount,
 } from '#/api';
 import { $t } from '#/locales';
+import { contactPhoneFields } from '#/utils/contact-phone-form';
 
 import { confirmDrawerClose } from '../../system/components/dirty';
 
@@ -23,6 +25,8 @@ const emit = defineEmits<{ success: [] }>();
 interface WithdrawalAccountForm {
   accountHolder: string;
   accountNumber: string;
+  dialCode: string;
+  phone: string;
   paymentBankId?: string;
 }
 
@@ -30,6 +34,7 @@ const customerId = ref('');
 const initialValues = ref<WithdrawalAccountForm>();
 
 const schema: VbenFormSchema<WithdrawalAccountForm>[] = [
+  ...contactPhoneFields<WithdrawalAccountForm>(),
   {
     component: 'Select',
     componentProps: { clearable: true, filterable: true, options: [] },
@@ -87,6 +92,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       const account = await saveCustomerWithdrawalAccount({
         accountHolder: values.accountHolder,
         accountNumber: values.accountNumber,
+        dialCode: values.dialCode,
+        phone: values.phone,
         customerId: customerId.value,
         paymentBankId: values.paymentBankId,
       });
@@ -94,6 +101,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
         {
           accountHolder: account.accountHolder,
           accountNumber: account.accountNumber,
+          dialCode: account.dialCode,
+          phone: account.phone,
           paymentBankId: account.paymentBankId,
         },
         false,
@@ -124,7 +133,13 @@ const [Drawer, drawerApi] = useVbenDrawer({
       await formApi.reset();
       await nextTick();
       await formApi.setValues(
-        { accountHolder: '', accountNumber: '', paymentBankId: undefined },
+        {
+          accountHolder: '',
+          accountNumber: '',
+          dialCode: Object.keys(CONTACT_PHONE_LENGTHS)[0] ?? '',
+          phone: '',
+          paymentBankId: undefined,
+        },
         false,
       );
       initialValues.value = await formApi.getValues();
@@ -150,6 +165,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
       const values: WithdrawalAccountForm = {
         accountHolder: account?.accountHolder ?? '',
         accountNumber: account?.accountNumber ?? '',
+        dialCode:
+          account?.dialCode ?? Object.keys(CONTACT_PHONE_LENGTHS)[0] ?? '',
+        phone: account?.phone ?? '',
         paymentBankId: account?.paymentBankId,
       };
       await formApi.setValues(values, false);

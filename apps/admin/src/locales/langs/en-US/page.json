@@ -770,6 +770,7 @@
       "title": "Payment channels"
     },
     "paymentProviders": {
+      "kakapay": "KakaPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -1094,7 +1095,9 @@
       "terminateTransferImpact": "This permanently fails withdrawal {id}, releases its held balance, and prevents any later transfer request. Enter the final termination reason.",
       "terminationReason": "Termination reason",
       "transferAccepted": "Transfer initiation was accepted",
-      "title": "Withdrawals"
+      "title": "Withdrawals",
+      "recipientPhone": "Recipient phone",
+      "phoneInvalid": "Select a supported calling code and enter a valid local phone (234: 10 digits)."
     }
   },
   "customerSupport": {

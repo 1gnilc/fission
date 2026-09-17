@@ -8,6 +8,8 @@ public class WithdrawalAccountVo {
     private Long id;
     private Long paymentBankId;
     private String accountHolder;
+    private String dialCode;
+    private String phone;
     private String accountNumber;
     private String bankName;
     private Boolean available;

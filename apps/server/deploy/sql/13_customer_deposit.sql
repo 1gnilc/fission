@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
     UNIQUE KEY uk_payment_channel_provider_app (provider, app_id),
     KEY idx_payment_channel_enabled (enabled),
     CONSTRAINT ck_payment_channel_provider CHECK (
-        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay')
+        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay')
     ),
     CONSTRAINT ck_payment_channel_provider_configuration CHECK (
         (provider = 'shpay' AND provider_channel_code IS NULL
@@ -188,7 +188,7 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
         status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED', 'CLOSED')
     ),
     CONSTRAINT ck_payment_transaction_provider CHECK (
-        provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay', 'shpay')
+        provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay')
     ),
     CONSTRAINT ck_payment_amount CHECK (amount > 0),
     CONSTRAINT ck_payment_snapshot CHECK (

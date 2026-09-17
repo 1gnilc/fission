@@ -168,6 +168,8 @@ class WithdrawalServiceTest {
         account.setPaymentBankId(44L);
         account.setAccountHolder("Amina Bello");
         account.setAccountNumber("AB1234");
+        account.setDialCode("234");
+        account.setPhone("8098765432");
         when(accounts.getByCustomerId(7L)).thenReturn(account);
         when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(com.gnilc.fission.customer.entity.enums.PasswordVerifyResult.CORRECT);
@@ -216,6 +218,8 @@ class WithdrawalServiceTest {
         account.setPaymentBankId(44L);
         account.setAccountHolder("Amina Bello");
         account.setAccountNumber("AB1234");
+        account.setDialCode("234");
+        account.setPhone("8098765432");
         when(accounts.getByCustomerId(7L)).thenReturn(account);
         when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(com.gnilc.fission.customer.entity.enums.PasswordVerifyResult.CORRECT);

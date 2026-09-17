@@ -81,9 +81,6 @@ const runtime = vi.hoisted(() => ({
   actions: [] as FinanceAction[],
   alert: vi.fn(),
   api: {
-    FinanceApi: {
-      PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'] as const,
-    },
     createDepositAmountOption: vi.fn(),
     createPaymentBank: vi.fn(),
     createPaymentChannel: vi.fn(),
@@ -134,7 +131,11 @@ const runtime = vi.hoisted(() => ({
 
 runtime.connectedDrawerApi.setData.mockReturnValue(runtime.connectedDrawerApi);
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/request', () => ({ requestClient: {} }));
+vi.mock('#/api', async () => {
+  const { FinanceApi } = await import('#/api/system/finance');
+  return { ...runtime.api, FinanceApi };
+});
 vi.mock('#/locales', () => ({ $t: runtime.translate }));
 vi.mock('#/views/system/components/dirty', () => ({
   confirmDrawerClose: runtime.confirmClose,
@@ -382,6 +383,7 @@ describe('finance option resource workflows', () => {
         { value: 'watchpay' },
         { value: 'suppay' },
         { value: 'shpay' },
+        { value: 'kakapay' },
       ],
     });
     const appId = runtime.formOptions?.schema.find(
@@ -696,7 +698,10 @@ describe('finance option resource workflows', () => {
       enabled: true,
       id: '9',
       name: 'Original Bank',
-      providerBankCodes: [{ bankCode: 'BANK-CODE', provider: 'nekpay' }],
+      providerBankCodes: [
+        { bankCode: 'BANK-CODE', provider: 'nekpay' },
+        { bankCode: '044', provider: 'kakapay' },
+      ],
       symbol: 'ORIGINALBANK',
     });
     const options = drawerOptions();
@@ -704,13 +709,17 @@ describe('finance option resource workflows', () => {
     expect(runtime.formValues.nekpayBankCode).toBe('BANK-CODE');
     expect(runtime.formValues.watchpayBankCode).toBe('');
     expect(runtime.formValues.suppayBankCode).toBe('');
+    expect(runtime.formValues.kakapayBankCode).toBe('044');
 
     runtime.formValues.name = 'Updated   Bank';
     await options.onConfirm();
     expect(runtime.api.updatePaymentBank).toHaveBeenCalledWith('9', {
       enabled: true,
       name: 'Updated   Bank',
-      providerBankCodes: [{ bankCode: 'BANK-CODE', provider: 'nekpay' }],
+      providerBankCodes: [
+        { bankCode: 'BANK-CODE', provider: 'nekpay' },
+        { bankCode: '044', provider: 'kakapay' },
+      ],
     });
   });
 

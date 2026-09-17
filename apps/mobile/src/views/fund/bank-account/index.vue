@@ -113,6 +113,12 @@ onMounted(() => void loadAccount());
                 <span>{{ t('bankAccount.accountHolder') }}</span>
                 <strong>{{ savedBankAccount.accountHolder }}</strong>
               </span>
+              <span class="bank-account-view__account-holder">
+                <span>{{ t('bankAccount.phone') }}</span>
+                <strong>{{
+                  `+${savedBankAccount.dialCode} ${savedBankAccount.phone}`
+                }}</strong>
+              </span>
             </button>
           </section>
         </template>

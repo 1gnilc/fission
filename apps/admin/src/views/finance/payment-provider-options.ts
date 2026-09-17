@@ -2,6 +2,7 @@ import { FinanceApi } from '#/api';
 import { $t } from '#/locales';
 
 const paymentProviderMessageKeys = {
+  kakapay: 'page.finance.paymentProviders.kakapay',
   nekpay: 'page.finance.paymentProviders.nekpay',
   shpay: 'page.finance.paymentProviders.shpay',
   suppay: 'page.finance.paymentProviders.suppay',

@@ -128,6 +128,8 @@ public class WithdrawalService {
         withdrawal.setPaymentBankId(bank.getId());
         withdrawal.setAccountHolder(account.getAccountHolder());
         withdrawal.setAccountNumber(account.getAccountNumber());
+        withdrawal.setRecipientDialCode(account.getDialCode());
+        withdrawal.setRecipientPhone(account.getPhone());
         withdrawal.setBankName(bank.getName());
         withdrawal.setAmount(amount);
         withdrawal.setFee(fee);
@@ -212,6 +214,8 @@ public class WithdrawalService {
         result.setPaymentBankId(withdrawal.getPaymentBankId());
         result.setAccountHolder(withdrawal.getAccountHolder());
         result.setAccountNumber(withdrawal.getAccountNumber());
+        result.setRecipientDialCode(withdrawal.getRecipientDialCode());
+        result.setRecipientPhone(withdrawal.getRecipientPhone());
         result.setBankName(withdrawal.getBankName());
         result.setAmount(withdrawal.getAmount());
         result.setFee(withdrawal.getFee());

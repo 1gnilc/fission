@@ -20,7 +20,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Phone Identity**: The unique pairing of Country Calling Code and national phone number used for registration and login. A Customer has no separate username or concatenated full-phone identity. _Avoid_: Username, Full Phone String
 
-**Phone Validation**: Validation that Country Calling Code and national phone number contain only the permitted digits and lengths, without trimming or inferring a national numbering plan. Mobile limits selection to supported Country Calling Codes, while the backend owns the final validity decision.
+**Phone Validation**: Customer Phone Identity validation that Country Calling Code and national phone number contain only the permitted digits and lengths, without trimming or inferring a national numbering plan. Mobile limits selection to supported Country Calling Codes, while the backend owns the final validity decision.
 
 **Customer Password Rule**: A Customer password is 8-64 characters, contains at least three of uppercase letters, lowercase letters, digits, and special characters, and contains no whitespace. The rule applies at registration and every password change; changing it keeps existing Customer Sessions.
 
@@ -100,7 +100,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Collection Amount**: The amount requested from the Customer by Collection Initiation. It equals Deposit Principal and excludes Deposit Gift and Deposit Credit.
 
-**Collected Amount**: The exact amount that one successful Collection Callback reports the Provider received. It may differ from the Collection Amount and is applied as one Payment Sub-Transaction; current NekPay, WatchPay, and Suppay require equality, while SHPay may report a different amount. _Avoid_: Requested Amount
+**Collected Amount**: The exact amount that one successful Collection Callback reports the Provider received. It may differ from the Collection Amount and is applied as one Payment Sub-Transaction; current NekPay, WatchPay, and Suppay require equality, while SHPay and KakaPay may report a different amount. _Avoid_: Requested Amount
 
 **Collection Outcome**: The Provider-reported result of a Collection. Current actionable payment processing applies `SUCCEEDED`; non-actionable processing, failure, and refund notifications remain distinct durable Callback Deliveries and do not create a Payment Sub-Transaction.
 
@@ -110,13 +110,13 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ### Payment Channels And Transactions
 
-**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Provider-specific execution identity and disabled rather than deleted. NekPay, WatchPay, and Suppay use Provider Channel Code; SHPay uses Provider App ID. Mutable credentials, endpoints, and title affect only new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
+**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Provider-specific execution identity and disabled rather than deleted. NekPay, WatchPay, Suppay, and KakaPay use Provider Channel Code; SHPay uses Provider App ID. Mutable credentials, endpoints, and title affect only new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
 
 **Payment Channel Title**: The single human-readable name of a Payment Channel used by both Customer and Admin views. A Payment Channel has no separate internal name. _Avoid_: Display Name, Internal Name, Channel Name
 
 **Payment Channel Priority**: The non-negative integer that orders current Payment Channel lists, with larger values first and equal values resolved by Payment Channel ID ascending. It defaults to zero, may be shared by multiple Payment Channels, is not part of a Payment Channel Snapshot, determines Mobile's initial Collection choice through the existing first-option behavior, and orders Provider-compatible Transfer Channel Options. _Avoid_: Payment Channel Order, Sort Order, List Priority
 
-**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, and `shpay`, displayed as NekPay, WatchPay, Suppay, and SHPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
+**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, `shpay`, and `kakapay`, displayed as NekPay, WatchPay, Suppay, SHPay, and KakaPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
 
 **Provider Channel Code**: The code assigned by a Payment Provider to a Payment Channel. Together with Payment Provider it identifies a Payment Channel and does not belong to a Payment Bank. _Avoid_: Provider Code, Payment Channel Code, Channel Code
 
@@ -182,7 +182,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Payment Sub-Transaction**: One immutable, verified business result beneath a Payment Transaction. A Collection Sub-Transaction is one `INITIAL` or `REPEAT` successful payment; a Transfer Sub-Transaction is the single final `SUCCEEDED` or `FAILED` result. Callback retries reuse the same Sub-Transaction.
 
-**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, and Suppay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
+**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, Suppay, and KakaPay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
 
 **Collection Payment Type**: The classification of a successful Collection Payment Sub-Transaction as `INITIAL` or `REPEAT`. INITIAL success completes the parent Payment Transaction and marks the Deposit paid; REPEAT success adds funds without changing those states.
 
@@ -242,9 +242,11 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Transfer Outcome**: The Provider-reported business result `SUCCEEDED` or `FAILED`, with both Provider failure and rejection mapped to `FAILED`. It is distinct from Fission's Callback Processing Result and Payment Transaction Status.
 
-**Withdrawal Transfer Recipient**: The Payment Bank identity, Bank Name, Account Holder, and Account Number owned by one Withdrawal for its active or next Transfer Attempt. Admin may replace it only with no active Transfer Attempt while Withdrawal Status is `PENDING`, `APPROVED`, or `TRANSFER_RETRY_PENDING`; the change never updates the saved Withdrawal Account. Provider Bank Code is resolved and frozen only when a Payment Channel creates a Transfer Attempt. _Distinct from_: Withdrawal Account. _Avoid_: Transfer Beneficiary, Receiver
+**Withdrawal Transfer Recipient**: The Payment Bank identity, Bank Name, Account Holder, Account Number, and Withdrawal Contact Phone owned by one Withdrawal for its active or next Transfer Attempt. Admin may replace it only with no active Transfer Attempt while Withdrawal Status is `PENDING`, `APPROVED`, or `TRANSFER_RETRY_PENDING`; the change never updates the saved Withdrawal Account. Provider Bank Code is resolved and frozen only when a Payment Channel creates a Transfer Attempt. _Distinct from_: Withdrawal Account. _Avoid_: Transfer Beneficiary, Receiver
 
-**Withdrawal Account**: A Customer's optional saved Account Holder, Payment Bank, and Account Number combination. A Customer may bind the single record once with Customer Payment Password, while Admin may create it when absent or replace it without that password; it cannot be deleted or unbound. _Avoid_: Customer Withdrawal Account List, Multiple Withdrawal Accounts, Customer Withdrawal Account Update
+**Withdrawal Account**: A Customer's optional saved Account Holder, Payment Bank, Account Number, and Withdrawal Contact Phone combination. A Customer may bind the single record once with Customer Payment Password, while Admin may create it when absent or replace it without that password; Customer and Admin account management offer no deletion or unbinding operation. _Avoid_: Customer Withdrawal Account List, Multiple Withdrawal Accounts, Customer Withdrawal Account Update
+
+**Withdrawal Contact Phone**: A real recipient phone stored as a Country Calling Code and national number, independently of Customer Phone Identity. Supported calling codes have separate national-length rules; currently `234` requires exactly ten ASCII digits, producing thirteen digits when concatenated for a Provider. The saved Withdrawal Account supplies the phone snapshot for a new Withdrawal. _Distinct from_: Customer Phone Identity, generated Provider contact details
 
 **Bank Account Identity**: The pairing of a Payment Bank and a country-neutral Account Number, globally unique among Withdrawal Accounts. The same Account Number under different Payment Banks forms different identities. _Avoid_: Account Number alone, Bank Code plus Account Number
 

@@ -27,5 +27,9 @@
   "selectBank": "Select a bank",
   "selectBankTitle": "Select bank",
   "title": "Bank account",
-  "verifyPaymentPassword": "Verify payment password"
+  "verifyPaymentPassword": "Verify payment password",
+  "dialCode": "Calling code",
+  "phone": "Phone",
+  "phonePlaceholder": "Enter {length} digits without the calling code",
+  "phoneRemoveLeadingZero": "For an 11-digit Nigerian number starting with 0, omit the first 0 and enter the remaining 10 digits."
 }

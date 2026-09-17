@@ -20,6 +20,7 @@ export namespace FinanceApi {
     'watchpay',
     'suppay',
     'shpay',
+    'kakapay',
   ] as const;
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [
@@ -232,6 +233,8 @@ export namespace FinanceApi {
   export interface Withdrawal {
     accountHolder: string;
     accountNumber: string;
+    recipientDialCode: null | string;
+    recipientPhone: null | string;
     amount: string;
     bankName: string;
     createTime: string;
@@ -328,7 +331,7 @@ export namespace FinanceApi {
   export interface CollectionOrderQueryResult {
     originalAmount: string;
     paidAmount: string;
-    providerTransactionNo: string;
+    providerTransactionNo: null | string;
     queriedAt: string;
     status: CollectionOrderStatus;
   }
@@ -698,7 +701,9 @@ export function updateWithdrawalRecipient(
   data: {
     accountHolder: string;
     accountNumber: string;
+    dialCode: string;
     paymentBankId: string;
+    phone: string;
     reason: string;
   },
 ) {

@@ -27,5 +27,9 @@
   "selectBank": "请选择银行",
   "selectBankTitle": "选择银行",
   "title": "银行账户",
-  "verifyPaymentPassword": "验证支付密码"
+  "verifyPaymentPassword": "验证支付密码",
+  "dialCode": "区号",
+  "phone": "收款手机号",
+  "phonePlaceholder": "请输入 {length} 位手机号，不含区号",
+  "phoneRemoveLeadingZero": "11 位尼日利亚手机号请去掉开头的 0，填写后面的 10 位数字。"
 }

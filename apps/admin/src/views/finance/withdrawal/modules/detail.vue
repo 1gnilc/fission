@@ -82,6 +82,14 @@ async function loadDetail() {
             {{ detail.bankName }} · {{ detail.accountNumber }} ·
             {{ detail.accountHolder }}
           </dd>
+          <dt>{{ $t('page.finance.withdrawal.recipientPhone') }}</dt>
+          <dd>
+            {{
+              detail.recipientDialCode && detail.recipientPhone
+                ? `+${detail.recipientDialCode} ${detail.recipientPhone}`
+                : '—'
+            }}
+          </dd>
         </div>
         <div>
           <dt>{{ $t('page.finance.fields.provider') }}</dt>

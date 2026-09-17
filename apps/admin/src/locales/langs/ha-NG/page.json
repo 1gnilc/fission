@@ -372,6 +372,7 @@
       "title": "Payment Channels"
     },
     "paymentProviders": {
+      "kakapay": "KakaPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -652,7 +653,9 @@
       "terminateTransferImpact": "Wannan zai sa cire kuɗi {id} ya gaza na ƙarshe, ya saki kuɗin da aka riƙe, kuma ya hana sake aika canja kuɗi. Shigar da dalilin ƙarshe.",
       "terminationReason": "Termination reason",
       "transferAccepted": "An karɓi fara Transfer",
-      "title": "Cire kuɗi"
+      "title": "Cire kuɗi",
+      "recipientPhone": "Wayar mai karɓa",
+      "phoneInvalid": "Zaɓi lambar ƙasa da ingantacciyar waya (234: lambobi 10)."
     }
   }
 }
