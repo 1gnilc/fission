@@ -600,16 +600,23 @@ async function submit() {
   }
 
   &__text-action {
-    min-height: 42px;
-    padding: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-text-2);
+    min-height: 44px;
+    padding: 8px 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--color-text);
     text-align: center;
     text-decoration: none;
+    text-underline-offset: 4px;
     cursor: pointer;
     background: transparent;
     border: 0;
+
+    &:hover,
+    &:active {
+      text-decoration: underline;
+    }
   }
 
   :deep(.van-cell) {

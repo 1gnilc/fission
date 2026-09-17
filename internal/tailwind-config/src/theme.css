@@ -13,11 +13,8 @@
 @plugin '@tailwindcss/typography';
 @plugin '@iconify/tailwind4';
 
-/* Monorepo source detection: scan all packages and apps for utility classes */
+/* The Vite root supplies the application's sources; include shared UI packages. */
 @source '../../../packages/';
-@source '../../../apps/';
-@source '../../../docs/';
-@source '../../../playground/';
 
 /* Dark mode uses .dark class selector, not prefers-color-scheme */
 @custom-variant dark (&:is(.dark *));

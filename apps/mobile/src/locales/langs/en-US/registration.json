@@ -11,7 +11,7 @@
   "inviteCodeInvalid": "Enter a valid six-digit invitation code",
   "inviteCodePlaceholder": "Enter your invitation code",
   "inviteCodeRequired": "Enter your invitation code",
-  "login": "Already have an account? Sign in",
+  "login": "Already registered? Sign in",
   "mode": "Phone register",
   "password": "Password",
   "passwordMismatch": "Passwords do not match",
