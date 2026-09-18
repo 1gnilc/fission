@@ -48,7 +48,7 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   await expect(page.getByText('Invitation information')).toHaveCount(0);
   await page.getByRole('button', { name: 'Go to sign in' }).click();
   await expect(page).toHaveURL(/\/#\/login\?/u);
-  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByRole('button', { exact: true, name: 'Sign up' }).click();
   await expect(page).toHaveURL(/\/#\/register\?/u);
   await expect(page.locator('input[name="inviteCode"]')).toBeVisible();
 
