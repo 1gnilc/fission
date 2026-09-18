@@ -336,17 +336,23 @@ public final class ProviderCallbackExecutor {
         Acknowledgement resolve(ProviderCallbackLogResult result);
     }
 
-    /** Provider-specific HTTP acknowledgement selected from the log result. */
+    /** 按 Provider 协议和回调处理结果选择的 HTTP 确认响应。 */
     @Value
     public static class Acknowledgement {
+        /** 计划写给 Provider 的 HTTP 状态码。 */
         int httpStatus;
+        /** Provider 协议要求的确认响应正文。 */
         String body;
     }
 
+    /** 业务处理完成后交给统一日志及 ACK 收尾的不可变计划。 */
     @Value
     public static class CallbackCompletion {
+        /** 本次回调的日志处理分类，用于选择对应 ACK 策略。 */
         ProviderCallbackLogResult logResult;
+        /** 已经脱敏的稳定诊断文本。 */
         String sanitizedDiagnostic;
+        /** 关联的权威支付子交易 ID；没有可关联结果时为 {@code null}。 */
         Long paymentSubTransactionId;
 
         public CallbackCompletion(

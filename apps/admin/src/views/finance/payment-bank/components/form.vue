@@ -22,15 +22,18 @@ import { paymentProviderOptions } from '../../payment-provider-options';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 银行编辑表单中按服务商构造的路由编码字段名。 */
 type ProviderBankCodeFieldName = `${PaymentProvider}BankCode`;
 
-type PaymentBankForm = Pick<
+/** 银行编辑表单；各服务商路由代码以字符串保留前导零。 */
+type PaymentBankForm = {
+    /** 待编辑银行 ID；创建时省略。 */
+    id?: string;
+  } &
+  Pick<
   PaymentBankApi.PaymentBankInput,
   'enabled' | 'name'
-> &
-  Record<ProviderBankCodeFieldName, string> & {
-    id?: string;
-  };
+> & Record<ProviderBankCodeFieldName, string>;
 
 const initialValues = ref<PaymentBankForm>();
 const saved = ref(false);

@@ -25,7 +25,9 @@ import { useColumns, useGridFormSchema } from './data';
 
 const categories = ref<string[]>([]);
 
+/** 动态消息表格行，增加供表格渲染使用的稳定行键。 */
 interface I18nMessageTableRow extends I18nMessageApi.MessageItem {
+  /** 表格行唯一键，由消息身份生成。 */
   rowKey: string;
 }
 

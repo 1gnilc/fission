@@ -11,7 +11,9 @@ import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
 import { isValidCustomerPassword } from '#/views/my/password';
 
+/** 支付密码编辑字段标识：原密码、新密码和确认密码。 */
 type PaymentPasswordField = 'confirm' | 'current' | 'next';
+/** 安全设置页面的业务分区：登录密码或共享支付密码。 */
 type SecuritySection = 'login' | 'payment';
 
 const route = useRoute();
@@ -36,9 +38,13 @@ const paymentPasswords = reactive<Record<PaymentPasswordField, string>>({
 const activePaymentField = ref<PaymentPasswordField>('current');
 const showKeyboard = ref(false);
 
+/** 安全设置入口的展示配置。 */
 const securityItems: Array<{
+  /** 安全设置入口图标。 */
   icon: string;
+  /** 入口名称的本地化消息键。 */
   label: string;
+  /** 该入口对应登录密码或支付密码分区。 */
   section: SecuritySection;
 }> = [
   { icon: 'lock', label: 'security.loginPassword', section: 'login' },
@@ -48,8 +54,11 @@ const securityItems: Array<{
     section: 'payment',
   },
 ];
+/** 支付密码编辑区域的字段配置。 */
 const paymentFields: Array<{
+  /** 原密码、新密码或确认密码的字段标识。 */
   field: PaymentPasswordField;
+  /** 对应输入提示的本地化消息键。 */
   label: string;
 }> = [
   { field: 'current', label: 'security.currentPassword' },

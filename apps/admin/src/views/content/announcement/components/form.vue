@@ -34,15 +34,30 @@ import {
 import { hasRichTextContent } from '../../rich-text';
 import RecipientSelector from './recipient-selector.vue';
 
+/** 公告创建或编辑抽屉的初始数据。 */
 export interface AnnouncementFormDrawerData {
+  /** 待编辑的公告记录；省略时创建新记录。 */
   row?: Pick<ContentApi.Announcement, 'enabled' | 'id'>;
 }
 
-type VariantForm = Record<ContentApi.Locale, { body: string; title: string }>;
+/** 公告按语言组织的标题和正文草稿；未填写的可选语言为空字符串。 */
+type VariantForm = Record<
+  ContentApi.Locale,
+  {
+    /** 该语言的富文本正文草稿。 */
+    body: string;
+    /** 该语言的标题草稿。 */
+    title: string;
+  }
+>;
 
+/** 公告编辑草稿快照，用于识别未保存的受众和文案变更。 */
 interface AnnouncementFormSnapshot {
+  /** 所选公告受众范围；尚未选择时省略。 */
   scope?: ContentApi.AnnouncementScope;
+  /** 已选接收客户 ID 列表；全体公告为空。 */
   recipientIds: string[];
+  /** 按语言保存的标题与正文编辑草稿。 */
   variants: VariantForm;
 }
 

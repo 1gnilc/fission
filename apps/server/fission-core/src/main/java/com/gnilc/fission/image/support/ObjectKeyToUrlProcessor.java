@@ -279,19 +279,25 @@ public class ObjectKeyToUrlProcessor implements ResponseBodyAdvice<Object> {
         return field.getDeclaringClass().getName() + "." + field.getName();
     }
 
+    /** 对象键响应转换中缓存的一种 Java 类型字段元数据。 */
     @Data
     @AllArgsConstructor
     /** 单个响应对象类型对应的反射缓存数据。 */
     private static class TypeMetadata {
+        /** 已校验的对象键到展示地址字段映射。 */
         private final List<FieldMapping> mappings;
+        /** 需要递归遍历的非静态、非编译器合成实例字段。 */
         private final List<Field> fields;
     }
 
+    /** 从图片对象键字段到展示地址字段的反射映射。 */
     @Data
     @AllArgsConstructor
     /** 一个注解声明的源 ObjectKey 字段和目标 URL 字段。 */
     private static class FieldMapping {
+        /** 保存图片对象键的可读取 String 字段。 */
         private final Field source;
+        /** 带对象键转换注解、可写入展示地址的 String 字段。 */
         private final Field target;
     }
 

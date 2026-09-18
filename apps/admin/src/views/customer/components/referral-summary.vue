@@ -7,12 +7,19 @@ import { $t } from '#/locales';
 
 import { formatReferralTier } from '../data';
 
+/** 客户推荐资料摘要展示输入，允许列表和详情复用。 */
 interface Props {
+  /** 需要展示的客户邀请及等级数据。 */
   detail: {
+    /** 是否在新增合格直推时自动晋升推荐等级。 */
     autoTier: boolean;
+    /** 直接邀请注册的客户数量，以十进制整数字符串传输。 */
     directRegistrationCount: string;
+    /** 客户邀请码；列表场景未提供时省略。 */
     invitationCode?: string;
+    /** 合格直推客户数量，以十进制整数字符串传输。 */
     qualifiedCount: string;
+    /** 当前推荐等级；普通等级为 REGULAR。 */
     referralTier: CustomerApi.ReferralTier;
   };
 }

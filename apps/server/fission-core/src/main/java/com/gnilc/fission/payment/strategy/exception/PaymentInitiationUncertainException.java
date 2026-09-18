@@ -1,6 +1,6 @@
 package com.gnilc.fission.payment.strategy.exception;
 
-/** Provider I/O 已开始，但响应不足以建立可信业务结论。 */
+/** 本次发起交换不能建立可信受理或拒绝结论，需要保留不确定执行状态。 */
 public final class PaymentInitiationUncertainException
         extends PaymentInitiationException {
     public PaymentInitiationUncertainException(

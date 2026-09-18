@@ -76,10 +76,9 @@ public class ServletAuthenticationFilter implements Filter {
         chain.doFilter(request, response);
     }
 
-    /**
-     * 携带认证主体的 Servlet 请求包装器。
-     */
+    /** 携带认证主体的 Servlet 请求包装器。 */
     private static class AuthenticatedHttpServletRequest extends HttpServletRequestWrapper {
+        /** 认证成功后向 Servlet 请求暴露的主体。 */
         private final Principal principal;
 
         private AuthenticatedHttpServletRequest(HttpServletRequest request, Principal principal) {

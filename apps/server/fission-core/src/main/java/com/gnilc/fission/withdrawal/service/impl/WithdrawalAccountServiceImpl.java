@@ -210,10 +210,14 @@ public class WithdrawalAccountServiceImpl
         return result;
     }
 
+    /** 已通过户名、账号及银行可用性校验的账户值。 */
     @Value
     private static class AccountValues {
+        /** 收款账户户名，校验通过后按原值保存。 */
         String accountHolder;
+        /** 完整收款账号；与支付银行 ID 共同构成唯一账户身份。 */
         String accountNumber;
+        /** 关联的支付银行 ID。 */
         Long paymentBankId;
     }
 }

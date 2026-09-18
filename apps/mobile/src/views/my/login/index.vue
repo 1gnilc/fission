@@ -15,10 +15,17 @@ import { resolveRedirect } from '#/router/redirect';
 import { useAuthStore } from '#/stores';
 import { SUPPORTED_DIAL_CODES } from '#/views/my/auth';
 
-type DialCodeAction = ActionSheetAction & { value: DialCode };
+/** 电话区号选择项，附带实际提交时使用的所选区号。 */
+type DialCodeAction = {
+  /** 包含前导 + 的界面区号；API 请求前去除 +。 */
+  value: DialCode;
+} & ActionSheetAction;
 
+/** 客户手机号和登录密码草稿，国际区号由独立选项维护。 */
 interface LoginForm {
+  /** 客户登录密码；空字符串表示尚未输入。 */
   password: string;
+  /** 所选国际区号下的本地手机号，不包含区号。 */
   phone: string;
 }
 

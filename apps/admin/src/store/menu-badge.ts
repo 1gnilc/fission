@@ -6,6 +6,7 @@ import { useAccessStore } from '@vben/stores';
 
 import { defineStore } from 'pinia';
 
+/** 待办数量接管菜单徽标之前的静态配置快照，用于待办清零后恢复。 */
 type MenuBadgeConfiguration = Pick<
   MenuRecordRaw,
   'badge' | 'badgeType' | 'badgeVariants'
@@ -62,8 +63,11 @@ export const useMenuBadgeStore = defineStore('menu-badge', () => {
   }
 
   function synchronizeMenuBadges() {
+    /** 当前菜单及已接管子菜单的待办徽标聚合结果。 */
     function synchronizeMenuBadge(menu: MenuRecordRaw): {
+      /** 当前菜单或后代是否由动态待办数量管理。 */
       managed: boolean;
+      /** 已校验为非负安全整数的待办总数；不包含未接管菜单的静态徽标。 */
       total: number;
     } {
       rememberConfiguredBadge(menu);

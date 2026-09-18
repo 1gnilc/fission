@@ -7,11 +7,15 @@ import lombok.Getter;
 
 import java.util.Arrays;
 
+/** 收益产品是否接受新购买的固定协议状态。 */
 @Getter
 public enum ProductStatus {
+    /** 允许新购买的启用产品。 */
     ENABLED("ENABLED"),
+    /** 停止新购买的产品，既有订单保持原有生命周期。 */
     DISABLED("DISABLED");
 
+    /** 数据库和 JSON 共用的固定产品状态编码。 */
     @EnumValue
     @JsonValue
     private final String value;

@@ -12,6 +12,7 @@ import { binding } from './binding';
 
 const bankOptions = ref<FinanceApi.PaymentBank[]>([]);
 
+/** 银行选择列表加载方式：替换、刷新或追加。 */
 type LoadMode = 'append' | 'refresh' | 'replace';
 
 const { t } = useI18n();

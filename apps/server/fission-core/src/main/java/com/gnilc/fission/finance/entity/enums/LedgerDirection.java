@@ -4,13 +4,14 @@ import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
-/**
- * Customer Balance Ledger 余额变动方向。
- */
+/** 余额变动方向的稳定持久化及 JSON 值。 */
 public enum LedgerDirection {
+    /** 增加客户可用余额。 */
     INCOME("INCOME"),
+    /** 减少客户可用余额。 */
     EXPENSE("EXPENSE");
 
+    /** 数据库和 JSON 使用的稳定方向值。 */
     @EnumValue
     @JsonValue
     private final String value;

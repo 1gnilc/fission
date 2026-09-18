@@ -2219,65 +2219,95 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
                 throws MchMd5RequestValidationException;
     }
 
-    /** 单次代收/代付发起的可变工作区，不持久化也不跨线程共享。 */
+    /** 单次代收或代付发起的可变工作区，不持久化、不跨线程共享，字段按模板阶段逐步填充。 */
     @Getter
     @Setter
     @ToString(onlyExplicitlyIncluded = true)
     protected static class InitiationContext {
+        /** 本次发起的代收或代付操作。 */
         private PaymentOperation operation;
+        /** 对应操作的原始请求载体，在模板步骤中按操作类型读取。 */
         private Object request;
+        /** 本次请求准备阶段选出的 Provider 发起地址。 */
         private URI endpoint;
+        /** 本次请求签名或响应验签所需的敏感密钥。 */
         private String secret;
+        /** 准备并签署的有序协议请求字段；字段是否就绪取决于当前步骤。 */
         private LinkedHashMap<String, String> requestFields;
+        /** 编码后的完整请求正文，准备完成后用于审计和 HTTP 外呼。 */
         private String encodedRequest;
+        /** 本次发起交换得到的完整 HTTP 响应，外呼完成前为空。 */
         private ProviderHttpResponse httpResponse;
+        /** 解析后的协议响应字段，签名和业务绑定是否可信由后续步骤决定。 */
         private LinkedHashMap<String, String> responseFields;
+        /** 最终代收或代付成功结果，只有通过完整后置校验后才对调用方返回。 */
         private Object result;
+        /** 模板维护的内部执行证据，用于约束审计顺序和异常分类，扩展步骤不能直接替换。 */
         @Getter(AccessLevel.NONE)
         @Setter(AccessLevel.NONE)
         private final InitiationExecutionState executionState =
                 new InitiationExecutionState();
+        /** 扩展步骤是否已接管后续流程；为真仍必须满足成功结果和审计后置条件。 */
         private boolean handled;
     }
 
-    /** 单次辅助查询的可变工作区，不保存查询历史和业务状态。 */
+    /** 单次辅助查询的可变工作区，不保存查询历史或改写支付业务状态。 */
     @Getter
     @Setter
     @ToString(onlyExplicitlyIncluded = true)
     protected static class QueryContext {
+        /** 本次代收订单、代付订单或商户余额查询请求。 */
         private Object request;
+        /** 本次查询使用的当前通道查询地址。 */
         private URI endpoint;
+        /** 本次查询签名和验签使用的当前查询密钥。 */
         private String secret;
+        /** 准备并签署的有序协议请求字段；字段是否就绪取决于当前步骤。 */
         private LinkedHashMap<String, String> requestFields;
+        /** 本次查询编码后的请求正文，不写入交易的发起审计字段。 */
         private String encodedRequest;
+        /** 本次查询得到的 HTTP 响应，外呼完成前为空。 */
         private ProviderHttpResponse httpResponse;
+        /** 解析后的协议响应字段，签名和业务绑定是否可信由后续步骤决定。 */
         private LinkedHashMap<String, String> responseFields;
+        /** 经过协议校验及绑定的对应查询结果，不用于直接推进业务状态。 */
         private Object result;
+        /** 模板维护的查询阶段、外呼和限频许可证据。 */
         @Getter(AccessLevel.NONE)
         @Setter(AccessLevel.NONE)
         private final QueryExecutionState executionState =
                 new QueryExecutionState();
+        /** 扩展步骤是否已接管后续查询；仍须满足结果完整性及订单查询限频契约。 */
         private boolean handled;
     }
 
-    /** 单次 Callback 的可变工作区，保存脱敏快照和唯一完成计划。 */
+    /** 单次回调处理的可变工作区，组合本地绑定事实、报文快照及唯一收尾计划。 */
     @Getter
     @Setter
     @ToString(onlyExplicitlyIncluded = true)
     protected static class CallbackContext {
+        /** 本次回调对应的代收或代付操作。 */
         private PaymentOperation operation;
+        /** 根据操作类型提供的本地代收或代付交易绑定事实。 */
         private Object operationContext;
+        /** 用于读取验签字段与保存脱敏报文的本次回调请求快照。 */
         private ProviderCallbackRequestSnapshot requestSnapshot;
+        /** 通过单值字段提取的协议字段；其可信性仍需验签与业务绑定校验。 */
         private LinkedHashMap<String, String> callbackFields;
+        /** 本次回调最终的日志分类和子交易关联计划，处理完成后必须存在。 */
         private CallbackCompletion completion;
+        /** 验签后扩展步骤是否已接管后续处理；接管方仍须给出有效收尾计划。 */
         private boolean handled;
     }
 
-    /** Callback 日志分类与 ACK 计划的唯一内部结果。 */
+    /** MCH-MD5 回调内部的日志分类及子交易关联结果，随后交给统一 ACK 收尾。 */
     @Value
     protected static class CallbackCompletion {
+        /** 本次回调的日志处理分类，用于选择对应 ACK 策略。 */
         ProviderCallbackLogResult logResult;
+        /** 已经脱敏的稳定诊断文本。 */
         String sanitizedDiagnostic;
+        /** 关联的权威支付子交易 ID；没有可关联结果时为 {@code null}。 */
         Long paymentSubTransactionId;
 
         protected CallbackCompletion(
@@ -2296,12 +2326,18 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         }
     }
 
+    /** 模板可确认的发起执行证据，用于检查成功审计条件及失败分类，避免扩展步骤任意声明结果。 */
     @Getter
     private static final class InitiationExecutionState {
+        /** 模板是否已确认请求审计完成。 */
         private boolean requestRecorded;
+        /** 模板是否已进入或不能排除已进入 Provider HTTP 交换阶段，用于排除不合法的未发送结论。 */
         private boolean httpIoStarted;
+        /** 模板是否已确认响应原文审计完成。 */
         private boolean responseRecorded;
+        /** 响应签名是否已通过验证。 */
         private boolean responseVerified;
+        /** 响应业务字段是否已与本次交易绑定通过。 */
         private boolean responseBound;
 
         private void markRequestRecorded() {
@@ -2325,14 +2361,22 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         }
     }
 
+    /** 一次查询的阶段、耗时和限频执行证据，只存在于本次调用。 */
     @Getter
     private static final class QueryExecutionState {
+        /** 本次查询类型，用于区分代收订单、代付订单和商户余额。 */
         private String queryType;
+        /** 当前处理阶段的稳定诊断标识，初值为请求准备阶段。 */
         private String phase = "REQUEST_PREPARE";
+        /** 调用开始时的单调纳秒计时值，仅用于计算耗时，不是 UTC 时间戳。 */
         private final long started = System.nanoTime();
+        /** 本次查询是否已经进入 Provider HTTP 交换。 */
         private boolean httpIoStarted;
+        /** 订单查询是否取得了共享限频许可；商户余额查询不使用该许可。 */
         private boolean orderQueryPermitAcquired;
+        /** 本次订单查询是否被共享限频窗口拒绝。 */
         private boolean orderQueryRateLimitDenied;
+        /** 限频拒绝时记录的正等待时长，用于核对抛出的重试时间；未被拒绝时为空。 */
         private java.time.Duration deniedRetryAfter;
 
         private void markHttpIoStarted() {

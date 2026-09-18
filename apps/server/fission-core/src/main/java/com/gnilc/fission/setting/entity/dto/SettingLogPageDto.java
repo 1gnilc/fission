@@ -6,19 +6,19 @@ import lombok.EqualsAndHashCode;
 
 import java.time.Instant;
 
-/** Setting Log 分页筛选。 */
+/** 配置变更审计的分页筛选条件。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class SettingLogPageDto extends PageParams {
-    /** 精确匹配的 Setting 名称。 */
+    /** 可选的已注册配置名称，精确匹配。 */
     private String name;
 
-    /** 精确匹配的 Admin ID。 */
+    /** 可选的正数管理员主键，精确匹配。 */
     private Long adminId;
 
-    /** UTC 创建时间范围的包含下界。 */
+    /** 可选的 UTC 创建时间下界，包含该时刻。 */
     private Instant createTimeFrom;
 
-    /** UTC 创建时间范围的包含上界。 */
+    /** 可选的 UTC 创建时间上界，包含该时刻，不能早于下界。 */
     private Instant createTimeTo;
 }

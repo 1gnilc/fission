@@ -4,8 +4,11 @@ import type { AdminApi } from '#/api/system/admin';
 
 import { baseRequestClient, requestClient } from '#/api/request';
 
+/** 管理员独立会话的访问及刷新令牌，与客户会话分开。 */
 interface AdminSession {
+  /** 当前身份会话的访问令牌。 */
   accessToken: string;
+  /** 当前身份会话的刷新令牌，用于刷新或撤销本次会话。 */
   refreshToken: string;
 }
 

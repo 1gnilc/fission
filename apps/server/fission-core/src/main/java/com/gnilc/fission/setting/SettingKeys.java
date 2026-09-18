@@ -23,74 +23,99 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
-/**
- * 所有受支持 Setting 的权威注册表。
- */
+/** 所有受支持运行时业务配置的权威注册表，集中维护业务类型及持久化表示。 */
 public final class SettingKeys {
+    /** 非负普通十进制金额文本格式，整数最多十七位，最多两位有效小数，允许小数末尾补零。 */
     private static final Pattern AMOUNT_PATTERN = Pattern.compile(
             "(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]{1,2}0*)?");
+    /** 小于 100 的非负百分比文本格式，最多两位有效小数，允许小数末尾补零。 */
     private static final Pattern PERCENTAGE_PATTERN = Pattern.compile(
             "(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2}0*)?");
+    /** 两位英文字母国家或地区代码的输入格式，不区分大小写。 */
     private static final Pattern COUNTRY_CODE_PATTERN = Pattern.compile("[A-Za-z]{2}");
+    /** 已规范化地区代码集合的 JSON 文本格式，代码必须大写。 */
     private static final Pattern STORED_COUNTRY_CODES_PATTERN = Pattern.compile(
             "\\[(?:\"[A-Z]{2}\"(?:,\"[A-Z]{2}\")*)?\\]");
+    /** 金额配置允许的最大值，单位为 NGN，固定为 99999999999999999.99。 */
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999999999999.99");
+    /** 严格解析和输出 HH:mm 的日内时间格式，不允许秒或纳秒。 */
     private static final DateTimeFormatter TIME_FORMATTER = new DateTimeFormatterBuilder()
             .appendPattern("HH:mm")
             .toFormatter(Locale.ROOT)
             .withResolverStyle(ResolverStyle.STRICT);
 
+    /** 注册成功时一次性赠送的非负 NGN 金额配置，最多两位小数。 */
     public static final SettingKey<BigDecimal> REG_GIFT_AMOUNT = new SettingKey<>(
             "REG_GIFT_AMOUNT",
             SettingKeys::parseAmount,
             SettingKeys::formatAmount);
+    /** 无需地区异常提示的两位国家或地区代码配置，规范值为大写、去重且排序的 JSON 数组。 */
     public static final SettingKey<List<String>> NORMAL_REGISTRATION_COUNTRY_CODES =
             new SettingKey<>(
                     "NORMAL_REGISTRATION_COUNTRY_CODES",
                     SettingKeys::parseCountryCodes,
                     SettingKeys::formatCountryCodes);
+    /** 可选 Telegram 客服链接配置，清空时删除对应配置记录。 */
     public static final SettingKey<String> TELEGRAM_SUPPORT_LINK = new SettingKey<>(
             "TELEGRAM_SUPPORT_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    /** 可选 Telegram 频道链接配置，清空时删除对应配置记录。 */
     public static final SettingKey<String> TELEGRAM_CHANNEL_LINK = new SettingKey<>(
             "TELEGRAM_CHANNEL_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    /** 可选 Telegram 机器人链接配置，清空时删除对应配置记录。 */
     public static final SettingKey<String> TELEGRAM_BOT_LINK = new SettingKey<>(
             "TELEGRAM_BOT_LINK", SettingKeys::parseText, SettingKeys::formatText);
+    /** 客服服务时间展示文案配置，不参与服务器时间规则判断。 */
     public static final SettingKey<String> SUPPORT_HOURS = new SettingKey<>(
             "SUPPORT_HOURS", SettingKeys::parseText, SettingKeys::formatText);
 
+    /** 支付完成后允许跳转的来源列表配置，以逗号分隔规范来源。 */
     public static final SettingKey<List<URI>> PAYMENT_REDIRECT_ORIGINS = new SettingKey<>(
             "PAYMENT_REDIRECT_ORIGINS",
             SettingKeys::parseOrigins,
             SettingKeys::formatOrigins);
 
+    /** L1 推荐层级奖励百分比配置，范围 0（含）至 100（不含），最多两位小数。 */
     public static final SettingKey<BigDecimal> REFERRAL_LEVEL_REWARD_L1_RATE = percentageKey(
             "REFERRAL_LEVEL_REWARD_L1_RATE");
+    /** L2 推荐层级奖励百分比配置，范围 0（含）至 100（不含），最多两位小数。 */
     public static final SettingKey<BigDecimal> REFERRAL_LEVEL_REWARD_L2_RATE = percentageKey(
             "REFERRAL_LEVEL_REWARD_L2_RATE");
+    /** L3 推荐层级奖励百分比配置，范围 0（含）至 100（不含），最多两位小数。 */
     public static final SettingKey<BigDecimal> REFERRAL_LEVEL_REWARD_L3_RATE = percentageKey(
             "REFERRAL_LEVEL_REWARD_L3_RATE");
 
+    /** 提现申请金额的手续费百分比配置，范围 0（含）至 100（不含），最多两位小数。 */
     public static final SettingKey<BigDecimal> WITHDRAWAL_FEE_RATE = percentageKey(
             "WITHDRAWAL_FEE_RATE");
+    /** 允许提现的最小正整数 NGN 金额配置。 */
     public static final SettingKey<BigDecimal> WITHDRAWAL_MIN_AMOUNT =
             positiveIntegerAmountKey("WITHDRAWAL_MIN_AMOUNT");
+    /** 允许提现的最大正整数 NGN 金额配置，不得小于最小金额。 */
     public static final SettingKey<BigDecimal> WITHDRAWAL_MAX_AMOUNT =
             positiveIntegerAmountKey("WITHDRAWAL_MAX_AMOUNT");
+    /** 是否启用提现申请时间限制的配置，关闭时忽略星期和时段限制。 */
     public static final SettingKey<Boolean> WITHDRAWAL_SUBMISSION_WINDOW_ENABLED = booleanKey(
             "WITHDRAWAL_SUBMISSION_WINDOW_ENABLED");
+    /** 提现申请允许星期集合配置，启用时间限制时非空。 */
     public static final SettingKey<Set<DayOfWeek>> WITHDRAWAL_SUBMISSION_WEEKDAYS = weekdaysKey(
             "WITHDRAWAL_SUBMISSION_WEEKDAYS");
+    /** 提现日内时段的本地开始时间配置，包含该时刻，格式 HH:mm。 */
     public static final SettingKey<LocalTime> WITHDRAWAL_SUBMISSION_START_TIME = timeKey(
             "WITHDRAWAL_SUBMISSION_START_TIME");
+    /** 提现日内时段的本地结束时间配置，不包含该时刻，格式 HH:mm。 */
     public static final SettingKey<LocalTime> WITHDRAWAL_SUBMISSION_END_TIME = timeKey(
             "WITHDRAWAL_SUBMISSION_END_TIME");
+    /** 提现申请时间限制使用的 IANA 时区配置，与工作时区独立。 */
     public static final SettingKey<ZoneId> WITHDRAWAL_SUBMISSION_TIME_ZONE = timeZoneKey(
             "WITHDRAWAL_SUBMISSION_TIME_ZONE");
+    /** 允许领取产品工作收益的星期集合配置，空集合表示暂停工作。 */
     public static final SettingKey<Set<DayOfWeek>> WORK_SCHEDULE_WEEKDAYS = weekdaysKey(
             "WORK_SCHEDULE_WEEKDAYS");
+    /** 确定工作日期及新产品订单到期时间的 IANA 时区配置。 */
     public static final SettingKey<ZoneId> WORK_SCHEDULE_TIME_ZONE = timeZoneKey(
             "WORK_SCHEDULE_TIME_ZONE");
 
+    /** 按唯一配置名称索引的只读注册表，供管理和读取时验证支持范围。 */
     private static final Map<String, SettingKey<?>> KEYS_BY_NAME = Map.ofEntries(
             Map.entry(REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT),
             Map.entry(NORMAL_REGISTRATION_COUNTRY_CODES.getName(),
@@ -118,6 +143,7 @@ public final class SettingKeys {
                     WITHDRAWAL_SUBMISSION_TIME_ZONE),
             Map.entry(WORK_SCHEDULE_WEEKDAYS.getName(), WORK_SCHEDULE_WEEKDAYS),
             Map.entry(WORK_SCHEDULE_TIME_ZONE.getName(), WORK_SCHEDULE_TIME_ZONE));
+    /** 注册表中全部配置名称的只读快照，不承诺遍历顺序。 */
     private static final List<String> NAMES = List.copyOf(KEYS_BY_NAME.keySet());
 
     /** 禁止实例化 Setting 注册表。 */

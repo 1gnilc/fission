@@ -2,12 +2,12 @@ package com.gnilc.fission.customer.entity.dto;
 
 import lombok.Data;
 
-/** 修改 Customer 是否参与运营统计的输入。 */
+/** 管理员变更客户运营统计分类的输入。 */
 @Data
 public class CustomerRealCustomerDto {
-    /** Customer ID。 */
+    /** 客户主键，与 RBAC 用户主键不同。 */
     private Long customerId;
 
-    /** 是否为参与运营统计的真实 Customer。 */
+    /** 目标真实客户统计分类，必填；变更只改变当前及历史统计的归属，不改变登录或资金资格。 */
     private Boolean realCustomer;
 }

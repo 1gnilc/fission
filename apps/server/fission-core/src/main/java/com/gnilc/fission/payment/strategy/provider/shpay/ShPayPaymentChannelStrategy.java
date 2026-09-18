@@ -1290,6 +1290,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         return new PaymentQueryExecutionException(diagnostic, cause);
     }
 
+    /** SHPay 请求准备、响应解析或协议事实校验失败的内部异常。 */
     private static final class ShPayProtocolException extends Exception {
         private ShPayProtocolException(String message) {
             super(message);

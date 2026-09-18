@@ -291,10 +291,14 @@ public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I
         return row;
     }
 
+    /** 通过分类、全局键、语言值与路径冲突校验的消息保存载体。 */
     @Data
     private static final class ValidatedMessage {
+        /** 已经校验通过的动态消息分类。 */
         private final String category;
+        /** 已校验格式、全局身份及父子路径冲突的消息键。 */
         private final String messageKey;
+        /** 已校验语言唯一性和英语回退要求的更新项，单项 null 值表示删除该语言。 */
         private final List<I18nMessageValueDto> values;
     }
 

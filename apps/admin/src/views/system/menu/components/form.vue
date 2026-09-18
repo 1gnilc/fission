@@ -27,16 +27,25 @@ import { reloadDynamicMessages } from '#/locales/dynamic';
 
 import { createMenuForm, menuTypeMessageKeys } from '../data';
 
+/** 菜单创建或更新抽屉的菜单树及定位信息。 */
 export interface MenuFormDrawerData {
+  /** 当前可选父节点的菜单树数据。 */
   menus: MenuApi.Menu[];
+  /** 新建菜单默认父节点 ID；省略时使用根节点。 */
   parentId?: string;
+  /** 待编辑的菜单；省略时创建新菜单。 */
   row?: MenuApi.Menu;
 }
 
+/** 菜单父节点选择树，用于禁止选择自身及其后代。 */
 interface ParentOption {
+  /** 子级父节点选项；没有子项时省略。 */
   children?: ParentOption[];
+  /** 是否禁止选为父节点；省略表示可选。 */
   disabled?: boolean;
+  /** 父节点显示名称。 */
   label: string;
+  /** 父菜单 ID，根节点使用字符串 0。 */
   value: string;
 }
 
@@ -128,6 +137,7 @@ const navigationTypes = new Set<MenuType>([
 ]);
 const pageTypes = new Set<MenuType>(['embedded', 'link', 'menu']);
 
+/** 根据菜单种类决定必填的导航目标字段名。 */
 type RequiredMenuField =
   | 'accessCode'
   | 'component'

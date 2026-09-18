@@ -17,7 +17,9 @@ import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { getPaymentSetting, updatePaymentSetting } from '#/api/setting';
 import { $t } from '#/locales';
 
+/** 充值返回来源白名单编辑表单。 */
 interface PaymentSettingFormValues {
+  /** 按行编辑的收银台返回来源地址；提交必须包含非空合法来源，尚未配置时表单显示为空。 */
   redirectOrigins: string;
 }
 

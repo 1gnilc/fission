@@ -1,6 +1,6 @@
 package com.gnilc.fission.payment.strategy.exception;
 
-/** 当前支付通道未实现调用方请求的查询能力。 */
+/** 当前 Provider 或配置不支持调用方请求的查询能力，在外呼前失败。 */
 public final class UnsupportedPaymentQueryException
         extends PaymentQueryException {
     public UnsupportedPaymentQueryException() {

@@ -5,26 +5,26 @@
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS sys_admin (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
-    del tinyint NOT NULL DEFAULT '0' COMMENT '删除标记',
-    create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
-    update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    user_id bigint NOT NULL COMMENT 'RBAC 全局用户 ID',
-    username varchar(320) NOT NULL COMMENT '登录用户名',
-    password varchar(100) NOT NULL COMMENT 'BCrypt 密码哈希',
-    nickname varchar(255) NOT NULL COMMENT '昵称',
-    avatar varchar(500) DEFAULT NULL COMMENT '头像对象键',
-    description varchar(500) DEFAULT NULL COMMENT '管理员描述',
-    home_path varchar(500) NOT NULL DEFAULT '/dashboard' COMMENT '默认首页路径',
-    status tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '管理员资料主键 sys_admin.id',
+    del tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除标记：0 表示有效，1 表示已删除',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '记录最近更新时间，使用 UTC 时间点；尚未更新时可为空',
+    user_id bigint NOT NULL COMMENT '对应的 RBAC 全局用户主键 az_user.id',
+    username varchar(320) NOT NULL COMMENT '管理员登录用户名',
+    password varchar(100) NOT NULL COMMENT '管理员登录密码的 BCrypt 哈希',
+    nickname varchar(255) NOT NULL COMMENT '展示昵称',
+    avatar varchar(500) DEFAULT NULL COMMENT '可选头像的托管图片 S3 对象键；NULL 表示未设置',
+    description varchar(500) DEFAULT NULL COMMENT '可选的管理员说明',
+    home_path varchar(500) NOT NULL DEFAULT '/dashboard' COMMENT '管理员登录后的默认首页路径，默认为 /dashboard',
+    status tinyint(1) NOT NULL DEFAULT '1' COMMENT '管理员账户启用状态：0 停用、1 启用',
     PRIMARY KEY (id),
     UNIQUE KEY uk_username (username),
     UNIQUE KEY uk_user_id (user_id),
     KEY idx_status (status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='后台管理员';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='独立于客户身份的管理员资料与登录凭据';
 
 ALTER TABLE sys_admin
-    MODIFY COLUMN username varchar(320) NOT NULL COMMENT '登录用户名';
+    MODIFY COLUMN username varchar(320) NOT NULL COMMENT '管理员登录用户名';
 ALTER TABLE sys_admin ALTER COLUMN home_path SET DEFAULT '/dashboard';
 
 UPDATE az_role
@@ -162,7 +162,7 @@ WHERE @default_admin_user_id IS NOT NULL
         AND del = 0
   );
 
--- Every active admin user retains the built-in admin access baseline role.
+-- 每个有效管理员身份保留内置 admin 基础访问角色。
 INSERT INTO az_user_role (del, create_time, update_time, user_id, role_id)
 SELECT 0, UTC_TIMESTAMP(6), NULL, a.user_id, @default_admin_role_id
 FROM sys_admin a

@@ -4,18 +4,12 @@ import lombok.Data;
 
 import java.util.List;
 
-/**
- * 后台管理员角色替换请求。
- */
+/** 指定管理员的角色集合替换输入，基础管理员角色由服务器保证保留。 */
 @Data
 public class AdminRoleDto {
-    /**
-     * 管理员 ID。
-     */
+    /** 目标管理员主键。 */
     private Long id;
 
-    /**
-     * 目标角色标识；null 或空列表清空。
-     */
+    /** 目标角色编码集合，null 或空列表移除可选角色绑定，服务器仍补齐 admin 基础角色。 */
     private List<String> roleCodes;
 }

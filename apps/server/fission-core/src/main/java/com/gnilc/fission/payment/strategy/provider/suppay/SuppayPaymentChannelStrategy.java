@@ -1113,20 +1113,29 @@ public final class SuppayPaymentChannelStrategy
         }
     }
 
+    /** Suppay 发起请求完成签名及表单编码后的单次执行资料。 */
     @Value
     private static class PreparedRequest {
+        /** 签署本次请求时使用的对应操作密钥；敏感值。 */
         String secret;
+        /** 已经签名并通过大小检查的表单编码请求正文。 */
         String encodedBody;
     }
 
+    /** Suppay 商户余额查询准备完成后的绑定、传输和验签资料。 */
     @Value
     private static class PreparedQuery {
+        /** 本次余额查询绑定的商户 ID。 */
         String mchId;
+        /** 本次余额查询使用的当前通道查询地址。 */
         URI endpoint;
+        /** 本次查询签名及响应验签密钥；敏感值。 */
         String secret;
+        /** 已经签名、编码并通过大小检查的查询请求正文。 */
         String encodedBody;
     }
 
+    /** Suppay 请求准备、响应解析或协议事实校验失败的内部异常。 */
     private static final class SuppayProtocolException extends Exception {
         private SuppayProtocolException(String message) {
             super(message);

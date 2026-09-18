@@ -20,8 +20,11 @@ import { getRegSetting, updateRegSetting } from '#/api/setting';
 import { $t } from '#/locales';
 import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
+/** 注册赠金及正常注册来源国家的编辑表单。 */
 interface SettingForm {
+  /** 正常国家的 ISO 两位代码集合；非空时仅注册与活动国家均为有效代码且均不在集合内才提示异常，空集合关闭提示。 */
   normalRegistrationCountryCodes: string[];
+  /** 成功注册时一次性发放的赠金，NGN 十进制字符串，最多两位有效小数。 */
   regGiftAmount: string;
 }
 

@@ -11,6 +11,7 @@ import { formatWholeNairaString } from '#/utils/money';
 
 import { withdrawalStatusMessageKeys } from '../message-keys';
 
+/** 提现记录页的状态分组选项，多个执行中状态合并展示。 */
 const withdrawalStatusGroups = {
   PROCESSING: {
     labelKey: 'withdraw.record.statusGroups.processing',
@@ -33,7 +34,12 @@ const withdrawalStatusGroups = {
   },
 } as const satisfies Record<
   string,
-  { labelKey: string; statuses: readonly FinanceApi.WithdrawalStatus[] }
+  {
+    /** 该分组标签的本地化消息键。 */
+    labelKey: string;
+    /** 分组包含的提现业务状态，用于列表查询。 */
+    statuses: readonly FinanceApi.WithdrawalStatus[];
+  }
 >;
 const { locale, t } = useI18n();
 const tabs = reactive([

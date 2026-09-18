@@ -4,6 +4,7 @@ import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 import { CustomerApi } from '#/api/customer';
 import { $t } from '#/locales';
 
+/** 管理员余额操作：ADD 发放公司奖励，DEDUCT 执行处罚。 */
 export type CustomerBalanceOperation = 'ADD' | 'DEDUCT';
 
 const referralTierMessageKeys = {

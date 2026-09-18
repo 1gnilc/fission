@@ -4,13 +4,18 @@ import lombok.Value;
 
 import java.net.URI;
 
-/** 代收请求固定使用的通道执行配置，日志输出会隐藏 Secret。 */
+/** 本次代收请求固定使用的通道执行快照。 */
 @Value
 public class CollectionChannelConfig {
+    /** 本次交易执行快照中的 Provider 商户 ID。 */
     String mchId;
+    /** 本次交易快照中的 SHPay 应用 ID；其他 Provider 可为 {@code null}。 */
     String appId;
+    /** 本次交易快照中的 Provider 通道代码；SHPay 使用应用 ID 时为 {@code null}。 */
     String providerChannelCode;
+    /** 本次交易执行快照中的发起地址。 */
     URI endpoint;
+    /** 本次交易执行快照中的签名及验签密钥，不在字符串表示中暴露。 */
     String secret;
 
     public CollectionChannelConfig(

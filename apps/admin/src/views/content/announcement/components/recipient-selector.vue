@@ -20,7 +20,9 @@ import {
 } from '#/api/content';
 import { $t } from '#/locales';
 
+/** 公告接收客户选择器当前值。 */
 const props = defineProps<{
+  /** 当前选择的完整客户身份列表，用于显示区号和手机号并提交 ID。 */
   modelValue: ContentApi.AnnouncementRecipient[];
 }>();
 const emit = defineEmits<{

@@ -11,30 +11,30 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
 
-/** 不可变 Setting Log 持久化记录。 */
+/** 一次配置变化的不可变审计记录，保留前后值与管理员身份。 */
 @Data
 @TableName("nv_setting_log")
 public class SettingLogBo implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    /** Setting Log 主键。 */
+    /** 记录主键。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** Setting Log 创建时间。 */
+    /** 记录创建时间，使用 UTC 时间点。 */
     @TableField(fill = FieldFill.INSERT)
     private Instant createTime;
 
-    /** 发生变更的 Setting 名称。 */
+    /** 配置的唯一注册名称。 */
     private String name;
 
-    /** 变更前的规范字符串值。 */
+    /** 变更前的规范配置字符串；新增尚不存在的配置时可为 null。 */
     private String oldValue;
 
-    /** 变更后的规范字符串值。 */
+    /** 变更后的规范配置字符串；删除可选配置时为 null。 */
     private String newValue;
 
-    /** 执行变更的 Admin ID。 */
+    /** 执行变更的管理员主键，与 RBAC 用户主键不同。 */
     private Long adminId;
 }

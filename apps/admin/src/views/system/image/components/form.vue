@@ -21,7 +21,9 @@ import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 受管图片上传表单的本地文件选择状态。 */
 interface ImageUploadForm {
+  /** 待上传或已展示的图片文件列表。 */
   files: UploadUserFile[];
 }
 

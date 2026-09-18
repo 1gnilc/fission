@@ -13,7 +13,7 @@ SET @permission_built_in_exists := (
 );
 SET @permission_built_in_ddl := IF(
     @permission_built_in_exists = 0,
-    'ALTER TABLE az_permission ADD COLUMN built_in tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否系统内置,0否、1是'' AFTER public_access',
+    'ALTER TABLE az_permission ADD COLUMN built_in tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否为系统维护的内置权限：0 否、1 是'' AFTER public_access',
     'SELECT 1'
 );
 PREPARE permission_built_in_statement FROM @permission_built_in_ddl;
@@ -29,7 +29,7 @@ SET @menu_built_in_exists := (
 );
 SET @menu_built_in_ddl := IF(
     @menu_built_in_exists = 0,
-    'ALTER TABLE az_menu ADD COLUMN built_in tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否系统内置,0否、1是'' AFTER title',
+    'ALTER TABLE az_menu ADD COLUMN built_in tinyint(1) NOT NULL DEFAULT 0 COMMENT ''是否为系统维护的内置菜单：0 否、1 是'' AFTER title',
     'SELECT 1'
 );
 PREPARE menu_built_in_statement FROM @menu_built_in_ddl;

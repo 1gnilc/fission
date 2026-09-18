@@ -25,15 +25,29 @@ import { weekdayMessageKeys } from '#/locales/message-keys';
 import { useAuthStore } from '#/stores';
 import { formatNairaString } from '#/utils/money';
 
+/** 产品卡片的当前可执行动作状态，综合产品启用、订单、工作日和今日完成情况计算。 */
 type ProductActionStatus =
   | 'available'
   | 'closed'
   | 'completed'
   | 'disabled'
   | 'ready';
+/** 等待支付密码确认的产品购买或收益转出操作；确认后只执行该快照中的目标。 */
 type PendingOperation =
-  | { amount: string; orderId: string; type: 'transfer' }
-  | { productId: string; type: 'purchase' };
+  | {
+      /** 待购买的产品 ID；仅 purchase 分支存在。 */
+      productId: string;
+      /** 操作判别值：transfer 为收益转出，purchase 为购买产品。 */
+      type: 'purchase';
+    }
+  | {
+      /** 待转出收益金额，NGN 十进制字符串，最多两位有效小数；仅 transfer 分支存在。 */
+      amount: string;
+      /** 待转出收益的订单 ID；仅 transfer 分支存在。 */
+      orderId: string;
+      /** 操作判别值：transfer 为收益转出，purchase 为购买产品。 */
+      type: 'transfer';
+    };
 
 const EMPTY_SUMMARY: ProductCustomerSummary = {
   activeOrderId: null,

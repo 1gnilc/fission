@@ -1,10 +1,15 @@
 <script setup lang="ts">
 defineOptions({ name: 'NoticeDialog' });
 
+/** 公告弹窗展示内容；关闭和确认都确认本次运行时队列中的当前消息。 */
 defineProps<{
+  /** 已本地化的关闭按钮文本。 */
   closeText: string;
+  /** 已本地化的确认按钮文本。 */
   confirmText: string;
+  /** 当前语言解析后的公告富文本正文。 */
   content: string;
+  /** 当前语言解析后的公告标题。 */
   title: string;
 }>();
 

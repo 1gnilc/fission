@@ -11,10 +11,12 @@ import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
 
-/** 工作日历，由后台配置的星期和时区定义。 */
+/** 工作星期与时区组成的不可变工作日历。 */
 @Value
 public class WorkSchedule {
+    /** 允许领取工作收益的星期集合，空集合表示暂停工作。 */
     Set<DayOfWeek> allowedWeekdays;
+    /** 工作日历采用的 IANA 时区标识，决定工作日期及新订单到期时间。 */
     ZoneId timeZone;
 
     public WorkSchedule(Set<DayOfWeek> allowedWeekdays, ZoneId timeZone) {

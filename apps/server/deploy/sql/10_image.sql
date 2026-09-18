@@ -1,28 +1,28 @@
--- S3 image lifecycle and administration resources.
--- Depends on scripts 01 through 09.
+-- S3 托管图片生命周期与管理资源。
+-- 依赖先执行 01 至 09。
 
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS sys_image (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT '删除标记',
-    create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
-    update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    object_key varchar(500) NOT NULL COMMENT 'S3 对象键',
-    content_type varchar(100) NOT NULL COMMENT 'MIME 类型',
-    content_length bigint NOT NULL COMMENT '文件字节数',
-    status varchar(16) NOT NULL COMMENT 'PENDING 或 READY',
-    expires_at datetime(6) DEFAULT NULL COMMENT '待完成上传过期时间（UTC）',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '托管图片记录主键',
+    del tinyint NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0 表示有效，1 表示已删除',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '记录最近更新时间，使用 UTC 时间点；尚未更新时可为空',
+    object_key varchar(500) NOT NULL COMMENT '图片在 S3 中的稳定对象键',
+    content_type varchar(100) NOT NULL COMMENT '上传声明的媒体类型，完成上传时须与对象元数据匹配',
+    content_length bigint NOT NULL COMMENT '上传声明的文件大小，单位为字节，完成上传时须与对象实际大小一致',
+    status varchar(16) NOT NULL COMMENT '上传状态：PENDING 待确认、READY 已确认可被业务引用',
+    expires_at datetime(6) DEFAULT NULL COMMENT '待确认上传记录的 UTC 过期时间；上传确认后为 NULL，不等同于上传签名到期时间',
     PRIMARY KEY (id),
     UNIQUE KEY uk_object_key (object_key),
     KEY idx_status_create_time (status, create_time),
     KEY idx_pending_expiry (status, expires_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='托管图片';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='托管图片对象身份和上传生命周期';
 
 ALTER TABLE sys_admin
-    MODIFY COLUMN avatar varchar(500) DEFAULT NULL COMMENT '头像 S3 对象键';
+    MODIFY COLUMN avatar varchar(500) DEFAULT NULL COMMENT '可选头像的托管图片 S3 对象键；NULL 表示未设置';
 ALTER TABLE nv_customer
-    MODIFY COLUMN avatar varchar(500) DEFAULT NULL COMMENT '头像 S3 对象键';
+    MODIFY COLUMN avatar varchar(500) DEFAULT NULL COMMENT '可选头像的托管图片对象键；未设置时为空';
 UPDATE sys_admin SET avatar = NULL WHERE avatar LIKE 'http://%' OR avatar LIKE 'https://%';
 UPDATE nv_customer SET avatar = NULL WHERE avatar LIKE 'http://%' OR avatar LIKE 'https://%';
 

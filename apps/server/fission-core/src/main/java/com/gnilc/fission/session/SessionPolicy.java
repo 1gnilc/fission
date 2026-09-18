@@ -4,14 +4,16 @@ import lombok.Data;
 
 import java.time.Duration;
 
-/**
- * 定义一种身份会话的令牌和 Redis 策略。
- */
+/** 定义一种身份会话的令牌和 Redis 策略。 */
 @Data
 final class SessionPolicy {
+    /** 非空令牌前缀，用于区分不同身份会话的令牌。 */
     private final String tokenPrefix;
+    /** 非空 Redis 键命名空间，用于隔离身份类型的会话记录。 */
     private final String redisNamespace;
+    /** 访问令牌有效时长，必须为正。 */
     private final Duration accessTtl;
+    /** 刷新令牌有效时长，必须为正。 */
     private final Duration refreshTtl;
 
     SessionPolicy(String tokenPrefix, String redisNamespace, Duration accessTtl, Duration refreshTtl) {

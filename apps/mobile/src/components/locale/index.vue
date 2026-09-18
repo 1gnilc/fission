@@ -10,7 +10,11 @@ import { loadLocaleMessages } from '#/locales';
 import { getLocaleItem, LOCALE_ITEMS } from '#/locales/locale';
 import { usePreferences } from '#/stores';
 
-type LocaleAction = ActionSheetAction & { value: AppLocale };
+/** Vant 语言选项扩展，附带持久化的应用语言值。 */
+type LocaleAction = {
+  /** 选择后应用的语言标识。 */
+  value: AppLocale;
+} & ActionSheetAction;
 
 defineOptions({ name: 'Locale' });
 

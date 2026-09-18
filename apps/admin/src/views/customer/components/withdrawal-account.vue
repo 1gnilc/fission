@@ -19,9 +19,13 @@ import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 管理员编辑客户已保存银行账户的表单。 */
 interface WithdrawalAccountForm {
+  /** 银行账户持有人姓名。 */
   accountHolder: string;
+  /** 银行账号，使用字符串保留前导零；与银行 ID 共同构成账户身份。 */
   accountNumber: string;
+  /** 所选支付银行 ID；尚未选择时省略，提交时必填。 */
   paymentBankId?: string;
 }
 
@@ -106,7 +110,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   async onOpenChange(open) {
     if (!open) return;
-    customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
+    /** 打开客户操作抽屉时传入的目标身份。 */
+    customerId.value = drawerApi.getData<{
+      /** 本次操作或查看的客户 ID，以十进制字符串传输。 */
+      customerId: string;
+    }>().customerId;
     drawerApi.setState({
       loading: true,
       title: $t('customer.drawer.withdrawalAccountTitle'),

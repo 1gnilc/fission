@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import com.gnilc.common.utils.DecimalUtils;
 
-/** Serializes an annotated {@link BigDecimal} without rounding or exponent notation. */
+/** 将带格式注解的 {@link BigDecimal} 无损序列化为普通十进制字符串；舍入由所属业务完成。 */
 public final class FormatBigDecimalSerializer
         extends StdSerializer<BigDecimal>
         implements ContextualSerializer {

@@ -2,7 +2,7 @@ package com.gnilc.fission.payment.http;
 
 import com.gnilc.fission.payment.PaymentErrorSanitizer;
 
-/** HTTP Adapter 已识别的超时、中断、I/O、超限或编码异常。 */
+/** HTTP 传输层已识别的超时、中断、I/O、响应超限或编码失败，保留原始异常原因。 */
 public class PaymentProviderTransportException extends Exception {
     public PaymentProviderTransportException(String message) {
         this(message, null);

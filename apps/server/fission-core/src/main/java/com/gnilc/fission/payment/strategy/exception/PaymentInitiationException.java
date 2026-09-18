@@ -1,6 +1,6 @@
 package com.gnilc.fission.payment.strategy.exception;
 
-/** 发起支付未正常返回时的封闭异常族。 */
+/** 支付发起未正常返回的受检异常族，区分未发送、可信拒绝和结果不确定。 */
 public abstract sealed class PaymentInitiationException
         extends PaymentChannelException
         permits PaymentInitiationNotSentException,

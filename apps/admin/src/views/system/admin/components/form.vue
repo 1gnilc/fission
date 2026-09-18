@@ -16,14 +16,21 @@ import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();
 
-type AdminForm = Pick<AdminApi.Admin, 'homePath' | 'nickname' | 'username'> & {
+/** 管理员创建或更新表单，区分当前操作者和其他管理员。 */
+type AdminForm = {
+  /** 头像受管对象键；未设置时为空字符串，提交前按接口规则处理。 */
   avatarObjectKey: string;
+  /** 正在编辑的是否为当前管理员，用于限制禁用当前账户等操作。 */
   currentAdmin: boolean;
+  /** 管理员简介草稿；未填写时为空字符串。 */
   desc: string;
+  /** 被编辑的管理员 ID；创建时省略。 */
   id?: string;
+  /** 创建时的初始密码或更新时的新密码；更新留空不改变密码。 */
   password: string;
+  /** 管理员账户是否启用。 */
   status: boolean;
-};
+} & Pick<AdminApi.Admin, 'homePath' | 'nickname' | 'username'>;
 
 const initialValues = ref<AdminForm>();
 const saved = ref(false);

@@ -4,16 +4,20 @@ import lombok.Value;
 
 import java.net.URI;
 
-/** 代付请求及同步响应使用的通道执行配置，日志输出会隐藏 Secret。 */
+/** 本次代付请求及同步响应的执行配置；包含 Suppay 专用的同步响应验签密钥。 */
 @Value
 public class TransferChannelConfig {
+    /** 本次交易执行快照中的 Provider 商户 ID。 */
     String mchId;
+    /** 本次交易快照中的 SHPay 应用 ID；其他 Provider 可为 {@code null}。 */
     String appId;
+    /** 本次交易快照中的 Provider 通道代码；SHPay 使用应用 ID 时为 {@code null}。 */
     String providerChannelCode;
+    /** 本次交易执行快照中的发起地址。 */
     URI endpoint;
-    /** 代付请求使用的代付密钥。 */
+    /** 本次交易执行快照中的签名及验签密钥，不在字符串表示中暴露。 */
     String secret;
-    /** Suppay 代付同步响应使用的代收密钥；其他 Provider 不使用。 */
+    /** 仅 Suppay 代付同步响应验签使用的代收密钥，构造请求时从当前通道读取；不用于代付请求签名或回调验签。 */
     String collectionSecret;
 
     public TransferChannelConfig(

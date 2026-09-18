@@ -9,8 +9,11 @@ import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getCustomerTeamPage } from '#/api/customer';
 import { $t } from '#/locales';
 
+/** 某个客户指定推荐层级的团队分页展示输入。 */
 interface Props {
+  /** 客户 ID，以十进制字符串传输。 */
   customerId: string;
+  /** 相对目标客户的推荐层级，仅 1、2、3。 */
   level: 1 | 2 | 3;
 }
 

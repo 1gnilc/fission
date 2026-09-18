@@ -5,15 +5,21 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-/** 区间汇总。 */
+/** 查询闭区间内按当前真实客户分类计算的运营汇总，人数在整个区间去重。 停用客户仍保留历史贡献，趋势桶人数不可直接相加替代区间去重人数。 */
 @Data
 public class StatisticsRangeSummaryVo {
+    /** 范围内注册且当前归类真实、未删除的客户人数。 */
     private Long newCustomerCount;
+    /** 范围内存在成功充值支付事实的当前真实客户去重人数；包含平台入账舍入为零的成功支付。 */
     private Long depositCustomerCount;
+    /** 全历史首笔成功充值支付事实发生在范围内的当前真实客户人数。 */
     private Long firstDepositCustomerCount;
+    /** 范围内成功充值支付事实的平台入账金额合计，单位为 NGN、两位小数，不含赠金和推荐奖励，按当前真实客户分类筛选。 对外以十进制字符串传输。 */
     @FormatBigDecimal
     private BigDecimal depositAmount;
+    /** 范围内已支付提现的申请金额合计，单位为 NGN，包含手续费，按 paidTime 及当前真实客户分类筛选。 对外以十进制字符串传输。 */
     @FormatBigDecimal
     private BigDecimal withdrawalAmount;
+    /** 至少一个 UTC 活跃小时与范围相交的当前真实客户去重人数，不等同于当前在线人数。 */
     private Long activeCustomerCount;
 }

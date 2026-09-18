@@ -1,15 +1,15 @@
--- Market Earning Product schema, permissions, and Admin menus.
--- Depends on scripts 01 through 18.
+-- 收益产品的数据结构、权限和管理菜单。
+-- 依赖先执行 01 至 18。
 
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS nv_product_category (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Product Category ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT 'Repository deletion marker; Market deletes physically',
-    create_time datetime(6) NOT NULL COMMENT 'Created at UTC',
-    update_time datetime(6) DEFAULT NULL COMMENT 'Updated at UTC',
-    name varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci NOT NULL,
-    code varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    del tinyint NOT NULL DEFAULT 0 COMMENT '框架保留的删除标记，正常记录为 0；市场管理的删除路径直接物理删除符合条件的记录',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '记录最近更新时间，使用 UTC 时间点；尚未更新时可为空',
+    name varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci NOT NULL COMMENT '产品分类展示名称',
+    code varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '产品分类唯一业务编码；分类被任意产品引用后不可修改',
     PRIMARY KEY (id),
     UNIQUE KEY uk_product_category_name (name),
     UNIQUE KEY uk_product_category_code (code),
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS nv_product_category (
     ),
     CONSTRAINT ck_product_category_code CHECK (code REGEXP '^[A-Za-z][A-Za-z0-9_]{0,63}$')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='Market Product Category';
+  COMMENT='收益产品分类';
 
 ALTER TABLE nv_product_category
     DROP CHECK ck_product_category_code,
@@ -28,18 +28,18 @@ ALTER TABLE nv_product_category
         CHECK (code REGEXP '^[A-Za-z][A-Za-z0-9_]{0,63}$');
 
 CREATE TABLE IF NOT EXISTS nv_product (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Product ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT 'Repository deletion marker; Market deletes physically',
-    create_time datetime(6) NOT NULL COMMENT 'Created at UTC',
-    update_time datetime(6) DEFAULT NULL COMMENT 'Updated at UTC',
-    category_id bigint NOT NULL COMMENT 'Product Category ID',
-    name varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci NOT NULL,
-    image varchar(1024) NOT NULL COMMENT 'Managed Image Object Key',
-    period_days smallint unsigned NOT NULL,
-    amount decimal(19,2) NOT NULL,
-    daily_earning_rate decimal(5,2) NOT NULL COMMENT 'Percentage per Work Date',
-    level tinyint unsigned NOT NULL,
-    status varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    del tinyint NOT NULL DEFAULT 0 COMMENT '框架保留的删除标记，正常记录为 0；市场管理的删除路径直接物理删除符合条件的记录',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '记录最近更新时间，使用 UTC 时间点；尚未更新时可为空',
+    category_id bigint NOT NULL COMMENT '产品所属分类主键，创建后不可修改',
+    name varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci NOT NULL COMMENT '收益产品展示名称',
+    image varchar(1024) NOT NULL COMMENT '托管图片的稳定对象键，业务记录不存储展示 URL',
+    period_days smallint unsigned NOT NULL COMMENT '持续的连续自然日数，1 至 3650；非工作日仍消耗期限，成功购买后由业务限制修改',
+    amount decimal(19,2) NOT NULL COMMENT '购买该产品所需的本金，单位为 NGN、最多两位小数，范围 0.01 至 9999999999.99；有成功订单后不可修改',
+    daily_earning_rate decimal(5,2) NOT NULL COMMENT '产品默认日收益率，按订单本金计算，单位为百分比、最多两位小数，范围 0.01 至 100.00；客户覆盖值优先，有成功订单后不可修改',
+    level tinyint unsigned NOT NULL COMMENT '分类内的产品等级，取 1 至 255，与推荐层级和推荐档位不同；创建后不可修改',
+    status varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '是否允许新购买：ENABLED 启用、DISABLED 停用；不影响既有订单领取和转出收益',
     PRIMARY KEY (id),
     UNIQUE KEY uk_product_name (name),
     UNIQUE KEY uk_product_category_level (category_id, level),
@@ -55,24 +55,24 @@ CREATE TABLE IF NOT EXISTS nv_product (
     CONSTRAINT ck_product_level CHECK (level BETWEEN 1 AND 255),
     CONSTRAINT ck_product_status CHECK (status IN ('ENABLED', 'DISABLED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='Market Earning Product';
+  COMMENT='收益产品配置；已使用产品的本金、周期和默认收益率由业务限制修改';
 
 CREATE TABLE IF NOT EXISTS nv_customer_product_order (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Customer Product Order ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT 'Deletion marker; successful orders are never deleted',
-    create_time datetime(6) NOT NULL COMMENT 'Created at UTC',
-    update_time datetime(6) DEFAULT NULL COMMENT 'Updated at UTC',
-    order_no varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    customer_id bigint NOT NULL,
-    product_id bigint NOT NULL,
-    start_time datetime(6) NOT NULL,
-    end_time datetime(6) NOT NULL,
-    completed_days smallint unsigned NOT NULL DEFAULT 0,
-    amount decimal(19,2) NOT NULL,
-    earned_amount decimal(19,2) NOT NULL DEFAULT 0.00,
-    earning_balance decimal(19,2) NOT NULL DEFAULT 0.00,
-    last_earning decimal(19,2) NOT NULL DEFAULT 0.00,
-    last_earning_date date DEFAULT NULL,
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    del tinyint NOT NULL DEFAULT 0 COMMENT '框架保留的删除标记，正常记录为 0；成功购买的订单由业务长期保留，不提供删除流程',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '记录最近更新时间，使用 UTC 时间点；尚未更新时可为空',
+    order_no varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '收益产品订单的唯一业务编号',
+    customer_id bigint NOT NULL COMMENT '客户主键，与 RBAC 用户主键不同',
+    product_id bigint NOT NULL COMMENT '收益产品主键',
+    start_time datetime(6) NOT NULL COMMENT '订单购买生效时间，使用 UTC 时间点',
+    end_time datetime(6) NOT NULL COMMENT '订单到期 UTC 时间点；按购买时工作时区的购买日加连续自然日周期取当地零点，到达即不可领取收益',
+    completed_days smallint unsigned NOT NULL DEFAULT 0 COMMENT '该订单已成功领取工作收益的次数；不等于已经过的自然日数',
+    amount decimal(19,2) NOT NULL COMMENT '购买时锁定的订单本金，单位为 NGN、两位小数，不属于可转出的收益余额',
+    earned_amount decimal(19,2) NOT NULL DEFAULT 0.00 COMMENT '订单累计已产生收益，单位为 NGN、两位小数，不因收益转出减少',
+    earning_balance decimal(19,2) NOT NULL DEFAULT 0.00 COMMENT '尚未转入客户可用余额的收益，单位为 NGN、两位小数，不包含订单本金',
+    last_earning decimal(19,2) NOT NULL DEFAULT 0.00 COMMENT '最近一次领取的工作收益，单位为 NGN、两位小数；未领取时为零',
+    last_earning_date date DEFAULT NULL COMMENT '最近一次领取收益的工作日期，按当次工作配置时区确定；未领取时为空',
     PRIMARY KEY (id),
     UNIQUE KEY uk_customer_product_order_no (order_no),
     KEY idx_customer_product_order (customer_id, product_id, end_time),
@@ -84,21 +84,21 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_order (
         AND earning_balance <= earned_amount AND last_earning >= 0
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='Customer Earning Product Order';
+  COMMENT='客户收益产品订单及累计收益快照；本金不可转出';
 
 CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT 'Customer Product Ledger Entry ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT 'Deletion marker',
-    create_time datetime(6) NOT NULL COMMENT 'Created at UTC',
-    update_time datetime(6) DEFAULT NULL COMMENT 'Never updated',
-    order_id bigint NOT NULL,
-    order_no varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    customer_id bigint NOT NULL,
-    product_id bigint NOT NULL,
-    level tinyint unsigned NOT NULL,
-    type tinyint unsigned NOT NULL COMMENT '1 EARNING, 2 TRANSFER_IN, 3 TRANSFER_OUT',
-    amount decimal(19,2) NOT NULL,
-    work_date date DEFAULT NULL COMMENT 'UTC Work Date for EARNING only',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    del tinyint NOT NULL DEFAULT 0 COMMENT '框架保留删除标记，正常为 0；产品流水业务只追加，不表示数据库禁止修改',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '框架保留的 UTC 更新时间；产品流水业务只追加，正常为 NULL，不表示数据库禁止更新',
+    order_id bigint NOT NULL COMMENT '客户收益产品订单主键',
+    order_no varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '收益产品订单的唯一业务编号',
+    customer_id bigint NOT NULL COMMENT '客户主键，与 RBAC 用户主键不同',
+    product_id bigint NOT NULL COMMENT '收益产品主键',
+    level tinyint unsigned NOT NULL COMMENT '记录流水时的产品等级，与推荐层级不同',
+    type tinyint unsigned NOT NULL COMMENT '产品资金事件：1 工作收益 EARNING、2 本金转入 TRANSFER_IN、3 收益转出 TRANSFER_OUT',
+    amount decimal(19,2) NOT NULL COMMENT '该事件的正数金额，单位为 NGN、两位小数；资金方向由流水类型表达，不使用负号',
+    work_date date DEFAULT NULL COMMENT '收益所属工作配置时区的日历日；仅 type = 1 的工作收益有值，本金转入和收益转出为 NULL',
     PRIMARY KEY (id),
     UNIQUE KEY uk_product_ledger_work (order_id, type, work_date),
     KEY idx_customer_product_ledger (customer_id, create_time, id),
@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
         OR (type IN (2, 3) AND work_date IS NULL)
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='Customer Earning Product Ledger Entry';
+  COMMENT='订单本金转入、工作收益及收益转出的业务证据，关系由应用维护';
 
 DROP TEMPORARY TABLE IF EXISTS market_permission_seed;
 CREATE TEMPORARY TABLE market_permission_seed (

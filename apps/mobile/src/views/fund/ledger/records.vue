@@ -12,7 +12,11 @@ import { formatNairaString, formatWholeNairaString } from '#/utils/money';
 
 import { ledgerTypeMessageKeys } from '../message-keys';
 
-defineProps<{ embedded?: boolean }>();
+/** 客户余额流水记录页的嵌入展示选项。 */
+defineProps<{
+  /** 是否嵌入资金页面展示；省略时使用独立页面。 */
+  embedded?: boolean;
+}>();
 const { locale, t } = useI18n();
 const pagination = reactive(
   usePagination({

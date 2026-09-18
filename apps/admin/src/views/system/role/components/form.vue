@@ -16,6 +16,7 @@ import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 角色创建或编辑草稿；继承角色字段，未填写字段允许省略。 */
 type RoleForm = Partial<Pick<RoleApi.Role, 'code' | 'id' | 'name' | 'remark'>>;
 
 const initialValues = ref<RoleForm>();

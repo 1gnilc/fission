@@ -16,7 +16,7 @@
 - `az_role_permission`
 - `az_role_menu`
 
-该脚本使用 `CREATE TABLE IF NOT EXISTS`，可以重复执行。对于已存在的表，脚本不会修改字段、索引或约束，因此不能替代数据库迁移。
+该脚本使用 `CREATE TABLE IF NOT EXISTS`，可以重复执行。已有表会跳过建表语句；后续 `ALTER` 会重述角色标识、权限标识和部分菜单字段的定义及 COMMENT，不能替代完整的历史结构迁移。
 
 ### `02_admin.sql`
 
@@ -233,7 +233,7 @@ ORDER BY name;
 
 所有脚本都支持在当前版本结构上重复执行，但幂等只表示重复执行不会重复建表或重复插入默认数据：
 
-- `01_rbac.sql` 不会升级已有表结构；
+- `01_rbac.sql` 会重述部分标识和菜单字段的定义及 COMMENT，但不会完成已有表的全部结构升级；
 - `02_admin.sql` 不会覆盖已有管理员资料或密码，但会恢复默认记录的逻辑删除状态和默认管理员的启用状态；
 - `03_framework_permissions.sql` 和 `04_rbac_permissions.sql` 不会覆盖已有权限记录；
 - `05_admin_permissions.sql` 会规范化 6 项当前用户权限的公开状态并补齐有效 `admin` 角色绑定，其他已有权限字段保持不变；
@@ -254,6 +254,12 @@ ORDER BY name;
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 
+## 中文表、列说明
+
+完整执行 `01` 至 `21` 后，41 张永久表及其 395 个字段均有中文 COMMENT。该数量包含 `14_customer_referral.sql` 动态添加的 `nv_customer.ever_deposited`；临时种子表不属于持久化契约覆盖范围。专业术语和协议值保留原文，金额、工作日期、可空值、身份引用及快照按对应业务契约说明。
+
+`CREATE TABLE IF NOT EXISTS` 不会更新已有表的说明。存量库完成适用的历史结构升级后，执行 [中文 COMMENT 迁移](../migrations/README.md#中文-comment-迁移)。后续字段契约变更应同步修改当前建表和重述列定义的语句，并追加相应迁移；历史迁移保存原版本含义。
+
 ## 自动化测试
 
 使用部署脚本的模块会在各自 `pom.xml` 中将所需 SQL 复制到测试 classpath：
@@ -266,10 +272,11 @@ deploy/sql/<script>.sql -> sql/schema/<script>.sql
 
 - `gnilc-auth-rbac` 的 `RbacSchemaIT` 验证 `01_rbac.sql`、`03_framework_permissions.sql` 和 `04_rbac_permissions.sql`，其他模块集成测试只加载 `01_rbac.sql`；
 - `fission-core` 的 Schema 集成测试验证 `02_admin.sql`、`05_admin_permissions.sql` 至 `21_admin_capability_roles.sql`，包括角色精确矩阵、空库 Default Admin 全角色绑定、结构约束与整套脚本重复执行；共享应用集成测试按 `01` 至 `21` 顺序初始化；
+- `DatabaseCommentsMigrationIT` 比较新库、注释迁移和初始化重放的最终 COMMENT，并验证迁移前后的列属性、索引、约束和业务数据一致，以及不兼容结构在任何目标表变更前被拒绝；
 - `fission-core` 的 API 测试恢复基线数据时会重新执行 `02_admin.sql` 至 `21_admin_capability_roles.sql`，并由测试基线显式授予测试管理员所需的 `rbac:manager`，保留最小权限授权证据；
 - `fission-bootstrap` 会复制并按 `01` 至 `21` 顺序执行部署 SQL，以验证最终应用组合、空库授权和启动。
 
-测试数据库固定为 Testcontainers 创建的 `gnilc_auth_test`，测试不会使用 H2、本机 MySQL、开发数据库或共享数据库。
+测试数据库由 Testcontainers 创建，各测试使用自己的隔离数据库；测试不会使用 H2、本机 MySQL、开发数据库或共享数据库。
 
 ```bash
 # Docker-free 快速测试，不执行部署 SQL

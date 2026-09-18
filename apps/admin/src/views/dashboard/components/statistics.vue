@@ -46,18 +46,29 @@ import {
 
 defineOptions({ name: 'StatisticsDashboard' });
 
+/** 运营统计首页的指标卡片展示数据，数值已按金额或人数规则格式化。 */
 interface StatisticCard {
+  /** 指标图标标识。 */
   icon: string;
+  /** 指标卡片的稳定标识。 */
   key: string;
+  /** 主指标金额单独显示的货币符号或代码；非金额指标省略。 */
   primaryCurrency?: string;
+  /** 主指标的可选本地化辅助标签。 */
   primaryLabel?: string;
+  /** 格式化后的主指标数值文本。 */
   primaryValue: string;
+  /** 次指标的可选本地化标签。 */
   secondaryLabel?: string;
+  /** 格式化后的可选次指标数值文本。 */
   secondaryValue?: string;
+  /** 指标卡片本地化标题。 */
   title: string;
+  /** 指标卡片配色。 */
   tone: StatisticTone;
 }
 
+/** 运营统计指标卡片可使用的配色标识。 */
 type StatisticTone =
   | 'amber'
   | 'blue'
@@ -67,11 +78,15 @@ type StatisticTone =
   | 'rose'
   | 'violet';
 
+/** 统计时间范围选择器中的预设选项。 */
 interface RangePresetOption {
+  /** 预设范围的本地化显示文本。 */
   label: string;
+  /** 选择后应用的统计范围预设。 */
   value: StatisticsRangePreset;
 }
 
+/** 当前统计范围选择；CUSTOM 表示用户手动选择的范围。 */
 type SelectedRangePreset = 'CUSTOM' | StatisticsRangePreset;
 
 const GRANULARITY_MESSAGE_KEYS = {
@@ -337,8 +352,11 @@ function money(value: StatisticsApi.Amount): string {
   return moneyFormatter.value.format(toPlainString(new Decimal(value)));
 }
 
+/** 运营统计主金额分离后的货币标识与本地化数值文本。 */
 function primaryMoneyParts(value: StatisticsApi.Amount): {
+  /** 格式化结果中的货币代码或符号。 */
   currency: string;
+  /** 不包含货币部分的本地化金额文本。 */
   value: string;
 } {
   const parts = moneyFormatter.value.formatToParts(

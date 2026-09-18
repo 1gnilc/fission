@@ -1,12 +1,12 @@
--- Content management foundations and Customer Support Settings.
--- Depends on scripts 01 through 17.
+-- 内容管理基础数据与客户支持配置。
+-- 依赖先执行 01 至 17。
 
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS nv_content_lock (
-    name varchar(64) NOT NULL COMMENT '固定锁名称',
+    name varchar(64) NOT NULL COMMENT '固定锁名称，用于串行化同一内容规则下的并发操作',
     PRIMARY KEY (name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='内容并发约束锁';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='内容规则并发校验使用的固定行锁';
 
 INSERT INTO nv_content_lock (name)
 VALUES ('BANNER_ENABLE')
@@ -16,49 +16,49 @@ DELETE FROM nv_content_lock
 WHERE name = 'ANNOUNCEMENT_ENABLE';
 
 CREATE TABLE IF NOT EXISTS nv_banner (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT '删除标记',
-    create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
-    update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    image_object_key varchar(500) NOT NULL COMMENT 'Managed Image Object Key',
-    sort int NOT NULL DEFAULT 0 COMMENT '展示顺序',
-    enabled tinyint NOT NULL DEFAULT 0 COMMENT '启用状态',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    del tinyint NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0 表示有效，1 表示已删除',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '记录最近更新时间，使用 UTC 时间点；尚未更新时可为空',
+    image_object_key varchar(500) NOT NULL COMMENT '托管图片的稳定对象键，业务记录不存储展示 URL',
+    sort int NOT NULL DEFAULT 0 COMMENT '轮播展示顺序，数值越小越靠前，同值按主键排序',
+    enabled tinyint NOT NULL DEFAULT 0 COMMENT '是否启用；仅启用内容可进入客户侧可见内容集合。0 表示否或停用，1 表示是或启用',
     PRIMARY KEY (id),
     KEY idx_banner_enabled_order (enabled, del, sort, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Banner';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户轮播图片、展示顺序和启用状态';
 
 CREATE TABLE IF NOT EXISTS nv_news (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT '删除标记',
-    create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
-    update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    cover_image_object_key varchar(500) NOT NULL COMMENT 'Cover Image Object Key',
-    publication_time datetime(6) NOT NULL COMMENT 'Publication Time（UTC）',
-    view_count bigint NOT NULL DEFAULT 0 COMMENT 'View Count',
-    enabled tinyint NOT NULL DEFAULT 0 COMMENT '启用状态',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    del tinyint NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0 表示有效，1 表示已删除',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '记录最近更新时间，使用 UTC 时间点；尚未更新时可为空',
+    cover_image_object_key varchar(500) NOT NULL COMMENT '新闻封面的托管图片对象键',
+    publication_time datetime(6) NOT NULL COMMENT '新闻发布时间，使用 UTC 时间点',
+    view_count bigint NOT NULL DEFAULT 0 COMMENT '新闻累计浏览次数，可由管理员指定非负值',
+    enabled tinyint NOT NULL DEFAULT 0 COMMENT '是否启用；仅启用内容可进入客户侧可见内容集合。0 表示否或停用，1 表示是或启用',
     PRIMARY KEY (id),
     KEY idx_news_enabled_publication (enabled, del, publication_time, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='News';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻封面、发布时点、浏览量和启用状态';
 
 CREATE TABLE IF NOT EXISTS nv_news_variant (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
-    news_id bigint NOT NULL COMMENT 'News ID',
-    locale varchar(20) NOT NULL COMMENT 'Content Locale',
-    title varchar(255) NOT NULL COMMENT '标题',
-    body mediumtext NOT NULL COMMENT '原样保存的 Body HTML',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    news_id bigint NOT NULL COMMENT '所属新闻主键',
+    locale varchar(20) NOT NULL COMMENT '内容语言代码，取 en-US、ha-NG 或 yo-NG；未提供请求语言版本时回退英语',
+    title varchar(255) NOT NULL COMMENT '当前语言的内容标题',
+    body mediumtext NOT NULL COMMENT '按校验通过的原文存储的富文本 HTML；图片以 data-object-key 保存稳定身份，不存储展示 src',
     PRIMARY KEY (id),
     UNIQUE KEY uk_news_variant_locale (news_id, locale),
     KEY idx_news_variant_title (title)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='News Content Variant';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻所属的多语言标题与正文，无独立生命周期';
 
 CREATE TABLE IF NOT EXISTS nv_announcement (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
-    del tinyint NOT NULL DEFAULT 0 COMMENT '删除标记',
-    create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
-    update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
-    enabled tinyint NOT NULL DEFAULT 0 COMMENT '启用状态',
-    published_at datetime(6) DEFAULT NULL COMMENT '最近一次发布时间（UTC）',
-    scope varchar(32) NOT NULL COMMENT 'ALL_CUSTOMERS 或 SPECIFIC_CUSTOMERS',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    del tinyint NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0 表示有效，1 表示已删除',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '记录最近更新时间，使用 UTC 时间点；尚未更新时可为空',
+    enabled tinyint NOT NULL DEFAULT 0 COMMENT '是否启用；仅启用内容可进入客户侧可见内容集合。0 表示否或停用，1 表示是或启用',
+    published_at datetime(6) DEFAULT NULL COMMENT '最近一次启用公告的 UTC 时间点；从未启用为 NULL，不等同于创建或编辑时间',
+    scope varchar(32) NOT NULL COMMENT '公告受众：ALL_CUSTOMERS 全部客户、SPECIFIC_CUSTOMERS 指定客户集合',
     PRIMARY KEY (id),
     KEY idx_announcement_scope_enabled (
         scope, enabled, del, published_at, id
@@ -66,38 +66,38 @@ CREATE TABLE IF NOT EXISTS nv_announcement (
     CONSTRAINT ck_announcement_scope CHECK (
         scope IN ('ALL_CUSTOMERS', 'SPECIFIC_CUSTOMERS')
     )
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Announcement';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告受众范围、启用状态及最近发布时间';
 
 CREATE TABLE IF NOT EXISTS nv_announcement_variant (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
-    announcement_id bigint NOT NULL COMMENT 'Announcement ID',
-    locale varchar(20) NOT NULL COMMENT 'Content Locale',
-    title varchar(255) NOT NULL COMMENT '标题',
-    body mediumtext NOT NULL COMMENT '原样保存的 Body HTML',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    announcement_id bigint NOT NULL COMMENT '所属公告主键',
+    locale varchar(20) NOT NULL COMMENT '内容语言代码，取 en-US、ha-NG 或 yo-NG；未提供请求语言版本时回退英语',
+    title varchar(255) NOT NULL COMMENT '当前语言的内容标题',
+    body mediumtext NOT NULL COMMENT '按校验通过的原文存储的富文本 HTML；图片以 data-object-key 保存稳定身份，不存储展示 src',
     PRIMARY KEY (id),
     UNIQUE KEY uk_announcement_variant_locale (announcement_id, locale)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Announcement Content Variant';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告所属的多语言标题与正文，无独立生命周期';
 
 CREATE TABLE IF NOT EXISTS nv_announcement_recipient (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
-    announcement_id bigint NOT NULL COMMENT 'Targeted Announcement ID',
-    customer_id bigint NOT NULL COMMENT 'Announcement Recipient Customer ID',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    announcement_id bigint NOT NULL COMMENT '所属公告主键',
+    customer_id bigint NOT NULL COMMENT '客户主键，与 RBAC 用户主键不同',
     PRIMARY KEY (id),
     UNIQUE KEY uk_announcement_recipient (announcement_id, customer_id),
     KEY idx_announcement_recipient_customer (customer_id, announcement_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Announcement Recipient';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='定向公告与指定客户收件人的归属关系';
 
 CREATE TABLE IF NOT EXISTS nv_about_us_variant (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
-    locale varchar(20) NOT NULL COMMENT 'Content Locale',
-    body mediumtext NOT NULL COMMENT '原样保存的 Body HTML',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '记录主键',
+    locale varchar(20) NOT NULL COMMENT '内容语言代码，取 en-US、ha-NG 或 yo-NG；未提供请求语言版本时回退英语',
+    body mediumtext NOT NULL COMMENT '按校验通过的原文存储的富文本 HTML；图片以 data-object-key 保存稳定身份，不存储展示 src',
     PRIMARY KEY (id),
     UNIQUE KEY uk_about_us_variant_locale (locale)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='About Us Content Variant';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='关于我们单例内容的各语言正文，无独立生命周期';
 
 ALTER TABLE nv_setting_log
-    MODIFY COLUMN old_value varchar(4000) DEFAULT NULL COMMENT '变更前规范值',
-    MODIFY COLUMN new_value varchar(4000) DEFAULT NULL COMMENT '变更后规范值';
+    MODIFY COLUMN old_value varchar(4000) DEFAULT NULL COMMENT '变更前规范值；首次创建尚不存在的配置时为 NULL',
+    MODIFY COLUMN new_value varchar(4000) DEFAULT NULL COMMENT '变更后规范值；删除可选配置时为 NULL';
 
 INSERT INTO nv_setting (name, value)
 SELECT 'SUPPORT_HOURS', '10:00 - 22:00'
@@ -250,7 +250,7 @@ LEFT JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE (seed.parent_name = 'ROOT' OR parent.id IS NOT NULL)
   AND NOT EXISTS (SELECT 1 FROM az_menu menu WHERE menu.name = seed.name);
 
--- A second pass inserts descendants whose parent was created by the first pass.
+-- 第二轮插入父菜单已在首轮创建的下级菜单。
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
     component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in
@@ -263,7 +263,7 @@ JOIN az_menu parent ON parent.name = seed.parent_name AND parent.del = 0
 WHERE seed.parent_name <> 'ROOT'
   AND NOT EXISTS (SELECT 1 FROM az_menu menu WHERE menu.name = seed.name);
 
--- A third pass inserts button descendants after their resource menus exist.
+-- 第三轮在资源菜单存在后插入下级按钮。
 INSERT INTO az_menu (
     del, create_time, update_time, pid, type, status, access_code, name, path,
     component, affix_tab, hide_in_menu, keep_alive, icon, `order`, title, built_in

@@ -7,7 +7,11 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { useAuthStore } from '#/stores';
 
-type LoginAction = ActionSheetAction & { value: 'login' };
+/** 身份入口操作项，选择后进入客户登录。 */
+type LoginAction = {
+  /** 登录操作的固定标识 login。 */
+  value: 'login';
+} & ActionSheetAction;
 
 defineOptions({ name: 'AuthLayout' });
 

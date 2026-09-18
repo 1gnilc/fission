@@ -10,6 +10,7 @@ import { getSystemTheme, SYSTEM_THEME_QUERIES } from '#/utils/theme';
 const DEFAULT_THEME: Theme = 'dark';
 const FALLBACK_THEME: ConfigProviderTheme = 'dark';
 
+/** 客户主题偏好；system 跟随系统，light 和 dark 为固定主题。 */
 export type Theme = 'system' | ConfigProviderTheme;
 
 const useThemeStore = defineStore(

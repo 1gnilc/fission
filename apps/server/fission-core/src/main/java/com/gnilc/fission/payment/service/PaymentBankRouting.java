@@ -4,10 +4,13 @@ import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 
 import java.util.Map;
 
-/** Provider-specific routing codes owned by one Payment Bank. */
+/** 一个支付银行当前可用的 Provider 路由值集合；构造时复制映射供选择通道使用。 */
 public final class PaymentBankRouting {
+    /** 路由集合所属支付银行 ID。 */
     private final Long paymentBankId;
+    /** 构建路由集合时的银行展示名称。 */
     private final String bankName;
+    /** Provider 到银行代码的不可修改映射；缺少键表示不支持对应 Provider。 */
     private final Map<PaymentProvider, String> providerBankCodes;
 
     public PaymentBankRouting(

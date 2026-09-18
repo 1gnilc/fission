@@ -12,26 +12,42 @@ import NavBar from '#/components/nav-bar/index.vue';
 import { uploadImage } from '#/composables/use-image-upload';
 import { useAuthStore, useThemeStore } from '#/stores';
 
+/** 客户设置页可编辑或触发的设置项目标识。 */
 type SettingKey = 'avatar' | 'cache' | 'email' | 'nickname' | 'theme';
 
+/** 客户设置列表项的图标、标签和操作身份。 */
 interface SettingItem {
+  /** 设置项图标的强调色，可使用 CSS 变量。 */
   accent: string;
+  /** 设置项图标名称。 */
   icon: string;
+  /** 决定设置交互的业务标识。 */
   key: SettingKey;
+  /** 设置项本地化标签的消息键。 */
   label: string;
 }
 
+/** 客户主题选择器中的显示选项。 */
 interface ThemeOption {
+  /** 主题名称的本地化消息键。 */
   label: string;
+  /** 选择后保存的固定主题或跟随系统设置。 */
   value: Theme;
 }
 
+/** 客户设置页的资料展示草稿；可选响应字段统一转为空字符串，电话身份只读。 */
 interface Profile {
+  /** 头像受管图片对象键；没有头像时为空字符串。 */
   avatarObjectKey: string;
+  /** 头像显示地址；没有头像时为空字符串。 */
   avatarUrl: string;
+  /** 邮箱显示和编辑值；未设置时为空字符串。 */
   email: string;
+  /** 客户昵称。 */
   nickname: string;
+  /** 本地手机号，与国际电话区号共同构成客户身份。 */
   phone: string;
+  /** 国际电话区号，不含 +；与本地手机号共同构成客户身份。 */
   dialCode: string;
 }
 

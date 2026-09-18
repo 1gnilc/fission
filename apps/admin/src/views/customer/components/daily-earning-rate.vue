@@ -19,7 +19,9 @@ import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 客户每日收益率覆盖表单；清空输入恢复按产品默认比例计算。 */
 interface DailyEarningRateForm {
+  /** 待设置的百分比，百分数的十进制字符串，例如 1.00 表示 1%；空白提交为 null，数值范围 0.01%–100.00%。 */
   dailyEarningRateOverride: string;
 }
 
@@ -84,7 +86,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!open) return;
     loaded.value = false;
     saved.value = false;
-    customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
+    /** 打开客户操作抽屉时传入的目标身份。 */
+    customerId.value = drawerApi.getData<{
+      /** 本次操作或查看的客户 ID，以十进制字符串传输。 */
+      customerId: string;
+    }>().customerId;
     drawerApi.setState({
       loading: true,
       title: $t('customer.drawer.dailyEarningRateTitle'),

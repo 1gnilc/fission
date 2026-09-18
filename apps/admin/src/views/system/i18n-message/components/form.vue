@@ -20,16 +20,25 @@ import {
   I18N_MESSAGE_MAX_CODE_POINTS,
 } from '../validation';
 
+/** 动态消息创建或编辑抽屉的分类候选和当前消息。 */
 export interface I18nMessageFormDrawerData {
+  /** 当前已有的动态消息分类。 */
   categories: string[];
+  /** 待编辑的动态消息；省略时创建新消息。 */
   row?: I18nMessageApi.MessageItem;
 }
 
+/** 动态消息编辑草稿，消息键身份独立于分类。 */
 interface MessageForm {
+  /** 动态消息的管理分类，不参与消息键身份。 */
   category: string;
+  /** 是否编辑已有消息，用于限制更改消息键身份。 */
   editing: boolean;
+  /** 英语消息文本。 */
   enUS: string;
+  /** 跨语言、跨分类唯一的动态消息键。 */
   messageKey: string;
+  /** 可选的简体中文消息文本。 */
   zhCN?: string;
 }
 

@@ -2,12 +2,18 @@ import type { PageResult } from '#/api/pagination';
 
 import { computed, onScopeDispose, ref, shallowRef } from 'vue';
 
+/** 客户业务列表的分页加载契约，支持独立取消过期请求。 */
 interface PaginationOptions<T> {
+  /** 按给定页码和页大小查询记录，调用方应透传取消信号。 */
   loadPage: (request: {
+    /** 本次请求页码，从 1 开始。 */
     currentPage: number;
+    /** 本次请求每页记录数。 */
     pageSize: number;
+    /** 列表销毁或请求被替代时使用的取消信号。 */
     signal: AbortSignal;
   }) => Promise<PageResult<T>>;
+  /** 本列表每页加载的记录数。 */
   pageSize: number;
 }
 

@@ -21,24 +21,36 @@ import {
 
 const emit = defineEmits<{ success: [] }>();
 
-type PaymentChannelForm = Omit<
+/** 支付渠道编辑草稿；可选查询地址在表单中用空字符串表示关闭。 */
+type PaymentChannelForm = {
+  /** SHPay 应用 ID 草稿；非 SHPay 或未填写时为空字符串，提交前按服务商转换。 */
+  appId: string;
+  /** 收款查单地址草稿；空白提交为 null，关闭该查询能力。 */
+  collectionOrderQueryEndpoint: string;
+  /** 收款查询独立密钥；首次启用地址时必填，已有查询配置时空白保留原值，清空地址时须空白。 */
+  collectionOrderQuerySecret: string;
+  /** 收款发起密钥；创建时必填，更新时省略或空白保留原值。 */
+  collectionSecret: string;
+  /** 待编辑渠道 ID；创建时省略。 */
+  id?: string;
+  /** 商户余额查询地址草稿；空白提交为 null，关闭该查询能力。 */
+  mchBalanceQueryEndpoint: string;
+  /** 商户余额查询独立密钥；首次启用地址时必填，已有查询配置时空白保留原值，清空地址时须空白。 */
+  mchBalanceQuerySecret: string;
+  /** 非 SHPay 的服务商渠道编码草稿；SHPay 或未填写时为空字符串，提交前按服务商转换。 */
+  providerChannelCode: string;
+  /** 转账查单地址草稿；空白提交为 null，关闭该查询能力。 */
+  transferOrderQueryEndpoint: string;
+  /** 转账查询独立密钥；首次启用地址时必填，已有查询配置时空白保留原值，清空地址时须空白。 */
+  transferOrderQuerySecret: string;
+  /** 转账发起密钥；创建时必填，更新时省略或空白保留原值。 */
+  transferSecret: string;
+} & Omit<
   PaymentChannelApi.PaymentChannelInput,
   | 'collectionOrderQueryEndpoint'
   | 'mchBalanceQueryEndpoint'
   | 'transferOrderQueryEndpoint'
-> & {
-  appId: string;
-  collectionOrderQueryEndpoint: string;
-  collectionOrderQuerySecret: string;
-  collectionSecret: string;
-  id?: string;
-  mchBalanceQueryEndpoint: string;
-  mchBalanceQuerySecret: string;
-  providerChannelCode: string;
-  transferOrderQueryEndpoint: string;
-  transferOrderQuerySecret: string;
-  transferSecret: string;
-};
+>;
 
 const DEFAULT_PAYMENT_CHANNEL_PRIORITY = 0;
 const CONFIGURATION_MAX_LENGTH = 512;

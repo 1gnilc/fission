@@ -22,9 +22,13 @@ import {
   REFERRAL_TIERS,
 } from '#/views/team/referral-tier/model';
 
+/** 我的页面快捷业务入口。 */
 interface QuickAction {
+  /** 入口图标名称。 */
   icon: string;
+  /** 入口显示文本的本地化消息键。 */
   label: string;
+  /** 可选目标地址；没有配置时由入口自身处理交互。 */
   to?: string;
 }
 

@@ -16,6 +16,7 @@ import { $t } from '#/locales';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 权限创建或编辑草稿；继承权限字段，未填写字段允许省略。 */
 type PermissionForm = Partial<
   Pick<
     PermissionApi.Permission,

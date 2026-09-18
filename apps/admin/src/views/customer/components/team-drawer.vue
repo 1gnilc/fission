@@ -26,7 +26,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
       teamInfo.value = undefined;
       return;
     }
-    customerId.value = drawerApi.getData<{ customerId: string }>().customerId;
+    /** 打开客户操作抽屉时传入的目标身份。 */
+    customerId.value = drawerApi.getData<{
+      /** 本次操作或查看的客户 ID，以十进制字符串传输。 */
+      customerId: string;
+    }>().customerId;
     drawerApi.setState({ title: $t('customer.drawer.teamTitle') });
     await load();
   },

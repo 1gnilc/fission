@@ -22,21 +22,36 @@ import {
 } from '#/composables/use-image-upload';
 import { $t } from '#/locales';
 
+/** 轮播图创建或编辑抽屉的初始数据。 */
 export interface BannerFormDrawerData {
+  /** 待编辑的轮播图记录；省略时创建新记录。 */
   row?: ContentApi.Banner;
 }
 
+/** 轮播图编辑表单，包含受管图片引用与本地上传列表。 */
 interface BannerForm {
+  /** 当前待上传或已展示的图片文件列表，最多一张。 */
   files: UploadUserFile[];
+  /** 被编辑的轮播图 ID；创建时省略。 */
   id?: string;
+  /** 受管图片对象键。 */
   imageObjectKey: string;
+  /** 显示顺序，数值越小越靠前。 */
   sort: number;
 }
 
 const emit = defineEmits<{ success: [] }>();
 const initialValues = ref<BannerForm>();
 const saved = ref(false);
-let uploadedImage: undefined | { fileUid: number; objectKey: string };
+/** 当前表单已成功上传的图片快照，避免保存重试时重复上传同一文件。 */
+let uploadedImage:
+  | {
+      /** 本地上传列表中的文件唯一标识，用于匹配当前所选文件。 */
+      fileUid: number;
+      /** 已成功上传并确认的受管图片对象键。 */
+      objectKey: string;
+    }
+  | undefined;
 
 function onFileChange(file: UploadFile, files: UploadFiles) {
   uploadedImage = undefined;

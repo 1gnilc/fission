@@ -11,13 +11,19 @@ import {
 } from '#/api/core';
 import { router } from '#/router';
 
+/** 客户登录输入，保留所选国际区号、本地手机号和登录密码。 */
 interface LoginParams {
+  /** 界面选择的国际区号，可带 +；发送请求前去除 +。 */
   dialCode: string;
+  /** 登录密码。 */
   password: string;
+  /** 本地手机号，与国际电话区号共同构成客户身份。 */
   phone: string;
 }
 
+/** 客户会话令牌；尚未登录或退出后为 null。 */
 type Token = null | string;
+/** 会话中缓存的当前客户资料，字段契约沿用客户查询结果。 */
 type UserInfo = Customer;
 
 export const useAuthStore = defineStore(

@@ -21,9 +21,13 @@ import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 充值金额与赠金档位编辑草稿。 */
 interface DepositAmountForm {
+  /** 充值目标金额，NGN 十进制字符串，最多两位有效小数；空字符串表示尚未输入。 */
   amount: string;
+  /** 该档位可获得的赠金，NGN 十进制字符串，最多两位有效小数；空字符串表示尚未输入。 */
   gift: string;
+  /** 待编辑档位 ID；创建时省略。 */
   id?: string;
 }
 

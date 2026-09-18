@@ -18,12 +18,17 @@ import { useReferralTierOptions } from '../data';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 管理员手动设置客户推荐等级的表单。 */
 interface ReferralTierForm {
+  /** 选中的推荐等级；尚未选择时省略，提交时必填。 */
   tier?: CustomerApi.ReferralTier;
 }
 
+/** 打开推荐等级抽屉时的目标客户与当前等级。 */
 interface ReferralTierPayload {
+  /** 客户 ID，以十进制字符串传输。 */
   customerId: string;
+  /** 客户当前推荐等级；未提供时由表单初始化。 */
   tier?: CustomerApi.ReferralTier;
 }
 

@@ -4,18 +4,18 @@
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS sys_i18n (
-    id bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
-    category varchar(64) NOT NULL COMMENT '消息分类，例如 default、admin',
-    message_key varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '国际化 key，大小写敏感',
-    locale varchar(20) NOT NULL COMMENT '语言代码，例如 zh-CN',
-    i18n_value text NOT NULL COMMENT '翻译值',
-    create_time datetime(6) NOT NULL COMMENT '创建时间（UTC）',
-    update_time datetime(6) DEFAULT NULL COMMENT '更新时间（UTC）',
+    id bigint NOT NULL AUTO_INCREMENT COMMENT '单语言翻译记录主键',
+    category varchar(64) NOT NULL COMMENT '消息分类：default 或 admin；分类限定语言包范围，不改变消息键身份',
+    message_key varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '全局消息键，大小写敏感；与语言组合唯一，不按分类区分',
+    locale varchar(20) NOT NULL COMMENT '动态翻译语言代码：zh-CN 或 en-US',
+    i18n_value text NOT NULL COMMENT '消息键在指定语言下的翻译原文',
+    create_time datetime(6) NOT NULL COMMENT '记录创建时间，使用 UTC 时间点',
+    update_time datetime(6) DEFAULT NULL COMMENT '记录最近更新时间，使用 UTC 时间点；尚未更新时可为空',
     PRIMARY KEY (id),
     UNIQUE KEY uk_message_key_locale (message_key, locale),
     KEY idx_category_message_key (category, message_key),
     KEY idx_category_locale_key (category, locale, message_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='动态国际化消息';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按全局消息键和语言存储的动态翻译';
 
 SET @has_i18n_client_column := (
     SELECT COUNT(*)
@@ -33,16 +33,15 @@ SET @has_i18n_category_column := (
 );
 SET @rename_i18n_client_sql := IF(
     @has_i18n_client_column = 1 AND @has_i18n_category_column = 0,
-    'ALTER TABLE sys_i18n CHANGE COLUMN client category varchar(64) NOT NULL COMMENT ''消息分类，例如 default、admin''',
+    'ALTER TABLE sys_i18n CHANGE COLUMN client category varchar(64) NOT NULL COMMENT ''消息分类：default 或 admin；分类限定语言包范围，不改变消息键身份''',
     'SELECT 1'
 );
 PREPARE rename_i18n_client_stmt FROM @rename_i18n_client_sql;
 EXECUTE rename_i18n_client_stmt;
 DEALLOCATE PREPARE rename_i18n_client_stmt;
 
--- The old client-scoped identity allowed duplicate Key/locale pairs. Prefer the
--- admin value, collapse the remainder deterministically, then map other clients
--- to the default category before creating the global unique index.
+-- 旧的客户端范围允许重复的 Key/locale 组合。优先保留 admin 值，按确定顺序合并其余重复项，
+-- 再将其他客户端映射到 default 分类，最后创建全局唯一索引。
 DELETE duplicate_message
 FROM sys_i18n duplicate_message
 JOIN sys_i18n keeper

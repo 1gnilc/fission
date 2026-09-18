@@ -11,52 +11,34 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
 
-/**
- * 动态国际化消息表映射。
- *
- * <p>每条记录表示某个消息 key 的单语言翻译。</p>
- */
+/** 动态国际化消息的单语言持久化记录，消息键在分类之间保持全局唯一。 */
 @Data
 @TableName("sys_i18n")
 public class I18nMessageBo implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    /**
-     * 主键 ID。
-     */
+    /** 记录主键。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /**
-     * 消息分类，用于组织消息并限定运行时语言包范围。
-     */
+    /** 动态消息分类，取 default 或 admin；用于分组及运行时语言包范围，不改变消息键身份。 */
     private String category;
 
-    /**
-     * 国际化消息 key，使用点分路径表示消息层级。
-     */
+    /** 全局唯一的动态消息键，以点分路径表示层级，身份不随消息分类改变。 */
     private String messageKey;
 
-    /**
-     * 语言代码，例如 zh-CN、en-US。
-     */
+    /** 该翻译的语言代码，当前动态消息支持 zh-CN、en-US。 */
     private String locale;
 
-    /**
-     * 当前消息 key 和语言对应的翻译值。
-     */
+    /** 该消息键在指定语言下的翻译原文。 */
     private String i18nValue;
 
-    /**
-     * 创建时间。
-     */
+    /** 记录创建时间，使用 UTC 时间点。 */
     @TableField(fill = FieldFill.INSERT)
     private Instant createTime;
 
-    /**
-     * 更新时间。
-     */
+    /** 记录最近更新时间，使用 UTC 时间点；尚未更新时可为空。 */
     @TableField(fill = FieldFill.UPDATE)
     private Instant updateTime;
 }

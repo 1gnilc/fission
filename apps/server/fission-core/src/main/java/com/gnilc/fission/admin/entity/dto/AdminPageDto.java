@@ -4,24 +4,16 @@ import com.gnilc.common.utils.PageParams;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/**
- * 后台管理员分页查询条件。
- */
+/** 后台管理员分页查询的可选筛选条件。 */
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class AdminPageDto extends PageParams {
-    /**
-     * 登录用户名。
-     */
+    /** 精确匹配的可选登录用户名；空白值不筛选。 */
     private String username;
 
-    /**
-     * 昵称。
-     */
+    /** 模糊匹配的可选昵称；空白值不筛选。 */
     private String nickname;
 
-    /**
-     * 启用状态。
-     */
+    /** 精确匹配的启用状态；null 表示不筛选。 */
     private Boolean status;
 }

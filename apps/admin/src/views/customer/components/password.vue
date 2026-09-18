@@ -15,8 +15,11 @@ import { isValidCustomerPassword } from '../validation';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 管理员替换指定客户登录密码的表单，不需要旧密码。 */
 interface PasswordForm {
+  /** 新密码的二次输入，仅用于界面一致性校验。 */
   confirmPassword: string;
+  /** 新登录密码；提交时遵守客户密码规则。 */
   newPassword: string;
 }
 
@@ -61,7 +64,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
 
-    const customerId = drawerApi.getData<{ customerId: string }>().customerId;
+    /** 打开客户操作抽屉时传入的目标身份。 */
+    const customerId = drawerApi.getData<{
+      /** 本次操作或查看的客户 ID，以十进制字符串传输。 */
+      customerId: string;
+    }>().customerId;
     drawerApi.lock();
     try {
       await replaceCustomerPassword(customerId, values.newPassword);

@@ -6,10 +6,15 @@ export const MAX_PAYMENT_BANK_IMPORT_ROWS = 1000;
 export const MAX_PAYMENT_BANK_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_PAYMENT_BANK_WORKSHEET_ROWS = 5000;
 
+/** 银行导入文件的首表解析与校验结果。 */
 export interface PaymentBankImportParseResult {
+  /** 可提交的银行名称和所选服务商路由编码行。 */
   banks: PaymentBankApi.PaymentBankImport['banks'];
+  /** 已忽略的空白行数量。 */
   blankRowCount: number;
+  /** 非法行在原表中的行号，从 1 开始，包含表头占用位置。 */
   invalidRows: number[];
+  /** 工作表行数或有效银行行数超过导入上限。 */
   tooMany: boolean;
 }
 

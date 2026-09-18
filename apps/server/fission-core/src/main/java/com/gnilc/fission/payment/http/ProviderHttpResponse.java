@@ -10,13 +10,18 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
-/** Provider 有界响应正文、状态及不含敏感内容的大小和摘要元数据。 */
+/** Provider HTTP 响应正文、状态及字节大小和摘要元数据。 */
 @Value
 public class ProviderHttpResponse {
+    /** Provider 返回的 HTTP 状态码，不表示支付业务成功。 */
     int statusCode;
+    /** 按严格 UTF-8 解码的完整响应正文；缺失时为 {@code null}，可能包含敏感数据。 */
     String body;
+    /** Provider 响应的 Content-Type；未提供时可为 {@code null}。 */
     String contentType;
+    /** 原始响应正文的字节数；正文缺失时为零。 */
     int bodyBytes;
+    /** 原始响应字节的 SHA-256 十六进制摘要；正文缺失时为 {@code none}。 */
     String bodySha256;
 
     /** 从原始字节构造响应，并强制执行严格 UTF-8 解码。 */

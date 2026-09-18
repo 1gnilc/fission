@@ -12,77 +12,51 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
 
-/**
- * 后台管理员表映射。
- */
+/** 管理员身份与资料的持久化记录，身份及会话独立于客户。 */
 @Data
 @TableName("sys_admin")
 public class AdminBo implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    /**
-     * 主键 ID。
-     */
+    /** 记录主键。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /**
-     * 删除标记。
-     */
+    /** 逻辑删除标记：0 表示有效，1 表示已删除。 */
     private Integer del;
 
-    /**
-     * 创建时间。
-     */
+    /** 记录创建时间，使用 UTC 时间点。 */
     @TableField(fill = FieldFill.INSERT)
     private Instant createTime;
 
-    /**
-     * 更新时间。
-     */
+    /** 记录最近更新时间，使用 UTC 时间点；尚未更新时可为空。 */
     @TableField(fill = FieldFill.UPDATE)
     private Instant updateTime;
 
-    /**
-     * RBAC 全局用户 ID。
-     */
+    /** 对应的 RBAC 全局用户主键，与客户或管理员主键不同。 */
     private Long userId;
 
-    /**
-     * 登录用户名。
-     */
+    /** 管理员登录用户名。 */
     private String username;
 
-    /**
-     * BCrypt 密码哈希。
-     */
+    /** 管理员登录密码的 BCrypt 哈希。 */
     private String password;
 
-    /**
-     * 昵称。
-     */
+    /** 展示昵称。 */
     private String nickname;
 
-    /**
-     * 头像 S3 对象键。
-     */
+    /** 可选头像的托管图片对象键；未设置时为空。 */
     @TableField(value = "avatar", updateStrategy = FieldStrategy.ALWAYS)
     private String avatarObjectKey;
 
-    /**
-     * 管理员描述。
-     */
+    /** 可选的管理员说明。 */
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String description;
 
-    /**
-     * 默认首页路径。
-     */
+    /** 管理员登录后的默认首页路径。 */
     private String homePath;
 
-    /**
-     * 启用状态。
-     */
+    /** 账户启用状态：true 为启用，false 为停用。 */
     private Boolean status;
 }

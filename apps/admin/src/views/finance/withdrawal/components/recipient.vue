@@ -20,10 +20,15 @@ import {
   isValidRecipientProtocolValue,
 } from '../recipient-validation';
 
+/** 管理员替换单笔提现收款人快照的草稿。 */
 interface RecipientForm {
+  /** 银行账户持有人姓名。 */
   accountHolder: string;
+  /** 银行账号，使用字符串保留前导零；与银行 ID 共同构成账户身份。 */
   accountNumber: string;
+  /** 所选支付银行 ID；未选择时省略，提交时必填。 */
   paymentBankId?: string;
+  /** 可选的收款人修改说明；空白提交为 null。 */
   reason: string;
 }
 

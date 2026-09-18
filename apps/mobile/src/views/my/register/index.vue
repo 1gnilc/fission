@@ -24,7 +24,11 @@ import {
   retainRegistrationDraftForPrivacyPolicy,
 } from './model';
 
-type DialCodeAction = ActionSheetAction & { value: DialCode };
+/** 电话区号选择项，附带实际提交时使用的所选区号。 */
+type DialCodeAction = {
+  /** 包含前导 + 的界面区号；API 请求前去除 +。 */
+  value: DialCode;
+} & ActionSheetAction;
 
 const route = useRoute();
 const router = useRouter();

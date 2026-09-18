@@ -890,23 +890,31 @@ public class WithdrawalTransferService {
         }
     }
 
+    /** 已选定代付尝试的最小身份句柄，不携带可被替换的当前尝试推断。 */
     @Value
     @AllArgsConstructor(access = AccessLevel.PACKAGE)
     public static class AttemptHandle {
+        /** 已创建或已确认可重试的代付尝试交易号。 */
         String transactionNo;
     }
 
+    /** 为一次 Provider 外呼准备的目标 Provider 与代付请求。 */
     @Value
     @AllArgsConstructor(access = AccessLevel.PACKAGE)
     public static class PreparedTransfer {
+        /** 执行该请求的 Provider。 */
         PaymentProvider provider;
+        /** 由本次尝试事实与收款资料构造的代付请求。 */
         TransferInitiationRequest request;
     }
 
+    /** 同一事务中已锁定的代付交易及所属提现记录。 */
     @Value
     @AllArgsConstructor(access = AccessLevel.PRIVATE)
     private static class LockedAttempt {
+        /** 该代付尝试所属的提现记录。 */
         WithdrawalBo withdrawal;
+        /** 按确切交易号锁定的代付支付交易。 */
         PaymentTransactionBo transaction;
     }
 }

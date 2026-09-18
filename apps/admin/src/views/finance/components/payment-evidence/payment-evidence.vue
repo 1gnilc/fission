@@ -24,8 +24,11 @@ import {
 import { useCallbackColumns } from './data';
 import PaymentEvidenceHeading from './payment-evidence-heading.vue';
 
+/** 加载支付发起诊断与服务商回调证据的身份输入。 */
 const props = defineProps<{
+  /** 支付交易数据库 ID，用于读取该交易的发起请求及响应。 */
   paymentTransactionId: string;
+  /** 平台支付交易编号，用于筛选该交易的回调投递证据。 */
   transactionNo: string;
 }>();
 

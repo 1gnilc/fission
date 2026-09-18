@@ -31,18 +31,34 @@ import { useBodyImageUpload } from '../../body-image-upload';
 import { contentLocaleMessageKeys } from '../../message-keys';
 import { hasRichTextContent } from '../../rich-text';
 
+/** 新闻创建或编辑抽屉的初始数据。 */
 export interface NewsFormDrawerData {
+  /** 待编辑的新闻记录；省略时创建新记录。 */
   row?: ContentApi.News;
 }
 
+/** 新闻封面及发布时间表单；语言标题和正文独立保存。 */
 interface NewsFieldsForm {
+  /** 新闻封面受管图片对象键。 */
   coverImageObjectKey: string;
+  /** 当前封面上传或展示文件列表，最多一张。 */
   files: UploadUserFile[];
+  /** 被编辑的新闻 ID；创建时省略。 */
   id?: string;
+  /** 编辑器中的本地发布时间文本，提交前转换为 UTC Instant。 */
   publicationTime: string;
 }
 
-type VariantForm = Record<ContentApi.Locale, { body: string; title: string }>;
+/** 新闻按语言组织的标题和正文草稿；未填写的可选语言为空字符串。 */
+type VariantForm = Record<
+  ContentApi.Locale,
+  {
+    /** 该语言的富文本正文草稿。 */
+    body: string;
+    /** 该语言的标题草稿。 */
+    title: string;
+  }
+>;
 
 const emit = defineEmits<{ success: [] }>();
 const variants = ref<VariantForm>(createEmptyVariants());
@@ -50,7 +66,15 @@ const initialFields = ref<NewsFieldsForm>();
 const initialVariants = ref<VariantForm>();
 const activeLocale = ref<ContentApi.Locale>('en-US');
 const saved = ref(false);
-let uploadedImage: undefined | { fileUid: number; objectKey: string };
+/** 当前表单已成功上传的图片快照，避免保存重试时重复上传同一文件。 */
+let uploadedImage:
+  | {
+      /** 本地上传列表中的文件唯一标识，用于匹配当前所选文件。 */
+      fileUid: number;
+      /** 已成功上传并确认的受管图片对象键。 */
+      objectKey: string;
+    }
+  | undefined;
 
 const bodyImages = useBodyImageUpload({
   failed: 'news.messages.bodyImageUploadFailed',

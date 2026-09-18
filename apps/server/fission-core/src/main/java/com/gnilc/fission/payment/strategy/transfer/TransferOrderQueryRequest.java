@@ -6,12 +6,17 @@ import lombok.Value;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** 使用交易快照订单事实和当前通道配置查询代付订单的请求。 */
+/** 查询代付订单的请求，组合尝试快照事实和当前查询配置。 */
 @Value
 public class TransferOrderQueryRequest {
+    /** 当前查询配置；未配置该查询能力时可为 {@code null}，由协议实现报告不支持。 */
     PaymentQueryConfig config;
+    /** 待查询交易的平台支付交易号。 */
     String transactionNo;
+    /** 本次代付尝试的正整数 NGN 净额快照，用于核对 Provider 查询结果。 */
     BigDecimal amount;
+    /** 本地交易冻结的发起 UTC 时间点，用于协议订单绑定。 */
     Instant initiatedAt;
+    /** 本地已绑定的 Provider 父交易编号；尚未取得时可为 {@code null}。 */
     String providerTransactionNo;
 }

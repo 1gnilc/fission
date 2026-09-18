@@ -28,9 +28,7 @@ import java.util.regex.Pattern;
 
 import static com.gnilc.fission.payment.PaymentTransactionDataRules.MAX_BYTES;
 
-/**
- * Callback HTTP 请求的不可变快照，同时保留验签字段和可安全落库的脱敏原文。
- */
+/** 单次回调请求的只读快照，分别保留验签所需字段和可落库的脱敏报文。 */
 @Value
 public final class ProviderCallbackRequestSnapshot {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProviderCallbackRequestSnapshot.class);
@@ -46,10 +44,15 @@ public final class ProviderCallbackRequestSnapshot {
             "(?i)(^|[&\\s])((?:sign|signature|secret|key|receive_account"
                     + "|receiveAccount|account_number|accountNumber)=)[^&\\s]*");
 
+    /** 原始字段名到全部值的映射，保留重复值供协议校验，不可作为脱敏日志直接输出。 */
     Map<String, List<String>> fieldValues;
+    /** 按大小上限保留并脱敏的报文文本，用于审计而非验签。 */
     String sanitizedPayload;
+    /** 按一百九十一个字符上限保留的请求 Content-Type，缺失时可为 {@code null}。 */
     String contentType;
+    /** 报文是否超过大小上限而被截断；截断请求不能进入正常验签应用。 */
     boolean truncated;
+    /** 捕获或解析阶段的稳定错误码；未发现该类错误时为 {@code null}，仍需后续协议验签。 */
     String validationErrorCode;
 
     /** 有界读取并解析 JSON、表单或文本请求，不采集来源 IP。 */

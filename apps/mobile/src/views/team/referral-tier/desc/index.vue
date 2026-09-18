@@ -24,6 +24,7 @@ const loadError = ref(false);
 const rules = ref<ReferralApi.TierRule[]>([]);
 const currentTier = ref<ReferralApi.Tier>('REGULAR');
 const qualifiedDirectReferralCount = ref('0');
+/** 等级进度显示状态：当前等级、已经达到或尚未达到。 */
 type TierProgressStatus = 'current' | 'reached' | 'unreached';
 const referralTierMessageKeys = {
   DIAMOND: 'team.referralTier.diamond',

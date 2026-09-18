@@ -5,9 +5,13 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
+/** 客户底部导航入口。 */
 interface TabbarDestination {
+  /** 导航项的 Vant 图标名。 */
   icon: string;
+  /** 目标导航路由名。 */
   name: TabbarRouteName;
+  /** 已本地化的导航显示文本。 */
   text: string;
 }
 

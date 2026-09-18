@@ -2,15 +2,13 @@ package com.gnilc.fission.customer.entity.vo;
 
 import lombok.Data;
 
-/**
- * Customer 登录令牌。
- */
+/** 客户独立会话的访问及刷新令牌。 */
 @Data
 public class CustomerTokenVo {
-    /** Customer Session 的 Access Token。 */
+    /** 当前身份会话的 Bearer 访问令牌。 */
     private String accessToken;
 
-    /** Customer Session 的 Refresh Token。 */
+    /** 当前身份会话的刷新令牌，用于续期该会话。 */
     private String refreshToken;
 
     /**

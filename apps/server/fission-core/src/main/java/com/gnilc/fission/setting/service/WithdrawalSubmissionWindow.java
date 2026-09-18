@@ -12,13 +12,18 @@ import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
 
-/** 提现申请允许时间，由后台配置的星期、时段和时区共同定义。 */
+/** 使用独立配置时区、星期和日内时段判定的提现申请时间限制。 */
 @Value
 public class WithdrawalSubmissionWindow {
+    /** 是否启用时间限制；false 时任何时刻均允许提交。 */
     boolean enabled;
+    /** 配置时区内允许提交的星期集合；启用限制时非空，构造后不可修改。 */
     Set<DayOfWeek> allowedWeekdays;
+    /** 配置时区内的日内开始时间，包含此时刻。 */
     LocalTime startTime;
+    /** 配置时区内的日内结束时间，不包含此时刻；启用限制时必须晚于开始时间。 */
     LocalTime endTime;
+    /** 提现申请时间限制使用的独立 IANA 时区。 */
     ZoneId timeZone;
 
     public WithdrawalSubmissionWindow(

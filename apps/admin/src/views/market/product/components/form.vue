@@ -31,15 +31,34 @@ import { isValidMarketName } from '../../validation';
 
 const emit = defineEmits<{ success: [] }>();
 
-type ProductFormValues = MarketApi.ProductCreateInput & {
+/** 收益产品创建或编辑表单；业务字段沿用创建输入，额外维护图片上传状态。 */
+type ProductFormValues = {
+  /** 产品图片的本地上传或展示列表。 */
   files: UploadUserFile[];
+  /** 待编辑产品 ID；创建时省略。 */
   id?: string;
-};
+} & MarketApi.ProductCreateInput;
 
-const categoryOptions = ref<{ label: string; value: string }[]>([]);
+/** 收益产品编辑时可选择的产品分类。 */
+const categoryOptions = ref<
+  {
+    /** 分类的显示名称。 */
+    label: string;
+    /** 分类 ID，以十进制字符串传输。 */
+    value: string;
+  }[]
+>([]);
 const initialValues = ref<Partial<ProductFormValues>>();
 const saved = ref(false);
-let uploadedImage: undefined | { fileUid: number; objectKey: string };
+/** 当前表单已成功上传的图片快照，避免保存重试时重复上传同一文件。 */
+let uploadedImage:
+  | {
+      /** 本地上传列表中的文件唯一标识，用于匹配当前所选文件。 */
+      fileUid: number;
+      /** 已成功上传并确认的受管图片对象键。 */
+      objectKey: string;
+    }
+  | undefined;
 
 function onFileChange(file: UploadFile, files: UploadFiles) {
   uploadedImage = undefined;

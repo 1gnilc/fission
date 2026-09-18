@@ -10,7 +10,7 @@ import utc from 'dayjs/plugin/utc.js';
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
 
-/** Dashboard 统计组件使用的本地闭区间。 */
+/** 统计页面显示时区中的本地起止时间二元组，格式 YYYY-MM-DD HH:mm:ss，包含两端；提交前转成 UTC。 */
 export type StatisticsDateTimeRange = [string, string];
 
 export const STATISTICS_RANGE_PRESETS = [
@@ -24,6 +24,7 @@ export const STATISTICS_RANGE_PRESETS = [
   'LAST_MONTH',
 ] as const;
 
+/** 统计时间范围预设，包含自然日、最近时段和月份。 */
 export type StatisticsRangePreset = (typeof STATISTICS_RANGE_PRESETS)[number];
 
 const DATE_TIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';

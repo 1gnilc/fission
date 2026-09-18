@@ -4,13 +4,13 @@ import com.gnilc.common.utils.PageParams;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** 指定 Customer 的 Team Customer 层级分页输入。 */
+/** 后台按指定客户和推荐层级查询团队成员的输入。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class CustomerTeamPageDto extends PageParams {
-    /** 团队所属 Customer ID。 */
+    /** 客户主键，与 RBAC 用户主键不同。 */
     private Long customerId;
 
-    /** Team Customer 层级，取值为 1 至 3。 */
+    /** 必填推荐层级，取 1、2、3。 */
     private Integer level;
 }

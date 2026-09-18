@@ -10,13 +10,18 @@ import haNGFlag from '#/assets/flags/ha-NG.png';
 import yoNGFlag from '#/assets/flags/yo-NG.png';
 import zhCNFlag from '#/assets/flags/zh-CN.png';
 
+/** 客户应用支持的界面语言标识。 */
 type AppLocale = SupportedLocale;
 
 const DEFAULT_LOCALE: AppLocale = FALLBACK_LOCALE;
 
+/** 语言选择器中的语言与展示资料。 */
 interface LocaleItem {
+  /** 语言对应的旗帜图标标识。 */
   flags: string;
+  /** 可选择的应用语言。 */
   locale: AppLocale;
+  /** 语言的显示名称。 */
   name: string;
 }
 

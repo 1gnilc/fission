@@ -16,21 +16,30 @@ import {
 import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { $t } from '#/locales';
 
-/** 多选清单中的单个候选项。 */
+/** 角色、权限等授权列表中的可勾选选项。 */
 export interface ChecklistOption {
+  /** 可选的授权资源说明。 */
   description?: string;
+  /** 该选项是否不能由当前操作修改；省略时可修改。 */
   disabled?: boolean;
+  /** 授权资源显示名称。 */
   label: string;
+  /** 授权资源标识，由具体授权操作决定其为 ID 或编码。 */
   value: string;
 }
 
-/** 打开清单 Drawer 时由业务页面传入的加载和保存配置。 */
+/** 授权勾选抽屉的查询和保存契约。 */
 export interface ChecklistDrawerData {
+  /** 载入可选授权资源及当前已选标识。 */
   load: () => Promise<{
+    /** 可供当前操作勾选的授权资源。 */
     options: ChecklistOption[];
+    /** 当前已授予的资源标识列表。 */
     selected: string[];
   }>;
+  /** 提交当前全部已选资源标识并保存授权。 */
   save: (selected: string[]) => Promise<void>;
+  /** 已本地化的授权抽屉标题。 */
   title: string;
 }
 

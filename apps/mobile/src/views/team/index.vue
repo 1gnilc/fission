@@ -11,25 +11,42 @@ import { Decimal, toPlainString } from '@vben/utils/decimal';
 import { getTeamCustomers, getTeamOverview } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 
+/** 团队相对当前客户的推荐层级，只支持 1、2、3。 */
 type TeamLevel = 1 | 2 | 3;
 
+/** 团队成员列表的展示模型，金额和注册时间已格式化，身份信息来自脱敏响应。 */
 interface TeamCustomer {
+  /** 可选的团队客户头像地址。 */
   avatarUrl?: string;
+  /** 累计成功充值入账金额的 NGN 格式化文本，不含赠金与推荐奖励。 */
   deposit: string;
+  /** 脱敏昵称的首个 Unicode 字符，用于无头像时展示。 */
   initial: string;
+  /** 按当前显示时区格式化后的注册时间文本。 */
   joinedAt: string;
+  /** 本次成员列表渲染的稳定行键，不是服务端客户 ID。 */
   key: string;
+  /** 服务端脱敏后的客户昵称。 */
   name: string;
+  /** 服务端合并区号并脱敏后的电话显示文本。 */
   phone: string;
+  /** 是否为合格直推；仅一级团队返回该判断。 */
   qualified?: boolean;
+  /** 累计已支付提现申请金额的 NGN 格式化文本，包含手续费。 */
   withdrawal: string;
 }
 
+/** 某一级团队的页面汇总，数值已格式化，未加载时可使用占位文本。 */
 interface TeamLevelSummary {
+  /** 该层推荐奖励百分比的显示文本；未加载时为 --。 */
   commissionRate: string;
+  /** 相对当前客户的推荐层级。 */
   level: TeamLevel;
+  /** 该层注册人数的显示文本。 */
   registered: string;
+  /** 该层累计推荐奖励的 NGN 显示文本；未加载时为 --。 */
   totalEarned: string;
+  /** 一级团队合格直推人数的显示文本；二、三级不适用，值为 null。 */
   valid: null | string;
 }
 

@@ -1,10 +1,10 @@
 package com.gnilc.fission.statistics.query;
 
-/** 运营统计趋势的时间粒度。 */
+/** 运营统计趋势的自然时间桶粒度。 */
 public enum StatisticsGranularity {
-    /** 每小时一个时间桶。 */
+    /** 按指定时区自然小时生成趋势桶。 */
     HOUR,
 
-    /** 每天一个时间桶。 */
+    /** 按指定时区自然日生成趋势桶。 */
     DAY
 }

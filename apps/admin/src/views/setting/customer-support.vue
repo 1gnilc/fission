@@ -18,10 +18,15 @@ import {
 } from '#/api/setting';
 import { $t } from '#/locales';
 
+/** 客服配置编辑表单；可选链接在表单中以空字符串表示未配置。 */
 interface CustomerSupportForm {
+  /** 客服服务时间的展示文本。 */
   supportHours: string;
+  /** Telegram 机器人链接；空白提交时转换为 null。 */
   telegramBotLink: string;
+  /** Telegram 频道链接；空白提交时转换为 null。 */
   telegramChannelLink: string;
+  /** Telegram 人工客服链接；空白提交时转换为 null。 */
   telegramSupportLink: string;
 }
 

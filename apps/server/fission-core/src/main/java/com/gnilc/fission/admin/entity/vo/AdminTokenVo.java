@@ -2,19 +2,13 @@ package com.gnilc.fission.admin.entity.vo;
 
 import lombok.Data;
 
-/**
- * 后台管理员登录令牌。
- */
+/** 管理员独立会话的访问及刷新令牌。 */
 @Data
 public class AdminTokenVo {
-    /**
-     * Bearer 访问令牌。
-     */
+    /** 当前身份会话的 Bearer 访问令牌。 */
     private String accessToken;
 
-    /**
-     * 刷新令牌。
-     */
+    /** 当前身份会话的刷新令牌，用于续期该会话。 */
     private String refreshToken;
 
     /**

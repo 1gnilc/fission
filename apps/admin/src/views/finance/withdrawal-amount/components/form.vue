@@ -25,8 +25,11 @@ import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 提现整 NGN 档位编辑草稿。 */
 interface WithdrawalAmountForm {
+  /** 提现档位金额，整 NGN 金额，以十进制字符串传输；空字符串表示尚未输入。 */
   amount: string;
+  /** 待编辑档位 ID；创建时省略。 */
   id?: string;
 }
 

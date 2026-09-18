@@ -8,66 +8,42 @@ import lombok.Data;
 import java.time.Instant;
 import java.util.List;
 
-/**
- * 后台管理员资料响应。
- */
+/** 管理员资料及已绑定角色的输出。 */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Data
 public class AdminVo {
-    /**
-     * 管理员 ID。
-     */
+    /** 记录主键。 */
     private Long id;
 
-    /**
-     * 创建时间。
-     */
+    /** 记录创建时间，使用 UTC 时间点。 */
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Instant createTime;
 
-    /**
-     * RBAC 全局用户 ID。
-     */
+    /** 对应的 RBAC 全局用户主键，与客户或管理员主键不同。 */
     private Long userId;
 
-    /**
-     * 登录用户名。
-     */
+    /** 管理员登录用户名。 */
     private String username;
 
-    /**
-     * 昵称。
-     */
+    /** 展示昵称。 */
     private String nickname;
 
-    /**
-     * 头像 S3 对象键。
-     */
+    /** 可选头像的托管图片对象键；未设置时为空。 */
     private String avatarObjectKey;
 
-    /**
-     * 头像公共地址。
-     */
+    /** 由头像对象键派生的可访问地址；未设置头像时为空。 */
     @ObjectKeyToUrl("avatarObjectKey")
     private String avatarUrl;
 
-    /**
-     * 管理员描述。
-     */
+    /** 可选的管理员说明。 */
     private String desc;
 
-    /**
-     * 默认首页路径。
-     */
+    /** 管理员登录后的默认首页路径。 */
     private String homePath;
 
-    /**
-     * 启用状态。
-     */
+    /** 账户启用状态：true 为启用，false 为停用。 */
     private Boolean status;
 
-    /**
-     * 已绑定角色标识。
-     */
+    /** 已绑定的角色编码集合，包含管理员基础访问角色。 */
     private List<String> roleCodes;
 }

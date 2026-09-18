@@ -19,13 +19,19 @@ import { AMOUNT_INPUT_PATTERN } from '#/utils/amount';
 
 const emit = defineEmits<{ success: [] }>();
 
+/** 客户奖励或处罚的金额输入表单。 */
 interface BalanceForm {
+  /** 待调整的正数金额，NGN 十进制字符串，最多两位有效小数；空字符串表示尚未填写。 */
   amount: string;
 }
 
+/** 打开客户余额调整抽屉时的客户和操作快照。 */
 interface BalancePayload {
+  /** 客户 ID，以十进制字符串传输。 */
   customerId: string;
+  /** 确认操作时显示的客户名称。 */
   customerName: string;
+  /** 本次余额操作方向：奖励增加或处罚扣减。 */
   operation: CustomerBalanceOperation;
 }
 

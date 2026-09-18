@@ -10,7 +10,11 @@ import { $t } from '#/locales';
 
 import { transferOrderStatusMessageKeys } from '../../message-keys';
 
-const props = defineProps<{ transactionNo: null | string }>();
+/** 指定已观察转账尝试的只读查单输入。 */
+const props = defineProps<{
+  /** 目标转账尝试的交易编号；尚未有尝试时为 null，不能发起查询。 */
+  transactionNo: null | string;
+}>();
 const queryResult = ref<WithdrawalApi.TransferOrderQueryResult>();
 const querying = ref(false);
 let queryGeneration = 0;

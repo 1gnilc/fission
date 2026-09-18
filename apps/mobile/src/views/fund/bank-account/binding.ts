@@ -4,9 +4,13 @@ import { reactive } from 'vue';
 
 import { bindWithdrawalAccount } from '#/api/core';
 
+/** 客户首次绑定提现银行账户的跨页面草稿，提交成功后清空。 */
 interface WithdrawalAccountFormValues {
+  /** 持卡人姓名草稿；提交时去除首尾空白并合并连续空白。 */
   accountHolder: string;
+  /** 银行账号草稿；提交时去除所有空白并将英文字母转大写。 */
   accountNumber: string;
+  /** 选中的启用银行对象；尚未选择时为 undefined。 */
   paymentBank: FinanceApi.PaymentBank | undefined;
 }
 

@@ -4,19 +4,14 @@ import lombok.Getter;
 
 import java.util.function.Function;
 
-/**
- * 一个由后端注册的 typed Setting 定义。
- *
- * @param <T> 业务值类型
- */
+/** 后端注册的带业务类型的运行时配置定义，负责持久化字符串与业务值转换。 */
 public final class SettingKey<T> {
-    /**
-     * -- GETTER --
-     * 获取 Setting 的唯一名称。
-     */
+    /** 配置的唯一注册名称。 */
     @Getter
     private final String name;
+    /** 将已存储规范字符串解析为业务值的函数，非法内容应拒绝。 */
     private final Function<String, T> parser;
+    /** 将业务值格式化为规范持久化字符串的函数，兼做值校验。 */
     private final Function<T, String> formatter;
 
     /** 创建 typed Setting 定义。 */

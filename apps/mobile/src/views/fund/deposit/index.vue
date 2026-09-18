@@ -78,7 +78,13 @@ async function submitDeposit() {
   if (!canSubmit.value) return;
   submitting.value = true;
   submissionError.value = false;
-  let historyQuery: undefined | { transactionNo?: string };
+  /** 充值发起后返回记录页时携带的定位条件。 */
+  let historyQuery:
+    | {
+        /** 需要突出显示的充值交易编号；发起失败后仅返回列表时省略。 */
+        transactionNo?: string;
+      }
+    | undefined;
   try {
     const href = router.resolve({
       name: 'deposit',

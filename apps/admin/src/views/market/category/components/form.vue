@@ -17,9 +17,11 @@ import { $t } from '#/locales';
 import { isValidCategoryCode, isValidMarketName } from '../../validation';
 
 const emit = defineEmits<{ success: [] }>();
-type ProductCategoryForm = MarketApi.ProductCategoryCreateInput & {
+/** 收益产品分类创建或编辑表单。 */
+type ProductCategoryForm = {
+  /** 待编辑分类 ID；创建时省略。 */
   id?: string;
-};
+} & MarketApi.ProductCategoryCreateInput;
 
 const initialValues = ref<ProductCategoryForm>();
 const saved = ref(false);

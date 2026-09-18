@@ -12,9 +12,13 @@ import { useAuthStore } from '#/stores';
 import { formatNairaString } from '#/utils/money';
 import LedgerRecords from '#/views/fund/ledger/records.vue';
 
+/** 资金页面的业务入口配置。 */
 interface FundAction {
+  /** 入口的 Vant 图标名称。 */
   icon: string;
+  /** 入口显示文本的本地化消息键。 */
   label: string;
+  /** 目标业务页面的路由地址。 */
   to: string;
 }
 

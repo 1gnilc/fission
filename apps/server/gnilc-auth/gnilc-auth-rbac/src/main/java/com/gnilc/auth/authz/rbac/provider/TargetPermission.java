@@ -6,13 +6,16 @@ import java.util.Objects;
 
 /**
  * RBAC 目标权限。
- * <p>
- * 表示访问目标与权限标识之间的绑定关系。
+ *  <p>
+ *  表示访问目标与权限标识之间的绑定关系。
  */
 @Getter
 public class TargetPermission {
+    /** 权限所绑定的访问目标标识，匹配语义由权限提供方约定。 */
     private final String targetIdentifier;
+    /** 目标限定符；为空时不限定同一目标的变体。 */
     private final String targetQualifier;
+    /** 目标所需的权限标识，用于与已授予权限比较。 */
     private final String code;
 
     /**

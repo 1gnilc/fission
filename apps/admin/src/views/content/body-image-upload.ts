@@ -14,8 +14,11 @@ import {
 } from '#/composables/use-image-upload';
 import { $t } from '#/locales';
 
+/** 富文本正文图片上传反馈的本地化消息键。 */
 interface BodyImageUploadMessageKeys {
+  /** 正文图片上传失败的提示消息键。 */
   failed: string;
+  /** 正文仍有图片正在上传时的校验消息键。 */
   pending: string;
 }
 

@@ -5,9 +5,13 @@ import { ElButton } from 'element-plus';
 
 import { $t } from '#/locales';
 
+/** 支付诊断证据区域的权限和加载状态。 */
 interface Props {
+  /** 控制诊断区域操作入口展示的前端访问码。 */
   accessCode: string;
+  /** 诊断数据是否正在加载。 */
   loading: boolean;
+  /** 已本地化的证据区域标题。 */
   title: string;
 }
 

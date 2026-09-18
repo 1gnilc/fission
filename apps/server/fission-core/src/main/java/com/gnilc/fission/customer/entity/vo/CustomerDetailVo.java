@@ -9,116 +9,116 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** 指定 Customer 的完整详情。 */
+/** 后台查看指定客户的完整详情，不返回密码凭据。 空值字段通常省略，日收益率覆盖值未设置时仍显式输出 null。 */
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CustomerDetailVo {
-    /** 被管理 Customer 的主键。 */
+    /** 记录主键。 */
     private Long id;
 
-    /** 被管理 Customer 的注册时间。 */
+    /** 记录创建时间，使用 UTC 时间点。 */
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Instant createTime;
 
-    /** Phone Identity 的国家电话区号部分，不包含加号。 */
+    /** 国家电话区号，不含加号；与本地手机号共同确定客户身份。 */
     private String dialCode;
 
-    /** Phone Identity 的本地手机号部分。 */
+    /** 本地手机号，与国家电话区号共同确定客户身份，保留原始表示。 */
     private String phone;
 
-    /** 被管理 Customer 的展示昵称。 */
+    /** 展示昵称。 */
     private String nickname;
 
-    /** 被管理 Customer 头像的 Managed Image Object Key。 */
+    /** 可选头像的托管图片对象键；未设置时为空。 */
     private String avatarObjectKey;
 
-    /** 在输出边界由头像 Object Key 派生的可访问地址。 */
+    /** 由头像对象键派生的可访问地址；未设置头像时为空。 */
     @ObjectKeyToUrl("avatarObjectKey")
     private String avatarUrl;
 
-    /** 被管理 Customer 的可选邮箱。 */
+    /** 可选邮箱，未设置时为空。 */
     private String email;
 
-    /** Customer Account Status；{@code true} 表示 enabled，{@code false} 表示 disabled。 */
+    /** 账户启用状态：true 为启用，false 为停用。 */
     private Boolean status;
 
-    /** 是否为参与运营统计的真实 Customer。 */
+    /** 是否按真实客户参与运营统计；当前分类会重新决定历史统计贡献，不改变访问权限或资金资格。 */
     private Boolean realCustomer;
 
-    /** 是否已设置支付密码；仅表示 set/unset，不包含支付密码凭据。 */
+    /** 是否已设置支付密码，仅返回设置状态，不返回密码或其哈希。 */
     private Boolean paymentPasswordSet;
 
-    /** 被管理 Customer 的可用 NGN 余额。 */
+    /** 可用余额的权威快照，单位为 NGN，精确到两位小数，余额变动由不可变流水留存证据。 对外以十进制字符串传输。 */
     @FormatBigDecimal
     private BigDecimal balance;
 
-    /** 覆盖所有 Product 的 Customer Daily Earning Rate；未指定时为空。 */
+    /** 客户日收益率覆盖值，单位为百分比、最多两位小数，范围 0.01 至 100.00；null 表示采用产品日收益率，变更仅影响之后的收益计算。 对外以十进制字符串传输。 */
     @JsonInclude(JsonInclude.Include.ALWAYS)
     @FormatBigDecimal
     private BigDecimal dailyEarningRateOverride;
 
-    /** 被管理 Customer 累计已付的 NGN Deposit Principal。 */
+    /** 累计成功充值入账金额，单位为 NGN、两位小数；不含充值赠金和推荐奖励。 对外以十进制字符串传输。 */
     @FormatBigDecimal
     private BigDecimal depositTotal;
 
-    /** 被管理 Customer 累计已付的 NGN Withdrawal 金额。 */
+    /** 累计已支付提现的申请金额，单位为 NGN；包含已扣手续费，失败或拒绝的申请不计入。 对外以十进制字符串传输。 */
     @FormatBigDecimal
     private BigDecimal withdrawTotal;
 
-    /** 金额字段使用的货币代码，当前固定为 {@code NGN}。 */
+    /** 金额使用的货币代码，当前固定为 NGN。 */
     private String currency;
 
-    /** 被管理 Customer 的 Qualified Direct Referral 数量。 */
+    /** 已获得首次充值资格的直接推荐人数，每名直接推荐客户最多计入一次，不受真实客户统计分类影响。 */
     private Long qualifiedCount;
 
-    /** 被管理 Customer 的 L1 直接邀请注册人数。 */
+    /** L1 直接邀请注册人数，不按真实客户统计分类筛除。 */
     private Long directRegistrationCount;
 
-    /** L1 Team Customer 数量。 */
+    /** L1 推荐层级的团队人数，不按真实客户统计分类筛除。 */
     private Long level1TeamCount;
 
-    /** L2 Team Customer 数量。 */
+    /** L2 推荐层级的团队人数，不按真实客户统计分类筛除。 */
     private Long level2TeamCount;
 
-    /** L3 Team Customer 数量。 */
+    /** L3 推荐层级的团队人数，不按真实客户统计分类筛除。 */
     private Long level3TeamCount;
 
-    /** 被管理 Customer 当前的 Referral Tier。 */
+    /** 当前推荐奖励档位：REGULAR、GOLD、PLATINUM 或 DIAMOND，与 L1 至 L3 推荐层级不同。 */
     private String referralTier;
 
-    /** 是否自动进行 Referral Tier Progression。 */
+    /** 是否启用推荐档位自动晋级；手工设档后关闭，重新开启时按当前有效直推人数补足档位且不降级。 */
     private Boolean autoTier;
 
-    /** 被管理 Customer 持有的不可变六位邀请码。 */
+    /** 不可变的六位数字邀请码，保留前导零，000000 不可用。 */
     private String invitationCode;
 
-    /** 被管理 Customer 的不可变直接邀请人 ID。 */
+    /** 不可变的直接邀请客户主键；顶层客户无邀请人时为空。 */
     private Long referrerId;
 
-    /** Customer 注册时解析到的 Client IP。 */
+    /** 注册时解析到的客户端 IP。 */
     private String regIp;
 
-    /** 注册 IP 对应的 ISO 3166-1 alpha-2 国家代码。 */
+    /** 注册 IP 对应的两位国家或地区代码，无法解析时为 unknown。 */
     private String regCountryCode;
 
-    /** 注册 IP 对应的地区。 */
+    /** 注册 IP 对应的地区，无法解析时为 unknown。 */
     private String regRegion;
 
-    /** 注册 IP 对应的城市。 */
+    /** 注册 IP 对应的城市，无法解析时为 unknown。 */
     private String regCity;
 
-    /** 最近一次离线到在线转换时解析到的 Client IP。 */
+    /** 最近一次离线转在线时解析到的客户端 IP；尚未记录活动时为空。 */
     private String activeIp;
 
-    /** Active IP 对应的国家代码；无法解析时为 {@code unknown}。 */
+    /** 最近活跃 IP 对应的两位国家或地区代码；尚未记录活动时为空，记录后无法解析时为 unknown。 */
     private String activeCountryCode;
 
-    /** Active IP 对应的地区；无法解析时为 {@code unknown}。 */
+    /** 最近活跃 IP 对应的地区；尚未记录活动时为空，记录后无法解析时为 unknown。 */
     private String activeRegion;
 
-    /** Active IP 对应的城市；无法解析时为 {@code unknown}。 */
+    /** 最近活跃 IP 对应的城市；尚未记录活动时为空，记录后无法解析时为 unknown。 */
     private String activeCity;
 
-    /** 当前是否存在有效的 Online Presence TTL。 */
+    /** 当前是否仍在最近十五分钟的客户在线活动有效期内。 */
     private Boolean online;
 }

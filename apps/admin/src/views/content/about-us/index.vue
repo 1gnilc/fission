@@ -24,6 +24,7 @@ import { useBodyImageUpload } from '../body-image-upload';
 import { contentLocaleMessageKeys } from '../message-keys';
 import { hasRichTextContent } from '../rich-text';
 
+/** 关于我们按语言组织的富文本编辑草稿；英语为必填版本。 */
 type BodyForm = Record<ContentApi.Locale, string>;
 
 const EDITOR_HEIGHT =

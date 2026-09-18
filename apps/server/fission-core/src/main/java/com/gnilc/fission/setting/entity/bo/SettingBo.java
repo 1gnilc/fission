@@ -5,14 +5,14 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
-/** Setting 持久化记录。 */
+/** 已注册运行时业务配置的持久化值。 */
 @Data
 @TableName("nv_setting")
 public class SettingBo {
-    /** 已注册的唯一 uppercase Setting 名称。 */
+    /** 后端注册的唯一大写配置名称，作为持久化主键。 */
     @TableId(type = IdType.INPUT)
     private String name;
 
-    /** 由对应 typed Setting 定义格式化的规范字符串值。 */
+    /** 配置对应的规范字符串值。 */
     private String value;
 }

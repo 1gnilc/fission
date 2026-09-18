@@ -113,10 +113,14 @@ final class ProviderCallbackRouteResolver {
         return null;
     }
 
+    /** 将回调路由到本地交易快照及协议实现的结果，或明确的 HTTP 拒绝状态。 */
     @Value
     static class Resolution {
+        /** 路由成功时绑定的支付交易；拒绝时为 {@code null}。 */
         PaymentTransactionBo transaction;
+        /** 路由成功时选定的 Provider 协议实现；拒绝时为 {@code null}。 */
         PaymentChannelStrategy strategy;
+        /** 拒绝时拟返回的 HTTP 状态；成功解析时为零。 */
         int rejectionStatus;
 
         static Resolution resolved(

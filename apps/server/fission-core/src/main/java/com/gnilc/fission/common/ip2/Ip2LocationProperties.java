@@ -11,6 +11,6 @@ import java.nio.file.Path;
 @Setter
 @ConfigurationProperties(prefix = "app.ip2-location")
 public class Ip2LocationProperties {
-    /** IP2Location 离线数据库文件路径。 */
+    /** IP2Location 离线数据库文件在当前服务器上的路径。 */
     private Path database;
 }

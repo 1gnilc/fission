@@ -14,8 +14,11 @@ import { confirmDiscardChanges } from '#/adapter/confirm-discard-changes';
 import { getMenuTree, getRoleMenuIds, saveRoleMenus } from '#/api/system';
 import { $t } from '#/locales';
 
+/** 角色菜单授权树节点，增加已本地化的显示标题。 */
 interface MenuTreeNode extends Omit<MenuApi.Menu, 'children'> {
+  /** 递归的角色可授权菜单节点。 */
   children: MenuTreeNode[];
+  /** 已解析动态消息后的菜单显示标题。 */
   displayTitle: string;
 }
 

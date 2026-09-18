@@ -4,13 +4,20 @@ import tierPlatinumImage from '#/assets/images/my/tier-platinum.png';
 
 const REFERRAL_TIERS = ['gold', 'platinum', 'diamond'] as const;
 
+/** 推荐等级说明页使用的非普通等级标识，采用小写路由值。 */
 type ReferralTier = (typeof REFERRAL_TIERS)[number];
 
+/** 推荐等级说明页所需的本地化消息键，不是等级执行规则。 */
 interface TierDescription {
+  /** 资格要求区域的标题消息键。 */
   applicationHeading: string;
+  /** 等级权益说明消息键。 */
   benefit: string;
+  /** 降级说明文案的消息键，仅用于页面说明。 */
   downgradeNote: string;
+  /** 降级说明中目标等级的消息键。 */
   downgradeTarget: string;
+  /** 当前等级名称的消息键。 */
   name: string;
 }
 
