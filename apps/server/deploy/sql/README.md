@@ -339,3 +339,7 @@ mvn verify
 - 不要在共享数据库或未备份的现有数据库上试运行初始化脚本。
 - 自动化测试只能连接由 Testcontainers 管理的临时数据库。
 - 本目录只处理 MySQL 结构和基础数据，不负责 Redis 初始化。
+
+### Payment Bank synchronization upgrade
+
+For an existing database, run `upgrade/2026-09-17-payment-bank-synchronization.sql` once before deploying the updated Server. It adds the optional Bank List Query Endpoint/Secret without restricting the number of configured channels per Provider. Existing channels remain unconfigured. In Payment Channel management, configure SHPay’s bank-list URL and its query secret on the desired channels; its existing Merchant ID and App ID identify requests. Each run selects the first enabled, fully configured channel per Provider by priority descending and ID ascending. Clearing the URL or disabling a channel excludes it from selection. The first scheduled run is 45 minutes after startup, followed by a 45-minute delay after each run. No live Provider credentials are supplied by this migration.

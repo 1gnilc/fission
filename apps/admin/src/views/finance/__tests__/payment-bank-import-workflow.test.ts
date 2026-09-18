@@ -72,15 +72,20 @@ vi.mock('element-plus', async () => {
     },
   });
   const Select = defineComponent({
+    props: { ariaLabel: { type: String, default: '' } },
     emits: ['update:modelValue'],
-    setup(_props, { emit, slots }) {
+    setup(props, { emit, slots }) {
       return () =>
         h('div', [
           h(
             'button',
             {
-              'data-test': 'select-provider',
-              onClick: () => emit('update:modelValue', 'suppay'),
+              'data-test': props.ariaLabel ? 'select-mode' : 'select-provider',
+              onClick: () =>
+                emit(
+                  'update:modelValue',
+                  props.ariaLabel ? 'overwrite' : 'suppay',
+                ),
             },
             'select provider',
           ),
@@ -154,6 +159,7 @@ describe('payment bank import Drawer', () => {
     await flushPromises();
 
     expect(runtime.api.importPaymentBanks).toHaveBeenCalledWith({
+      mode: 'normal',
       banks: [
         { bankCode: 'NGR044', name: 'Access Bank' },
         { bankCode: 'NGR058', name: 'GTBank' },
@@ -161,6 +167,28 @@ describe('payment bank import Drawer', () => {
       provider: 'suppay',
     });
     expect(wrapper.emitted('success')).toHaveLength(1);
+  });
+
+  it('submits overwrite mode and resets it on reopening', async () => {
+    const wrapper = mount(PaymentBankImport);
+    await drawerOptions().onOpenChange(true);
+    await selectFile(wrapper, 'Bank Code,Name\n001,Access Bank');
+    await wrapper.find('[data-test="select-mode"]').trigger('click');
+    expect(wrapper.text()).toContain('page.finance.paymentBank.overwriteHint');
+    await drawerOptions().onConfirm();
+    expect(runtime.api.importPaymentBanks).toHaveBeenCalledWith({
+      mode: 'overwrite',
+      provider: 'nekpay',
+      banks: [{ bankCode: '001', name: 'Access Bank' }],
+    });
+    await drawerOptions().onOpenChange(true);
+    await selectFile(wrapper, 'Bank Code,Name\n001,Access Bank');
+    await drawerOptions().onConfirm();
+    expect(runtime.api.importPaymentBanks).toHaveBeenLastCalledWith({
+      mode: 'normal',
+      provider: 'nekpay',
+      banks: [{ bankCode: '001', name: 'Access Bank' }],
+    });
   });
 
   it('filters blank rows but blocks a row with only one populated column', async () => {

@@ -1,10 +1,10 @@
 package com.gnilc.fission.withdrawal.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.enums.PasswordVerifyResult;
 import com.gnilc.fission.customer.service.CustomerContextService;
@@ -15,21 +15,21 @@ import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.setting.service.SettingService;
-import com.gnilc.fission.setting.service.WithdrawalSubmissionWindow;
 import com.gnilc.fission.setting.service.WithdrawalSettings;
+import com.gnilc.fission.setting.service.WithdrawalSubmissionWindow;
 import com.gnilc.fission.withdrawal.WithdrawalAmountRules;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAccountBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAmountOptionBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
-import com.gnilc.fission.withdrawal.entity.dto.WithdrawalSubmitDto;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalPageDto;
+import com.gnilc.fission.withdrawal.entity.dto.WithdrawalSubmitDto;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
-import com.gnilc.fission.withdrawal.entity.vo.WithdrawalVo;
 import com.gnilc.fission.withdrawal.entity.vo.WithdrawalConfigVo;
+import com.gnilc.fission.withdrawal.entity.vo.WithdrawalVo;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -89,9 +89,13 @@ public class WithdrawalService {
         Preconditions.checkCondition(account != null,
                 i18nMessageService.get("system.withdrawal.account.unavailable"));
         verifyPaymentPassword(customer, dto.getPaymentPassword());
-        PaymentBankBo bank = paymentBankService.getEnabled(account.getPaymentBankId());
+        PaymentBankBo bank = paymentBankService.getById(account.getPaymentBankId());
         Preconditions.checkCondition(bank != null,
-                i18nMessageService.get("system.payment.bank.unavailable"));
+                i18nMessageService.get("system.payment.bank.withdrawal.notFound"));
+        Preconditions.checkCondition(Boolean.TRUE.equals(bank.getEnabled()),
+                i18nMessageService.get("system.payment.bank.withdrawal.disabled"));
+        Preconditions.checkCondition(paymentBankService.hasProviderBankCodes(bank.getId()),
+                i18nMessageService.get("system.payment.bank.withdrawal.unsupported"));
         BigDecimal amount;
         try {
             amount = WithdrawalAmountRules.parse(dto.getAmount());

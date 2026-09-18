@@ -24,8 +24,8 @@ import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
 import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
-import com.gnilc.fission.payment.strategy.transfer.TransferChannelConfig;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
+import com.gnilc.fission.payment.strategy.transfer.TransferChannelConfig;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
@@ -344,9 +344,13 @@ public class WithdrawalTransferService {
                             withdrawalId, false) == null,
                     messages.get("system.withdrawal.state.changed"));
         }
-        PaymentBankBo bank = paymentBanks.getEnabled(paymentBankId);
+        PaymentBankBo bank = paymentBanks.getById(paymentBankId);
         Preconditions.checkCondition(bank != null,
-                messages.get("system.payment.bank.unavailable"));
+                messages.get("system.payment.bank.binding.notFound"));
+        Preconditions.checkCondition(Boolean.TRUE.equals(bank.getEnabled()),
+                messages.get("system.payment.bank.binding.disabled"));
+        Preconditions.checkCondition(paymentBanks.hasProviderBankCodes(bank.getId()),
+                messages.get("system.payment.bank.binding.unsupported"));
         WithdrawalRecipientChangeLogBo change = recipientChange(
                 withdrawal,
                 bank,

@@ -79,12 +79,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
         return bankCode ? [{ bankCode, provider }] : [];
       },
     );
-    if (values.enabled && providerBankCodes.length === 0) {
-      ElMessage.error(
-        $t('page.finance.paymentBank.messages.providerBankCodeRequired'),
-      );
-      return;
-    }
     const data: FinanceApi.PaymentBankInput = {
       enabled: values.enabled,
       name: values.name,

@@ -480,6 +480,22 @@ class WithdrawalTransferServiceIT {
     }
 
     @Test
+    void unsupportedBankCannotReplaceAnApprovedWithdrawalsRecipient() {
+        insertApprovedWithdrawal();
+        Long replacementBankId = insertReplacementBank();
+        jdbc.update("DELETE FROM nv_payment_provider_bank_code WHERE payment_bank_id = ?", replacementBankId);
+        assertThatThrownBy(() -> transfers.replaceRecipient(
+                withdrawalId, replacementBankId, "New Holder", "NEWACCOUNT", "234", "8098765432",
+                "Replace recipient", 1L))
+                .isInstanceOf(IllegalConditionException.class)
+                .hasMessage("The selected bank currently does not support withdrawals. Select another bank.");
+        assertThat(jdbc.queryForObject("SELECT payment_bank_id FROM nv_withdrawal WHERE id = ?",
+                Long.class, withdrawalId)).isEqualTo(paymentBankId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal_recipient_change_log WHERE withdrawal_id = ?",
+                Integer.class, withdrawalId)).isZero();
+    }
+
+    @Test
     void approvedWithdrawalWithoutAnAttemptCanReplaceItsRecipient() {
         insertApprovedWithdrawal();
         Long replacementBankId = insertReplacementBank();
@@ -1203,6 +1219,11 @@ class WithdrawalTransferServiceIT {
                 "SELECT id FROM nv_payment_bank WHERE symbol = ?",
                 Long.class,
                 symbol);
+        jdbc.update("""
+                INSERT INTO nv_payment_provider_bank_code
+                    (create_time, payment_bank_id, provider, bank_code)
+                VALUES (UTC_TIMESTAMP(6), ?, 'nekpay', ?)
+                """, replacementPaymentBankId, "REPLACEMENT-" + sequence);
         return replacementPaymentBankId;
     }
 

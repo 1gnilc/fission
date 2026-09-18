@@ -360,7 +360,9 @@
         "transferEndpoint": "Àdírẹ́sì Transfer",
         "transferOrderQueryEndpoint": "Àdírẹ́sì Transfer Order Query",
         "transferOrderQuerySecret": "Àṣírí Transfer Order Query",
-        "transferSecret": "Àṣírí Transfer"
+        "transferSecret": "Àṣírí Transfer",
+        "bankListQueryEndpoint": "Àdírẹ́sì ìbéèrè àtòjọ banki",
+        "bankListQuerySecret": "Kọ́kọ́rọ́ aṣírí ìbéèrè àtòjọ banki"
       },
       "balanceUnknown": "Àìmọ̀",
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
@@ -552,14 +554,17 @@
         "noRows": "Fáìlì náà kò ní ìlà banki kankan láti gbé wọlé",
         "parseFailed": "A kò lè ka tábìlì náà. Ṣàyẹ̀wò àkóónú àti irú fáìlì",
         "parsedCount": "A ti ka ìlà {count} fún ìgbéwọlé yìí",
-        "providerBankCodeRequired": "Payment Bank tó ń ṣiṣẹ́ gbọ́dọ̀ ní ó kéré tán kóòdù banki ikanni ìsanwó kan",
         "selectFileRequired": "Yan fáìlì tábìlì kí a sì kà á dáadáa kọ́kọ́",
         "tooManyRows": "Ìgbéwọlé kan gba ìlà banki 1000 péré"
       },
       "noFile": "A kò tíì yan fáìlì",
       "parsedRows": "Àbájáde kíkà",
       "selectFile": "Yan fáìlì tábìlì",
-      "title": "Àwọn banki ìsanwó"
+      "title": "Àwọn banki ìsanwó",
+      "importMode": "Ọ̀nà",
+      "normalImport": "Déédéé",
+      "overwriteImport": "Rọ́pò",
+      "overwriteHint": "Rọ́pò gbogbo kóòdù banki fún olùpèsè ìsanwó tí a yàn. Pa ìdánimọ̀ banki àti kóòdù àwọn olùpèsè mìíràn mọ́."
     },
     "paymentTransaction": {
       "title": "Àwọn ìṣòwò ìsanwó",
@@ -655,7 +660,10 @@
       "transferAccepted": "A gba ìbẹ̀rẹ̀ Transfer",
       "title": "Yíyọ owó",
       "recipientPhone": "Fóònù olùgbà",
-      "phoneInvalid": "Yan kóòdù orílẹ̀-èdè àti nọ́mbà fóònù tó péye (234: díjítì 10)."
+      "phoneInvalid": "Yan kóòdù orílẹ̀-èdè àti nọ́mbà fóònù tó péye (234: díjítì 10).",
+      "batch": {
+        "noChannel": "Kò sí ọ̀nà ìsanwó tó wà fún banki olùgbà yìí."
+      }
     }
   }
 }

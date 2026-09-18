@@ -38,6 +38,9 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
         COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Mch Balance Query Endpoint',
     mch_balance_query_secret varchar(512) DEFAULT NULL
         COMMENT 'Mch Balance Query Secret',
+    bank_list_query_endpoint varchar(512) CHARACTER SET utf8mb4
+        COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Bank List Query Endpoint',
+    bank_list_query_secret varchar(512) DEFAULT NULL COMMENT 'Bank List Query Secret',
     priority int NOT NULL DEFAULT '0' COMMENT 'Payment Channel Priority',
     enabled tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态',
     available_balance decimal(23,6) DEFAULT NULL
@@ -72,6 +75,10 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
             AND mch_balance_query_secret IS NULL)
         OR (mch_balance_query_endpoint IS NOT NULL
             AND mch_balance_query_secret IS NOT NULL)
+    ),
+    CONSTRAINT ck_payment_channel_bank_list_query CHECK (
+        (bank_list_query_endpoint IS NULL AND bank_list_query_secret IS NULL)
+        OR (bank_list_query_endpoint IS NOT NULL AND bank_list_query_secret IS NOT NULL)
     ),
     CONSTRAINT ck_payment_channel_priority CHECK (
         priority >= 0

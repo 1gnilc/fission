@@ -151,9 +151,14 @@ public class WithdrawalAccountServiceImpl
         String validatedNumber = validateAccountNumber(accountNumber);
         Preconditions.checkArgument(PhoneNumberRules.isValid(dialCode, phone),
                 i18nMessageService.get("system.withdrawal.phone.invalid"));
-        PaymentBankBo bank = paymentBankService.getEnabled(paymentBankId);
+        PaymentBankBo bank = paymentBankId == null
+                ? null : paymentBankService.getById(paymentBankId);
         Preconditions.checkCondition(bank != null,
-                i18nMessageService.get("system.payment.bank.unavailable"));
+                i18nMessageService.get("system.payment.bank.binding.notFound"));
+        Preconditions.checkCondition(Boolean.TRUE.equals(bank.getEnabled()),
+                i18nMessageService.get("system.payment.bank.binding.disabled"));
+        Preconditions.checkCondition(paymentBankService.hasProviderBankCodes(bank.getId()),
+                i18nMessageService.get("system.payment.bank.binding.unsupported"));
         return new AccountValues(validatedHolder, validatedNumber, bank.getId(), dialCode, phone);
     }
 
@@ -215,7 +220,16 @@ public class WithdrawalAccountServiceImpl
         if (bank != null) {
             result.setBankName(bank.getName());
         }
-        result.setAvailable(bank != null && Boolean.TRUE.equals(bank.getEnabled()));
+        String unavailableReason = null;
+        if (bank == null) {
+            unavailableReason = i18nMessageService.get("system.payment.bank.withdrawal.notFound");
+        } else if (!Boolean.TRUE.equals(bank.getEnabled())) {
+            unavailableReason = i18nMessageService.get("system.payment.bank.withdrawal.disabled");
+        } else if (!paymentBankService.hasProviderBankCodes(bank.getId())) {
+            unavailableReason = i18nMessageService.get("system.payment.bank.withdrawal.unsupported");
+        }
+        result.setAvailable(unavailableReason == null);
+        result.setUnavailableReason(unavailableReason);
         return result;
     }
 

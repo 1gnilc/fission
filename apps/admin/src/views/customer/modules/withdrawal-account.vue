@@ -153,7 +153,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
             clearable: true,
             filterable: true,
             options: banks
-              .filter((bank) => bank.enabled)
+              .filter(
+                (bank) => bank.enabled && bank.providerBankCodes.length > 0,
+              )
               .map((bank) => ({
                 label: bank.name,
                 value: bank.id,

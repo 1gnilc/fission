@@ -11,6 +11,8 @@ import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
 import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
 import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
 import com.gnilc.fission.payment.strategy.query.MchBalanceQueryResult;
+import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
+import com.gnilc.fission.payment.strategy.query.ProviderBank;
 import com.gnilc.fission.payment.strategy.transfer.TransferCallbackContext;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
@@ -18,6 +20,8 @@ import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryResult;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import java.util.List;
 
 /**
  * 发起和查询方法仅在得到可信结果时返回；已识别的非成功结果通过受检异常表达。
@@ -52,6 +56,12 @@ public interface PaymentChannelStrategy {
     TransferOrderQueryResult queryTransferOrder(
             TransferOrderQueryRequest request)
             throws PaymentQueryException;
+
+    /** Returns the complete Provider bank list; unsupported adapters perform no I/O. */
+    default List<ProviderBank> queryBanks(PaymentQueryConfig config)
+            throws PaymentQueryException {
+        throw new UnsupportedPaymentQueryException();
+    }
 
     /** 查询 Mch 余额，只返回经过验签和 Mch 绑定校验的结果。 */
     MchBalanceQueryResult queryMchBalance(

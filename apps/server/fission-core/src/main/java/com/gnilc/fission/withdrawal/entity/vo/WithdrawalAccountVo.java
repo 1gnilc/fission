@@ -13,4 +13,5 @@ public class WithdrawalAccountVo {
     private String accountNumber;
     private String bankName;
     private Boolean available;
+    private String unavailableReason;
 }

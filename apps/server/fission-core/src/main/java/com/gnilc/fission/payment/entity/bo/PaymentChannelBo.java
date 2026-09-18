@@ -68,6 +68,13 @@ public class PaymentChannelBo implements Serializable {
     @ToString.Exclude
     private String mchBalanceQuerySecret;
 
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String bankListQueryEndpoint;
+
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    @ToString.Exclude
+    private String bankListQuerySecret;
+
     private Integer priority;
     private Boolean enabled;
     private BigDecimal availableBalance;

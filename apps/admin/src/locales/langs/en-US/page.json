@@ -758,7 +758,9 @@
         "transferEndpoint": "Transfer endpoint",
         "transferOrderQueryEndpoint": "Transfer order query endpoint",
         "transferOrderQuerySecret": "Transfer order query secret",
-        "transferSecret": "Transfer secret"
+        "transferSecret": "Transfer secret",
+        "bankListQueryEndpoint": "Bank list query URL",
+        "bankListQuerySecret": "Bank list query secret"
       },
       "balanceUnknown": "Unknown",
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
@@ -950,14 +952,17 @@
         "noRows": "The file contains no Payment Bank rows to import",
         "parseFailed": "The spreadsheet could not be parsed. Check its contents and format",
         "parsedCount": "Parsed {count} rows for this import",
-        "providerBankCodeRequired": "An enabled Payment Bank requires at least one payment channel bank code",
         "selectFileRequired": "Select and successfully parse a spreadsheet first",
         "tooManyRows": "A single import supports at most 1000 Payment Bank rows"
       },
       "noFile": "No file selected",
       "parsedRows": "Parsed result",
       "selectFile": "Select spreadsheet",
-      "title": "Payment banks"
+      "title": "Payment banks",
+      "importMode": "Mode",
+      "normalImport": "Normal",
+      "overwriteImport": "Overwrite",
+      "overwriteHint": "Replace all bank codes for the selected payment channel type. Bank identities and other channel types are retained."
     },
     "paymentTransaction": {
       "title": "Payment transactions",
@@ -1079,7 +1084,7 @@
         "transferAmount": "Transfer amount",
         "rejectionReasonOptional": "Rejection reason (optional)",
         "rejectionReasonInvalid": "A supplied rejection reason must have no boundary whitespace and cannot exceed 500 characters",
-        "noChannel": "No available payment channel",
+        "noChannel": "No available payment channel supports this recipient bank.",
         "channelLoadFailed": "Payment channels could not be loaded",
         "channelRequired": "Some records have no available payment channel. Return to selection to adjust them.",
         "failed": "Operation failed. Refer to the refreshed Withdrawal state.",

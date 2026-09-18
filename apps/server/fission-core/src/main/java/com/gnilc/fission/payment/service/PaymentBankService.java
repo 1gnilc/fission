@@ -23,10 +23,11 @@ public interface PaymentBankService extends IService<PaymentBankBo> {
 
     List<PaymentBankVo> getList();
 
-    PageResult<PaymentBankOptionVo> getEnabledOptionsPage(
-            PaymentBankPageDto dto);
+    PageResult<PaymentBankOptionVo> getEnabledOptionsPage(PaymentBankPageDto dto);
 
-    PaymentBankBo getEnabled(Long id);
+    boolean hasProviderBankCodes(Long paymentBankId);
+
+    void synchronizeBanks();
 
     PaymentBankRouting requireRouting(Long paymentBankId);
 }

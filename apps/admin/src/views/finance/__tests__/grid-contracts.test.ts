@@ -20,6 +20,7 @@ describe('finance grid contracts', () => {
       collectionOrderQueryEndpoint: null,
       enabled: true,
       id: '7',
+      bankListQueryEndpoint: null,
       mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 0,

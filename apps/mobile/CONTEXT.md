@@ -128,6 +128,12 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Provider Bank Code**: The Payment Provider-scoped routing code mapped to one Payment Bank. Its identity is qualified by Payment Provider, it determines whether that Provider supports the Payment Bank, and it is frozen into a Transfer Attempt's Payment Transaction when a Payment Channel is selected. It is distinct from Provider Channel Code and is never inferred from another Provider's code. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Bank Code, Payment Bank Code
 
+**Bank List Synchronization Source**: The first enabled Payment Channel with complete Bank List Query configuration in Payment Channel Priority order, whose merchant identity supplies one Payment Provider’s complete supported-bank list for a synchronization run. Multiple channels may be configured, while only the selected channel is queried per Provider in that run.
+
+**Bank List Query Endpoint**: The independently configured Provider API address for retrieving its complete supported-bank list.
+
+**Bank List Query Secret**: The credential paired with the Bank List Query Endpoint for signing that source’s bank-list requests.
+
 **Bank Name**: The human-readable name of a Payment Bank, retained in Payment Transaction and Withdrawal snapshots to identify the bank used by that operation.
 
 **Merchant ID**: The Provider-assigned merchant identity shared by a Payment Channel's Collection and Transfer operations. `Mch` is the canonical technical abbreviation for Merchant. _Avoid_: Merchant Account, Merchant Code
@@ -140,7 +146,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Transfer Secret**: The Payment Channel credential used only to sign and verify Transfer protocol messages. _Avoid_: Transfer Key, Payout Secret
 
-**Payment Channel Query Capability**: One optional Provider query operation supported by a Payment Channel: Collection Order Query, Transfer Order Query, or Mch Balance Query. Each capability exists only when both its Endpoint and Secret are configured; absent capabilities are unsupported, and current capability configuration is read when a query runs rather than derived, reused from another operation, or copied into a Payment Transaction Snapshot. _Avoid_: Derived Query URL, Shared Query Key
+**Payment Channel Query Capability**: One optional Provider query operation supported by a Payment Channel: Collection Order Query, Transfer Order Query, Mch Balance Query, or Bank List Query. Each capability exists only when both its Endpoint and Secret are configured; absent capabilities are unsupported, and current capability configuration is read when a query runs rather than derived, reused from another operation, or copied into a Payment Transaction Snapshot. _Avoid_: Derived Query URL, Shared Query Key
 
 **Collection Order Query Endpoint**: The optional Provider API address to which a Payment Channel submits Collection Order Queries. It is configured together with the Collection Order Query Secret. _Avoid_: Collection Query URL, Collection Endpoint
 
@@ -252,7 +258,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Withdrawal Recipient Change Log**: The append-only evidence created when Admin replaces a Withdrawal Transfer Recipient, retaining the reason, Admin identity, time, and complete before-and-after values. Changing a saved Withdrawal Account does not create this log. _Avoid_: Withdrawal Account Change Log, Withdrawal Bank Information Change, Bank Edit History
 
-**Payment Bank**: An enabled-or-disabled bank identity with one Bank Name and server-derived Payment Bank Symbol. Provider Bank Code mappings determine which Payment Providers support it; enabled compatible Payment Channels are ordered by Payment Channel Priority. Disablement blocks new account bindings and Withdrawals but does not alter existing Withdrawal bank snapshots or Transfer Attempt snapshots. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
+**Payment Bank**: A retained, enabled-or-disabled bank identity with one Bank Name and server-derived Payment Bank Symbol, independent of whether any Payment Provider currently supports it. Provider Bank Code mappings determine which Payment Providers support it; enabled compatible Payment Channels are ordered by Payment Channel Priority. Disablement or absence of every Provider Bank Code blocks new account bindings and Withdrawals but does not alter existing Withdrawal bank snapshots or Transfer Attempt snapshots. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
 
 **Withdrawal Amount Option**: A predefined amount a Customer may select when submitting a Withdrawal. Customers cannot enter an arbitrary amount, and each option must remain within the configured Withdrawal range.
 

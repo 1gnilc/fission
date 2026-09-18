@@ -80,6 +80,12 @@ onMounted(() => void loadAccount());
           wrapable
         />
 
+        <van-notice-bar
+          v-if="savedBankAccount?.unavailableReason"
+          :text="savedBankAccount.unavailableReason"
+          left-icon="warning-o"
+          wrapable
+        />
         <template v-if="savedBankAccount">
           <section
             class="bank-account-view__account-container"

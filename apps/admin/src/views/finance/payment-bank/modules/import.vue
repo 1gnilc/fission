@@ -36,6 +36,7 @@ const fileInput = ref<HTMLInputElement>();
 const selectedProvider = ref<FinanceApi.PaymentProvider>(
   defaultPaymentProvider,
 );
+const mode = ref<FinanceApi.PaymentBankImport['mode']>('normal');
 const banks = ref<FinanceApi.PaymentBankImport['banks']>([]);
 const selectedFileName = ref('');
 const blankRowCount = ref(0);
@@ -51,6 +52,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (saved.value) return true;
     return confirmDrawerClose(
       Boolean(
+        mode.value !== 'normal' ||
         selectedFileName.value ||
         selectedProvider.value !== defaultPaymentProvider,
       ),
@@ -67,6 +69,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     drawerApi.lock();
     try {
       const result = await importPaymentBanks({
+        mode: mode.value,
         banks: banks.value,
         provider: selectedProvider.value,
       });
@@ -95,6 +98,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 });
 
 function resetImport() {
+  mode.value = 'normal';
   selectedProvider.value = defaultPaymentProvider;
   banks.value = [];
   selectedFileName.value = '';
@@ -184,6 +188,31 @@ function fileExtension(name: string) {
         :value="option.value"
       />
     </ElSelect>
+
+    <label class="payment-bank-import__label mt-4">
+      {{ $t('page.finance.paymentBank.importMode') }}
+    </label>
+    <ElSelect
+      v-model="mode"
+      class="w-full"
+      :aria-label="$t('page.finance.paymentBank.importMode')"
+    >
+      <ElOption
+        value="normal"
+        :label="$t('page.finance.paymentBank.normalImport')"
+      />
+      <ElOption
+        value="overwrite"
+        :label="$t('page.finance.paymentBank.overwriteImport')"
+      />
+    </ElSelect>
+    <ElAlert
+      v-if="mode === 'overwrite'"
+      :title="$t('page.finance.paymentBank.overwriteHint')"
+      class="payment-bank-import__alert"
+      type="info"
+      show-icon
+    />
 
     <div class="payment-bank-import__file">
       <input

@@ -8,6 +8,7 @@ import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.exception.InvalidArgumentException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
+import com.gnilc.fission.payment.dao.PaymentBankDao;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.entity.bo.PaymentProviderBankCodeBo;
 import com.gnilc.fission.payment.entity.dto.PaymentBankDto;
@@ -16,15 +17,18 @@ import com.gnilc.fission.payment.entity.dto.PaymentBankImportRowDto;
 import com.gnilc.fission.payment.entity.dto.PaymentBankPageDto;
 import com.gnilc.fission.payment.entity.dto.PaymentProviderBankCodeDto;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
-import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
-import com.gnilc.fission.payment.dao.PaymentBankDao;
 import com.gnilc.fission.payment.service.impl.PaymentBankServiceImpl;
+import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
@@ -37,7 +41,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,8 +55,12 @@ class PaymentBankServiceTest {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
+        RedissonClient redisson = mock(RedissonClient.class);
+        when(redisson.getLock(org.mockito.ArgumentMatchers.anyString())).thenReturn(mock(RLock.class));
         paymentBankService = org.mockito.Mockito.spy(new PaymentBankServiceImpl(
-                providerCodes, new I18nMessageService(source, "en-US")));
+                providerCodes, new I18nMessageService(source, "en-US"),
+                new TransactionTemplate(mock(PlatformTransactionManager.class)), redisson,
+                mock(PaymentChannelService.class), mock(PaymentChannelStrategyRegistry.class)));
         ReflectionTestUtils.setField(
                 paymentBankService, "baseMapper", paymentBanks);
         doReturn(0L).when(paymentBankService).count(any());
@@ -97,16 +104,14 @@ class PaymentBankServiceTest {
     }
 
     @Test
-    void createRejectsAnEnabledBankWithoutProviderRouting() {
-        PaymentBankDto dto = bank("Access Bank", true);
-
-        assertThatThrownBy(() -> paymentBankService.create(dto))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("An enabled Payment Bank requires a Provider Bank Code.");
-
-        verify(paymentBankService, never()).save(any());
-        verify(providerCodes, never()).save(
-                any(PaymentProviderBankCodeBo.class));
+    void createAllowsEnabledIdentityWithoutRouting() {
+        doAnswer(invocation -> {
+            PaymentBankBo bank = invocation.getArgument(0);
+            bank.setId(9L);
+            return true;
+        }).when(paymentBankService).save(any(PaymentBankBo.class));
+        assertThat(paymentBankService.create(bank("Access Bank", true))).isEqualTo(9L);
+        verify(providerCodes, never()).save(any(PaymentProviderBankCodeBo.class));
     }
 
     @Test
@@ -303,39 +308,6 @@ class PaymentBankServiceTest {
         });
         verify(paymentBanks).selectAdminPage(any(), eq(dto));
         verify(providerCodes).list(
-                org.mockito.ArgumentMatchers
-                        .<Wrapper<PaymentProviderBankCodeBo>>any());
-    }
-
-    @Test
-    void customerPageReturnsOnlyEnabledBankOptions() {
-        PaymentBankBo bank = persistedBank();
-        Page<PaymentBankBo> bankPage = new Page<>(1, 20, 1);
-        bankPage.setRecords(List.of(bank));
-        @SuppressWarnings("unchecked")
-        LambdaQueryChainWrapper<PaymentBankBo> query = mock(
-                LambdaQueryChainWrapper.class, RETURNS_SELF);
-        doReturn(query).when(paymentBankService).lambdaQuery();
-        doReturn(query).when(query).eq(any(SFunction.class), any());
-        doReturn(query).when(query).orderByAsc(any(SFunction.class));
-        doReturn(bankPage).when(query).page(any());
-        PaymentBankPageDto dto = new PaymentBankPageDto();
-        dto.setCurrentPage(1L);
-        dto.setPageSize(20L);
-        dto.setName("Access");
-
-        PageResult<PaymentBankOptionVo> result =
-                paymentBankService.getEnabledOptionsPage(dto);
-
-        assertThat(result.getTotalCount()).isEqualTo(1L);
-        assertThat(result.getList()).singleElement().satisfies(item -> {
-            assertThat(item.getId()).isEqualTo(9L);
-            assertThat(item.getName()).isEqualTo("Access Bank");
-        });
-        verify(query).eq(any(SFunction.class), eq(true));
-        verify(query).like(eq(true), any(SFunction.class), eq("Access"));
-        verify(query, times(2)).orderByAsc(any(SFunction.class));
-        verify(providerCodes, never()).list(
                 org.mockito.ArgumentMatchers
                         .<Wrapper<PaymentProviderBankCodeBo>>any());
     }

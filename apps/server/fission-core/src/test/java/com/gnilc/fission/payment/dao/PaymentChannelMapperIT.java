@@ -31,6 +31,8 @@ class PaymentChannelMapperIT {
         channel.setCollectionOrderQueryEndpoint(
                 "https://provider.test/query/collection");
         channel.setCollectionOrderQuerySecret("collection-query-secret");
+        channel.setBankListQueryEndpoint("https://provider.test/banks");
+        channel.setBankListQuerySecret("bank-query-secret");
         paymentChannels.insert(channel);
 
         PaymentChannelBo created = paymentChannels.selectById(channel.getId());
@@ -38,11 +40,15 @@ class PaymentChannelMapperIT {
         assertThat(created.getCollectionOrderQueryEndpoint())
                 .isEqualTo("https://provider.test/query/collection");
 
+        created.setBankListQueryEndpoint(null);
+        created.setBankListQuerySecret(null);
         created.setCollectionOrderQueryEndpoint(null);
         created.setCollectionOrderQuerySecret(null);
         paymentChannels.updateById(created);
 
         PaymentChannelBo cleared = paymentChannels.selectById(channel.getId());
+        assertThat(cleared.getBankListQueryEndpoint()).isNull();
+        assertThat(cleared.getBankListQuerySecret()).isNull();
         assertThat(cleared.getCollectionOrderQueryEndpoint()).isNull();
         assertThat(cleared.getCollectionOrderQuerySecret()).isNull();
     }

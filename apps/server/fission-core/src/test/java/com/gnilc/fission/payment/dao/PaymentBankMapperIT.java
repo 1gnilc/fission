@@ -51,6 +51,38 @@ class PaymentBankMapperIT {
                 .isEqualTo(match.getId());
     }
 
+    @Test
+    void adminPageFiltersBothStatusesAndCountsTheFilteredPage() {
+        PaymentBankBo enabled = bank("Status Bank A", "STATUSBANKA");
+        PaymentBankBo disabledFirst = bank("Status Bank B", "STATUSBANKB");
+        PaymentBankBo disabledSecond = bank("Status Bank C", "STATUSBANKC");
+        PaymentBankBo other = bank("Other Bank", "OTHERBANK");
+        disabledFirst.setEnabled(false);
+        disabledSecond.setEnabled(false);
+        other.setEnabled(false);
+        paymentBanks.insert(enabled);
+        paymentBanks.insert(disabledFirst);
+        paymentBanks.insert(disabledSecond);
+        paymentBanks.insert(other);
+        PaymentBankPageDto query = new PaymentBankPageDto();
+        query.setName("Status Bank");
+        query.setEnabled(false);
+        IPage<PaymentBankBo> disabledPage = paymentBanks.selectAdminPage(Page.of(2, 1), query);
+        assertThat(disabledPage.getTotal()).isEqualTo(2);
+        assertThat(disabledPage.getRecords()).extracting(PaymentBankBo::getId)
+                .containsExactly(disabledSecond.getId());
+        query.setEnabled(true);
+        IPage<PaymentBankBo> enabledPage = paymentBanks.selectAdminPage(Page.of(1, 20), query);
+        assertThat(enabledPage.getTotal()).isEqualTo(1);
+        assertThat(enabledPage.getRecords()).extracting(PaymentBankBo::getId)
+                .containsExactly(enabled.getId());
+        query.setEnabled(null);
+        IPage<PaymentBankBo> all = paymentBanks.selectAdminPage(Page.of(1, 20), query);
+        assertThat(all.getTotal()).isEqualTo(3);
+        assertThat(all.getRecords()).extracting(PaymentBankBo::getId)
+                .containsExactly(enabled.getId(), disabledFirst.getId(), disabledSecond.getId());
+    }
+
     private PaymentBankBo bank(String name, String symbol) {
         PaymentBankBo bank = new PaymentBankBo();
         bank.setName(name);

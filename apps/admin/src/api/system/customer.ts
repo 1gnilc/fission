@@ -103,6 +103,7 @@ export namespace CustomerApi {
     dialCode: string;
     phone: string;
     available: boolean;
+    unavailableReason: null | string;
     bankName?: string;
     id: string;
     paymentBankId: string;

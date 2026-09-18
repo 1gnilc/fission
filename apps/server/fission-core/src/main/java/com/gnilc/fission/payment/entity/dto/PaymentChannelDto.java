@@ -36,6 +36,11 @@ public class PaymentChannelDto {
     @ToString.Exclude
     private String mchBalanceQuerySecret;
 
+    private String bankListQueryEndpoint;
+
+    @ToString.Exclude
+    private String bankListQuerySecret;
+
     private Integer priority;
     private Boolean enabled;
 }

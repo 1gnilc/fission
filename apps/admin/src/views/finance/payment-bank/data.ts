@@ -32,6 +32,18 @@ export function useGridFormSchema(): VbenFormSchema[] {
       fieldName: 'provider',
       label: $t('page.finance.fields.provider'),
     },
+    {
+      component: 'Select',
+      componentProps: {
+        clearable: true,
+        options: [
+          { label: $t('page.rbacCommon.enabled'), value: true },
+          { label: $t('page.rbacCommon.disabled'), value: false },
+        ],
+      },
+      fieldName: 'enabled',
+      label: $t('page.finance.fields.status'),
+    },
   ];
 }
 

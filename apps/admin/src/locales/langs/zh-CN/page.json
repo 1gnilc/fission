@@ -758,7 +758,9 @@
         "transferEndpoint": "转账地址",
         "transferOrderQueryEndpoint": "转账订单查询地址",
         "transferOrderQuerySecret": "转账订单查询密钥",
-        "transferSecret": "转账密钥"
+        "transferSecret": "转账密钥",
+        "bankListQueryEndpoint": "银行列表查询地址",
+        "bankListQuerySecret": "银行列表查询密钥"
       },
       "balanceUnknown": "未知",
       "balanceResult": "总余额：{total}；冻结余额：{frozen}；可用余额：{available}",
@@ -950,14 +952,17 @@
         "noRows": "文件中没有可导入的银行数据",
         "parseFailed": "表格解析失败，请检查文件内容和格式",
         "parsedCount": "本轮已解析 {count} 条",
-        "providerBankCodeRequired": "已启用的支付银行至少需要一个支付商银行编码",
         "selectFileRequired": "请先选择并成功解析表格文件",
         "tooManyRows": "单次最多导入 1000 条银行数据"
       },
       "noFile": "尚未选择文件",
       "parsedRows": "解析结果",
       "selectFile": "选择表格文件",
-      "title": "支付银行"
+      "title": "支付银行",
+      "importMode": "模式",
+      "normalImport": "普通",
+      "overwriteImport": "覆盖",
+      "overwriteHint": "替换所选支付商的全部银行编码，保留银行身份及其他支付商的编码。"
     },
     "paymentTransaction": {
       "title": "支付交易",
@@ -1079,7 +1084,7 @@
         "transferAmount": "打款金额",
         "rejectionReasonOptional": "拒绝原因（选填）",
         "rejectionReasonInvalid": "拒绝原因填写时须首尾无空白且不超过 500 个字符",
-        "noChannel": "无可用支付通道",
+        "noChannel": "当前没有支持该收款银行的可用支付通道。",
         "channelLoadFailed": "支付通道加载失败",
         "channelRequired": "存在无可用支付通道的记录，请返回选择调整",
         "failed": "操作失败，请以刷新后的提现状态为准",

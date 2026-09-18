@@ -1,7 +1,7 @@
 package com.gnilc.fission.payment.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.exception.InvalidArgumentException;
@@ -79,6 +79,8 @@ public class PaymentChannelServiceImpl
                 candidate.getMchBalanceQueryEndpoint());
         current.setMchBalanceQuerySecret(
                 candidate.getMchBalanceQuerySecret());
+        current.setBankListQueryEndpoint(candidate.getBankListQueryEndpoint());
+        current.setBankListQuerySecret(candidate.getBankListQuerySecret());
         current.setPriority(candidate.getPriority());
         current.setEnabled(candidate.getEnabled());
         if (candidate.getCollectionSecret() != null) {
@@ -218,6 +220,16 @@ public class PaymentChannelServiceImpl
                 current == null ? null : current.getMchBalanceQuerySecret(),
                 "system.payment.channel.mchBalanceQuery.endpoint.invalid",
                 "system.payment.channel.mchBalanceQuery.secret.invalid"));
+        String bankListQueryEndpoint = optionalQueryEndpoint(
+                dto.getBankListQueryEndpoint(),
+                "system.payment.channel.bankListQuery.endpoint.invalid");
+        channel.setBankListQueryEndpoint(bankListQueryEndpoint);
+        channel.setBankListQuerySecret(querySecret(
+                bankListQueryEndpoint, dto.getBankListQuerySecret(),
+                current == null ? null : current.getBankListQueryEndpoint(),
+                current == null ? null : current.getBankListQuerySecret(),
+                "system.payment.channel.bankListQuery.endpoint.invalid",
+                "system.payment.channel.bankListQuery.secret.invalid"));
         Integer priority = dto.getPriority() == null ? 0 : dto.getPriority();
         Preconditions.checkArgument(priority.compareTo(0) >= 0,
                 i18nMessageService.get("system.payment.channel.value.invalid"));
@@ -370,6 +382,7 @@ public class PaymentChannelServiceImpl
                 channel.getTransferOrderQueryEndpoint());
         result.setMchBalanceQueryEndpoint(
                 channel.getMchBalanceQueryEndpoint());
+        result.setBankListQueryEndpoint(channel.getBankListQueryEndpoint());
         result.setPriority(channel.getPriority());
         result.setEnabled(channel.getEnabled());
         result.setAvailableBalance(channel.getAvailableBalance());

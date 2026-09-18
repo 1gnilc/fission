@@ -23,11 +23,14 @@ const emit = defineEmits<{ success: [] }>();
 
 type PaymentChannelForm = Omit<
   FinanceApi.PaymentChannelInput,
+  | 'bankListQueryEndpoint'
   | 'collectionOrderQueryEndpoint'
   | 'mchBalanceQueryEndpoint'
   | 'transferOrderQueryEndpoint'
 > & {
   appId: string;
+  bankListQueryEndpoint: string;
+  bankListQuerySecret: string;
   collectionOrderQueryEndpoint: string;
   collectionOrderQuerySecret: string;
   collectionSecret: string;
@@ -236,6 +239,19 @@ const schema: VbenFormSchema<PaymentChannelForm>[] = [
     rules: optionalSecretRule,
   },
   {
+    component: 'Input',
+    fieldName: 'bankListQueryEndpoint',
+    label: $t('page.finance.paymentChannel.fields.bankListQueryEndpoint'),
+    rules: optionalEndpointRule,
+  },
+  {
+    component: 'Input',
+    componentProps: { showPassword: true, type: 'password' },
+    fieldName: 'bankListQuerySecret',
+    label: $t('page.finance.paymentChannel.fields.bankListQuerySecret'),
+    rules: optionalSecretRule,
+  },
+  {
     component: 'Switch',
     defaultValue: true,
     fieldName: 'enabled',
@@ -270,10 +286,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const transferOrderQueryEndpoint = normalizeOptionalEndpoint(
       values.transferOrderQueryEndpoint,
     );
+    const bankListQueryEndpoint = normalizeOptionalEndpoint(
+      values.bankListQueryEndpoint,
+    );
     const mchBalanceQueryEndpoint = normalizeOptionalEndpoint(
       values.mchBalanceQueryEndpoint,
     );
     if (
+      !isValidQueryCapability(
+        bankListQueryEndpoint,
+        values.bankListQuerySecret,
+        initialValues.value?.bankListQueryEndpoint,
+      ) ||
       !isValidQueryCapability(
         collectionOrderQueryEndpoint,
         values.collectionOrderQuerySecret,
@@ -296,6 +320,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     drawerApi.lock();
     try {
       const data: FinanceApi.PaymentChannelInput = {
+        bankListQueryEndpoint,
         collectionEndpoint: values.collectionEndpoint.trim(),
         collectionOrderQueryEndpoint,
         enabled: values.enabled,
@@ -311,6 +336,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
         data.appId = values.appId.trim();
       } else {
         data.providerChannelCode = values.providerChannelCode.trim();
+      }
+      if (hasQuerySecret(values.bankListQuerySecret)) {
+        data.bankListQuerySecret = values.bankListQuerySecret;
       }
       if (values.collectionSecret) {
         data.collectionSecret = values.collectionSecret;
@@ -341,6 +369,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     saved.value = false;
     const row = drawerApi.getData<Partial<FinanceApi.PaymentChannel>>();
     const values: PaymentChannelForm = {
+      bankListQueryEndpoint: row.bankListQueryEndpoint ?? '',
+      bankListQuerySecret: '',
       collectionEndpoint: row.collectionEndpoint ?? '',
       appId: row.appId ?? '',
       collectionOrderQueryEndpoint: row.collectionOrderQueryEndpoint ?? '',

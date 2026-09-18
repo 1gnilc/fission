@@ -15,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
@@ -25,26 +26,25 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.concurrent.Executors;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.time.Instant;
-import java.time.Clock;
-import org.springframework.boot.test.mock.mockito.SpyBean;
-import static org.mockito.Mockito.doReturn;
-import java.time.ZoneId;
-import java.sql.Timestamp;
+import java.util.concurrent.atomic.AtomicReference;
 
-import static io.restassured.RestAssured.given;
 import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
+import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.Mockito.doReturn;
 
 @ApiTest
 @Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class})
@@ -188,6 +188,39 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         if (provider != null) {
             provider.stop(0);
         }
+    }
+
+    @Test
+    void removingLastCodeExplainsUnavailableAccountAndRejectsNewWithdrawalWithoutHold() {
+        jdbc.update("DELETE FROM nv_payment_provider_bank_code WHERE payment_bank_id=?", paymentBankId);
+        String reason = "The bank linked to your withdrawal account currently does not support withdrawals. Contact your account manager to update the account.";
+        given().header("Authorization", bearer(customerToken))
+                .post("/api/withdrawal-account/query").then().statusCode(200)
+                .body("data.bankName", equalTo("Access Bank"))
+                .body("data.available", equalTo(false))
+                .body("data.unavailableReason", equalTo(reason));
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON).body(Map.of("currentPage", 1, "pageSize", 20))
+                .post("/api/payment-bank/enabled/page").then().statusCode(200)
+                .body("data.totalCount", equalTo(0));
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit").then().statusCode(200)
+                .body("code", equalTo(10002)).body("message", equalTo(reason));
+        assertThat(customerBalance()).isEqualByComparingTo("2000.00");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal", Integer.class)).isZero();
+        // Exercise the real binding boundary with the same unsupported bank.
+        jdbc.update("DELETE FROM nv_withdrawal_account WHERE customer_id=?", customerId);
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("accountHolder", "API Customer", "dialCode", "234", "phone", "8098765432",
+                        "accountNumber", "1000000099", "paymentBankId", paymentBankId,
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal-account/bind").then().statusCode(200)
+                .body("code", equalTo(10002))
+                .body("message", equalTo("The selected bank currently does not support withdrawals. Select another bank."));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal_account", Integer.class)).isZero();
     }
 
     @Test

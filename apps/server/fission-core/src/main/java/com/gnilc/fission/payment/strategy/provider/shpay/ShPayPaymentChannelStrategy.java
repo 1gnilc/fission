@@ -16,22 +16,31 @@ import com.gnilc.fission.payment.http.ProviderHttpResponse;
 import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
 import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
 import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
+import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
+import com.gnilc.fission.payment.strategy.amount.ProviderAmountFormatter;
+import com.gnilc.fission.payment.strategy.callback.InvalidPaymentCallbackException;
+import com.gnilc.fission.payment.strategy.callback.ProviderCallbackExecutor;
+import com.gnilc.fission.payment.strategy.callback.ProviderCallbackRequestSnapshot;
 import com.gnilc.fission.payment.strategy.collection.CollectionCallbackContext;
 import com.gnilc.fission.payment.strategy.collection.CollectionInitiationRequest;
 import com.gnilc.fission.payment.strategy.collection.CollectionInitiationResult;
 import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryRequest;
 import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryResult;
 import com.gnilc.fission.payment.strategy.collection.CollectionOrderStatus;
-import com.gnilc.fission.payment.strategy.callback.InvalidPaymentCallbackException;
+import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimitedException;
+import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
+import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
+import com.gnilc.fission.payment.strategy.initiation.ProviderInitiationExchange;
 import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
 import com.gnilc.fission.payment.strategy.query.MchBalanceQueryResult;
-import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
 import com.gnilc.fission.payment.strategy.query.PaymentOrderQueryRateLimiter;
 import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
-import com.gnilc.fission.payment.strategy.amount.ProviderAmountFormatter;
-import com.gnilc.fission.payment.strategy.callback.ProviderCallbackExecutor;
-import com.gnilc.fission.payment.strategy.callback.ProviderCallbackRequestSnapshot;
-import com.gnilc.fission.payment.strategy.initiation.ProviderInitiationExchange;
+import com.gnilc.fission.payment.strategy.query.ProviderBank;
 import com.gnilc.fission.payment.strategy.query.QueryRateLimitDecision;
 import com.gnilc.fission.payment.strategy.transfer.TransferCallbackContext;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
@@ -39,14 +48,6 @@ import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferOrderStatus;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationException;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
-import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
-import com.gnilc.fission.payment.strategy.exception.PaymentOrderQueryRateLimitedException;
-import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
-import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.gnilc.fission.utils.DecimalRules;
 import com.gnilc.fission.utils.FinancialAmountRules;
 import jakarta.servlet.http.HttpServletRequest;
@@ -61,6 +62,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -216,6 +218,29 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         } catch (ShPayProtocolException exception) {
             throw new PaymentInitiationUncertainException(
                     "SHPAY_TRANSFER_RESPONSE_INVALID", exception);
+        }
+    }
+
+    @Override
+    public List<ProviderBank> queryBanks(PaymentQueryConfig config) throws PaymentQueryException {
+        try {
+            LinkedHashMap<String, String> fields = queryIdentityFields(config);
+            fields.put("countryCode", COUNTRY_CODE);
+            fields.put("sign", signer.sign(fields, config.getSecret()));
+            JsonNode root = responseRoot(httpClient.get(queryUri(config.getEndpoint(), fields)));
+            if (!requiredSuccessFlag(root).booleanValue() || !root.path("result").isArray()) {
+                throw new ShPayProtocolException("SHPay bank list response is invalid");
+            }
+            List<ProviderBank> banks = new ArrayList<>();
+            for (JsonNode bank : root.path("result")) {
+                if (!bank.path("bankCode").isTextual() || !bank.path("bankName").isTextual()) {
+                    throw new ShPayProtocolException("SHPay bank code and name must be strings");
+                }
+                banks.add(new ProviderBank(requiredText(bank, "bankCode"), requiredText(bank, "bankName")));
+            }
+            return List.copyOf(banks);
+        } catch (ShPayProtocolException | PaymentProviderTransportException exception) {
+            throw queryFailure("BANK_LIST_QUERY_FAILED", exception);
         }
     }
 

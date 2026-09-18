@@ -91,6 +91,7 @@ export namespace FinanceApi {
     transferEndpoint: string;
     transferOrderQueryEndpoint: null | string;
     mchBalanceQueryEndpoint: null | string;
+    bankListQueryEndpoint: null | string;
   }
 
   export type PaymentChannelInput = Omit<
@@ -98,6 +99,7 @@ export namespace FinanceApi {
     'appId' | 'availableBalance' | 'id' | 'providerChannelCode'
   > & {
     appId?: null | string;
+    bankListQuerySecret?: string;
     collectionOrderQuerySecret?: string;
     collectionSecret?: string;
     mchBalanceQuerySecret?: string;
@@ -198,6 +200,7 @@ export namespace FinanceApi {
   }
 
   export interface PaymentBankQuery extends PageParams {
+    enabled?: boolean;
     bankCode?: string;
     name?: string;
     provider?: PaymentProvider;
@@ -209,6 +212,7 @@ export namespace FinanceApi {
   };
 
   export interface PaymentBankImport {
+    mode: 'normal' | 'overwrite';
     banks: { bankCode: string; name: string }[];
     provider: PaymentProvider;
   }

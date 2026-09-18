@@ -19,6 +19,8 @@ public class PaymentChannelVo {
     private String collectionOrderQueryEndpoint;
     private String transferOrderQueryEndpoint;
     private String mchBalanceQueryEndpoint;
+    private String bankListQueryEndpoint;
+
     private Integer priority;
     private Boolean enabled;
     @FormatBigDecimal

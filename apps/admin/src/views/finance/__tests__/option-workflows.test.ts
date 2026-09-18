@@ -466,6 +466,7 @@ describe('finance option resource workflows', () => {
         collectionOrderQueryEndpoint: null,
         enabled: true,
         id: '7',
+        bankListQueryEndpoint: null,
         mchBalanceQueryEndpoint: null,
         mchId: 'merchant',
         priority: 0,
@@ -510,55 +511,60 @@ describe('finance option resource workflows', () => {
     bankWrapper.unmount();
   });
 
-  it('maps Payment Bank pagination through the grid proxy', async () => {
-    const wrapper = mountPage(PaymentBankPage);
-    await flushPromises();
-    const config = runtime.gridConfigs.at(-1);
-    if (!config) throw new Error('Payment Bank grid was not captured');
-    const list = [
-      {
-        enabled: true,
-        id: '9',
-        name: 'Access Bank',
-        providerBankCodes: [{ bankCode: 'NGR044', provider: 'nekpay' }],
-        symbol: 'ACCESSBANK',
-      },
-    ];
-    runtime.api.getPaymentBankPage.mockClear();
-    runtime.api.getPaymentBankPage.mockResolvedValueOnce({
-      currentPage: 3,
-      list,
-      pageSize: 50,
-      totalCount: 81,
-      totalPage: 2,
-    });
+  it.each([true, false, undefined, ''])(
+    'maps Payment Bank pagination and status %s through the grid proxy',
+    async (enabled) => {
+      const wrapper = mountPage(PaymentBankPage);
+      await flushPromises();
+      const config = runtime.gridConfigs.at(-1);
+      if (!config) throw new Error('Payment Bank grid was not captured');
+      const list = [
+        {
+          enabled: typeof enabled === 'boolean' ? enabled : true,
+          id: '9',
+          name: 'Access Bank',
+          providerBankCodes: [{ bankCode: 'NGR044', provider: 'nekpay' }],
+          symbol: 'ACCESSBANK',
+        },
+      ];
+      runtime.api.getPaymentBankPage.mockClear();
+      runtime.api.getPaymentBankPage.mockResolvedValueOnce({
+        currentPage: 3,
+        list,
+        pageSize: 50,
+        totalCount: 81,
+        totalPage: 2,
+      });
 
-    const result = await config.gridOptions.proxyConfig.ajax.query(
-      { page: { currentPage: 3, pageSize: 50 } },
-      {
-        bankCode: ' NGR044 ',
-        name: ' Access ',
+      const result = await config.gridOptions.proxyConfig.ajax.query(
+        { page: { currentPage: 3, pageSize: 50 } },
+        {
+          enabled,
+          bankCode: ' NGR044 ',
+          name: ' Access ',
+          provider: 'nekpay',
+          symbol: ' ACCESSBANK ',
+        },
+      );
+
+      expect(config.gridOptions.pagerConfig).toEqual({});
+      expect(config.formOptions?.submitOnChange).toBe(false);
+      expect(
+        config.formOptions?.schema.map(({ fieldName }) => fieldName),
+      ).toEqual(['name', 'symbol', 'bankCode', 'provider', 'enabled']);
+      expect(runtime.api.getPaymentBankPage).toHaveBeenCalledWith({
+        enabled: typeof enabled === 'boolean' ? enabled : undefined,
+        bankCode: 'NGR044',
+        currentPage: 3,
+        name: 'Access',
+        pageSize: 50,
         provider: 'nekpay',
-        symbol: ' ACCESSBANK ',
-      },
-    );
-
-    expect(config.gridOptions.pagerConfig).toEqual({});
-    expect(config.formOptions?.submitOnChange).toBe(false);
-    expect(
-      config.formOptions?.schema.map(({ fieldName }) => fieldName),
-    ).toEqual(['name', 'symbol', 'bankCode', 'provider']);
-    expect(runtime.api.getPaymentBankPage).toHaveBeenCalledWith({
-      bankCode: 'NGR044',
-      currentPage: 3,
-      name: 'Access',
-      pageSize: 50,
-      provider: 'nekpay',
-      symbol: 'ACCESSBANK',
-    });
-    expect(result).toEqual({ list, total: 81 });
-    wrapper.unmount();
-  });
+        symbol: 'ACCESSBANK',
+      });
+      expect(result).toEqual({ list, total: 81 });
+      wrapper.unmount();
+    },
+  );
 
   it('collapses excess Provider Bank Codes behind an overflow trigger', async () => {
     runtime.api.getPaymentBankPage.mockResolvedValueOnce({
@@ -753,7 +759,7 @@ describe('finance option resource workflows', () => {
     expect(wrapper.emitted('success')).toHaveLength(1);
   });
 
-  it('stops an enabled Payment Bank without a provider bank code', async () => {
+  it('preserves an enabled bank identity without routing codes', async () => {
     mountForm(PaymentBankForm);
     const options = drawerOptions();
     await options.onOpenChange(true);
@@ -767,11 +773,12 @@ describe('finance option resource workflows', () => {
 
     await options.onConfirm();
 
-    expect(runtime.messageError).toHaveBeenCalledWith(
-      'page.finance.paymentBank.messages.providerBankCodeRequired',
-    );
-    expect(runtime.api.createPaymentBank).not.toHaveBeenCalled();
-    expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
+    expect(runtime.api.createPaymentBank).toHaveBeenCalledWith({
+      enabled: true,
+      name: 'Access Bank',
+      providerBankCodes: [],
+    });
+    expect(runtime.messageError).not.toHaveBeenCalled();
   });
 
   it('does not expose or resubmit Payment Channel secrets on edit', async () => {
@@ -781,6 +788,7 @@ describe('finance option resource workflows', () => {
         'https://provider.example.test/query/collection',
       enabled: true,
       id: '7',
+      bankListQueryEndpoint: null,
       mchBalanceQueryEndpoint: 'https://provider.example.test/query/balance',
       mchId: 'merchant',
       priority: 8,
@@ -793,6 +801,7 @@ describe('finance option resource workflows', () => {
     const options = drawerOptions();
     await options.onOpenChange(true);
 
+    expect(runtime.formValues.bankListQuerySecret).toBe('');
     expect(runtime.formValues.collectionSecret).toBe('');
     expect(runtime.formValues.collectionOrderQuerySecret).toBe('');
     expect(runtime.formValues.mchBalanceQuerySecret).toBe('');
@@ -802,7 +811,7 @@ describe('finance option resource workflows', () => {
     const secretFields = runtime.formOptions?.schema.filter(({ fieldName }) =>
       fieldName.endsWith('Secret'),
     );
-    expect(secretFields).toHaveLength(5);
+    expect(secretFields).toHaveLength(6);
     secretFields?.forEach((field) => {
       expect(field).toMatchObject({
         component: 'Input',
@@ -815,6 +824,7 @@ describe('finance option resource workflows', () => {
       collectionOrderQueryEndpoint:
         'https://provider.example.test/query/collection',
       enabled: true,
+      bankListQueryEndpoint: null,
       mchBalanceQueryEndpoint: 'https://provider.example.test/query/balance',
       mchId: 'merchant',
       priority: 8,
@@ -866,6 +876,7 @@ describe('finance option resource workflows', () => {
     expect(runtime.formValues).toMatchObject({
       collectionOrderQueryEndpoint: '',
       collectionOrderQuerySecret: '',
+      bankListQueryEndpoint: '',
       mchBalanceQueryEndpoint: '',
       mchBalanceQuerySecret: '',
       transferOrderQueryEndpoint: '',
@@ -882,13 +893,14 @@ describe('finance option resource workflows', () => {
       },
       { component: 'Input', fieldName: 'transferOrderQueryEndpoint' },
       { component: 'Input', fieldName: 'mchBalanceQueryEndpoint' },
+      { component: 'Input', fieldName: 'bankListQueryEndpoint' },
     ]);
     const queryConfigurationFields = runtime.formOptions?.schema.filter(
       ({ fieldName }) =>
         fieldName.endsWith('QueryEndpoint') ||
         fieldName.endsWith('QuerySecret'),
     );
-    expect(queryConfigurationFields).toHaveLength(6);
+    expect(queryConfigurationFields).toHaveLength(8);
     queryConfigurationFields?.forEach((field) => {
       expect(field.componentProps ?? {}).not.toHaveProperty('maxlength');
     });
@@ -921,6 +933,7 @@ describe('finance option resource workflows', () => {
       collectionOrderQueryEndpoint: null,
       collectionSecret: 'synthetic-collection-secret',
       enabled: true,
+      bankListQueryEndpoint: null,
       mchBalanceQueryEndpoint: null,
       mchId: 'merchant-test',
       priority: 0,
@@ -1014,6 +1027,8 @@ describe('finance option resource workflows', () => {
         ' https://provider.example.test/query/collection ',
       collectionOrderQuerySecret: 'collection-query-secret',
       collectionSecret: 'synthetic-collection-secret',
+      bankListQueryEndpoint: ' https://provider.example.test/query/banks ',
+      bankListQuerySecret: 'bank-query-secret',
       mchBalanceQueryEndpoint: ' https://provider.example.test/query/balance ',
       mchBalanceQuerySecret: 'balance-query-secret',
       mchId: 'merchant-test',
@@ -1030,6 +1045,8 @@ describe('finance option resource workflows', () => {
 
     expect(runtime.api.createPaymentChannel).toHaveBeenCalledWith(
       expect.objectContaining({
+        bankListQueryEndpoint: 'https://provider.example.test/query/banks',
+        bankListQuerySecret: 'bank-query-secret',
         collectionOrderQueryEndpoint:
           'https://provider.example.test/query/collection',
         collectionOrderQuerySecret: 'collection-query-secret',
@@ -1075,6 +1092,7 @@ describe('finance option resource workflows', () => {
         'https://provider.example.test/query/collection',
       enabled: true,
       id: '7',
+      bankListQueryEndpoint: null,
       mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 3,
@@ -1094,6 +1112,7 @@ describe('finance option resource workflows', () => {
       collectionEndpoint: 'https://provider.example.test/collection',
       collectionOrderQueryEndpoint: null,
       enabled: true,
+      bankListQueryEndpoint: null,
       mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 3,
@@ -1112,6 +1131,7 @@ describe('finance option resource workflows', () => {
         'https://provider.example.test/query/collection',
       enabled: true,
       id: '7',
+      bankListQueryEndpoint: null,
       mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 3,
@@ -1132,6 +1152,7 @@ describe('finance option resource workflows', () => {
       collectionOrderQueryEndpoint:
         'https://provider.example.test/query/collection',
       enabled: true,
+      bankListQueryEndpoint: null,
       mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 3,
@@ -1149,6 +1170,7 @@ describe('finance option resource workflows', () => {
       collectionOrderQueryEndpoint: null,
       enabled: true,
       id: '7',
+      bankListQueryEndpoint: null,
       mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 3,
@@ -1218,6 +1240,7 @@ describe('finance option resource workflows', () => {
     expect(runtime.api.createPaymentChannel).toHaveBeenLastCalledWith(
       expect.objectContaining({
         collectionOrderQueryEndpoint: null,
+        bankListQueryEndpoint: null,
         mchBalanceQueryEndpoint: null,
         transferOrderQueryEndpoint: null,
       }),
