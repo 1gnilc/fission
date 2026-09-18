@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 验证所需权限按路径模式和请求方法匹配，非 Servlet 环境不进入此提供者。 */
 class RbacRequiredPermissionsProviderTest {
     private final PermissionCacheService cacheService = mock(PermissionCacheService.class);
     private final RbacRequiredPermissionsProvider provider = new RbacRequiredPermissionsProvider();

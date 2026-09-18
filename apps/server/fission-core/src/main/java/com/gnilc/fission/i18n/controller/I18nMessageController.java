@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 import java.util.List;
 
+/** 按分类提供运行时动态语言包，按全局消息键提供管理操作。 */
 @RestController
 @RequestMapping("/sys/i18n-message")
 public class I18nMessageController {

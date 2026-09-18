@@ -16,6 +16,7 @@ import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 用实际图片表验证对象键映射与逻辑、物理删除两条不同路径。 */
 @SpringBootTest(classes = SystemTestApplication.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)

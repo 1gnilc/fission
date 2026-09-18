@@ -8,6 +8,7 @@ import java.net.URI;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 验证支付诊断保留关联身份和因果链，同时避免原始报文、凭据或控制字符进入日志。 */
 class PaymentErrorSanitizerTest {
     @Test
     void redactsSecretsAccountsAndLongNumbersFromBoundedDiagnostics() {

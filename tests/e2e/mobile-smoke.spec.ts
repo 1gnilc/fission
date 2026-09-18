@@ -9,10 +9,12 @@ interface ApiEnvelope<T = unknown> {
   data: T;
 }
 
+// 在隔离 Server 中先设置注册赠金，再通过真实 Mobile 注册验证账户、团队和邀请链的连贯行为。
 test('Customer registration, self-service, Team, and invitation sharing work on Mobile', async ({
   page,
 }) => {
   test.setTimeout(120_000);
+  // 每次执行使用新的手机号以避免与本轮其他场景冲突；依赖的数据仍仅存在于测试容器。
   const phone = `7${String(Date.now()).slice(-10)}`;
 
   const adminLogin = await page.request.post('/api/sys/admin/login', {

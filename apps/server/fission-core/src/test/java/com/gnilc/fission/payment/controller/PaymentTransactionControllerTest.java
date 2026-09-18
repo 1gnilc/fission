@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** 验证安全交易投影与单独原文入口的分离，原文响应禁止缓存，不能因统一序列化泄露敏感审计。 */
 class PaymentTransactionControllerTest {
     private final PaymentTransactionService paymentTransactionService =
             mock(PaymentTransactionService.class);
@@ -87,6 +88,7 @@ class PaymentTransactionControllerTest {
                                 && dto.getProvider() == PaymentProvider.SHPAY));
     }
 
+    /** 原文只由独立入口返回；缓存头也是敏感数据交付契约，不能只断言正文而移除它。 */
     @Test
     void returnsRawDataOnlyFromTheDedicatedNoCacheRoute() throws Exception {
         when(paymentTransactionService.getData(9L)).thenReturn(

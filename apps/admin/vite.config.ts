@@ -25,6 +25,7 @@ export default defineConfig(async () => {
             ws: true,
           },
         },
+        // 启动器已选定并注入端口；被其他进程抢占时应失败，不能静默换端口使代理与测试访问错位。
         strictPort: true,
       },
     },

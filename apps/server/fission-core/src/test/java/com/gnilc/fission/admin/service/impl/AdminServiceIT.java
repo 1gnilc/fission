@@ -44,6 +44,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 在数据库事务中验证管理员与 RBAC 身份协作、密码边界及可空资料的显式清除语义。 */
 @SpringBootTest(classes = SystemTestApplication.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
@@ -229,7 +230,7 @@ class AdminServiceIT {
         clear.setId(carol.getId());
         clear.setRoleCodes(List.of());
         admins.saveAdminRoles(clear);
-        // The class-level test transaction reaches BEFORE_COMMIT only after this assertion.
+        // 类级测试事务此时尚未提交，BEFORE_COMMIT 监听器不能提前执行缓存删除。
         adminCache.removeRoleCodes(carol.getUserId());
         assertThat(admins.getRoleCodes(carol.getUserId())).containsExactly("admin");
 

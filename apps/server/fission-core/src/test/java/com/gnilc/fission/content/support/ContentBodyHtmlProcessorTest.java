@@ -13,6 +13,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 验证富文本白名单、可见内容和托管图片引用；校验保留原文，展示转换才派生图片地址。 */
 class ContentBodyHtmlProcessorTest {
     private ImageService imageService;
     private ContentBodyHtmlProcessor processor;

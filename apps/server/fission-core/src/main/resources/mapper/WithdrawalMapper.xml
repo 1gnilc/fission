@@ -25,6 +25,7 @@
         w.termination_reason
     </sql>
 
+    <!-- 交易号筛选覆盖提现的全部历史尝试；当前展示尝试由应用层选择，不能在此缩成只匹配最新交易。 -->
     <select id="selectWithdrawalPage"
             resultType="com.gnilc.fission.withdrawal.entity.vo.WithdrawalVo">
         SELECT <include refid="withdrawalColumns"/>
@@ -77,11 +78,13 @@
          WHERE w.id = #{id}
     </select>
 
+    <!-- 若调用方同时锁定已有支付交易，须先锁支付交易，再取得这里的提现行锁。 -->
     <select id="selectByIdForUpdate"
             resultType="com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo">
         SELECT * FROM nv_withdrawal WHERE id = #{id} FOR UPDATE
     </select>
 
+    <!-- 用观察到的状态约束转换；未传审核或付款时点时保留原值，拒绝原因则按本次目标值写入。 -->
     <update id="transitionStatus">
         UPDATE nv_withdrawal
            SET status = #{targetStatus},
@@ -104,6 +107,7 @@
          WHERE id = #{id}
     </update>
 
+    <!-- 只结束等待重试的提现；调用方在同一事务先释放资金，失败时一起回滚。 -->
     <update id="terminate">
         UPDATE nv_withdrawal
            SET status = 'TRANSFER_FAILED',

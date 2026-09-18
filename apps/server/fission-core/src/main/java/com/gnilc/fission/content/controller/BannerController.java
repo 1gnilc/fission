@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** 轮播图片管理与公开展示入口，写入授权独立于公开读取。 */
 @RestController
 @RequestMapping("/banner")
 public class BannerController {

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 
+/** 维护用户角色关系，在移除前执行应用提供的必需角色策略并发布授权变化事件。 */
 @Service("userRoleService")
 public class UserRoleServiceImpl extends ServiceImpl<UserRoleDao, UserRoleBo> implements UserRoleService {
 
@@ -143,6 +144,7 @@ public class UserRoleServiceImpl extends ServiceImpl<UserRoleDao, UserRoleBo> im
         return getUserIds(List.of(roleId));
     }
 
+    /** 删除角色相关绑定前保留受影响用户，随后逐用户发布事件，避免关系删除后无法反查缓存归属。 */
     @Transactional
     @Override
     public void removeByRoleId(Long roleId) {
@@ -173,6 +175,7 @@ public class UserRoleServiceImpl extends ServiceImpl<UserRoleDao, UserRoleBo> im
                 .orElse(null);
     }
 
+    /** 按每项应用策略检查待移除角色，属于身份必需角色时在任何写入前拒绝。 */
     private void ensureRemovable(Long userId, Set<Long> roleIds) {
         boolean required = roleIds.stream().anyMatch(roleId -> requiredRolePolicies.stream()
                 .anyMatch(policy -> policy.isRequired(userId, roleId)));

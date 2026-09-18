@@ -15,6 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 验证金额、费率及集合元素的 JSON 十进制字符串契约，不通过序列化执行业务舍入。 */
 class FormattedDecimalResponseContractTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 

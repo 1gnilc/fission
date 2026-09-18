@@ -15,6 +15,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 隔离验证标记更新后的直推计数及一步晋级；付款类型的触发时机不在此替身测试范围内。 */
 class ReferralQualificationServiceTest {
     @Test
     void firstDepositQualifiesTheDirectReferralAndAdvancesAtMostOneTier() {

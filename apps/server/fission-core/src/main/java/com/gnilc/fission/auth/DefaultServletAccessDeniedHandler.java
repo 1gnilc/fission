@@ -17,7 +17,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 403 响应。
+ * 将授权拒绝转换为本地化 HTTP 403 响应；与凭据认证失败的 401 分流。
  */
 @Component
 public class DefaultServletAccessDeniedHandler implements AccessDeniedHandler {

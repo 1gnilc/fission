@@ -22,6 +22,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 验证全局消息键、分类语言包与翻译合并，只有 null 删除语言，空字符串保留原意。 */
 @SpringBootTest(classes = SystemTestApplication.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)

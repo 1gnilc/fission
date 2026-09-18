@@ -70,6 +70,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 保留 Suppay 独立签名向量及传输特例，区分代付请求、同步响应和回调使用的密钥。 */
 class SuppayPaymentChannelStrategyTest {
     private static final Clock CLOCK = Clock.fixed(
             Instant.parse("2025-07-13T15:15:52Z"), ZoneOffset.UTC);
@@ -158,6 +159,7 @@ class SuppayPaymentChannelStrategyTest {
                         "sign", "d455b6b90fbcb7391f881ce0df817247"));
     }
 
+    /** 固定两把不同密钥的向量，防止将 Suppay 同步响应的代收密钥规则误改为请求或回调规则。 */
     @Test
     void transferInitiationSignsRequestWithTransferSecretAndVerifiesResponseWithCollectionSecret()
             throws Exception {

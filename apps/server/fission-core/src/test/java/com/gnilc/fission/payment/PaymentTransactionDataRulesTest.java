@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 以 UTF-8 字节数验证原文边界，区分缺失响应、空响应与不可接受的空请求。 */
 class PaymentTransactionDataRulesTest {
     @Test
     void appliesTheLimitToUtf8BytesWithoutTruncating() {

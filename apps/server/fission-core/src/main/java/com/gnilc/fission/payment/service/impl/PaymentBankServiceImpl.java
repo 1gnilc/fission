@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/** 维护银行身份及 Provider 路由集合，按服务端合并标识导入，保持路由归属唯一。 */
 @Service
 public class PaymentBankServiceImpl
         extends ServiceImpl<PaymentBankDao, PaymentBankBo>
@@ -64,6 +65,7 @@ public class PaymentBankServiceImpl
         return bank.getId();
     }
 
+    /** 锁定银行后原子替换完整路由集合；这是整组更新，未提交的旧 Provider 映射会被删除。 */
     @Override
     @Transactional
     public void update(Long id, PaymentBankDto dto) {
@@ -87,6 +89,10 @@ public class PaymentBankServiceImpl
         saveProviderBankCodes(current.getId(), providerBankCodes);
     }
 
+    /**
+     * 在一个事务中按银行合并标识去重并导入目标 Provider 路由。
+     * <p>相同映射计为未变化，已有银行缺少映射时补充；代码归属或同名映射冲突拒绝整批，不部分落库。</p>
+     */
     @Override
     @Transactional
     public PaymentBankImportVo importBanks(PaymentBankImportDto dto) {
@@ -194,6 +200,7 @@ public class PaymentBankServiceImpl
                 .one();
     }
 
+    /** 读取银行当前的 Provider 路由集合；不以全局银行代码或通道代码替代 Provider 范围内的银行代码。 */
     @Override
     public PaymentBankRouting requireRouting(Long paymentBankId) {
         Preconditions.checkArgument(
@@ -348,6 +355,7 @@ public class PaymentBankServiceImpl
                 || Character.isSpaceChar(last);
     }
 
+    /** 按银行合并身份约定删除 ASCII 空格并使用 Locale.ROOT 大写；不修改保存的展示名称或 Provider 路由代码。 */
     private String toSymbol(String name) {
         return name.replace(" ", "").toUpperCase(Locale.ROOT);
     }

@@ -34,6 +34,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/** 校验全局消息路径与英语回退，在事务中保存各语言翻译并构建分类语言包。 */
 @Service
 public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I18nMessageBo> implements DynamicI18nMessageService {
 
@@ -73,6 +74,7 @@ public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I
         return I18nMessageConstants.SUPPORTED_CATEGORIES;
     }
 
+    /** 按匹配语言筛选消息键后再加载其全部翻译，避免分页把一条消息拆成多个不完整语言项。 */
     @Override
     public PageResult<I18nMessageItemVo> getMessagePage(I18nMessagePageDto dto) {
         I18nMessagePageDto query = dto == null ? new I18nMessagePageDto() : dto;
@@ -124,6 +126,7 @@ public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I
                 : new I18nMessageVo(rows.get(0).getCategory(), targetKey, toValues(rows));
     }
 
+    /** 创建全局尚不存在的消息键；数据库唯一键冲突转换为同一已存在业务错误。 */
     @Transactional
     @Override
     public I18nMessageVo createMessage(I18nMessageDto dto) {
@@ -142,6 +145,7 @@ public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I
         return new I18nMessageVo(target.getCategory(), target.getMessageKey(), toValues(values));
     }
 
+    /** 保留未提交的语言，仅 null 删除指定语言；分类更新应用于该全局键全部剩余语言行。 */
     @Transactional
     @Override
     public I18nMessageVo saveMessage(I18nMessageDto dto) {
@@ -224,6 +228,7 @@ public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I
         return values;
     }
 
+    /** 拒绝消息键间的祖先或后代路径冲突，避免运行时嵌套对象同时充当叶子字符串。 */
     private void validatePathConflict(String targetKey) {
         List<String> existingKeys = lambdaQuery()
                 .select(I18nMessageBo::getMessageKey)
@@ -249,6 +254,7 @@ public class DynamicI18nMessageServiceImpl extends ServiceImpl<I18nMessageDao, I
 
     private void applyValues(Map<String, String> values, List<I18nMessageValueDto> submittedValues) {
         for (I18nMessageValueDto submitted : submittedValues) {
+            // null 是明确删除信号；空字符串与空白翻译保持原值，不能归一化后误删可选语言。
             if (submitted.getValue() == null) {
                 values.remove(submitted.getLocale());
             } else {

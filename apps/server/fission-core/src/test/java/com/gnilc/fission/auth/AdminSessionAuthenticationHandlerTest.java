@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 验证管理员令牌命名空间分流、严格 Bearer 校验及请求语言下的失败原因。 */
 class AdminSessionAuthenticationHandlerTest {
     private final AdminSessionManager sessions = mock(AdminSessionManager.class);
     private final AdminSessionAuthenticationHandler handler =

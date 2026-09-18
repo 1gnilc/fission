@@ -14,6 +14,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+/** 验证配置注册表的规范解析与格式化，覆盖有效小数、国家代码、来源地址和工作日历边界。 */
 class SettingKeysTest {
 
     @Test

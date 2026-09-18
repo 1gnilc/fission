@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** 验证财务、工作配置的独立查询入口和整组更新载荷，不混淆配置所属职责。 */
 class SettingControllerTest {
     private final SettingService settings = mock(SettingService.class);
     private MockMvc mvc;

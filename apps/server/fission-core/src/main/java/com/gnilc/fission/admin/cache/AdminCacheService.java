@@ -31,7 +31,7 @@ import java.util.function.Supplier;
 @Slf4j
 @Service
 public class AdminCacheService {
-    // The cached JSON now stores avatarObjectKey instead of avatar.
+    // 对象键取代旧 avatar 字段后更换版本前缀，避免读取不兼容的历史缓存。
     static final String USER_INFO_PREFIX = "sys:admin:user-info:v2:";
     static final String ROLE_CODES_PREFIX = "sys:admin:role-codes:";
     static final String MENU_ACCESS_CODES_PREFIX = "sys:admin:menu-access-codes:";
@@ -106,6 +106,7 @@ public class AdminCacheService {
         removeKeysByPrefix(MENU_ROUTES_PREFIX);
     }
 
+    /** 五秒后再次失效查询缓存；延迟执行失败仅记录日志，不会逆转已经提交的数据库变更。 */
     void scheduleSecondDelete(Runnable action) {
         Objects.requireNonNull(action, "action must not be null");
         deleteExecutor.schedule(() -> {
@@ -138,6 +139,7 @@ public class AdminCacheService {
         return MENU_ROUTES_PREFIX + requireUserId(userId);
     }
 
+    /** 读取固定三十分钟 TTL 的查询缓存；本 JVM 条带锁减少重复加载，null 结果不缓存，空列表可缓存。 */
     private <T> T getOrLoad(String key, TypeReference<T> type, Supplier<T> loader) {
         Objects.requireNonNull(loader, "loader must not be null");
         String cached = redisTemplate.opsForValue().get(key);
@@ -145,6 +147,7 @@ public class AdminCacheService {
             return deserialize(key, cached, type);
         }
 
+        // 条带锁只协调当前进程；加锁后重新读缓存，复用等待期间其他线程已填入的值。
         Lock lock = loadLocks.get(key);
         lock.lock();
         try {
@@ -162,6 +165,7 @@ public class AdminCacheService {
         }
     }
 
+    /** 解析已缓存的响应契约；损坏 JSON 属于系统失败，不悄悄回源掩盖缓存故障。 */
     private <T> T deserialize(String key, String value, TypeReference<T> type) {
         try {
             return objectMapper.readValue(value, type);

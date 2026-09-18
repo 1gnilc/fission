@@ -143,6 +143,7 @@ public class SettingService {
         return result;
     }
 
+    /** 在同一次只读事务中取得费率、额度和时间窗口，缺失或非法必需配置作为系统错误抛出。 */
     @Transactional(readOnly = true)
     public WithdrawalSettings getWithdrawalSettings() {
         try {
@@ -180,6 +181,7 @@ public class SettingService {
         return result;
     }
 
+    /** 整体校验并加锁更新提现配置；关闭时间限制仍须提交可解析的时间和时区，不清空既有配置。 */
     @Transactional
     public void updateWithdrawalSetting(WithdrawalSettingDto dto) {
         Preconditions.checkArgument(dto != null,
@@ -361,7 +363,7 @@ public class SettingService {
                 newValue)));
     }
 
-    /** Query the fixed Customer Support Settings group. */
+    /** 读取固定客服配置组，可选链接未配置时返回 null。 */
     public CustomerSupportSettingsVo getCustomerSupportSettings() {
         CustomerSupportSettingsVo result = new CustomerSupportSettingsVo();
         result.setTelegramSupportLink(getOptional(SettingKeys.TELEGRAM_SUPPORT_LINK));
@@ -371,7 +373,7 @@ public class SettingService {
         return result;
     }
 
-    /** Atomically replace Customer Support Settings and audit each changed value. */
+    /** 在同一事务内替换整个客服配置组，仅为实际变化的值追加审计。 */
     @Transactional
     public void updateCustomerSupportSettings(CustomerSupportSettingsDto dto) {
         Preconditions.checkArgument(dto != null,

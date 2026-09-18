@@ -19,6 +19,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
+/** 验证分类创建时的名称码点边界和业务编码原样保存；持久化使用替身，不证明行锁行为。 */
 class ProductCategoryServiceImplTest {
     private ProductCategoryServiceImpl service;
 

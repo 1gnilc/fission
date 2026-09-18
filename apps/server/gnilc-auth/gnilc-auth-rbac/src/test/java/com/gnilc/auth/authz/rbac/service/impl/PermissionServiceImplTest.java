@@ -29,6 +29,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+/** 验证内置权限保护、原文字符串约束及删除时关系清理，非法输入不得先持久化。 */
 class PermissionServiceImplTest extends RbacMessageTestSupport {
     @Test
     void createPermissionRejectsMissingInformationWithTheDefaultLocale() {

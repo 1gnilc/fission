@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import DepositCompletion from '../deposit/components/completion.vue';
 import DepositDetail from '../deposit/components/detail.vue';
 
-// Install adapter fixtures before importing the workflows, independent of import sorting.
+// 先安装适配器夹具再动态导入真实业务抽屉，避免 import 排序改变测试初始化顺序。
 const { button, drawerOptions, mountDrawer, runtime } = await vi.hoisted(
   async () => import('./record-drawer-test-support'),
 );
@@ -44,7 +44,7 @@ describe('deposit Drawer workflows', () => {
     expect(wrapper.emitted('success')).toHaveLength(1);
   });
 
-  it('validates Deposit completion and keeps a failed submission available for retry', async () => {
+  it('缺少原因时阻止人工确认，提交失败保留输入供再次确认', async () => {
     runtime.drawerData = { principal: '100.00', transactionNo: 'DEP-1' };
     const wrapper = mountDrawer(DepositCompletion);
     const options = drawerOptions();

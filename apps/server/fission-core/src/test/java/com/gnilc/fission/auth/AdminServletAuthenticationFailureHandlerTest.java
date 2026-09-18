@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 验证内部认证异常输出通用本地化错误，缺少语言头时使用应用默认语言。 */
 class AdminServletAuthenticationFailureHandlerTest {
 
     @Test

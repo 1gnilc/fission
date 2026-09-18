@@ -42,7 +42,7 @@ vi.mock('element-plus/es/components/date-picker/index', async () => {
 vi.mock('element-plus/es/components/date-picker/style/css', () => ({}));
 
 describe('date-time range', () => {
-  it('updates and clears endpoints independently while ignoring extra values', () => {
+  it('范围两端独立更新或清空，并忽略多余位置', () => {
     expect(updateDateTimeRangeValue(['start'], 1, 'end')).toEqual([
       'start',
       'end',

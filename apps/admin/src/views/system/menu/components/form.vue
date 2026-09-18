@@ -67,6 +67,7 @@ function findMenu(id: string | undefined) {
   return flatten(menus.value).find((item) => item.id === id);
 }
 
+/** 禁用当前节点及其后代作为父级，避免页面构造菜单环；最终树约束由 Server 校验。 */
 function collectBlocked(id: string | undefined) {
   const blocked = new Set<string>();
   const visit = (items: MenuApi.Menu[], inside = false) => {
@@ -573,6 +574,7 @@ function validateMenu(values: MenuForm) {
   return true;
 }
 
+/** 菜单类型切换后显式清空已失效的字段，避免隐藏控件的旧值继续作为路由或权限配置提交。 */
 function clearFieldsForType(values: MenuForm) {
   if (values.type !== 'button') values.accessCode = null;
   if (values.type !== 'menu') values.component = null;

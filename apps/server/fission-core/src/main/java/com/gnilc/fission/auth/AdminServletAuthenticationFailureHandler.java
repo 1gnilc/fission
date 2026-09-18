@@ -34,6 +34,7 @@ public class AdminServletAuthenticationFailureHandler implements ServletAuthenti
         this.localeResolver = localeResolver;
     }
 
+    /** 将认证失败写成 HTTP 401 和对应业务错误码；无公开失败原因时按请求语言提供通用提示。 */
     @Override
     public void handle(ServletAuthenticationContext context, AuthenticationResult result) {
         HttpServletResponse response = context.getResponse();
@@ -50,6 +51,7 @@ public class AdminServletAuthenticationFailureHandler implements ServletAuthenti
     }
 
     private String resolveMessage(ServletAuthenticationContext context, AuthenticationResult result) {
+        // 显式业务原因可以展示；异常对象不写入响应，避免将内部失败细节泄露给调用方。
         if (result != null && StringUtils.hasText(result.getReason())) {
             return result.getReason();
         }

@@ -39,6 +39,7 @@ export const useMenuBadgeStore = defineStore('menu-badge', () => {
     menu.badgeVariants = 'destructive';
   }
 
+  /** 首次接管时保存静态徽标；动态数量归零后恢复配置，而非删除菜单原有提示。 */
   function rememberConfiguredBadge(menu: MenuRecordRaw) {
     if (configuredBadgeByMenu.has(menu)) {
       return;

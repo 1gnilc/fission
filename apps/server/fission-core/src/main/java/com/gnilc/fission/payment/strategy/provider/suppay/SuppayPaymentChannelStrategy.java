@@ -1051,6 +1051,10 @@ public final class SuppayPaymentChannelStrategy
         }
     }
 
+    /**
+     * 在原始报文验签通过后解析协议允许的千分位金额。
+     * <p>先检查分组格式再移除逗号，不能在验签前改写签名输入，也不能把任意逗号删除视为有效金额。</p>
+     */
     private BigDecimal collectionCallbackAmount(
             Map<String, String> fields) throws SuppayProtocolException {
         String value = required(fields, "orderAmount");

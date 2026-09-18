@@ -118,8 +118,9 @@ public class DepositService {
     }
 
     /**
-     * 创建充值记录并拉起代收。只有 Strategy 识别出的发起失败才关闭本地记录；
-     * 数据库等系统异常保持原异常语义，不伪装成支付失败。
+     * 创建充值与交易快照后执行代收外呼，再在短事务中保存发起结果。
+     * <p>此编排不应跨 Provider I/O 持有调用方数据库事务。回调可能先于同步结果完成充值，
+     * 因此以重新读取的状态为准。仅处理已识别的发起异常；系统异常保持失败并交给既有错误出口。</p>
      */
     public DepositInitiateVo initiate(DepositInitiateDto dto) {
         Preconditions.checkArgument(dto != null,
@@ -156,7 +157,7 @@ public class DepositService {
             return result(updated.getTransaction().getTransactionNo(),
                     DepositStatus.PENDING, checkoutUrl.toString());
         } catch (PaymentInitiationException exception) {
-            // 已识别的非成功结果结束本次充值发起，避免返回空结果或伪成功。
+            // 这里只关闭本地待处理发起状态；发起异常不能证明 Provider 从未收款。
             if (depositPersistenceService.closeInitiation(records)) {
                 LOGGER.warn(
                         "Collection initiation closed: transactionNo={}, failure={}",
@@ -206,6 +207,7 @@ public class DepositService {
         return toSummaryVo(records.getDeposit(), records.getTransaction());
     }
 
+    /** 打开属于当前客户且仍可继续付款的已有收银台，不创建新交易或再次调用 Provider 发起。 */
     public DepositContinueVo continuePayment(String transactionNo) {
         DepositRecords records = requireCustomerRecords(transactionNo);
         Preconditions.checkCondition(canContinue(
@@ -216,6 +218,10 @@ public class DepositService {
         return result;
     }
 
+    /**
+     * 原子持久化充值及代收交易；交易号碰撞时最多换号重试三次。
+     * <p>失败事务已回滚，但内存对象可能保留生成的充值主键，重试前需要清空该值。</p>
+     */
     private DepositRecords persistNewRecords(
             DepositBo deposit,
             PaymentChannelBo channel,
@@ -417,6 +423,7 @@ public class DepositService {
                 == PaymentTransactionStatus.COMPLETED;
     }
 
+    /** 继续付款取决于尚未达到本金、交易未关闭或失败及已有收银台；不能只检查充值是否 PENDING。 */
     private boolean canContinue(
             DepositBo deposit,
             PaymentTransactionBo transaction) {
@@ -457,6 +464,7 @@ public class DepositService {
         return result;
     }
 
+    /** 将人工确认转换为无 Provider 付款编号的 INITIAL 结果，复用支付应用的幂等、入账和审计规则。 */
     public void complete(String transactionNo, DepositCompletionDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.deposit.completion.required"));

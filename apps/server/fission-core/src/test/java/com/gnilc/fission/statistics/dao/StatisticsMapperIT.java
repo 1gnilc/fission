@@ -89,6 +89,7 @@ class StatisticsMapperIT {
         });
     }
 
+    /** 实际 SQL 使用当前真实客户分类回溯过滤；禁用登录不抹去仍属真实客户的历史贡献。 */
     @Test
     void aggregatesCurrentRealCustomersAndKeepsDisabledCustomerHistory() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
@@ -167,6 +168,7 @@ class StatisticsMapperIT {
         assertThat(trend.get(1).getActiveCustomerCount()).isEqualTo(1L);
     }
 
+    /** 邀请注册看推荐人的当前分类，不要求被邀请人也为真实客户，与邀请已充值人数口径分开验证。 */
     @Test
     void countsDirectRegistrationsFromCurrentRealReferrers() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");
@@ -333,6 +335,7 @@ class StatisticsMapperIT {
         assertThat(overview.getTotalInvitedEverDepositedCustomerCount()).isEqualTo(1L);
     }
 
+    /** 活动事实只有 UTC 小时精度；部分小时相交即纳入，但不能把桶内去重人数相加当区间总人数。 */
     @Test
     void partialRangesCountIntersectingCustomerActivityHours() {
         jdbc.update("UPDATE nv_customer SET real_customer = 0");

@@ -26,6 +26,7 @@ public class AdminCacheEventListener {
         this.userRoleService = userRoleService;
     }
 
+    /** 在提交前使管理员资料缓存失效；无事务发布事件时立即执行。 */
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void handleAdmin(AdminEvent event) {
         if (event != null) {
@@ -33,6 +34,7 @@ public class AdminCacheEventListener {
         }
     }
 
+    /** 菜单树变化影响各管理员的导航和按钮可见性，统一删除这两类查询缓存。 */
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void handleMenu(MenuEvent event) {
         if (event != null) {
@@ -43,6 +45,7 @@ public class AdminCacheEventListener {
         }
     }
 
+    /** 按角色或用户定位受影响查询缓存，避免将权限决策缓存与管理员导航缓存混为一类。 */
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void handleAuthorization(AuthorizationEvent<Long> event) {
         if (event == null || event.getType() == null) {
@@ -53,7 +56,7 @@ public class AdminCacheEventListener {
             case ROLE_MENU -> resetMenuAccessCodesAndRoutes(usersForRole(event.getData()));
             case USER, USER_ROLE -> resetUserAuthorization(event.getData());
             case PERMISSION, ROLE_PERMISSION, ALL -> {
-                // These event types do not change Admin query results with Long payloads.
+                // 权限本身不改变管理员资料、角色编码或导航查询；全量事件由无载荷入口处理。
             }
         }
     }
@@ -100,7 +103,9 @@ public class AdminCacheEventListener {
         return roleId == null ? List.of() : userRoleService.getUserIds(roleId);
     }
 
+    /** 首次删除在当前调用内完成，失败阻止事务提交；成功提交后再安排延迟删除，回滚不安排。 */
     private void reset(Runnable resetAction) {
+        // 先删后提交保留 Redis 故障可回滚的机会；二次删除处理并发读取在提交前回填旧值的窗口。
         resetAction.run();
         if (TransactionSynchronizationManager.isSynchronizationActive()
                 && TransactionSynchronizationManager.isActualTransactionActive()) {

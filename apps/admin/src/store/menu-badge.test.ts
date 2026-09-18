@@ -155,7 +155,7 @@ describe('administrator menu badges', () => {
     expect(accessStore.getMenuByPath('/finance')?.badge).toBeUndefined();
   });
 
-  it('reapplies existing counts when the accessible menu tree is replaced', async () => {
+  it('菜单树替换后重新应用现有待办数量', async () => {
     const accessStore = useAccessStore();
     const badgeStore = useMenuBadgeStore();
     badgeStore.setMenuBadgeCount('/finance/review/withdrawal', 4);
@@ -185,7 +185,7 @@ describe('administrator menu badges', () => {
     expect(accessStore.getMenuByPath('/finance')?.badge).toBeUndefined();
   });
 
-  it('restores configured server badges after dynamic counts reset', () => {
+  it('动态待办清零后恢复 Server 原始徽标配置', () => {
     const accessStore = useAccessStore();
     accessStore.setAccessMenus(financeMenus(true));
     const badgeStore = useMenuBadgeStore();

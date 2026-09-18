@@ -52,7 +52,7 @@ function deferredPage() {
 }
 
 describe('pagination', () => {
-  it('loads despite a pre-set UI flag and ignores concurrent actions and finished loads', async () => {
+  it('vant 预置加载标记不阻止首轮请求，并发或已结束加载不重复发出', async () => {
     const response = deferredPage();
     const loadPage = vi.fn<LoadPage>().mockReturnValue(response.promise);
     const { pagination } = setup(loadPage);
@@ -77,7 +77,7 @@ describe('pagination', () => {
     expect(pagination.pending.value).toBe(false);
   });
 
-  it('retries the failed page without losing records or advancing pagination', async () => {
+  it('失败页重试不丢已有记录也不提前推进页码', async () => {
     const loadPage = vi
       .fn<LoadPage>()
       .mockRejectedValueOnce(new Error('initial failure'))
@@ -103,7 +103,7 @@ describe('pagination', () => {
     expect(pagination.finished.value).toBe(true);
   });
 
-  it('retains the continuation and refresh failure until a first-page retry succeeds', async () => {
+  it('刷新失败保留记录与续页位置，直到首页重试成功', async () => {
     const loadPage = vi
       .fn<LoadPage>()
       .mockResolvedValueOnce(page(['first'], 1, 2))
@@ -161,7 +161,8 @@ describe('pagination', () => {
     },
   );
 
-  it('cancels an append without losing its position and permits an explicit refresh', async () => {
+  it('取消追加不丢续页位置，之后允许显式刷新', async () => {
+    // 取消的第二页在新第二页与首页刷新之后才完成，验证旧响应不能夺回列表回写权。
     const oldResponse = deferredPage();
     const loadPage = vi
       .fn<LoadPage>()
@@ -188,7 +189,7 @@ describe('pagination', () => {
     expect(pagination.error.value).toBe(false);
   });
 
-  it('aborts on scope disposal and ignores the remaining response', async () => {
+  it('作用域销毁后取消请求且拒绝迟到结果回写', async () => {
     const response = deferredPage();
     const loadPage = vi.fn<LoadPage>().mockReturnValue(response.promise);
     const { pagination, scope } = setup(loadPage);

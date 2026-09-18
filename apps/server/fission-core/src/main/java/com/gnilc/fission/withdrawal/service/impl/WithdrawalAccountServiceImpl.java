@@ -24,7 +24,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 当前或指定 Customer 的唯一 Withdrawal Account 管理实现。 */
+/** 维护客户唯一保存的提现账户，区分客户首次绑定与管理员替换，不改写已有提现收款快照。 */
 @Service
 public class WithdrawalAccountServiceImpl
         extends ServiceImpl<WithdrawalAccountDao, WithdrawalAccountBo>
@@ -51,6 +51,7 @@ public class WithdrawalAccountServiceImpl
         return toVo(getByCustomerId(customer.getId()));
     }
 
+    /** 客户仅能首次绑定自己的账户，并通过支付密码验证；重复绑定与银行账号身份冲突分别报告。 */
     @Override
     @Transactional
     public void bindCurrent(WithdrawalAccountDto dto) {
@@ -71,6 +72,7 @@ public class WithdrawalAccountServiceImpl
         return toVo(getByCustomerId(customer.getId()));
     }
 
+    /** 管理员为指定客户创建或替换保存账户，不要求客户支付密码；不连带改变已有提现申请。 */
     @Override
     @Transactional
     public WithdrawalAccountVo saveForCustomer(CustomerWithdrawalAccountDto dto) {
@@ -89,6 +91,10 @@ public class WithdrawalAccountServiceImpl
                 .one();
     }
 
+    /**
+     * 按客户唯一身份创建或更新账户。
+     * <p>并发创建失败后，只有确认为同一客户已有账户才继续更新；其他银行账号唯一性冲突仍作为失败报告。</p>
+     */
     private WithdrawalAccountBo saveAccount(Long customerId, AccountValues values) {
         WithdrawalAccountBo account = getByCustomerId(customerId);
         if (account != null) {

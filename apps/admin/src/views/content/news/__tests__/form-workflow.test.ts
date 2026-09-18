@@ -220,7 +220,7 @@ describe('news form workflow', () => {
         Reflect.apply(onRemove, undefined, [{ raw: file }, []]);
       } else {
         if (action === 'replacement') {
-          // A different file can have the same name as the previous selection.
+          // 新 File 可与上次选择同名；夹具验证按文件对象识别新选择，不能仅按文件名跳过上传。
           selectedFile = Object.assign(
             new File(['second image'], 'image.png', {
               type: 'image/png',

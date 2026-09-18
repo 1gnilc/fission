@@ -76,6 +76,7 @@ function createPagination(statuses?: readonly FinanceApi.WithdrawalStatus[]) {
 function formatWithdrawalMoney(amount: string) {
   return formatWholeNairaString(amount, locale.value);
 }
+/** 处理中包含待审核、待发起、发起不确定、已受理和可重试状态，不把某次尝试失败等同于提现终止。 */
 function isWithdrawalProcessing(status: FinanceApi.WithdrawalStatus) {
   return withdrawalStatusGroups.PROCESSING.statuses.some(
     (processingStatus) => processingStatus === status,

@@ -30,6 +30,7 @@ onBeforeUnmount(() => {
   queryGeneration++;
 });
 
+/** 只读取指定尝试的 Provider 证据，不自动确认结果；目标变化后旧结果和旧 loading 回写均失效。 */
 async function queryProviderOrder() {
   const transactionNo = props.transactionNo;
   if (!transactionNo || querying.value) return;

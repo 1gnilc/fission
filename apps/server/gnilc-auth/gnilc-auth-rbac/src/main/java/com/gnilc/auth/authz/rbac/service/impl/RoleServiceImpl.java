@@ -27,6 +27,7 @@ import org.springframework.util.CollectionUtils;
 import java.util.List;
 
 
+/** 管理自定义角色生命周期，保护内置角色并在删除时清理所属绑定。 */
 @Service("roleService")
 public class RoleServiceImpl extends ServiceImpl<RoleDao, RoleBo> implements RoleService {
 
@@ -133,6 +134,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleDao, RoleBo> implements Rol
                 roleId));
     }
 
+    /** 禁止删除内置角色；先释放唯一编码并清理权限、菜单及用户绑定，再逻辑删除角色。 */
     @Transactional
     @Override
     public void removeRole(Long id) {

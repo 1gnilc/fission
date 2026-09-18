@@ -1,8 +1,6 @@
 /**
- * Global authority directive
- * Used for fine-grained control of component permissions
- * @Example v-access:role="[ROLE_NAME]" or v-access:role="ROLE_NAME"
- * @Example v-access:code="[ROLE_CODE]" or v-access:code="ROLE_CODE"
+ * 挂载时按角色或菜单访问码移除不可见元素，仅控制界面入口，不执行 Server 的 API 授权。
+ * @example v-access:role="[ROLE_CODE]" 或 v-access:code="[ACCESS_CODE]"
  */
 import type { App, Directive, DirectiveBinding } from 'vue';
 

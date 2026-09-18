@@ -16,6 +16,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 验证仅为尚未提交的 Servlet 响应写本地化 403 JSON，不覆盖已提交响应。 */
 class DefaultServletAccessDeniedHandlerTest {
     @Test
     void writesJson403OnlyForOpenServletResponse() throws Exception {

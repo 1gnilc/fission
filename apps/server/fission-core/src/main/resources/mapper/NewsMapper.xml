@@ -16,6 +16,7 @@
         <if test="query.publicationTimeTo != null">
             AND news.publication_time &lt;= #{query.publicationTimeTo}
         </if>
+        <!-- 任一语言标题命中即可保留整篇新闻；语言版本随后整体加载，不能按语言行分页。 -->
         <if test="query.title != null and query.title.trim() != ''">
             AND EXISTS (
                 SELECT 1

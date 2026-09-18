@@ -25,6 +25,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 验证未配置单例返回 null、缺少首选语言回退英语，以及无效输入不能开始删除旧版本。 */
 class AboutUsServiceImplTest {
     private ContentLocaleResolver localeResolver;
     private ContentVariantValidator variantValidator;

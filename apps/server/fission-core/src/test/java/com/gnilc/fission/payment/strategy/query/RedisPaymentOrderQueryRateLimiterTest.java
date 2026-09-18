@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 验证原子占用窗口和剩余等待时间；Redis 故障必须保持失败，不能伪造允许结果。 */
 class RedisPaymentOrderQueryRateLimiterTest {
     private final StringRedisTemplate redisTemplate =
             mock(StringRedisTemplate.class);

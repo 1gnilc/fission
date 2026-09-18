@@ -33,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/** 管理新闻与从属语言版本，负责公开详情浏览量的原子累加。 */
 @Service
 public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements NewsService {
     private static final String NEWS_AUTHOR = "Quality Integration";
@@ -94,6 +95,7 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
         saveVariants(news.getId(), dto.getVariants());
     }
 
+    /** 整体更新新闻资料与全部语言版本；遗漏语言会移除，任一步失败均回滚。 */
     @Override
     @Transactional
     public void updateNews(Long id, NewsDto dto) {
@@ -136,6 +138,7 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
         Preconditions.checkError(updated, i18nMessageService.get("system.content.news.updateFailed"));
     }
 
+    /** 删除前确认新闻存在，在同一事务内物理删除从属语言行并逻辑删除新闻记录。 */
     @Override
     @Transactional
     public void removeNews(Long id) {
@@ -161,12 +164,14 @@ public class NewsServiceImpl extends ServiceImpl<NewsDao, NewsBo> implements New
         return PageResult.of(page, items);
     }
 
+    /** 仅读取启用新闻；每次成功详情查询原子增加一次浏览量，并返回本次递增值。 */
     @Override
     @Transactional
     public NewsDetailVo getEnabledNewsDetail(Long id, Locale locale) {
         Preconditions.checkArgument(id != null, i18nMessageService.get("system.content.selection.required"));
         int updated = baseMapper.incrementEnabledViewCount(id);
         Preconditions.checkCondition(updated == 1, i18nMessageService.get("system.content.news.unavailable"));
+        // LAST_INSERT_ID 是连接局部值；递增和取值必须留在同一事务连接，避免把他人的浏览次数当成本次结果。
         long viewCount = baseMapper.selectLastIncrementedViewCount();
         NewsBo news = getById(id);
         List<ContentVariantVo> variants = loadVariants(List.of(id)).getOrDefault(id, List.of());

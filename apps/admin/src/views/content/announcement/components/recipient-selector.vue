@@ -74,6 +74,7 @@ function normalizeDialCode(value: string) {
   return value.replaceAll(/\D/gu, '').slice(0, 3);
 }
 
+/** 输入一变化就撤销旧搜索回写资格，不等防抖后的新请求发出才隔离旧结果。 */
 function invalidateSearch() {
   searchVersion++;
   candidates.value = [];

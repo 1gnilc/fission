@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+/** 提供分类行锁和物理删除；引用检查由持锁的分类、产品业务流程完成。 */
 @Mapper
 public interface ProductCategoryDao extends BaseMapper<ProductCategoryBo> {
     @Select("SELECT * FROM nv_product_category WHERE id = #{id} AND del = 0 FOR UPDATE")

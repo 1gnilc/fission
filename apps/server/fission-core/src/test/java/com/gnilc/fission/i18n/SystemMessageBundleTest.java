@@ -8,6 +8,7 @@ import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 验证系统错误消息在受支持语言中可加载，业务错误无需依赖聊天中的翻译约定。 */
 class SystemMessageBundleTest {
 
     @Test

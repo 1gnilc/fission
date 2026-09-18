@@ -236,7 +236,7 @@ public class PaymentQueryService {
             LOGGER.debug("event=payment.query.application.step queryType=MCH_BALANCE paymentChannelId={} "
                     + "provider={} phase={}",
                     paymentChannelId, provider, phase);
-            // Only a successful Provider query can replace the stored available balance.
+            // 只有成功查询得到的实际可用余额才能覆盖快照，失败不能写成零余额。
             paymentChannelService.updateAvailableBalance(
                     channel.getId(), result.getAvailableAmount());
             phase = "RESULT_MAPPING";

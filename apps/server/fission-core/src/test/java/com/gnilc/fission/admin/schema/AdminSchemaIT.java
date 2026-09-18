@@ -22,6 +22,7 @@ import javax.sql.DataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase.Replace.NONE;
 
+/** 重复执行管理员基线 SQL，验证身份和关系恢复不覆盖已有管理员数据或错误复活历史绑定。 */
 @JdbcTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = NONE)

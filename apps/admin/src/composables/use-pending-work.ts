@@ -19,6 +19,7 @@ function parsePendingCount(value: string) {
   return Number.isSafeInteger(count) ? count : undefined;
 }
 
+/** 在会话及提现菜单可用时共享一条待办轮询；每次请求结束后计时，避免慢请求叠加。 */
 export const usePendingWork = createSharedComposable(() => {
   const accessStore = useAccessStore();
   const menuBadgeStore = useMenuBadgeStore();
@@ -41,6 +42,7 @@ export const usePendingWork = createSharedComposable(() => {
   function stopPolling(clearBadge: boolean = true) {
     polling = false;
     activeToken = null;
+    // 令牌或菜单变化会撤销旧请求回写资格，避免上一会话的待办数出现在新会话。
     generation += 1;
     clearPollingTimer();
     pendingRequestController?.abort();
@@ -72,6 +74,7 @@ export const usePendingWork = createSharedComposable(() => {
       return;
     }
 
+    // 查询失败或计数不可用时保留上次徽标，等待下轮恢复，不能把未知数量显示为零。
     if (pendingCount !== undefined) {
       menuBadgeStore.setMenuBadgeCount(WITHDRAWAL_MENU_PATH, pendingCount);
     }

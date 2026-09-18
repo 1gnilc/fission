@@ -237,7 +237,7 @@ vi.mock('@vben/common-ui', async () => {
   };
 });
 
-// Keep the real Drawer data/lifecycle connection; replace only its visual shell.
+// 保留真实抽屉的数据与生命周期连接，仅替换视觉外壳，确保页面动作确实到达业务提交。
 vi.mock(
   '../../../../../../packages/@core/ui-kit/popup-ui/src/drawer/drawer.vue',
   async () => {
@@ -874,7 +874,7 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it('approves then refreshes the authoritative Withdrawal row', async () => {
+  it('审批成功后重新读取 Server 的提现状态', async () => {
     const wrapper = mountPage(WithdrawalPage);
     await flushPromises();
 
@@ -905,7 +905,7 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it('blocks Transfer retry when the active transaction number is missing', async () => {
+  it('缺少已观察尝试编号时不允许进入转账重试', async () => {
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
       list: [
         {
@@ -935,7 +935,8 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it('opens the operation Drawer for the fixed active Transfer retry', async () => {
+  it('打开抽屉时固定提现及当前尝试编号', async () => {
+    // 这里验证传入抽屉的观察快照；真实并发状态检查由 Server 的尝试契约测试负责。
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
       list: [
         {
@@ -961,7 +962,7 @@ describe('finance record workflows', () => {
     wrapper.unmount();
   });
 
-  it('opens the operation Drawer for Transfer reconciliation', async () => {
+  it('人工确认抽屉携带观察到的转账尝试与提交回调', async () => {
     runtime.api.getAdminWithdrawalPage.mockResolvedValue({
       list: [
         {

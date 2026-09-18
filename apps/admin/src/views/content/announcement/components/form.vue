@@ -94,6 +94,7 @@ function cloneVariants(value: VariantForm): VariantForm {
   };
 }
 
+/** 按接收人集合而非勾选顺序比较草稿，并复制语言内容，避免后续编辑反向修改初始快照。 */
 function createSnapshot(): AnnouncementFormSnapshot {
   return {
     scope: scope.value,
@@ -102,6 +103,7 @@ function createSnapshot(): AnnouncementFormSnapshot {
   };
 }
 
+/** 英文标题和正文必填，其他语言须同时填写或同时留空，避免发布不完整的本地化版本。 */
 function validateVariants() {
   for (const locale of ContentConstants.Locales) {
     const variant = variants.value[locale];

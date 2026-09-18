@@ -94,13 +94,13 @@ public class SettingController {
         return R.success();
     }
 
-    /** Query Customer Support Settings for administration. */
+    /** 查询后台管理所需的完整客服配置。 */
     @PostMapping("/customer-support/query")
     public R<CustomerSupportSettingsVo> getCustomerSupportSettings() {
         return R.success(settingService.getCustomerSupportSettings());
     }
 
-    /** Replace the complete Customer Support Settings group. */
+    /** 整组替换客服配置，可选链接的 null 表示清除。 */
     @PostMapping("/customer-support/update")
     public R<?> updateCustomerSupportSettings(
             @RequestBody CustomerSupportSettingsDto dto) {

@@ -200,7 +200,7 @@ describe('announcement form workflow', () => {
     expect(wrapper.emitted('success')).toHaveLength(1);
   });
 
-  it('stops incomplete locale input before locking', async () => {
+  it('本地化标题正文不完整时在锁定和请求前拒绝', async () => {
     runtime.drawerData = {};
     mount(AnnouncementForm);
     const options = runtime.drawerOptions;
@@ -242,7 +242,7 @@ describe('announcement form workflow', () => {
     expect(runtime.api.createAnnouncement).not.toHaveBeenCalled();
   });
 
-  it('loads edit details, locks an enabled Scope, and keeps recipients editable', async () => {
+  it('启用公告保留原受众范围，但仍可编辑具体接收人', async () => {
     const wrapper = mount(AnnouncementForm);
     const options = runtime.drawerOptions;
     if (!options) throw new Error('Drawer options were not captured');
@@ -274,7 +274,7 @@ describe('announcement form workflow', () => {
     });
   });
 
-  it('allows a disabled Announcement to switch to all Customers and clears recipients', async () => {
+  it('停用公告切换全体客户时清空指定接收人', async () => {
     runtime.api.getAnnouncementInfo.mockResolvedValueOnce({
       scope: 'SPECIFIC_CUSTOMERS',
       enabled: false,
@@ -303,7 +303,7 @@ describe('announcement form workflow', () => {
     });
   });
 
-  it('keeps an edit unavailable after detail loading fails and permits retry', async () => {
+  it('详情加载失败时禁止提交空草稿并允许重新加载', async () => {
     runtime.api.getAnnouncementInfo.mockRejectedValueOnce(
       new Error('load failed'),
     );

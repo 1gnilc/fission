@@ -35,7 +35,11 @@ public class CustomerBalanceMovementService {
         this.messages = messages;
     }
 
-    /** 在所属工作流事务中应用一个 delta，并追加唯一 Ledger Entry。 */
+    /**
+     * 在调用方已有事务中应用一次正数金额变动，并同时保存余额快照与流水。
+     * <p>金额方向由业务类型决定；本方法不按业务引用去重，调用方必须先完成工作流幂等判断。
+     * 存储失败保留原因并转换为既有资金更新错误，整个所属事务回滚。</p>
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void apply(Long customerId, LedgerType type, BigDecimal amount, String reference) {
         Preconditions.checkArgument(customerId != null && customerId > 0,
@@ -65,6 +69,7 @@ public class CustomerBalanceMovementService {
             LedgerType type,
             BigDecimal amount,
             String reference) {
+        // 按客户锁定权威余额；后续余额更新和流水必须共用此事务，才能形成连续的前后余额链。
         BigDecimal balanceBefore = balanceMovementDao.selectBalanceForUpdate(customerId);
         Preconditions.checkCondition(balanceBefore != null,
                 messages.get("system.customer.notFound"));

@@ -37,6 +37,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 分开验证回调业务结果、独立日志及 ACK 交付；其中任一交付失败不改写已应用的支付事实。 */
 class ProviderCallbackExecutorTest {
     private static final Instant RECEIVED_AT =
             Instant.parse("2026-08-25T01:02:03Z");
@@ -350,6 +351,10 @@ class ProviderCallbackExecutorTest {
         }
     }
 
+    /**
+     * 分别令第一次 ACK 计划和第二次响应解析失败，检查实际停在哪个阶段。
+     * <p>前者可能尚未写日志，后者可能根本没有尝试写响应；不能将“至多一次”误写成每次必定执行一次。</p>
+     */
     @ParameterizedTest
     @ValueSource(ints = {1, 2})
     void acknowledgementPolicyFailureIsNotReportedAsStorageOrWriteFailure(int failedCall) throws Exception {
@@ -379,6 +384,7 @@ class ProviderCallbackExecutorTest {
         verify(writer, times(failedCall == 1 ? 1 : 0)).write(any(), anyInt(), anyString());
     }
 
+    /** 支付已经应用时，日志失败只改变 ACK 计划；分别断言业务结果、日志结果和实际响应状态。 */
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void storageFailureKeepsAppliedResultAndExplainsTheFallbackAck(boolean throwsException) throws Exception {
@@ -400,6 +406,7 @@ class ProviderCallbackExecutorTest {
         verify(writer).write(response, 500, "failure");
     }
 
+    /** 客户端断连不能改写已保存的支付诊断，且同一 Servlet 响应不应被再次写入。 */
     @Test
     void writeFailureKeepsSavedBusinessEvidenceAndDoesNotRetry() throws Exception {
         ProviderCallbackLogService logs = mock(ProviderCallbackLogService.class);

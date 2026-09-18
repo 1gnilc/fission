@@ -45,6 +45,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.ArgumentCaptor;
 
+/** 隔离持久化验证规范配置、可选缺失与必需配置故障、整组加锁更新及仅记录实际变化。 */
 class SettingServiceTest {
     private final SettingDao settingDao = mock(SettingDao.class);
     private final SettingLogDao settingLogDao = mock(SettingLogDao.class);

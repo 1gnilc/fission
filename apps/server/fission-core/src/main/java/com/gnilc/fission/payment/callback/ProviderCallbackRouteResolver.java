@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+/** 按不可变交易号解析回调所需的 Provider、商户及验签快照，不查询当前通道来替代历史事实。 */
 @Component
 final class ProviderCallbackRouteResolver {
     private static final Logger LOGGER = LoggerFactory.getLogger(
@@ -28,6 +29,7 @@ final class ProviderCallbackRouteResolver {
         this.strategies = strategies;
     }
 
+    /** 将格式、交易快照和策略解析结果映射为路由或明确的 HTTP 拒绝状态；系统查询失败与不存在分别记录。 */
     Resolution resolve(
             String transactionNo,
             PaymentOperation expectedOperation) {

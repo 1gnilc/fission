@@ -6,6 +6,7 @@ import java.net.URI;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 在 S3 必需字段已配置时验证超过 3 MiB 的图片上限被拒绝；不启动 Spring 或连接真实对象存储。 */
 class S3PropertiesTest {
 
     @Test

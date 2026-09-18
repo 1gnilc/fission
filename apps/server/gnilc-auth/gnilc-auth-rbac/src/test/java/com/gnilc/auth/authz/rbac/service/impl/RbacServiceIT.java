@@ -43,6 +43,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 在真实数据库中验证资源与关系协作、必需层级闭包、软删除标识释放和导航可达性。 */
 @SpringBootTest(classes = RbacTestApplication.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = RbacContainerContextInitializer.class)

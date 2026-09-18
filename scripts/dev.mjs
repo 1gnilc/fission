@@ -61,6 +61,7 @@ async function loadStartingPorts(root = repositoryRoot) {
   };
 }
 
+/** 实际监听端口直至显式释放；占用或无权限返回空结果，其他监听错误继续传播。 */
 function tryReservePort(port) {
   return new Promise((resolveReservation, reject) => {
     const server = createServer();
@@ -102,6 +103,7 @@ async function reserveAvailablePort(
   throw new Error(`No available development port at or above ${start}`);
 }
 
+/** 连续持有三个预留端口，避免本次启动的服务选到同一端口；不会终止已有监听者。 */
 async function reserveDevelopmentPorts(
   startingPorts,
   reservePort = tryReservePort,
@@ -136,6 +138,7 @@ async function reserveDevelopmentPorts(
   }
 }
 
+/** 仅为本次子进程覆写端口与前端代理，不写回开发配置文件。 */
 function createServiceDefinitions(ports, baseEnvironment = process.env) {
   const serverPort = String(ports.server);
   return [
@@ -207,6 +210,7 @@ function startServices(
   }
 }
 
+/** 只终止本次持有的子进程组或 Windows 进程树，不按端口或进程名称查杀其他服务。 */
 function signalChild(child, signal, platform, killProcess, commandRunner) {
   if (!child.pid) return;
   if (platform === 'win32') {
@@ -268,6 +272,7 @@ function normalizeError(error) {
   return error instanceof Error ? error : new Error(String(error));
 }
 
+/** 同时保留启动/运行失败和清理失败，避免后发生的清理错误覆盖原始原因。 */
 function combineOperationAndCleanupErrors(originalError, cleanupErrors) {
   const normalizedCleanupErrors = cleanupErrors.map((error) =>
     normalizeError(error),
@@ -323,6 +328,7 @@ function signalServicesBestEffort(
   };
 }
 
+/** 在服务尚未全部启动时接管终止信号，防止监听器交接前继续启动剩余服务。 */
 function installStartupSignalGuard(
   runningServices,
   {
@@ -479,6 +485,7 @@ function superviseServices(
   });
 }
 
+/** 预留端口、逐服务释放并启动，再交给统一监督器；启动失败时尝试清理本次已创建资源。 */
 async function runDevelopment({
   baseEnvironment = process.env,
   commandRunner = spawnSync,
@@ -504,6 +511,7 @@ async function runDevelopment({
     for (const service of services) {
       if (startupSignalGuard.signal) break;
       const key = service.name.toLowerCase();
+      // 每个服务即将启动才释放自己的预留端口；尚未启动服务的预留仍保持占用。
       await selection.reservations[key].release();
       if (startupSignalGuard.failure) throw startupSignalGuard.failure;
       if (startupSignalGuard.signal) break;

@@ -22,6 +22,7 @@ interface BodyImageUploadMessageKeys {
   pending: string;
 }
 
+/** 跟踪当前编辑会话的正文图片；待上传或失败时阻止提交，旧会话完成不得改变新草稿状态。 */
 export function useBodyImageUpload(messageKeys: BodyImageUploadMessageKeys) {
   const pendingUploads = ref(0);
   const uploadFailed = ref(false);
@@ -59,6 +60,7 @@ export function useBodyImageUpload(messageKeys: BodyImageUploadMessageKeys) {
     return true;
   }
 
+  // 重置只隔离编辑会话，不声称已取消远端上传或删除已上传对象。
   function reset() {
     editSession++;
     pendingUploads.value = 0;

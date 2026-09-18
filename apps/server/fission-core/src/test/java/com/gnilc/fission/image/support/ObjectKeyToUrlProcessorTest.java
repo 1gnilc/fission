@@ -26,6 +26,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证对象图递归和懒容器图片地址转换，不能触发应用 getter 或提前消费迭代内容。 */
 class ObjectKeyToUrlProcessorTest {
     private final ImageService imageService = mock(ImageService.class);
     private final ObjectKeyToUrlProcessor processor = new ObjectKeyToUrlProcessor(imageService);

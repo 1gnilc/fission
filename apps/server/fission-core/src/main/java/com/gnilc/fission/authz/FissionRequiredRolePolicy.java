@@ -28,6 +28,7 @@ public class FissionRequiredRolePolicy implements RequiredRolePolicy {
         this.roleDao = roleDao;
     }
 
+    /** 按现存管理员或客户身份保护各自基础角色；不在此授予角色，也不以账户启用状态决定是否允许移除。 */
     @Override
     public boolean isRequired(Long userId, Long roleId) {
         if (userId == null || roleId == null) {
@@ -37,6 +38,7 @@ public class FissionRequiredRolePolicy implements RequiredRolePolicy {
         if (role == null) {
             return false;
         }
+        // 身份约束留在应用层，通用角色关系只调用策略；普通管理角色不因此成为不可移除角色。
         return switch (role.getCode()) {
             case ADMIN_ROLE -> hasAdmin(userId);
             case CUSTOMER_ROLE -> hasCustomer(userId);

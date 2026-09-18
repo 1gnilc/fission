@@ -31,7 +31,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-/** 装配 Fission Server 的系统领域组件。 */
+/** 显式组合 Server 业务与共享基础配置；扫描业务时排除配置类，避免依赖包自行激活另一套基础设施。 */
 @AutoConfiguration(before = {
         ServletAuthenticationAutoConfiguration.class,
         AuthorizationAutoConfiguration.class,

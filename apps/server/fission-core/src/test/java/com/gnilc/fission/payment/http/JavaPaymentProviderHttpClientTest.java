@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 用本机临时 HTTP 服务验证传输正文、严格编码和响应大小边界，不访问真实 Provider。 */
 class JavaPaymentProviderHttpClientTest {
     @Test
     void supportsJsonPostAndGetWithoutChangingTheirWireContracts()

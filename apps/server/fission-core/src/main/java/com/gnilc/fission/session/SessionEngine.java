@@ -37,7 +37,7 @@ final class SessionEngine {
         return store.hasAccessToken(policy, userId, accessToken) ? userId : null;
     }
 
-    /** 轮换 Session 的 Access Token。 */
+    /** 轮换访问令牌并保留原刷新令牌及其剩余寿命；旧配对已变化或刷新令牌失效时返回 null。 */
     SessionTokenPair refreshSession(String refreshToken) {
         Long userId = resolveRefreshUserId(refreshToken);
         if (userId == null) {
@@ -48,6 +48,7 @@ final class SessionEngine {
             return null;
         }
         String accessToken = codec.issue(userId);
+        // 以读到的旧配对执行 CAS；同一旧配对只能成功一次，较晚读取新配对的请求仍可继续刷新。
         if (!store.rotateAccessToken(
                 policy, userId, refreshToken, oldAccessToken, accessToken)) {
             return null;
@@ -75,7 +76,7 @@ final class SessionEngine {
         return store.hasRefreshToken(policy, userId, refreshToken) ? userId : null;
     }
 
-    /** 从 Token 中解析 RBAC User ID。 */
+    /** 仅解析令牌身份部分；格式错误表示凭据无效，Redis 故障仍向上传播而非伪装成匿名。 */
     private Long parseUserId(String token) {
         try {
             return codec.resolve(token);

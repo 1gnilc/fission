@@ -37,6 +37,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 隔离 Mapper 核对消息校验顺序、语言排序与唯一键冲突转换，非法身份不得触发写入。 */
 @ExtendWith(MockitoExtension.class)
 class DynamicI18nMessageServiceImplTest {
 

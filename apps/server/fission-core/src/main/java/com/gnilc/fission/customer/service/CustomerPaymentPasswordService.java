@@ -30,6 +30,7 @@ public class CustomerPaymentPasswordService {
     private static final int MAX_FAILURES = 5;
     private static final String FAILURE_KEY_PREFIX = "customer:payment-password:failure:";
     private static final String LOCK_KEY_PREFIX = "customer:payment-password:lock:";
+    // 计数、续期和第五次失败锁定必须在 Redis 中原子完成；已有锁不能被新的验证过程解除。
     private static final DefaultRedisScript<Long> RECORD_FAILURE_SCRIPT =
             new DefaultRedisScript<>("""
                     if redis.call('EXISTS', KEYS[2]) == 1 then
@@ -42,6 +43,7 @@ public class CustomerPaymentPasswordService {
                     end
                     return failures
                     """, Long.class);
+    // BCrypt 校验成功后再次检查锁，防止并发失败刚建立的锁被成功请求清掉。
     private static final DefaultRedisScript<Long> CLEAR_VERIFIED_STATE_SCRIPT =
             new DefaultRedisScript<>("""
                     if redis.call('EXISTS', KEYS[2]) == 1 then
@@ -103,7 +105,10 @@ public class CustomerPaymentPasswordService {
         clearStateForWrite(customer.getId());
     }
 
-    /** 验证指定 Customer 的支付密码。 */
+    /**
+     * 验证指定客户的支付密码，失败次数由该客户的所有会话共享。
+     * 未设置密码返回 INCORRECT；锁定期间返回 LOCKED，正确密码也不解除现存锁。
+     */
     public PasswordVerifyResult verifyPaymentPassword(Long customerId, String paymentPassword) {
         return verify(customerContextService.requireCustomer(customerId), paymentPassword);
     }
@@ -147,6 +152,7 @@ public class CustomerPaymentPasswordService {
                 .eq(CustomerBo::getId, customerId)) == 1;
     }
 
+    /** 有事务时提交成功后清理旧密码的共享状态，无事务时立即清理；提交后的 Redis 故障不能回滚已保存的密码。 */
     private void clearStateForWrite(Long customerId) {
         if (TransactionSynchronizationManager.isSynchronizationActive()
                 && TransactionSynchronizationManager.isActualTransactionActive()) {

@@ -18,6 +18,7 @@ import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 验证多语言标题筛选与启用新闻的连接局部原子浏览量，防止并发读取覆盖增量。 */
 @SpringBootTest(classes = SystemTestApplication.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)

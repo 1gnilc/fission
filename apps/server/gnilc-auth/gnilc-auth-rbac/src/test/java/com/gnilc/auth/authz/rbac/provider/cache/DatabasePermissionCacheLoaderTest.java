@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 验证数据库加载出的目标权限保留请求方法限定，不能退化为仅按路径授权。 */
 class DatabasePermissionCacheLoaderTest {
     private final PermissionService permissionService = mock(PermissionService.class);
     private final DatabasePermissionCacheLoader loader = new DatabasePermissionCacheLoader();

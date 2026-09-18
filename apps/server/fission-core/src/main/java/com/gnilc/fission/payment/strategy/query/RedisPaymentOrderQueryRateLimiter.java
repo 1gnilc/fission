@@ -20,6 +20,7 @@ public final class RedisPaymentOrderQueryRateLimiter
         this.redisTemplate = redisTemplate;
     }
 
+    /** 原子占用同一交易五分钟查询窗口；失败后不释放，Redis 故障保持系统异常，不伪造许可或剩余时间。 */
     @Override
     public QueryRateLimitDecision acquire(String transactionNo) {
         String key = KEY_PREFIX + transactionNo;

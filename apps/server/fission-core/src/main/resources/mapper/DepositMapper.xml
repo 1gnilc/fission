@@ -3,6 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.deposit.dao.DepositDao">
+    <!-- 赠金由累计入账是否达到本金推导，不能以 PAID 状态代替门槛；客户与通道身份分别取当前资料和交易快照。 -->
     <sql id="depositColumns">
         d.id,
         p.transaction_no,
@@ -28,6 +29,7 @@
         d.paid_time
     </sql>
 
+    <!-- 首次付款完成时间与创建时间分别筛选，区间两端均包含；未付款记录不满足付款时间条件。 -->
     <select id="selectDepositPage"
             resultType="com.gnilc.fission.deposit.entity.vo.DepositVo">
         SELECT <include refid="depositColumns"/>

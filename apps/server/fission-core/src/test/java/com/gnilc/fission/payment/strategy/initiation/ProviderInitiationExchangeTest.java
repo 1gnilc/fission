@@ -27,6 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 验证请求先审计、响应先保存的外呼时序，并区分协议不确定结果与原样传播的系统失败。 */
 class ProviderInitiationExchangeTest {
     private static final String TRANSACTION_NO =
             "PT20260825010203000000000";
@@ -46,6 +47,7 @@ class ProviderInitiationExchangeTest {
         logs.close();
     }
 
+    /** 顺序断言保护请求先于外呼、响应保存先于返回；只验证最终返回值不足以保护审计契约。 */
     @Test
     void successfulExchangeAuditsRequestBeforeIoAndResponseBeforeReturn()
             throws Exception {
@@ -79,6 +81,7 @@ class ProviderInitiationExchangeTest {
                 TRANSACTION_NO, response.getBody());
     }
 
+    /** 请求保存失败必须原样传播同一个系统异常，且不发生 Provider I/O。 */
     @Test
     void requestAuditFailurePreventsProviderIo() {
         PaymentProviderHttpClient httpClient =
@@ -192,6 +195,7 @@ class ProviderInitiationExchangeTest {
 
         verify(recorder, never()).recordResponse(anyString(), anyString());
     }
+    /** 外呼成功后保存响应失败仍是原系统异常；不能因 HTTP 成功伪造业务受理，也不能吞掉存储失败。 */
     @Test
     void responseSaveFailureIsVisibleAfterHttpSuccessWithoutChangingTheThrownFailure() throws Exception {
         var httpClient = mock(PaymentProviderHttpClient.class);

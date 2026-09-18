@@ -23,6 +23,7 @@ const { t } = useI18n();
 const actions = computed<LoginAction[]>(() => [
   { name: t('auth.openLogin'), value: 'login' },
 ]);
+// 此处控制受保护页面是否挂载与登录提示；真正的 API 权限和资源归属仍由 Server 执行。
 const loginRequired = computed(
   () => Boolean(route.meta.requiresAuth) && !auth.authenticated,
 );

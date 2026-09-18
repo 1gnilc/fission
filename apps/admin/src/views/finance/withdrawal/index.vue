@@ -149,6 +149,7 @@ async function onApprove(row: WithdrawalApi.WithdrawalRecord) {
     return;
   }
   const { id } = row;
+  // 仅隔离当前页面同一行的重复提交；其他管理员并发审批仍由 Server 的状态检查裁决。
   if (approvingIds.value.has(id)) return;
   approvingIds.value = new Set(approvingIds.value).add(id);
   try {
@@ -183,6 +184,7 @@ function onInitiateTransfer(row: WithdrawalApi.WithdrawalRecord) {
     .open();
 }
 
+/** 以当前观察到的尝试编号打开重试操作；缺失编号时不能改为重试其他尝试。 */
 function onRetryTransfer(row: WithdrawalApi.WithdrawalRecord) {
   if (row.status !== 'TRANSFER_INITIATING') return;
   const { transactionNo } = row;
@@ -198,7 +200,7 @@ function onRetryTransfer(row: WithdrawalApi.WithdrawalRecord) {
 }
 
 function onConfirmTransferAcknowledged(row: WithdrawalApi.WithdrawalRecord) {
-  // TRANSFERRING also permits an idempotent acknowledgement; its button stays hidden there.
+  // Server 也允许 TRANSFERRING 状态重复确认已受理；页面在该状态隐藏入口，避免无意义操作。
   if (!canReconcileTransfer(row.status)) return;
   transferAcknowledgementDrawerApi
     .setData({
@@ -207,6 +209,7 @@ function onConfirmTransferAcknowledged(row: WithdrawalApi.WithdrawalRecord) {
     .open();
 }
 
+/** 固定打开抽屉时的提现与尝试编号，避免列表刷新后把人工确认转移到另一笔尝试。 */
 function onConfirmTransferSucceeded(row: WithdrawalApi.WithdrawalRecord) {
   if (!canReconcileTransfer(row.status)) return;
   const { id, transactionNo } = row;
@@ -221,6 +224,7 @@ function onConfirmTransferSucceeded(row: WithdrawalApi.WithdrawalRecord) {
     .open();
 }
 
+/** 提交当前观察到的尝试失败结果；尝试归属和状态转换由 Server 再次校验。 */
 function onConfirmTransferFailed(row: WithdrawalApi.WithdrawalRecord) {
   if (!canReconcileTransfer(row.status)) return;
   const { id, transactionNo } = row;

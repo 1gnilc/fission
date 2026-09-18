@@ -43,6 +43,7 @@ function clearSearchTimer() {
   }
 }
 
+/** 取消用于终止旧请求，世代递增同时防止已经到达或不响应取消的旧结果回写。 */
 function abortActiveRequest() {
   if (requestController) {
     requestSequence++;
@@ -51,6 +52,7 @@ function abortActiveRequest() {
   }
 }
 
+/** 搜索和刷新替换首页，追加失败保留已有银行；只允许当前请求更新结果、错误与 loading。 */
 async function loadBanks(mode: LoadMode) {
   const replace = mode !== 'append';
   if (!replace && loading.value) return;

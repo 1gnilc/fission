@@ -10,6 +10,7 @@
          ORDER BY sort_order ASC
     </select>
 
+    <!-- 整组读取并锁定规则，按固定档位顺序返回；调用方统一提交整组变更。 -->
     <select id="selectManagedForUpdate"
             resultType="com.gnilc.fission.referral.entity.bo.ReferralTierBo">
         SELECT id, create_time, update_time, tier, threshold, rate, sort_order

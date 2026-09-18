@@ -468,7 +468,7 @@ describe('finance setting workflows', () => {
       expect(form.attributes('data-loading')).toBe('true');
       expect(update).toHaveBeenCalledOnce();
       expect(update.mock.calls[0]?.[0][field]).toBe(value);
-      // Bypass the disabled button to verify the save handler also rejects reentry.
+      // 绕过禁用按钮直接调用，验证保存入口本身也拒绝当前请求期间的重入。
       wrapper.findComponent({ name: 'ElButton' }).vm.$emit('click');
       await flushPromises();
       expect(update).toHaveBeenCalledOnce();

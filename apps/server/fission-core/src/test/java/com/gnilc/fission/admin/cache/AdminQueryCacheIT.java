@@ -29,6 +29,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 沿管理员四类真实查询验证缓存填充，并确认资料更新只失效所属资料缓存。 */
 @SpringBootTest(classes = SystemTestApplication.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)

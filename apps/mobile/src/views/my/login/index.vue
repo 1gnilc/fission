@@ -87,7 +87,7 @@ async function submit() {
     });
     await router.replace(resolveRedirect(route.query.redirect));
   } catch {
-    // The request interceptor presents the localized business error.
+    // 此分支也可能接收登录后的导航异常，不能据此推断登录请求未被处理。
   } finally {
     submitting.value = false;
   }

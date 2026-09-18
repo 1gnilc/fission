@@ -17,6 +17,7 @@ interface PaginationOptions<T> {
   pageSize: number;
 }
 
+/** 串行管理列表分页；仅成功响应推进页码，追加或刷新失败保留原记录与可重试位置。 */
 export function usePagination<T>({ loadPage, pageSize }: PaginationOptions<T>) {
   const items = shallowRef<T[]>([]);
   const loading = ref(false);
@@ -36,7 +37,7 @@ export function usePagination<T>({ loadPage, pageSize }: PaginationOptions<T>) {
     refreshError.value = false;
   }
 
-  // Some lists present all paging failures through one retry control.
+  // 部分列表共用一个重试入口，但内部仍区分首屏、追加和刷新失败，不能把失败当作空结果。
   const error = computed({
     get: () => initialError.value || loadMoreError.value || refreshError.value,
     set: (value: boolean) => {
@@ -51,7 +52,7 @@ export function usePagination<T>({ loadPage, pageSize }: PaginationOptions<T>) {
 
   async function load(action: 'loadMore' | 'refresh') {
     if (pending.value || (action === 'loadMore' && finished.value)) {
-      // Vant can set loading before emitting its load/refresh event.
+      // Vant 可能先修改 loading 再发出事件，拒绝并发操作时需恢复真实操作状态。
       syncLoading();
       return;
     }
@@ -102,6 +103,7 @@ export function usePagination<T>({ loadPage, pageSize }: PaginationOptions<T>) {
 
   function cancel() {
     const controller = activeRequest;
+    // 先撤销回写资格再取消；即使取消后 Promise 仍返回，也不能污染下一次加载。
     activeRequest = undefined;
     controller?.abort();
     operation.value = null;

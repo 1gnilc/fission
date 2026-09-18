@@ -45,6 +45,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证订单事实使用交易快照、查询能力使用当前配置，以及查询失败不会伪装为业务结果或零余额。 */
 class PaymentQueryServiceTest {
     private final PaymentTransactionService transactions =
             mock(PaymentTransactionService.class);

@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** 首次 Deposit 的直接 Referral Qualification 与一步 Tier progression。 */
+/** 登记直接推荐资格并维护至多一步的自动档位晋级。 */
 @Service
 public class ReferralQualificationService {
     private final CustomerService customerService;
@@ -23,6 +23,7 @@ public class ReferralQualificationService {
         this.teamCustomerService = teamCustomerService;
     }
 
+    /** 以客户资格标记的更新结果作为入口，再更新 L1 有效直推人数；允许自动晋级时只前进一步，不回补所有档位。 */
     @Transactional
     public void qualify(CustomerBo depositor, List<ReferralTierBo> managedTiers) {
         if (!customerService.markEverDeposited(depositor.getId())) {

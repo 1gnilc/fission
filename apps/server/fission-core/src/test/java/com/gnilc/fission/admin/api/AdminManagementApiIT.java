@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 
+/** 经过管理入口验证资料和角色操作、当前管理员保护，以及失败输入不留下部分身份或绑定。 */
 @ApiTest
 @Import({
         AdminApiTestConfiguration.class,

@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
 
+/** 以本地支付交易快照路由代付回调，将协议响应交由匹配的 Provider 实现拥有。 */
 @Component
 public final class TransferCallbackRouter {
     private final ProviderCallbackRouteResolver routes;
@@ -20,6 +21,10 @@ public final class TransferCallbackRouter {
         this.failures = failures;
     }
 
+    /**
+     * 先解析交易快照；无法路由时只写通用失败响应。
+     * <p>成功委派后不再次捕获并改写策略响应，避免同一回调被两个出口重复确认。</p>
+     */
     public void handle(
             String transactionNo,
             HttpServletRequest request,

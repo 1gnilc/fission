@@ -9,9 +9,10 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** SHPay ASCII-field MD5 signer. */
+/** 按 SHPay 字段排序规则生成 MD5 签名，不复用 MCH-MD5 的密钥拼接格式。 */
 @Component
 public final class ShPaySigner {
+    /** 忽略 sign 与空值字段，按字段名排序后直接追加密钥；密钥和原始字段值不得修剪或规范化。 */
     public String sign(Map<String, String> fields, String secret) {
         if (fields == null) {
             throw new IllegalArgumentException(
@@ -31,6 +32,7 @@ public final class ShPaySigner {
         return md5(canonical + secret).toUpperCase(java.util.Locale.ROOT);
     }
 
+    /** 按协议接受十六进制签名的大小写差异，并以恒定时间比较生成的签名。 */
     public boolean verify(
             Map<String, String> fields,
             String secret,

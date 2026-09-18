@@ -45,6 +45,7 @@ public class CustomerSessionAuthenticationHandler implements ServletAuthenticati
     /** 判断请求是否携带 Customer Access Token。 */
     @Override
     public boolean supports(ServletAuthenticationContext context) {
+        // 宽松分流让本身份域的畸形 Bearer 值进入严格校验后失败，不能因格式错误绕回匿名。
         String credentials = resolveBearerCredentials(context.getRequest());
         return credentials != null && sessionManager.supportsAccessToken(credentials.trim());
     }

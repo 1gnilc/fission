@@ -79,6 +79,7 @@ export function parsePaymentBankWorkbook(
   return validatePaymentBankRows(rows);
 }
 
+/** 仅校验导入列并保留原始行号；银行编码和名称不自动 trim，异常行留给用户修正而非悄悄改写。 */
 export function validatePaymentBankRows(
   rows: unknown[][],
 ): PaymentBankImportParseResult {

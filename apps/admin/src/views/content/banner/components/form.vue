@@ -148,6 +148,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     try {
       let imageObjectKey = values.imageObjectKey;
       if (file) {
+        // 业务保存失败后的重试复用同一 File 已登记的对象键；重新选文件才重新上传。
         if (!uploadedImage || uploadedImage.fileUid !== file.uid) {
           const image = await uploadImage(file);
           uploadedImage = { fileUid: file.uid, objectKey: image.objectKey };

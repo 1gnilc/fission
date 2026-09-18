@@ -48,6 +48,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 验证菜单层级、内置节点保护、完整更新和可达导航树，删除时包含已删除分支后代。 */
 @ExtendWith(MockitoExtension.class)
 class MenuServiceImplTest {
     @Mock

@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 验证客户令牌映射为 RBAC 主体，并在客户停用时拒绝认证和撤销其全部客户会话。 */
 class CustomerSessionAuthenticationHandlerTest {
     private final CustomerSessionManager sessions = mock(CustomerSessionManager.class);
     private final CustomerService customers = mock(CustomerService.class);

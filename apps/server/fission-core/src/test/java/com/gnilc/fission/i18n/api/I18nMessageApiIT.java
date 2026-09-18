@@ -28,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 
+/** 通过 HTTP 和数据库验证动态消息权限、语言值边界及并发重复创建只有一个成功记录。 */
 @ApiTest
 @Import(AdminApiTestConfiguration.class)
 @ContextConfiguration(

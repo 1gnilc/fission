@@ -7,6 +7,7 @@ import { loadStartingPorts, reserveDevelopmentPorts } from './dev.mjs';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
+/** 将本轮隔离服务的端口交给 Playwright 的 webServer 配置，不修改应用的默认配置。 */
 function createE2eEnvironment(ports, baseEnvironment = process.env) {
   return {
     ...baseEnvironment,
@@ -20,6 +21,7 @@ function normalizePlaywrightArgs(args) {
   return args[0] === '--' ? args.slice(1) : args;
 }
 
+/** 尝试释放全部预留资源，并将释放失败显式交给调用方。 */
 async function releaseReservations(reservations) {
   const results = await Promise.allSettled(
     Object.values(reservations).map((reservation) => reservation.release()),
@@ -32,6 +34,7 @@ async function releaseReservations(reservations) {
   }
 }
 
+/** 选择一组可用端口后启动 Playwright；各 webServer 启动前仍会再次检查端口竞争。 */
 async function runE2e({
   args = process.argv.slice(2),
   baseEnvironment = process.env,

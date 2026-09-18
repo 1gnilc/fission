@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+/** 在数据库事务之外串行执行指定代付尝试的 Provider 外呼，并按既有失败语义回写事实。 */
 @Service
 public class WithdrawalTransferInitiationExecutor {
     private static final Logger LOGGER = LoggerFactory.getLogger(
@@ -40,6 +41,7 @@ public class WithdrawalTransferInitiationExecutor {
         this.messages = messages;
     }
 
+    /** 先在短事务中创建新尝试，再执行首次外呼；本入口不接受调用方事务。 */
     @Transactional(propagation = Propagation.NEVER)
     public TransferInitiationVo initiate(
             Long withdrawalId,
@@ -49,11 +51,17 @@ public class WithdrawalTransferInitiationExecutor {
                 true);
     }
 
+    /** 重试管理员指定且仍不确定的既有尝试，复用原交易号及执行事实，不接受调用方事务。 */
     @Transactional(propagation = Propagation.NEVER)
     public TransferInitiationVo retry(Long withdrawalId, String expectedTransactionNo) {
         return invoke(transfers.resumeAttempt(withdrawalId, expectedTransactionNo), false);
     }
 
+    /**
+     * 按交易号取得不等待的分布式锁，避免同一尝试发生重叠 Provider 外呼。
+     * <p>准备与结果记录各自在短事务中完成。只翻译已识别的发起异常，Redis 和普通策略系统异常保持失败；
+     * finally 只负责由当前持有者释放锁。</p>
+     */
     private TransferInitiationVo invoke(
             WithdrawalTransferService.AttemptHandle handle,
             boolean firstInvocation) {
@@ -74,6 +82,7 @@ public class WithdrawalTransferInitiationExecutor {
                 transfers.recordAccepted(handle, result);
                 return response(transactionNo, result);
             } catch (PaymentInitiationNotSentException exception) {
+                // 本轮未发送不能否定上轮可能已发送的事实；不确定重试给出 NotSent 属于契约错误，不能据此结束尝试。
                 if (!firstInvocation) {
                     throw new PaymentChannelStrategyContractException(
                             "NotSent occurred while retrying an uncertain Attempt",

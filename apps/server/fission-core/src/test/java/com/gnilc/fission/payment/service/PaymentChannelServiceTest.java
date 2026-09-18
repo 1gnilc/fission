@@ -23,6 +23,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证通道身份不可变及执行密钥、查询能力各自不同的空值更新规则。 */
 class PaymentChannelServiceTest {
     private PaymentChannelServiceImpl channels;
     private final PaymentChannelStrategyRegistry strategies =

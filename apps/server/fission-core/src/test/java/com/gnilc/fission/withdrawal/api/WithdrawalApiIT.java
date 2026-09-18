@@ -44,6 +44,7 @@ import static org.hamcrest.Matchers.nullValue;
         initializers = SystemContainerContextInitializer.class)
 @TestPropertySource(properties =
         "app.payment.callback-base-url=https://api.example.test")
+/** 通过真实入口验证提现资格、全额占用、顺序代付尝试及最终资金结果。 */
 class WithdrawalApiIT extends AdminApiTestSupport {
     private static final String CUSTOMER_PHONE = "8031234567";
     private static final String PAYMENT_PASSWORD = "123456";

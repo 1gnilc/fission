@@ -14,6 +14,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import java.time.Clock;
 
+/** 创建 S3 协议依赖前校验必需配置；同一配置同时用于访问客户端和直传预签名器。 */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
 @EnableConfigurationProperties(S3Properties.class)

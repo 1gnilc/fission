@@ -26,6 +26,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证客户只能首次绑定、管理员可替换的账户责任，以及支付密码只属于客户绑定流程。 */
 class WithdrawalAccountServiceImplTest {
     private final PaymentBankService banks = mock(PaymentBankService.class);
     private final CustomerContextService customerContext = mock(CustomerContextService.class);

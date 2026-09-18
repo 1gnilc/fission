@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 
+/** 维护菜单合法层级和资源保护规则，并从已授权菜单构建可达的导航树。 */
 @Service("menuService")
 public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements MenuService {
     private static final String IFRAME_VIEW = "IFrameView";
@@ -122,6 +123,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
         eventPublisher.publishEvent(new MenuEvent(MenuEvent.Action.UPDATE, menuId));
     }
 
+    /** 保护整棵子树内的内置资源，释放可复用标识、删除绑定后再逻辑删除全部后代。 */
     @Transactional
     @Override
     public void removeMenu(Long id) {
@@ -162,6 +164,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
                 .list();
     }
 
+    /** 补齐所选菜单到根的完整路径；严格模式拒绝缺失或循环层级，导航读取模式跳过无效选择。 */
     @Override
     public List<MenuBo> getMenusWithAncestors(Set<Long> menuIds, boolean thorough) {
         if (CollectionUtils.isEmpty(menuIds)) {
@@ -208,6 +211,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
                 .toList();
     }
 
+    /** 从授权闭包构建启用且可达的导航，移除按钮及没有可导航后代的空目录；不据此替代后端权限校验。 */
     @Override
     public List<MenuRouteVo> getMenuRoutes(List<Long> menuIds) {
         Set<Long> selectedMenuIds = CollectionUtils.isEmpty(menuIds)
@@ -395,7 +399,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao, MenuBo> implements Men
     }
 
     private List<Long> getSubtreeIds(Long rootId) {
-        // IService queries hide logically deleted rows, but deletion must traverse through them.
+        // 常规查询会隐藏已逻辑删除节点；删除子树仍需穿过这些节点清理后代及角色绑定。
         return menuDao.getSubtreeIds(rootId, true);
     }
 

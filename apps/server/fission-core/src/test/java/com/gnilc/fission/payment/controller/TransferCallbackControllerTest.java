@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** 验证代付回调保留原始 Servlet 交换，控制器不提前解析报文或再包一层业务响应。 */
 class TransferCallbackControllerTest {
     private static final String TRANSACTION_NO = "PT20260814010203004000000";
     private final TransferCallbackRouter callbacks =

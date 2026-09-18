@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Public Customer Support Settings API. */
+/** 向匿名及登录客户公开当前客服链接与服务时间文案。 */
 @RestController
 @RequestMapping("/content/customer-support")
 public class CustomerSupportController {

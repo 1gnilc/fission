@@ -40,6 +40,7 @@ function discardRetainedRegistrationDraft() {
   if (retainedForPrivacyPolicy) resetRegistrationDraft();
 }
 
+/** 仅从隐私政策返回时接续一次原草稿；普通进入重新初始化，避免登录密码长期留在跨页状态。 */
 function initializeRegistrationDraft(inviteCode: string) {
   if (retainedForPrivacyPolicy) {
     retainedForPrivacyPolicy = false;

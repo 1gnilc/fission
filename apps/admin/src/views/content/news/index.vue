@@ -125,7 +125,7 @@ async function onViewCount(row: ContentApi.News) {
     ElMessage.success($t('news.messages.viewCountSuccess'));
     await gridApi.query();
   } catch {
-    // The request boundary presents the error; the current list value remains unchanged.
+    // 保存与列表刷新共用此路径，异常不等于阅读量未保存；这里不乐观改写当前行。
   }
 }
 

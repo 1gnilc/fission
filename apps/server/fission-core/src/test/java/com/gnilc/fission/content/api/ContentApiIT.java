@@ -34,6 +34,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
+/** 经过真实内容入口验证多语言回退、从属记录事务、公告受众及跨请求启用和浏览量竞争。 */
 @ApiTest
 @Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class})
 @ContextConfiguration(
@@ -287,6 +288,7 @@ class ContentApiIT extends AdminApiTestSupport {
                 String.class)).isEqualTo("<p>Replacement About Us body</p>");
     }
 
+    /** 注入后续批量写入失败，核对此前删除的语言版本被事务恢复，不能留下半组内容。 */
     @Test
     void aboutUsBatchFailureRollsBackRemovedVariants() {
         TokenPair admin = loginAsDefaultAdmin();
@@ -405,6 +407,7 @@ class ContentApiIT extends AdminApiTestSupport {
                                 + BODY_KEY + "\">"));
     }
 
+    /** 多个请求共同争用启用名额；业务拒绝是允许结果，但最终成功数及数据库启用总数必须为十。 */
     @Test
     void concurrentBannerEnablesCannotExceedTen() throws Exception {
         seedReadyImage(COVER_KEY);
@@ -794,6 +797,7 @@ class ContentApiIT extends AdminApiTestSupport {
                 Integer.class)).isEqualTo(2);
     }
 
+    /** 不固定竞争赢家；修改可成功或因启用后禁止改范围而拒绝，最终启用范围与收件人必须一致。 */
     @Test
     void concurrentEnableAndScopeChangePreserveAValidEnabledAnnouncement() throws Exception {
         TokenPair admin = loginAsDefaultAdmin();
@@ -858,6 +862,7 @@ class ContentApiIT extends AdminApiTestSupport {
         }
     }
 
+    /** 并发详情查询各自得到独立递增值，同时验证总浏览量，防止只检验最终总数漏掉响应重复值。 */
     @Test
     void concurrentNewsDetailReadsReturnUniqueIncrementedViewCounts() throws Exception {
         seedReadyImage(COVER_KEY);
@@ -935,6 +940,7 @@ class ContentApiIT extends AdminApiTestSupport {
                 .then().statusCode(403);
     }
 
+    /** 只预置已确认图片元数据，让内容场景聚焦对象键引用而不重复执行外部上传流程。 */
     private void seedReadyImage(String objectKey) {
         jdbc.update("""
                 INSERT INTO sys_image (

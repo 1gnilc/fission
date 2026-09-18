@@ -42,15 +42,18 @@ public class SettingChangeApplication {
         if (changes.isEmpty()) {
             return;
         }
+        // 会话身份是 RBAC 用户；审计要求管理员主键，必须解析后再记录，不能直接保存主体 ID。
         AdminBo admin = adminService.getAdminByUserId(userContextService.getUserId());
         Preconditions.checkError(admin != null && admin.getId() != null,
                 i18nMessageService.get("system.setting.admin.missing"));
         for (SettingValueChange change : changes) {
             persistValue(change);
+            // 配置写入与审计插入属于调用方同一事务，审计失败不得留下无证据的配置变更。
             appendLog(change, admin.getId());
         }
     }
 
+    /** 应用已锁定的变化；null 新值删除可选配置，非 null 按当前是否存在选择更新或新增。 */
     private void persistValue(SettingValueChange change) {
         SettingBo current = change.getCurrent();
         String name = change.getKey().getName();

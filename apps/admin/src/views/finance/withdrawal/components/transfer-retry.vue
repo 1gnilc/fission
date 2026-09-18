@@ -22,6 +22,7 @@ const context = ref<TransferRetryData>();
 
 const [Drawer, drawerApi] = useVbenDrawer({
   closeOnClickModal: false,
+  /** 重试沿用抽屉中固定的尝试，失败后先刷新权威状态再决定下一步。 */
   async onConfirm() {
     const current = context.value;
     if (!current) return;
@@ -35,7 +36,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       emit('success');
       await drawerApi.close();
     } catch (error) {
-      // A failed response does not establish whether the server processed this retry.
+      // 响应失败不能证明 Server 尚未处理；关闭旧操作并刷新，原异常仍交给既有处理链。
       await drawerApi.close();
       emit('refresh');
       throw error;

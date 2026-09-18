@@ -19,6 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 构造旧金额结构，验证历史迁移无损保留数据，并在存在不足一分的历史金额时拒绝迁移。 */
 @Testcontainers
 @SuppressWarnings("resource")
 class MoneyMigrationIT {
@@ -27,6 +28,7 @@ class MoneyMigrationIT {
             .withDatabaseName("fission_money_migration_test");
     private JdbcTemplate jdbc;
 
+    /** 从当前空库结构构造旧六位金额列和旧子交易约束；该夹具不是对真实历史数据执行回退。 */
     @BeforeEach
     void prepareSixPlaceDatabase() throws Exception {
         jdbc = new JdbcTemplate(new DriverManagerDataSource(

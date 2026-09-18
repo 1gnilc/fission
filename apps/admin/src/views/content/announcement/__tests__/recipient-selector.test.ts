@@ -128,7 +128,7 @@ describe('announcement recipient selector', () => {
     vi.useRealTimers();
   });
 
-  it('does not enumerate Customers and searches only after four digits and 300 ms', async () => {
+  it('不枚举客户，满足四位前缀并等待防抖后才搜索', async () => {
     const result = recipient(7);
     runtime.search.mockResolvedValueOnce([result]);
     const wrapper = mount(RecipientSelector, {
@@ -200,7 +200,7 @@ describe('announcement recipient selector', () => {
     expect(wrapper.text()).toContain('+234 8012340007');
   });
 
-  it('keeps only the newest remote search result when requests finish out of order', async () => {
+  it('搜索乱序完成时仅保留当前条件结果', async () => {
     let resolveFirst:
       | ((value: ContentApi.AnnouncementRecipient[]) => void)
       | undefined;
@@ -230,7 +230,7 @@ describe('announcement recipient selector', () => {
     expect(wrapper.text()).not.toContain('+234 8012340001');
   });
 
-  it('adds multiple candidates without duplicates and keeps selected recipients separate', async () => {
+  it('候选搜索结果与已选集合分离，重复选择不增加人数', async () => {
     const candidates = [recipient(1), recipient(2)];
     const firstCandidate = candidates[0];
     if (!firstCandidate) throw new Error('First candidate is missing');
@@ -273,7 +273,7 @@ describe('announcement recipient selector', () => {
     expect(wrapper.findAllComponents({ name: 'ElTag' })).toHaveLength(2);
   });
 
-  it('enforces the 1000-recipient limit before changing the selection', async () => {
+  it('达到一千名接收人上限时不修改选择集合', async () => {
     const selected = Array.from({ length: 1000 }, (_, index) =>
       recipient(index),
     );

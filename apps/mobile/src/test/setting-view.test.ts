@@ -111,7 +111,7 @@ describe('setting view', () => {
     expect(save.attributes('disabled')).toBeUndefined();
   });
 
-  it('submits the retained, uploaded, and cleared avatar object key', async () => {
+  it('分别提交原头像、新上传头像及显式清空的对象键', async () => {
     const customer = {
       balance: '0.00',
       currency: 'NGN',
@@ -192,7 +192,7 @@ describe('setting view', () => {
     expect(profileApi.uploadImage).toHaveBeenCalledOnce();
   });
 
-  it('keeps repeated canceled back navigation on the setting route', async () => {
+  it('取消丢弃未保存资料后继续停留在设置页', async () => {
     dialogMocks.showConfirmDialog.mockRejectedValue('cancel');
     const pinia = createPinia();
     setActivePinia(pinia);

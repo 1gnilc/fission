@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Locale;
 
+/** 新闻管理和客户可见新闻查询入口，公开详情读取会增加浏览量。 */
 @RestController
 @RequestMapping("/news")
 public class NewsController {

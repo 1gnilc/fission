@@ -41,6 +41,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证菜单选择先形成合法祖先闭包，再替换绑定；无效或受保护选择不能改写已有授权。 */
 @ExtendWith(MockitoExtension.class)
 class RoleMenuServiceImplTest {
     @Mock

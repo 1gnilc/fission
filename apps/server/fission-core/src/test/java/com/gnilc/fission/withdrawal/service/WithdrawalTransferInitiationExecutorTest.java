@@ -25,6 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 隔离验证分布式锁和已识别异常编排；数据库及协议细节由替身隔离。 */
 class WithdrawalTransferInitiationExecutorTest {
     private final WithdrawalTransferService transfers =
             mock(WithdrawalTransferService.class);
@@ -149,6 +150,7 @@ class WithdrawalTransferInitiationExecutorTest {
         verify(transfers, never()).recordRejected(any(), any());
     }
 
+    /** 本轮未发送不能覆盖上轮可能已发送的事实；断言既不结束尝试，也不伪造另一种状态。 */
     @Test
     void notSentWhileRetryingIsAContractDefectWithoutStateMutation()
             throws Exception {
@@ -165,6 +167,7 @@ class WithdrawalTransferInitiationExecutorTest {
         verify(transfers, never()).recordUncertain(any(), any());
     }
 
+    /** 保留同一个系统异常；不得借统一用户提示把程序失败改写为支付受理、拒绝或不确定事实。 */
     @Test
     void strategySystemFailurePropagatesWithoutPaymentStateFallback()
             throws Exception {
@@ -194,6 +197,7 @@ class WithdrawalTransferInitiationExecutorTest {
         return handle;
     }
 
+    /** 仅为锁与异常编排提供已选 Provider 的替身；请求为 null 不表示生产协议请求允许缺失。 */
     private void arrangeAcquired(WithdrawalTransferService.AttemptHandle handle) {
         when(initiationLock.get(handle.getTransactionNo())).thenReturn(lock);
         when(lock.tryLock()).thenReturn(true);

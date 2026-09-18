@@ -86,6 +86,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!payload.value) return;
     drawerApi.lock();
     try {
+      // 保存的是完整授权集合，搜索仅过滤显示，不能把当前搜索结果误当成全部授权。
       await payload.value.save(normalized(selected.value));
       initialSelected.value = normalized(selected.value);
       saved.value = true;

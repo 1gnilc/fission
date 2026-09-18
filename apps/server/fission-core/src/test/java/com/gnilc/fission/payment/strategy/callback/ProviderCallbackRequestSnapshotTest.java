@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 验证验签字段、重复字段和脱敏审计副本的分离，不把解析或编码失败当作正常空报文。 */
 class ProviderCallbackRequestSnapshotTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 

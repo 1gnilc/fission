@@ -42,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
 @TestPropertySource(properties =
         "app.payment.callback-base-url=https://api.example.test")
+/** 用真实数据库验证代付尝试身份、状态竞争、审计与资金原子性；并发用例提供回归证据而非穷尽调度证明。 */
 class WithdrawalTransferServiceIT {
     private static final AtomicLong CASE_SEQUENCE =
             new AtomicLong(Math.floorMod(System.nanoTime(), 100_000L));
@@ -105,6 +106,7 @@ class WithdrawalTransferServiceIT {
         }
     }
 
+    /** 结束第一次尝试后新建第二次，再提交旧交易号；操作必须拒绝，且新尝试状态保持不变。 */
     @Test
     void staleEvidenceCannotConfirmOrRetryAReplacementAttempt() {
         TransferCase transferCase = insertApprovedWithdrawal();
@@ -404,6 +406,7 @@ class WithdrawalTransferServiceIT {
                 """, Long.class, withdrawalId)).isEqualTo(1L);
     }
 
+    /** 相同原因的重复终止只退款一次；不同后续原因冲突，余额、流水数量和首次原因都必须保持。 */
     @Test
     void terminationReleasesTheHoldOnceAndKeepsTheFirstReason() {
         TransferCase transferCase = insertApprovedWithdrawal();
@@ -443,6 +446,7 @@ class WithdrawalTransferServiceIT {
                 .isEqualTo("Stop after verified failures");
     }
 
+    /** 相同收款值也可能来自不同人工操作；每次被接受的变更都必须保留独立证据。 */
     @Test
     void everyAcceptedRecipientChangeAppendsEvidenceIncludingEqualValues() {
         TransferCase transferCase = insertApprovedWithdrawal();
@@ -796,6 +800,7 @@ class WithdrawalTransferServiceIT {
                 .isEqualByComparingTo("1000.000000");
     }
 
+    /** 在最终结果后续写入处制造失败，检查子交易、状态及提现累计金额都受同一事务保护。 */
     @Test
     void laterSuccessWriteFailureRollsBackTheWholeFinalOutcome() {
         TransferCase transferCase = insertApprovedWithdrawal();
@@ -970,6 +975,10 @@ class WithdrawalTransferServiceIT {
                 """, Long.class, withdrawalId)).isZero();
     }
 
+    /**
+     * 同步受理与最终回调同时起跑，要求可完成且保留最终 PAID 状态。
+     * <p>屏障只协调起跑，不强制每个行锁交错；锁顺序契约由生产路径共同保证，超时用于暴露回归。</p>
+     */
     @Test
     @Timeout(60)
     void synchronousAcceptanceAndFinalCallbackUseOneCompatibleLockOrder()
@@ -1013,6 +1022,10 @@ class WithdrawalTransferServiceIT {
                 withdrawalId)).isEqualTo("PAID");
     }
 
+    /**
+     * 最终终止与迟到回调同时起跑，迟到结果不能覆盖已终止提现。
+     * <p>屏障只协调起跑，不强制每个行锁交错；锁顺序契约由生产路径共同保证，超时用于暴露回归。</p>
+     */
     @Test
     @Timeout(60)
     void terminationAndLateCallbackCompleteWithoutALockCycle()
@@ -1056,6 +1069,10 @@ class WithdrawalTransferServiceIT {
                 withdrawalId)).isEqualTo("TRANSFER_FAILED");
     }
 
+    /**
+     * 等待重试时换收款人与迟到回调并发，验证收款人变更与失败尝试的隔离。
+     * <p>屏障只协调起跑，不强制每个行锁交错；锁顺序契约由生产路径共同保证，超时用于暴露回归。</p>
+     */
     @Test
     @Timeout(60)
     void retryPendingRecipientChangeAndLateCallbackCompleteWithoutALockCycle()

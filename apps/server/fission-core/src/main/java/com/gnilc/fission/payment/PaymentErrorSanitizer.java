@@ -51,7 +51,7 @@ public final class PaymentErrorSanitizer {
                 .replaceAll("[REDACTED]"));
     }
 
-    /** Transaction references are correlation fields, not free-form diagnostic text. */
+    /** 交易引用是日志关联字段，单独校验允许字符，不能按自由诊断文本脱敏后丢失身份。 */
     public static String transactionNo(String value) {
         if (value == null) {
             return "missing";
@@ -59,7 +59,7 @@ public final class PaymentErrorSanitizer {
         return value.matches("[A-Za-z0-9_-]{1,191}") ? value : "invalid";
     }
 
-    /** Omit credentials, query parameters and fragments from Provider endpoints. */
+    /** 只保留 Provider 地址的协议、主机、端口和路径，去除凭据、查询参数及片段。 */
     public static String endpoint(URI value) {
         if (value == null || value.getHost() == null) {
             return "missing";
@@ -71,7 +71,7 @@ public final class PaymentErrorSanitizer {
 
     public static String reason(Throwable exception) {
         if (exception instanceof JsonProcessingException json) {
-            // Jackson messages may quote the original response, including credentials.
+            // Jackson 错误文案可能回显含凭据的原始响应，因此只保留异常类型和解析位置。
             var location = json.getLocation();
             return exception.getClass().getSimpleName()
                     + (location == null ? "" : " at line " + location.getLineNr()
@@ -80,7 +80,7 @@ public final class PaymentErrorSanitizer {
         return sanitize(exception.getMessage(), exception.getClass().getSimpleName());
     }
 
-    /** Preserve stack frames and cause/suppressed chains without logging their raw messages. */
+    /** 保留栈帧及 cause/suppressed 链，每层异常消息先脱敏，不直接输出原始诊断。 */
     public static String stackTrace(Throwable exception) {
         StringBuilder result = new StringBuilder();
         appendStackTrace(result, exception, "", Collections.newSetFromMap(new IdentityHashMap<>()));

@@ -6,14 +6,14 @@ import {
 } from './recipient-validation';
 
 describe('transfer recipient validation', () => {
-  it('counts supplementary Unicode characters as one code point', () => {
+  it('补充平面字符按一个 Unicode 码点计长', () => {
     expect(isValidRecipientProtocolValue('🚀'.repeat(191), 191)).toBe(true);
     expect(isValidRecipientProtocolValue('🚀'.repeat(192), 191)).toBe(false);
     expect(isValidRecipientDisplayName('🚀'.repeat(100), 100)).toBe(true);
     expect(isValidRecipientDisplayName('🚀'.repeat(101), 100)).toBe(false);
   });
 
-  it('rejects boundary whitespace without changing the submitted value', () => {
+  it('拒绝边界空白而不改写原始协议值', () => {
     expect(isValidRecipientProtocolValue('', 191)).toBe(false);
     expect(isValidRecipientProtocolValue('044', 191)).toBe(true);
     expect(isValidRecipientProtocolValue(' 044', 191)).toBe(false);
@@ -21,7 +21,7 @@ describe('transfer recipient validation', () => {
     expect(isValidRecipientProtocolValue(' ', 191)).toBe(false);
   });
 
-  it('allows only single internal ASCII spaces in display names', () => {
+  it('展示名称仅允许单个内部 ASCII 空格', () => {
     expect(isValidRecipientDisplayName('', 100)).toBe(false);
     expect(isValidRecipientDisplayName('Access Bank', 100)).toBe(true);
     expect(isValidRecipientDisplayName(' Access Bank', 100)).toBe(false);

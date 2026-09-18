@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+/** 新闻分页查询及浏览次数原子递增映射，连接局部的递增结果供同一事务读取。 */
 @Mapper
 public interface NewsDao extends BaseMapper<NewsBo> {
     IPage<NewsVo> selectNewsPage(IPage<NewsVo> page, @Param("query") NewsQueryDto query);
@@ -22,6 +23,7 @@ public interface NewsDao extends BaseMapper<NewsBo> {
             """)
     int incrementEnabledViewCount(@Param("id") Long id);
 
+    /** 读取当前数据库连接最近一次原子递增的浏览量，必须紧接同连接的递增调用。 */
     @Select("SELECT LAST_INSERT_ID()")
     long selectLastIncrementedViewCount();
 }

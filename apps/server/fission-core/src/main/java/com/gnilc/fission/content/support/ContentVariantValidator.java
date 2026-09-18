@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Enforces completeness and uniqueness of localized editorial variants. */
+/** 写入前校验各语言版本完整、语言不重复且包含英语回退版本。 */
 @Component
 public class ContentVariantValidator {
     private static final int TITLE_MAX_LENGTH = 255;
@@ -26,6 +26,7 @@ public class ContentVariantValidator {
         this.i18nMessageService = i18nMessageService;
     }
 
+    /** 校验带标题的整组语言内容，英语必备、语言唯一、标题最多 255 个 Unicode 码点。 */
     public void validate(List<ContentVariantDto> variants) {
         Preconditions.checkArgument(variants != null && !variants.isEmpty(),
                 i18nMessageService.get("system.content.variant.required"));
@@ -46,6 +47,7 @@ public class ContentVariantValidator {
                 i18nMessageService.get("system.content.english.required"));
     }
 
+    /** 校验关于我们的整组正文，不额外要求标题，但仍必须包含唯一英语版本。 */
     public void validateBodies(List<AboutUsVariantDto> variants) {
         Preconditions.checkArgument(variants != null && !variants.isEmpty(),
                 i18nMessageService.get("system.content.variant.required"));

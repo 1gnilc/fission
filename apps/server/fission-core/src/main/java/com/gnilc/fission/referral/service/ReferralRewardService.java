@@ -31,6 +31,10 @@ public class ReferralRewardService {
         this.balanceMovements = balanceMovements;
     }
 
+    /**
+     * 以本笔平台入账金额独立计算各推荐层级奖励和直接推荐人的档位奖励。
+     * <p>两类奖励由平台额外出资，不扣减充值本金或赠金；计算结果为零时不追加零金额余额流水。</p>
+     */
     @Transactional
     public void reward(
             Long depositorId,

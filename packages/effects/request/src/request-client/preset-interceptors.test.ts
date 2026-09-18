@@ -25,7 +25,7 @@ function unauthorized(url: string) {
 }
 
 describe('authenticateResponseInterceptor', () => {
-  it('refreshes once and retries every concurrent 401 with the new token', async () => {
+  it('并发 401 共用一次刷新并使用新令牌重放', async () => {
     const client = new RequestClient();
     const refresh = deferred<string>();
     const request = vi.spyOn(client, 'request').mockResolvedValue({ ok: true });
@@ -83,7 +83,8 @@ describe('authenticateResponseInterceptor', () => {
     expect(client.isRefreshing).toBe(false);
   });
 
-  it('allows a later 401 to refresh while an earlier retry is still pending', async () => {
+  it('旧业务重放未完成时允许新的 401 启动下一轮刷新', async () => {
+    // 将令牌刷新与业务重放设为两个独立 Promise，防止把刷新互斥范围延伸到整段业务请求。
     const client = new RequestClient();
     const firstRefresh = deferred<string>();
     const firstRetry = deferred<{ ok: boolean }>();
@@ -124,7 +125,7 @@ describe('authenticateResponseInterceptor', () => {
     await expect(first).resolves.toEqual({ ok: true });
   });
 
-  it('rejects every queued request and re-authenticates once when refresh fails', async () => {
+  it('刷新失败拒绝全部等待请求并统一重新认证', async () => {
     const client = new RequestClient();
     const refresh = deferred<string>();
     const request = vi.spyOn(client, 'request').mockResolvedValue({ ok: true });
@@ -195,7 +196,7 @@ describe('errorMessageResponseInterceptor', () => {
     ]);
   });
 
-  it('does not display cancelled requests', async () => {
+  it('取消请求不显示错误提示', async () => {
     const onError = vi.fn();
     const resolveMessage = vi.fn();
     const interceptor = errorMessageResponseInterceptor({
@@ -212,7 +213,7 @@ describe('errorMessageResponseInterceptor', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it('can suppress one request error without converting it to success', async () => {
+  it('关闭单次错误提示仍保留请求失败', async () => {
     const onError = vi.fn();
     const resolveMessage = vi.fn();
     const interceptor = errorMessageResponseInterceptor({

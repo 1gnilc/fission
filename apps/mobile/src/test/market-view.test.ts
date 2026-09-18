@@ -90,7 +90,7 @@ describe('market view', () => {
     );
   });
 
-  it('does not complete work outside the configured weekdays', async () => {
+  it('server 判定今日不可工作时不发送领取请求', async () => {
     mocks.getWorkConfig.mockResolvedValueOnce({
       allowedWeekdays: ['MONDAY', 'TUESDAY'],
       workAllowed: false,
@@ -108,7 +108,7 @@ describe('market view', () => {
     expect(mocks.completeWork).not.toHaveBeenCalled();
   });
 
-  it('purchases with the payment password and completes work on the active order', async () => {
+  it('无活动订单时凭密码购买，有活动订单时领取工作收益', async () => {
     const { auth, wrapper } = await mountView(true);
     vi.spyOn(auth, 'getUserInfo').mockResolvedValue(CUSTOMER);
 
@@ -130,7 +130,8 @@ describe('market view', () => {
     });
   });
 
-  it('transfers a partial earning amount from the selected order', async () => {
+  it('从指定订单转出部分收益并提交本次支付密码', async () => {
+    // 30.00 是选定订单收益的一部分；断言固定 orderId 与原金额字符串，不以产品总收益替代。
     const { auth, wrapper } = await mountView(true);
     vi.spyOn(auth, 'getUserInfo').mockResolvedValue(CUSTOMER);
 

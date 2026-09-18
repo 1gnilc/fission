@@ -35,6 +35,7 @@ export const useAuthStore = defineStore(
     const loginLoading = ref(false);
     const authenticated = computed(() => Boolean(accessToken.value));
 
+    /** 令牌与客户资料组成一次登录结果；资料加载失败时恢复原会话，避免留下半初始化身份。 */
     async function login(params: LoginParams) {
       const previousSession = {
         accessToken: accessToken.value,
@@ -74,7 +75,7 @@ export const useAuthStore = defineStore(
           await logoutCustomer(refreshToken.value);
         }
       } catch {
-        // Local session cleanup must not depend on the remote logout result.
+        // 远端注销结果不决定本地是否退出，仍需清理令牌和资料并离开受保护页面。
       }
       $reset();
       await router.replace({

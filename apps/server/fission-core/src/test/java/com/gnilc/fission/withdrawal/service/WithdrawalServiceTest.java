@@ -72,6 +72,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 验证客户提交与管理员命令的输入、身份及状态责任，不以协议替身断言真实外部付款。 */
 class WithdrawalServiceTest {
     @Nested
     class SubmissionAndSummaries {

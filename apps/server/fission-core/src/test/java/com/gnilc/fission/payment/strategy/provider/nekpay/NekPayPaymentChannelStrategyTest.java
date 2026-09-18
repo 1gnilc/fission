@@ -45,6 +45,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证 NekPay 相对共享模板的银行字段及失败状态差异，保留协议特例的归属。 */
 class NekPayPaymentChannelStrategyTest {
     private static final Instant INITIATED_AT =
             Instant.parse("2026-08-18T01:02:03Z");

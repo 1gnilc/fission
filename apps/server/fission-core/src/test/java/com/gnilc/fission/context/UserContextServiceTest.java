@@ -13,6 +13,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 从受信任 Servlet 主体读取 RBAC 用户 ID，区分必需身份与允许匿名的读取入口。 */
 class UserContextServiceTest {
     private final UserContextService userContextService = new UserContextService(messages());
 

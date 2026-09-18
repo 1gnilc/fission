@@ -39,6 +39,7 @@ public class DepositAmountOptionServiceImpl
         return option.getId();
     }
 
+    /** 只更新可选充值金额及赠金配置；已创建充值保存自己的快照，不随此配置更新重新计算。 */
     @Transactional
     @Override
     public void update(Long optionId, DepositAmountOptionDto dto) {

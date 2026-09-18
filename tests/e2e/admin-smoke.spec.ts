@@ -7,6 +7,7 @@ interface ApiEnvelope<T = unknown> {
   data: T;
 }
 
+/** 读取真实测试 Server 的统一业务响应；类型断言只简化夹具访问，业务 code 仍由各场景断言。 */
 async function readApiResponse<T = unknown>(response: {
   json: () => Promise<unknown>;
 }) {
@@ -46,6 +47,7 @@ async function passSliderCaptcha(page: Page) {
   await expect(wrapper).toContainText(/Passed|验证通过/);
 }
 
+/** 先监听响应再点击，避免快速返回的登录请求在监听建立前完成。 */
 async function submitLogin(page: Page) {
   const responsePromise = page.waitForResponse(
     (response) =>
@@ -225,6 +227,7 @@ test('administrator CRUD preserves unsaved edits until the operator decides', as
   await expect(rowContaining(page, usernameValue)).toHaveCount(0);
 });
 
+// 同时检查菜单可见性和直接接口访问，证明前端隐藏不能代替服务端权限执行。
 test('baseline administrators cannot see or call management capabilities', async ({
   page,
 }) => {
@@ -413,6 +416,7 @@ test('Customer administration stays read-only and handles credential and detail 
   ).toBeVisible();
 });
 
+// 通过真实页面与 Server 验证 key 查找、创建和既有资源保护；并非只检查输入控件的本地校验。
 test('a dynamic Message Key is created without overwriting an existing resource', async ({
   page,
 }) => {

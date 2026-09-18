@@ -16,7 +16,9 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 验证同一平台入账金额产生的层级奖励与档位奖励可叠加，且分别追加流水。 */
 class ReferralRewardServiceTest {
+    /** 传入的 3000.00 是本笔平台入账基数；直接推荐人的层级奖励和档位奖励各自计算并追加。 */
     @Test
     void directReferrerReceivesStackedLevelAndTierRewardsFromPrincipal() {
         CustomerService customers = mock(CustomerService.class);

@@ -132,6 +132,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
                         && dto.getTimezoneOffsetMinutes() >= -720
                         && dto.getTimezoneOffsetMinutes() <= 840,
                 i18nMessageService.get("system.customer.team.timezone.invalid"));
+        // 此接口接受固定分钟偏移；它不携带 IANA 时区，也不复用运营统计的日分桶规则。
         ZoneOffset offset = ZoneOffset.ofTotalSeconds(dto.getTimezoneOffsetMinutes() * 60);
         LocalDate localToday = clock.instant().atOffset(offset).toLocalDate();
         Instant todayStart = localToday.atStartOfDay().toInstant(offset);
@@ -163,6 +164,7 @@ public class TeamCustomerServiceImpl extends ServiceImpl<TeamCustomerDao, TeamCu
         CustomerBo customer = customerContextService.requireCurrentCustomer();
         IPage<TeamCustomerVo> page = teamCustomerDao.getTeamCustomerPage(
                 dto.getPage(), customer.getId(), dto.getLevel());
+        // 客户端只看脱敏成员资料；管理端另有完整资料入口，不能复用该输出改变其权限含义。
         for (TeamCustomerVo teamCustomer : page.getRecords()) {
             teamCustomer.setNickname(MaskUtils.maskNickname(teamCustomer.getNickname()));
             teamCustomer.setPhone(MaskUtils.maskPhone(

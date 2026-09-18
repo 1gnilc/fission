@@ -10,6 +10,7 @@ import com.gnilc.fission.content.entity.vo.BannerVo;
 
 import java.util.List;
 
+/** 管理轮播图片及启用数量限制，并按稳定顺序提供启用项。 */
 public interface BannerService extends IService<BannerBo> {
     PageResult<BannerVo> getBannerPage(PageParams params);
     void createBanner(BannerDto dto);

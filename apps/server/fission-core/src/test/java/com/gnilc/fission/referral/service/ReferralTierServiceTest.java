@@ -28,6 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证固定档位整组更新、严格递增规则，以及手工设档与自动补足不同的行为。 */
 class ReferralTierServiceTest {
     @Test
     void updatesOnlyTheFixedStrictlyIncreasingManagedTierGroup() {

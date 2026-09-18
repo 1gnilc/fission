@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Validates stored editorial HTML and derives Managed Image URLs for presentation. */
+/** 校验可持久化的富文本 HTML，并仅在输出副本中为托管图片派生访问地址。 */
 @Component
 public class ContentBodyHtmlProcessor {
     private static final Set<String> ALLOWED_TAGS = Set.of(
@@ -41,7 +41,7 @@ public class ContentBodyHtmlProcessor {
         this.i18nMessageService = i18nMessageService;
     }
 
-    /** Validates without changing the accepted client string. */
+    /** 校验标签、属性及可见内容，拒绝非法输入但不改写通过校验的原始字符串。 */
     public void validate(String html) {
         Preconditions.checkArgument(StringUtils.isNotBlank(html),
                 i18nMessageService.get("system.content.body.required"));
@@ -54,7 +54,7 @@ public class ContentBodyHtmlProcessor {
                 i18nMessageService.get("system.content.body.required"));
     }
 
-    /** Adds public image URLs to a response copy; stored HTML remains untouched. */
+    /** 在输出副本中为对象键补充图片 src；持久化正文仍只保留稳定对象键。 */
     public String present(String html) {
         Document document = parse(html);
         document.outputSettings().prettyPrint(false);

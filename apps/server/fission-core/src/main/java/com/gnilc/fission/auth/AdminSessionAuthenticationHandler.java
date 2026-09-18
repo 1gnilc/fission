@@ -41,6 +41,7 @@ public class AdminSessionAuthenticationHandler implements ServletAuthenticationH
      */
     @Override
     public boolean supports(ServletAuthenticationContext context) {
+        // 这里只选择身份域；后续严格匹配不接受首尾空白，不能把非法凭据修剪成合法令牌。
         String credentials = resolveBearerCredentials(context.getRequest());
         return credentials != null && sessionManager.supportsAccessToken(credentials.trim());
     }

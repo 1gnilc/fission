@@ -90,6 +90,7 @@ const selectedOrder = computed(() =>
 
 onMounted(() => void loadMarket());
 
+// 六位凭证触发已固定的操作快照；本地锁仅防重复触发，归属、密码和余额由 Server 校验。
 watch(paymentPassword, async (value) => {
   if (value.length !== 6 || submittingPassword.value) return;
   const operation = pendingOperation.value;
@@ -182,6 +183,7 @@ async function requireAuthentication() {
   return false;
 }
 
+/** 已有订单优先按 Server 的工作状态领取收益；产品停售只阻止新购买，不中断既有订单。 */
 async function onProductAction(product: Product) {
   if (!(await requireAuthentication())) return;
   const summary = summaryFor(product);
@@ -229,6 +231,7 @@ async function openTransfer(product: Product) {
   showTransfer.value = true;
 }
 
+/** 仅预检选中订单的可转收益，并在输入凭证前固定订单和原金额字符串；不转出本金。 */
 function confirmTransfer() {
   const order = selectedOrder.value;
   const amount = /^\d+(?:\.\d+)?$/u.test(transferAmount.value)

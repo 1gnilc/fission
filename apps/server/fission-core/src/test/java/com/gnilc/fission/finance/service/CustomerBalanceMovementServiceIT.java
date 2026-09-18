@@ -41,6 +41,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 用真实事务验证权威余额与流水原子性、同客户串行化及不同客户互不占用全局锁。 */
 @SpringBootTest(classes = SystemTestApplication.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
@@ -180,6 +181,10 @@ class CustomerBalanceMovementServiceIT {
         assertThat(findLedger(customer, reference).getList()).isEmpty();
     }
 
+    /**
+     * 同一客户的并发变动必须形成连续前后余额链，不只检查最终余额总和。
+     * <p>每个调用显式拥有独立事务，按流水主键检查串行化后的证据顺序。</p>
+     */
     @Test
     @Timeout(60)
     void concurrentMovementsOnOneCustomerFormOneContinuousLedgerChain() throws Exception {
@@ -235,6 +240,7 @@ class CustomerBalanceMovementServiceIT {
                         LedgerType.COMPANY_REWARD,
                         BigDecimal.ONE,
                         "PARALLEL-FIRST-520006");
+                // 故意让首个客户事务尚未提交，第二客户仍须完成变动，才能排除全局互斥锁。
                 firstMovementApplied.countDown();
                 await(secondMovementApplied);
             }));

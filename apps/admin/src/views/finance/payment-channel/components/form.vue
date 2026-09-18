@@ -322,6 +322,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       } else {
         data.providerChannelCode = values.providerChannelCode.trim();
       }
+      // 密钥不做 trim 或大小写转换；未填写时省略以保留旧密钥，地址的规范化规则不能套用到密钥。
       if (values.collectionSecret) {
         data.collectionSecret = values.collectionSecret;
       }
@@ -403,6 +404,7 @@ function isValidQueryEndpoint(value: null | string) {
   }
 }
 
+/** 新查询能力需要地址与密钥配对；已有地址允许省略密钥保留旧值，清空地址则不能同时提交新密钥。 */
 function isValidQueryCapability(
   endpoint: null | string,
   secret: string,

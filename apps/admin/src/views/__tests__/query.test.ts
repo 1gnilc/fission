@@ -9,7 +9,7 @@ describe('finance query ranges', () => {
     setCurrentTimezone();
   });
 
-  it('maps both closed range bounds from the selected display timezone to UTC', () => {
+  it('显示时区中的闭区间两端都转换为 UTC', () => {
     setCurrentTimezone('Africa/Lagos');
 
     expect(toUtcRange(['2026-08-01 08:00:00', '2026-08-01 08:00:00'])).toEqual({
@@ -32,7 +32,7 @@ describe('finance query ranges', () => {
     expect(toUtcRange('2026-08-01T10:15:30+08:00')).toEqual({});
   });
 
-  it('keeps missing, empty, or invalid endpoints undefined', () => {
+  it('未提供或不可解析的边界保持省略', () => {
     expect(toUtcRange([])).toEqual({ from: undefined, to: undefined });
     expect(toUtcRange(['2026-08-01T10:15:30+08:00'])).toEqual({
       from: '2026-08-01T02:15:30.000Z',

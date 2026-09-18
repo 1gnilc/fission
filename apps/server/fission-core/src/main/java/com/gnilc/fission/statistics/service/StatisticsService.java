@@ -41,7 +41,7 @@ public class StatisticsService {
         this.i18nMessageService = i18nMessageService;
     }
 
-    /** 查询经营概览。 */
+    /** 查询闭区间内的经营概览；在线人数另取当前真实且启用客户的 Redis 在线状态。 */
     public StatisticsOverviewVo getOverview(StatisticsOverviewQueryDto query) {
         validateRange(query == null ? null : query.getFrom(), query == null ? null : query.getTo());
         StatisticsOverviewVo overview = statisticsDao.selectOverview(query.getFrom(), query.getTo());
@@ -50,7 +50,10 @@ public class StatisticsService {
         return overview;
     }
 
-    /** 查询区间汇总及趋势。 */
+    /**
+     * 查询闭区间的汇总和按展示时区划分的趋势；当前真实客户分类影响历史统计贡献。
+     * 汇总与每个分桶独立去重，因此客户人数不能通过各分桶直接相加得到。
+     */
     public StatisticsRangeVo getRange(StatisticsRangeQueryDto query) {
         Preconditions.checkArgument(query != null,
                 i18nMessageService.get("system.statistics.query.required"));
@@ -86,6 +89,7 @@ public class StatisticsService {
         }
     }
 
+    /** 保留自然分桶的标识，只裁剪实际查询区间；最后的闭区间端点不能遗漏或在相邻桶重复计入。 */
     private List<StatisticsBucket> createBuckets(
             StatisticsRangeQueryDto query,
             ZoneId timezone) {
@@ -102,6 +106,7 @@ public class StatisticsService {
                     ? query.getFrom() : current.toInstant();
             Instant end = next.toInstant().isAfter(query.getTo())
                     ? query.getTo() : next.toInstant();
+            // 普通桶为前闭后开；查询终点恰落在自然边界时，仍生成包含该瞬间的末桶。
             boolean endInclusive = next.toInstant().isAfter(query.getTo())
                     || current.toInstant().equals(query.getTo());
             buckets.add(new StatisticsBucket(
@@ -114,6 +119,7 @@ public class StatisticsService {
         return buckets;
     }
 
+    /** 小时范围按实际经过时长限制；日范围按当地日历推进，避免 DST 把一天固定当作 24 小时。 */
     private boolean isWithinRangeLimit(
             StatisticsRangeQueryDto query,
             ZoneId timezone) {

@@ -9,7 +9,7 @@ import org.springframework.test.context.ContextConfiguration;
 
 import java.util.concurrent.CountDownLatch;
 
-/** Keeps the complete application alive while Playwright exercises it. */
+/** 仅在 E2E 启动器显式启用时，为 Playwright 保持完整应用及隔离测试存储的生命周期。 */
 @SpringBootTest(
         classes = FissionBootApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
@@ -17,6 +17,7 @@ import java.util.concurrent.CountDownLatch;
 @ContextConfiguration(initializers = BootstrapContainerContextInitializer.class)
 @EnabledIfEnvironmentVariable(named = "RUN_E2E_SERVER", matches = "true")
 class E2eServerIT {
+    /** 等待启动器随浏览器测试进程结束本 JVM；此等待不是业务断言，也不是普通单测超时。 */
     @Test
     void serveUntilThePlaywrightProcessStops() throws InterruptedException {
         new CountDownLatch(1).await();

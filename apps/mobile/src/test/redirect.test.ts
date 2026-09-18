@@ -8,7 +8,7 @@ describe('resolveRedirect', () => {
     expect(resolveRedirect('/my')).toBe('/my');
   });
 
-  it('rejects external, protocol-relative, login, and malformed values', () => {
+  it('拒绝外链、协议相对路径、登录回环及非法编码', () => {
     expect(resolveRedirect('https://example.test/my')).toBe('/');
     expect(resolveRedirect('//example.test/my')).toBe('/');
     expect(resolveRedirect('/login?redirect=%2Fmy')).toBe('/');

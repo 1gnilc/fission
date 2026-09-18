@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Withdrawal Amount Option API。 */
+/** 管理员维护预定义提现金额选项的入口。 */
 @RestController
 @RequestMapping("/withdrawal-amount-option")
 public class WithdrawalAmountOptionController {

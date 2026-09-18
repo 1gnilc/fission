@@ -25,6 +25,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证产品创建的名称和有效小数边界，以及图片引用未变时的编辑行为；持久化和锁依赖使用替身。 */
 class ProductServiceImplTest {
     private ImageService imageService;
     private ProductCategoryService categoryService;

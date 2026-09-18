@@ -16,6 +16,7 @@ public class ProviderCallbackUrlFactory {
         this.properties = properties;
     }
 
+    /** 按操作和交易号生成冻结回调地址；仅本机回环允许 HTTP，浏览器片段不参与服务端路由。 */
     public URI create(PaymentOperation operation, String transactionNo) {
         URI base = properties.getCallbackBaseUrl();
         if (!isAllowedBase(base)) {

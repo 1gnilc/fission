@@ -127,7 +127,7 @@ async function submit() {
       });
     }
   } catch {
-    // The request interceptor presents the localized business error.
+    // 此分支覆盖注册及后续导航；异常不等于注册未完成，不自动重新发送注册请求。
   } finally {
     submitting.value = false;
   }

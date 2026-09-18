@@ -58,6 +58,7 @@ function defineConfig() {
           resolvers: [VantResolver()],
         }),
       ],
+      // E2E 固定预构建依赖并关闭运行时发现，减少页面用例进行中因新依赖发现而触发的重载。
       optimizeDeps: isE2e
         ? { include: getRuntimeDependencies(root), noDiscovery: true }
         : undefined,
@@ -74,6 +75,7 @@ function defineConfig() {
             target: `http://localhost:${environment.proxyTargetPort}`,
           },
         },
+        // 端口须与启动器传给浏览器及代理的配置一致，占用时直接失败。
         strictPort: true,
       },
       test: {

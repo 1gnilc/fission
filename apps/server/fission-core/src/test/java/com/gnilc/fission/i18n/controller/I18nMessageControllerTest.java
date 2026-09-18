@@ -32,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.http.HttpHeaders.ACCEPT_LANGUAGE;
 import static org.hamcrest.Matchers.hasItems;
 
+/** 区分分类语言包读取与全局消息键管理入口，校验失败不得调用业务服务。 */
 class I18nMessageControllerTest {
 
     private final DynamicI18nMessageService service = mock(DynamicI18nMessageService.class);

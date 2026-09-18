@@ -27,6 +27,7 @@ class ProductOrderMapperIT {
     @Autowired
     private JdbcTemplate jdbc;
 
+    /** 直接执行条件 UPDATE 验证受影响行数及余额结果；此场景按顺序调用，不声称模拟了多线程竞争。 */
     @Test
     void conditionalOrderQueriesAndBalanceUpdatesRemainAtomic() {
         jdbc.update("""
@@ -88,6 +89,7 @@ class ProductOrderMapperIT {
         assertThat(orders.addEarning(
                 order.getId(), workDate.minusDays(1), new BigDecimal("1.00")))
                 .isZero();
+        // 金额足够也不能扣别人的订单；归属条件与余额条件共同留在同一条 UPDATE 内。
         assertThat(orders.decreaseEarningBalance(
                 order.getId(), customerId + 1, new BigDecimal("0.40")))
                 .isZero();

@@ -17,6 +17,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+/** 以 Unicode 码点检验标题长度边界，并验证空白或超限标题在正文校验前被拒绝。 */
 class ContentVariantValidatorTest {
     private ContentBodyHtmlProcessor bodyHtmlProcessor;
     private ContentVariantValidator validator;

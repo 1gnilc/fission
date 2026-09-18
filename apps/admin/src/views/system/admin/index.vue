@@ -74,6 +74,7 @@ const [Grid, gridApi] = useVbenVxeGrid<AdminApi.Admin>({
   } as VxeTableGridOptions<AdminApi.Admin>,
 });
 
+/** 按 RBAC userId 识别当前管理员，不能将管理员资料表的 id 与会话用户主键混用。 */
 function isCurrentAdmin(row: AdminApi.Admin) {
   return String(row.userId) === String(userStore.userInfo?.userId ?? '');
 }
@@ -97,6 +98,7 @@ function onRoles(row: AdminApi.Admin) {
           label: role.name,
           value: role.code,
         })),
+        // admin 是管理员身份的固定角色，回显与提交都保留它，额外角色才由此抽屉编辑。
         selected: [...new Set([ADMIN_ROLE_CODE, ...(row.roleCodes ?? [])])],
       };
     },

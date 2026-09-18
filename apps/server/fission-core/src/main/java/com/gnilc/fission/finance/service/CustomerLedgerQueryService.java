@@ -37,12 +37,13 @@ public class CustomerLedgerQueryService {
         this.i18nMessageService = i18nMessageService;
     }
 
+    /** 仅查询当前客户自己的余额流水；同时指定方向和业务类型时，两者必须一致。 */
     public PageResult<CustomerLedgerSummaryVo> getSummaryPage(CustomerLedgerSummaryQueryDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.ledger.query.required"));
         validateDirectionType(dto.getDirection(), dto.getType());
         CustomerBo customer = customerContextService.requireCurrentCustomer();
-        // Direct read access avoids reviving the generic IService writer removed from this seam.
+        // 查询直接使用 Mapper，避免重新暴露已经移除的通用流水写入口。
         IPage<CustomerLedgerBo> page = customerLedgerDao.selectPage(
                 dto.getPage(),
                 Wrappers.<CustomerLedgerBo>lambdaQuery()

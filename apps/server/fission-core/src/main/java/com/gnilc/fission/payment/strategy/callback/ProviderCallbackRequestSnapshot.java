@@ -116,9 +116,7 @@ public final class ProviderCallbackRequestSnapshot {
         return result;
     }
 
-    /**
-     * Returns single-valued Form fields and rejects JSON or text transports.
-     */
+    /** 仅返回单值表单字段；要求表单协议的 Provider 不能借用 JSON 或文本请求绕过传输约束。 */
     public Map<String, String> requireFormSingleValueFields()
             throws InvalidPaymentCallbackException {
         if (!isParameters(mediaType(contentType))) {

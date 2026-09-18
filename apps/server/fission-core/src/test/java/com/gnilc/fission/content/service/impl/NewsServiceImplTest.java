@@ -23,6 +23,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证发布时间闭区间输入和新闻删除职责，找不到父记录时不得先清理其从属语言行。 */
 class NewsServiceImplTest {
 
     @Test

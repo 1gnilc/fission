@@ -60,7 +60,7 @@ describe('administrator session state', () => {
     });
   });
 
-  it('refreshes button access codes when restoring an existing session', async () => {
+  it('恢复会话时同步刷新按钮访问码', async () => {
     api.getAdminUserInfo.mockResolvedValue({
       avatarObjectKey: 'images/2026/08/06/admin.png',
       avatarUrl: 'https://images.example.test/images/2026/08/06/admin.png',
@@ -88,7 +88,7 @@ describe('administrator session state', () => {
     );
   });
 
-  it('allows a clean retry after the login request fails', async () => {
+  it('登录请求失败后释放加载状态以便再次登录', async () => {
     api.login
       .mockRejectedValueOnce(new Error('network unavailable'))
       .mockResolvedValueOnce({
@@ -119,7 +119,7 @@ describe('administrator session state', () => {
     expect(router.push).toHaveBeenCalledWith('/dashboard');
   });
 
-  it('clears a partial session when post-login initialization fails', async () => {
+  it('登录后的身份初始化失败时清除部分会话', async () => {
     api.login.mockResolvedValue({
       accessToken: 'partial-access',
       refreshToken: 'partial-refresh',
@@ -139,7 +139,7 @@ describe('administrator session state', () => {
     expect(auth.loginLoading).toBe(false);
   });
 
-  it('clears local state and redirects even when remote logout fails', async () => {
+  it('远端退出失败仍清理本地会话并跳转', async () => {
     stores.access.refreshToken = 'refresh-token';
     api.logout.mockRejectedValue(new Error('backend unavailable'));
 

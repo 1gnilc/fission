@@ -23,6 +23,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+/** 验证应用指定的必需角色不可通过整组替换或单独解绑移除，其他角色仍可正常调整。 */
 class UserRoleServiceImplTest extends RbacMessageTestSupport {
     private final UserRoleDao dao = mock(UserRoleDao.class);
     private final RequiredRolePolicy requiredRoles = (userId, roleId) -> userId == 7L && roleId == 11L;

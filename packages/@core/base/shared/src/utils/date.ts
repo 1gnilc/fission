@@ -39,6 +39,7 @@ export function formatDateTime(time?: FormatDate) {
   return formatDate(time, 'YYYY-MM-DD HH:mm:ss');
 }
 
+/** 将无偏移的本地时间按来源时区解释为 UTC；已有 Z/偏移或 Date 时间点保持原瞬间，无效边界返回 undefined。 */
 export function toUtcInstant(
   time?: FormatDate,
   sourceTimezone = getCurrentTimezone(),

@@ -20,6 +20,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证代付回调的快照归属及路由失败出口，不依赖发起时才需要的当前通道配置。 */
 class TransferCallbackRouterTest {
     private static final String TRANSACTION_NO = "PT20260814010203004000000";
 

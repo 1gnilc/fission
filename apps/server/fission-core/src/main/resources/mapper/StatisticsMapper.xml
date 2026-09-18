@@ -3,6 +3,8 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.statistics.dao.StatisticsDao">
+    <!-- 充值事实来自成功支付子交易的入账金额；包含 REPEAT 类型付款和零入账，不使用父充值本金或赠金。 -->
+    <!-- 当前真实客户分类回溯作用于历史；这里不以登录启用状态过滤已发生的资金事实。 -->
     <sql id="successfulDepositPaymentCtes">
         successful_deposit_payments AS (
             SELECT deposit_record.customer_id,
@@ -31,6 +33,7 @@
     <select id="selectOverview"
             resultType="com.gnilc.fission.statistics.model.StatisticsOverviewVo">
         WITH <include refid="successfulDepositPaymentCtes"/>,
+        <!-- 邀请注册只要求推荐人为真实客户；邀请已充值还要求被邀请人自身为真实客户。 -->
         invited_registration_customers AS (
             SELECT invited_customer.create_time AS registration_time
               FROM nv_customer invited_customer
@@ -163,6 +166,7 @@
                ), 0.000000) AS total_work_earning_amount
     </select>
 
+    <!-- 汇总独立对整个闭区间去重，不从趋势分桶的客户人数求和。 -->
     <select id="selectRangeSummary"
             resultType="com.gnilc.fission.statistics.model.StatisticsRangeSummaryVo">
         WITH <include refid="successfulDepositPaymentCtes"/>

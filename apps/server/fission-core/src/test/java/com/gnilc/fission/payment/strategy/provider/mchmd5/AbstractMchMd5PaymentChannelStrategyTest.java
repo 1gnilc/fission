@@ -69,6 +69,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 验证共享 MCH-MD5 模板的审计、验签、绑定、限频与扩展点后置条件。 */
 class AbstractMchMd5PaymentChannelStrategyTest {
     private static final Instant INITIATED_AT =
             Instant.parse("2026-08-18T01:02:03Z");
@@ -256,6 +257,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
         verify(subTransactions, never()).apply(any());
     }
 
+    /** 扩展点只有在真实验签后才能接管；接管后仍须提供完整收尾计划，不能绕过可信输入前提。 */
     @Test
     void verifiedCallbackHookCanTakeOverBeforeBindingAndProcessing()
             throws Exception {

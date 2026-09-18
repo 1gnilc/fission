@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 提供预签名直传、上传确认和图片管理入口；图片可供不同业务共享引用。 */
 @RestController
 @RequestMapping("/image")
 public class ImageController {

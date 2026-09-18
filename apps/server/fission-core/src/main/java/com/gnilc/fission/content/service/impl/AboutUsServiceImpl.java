@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Locale;
 
+/** 管理关于我们单例的整组语言正文，未配置是合法空结果。 */
 @Service
 public class AboutUsServiceImpl implements AboutUsService {
     private final AboutUsVariantDao aboutUsVariantDao;
@@ -50,6 +51,7 @@ public class AboutUsServiceImpl implements AboutUsService {
                 .toList();
     }
 
+    /** 校验完整语言组后在同一事务内替换旧正文；插入失败会回滚删除，避免单例部分丢失。 */
     @Override
     @Transactional
     public void updateAboutUs(AboutUsDto dto) {
@@ -61,6 +63,7 @@ public class AboutUsServiceImpl implements AboutUsService {
         aboutUsVariantDao.insert(dto.getVariants().stream().map(this::toBo).toList());
     }
 
+    /** 未配置时返回 null；有内容时按请求语言或英语回退输出，不以空内容掩盖缺少回退版本。 */
     @Override
     public AboutUsContentVo getCurrent(Locale locale) {
         List<AboutUsVariantVo> variants = getVariants();

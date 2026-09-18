@@ -19,6 +19,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证新轮播默认停用、提交顺序原值保存，非法顺序必须在持久化前被拒绝。 */
 class BannerServiceImplTest {
     private ImageService imageService;
     private BannerServiceImpl service;

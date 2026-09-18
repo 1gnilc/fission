@@ -78,6 +78,7 @@ const [CallbackGrid, callbackGridApi] =
     } as VxeTableGridOptions<ProviderCallbackLogApi.ProviderCallbackLog>,
   });
 
+/** 按需读取发起诊断，并校验交易身份仍匹配；失败时清空旧诊断并显示加载失败，避免旧证据被误认作新结果。 */
 async function loadTransactionData() {
   if (transactionDataLoading.value) return;
   const paymentTransactionId = props.paymentTransactionId;
@@ -122,6 +123,7 @@ async function refreshCallbackLogs() {
   }
 }
 
+/** 按回调日志 ID 分别缓存和锁定载荷请求，同一日志防重而不同日志可并发加载。 */
 async function loadPayload(row: ProviderCallbackLogApi.ProviderCallbackLog) {
   if (payloadLoadingIds.value.has(row.id)) return;
   payloadByLogId.value = { ...payloadByLogId.value, [row.id]: '' };

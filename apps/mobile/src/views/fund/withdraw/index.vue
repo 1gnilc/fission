@@ -56,6 +56,7 @@ const canSubmit = computed(
     !submitting.value &&
     !isAmountUnavailable(selectedAmount.value),
 );
+/** 提现手续费按整 NGN 执行 HALF_UP；账户可用余额仍保留平台两位精度，不能一起截整。 */
 function calculateFee(amount: string, rate: string) {
   return new Decimal(amount)
     .times(rate)
@@ -127,6 +128,7 @@ async function loadData(refresh = false) {
   }
 }
 
+/** 用本次短期支付凭证提交；页面条件只用于提示，资格、密码、余额及最终手续费由 Server 校验。 */
 async function submitVerifiedWithdrawal() {
   if (
     paymentPassword.value.length !== 6 ||
@@ -136,10 +138,12 @@ async function submitVerifiedWithdrawal() {
     return;
   }
 
+  // 六位输入会自动触发提交，此标志只防同一组件的重复触发，不是服务端幂等凭据。
   submitting.value = true;
   showPaymentKeyboard.value = false;
   const secret = paymentPassword.value;
   let submitted = false;
+  // 无响应不能证明未建单或未扣款；不自动重发，清除凭证后到记录页核对。
   let transportUnknown = false;
   try {
     await submitWithdrawal({

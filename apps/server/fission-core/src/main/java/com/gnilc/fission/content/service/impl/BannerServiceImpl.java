@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/** 管理轮播图片及启用数量限制，并按稳定顺序提供启用项。 */
 @Service
 public class BannerServiceImpl extends ServiceImpl<BannerDao, BannerBo> implements BannerService {
     private static final long MAX_ENABLED_BANNERS = 10L;
@@ -46,6 +47,7 @@ public class BannerServiceImpl extends ServiceImpl<BannerDao, BannerBo> implemen
         return PageResult.of(page, page.getRecords().stream().map(this::toVo).toList());
     }
 
+    /** 创建初始停用的轮播项；引用图片必须已完成上传，顺序不得为负。 */
     @Override
     @Transactional
     public void createBanner(BannerDto dto) {
@@ -67,9 +69,11 @@ public class BannerServiceImpl extends ServiceImpl<BannerDao, BannerBo> implemen
         updateById(banner);
     }
 
+    /** 在共享数据库锁内检查最多十个启用项；重复启用不占用新名额。 */
     @Override
     @Transactional
     public void enableBanner(Long id) {
+        // 数量限制跨越多条轮播记录，必须先锁定共享约束行，避免并发启用同时通过计数检查。
         contentLock.acquire(TransactionScopedContentLock.BANNER_ENABLE);
         BannerBo banner = requireBanner(id);
         if (Boolean.TRUE.equals(banner.getEnabled())) {

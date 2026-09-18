@@ -53,6 +53,7 @@ const tiptapContentClass = cn(
 );
 const blobUrlTracker = new Set<string>();
 
+/** 托管图片持久化对象键而非展示或 blob URL，并移除上传进度；未托管的普通 URL 图片保持原值。 */
 function toStorageHtml(html: string) {
   const template = document.createElement('template');
   template.innerHTML = html;
@@ -100,8 +101,7 @@ const editor = useEditor({
   },
 });
 const toolbarGroups = computed<ToolbarAction[][]>(() => {
-  // Only show upload toolbar option when using default extensions
-  // (custom extensions may not include the uploadImage command)
+  // 自定义扩展未必实现 uploadImage 命令，仅默认扩展自动提供上传工具栏入口。
   const effectiveImageUpload = props.extensions ? undefined : props.imageUpload;
   return createToolbarGroups(effectiveImageUpload);
 });

@@ -33,7 +33,7 @@ describe('withdraw view', () => {
     expect(wrapper.find('input[type="number"]').exists()).toBe(false);
   });
 
-  it('derives the fee and net amount from the available option', async () => {
+  it('按可用整数提现金额预览手续费与净额', async () => {
     const wrapper = await mountView();
     const amountOptions = wrapper.findAll('.withdraw-page__amount-option');
 
@@ -45,7 +45,8 @@ describe('withdraw view', () => {
     expect(wrapper.text()).toContain('₦750');
   });
 
-  it('keeps fractional account balances outside the Withdrawal integer rule', async () => {
+  it('整数提现规则不截断账户余额的小数', async () => {
+    // 提现选项使用整数，但账户余额夹具特意带 0.25，防止显示层误套用整数规则。
     const wrapper = await mountView('1000.25');
 
     expect(wrapper.get('.withdraw-page__balance-value').text()).toBe(
@@ -53,7 +54,7 @@ describe('withdraw view', () => {
     );
   });
 
-  it('submits automatically after entering the six-digit payment password', async () => {
+  it('输入六位支付密码后自动提交并清除凭证', async () => {
     const wrapper = await mountView();
 
     await wrapper.get('.withdraw-page__form').trigger('submit');
@@ -81,7 +82,7 @@ describe('withdraw view', () => {
     expect(wrapper.vm.$router.currentRoute.value.name).toBe('withdraw-records');
   });
 
-  it('routes a transport-unknown submission to Withdrawal history without reloading choices', async () => {
+  it('提现提交无响应时进入记录页，不重新加载提交选项', async () => {
     const wrapper = await mountView();
     const replace = vi
       .spyOn(wrapper.vm.$router, 'replace')

@@ -21,6 +21,7 @@ final class SessionTokenCodec {
         this.prefix = prefix;
     }
 
+    /** 生成身份前缀、RBAC 用户 ID 和密码学随机串组成的不透明令牌；有效性由 Redis 记录决定。 */
     String issue(Long userId) {
         if (userId == null) {
             throw new IllegalArgumentException("userId == null");
@@ -30,6 +31,7 @@ final class SessionTokenCodec {
         return prefix + SEPARATOR + userId + SEPARATOR + ENCODER.encodeToString(random);
     }
 
+    /** 解析命名空间和用户 ID，不将可解析的字符串视为已认证凭据。 */
     Long resolve(String token) {
         if (!matches(token)) {
             throw new IllegalArgumentException("Invalid session token");
@@ -46,6 +48,7 @@ final class SessionTokenCodec {
         }
     }
 
+    /** 仅检查身份域前缀，用于认证处理器分流，不检查令牌格式或存储有效性。 */
     boolean matches(String token) {
         return token != null && token.startsWith(prefix + SEPARATOR);
     }

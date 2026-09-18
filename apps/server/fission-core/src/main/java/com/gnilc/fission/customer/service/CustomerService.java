@@ -90,10 +90,10 @@ public interface CustomerService extends IService<CustomerBo> {
     /** 替换指定 Customer 登录密码并保留现有 Session。 */
     void replacePassword(CustomerLoginPasswordReplacementDto dto);
 
-    /** 更新指定 Customer Account Status。 */
+    /** 更新客户启用状态；禁用提交后清理现有会话，保留历史记录及被动资金处理能力。 */
     void updateStatus(CustomerStatusDto dto);
 
-    /** 更新指定 Customer 是否参与运营统计。 */
+    /** 修改当前真实客户分类，影响历史运营统计贡献，不改客户启用状态或历史业务事实。 */
     void updateRealCustomer(CustomerRealCustomerDto dto);
 
     /** 设置或清空指定 Customer 的 Daily Earning Rate Override。 */
@@ -105,20 +105,25 @@ public interface CustomerService extends IService<CustomerBo> {
     /** 以 Penalty 扣减指定 Customer 的可用余额。 */
     void deductBalance(CustomerBalanceAdjustmentDto dto);
 
-    /** 原子增加 Customer Deposit Total，不改变 Customer Balance。 */
+    /** 在调用方已有事务内累加充值入账金额，不改变可用余额；是否重复入账由充值工作流控制。 */
     boolean increaseDepositTotal(Long customerId, BigDecimal paidAmount);
 
+    /** 仅将尚未标记的已充值事实从 false 改为 true；返回本次是否改变，触发资格由所属结算流程判断。 */
     boolean markEverDeposited(Long customerId);
 
     /** 永久标记 Customer 已成功购买过 Earning Product。 */
     void markEverPurchasedProduct(Long customerId);
 
+    /** 原子增加有效直接推荐人数；调用方必须先取得首次直接资格，重复调用不会自动去重。 */
     boolean incrementQualifiedCount(Long customerId);
 
+    /** 仅在客户仍启用自动晋级且当前档位匹配时更新为下一档；返回条件更新是否成功。 */
     boolean updateAutomaticTier(Long customerId, String currentTier, String nextTier);
 
+    /** 按已持久化的团队层级返回推荐祖先，供同一笔结算分配层级奖励。 */
     List<CustomerBo> getReferralAncestors(Long teamCustomerId);
 
+    /** 累加成功提现的申请金额；与最终提现状态同事务处理，一次性责任属于提现工作流。 */
     boolean increaseWithdrawTotal(Long customerId, BigDecimal amount);
 
     /**
@@ -159,6 +164,7 @@ public interface CustomerService extends IService<CustomerBo> {
      *
      * @param customerId Customer ID
      * @param lock 是否添加 {@code FOR UPDATE}
+     *             为 true 时调用方须保持事务，锁只持续到事务结束
      * @return Customer；不存在时返回 {@code null}
      */
     CustomerBo getCustomer(Long customerId, boolean lock);

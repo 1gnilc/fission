@@ -28,6 +28,7 @@ function resetFormValues() {
   });
 }
 
+/** 按账户协议规范化资料；支付密码不进入跨页面草稿，只有 API 明确成功后才清空资料。 */
 async function submit(paymentPassword: string) {
   const bank = formValues.paymentBank;
   if (!bank) throw new Error('A Payment Bank must be selected before binding');

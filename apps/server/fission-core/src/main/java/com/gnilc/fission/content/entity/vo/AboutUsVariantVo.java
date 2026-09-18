@@ -8,6 +8,6 @@ import lombok.Data;
 public class AboutUsVariantVo {
     /** 内容语言代码，取 en-US、ha-NG 或 yo-NG；未提供请求语言版本时回退英语。 */
     private ContentLocale locale;
-    /** 后台编辑使用的已保存 HTML 原文，托管图片保留 data-object-key，不派生展示 src。 */
+    /** 后台编辑使用的 HTML 展示副本，保留 data-object-key 并为托管图片派生 src；存储原文不变。 */
     private String body;
 }

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 验证令牌随机性、身份域前缀及用户 ID 解析边界；可解析不等同于通过 Redis 会话认证。 */
 class SessionTokenCodecTest {
     private final SessionTokenCodec codec = new SessionTokenCodec("customer");
 

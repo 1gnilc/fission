@@ -162,7 +162,7 @@ describe('finance record views', () => {
     ).not.toContain('已通过');
   });
 
-  it('opens the routed Deposit, retries its detail and continues its existing payment', async () => {
+  it('定位充值记录后可重试详情并沿用该笔付款继续支付', async () => {
     const assign = vi
       .spyOn(window.location, 'assign')
       .mockImplementation(() => {});
@@ -201,7 +201,7 @@ describe('finance record views', () => {
     expect(financeApi.getWithdrawal).not.toHaveBeenCalled();
   });
 
-  it('retries Withdrawal detail without changing the selected Withdrawal', async () => {
+  it('重试提现详情时保持选中记录不变', async () => {
     financeApi.getWithdrawal.mockRejectedValueOnce(new Error('detail failed'));
     const wrapper = await mountView(
       WithdrawalRecordsView,

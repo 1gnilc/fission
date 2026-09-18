@@ -14,7 +14,7 @@ import TransferOrderQuery from '../withdrawal/components/transfer-order-query.vu
 import TransferReconciliation from '../withdrawal/components/transfer-reconciliation.vue';
 import TransferRetry from '../withdrawal/components/transfer-retry.vue';
 
-// Install adapter fixtures before importing the workflows, independent of import sorting.
+// 先安装适配器夹具再动态导入真实业务抽屉，避免 import 排序改变测试初始化顺序。
 const { button, drawerOptions, mountDrawer, runtime, withdrawal } =
   await vi.hoisted(async () => import('./record-drawer-test-support'));
 
@@ -157,7 +157,8 @@ describe('withdrawal Drawer workflows', () => {
     expect(runtime.confirmClose).toHaveBeenCalledWith(true);
   });
 
-  it('queries evidence independently and submits an optional confirmation reason', async () => {
+  it('查单仅展示证据，独立确认时才提交可选原因', async () => {
+    // Provider 返回 SUCCEEDED 仅作为证据；必须在独立确认前断言没有调用业务提交。
     const submit = vi.fn().mockResolvedValue(undefined);
     runtime.drawerData = {
       withdrawal: withdrawal(),
@@ -233,7 +234,7 @@ describe('withdrawal Drawer workflows', () => {
     expect(wrapper.find('textarea').element.value).toBe('Verified');
   });
 
-  it('keeps acknowledgement open on failure without collecting a reason', async () => {
+  it('受理确认失败时保留抽屉且不额外收集原因', async () => {
     const error = new Error('Attempt state changed');
     runtime.api.confirmWithdrawalTransferAcknowledged.mockRejectedValueOnce(
       error,
@@ -254,7 +255,8 @@ describe('withdrawal Drawer workflows', () => {
     expect(wrapper.emitted('success')).toBeUndefined();
   });
 
-  it('closes and requests a refresh after an uncertain retry', async () => {
+  it('重试报错后关闭旧操作并刷新，同时向外保留异常', async () => {
+    // 普通 Error 仅模拟响应失败；测试保护关闭、刷新和异常传播，不推断 Provider 的实际转账结果。
     const error = new Error('Response lost');
     runtime.api.retryWithdrawalTransfer.mockRejectedValueOnce(error);
     runtime.drawerData = {
@@ -341,7 +343,8 @@ describe('withdrawal Drawer workflows', () => {
     expect(runtime.api.updateWithdrawalRecipient).not.toHaveBeenCalled();
   });
 
-  it('discards query evidence when the target changes during a request', async () => {
+  it('查询未完成时切换尝试，迟到证据不得显示到新目标', async () => {
+    // 刻意挂起 A 的响应，切换到 B 后才完成 A，验证查询世代隔离而非网络取消效果。
     let resolve!: (value: WithdrawalApi.TransferOrderQueryResult) => void;
     runtime.api.queryAdminWithdrawalTransferOrder.mockReturnValue(
       new Promise((done) => {
@@ -367,7 +370,7 @@ describe('withdrawal Drawer workflows', () => {
     wrapper.unmount();
   });
 
-  it('prevents an older detail response from replacing a newly opened Withdrawal', async () => {
+  it('旧详情响应不得覆盖新打开的提现', async () => {
     let resolveOld!: (value: WithdrawalApi.WithdrawalDetail) => void;
     runtime.api.getAdminWithdrawalDetail.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -394,7 +397,7 @@ describe('withdrawal Drawer workflows', () => {
     expect(wrapper.text()).not.toContain('Stale recipient');
   });
 
-  it('ignores bank options loaded for a closed recipient session', async () => {
+  it('已关闭收款人会话的银行响应不得回写新会话', async () => {
     let resolveOld!: (value: []) => void;
     runtime.api.getPaymentBanks.mockReturnValueOnce(
       new Promise((resolve) => {

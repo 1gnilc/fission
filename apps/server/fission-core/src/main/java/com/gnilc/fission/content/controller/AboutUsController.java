@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Locale;
 
+/** 关于我们单例内容的管理及公开读取入口。 */
 @RestController
 @RequestMapping("/about-us")
 public class AboutUsController {

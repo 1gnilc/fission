@@ -30,6 +30,7 @@ import static com.gnilc.fission.admin.support.AdminRoleCatalogTestSupport.active
 import static com.gnilc.fission.support.DatabaseSchemaTestSupport.dropAllTables;
 import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase.Replace.NONE;
 
+/** 验证当前模块职责角色矩阵及幂等初始化，禁止旧角色或未知内置角色悄然进入批准集合。 */
 @JdbcTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = NONE)

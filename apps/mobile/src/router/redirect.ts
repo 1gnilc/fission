@@ -1,3 +1,4 @@
+/** 只接受应用内路径，拒绝协议相对地址、反斜杠和登录回环；非法编码回到公开首页。 */
 export function resolveRedirect(
   value: null | readonly (null | string)[] | string | undefined,
 ) {

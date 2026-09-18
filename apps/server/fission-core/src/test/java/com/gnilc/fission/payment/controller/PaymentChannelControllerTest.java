@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** 验证管理通道输出仍不包含任何密钥；输入可携带密钥不代表查询响应可以原样返回。 */
 class PaymentChannelControllerTest {
     private final PaymentChannelService channels = mock(PaymentChannelService.class);
     private final PaymentQueryService queries = mock(PaymentQueryService.class);

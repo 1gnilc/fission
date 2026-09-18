@@ -14,6 +14,7 @@ import com.gnilc.fission.content.entity.vo.AnnouncementVo;
 import java.util.List;
 import java.util.Locale;
 
+/** 管理公告受众、发布状态和从属内容，按当前访问身份返回全部适用公告。 */
 public interface AnnouncementService extends IService<AnnouncementBo> {
     PageResult<AnnouncementVo> getAnnouncementPage(PageParams params);
     AnnouncementInfoVo getAnnouncementInfo(Long id);

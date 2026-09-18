@@ -72,6 +72,10 @@ public class JavaPaymentProviderHttpClient implements PaymentProviderHttpClient 
         return execute(request);
     }
 
+    /**
+     * 读取有界原始响应后进行严格 UTF-8 解码，不跟随 Provider 重定向。
+     * <p>只翻译已识别传输异常并保留原因；线程中断恢复中断标记，普通运行时异常保持原异常。</p>
+     */
     private ProviderHttpResponse execute(HttpRequest request)
             throws PaymentProviderTransportException {
         long started = System.nanoTime();

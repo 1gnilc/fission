@@ -200,7 +200,7 @@ describe('payment Transaction evidence', () => {
     });
   });
 
-  it('loads synchronous data, callback logs, and payload only on demand', async () => {
+  it('同步诊断、回调列表和载荷分别按需读取', async () => {
     const wrapper = mount(PaymentEvidence, {
       global: {
         directives: { access: () => undefined, loading: () => undefined },
@@ -291,7 +291,7 @@ describe('payment Transaction evidence', () => {
     );
   });
 
-  it('refreshes synchronous evidence with one request and unlocks after a failed refresh', async () => {
+  it('刷新同步证据只发一次请求，失败后恢复可重试状态', async () => {
     const wrapper = mount(PaymentEvidence, {
       global: {
         directives: { access: () => undefined, loading: () => undefined },

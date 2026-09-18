@@ -3,6 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.finance.dao.CustomerBalanceMovementDao">
+    <!-- 调用方事务持有该客户行锁；余额与流水的原子提交由余额变动流程负责。 -->
     <select id="selectBalanceForUpdate" resultType="java.math.BigDecimal">
         SELECT balance
           FROM nv_customer
@@ -11,6 +12,7 @@
          FOR UPDATE
     </select>
 
+    <!-- 前值条件保护读取到的权威快照；受影响行数必须为一，不能把未更新当作成功。 -->
     <update id="updateBalance">
         UPDATE nv_customer
            SET balance = #{balanceAfter},

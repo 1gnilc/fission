@@ -8,6 +8,7 @@ interface UtcRange {
   to?: string;
 }
 
+/** 将界面日期范围按当前显示时区转为 UTC 闭区间；缺失边界保留为省略，不补造整日时间。 */
 export function toUtcRange(value: unknown): UtcRange {
   if (!Array.isArray(value)) return {};
   const [from, to] = value;

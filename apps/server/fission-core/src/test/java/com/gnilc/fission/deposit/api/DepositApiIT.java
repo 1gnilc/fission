@@ -50,6 +50,7 @@ import static org.hamcrest.Matchers.nullValue;
         initializers = SystemContainerContextInitializer.class)
 @TestPropertySource(properties =
         "app.payment.callback-base-url=https://api.example.test")
+/** 使用隔离数据库与本地 Provider 桩验证充值请求、真实签名回调、逐笔入账及投递幂等。 */
 class DepositApiIT extends AdminApiTestSupport {
     private static final String MCH_ID = "test-merchant";
     private static final String PROVIDER_CHANNEL_CODE = "520";
@@ -378,6 +379,7 @@ class DepositApiIT extends AdminApiTestSupport {
                 transactionNo)).isEqualTo("APPLIED");
     }
 
+    /** 先收 INITIAL，再并发两笔不同 REPEAT 跨过本金门槛；重送其中一笔只增加投递日志，不重复入账或赠金。 */
     @Test
     void concurrentShpayPaymentsAccumulateAndAwardGiftOnce() throws Exception {
         String accessToken = login("8031234567", "Strong#123");
@@ -399,6 +401,7 @@ class DepositApiIT extends AdminApiTestSupport {
                 transactionNo, "PAYMENT-REFERENCE-1", "transAmt", "40.1234");
         sendShpayCallback(transactionNo, initial)
                 .statusCode(200).body(equalTo("SUCCESS"));
+        // 两笔金额相同但 reference 不同的付款应各入账一次；随后重送一笔，用于区分并发付款与重复投递。
         Map<String, String> firstRepeat = shpayCallback(
                 transactionNo, "PAYMENT-REFERENCE-2", "paymentAmount", "29.9383");
         Map<String, String> secondRepeat = shpayCallback(
@@ -541,6 +544,7 @@ class DepositApiIT extends AdminApiTestSupport {
     }
 
 
+    /** 正数原始付款 0.0049 可入账为 0.00；仍保留首次成功事实，同时断言没有零金额流水。 */
     @Test
     void subCentCollectionKeepsSuccessAndQualificationWithoutMoneyMovement() throws Exception {
         register("8051000020", "123456");

@@ -55,7 +55,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       emit('success');
       await drawerApi.close();
     } catch (error) {
-      // 发起响应丢失时本地状态可能已变化，关闭 Drawer 并刷新权威状态。
+      // 发起响应丢失时 Server 可能已经创建或接受尝试，关闭旧操作并刷新权威状态。
       forceClose.value = true;
       await drawerApi.close();
       emit('refresh');
@@ -71,6 +71,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       withdrawal.value = undefined;
       return;
     }
+    // 每次打开、关闭或卸载都会推进世代，旧渠道请求不能回写下一次打开的抽屉。
     const sequence = ++loadSequence;
     withdrawal.value = drawerApi.getData<TransferInitiationData>();
     channels.value = [];

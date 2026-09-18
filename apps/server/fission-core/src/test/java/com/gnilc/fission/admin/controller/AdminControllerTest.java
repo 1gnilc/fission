@@ -27,6 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** 验证管理员 HTTP 载荷及委托契约，尤其区分可空字段未提交与显式 null。 */
 class AdminControllerTest {
     private final AdminService service = mock(AdminService.class);
     private final ImageService imageService = mock(ImageService.class);

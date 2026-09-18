@@ -15,7 +15,7 @@ describe('mobile image upload', () => {
     vi.stubGlobal('fetch', vi.fn());
   });
 
-  it('rejects unsupported and oversized files before presigning', async () => {
+  it('预签名前拒绝不支持或超限的图片', async () => {
     await expect(
       uploadImage(new File(['svg'], 'image.svg', { type: 'image/svg+xml' })),
     ).rejects.toThrow('Only JPEG, PNG, and WebP images are supported.');
@@ -29,7 +29,7 @@ describe('mobile image upload', () => {
     expect(api.presignImageUpload).not.toHaveBeenCalled();
   });
 
-  it('presigns, uploads, and finalizes in order', async () => {
+  it('按预签名、直传、确认登记的顺序上传', async () => {
     const file = new File(['image'], 'image.webp', { type: 'image/webp' });
     api.presignImageUpload.mockResolvedValue({
       headers: { 'Content-Type': 'image/webp' },

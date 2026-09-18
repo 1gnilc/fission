@@ -12,6 +12,7 @@ import com.gnilc.fission.content.entity.vo.NewsVo;
 
 import java.util.Locale;
 
+/** 管理新闻与从属语言版本，负责公开详情浏览量的原子累加。 */
 public interface NewsService extends IService<NewsBo> {
     PageResult<NewsVo> getNewsPage(NewsQueryDto query);
     void createNews(NewsDto dto);

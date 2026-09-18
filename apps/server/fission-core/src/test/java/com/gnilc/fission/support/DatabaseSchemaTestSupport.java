@@ -14,10 +14,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+/** 供隔离 MySQL 的结构测试重建 schema 和顺序执行部署脚本，不使用业务数据库。 */
 public final class DatabaseSchemaTestSupport {
     private DatabaseSchemaTestSupport() {
     }
 
+    /** 检查 test profile、显式清理开关及本地测试库名后删表；调用方仍须提供专用 Testcontainers 数据源。 */
     public static void dropAllTables(JdbcTemplate jdbc, Environment environment) {
         if (Arrays.stream(environment.getActiveProfiles()).noneMatch("test"::equals)) {
             throw new IllegalStateException("Refusing schema cleanup outside the test profile");
@@ -61,6 +63,7 @@ public final class DatabaseSchemaTestSupport {
         });
     }
 
+    /** 在同一连接按脚本顺序执行，保留会话变量、临时表与 DELIMITER；首个错误直接终止，不承诺回滚 DDL。 */
     public static void runMysqlScript(JdbcTemplate jdbc, Resource resource) {
         String script;
         try {
@@ -75,6 +78,7 @@ public final class DatabaseSchemaTestSupport {
         });
     }
 
+    /** 支持本仓库以行尾分隔符结束语句的脚本格式；不是通用 MySQL 词法解析器。 */
     private static void executeStatements(Connection connection, String script) throws SQLException {
         String delimiter = ";";
         StringBuilder sql = new StringBuilder();

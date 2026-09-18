@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
 
+/** 通过真实请求与隔离存储验证购买、工作收益和转出链路，覆盖权限、金额及事务协作。 */
 @ApiTest
 @Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class})
 @ContextConfiguration(

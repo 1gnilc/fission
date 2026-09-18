@@ -57,11 +57,15 @@ public class CustomerPresenceService {
         this.i18nMessageService = i18nMessageService;
     }
 
-    /** 创建或续期 Customer Online Presence。 */
+    /**
+     * 记录客户的 UTC 小时活动事实并续期十五分钟在线状态；只有离线转在线时更新网络快照。
+     * 在线状态存于 Redis，不参与数据库事务；首次网络快照写入失败时删除本次在线标记并继续抛出异常。
+     */
     @Transactional
     public void touch(CustomerBo customer) {
         Long customerId = customer.getId();
         Instant activeHour = clock.instant().truncatedTo(ChronoUnit.HOURS);
+        // 每次活动都补小时事实，唯一键消除重复；持续在线的客户也会跨入新的统计小时。
         activityHourDao.insertIgnore(customerId, activeHour);
         String key = key(customerId);
         Long transition = redis.execute(
@@ -91,12 +95,12 @@ public class CustomerPresenceService {
         }
     }
 
-    /** 判断指定 Customer 当前是否在线。 */
+    /** 仅判断指定客户的在线 TTL 是否存在；是否启用或参与统计由调用方另行限定。 */
     public boolean isOnline(Long customerId) {
         return customerId != null && redis.hasKey(key(customerId));
     }
 
-    /** 批量统计给定 Customer IDs 中当前在线的数量。 */
+    /** 批量统计调用方提供的客户集合中仍在线的数量；调用方负责客户分类、状态筛选及 ID 去重。 */
     public long countOnline(List<Long> customerIds) {
         if (customerIds == null || customerIds.isEmpty()) {
             return 0L;

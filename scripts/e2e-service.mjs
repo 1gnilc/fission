@@ -16,6 +16,7 @@ function readE2ePorts(environment) {
   };
 }
 
+/** 让 Admin、Mobile 代理到同一个隔离 Server；Server 由启用测试配置的 E2eServerIT 承载。 */
 function createServiceDefinition(
   serviceName,
   baseEnvironment = process.env,
@@ -94,6 +95,7 @@ async function runService(
     baseEnvironment,
     platform,
   );
+  // 总启动器选端口与当前进程启动之间可能发生竞争；占用时失败，不替换端口或影响已有进程。
   const reservation = await reservePort(service.port);
   if (!reservation) {
     throw new Error(

@@ -255,7 +255,7 @@ async function saveProfile() {
     await auth.getUserInfo().then(applyCustomer);
     showToast({ message: t('setting.saved'), type: 'success' });
   } catch {
-    // Keep the edited profile values so the customer can correct and retry.
+    // 保留编辑草稿；异常也可能来自保存后的身份刷新，不能据此断言资料尚未写入。
   } finally {
     saving.value = false;
   }

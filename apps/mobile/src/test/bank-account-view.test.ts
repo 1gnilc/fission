@@ -168,7 +168,7 @@ describe('bank account views', () => {
     expect(router.currentRoute.value.name).toBe('bank-account');
   });
 
-  it('keeps payment verification out of the saved account fields', async () => {
+  it('支付凭证不进入跨页面银行账户草稿', async () => {
     const { wrapper } = await mountView(
       BankAccountBind,
       '/my/bank-account/bind',
@@ -185,7 +185,7 @@ describe('bank account views', () => {
     ).toHaveProperty('disabled');
   });
 
-  it('saves automatically after entering the six-digit payment password', async () => {
+  it('六位支付密码输入完成后自动提交绑定', async () => {
     const { router, wrapper } = await mountView(
       BankAccountBind,
       '/my/bank-account/bind',
@@ -228,7 +228,8 @@ describe('bank account views', () => {
     expect(router.currentRoute.value.name).toBe('bank-account');
   });
 
-  it('preserves the draft and clears the password when binding receives no response', async () => {
+  it('绑定无响应时保留资料草稿并清空支付密码', async () => {
+    // 资料草稿保留用户原输入；请求规范化与密码清理是独立契约，不能把密码放入跨页草稿。
     const { router, wrapper } = await mountView(
       BankAccountBind,
       '/my/bank-account/bind',
@@ -319,7 +320,8 @@ describe('bank account views', () => {
     expect(financeApi.bindWithdrawalAccount).not.toHaveBeenCalled();
   });
 
-  it('refreshes Customer identity and redirects when the backend reports an unset password', async () => {
+  it('刷新旧客户身份后按未设置密码状态跳转', async () => {
+    // 先保留本地已设置密码状态，再让身份刷新返回未设置，模拟后台重置导致的旧缓存。
     const { router, wrapper } = await mountView(
       BankAccountBind,
       '/my/bank-account/bind',
@@ -407,7 +409,7 @@ describe('bank account views', () => {
     expect(binding.formValues.paymentBank?.id).toBe('58');
   });
 
-  it('stops automatic loading when a later Payment Bank page fails', async () => {
+  it('银行列表追加页失败后停止自动加载', async () => {
     const { wrapper } = await mountView(
       BankAccountOptions,
       '/my/bank-account/options',
@@ -453,7 +455,7 @@ describe('bank account views', () => {
     }
   });
 
-  it('debounces Bank Name searches and aborts the replaced request', async () => {
+  it('银行搜索防抖并取消被替代的请求', async () => {
     const { wrapper } = await mountView(
       BankAccountOptions,
       '/my/bank-account/options',
@@ -556,7 +558,8 @@ describe('bank account views', () => {
     }
   });
 
-  it('refreshes from page one and ignores an older page response', async () => {
+  it('刷新从第一页开始，旧追加响应不得覆盖新列表', async () => {
+    // 旧 Promise 在 abort 后仍手动返回，确保正确性来自请求序号而非假定取消总会生效。
     let resolvePageTwo:
       | ((value: ReturnType<typeof paymentBankPage>) => void)
       | undefined;
@@ -607,7 +610,7 @@ describe('bank account views', () => {
     expect(wrapper.text()).toContain('Refreshed Bank');
   });
 
-  it('searches Bank Names from page one and ignores stale search results', async () => {
+  it('新银行搜索重置页码并丢弃过期搜索结果', async () => {
     let resolveAccessSearch:
       | ((value: ReturnType<typeof paymentBankPage>) => void)
       | undefined;

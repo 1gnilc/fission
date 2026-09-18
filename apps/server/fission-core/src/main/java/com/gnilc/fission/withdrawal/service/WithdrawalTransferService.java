@@ -51,6 +51,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
+/** 维护一笔提现的顺序代付尝试、最终支付结果及受控收款人变更；所有已存在的双记录锁遵循交易在前的顺序。 */
 @Service
 public class WithdrawalTransferService {
     private static final Logger LOGGER = LoggerFactory.getLogger(WithdrawalTransferService.class);
@@ -94,6 +95,11 @@ public class WithdrawalTransferService {
         this.messages = messages;
     }
 
+    /**
+     * 锁定提现后创建下一次代付尝试，并原子转入 TRANSFER_INITIATING。
+     * <p>仅允许已审核或等待重试且没有活动尝试的提现；新尝试冻结通道执行事实和银行路由，生成新的交易号。
+     * 此路径只锁提现并新建交易，不反向锁定已有尝试。</p>
+     */
     @Transactional
     public AttemptHandle createAttempt(
             Long withdrawalId, Long paymentChannelId) {
@@ -138,6 +144,7 @@ public class WithdrawalTransferService {
         return new AttemptHandle(transaction.getTransactionNo());
     }
 
+    /** 只恢复管理员明确指向、仍在发起中的同一尝试；复用原交易号，不重新选择最新尝试或新建交易。 */
     @Transactional
     public AttemptHandle resumeAttempt(Long withdrawalId, String expectedTransactionNo) {
         LockedAttempt attempt = lockExpectedAttempt(withdrawalId, expectedTransactionNo);
@@ -147,6 +154,7 @@ public class WithdrawalTransferService {
         return new AttemptHandle(expectedTransactionNo);
     }
 
+    /** 读取指定尝试的执行事实；调用方在此只读事务结束后才执行 Provider 外呼。 */
     @Transactional(readOnly = true)
     public PreparedTransfer prepareInvocation(AttemptHandle handle) {
         String transactionNo = requireTransactionNo(handle);
@@ -163,6 +171,7 @@ public class WithdrawalTransferService {
                 requireInvocationRequest(withdrawal, transaction));
     }
 
+    /** 仅给仍在发起中的尝试保留诊断；不确定结果不结束尝试、不释放提现资金。 */
     @Transactional
     public void recordUncertain(AttemptHandle handle, String errorMessage) {
         LockedAttempt attempt = lockAttempt(handle);
@@ -174,6 +183,10 @@ public class WithdrawalTransferService {
         saveInitiationFact(attempt.getTransaction());
     }
 
+    /**
+     * 记录 Provider 可信受理，并在仍为发起中时推进到 TRANSFERRING。
+     * <p>已受理时允许相同事实重复；最终回调先到时只核对或补齐 Provider 编号，不能把终态退回转账中。</p>
+     */
     @Transactional
     public void recordAccepted(
             AttemptHandle handle,
@@ -219,11 +232,13 @@ public class WithdrawalTransferService {
         }
     }
 
+    /** 记录可信拒绝并结束本次尝试；提现继续等待重试，不在此释放资金。 */
     @Transactional
     public void recordRejected(AttemptHandle handle, String errorMessage) {
         recordFailedAttempt(handle, errorMessage);
     }
 
+    /** 结束首次调用已证明未发送的尝试；是否允许使用该分类由外呼编排根据尝试历史约束。 */
     @Transactional
     public void recordDefinitelyNotSent(
             AttemptHandle handle,
@@ -231,6 +246,7 @@ public class WithdrawalTransferService {
         recordFailedAttempt(handle, errorMessage);
     }
 
+    /** 管理员确认指定尝试已受理，重复确认同一受理状态可成功；此操作不确认最终到账，也不创建最终支付证据。 */
     @Transactional
     public void acknowledge(
             Long withdrawalId,
@@ -256,6 +272,10 @@ public class WithdrawalTransferService {
         }
     }
 
+    /**
+     * 最终终止等待重试的提现，在已锁定事务中一次性释放申请全额。
+     * <p>相同原因的重复终止不再退款；不同后续原因被拒绝，首次终止原因保持不变。</p>
+     */
     @Transactional
     public void terminate(Long withdrawalId, String reason) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
@@ -288,6 +308,11 @@ public class WithdrawalTransferService {
                 messages.get("system.withdrawal.state.changed"));
     }
 
+    /**
+     * 仅在允许的提现状态下变更本笔收款资料，并在同一事务追加完整前后值证据。
+     * <p>已有失败尝试时先按交易、提现顺序加锁；尚无尝试时只锁提现。相同值的已接受操作也留审计，
+     * 不修改客户保存账户，也不允许改动活动尝试的收款人。</p>
+     */
     @Transactional
     public void replaceRecipient(
             Long withdrawalId,
@@ -350,6 +375,7 @@ public class WithdrawalTransferService {
         appendRecipientEvidence(change);
     }
 
+    /** 在提现事务中应用已经验证并绑定的 Provider 最终结果；与人工对账共用结果身份及资金状态规则。 */
     @Transactional
     public PaymentSubTransactionResult applyProviderOutcome(
             VerifiedPaymentSubTransaction command) {
@@ -383,6 +409,7 @@ public class WithdrawalTransferService {
         }
     }
 
+    /** 将管理员对指定尝试的确认转换为最终结果事实；使用观察到的交易号并保留人工审计身份。 */
     @Transactional
     public PaymentSubTransactionResult reconcileOutcome(
             Long withdrawalId,
@@ -412,6 +439,11 @@ public class WithdrawalTransferService {
                         reason));
     }
 
+    /**
+     * 在已锁定的尝试上核对重复或冲突，并原子应用最终支付事实。
+     * <p>成功增加客户累计提现申请全额；失败仅结束本次尝试并进入等待重试，仍保留资金占用。
+     * 最终子交易、业务状态、交易状态及人工证据必须共同提交或回滚。</p>
+     */
     private PaymentSubTransactionResult applyFinalOutcome(
             LockedAttempt attempt,
             VerifiedPaymentSubTransaction command) {
@@ -457,6 +489,7 @@ public class WithdrawalTransferService {
                     PaymentErrorSanitizer.transactionNo(command.getProviderTransactionNo()));
             return paymentResult(PaymentSubTransactionStatus.CONFLICT, existing);
         }
+        // 已有最终结果先走重复或冲突判定；人工确认后的匹配通知只能补齐 Provider 编号，不能覆盖首次审计或重复累计。
         if (existing != null) {
             if (!sameFinalOutcome(transaction, existing, command)) {
                 return paymentResult(
@@ -709,6 +742,7 @@ public class WithdrawalTransferService {
         return change;
     }
 
+    /** 结束发起阶段已经确定失败的本次尝试；没有应用最终子交易，因此不伪造 completion_* 证据，也不退款。 */
     private void recordFailedAttempt(
             AttemptHandle handle,
             String errorMessage) {
@@ -777,6 +811,7 @@ public class WithdrawalTransferService {
         return lockAttempt(transactionNo);
     }
 
+    /** 按命令给定的确切交易号锁定尝试，再验证提现归属；不得以当前或最新尝试替代调用方观察到的目标。 */
     private LockedAttempt lockExpectedAttempt(Long withdrawalId, String transactionNo) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0
                         && PaymentTransactionNumbers.isValidFormat(transactionNo),
@@ -787,6 +822,10 @@ public class WithdrawalTransferService {
         return attempt;
     }
 
+    /**
+     * 锁定一条已有支付交易后再锁所属提现，返回同一事务中的记录对。
+     * <p>同步结果、Provider 回调和管理员操作共用此顺序，避免相反锁序形成死锁环。</p>
+     */
     private LockedAttempt lockAttempt(String transactionNo) {
         Preconditions.checkArgument(PaymentTransactionNumbers.isValidFormat(transactionNo),
                 messages.get("system.withdrawal.transfer.result.invalid"));
@@ -856,6 +895,7 @@ public class WithdrawalTransferService {
             WithdrawalBo withdrawal,
             PaymentTransactionBo transaction) {
         String collectionSecret = null;
+        // Suppay 同步代付响应使用当前代收密钥验签，这是执行快照之外的既定协议例外；请求和回调仍用代付密钥。
         if (transaction.getProvider() == PaymentProvider.SUPPAY) {
             PaymentChannelBo channel = paymentChannels.getById(
                     transaction.getPaymentChannelId());

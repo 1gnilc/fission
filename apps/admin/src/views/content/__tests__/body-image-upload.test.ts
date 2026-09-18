@@ -30,7 +30,7 @@ describe('content body image upload', () => {
     vi.clearAllMocks();
   });
 
-  it('blocks submission while an upload is pending', async () => {
+  it('正文图片尚在上传时不能提交内容', async () => {
     let finishUpload:
       | ((value: { objectKey: string; url: string }) => void)
       | undefined;
@@ -57,7 +57,7 @@ describe('content body image upload', () => {
     expect(bodyImages.validateBeforeSubmit()).toBe(true);
   });
 
-  it('blocks after an upload failure until another upload succeeds', async () => {
+  it('正文图片上传失败后阻止提交，后续成功上传可恢复', async () => {
     const bodyImages = createBodyImages();
     const image = new File(['image'], 'body.png', { type: 'image/png' });
     runtime.uploadImage.mockRejectedValueOnce(new Error('upload failed'));
@@ -76,7 +76,8 @@ describe('content body image upload', () => {
     expect(bodyImages.validateBeforeSubmit()).toBe(true);
   });
 
-  it('starts a new edit session without inheriting an older upload result', async () => {
+  it('新编辑会话不继承旧上传的结束或失败状态', async () => {
+    // 先重置编辑会话，再拒绝旧上传；旧 finally 不能扣减新会话计数或留下失败标记。
     let failOldUpload: ((error: Error) => void) | undefined;
     runtime.uploadImage.mockReturnValueOnce(
       new Promise((_, reject) => {

@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+/** 验证预签名头和对象查询的协议映射；SDK 为替身，此处不连接真实对象存储。 */
 @ExtendWith(MockitoExtension.class)
 class DefaultS3ServiceTest {
     private static final Instant NOW = Instant.parse("2026-08-05T04:30:00Z");

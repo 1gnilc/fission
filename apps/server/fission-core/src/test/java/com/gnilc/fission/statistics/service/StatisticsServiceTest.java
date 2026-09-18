@@ -108,6 +108,7 @@ class StatisticsServiceTest {
         verify(statisticsDao, never()).selectTrend(anyList());
     }
 
+    /** 查询终点恰好处于自然桶边界，仍需包含该瞬间；不能统一改成右开区间而丢失终点事实。 */
     @Test
     void rangeKeepsTheClosedEndInstantInItsOwnFinalBucket() {
         StatisticsRangeQueryDto query = range(
@@ -166,6 +167,7 @@ class StatisticsServiceTest {
                         Instant.parse("2026-08-01T11:12:00Z"));
     }
 
+    /** 跨 DST 回拨时，九十个当地日历日与固定九十乘二十四小时不同。 */
     @Test
     void dailyRangeLimitUsesLocalCalendarDaysAcrossDstFallback() {
         StatisticsRangeQueryDto query = range(

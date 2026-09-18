@@ -74,7 +74,8 @@ describe('deposit view', () => {
     expect(wrapper.text()).toContain('+₦0.00');
   });
 
-  it('opens the completed Deposit detail when initiation observes an early callback', async () => {
+  it('发起响应已为 PAID 时跳记录页并定位该交易', async () => {
+    // 直接返回已支付状态模拟回调先于发起响应；路由目标是记录页并携带交易定位条件。
     financeApi.initiateDeposit.mockResolvedValue({
       status: 'PAID',
       transactionNo: 'PT20260814010203004000000',
@@ -90,7 +91,8 @@ describe('deposit view', () => {
     });
   });
 
-  it('directs a transport-unknown result to Deposit history without retrying', async () => {
+  it('发起请求无响应时先查充值记录，不自动重新创建', async () => {
+    // AxiosError 不含 response，仅说明未收到响应；调用次数断言防止以此触发第二次建单。
     financeApi.initiateDeposit.mockRejectedValue(
       new AxiosError('Network Error', 'ERR_NETWORK'),
     );
@@ -104,7 +106,7 @@ describe('deposit view', () => {
     expect(router.currentRoute.value.query).toEqual({});
   });
 
-  it('refreshes stale catalog data and keeps an error state after a rejected initiation', async () => {
+  it('发起异常后更新可用目录并保留提交错误提示', async () => {
     financeApi.initiateDeposit.mockRejectedValue(new Error('rejected'));
     const { wrapper } = await mountView();
 
@@ -118,7 +120,7 @@ describe('deposit view', () => {
     ).toBeUndefined();
   });
 
-  it('opens refreshed Deposit history after returning from the Provider', async () => {
+  it('从 Provider 返回后进入记录页核对结果', async () => {
     const { router } = await mountView('/fund/deposit?paymentReturn=1');
 
     expect(financeApi.getDepositCatalog).not.toHaveBeenCalled();

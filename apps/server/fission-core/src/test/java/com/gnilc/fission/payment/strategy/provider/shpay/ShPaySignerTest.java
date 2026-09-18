@@ -8,6 +8,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+/** 固定 SHPay 直接追加密钥的签名格式，防止误用 MCH-MD5 的 key 参数规则。 */
 class ShPaySignerTest {
     private final ShPaySigner signer = new ShPaySigner();
 

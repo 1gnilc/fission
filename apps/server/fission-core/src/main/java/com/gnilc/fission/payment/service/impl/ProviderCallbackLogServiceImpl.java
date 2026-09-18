@@ -37,6 +37,7 @@ public class ProviderCallbackLogServiceImpl
         this.paymentSubTransactionService = paymentSubTransactionService;
     }
 
+    /** 在独立事务中保存本次投递诊断；重复投递也留日志，其成功与否不改写已经提交的支付结果。 */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean appendIndependent(ProviderCallbackLogBo log) {

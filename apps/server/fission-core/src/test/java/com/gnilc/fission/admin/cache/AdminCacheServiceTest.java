@@ -25,6 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 隔离缓存加载器验证双重读取、锁释放和缓存 JSON 损坏时直接失败，不把故障伪装成未命中。 */
 @ExtendWith(MockitoExtension.class)
 class AdminCacheServiceTest {
     @Mock

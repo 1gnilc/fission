@@ -15,9 +15,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Executes one Provider initiation exchange while preserving its audit order.
- */
+/** 执行一次 Provider 发起交换，强制请求先审计、响应先保存，再交给调用方解析验签。 */
 @Component
 public final class ProviderInitiationExchange {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProviderInitiationExchange.class);
@@ -33,8 +31,8 @@ public final class ProviderInitiationExchange {
     }
 
     /**
-     * Persists Request Data before Provider I/O and Response Data before the
-     * caller is allowed to parse or verify it.
+     * 在 Provider I/O 前保存请求，在返回调用方前保存完整响应原文。
+     * <p>传输失败或不足以建立可信结论的 HTTP 响应使用不确定异常；请求和响应的存储异常原样传播。</p>
      */
     public ProviderHttpResponse execute(
             PaymentProvider provider,
@@ -46,6 +44,7 @@ public final class ProviderInitiationExchange {
         return execute(provider, operation, transactionNo, endpoint, encodedRequest, false);
     }
 
+    /** 使用 JSON 发送格式执行同一审计顺序；HTTP 成功本身不表示 Provider 业务已成功。 */
     public ProviderHttpResponse executeJson(
             PaymentProvider provider,
             PaymentOperation operation,
@@ -72,6 +71,7 @@ public final class ProviderInitiationExchange {
         try {
             LOGGER.debug("event=payment.request.save.started provider={} operation={} transactionNo={} phase={}",
                     provider, operation, reference, phase);
+            // 请求审计失败时不得外呼；独立事务保存成功后，后续协议失败不会抹去本次请求证据。
             initiationRecorder.recordRequest(transactionNo, requestBody);
             LOGGER.debug("event=payment.request.saved provider={} operation={} transactionNo={} requestBytes={}",
                     provider, operation, reference,
@@ -102,6 +102,7 @@ public final class ProviderInitiationExchange {
             phase = "RESPONSE_SAVE";
             LOGGER.debug("event=payment.response.save.started provider={} operation={} transactionNo={} phase={}",
                     provider, operation, reference, phase);
+            // 先保存尚未验签的响应原文，非成功 HTTP 状态也需要保留这份交换证据。
             initiationRecorder.recordResponse(transactionNo, response.getBody());
             LOGGER.debug("event=payment.response.saved provider={} operation={} transactionNo={}",
                     provider, operation, reference);

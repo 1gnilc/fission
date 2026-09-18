@@ -10,11 +10,13 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+/** 只处理尚未进入 Provider 协议层的回调路由失败，记录响应是否写出。 */
 @Component
 final class ProviderCallbackFailureResponder {
     private static final Logger LOGGER = LoggerFactory.getLogger(
             ProviderCallbackFailureResponder.class);
 
+    /** 响应已提交时不再次写入；写入失败只记录该交付失败，不能回到业务层重试处理回调。 */
     void write(
             PaymentOperation operation,
             String transactionNo,

@@ -25,6 +25,7 @@ import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDef
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 
+/** 通过真实权限链路和对象存储替身验证客户、管理员上传，以及图片管理权限的独立范围。 */
 @ApiTest
 @Import({
         AdminApiTestConfiguration.class,

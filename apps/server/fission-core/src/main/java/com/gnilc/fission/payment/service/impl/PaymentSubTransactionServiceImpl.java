@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.Collection;
 import java.util.List;
 
+/** 提供已接受支付结果的插入和身份查询；幂等及状态决策由持有父交易锁的应用流程负责。 */
 @Service
 public class PaymentSubTransactionServiceImpl
         implements PaymentSubTransactionService {
@@ -27,6 +28,7 @@ public class PaymentSubTransactionServiceImpl
                 && paymentSubTransactionDao.insert(subTransaction) == 1;
     }
 
+    /** 查询父交易下的 INITIAL 证据；并发应用结果的调用方需先持有父交易锁。 */
     @Override
     public PaymentSubTransactionBo getInitial(String transactionNo) {
         if (transactionNo == null) {
@@ -39,6 +41,7 @@ public class PaymentSubTransactionServiceImpl
                         PaymentSubTransactionType.INITIAL));
     }
 
+    /** 按父交易与 Provider 付款编号读取既有证据，不能只用父交易号区分多笔追加付款。 */
     @Override
     public PaymentSubTransactionBo getByPaymentNo(
             String transactionNo, String paymentNo) {

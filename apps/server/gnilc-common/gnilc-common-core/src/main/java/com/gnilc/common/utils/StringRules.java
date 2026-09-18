@@ -1,15 +1,14 @@
 package com.gnilc.common.utils;
 
-/** Stateless string format checks that leave the input unchanged. */
+/** 只判断格式、不修改输入原文的字符串规则。 */
 public final class StringRules {
     private StringRules() {
     }
 
     /**
-     * Checks non-empty text within the code-point limit, allowing only single internal
-     * ASCII spaces among characters recognized by {@link Character#isWhitespace(int)}.
-     * Control and format characters are rejected. Other characters, including non-breaking
-     * spaces not recognized by that predicate, are accepted.
+     * 校验非空文本的 Unicode 码点长度；在 {@link Character#isWhitespace(int)} 识别的空白中，
+     * 只允许文本内部单个 ASCII 空格。控制字符和格式字符会被拒绝，其他字符保持原样接受，
+     * 包括该谓词不识别为普通空白的不换行空格。
      */
     public static boolean isSingleSpacedText(String value, int maxCodePoints) {
         if (value == null || value.isEmpty()) {
@@ -37,8 +36,7 @@ public final class StringRules {
     }
 
     /**
-     * Checks whether either edge is whitespace according to {@link Character#isWhitespace(int)}.
-     * Returns false for null or empty input.
+     * 按 {@link Character#isWhitespace(int)} 判断任一端是否为空白；null 或空串返回 false。
      */
     public static boolean hasEdgeWhitespace(String value) {
         if (value == null || value.isEmpty()) {

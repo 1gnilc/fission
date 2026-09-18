@@ -65,7 +65,7 @@ public class Ip2LocationService {
                 : valueOrUnknown(location.getRegion());
     }
 
-    /** 从当前请求解析第一个有效 Client IP Literal。 */
+    /** 从请求解析第一个有效 Client IP Literal，优先使用 X-Forwarded-For；本方法不验证代理来源。 */
     public String getRequestIp() {
         HttpServletRequest request = currentRequest();
         if (request == null) {

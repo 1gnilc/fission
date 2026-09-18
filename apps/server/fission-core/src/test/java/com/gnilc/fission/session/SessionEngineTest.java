@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 隔离 Redis 操作验证会话编排，刷新只轮换访问令牌，非法或跨身份域凭据不进入成功路径。 */
 class SessionEngineTest {
     private final SessionPolicy policy = new SessionPolicy(
             "customer", "customer", Duration.ofDays(7), Duration.ofDays(30));

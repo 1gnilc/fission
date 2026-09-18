@@ -13,7 +13,7 @@ import {
 } from '../statistics';
 
 describe('statistics time range contracts', () => {
-  it('formats NGN amounts with locale grouping without losing decimal precision', () => {
+  it('nGN 本地化分组显示不丢金额有效位', () => {
     expect(
       createNgnFormatter('en-US').format('12345678901234567.12'),
     ).toContain('12,345,678,901,234,567.12');
@@ -64,7 +64,7 @@ describe('statistics time range contracts', () => {
     ]);
   });
 
-  it('keeps the last 24 hours absolute across daylight-saving changes', () => {
+  it('跨夏令时的最近二十四小时保持绝对时长', () => {
     expect(
       createStatisticsPresetRange(
         'LAST_24_HOURS',
@@ -91,7 +91,7 @@ describe('statistics time range contracts', () => {
     ).toContain('27/08/2026');
   });
 
-  it('converts displayed closed intervals to UTC before querying', () => {
+  it('查询前将显示闭区间转换为 UTC', () => {
     expect(
       createTodayStatisticsQuery('2026-08-28T03:47:19.000Z', 'Africa/Lagos'),
     ).toEqual({

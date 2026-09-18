@@ -33,6 +33,7 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+/** 通过显式事务验证首次缓存删除失败会回滚资料更新，主动回滚不会触发提交前监听器。 */
 @SpringBootTest(classes = {
         SystemTestApplication.class,
         AdminCacheTransactionIT.CacheFailureConfiguration.class
@@ -76,6 +77,7 @@ class AdminCacheTransactionIT {
         reset(cache);
     }
 
+    /** 在真实提交阶段让首次 Redis 删除抛错，必须观察到数据库旧值和没有安排二次删除。 */
     @Test
     void firstCacheDeleteFailureRollsBackTheDatabaseUpdate() {
         doThrow(new IllegalStateException("redis deletion failed"))
@@ -91,6 +93,7 @@ class AdminCacheTransactionIT {
         verify(cache, never()).scheduleSecondDelete(org.mockito.ArgumentMatchers.any());
     }
 
+    /** 显式标记事务回滚，使 BEFORE_COMMIT 不被触发；缓存替身应完全没有调用。 */
     @Test
     void rolledBackTransactionDoesNotDeleteOrScheduleCacheEntries() {
         transactions.executeWithoutResult(status -> {

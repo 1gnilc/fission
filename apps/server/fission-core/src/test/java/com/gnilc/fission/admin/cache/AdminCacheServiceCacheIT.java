@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+/** 在真实 Redis 中验证固定 TTL、空值缓存策略、本地并发加载与五秒延迟删除。 */
 @SpringBootTest(classes = AdminCacheServiceCacheIT.CacheConfiguration.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = RedisContainerContextInitializer.class)

@@ -111,7 +111,7 @@ describe('pending Admin work polling', () => {
     expect(getAdminWithdrawalPendingCount).toHaveBeenCalledTimes(2);
   });
 
-  it('shares one polling loop across multiple callers', async () => {
+  it('多个调用方共享一条待办轮询', async () => {
     enablePendingWithdrawalPolling();
     api.getAdminWithdrawalPendingCount.mockResolvedValue({ count: '2' });
 
@@ -148,7 +148,8 @@ describe('pending Admin work polling', () => {
     expect(getAdminWithdrawalPendingCount).toHaveBeenCalledTimes(3);
   });
 
-  it('does not overlap a slow request with another polling request', async () => {
+  it('慢请求完成前不叠加下一轮轮询', async () => {
+    // 计时器应在请求结束后重新安排；推进时钟时刻意让本轮 Promise 保持未完成。
     enablePendingWithdrawalPolling();
     const firstRequest = deferred<{ count: string }>();
     api.getAdminWithdrawalPendingCount
@@ -167,7 +168,7 @@ describe('pending Admin work polling', () => {
     expect(getAdminWithdrawalPendingCount).toHaveBeenCalledTimes(2);
   });
 
-  it('preserves the previous badge after failure and recovers on the next poll', async () => {
+  it('查询失败保留旧徽标并在下一轮成功后恢复', async () => {
     enablePendingWithdrawalPolling();
     useMenuBadgeStore().setMenuBadgeCount(WITHDRAWAL_MENU_PATH, 8);
     api.getAdminWithdrawalPendingCount
@@ -214,7 +215,7 @@ describe('pending Admin work polling', () => {
     },
   );
 
-  it('stops, clears the badge, and discards an in-flight response on logout', async () => {
+  it('退出登录清除徽标并丢弃旧会话迟到响应', async () => {
     enablePendingWithdrawalPolling();
     useMenuBadgeStore().setMenuBadgeCount(WITHDRAWAL_MENU_PATH, 8);
     const request = deferred<{ count: string }>();
@@ -241,7 +242,7 @@ describe('pending Admin work polling', () => {
     ).toBe(0);
   });
 
-  it('stops and discards an in-flight response when the withdrawal menu is removed', async () => {
+  it('提现菜单移除后停止轮询并丢弃在途响应', async () => {
     enablePendingWithdrawalPolling();
     useMenuBadgeStore().setMenuBadgeCount(WITHDRAWAL_MENU_PATH, 8);
     const request = deferred<{ count: string }>();

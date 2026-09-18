@@ -1,4 +1,4 @@
-// Keep recipient validation aligned with the Server's ClientBusinessStringRules.
+// 与 Server 的 ClientBusinessStringRules 对齐，按 Unicode 码点计长并使用 Java 空白集合，不擅自改写收款信息。
 const CONTROL_OR_FORMAT_CHARACTER_CLASS = String.raw`[\p{Cc}\p{Cf}]`;
 const CONTROL_OR_FORMAT_CHARACTER_PATTERN = new RegExp(
   CONTROL_OR_FORMAT_CHARACTER_CLASS,
@@ -32,6 +32,7 @@ const JAVA_WHITESPACE_CHARACTERS = new Set([
   '\u001F',
 ]);
 
+/** 协议值仅校验码点长度和边界空白，保留中间字符；不能套用展示名称的空白折叠规则。 */
 export function isValidRecipientProtocolValue(
   value: string,
   maximumCodePoints: number,
@@ -45,6 +46,7 @@ export function isValidRecipientProtocolValue(
   );
 }
 
+/** 展示名称拒绝控制/格式字符与非规范空白，只允许单个内部 ASCII 空格，不替用户重写原值。 */
 export function isValidRecipientDisplayName(
   value: string,
   maximumCodePoints: number,

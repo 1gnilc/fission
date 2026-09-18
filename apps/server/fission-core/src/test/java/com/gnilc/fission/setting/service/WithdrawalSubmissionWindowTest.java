@@ -11,6 +11,7 @@ import java.util.EnumSet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 验证提现独立时区的星期和左闭右开时段，关闭限制时放行但启用配置必须完整。 */
 class WithdrawalSubmissionWindowTest {
 
     private static final ZoneId LAGOS = ZoneId.of("Africa/Lagos");

@@ -11,6 +11,7 @@ import com.gnilc.fission.i18n.entity.vo.I18nMessageItemVo;
 import java.util.Map;
 import java.util.List;
 
+/** 管理全局消息键及其各语言翻译，分类只决定管理分组和运行时包范围。 */
 public interface DynamicI18nMessageService extends IService<I18nMessageBo> {
 
     Map<String, Object> getMessageBundle(String category);

@@ -41,6 +41,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证银行合并身份、完整路由替换与批量导入冲突，不把 Provider 银行代码当作全局银行身份。 */
 class PaymentBankServiceTest {
     private final PaymentProviderBankCodeService providerCodes =
             mock(PaymentProviderBankCodeService.class);

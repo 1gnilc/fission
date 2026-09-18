@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** 验证日志分页摘要与脱敏报文详情分开返回，不将完整审计内容混入普通列表。 */
 class ProviderCallbackLogControllerTest {
     private final ProviderCallbackLogService logs =
             mock(ProviderCallbackLogService.class);

@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase.Replace.NONE;
 
+/** 核对当前资金结构的存储、引用和约束；业务只追加不等同于数据库触发器禁止修改。 */
 @JdbcTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = NONE)
@@ -108,6 +109,7 @@ class CustomerFinanceSchemaIT {
                 .containsEntry("numeric_scale", 2L);
     }
 
+    /** 同一充值可有多笔相同类型流水；数据库不能通过客户、类型和引用的唯一键替代所属工作流幂等。 */
     @Test
     void ledgerUsesBusinessReferencesWithoutOwningWorkflowIdempotency() {
         runScript("sql/schema/11_customer_finance.sql");
@@ -125,6 +127,7 @@ class CustomerFinanceSchemaIT {
                 .isEqualTo(3);
     }
 
+    /** 业务只追加约束由所属写入路径遵守；此测试明确不依赖数据库触发器宣称物理不可修改。 */
     @Test
     void settingLogsAndLedgerEntriesAllowMutationWithoutTriggers() {
         runScript("sql/schema/11_customer_finance.sql");

@@ -15,7 +15,7 @@ describe('admin image upload', () => {
     vi.stubGlobal('fetch', vi.fn());
   });
 
-  it('rejects SVG and oversized files before requesting a signature', async () => {
+  it('申请签名前拒绝 SVG 和超限图片', async () => {
     const svg = new File(['<svg />'], 'image.svg', { type: 'image/svg+xml' });
     const oversized = new File(
       [new Uint8Array(IMAGE_MAX_SIZE + 1)],
@@ -34,7 +34,7 @@ describe('admin image upload', () => {
     expect(api.presignImageUpload).not.toHaveBeenCalled();
   });
 
-  it('presigns, uploads directly, then finalizes in order', async () => {
+  it('预签名后直传对象，成功后才确认图片登记', async () => {
     const file = new File(['png'], 'image.png', { type: 'image/png' });
     api.presignImageUpload.mockResolvedValue({
       expiresAt: '2026-08-05T04:40:00Z',

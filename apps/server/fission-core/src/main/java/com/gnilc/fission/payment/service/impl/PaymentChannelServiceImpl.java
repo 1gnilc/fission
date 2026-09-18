@@ -25,6 +25,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Objects;
 
+/** 维护支付通道当前配置及查询余额；通道身份创建后固定，已有交易执行事实由各自快照保留。 */
 @Service
 public class PaymentChannelServiceImpl
         extends ServiceImpl<PaymentChannelDao, PaymentChannelBo>
@@ -52,6 +53,10 @@ public class PaymentChannelServiceImpl
         return channel.getId();
     }
 
+    /**
+     * 更新当前通道配置但不改变 Provider、通道代码或应用 ID 组成的通道身份。
+     * <p>执行密钥更新为空时保留旧值；查询能力通过地址为 null 清除，不能把两组密钥的空值规则混用。</p>
+     */
     @Override
     @Transactional
     public void update(Long id, PaymentChannelDto dto) {
@@ -124,6 +129,7 @@ public class PaymentChannelServiceImpl
                 .one();
     }
 
+    /** 查询辅助功能使用当前配置，允许管理员查询已停用通道；停用仅阻止新业务选择该通道。 */
     @Override
     public PaymentChannelBo getForQuery(Long id) {
         return require(id);
@@ -274,6 +280,10 @@ public class PaymentChannelServiceImpl
                 value, CONFIGURATION_MAX_LENGTH, messageKey);
     }
 
+    /**
+     * 按查询地址决定密钥的启用、保留或清除。
+     * <p>首次启用必须给出密钥；已有能力更新时空白密钥保留原值；地址清空时密钥也清空，不能留下半组配置。</p>
+     */
     private String querySecret(
             String endpoint,
             String suppliedSecret,

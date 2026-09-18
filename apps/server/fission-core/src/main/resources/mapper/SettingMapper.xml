@@ -3,6 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.setting.dao.SettingDao">
+    <!-- 在配置所属事务内锁住现值，保证随后审计记录的旧值来自本次实际覆盖的版本。 -->
     <select id="selectByNameForUpdate"
             resultType="com.gnilc.fission.setting.entity.bo.SettingBo">
         SELECT name, value

@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Customer Withdrawal Account API。 */
+/** 当前客户保存账户的查询与首次绑定入口。 */
 @RestController
 @RequestMapping("/withdrawal-account")
 public class WithdrawalAccountController {

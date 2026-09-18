@@ -91,6 +91,7 @@ async function queryProviderOrder() {
   querying.value = true;
   try {
     queryResult.value = await queryAdminDepositOrder(current.transactionNo);
+    // 查单只预填原始付款金额，仍需填写原因并独立确认，不能在查询时直接入账。
     if (queryResult.value.paidAmount)
       providerAmount.value = queryResult.value.paidAmount;
   } finally {
@@ -98,6 +99,7 @@ async function queryProviderOrder() {
   }
 }
 
+/** 人工确认输入是 Provider 原始正金额，允许六位有效小数；平台入账舍入由 Server 完成。 */
 function isPositiveAmount(value: string) {
   if (!/^(?:0|[1-9][0-9]{0,16})(?:\.[0-9]+)?$/u.test(value)) {
     return false;

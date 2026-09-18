@@ -109,6 +109,7 @@ export const DateTimeRange = defineComponent({
   },
 });
 
+/** 独立保留范围两端：清空一端不连带删除另一端，两端都空才回到空数组。 */
 export function updateDateTimeRangeValue(
   current: DateTimeRangeValue,
   index: 0 | 1,

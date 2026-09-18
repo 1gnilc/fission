@@ -9,6 +9,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+// 加载真实 Vite 配置，但不启动监听服务；验证的是启动器覆写值及禁止自动换端口的配置。
 describe('development frontend ports', () => {
   it(
     'uses the injected Admin port and fails instead of silently changing it',

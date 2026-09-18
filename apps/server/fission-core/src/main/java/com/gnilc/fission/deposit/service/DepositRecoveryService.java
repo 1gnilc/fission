@@ -27,6 +27,10 @@ public class DepositRecoveryService {
         this.clock = clock;
     }
 
+    /**
+     * 每轮处理创建时间早于当前时点四十分钟的待处理充值候选。
+     * <p>调度间隔为两小时，不保证在第四十分钟立即关闭；实际关闭资格由短事务重新检查。</p>
+     */
     @Scheduled(fixedDelayString = "PT2H", initialDelayString = "PT2H")
     public void recover() {
         Instant cutoff = clock.instant().minus(STALE_AGE);

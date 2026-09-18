@@ -86,7 +86,7 @@ describe('useAuthStore', () => {
     expect(auth.loginLoading).toBe(false);
   });
 
-  it('clears a newly created session when current customer loading fails', async () => {
+  it('新登录的客户资料加载失败时撤销新会话', async () => {
     mocks.login.mockResolvedValue({
       accessToken: 'access',
       refreshToken: 'refresh',
@@ -104,7 +104,8 @@ describe('useAuthStore', () => {
     expect(auth.loginLoading).toBe(false);
   });
 
-  it('restores the previous session when current customer loading fails', async () => {
+  it('重新登录资料加载失败时恢复原会话', async () => {
+    // 预置完整旧令牌对和资料，再让新身份加载失败，避免只验证清空而漏掉恢复原会话。
     mocks.login.mockResolvedValue({
       accessToken: 'new-access',
       refreshToken: 'new-refresh',
@@ -145,7 +146,7 @@ describe('useAuthStore', () => {
     expect(auth.loginLoading).toBe(false);
   });
 
-  it('clears local state and replaces the route even when remote logout fails', async () => {
+  it('远端退出失败仍清理本地身份并替换路由', async () => {
     mocks.logout.mockRejectedValue(new Error('offline'));
     const auth = useAuthStore();
     auth.setAccessToken('access');
@@ -162,7 +163,7 @@ describe('useAuthStore', () => {
     });
   });
 
-  it('persists only the token pair and restores it until logout', async () => {
+  it('只持久化令牌对，不将客户资料快照作为持久身份', async () => {
     const namespace = 'custom-mobile';
     const auth = await createPersistedAuth(namespace);
     auth.setAccessToken('access');

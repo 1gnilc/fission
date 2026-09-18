@@ -15,6 +15,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证配置、资格与奖励的顺序，配置读取失败时不得产生后续资格或资金副作用。 */
 class ReferralSettlementServiceTest {
     private final SettingService settings = mock(SettingService.class);
     private final ReferralTierService tiers = mock(ReferralTierService.class);

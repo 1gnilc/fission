@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 区分有效小数位、展示补零和业务舍入，保护金额格式化的无损契约。 */
 class DecimalUtilsTest {
     @Test
     void formatsWithoutRoundingAndKeepsPlainNotation() {
@@ -16,6 +17,7 @@ class DecimalUtilsTest {
         assertThat(DecimalUtils.toTrimmedString(new BigDecimal("-0.0100"), 4)).isEqualTo("-0.01");
     }
 
+    /** 100.12000 可无损变为两位，而 100.123 必须失败；负精度与 null 也不能被静默修正。 */
     @Test
     void checksEffectivePrecisionAndRejectsLossyFormatting() {
         assertThat(DecimalUtils.hasAtMostDecimalPlaces(new BigDecimal("100.12000"))).isTrue();

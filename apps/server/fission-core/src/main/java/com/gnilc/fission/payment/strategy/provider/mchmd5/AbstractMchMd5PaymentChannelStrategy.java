@@ -1177,6 +1177,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         }
     }
 
+    /** 在订单查询外呼前占用共享窗口；后续失败也不释放许可，商户余额查询不使用此限频。 */
     protected final void acquireOrderQueryPermit(QueryContext context)
             throws PaymentOrderQueryRateLimitedException {
         // 限频必须先于 Provider I/O；即使后续查询失败也不释放本次窗口。
@@ -1196,7 +1197,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     private void sendAndVerifyQuery(QueryContext context)
             throws PaymentQueryExecutionException {
         try {
-            // Queries do not record initiation payloads or mutate payment state.
+            // 辅助查询不覆盖发起请求原文，也不直接改变支付业务状态。
             queryStep(context, "HTTP_EXCHANGE");
             context.executionState.markHttpIoStarted();
             long sent = System.nanoTime();
@@ -1620,6 +1621,7 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         }
     }
 
+    /** 用实际执行轨迹核对异常分类；未发送、不确定和可信拒绝分别要求不同证据，扩展点不能随意更换分类。 */
     private void requireLegalInitiationFailure(
             InitiationContext context,
             PaymentInitiationException exception) {

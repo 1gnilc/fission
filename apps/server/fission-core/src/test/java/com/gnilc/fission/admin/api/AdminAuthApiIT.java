@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
+/** 经过真实 HTTP、认证过滤器和 Redis 验证管理员会话、当前资料与改密后的会话撤销。 */
 @ApiTest
 @Import({
         AdminApiTestConfiguration.class,

@@ -32,9 +32,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Opt-in configuration for the common REST exception handling policy.
+ * 由应用显式导入的 REST 异常出口与请求语言配置。
  *
- * <p>Applications control activation by explicitly importing this configuration.</p>
+ * <p>业务错误使用 R.code，HTTP 状态由具体异常分支决定；二者不互相替代。</p>
  */
 @Import(I18nMessageService.class)
 public class RestExceptionHandlingConfiguration {
@@ -53,6 +53,7 @@ public class RestExceptionHandlingConfiguration {
         return new RestExceptionControllerAdvice(i18nMessageService);
     }
 
+    /** 保留已知错误的业务文案；对未预期异常记录诊断原因并向调用方返回通用本地化提示。 */
     @RestControllerAdvice
     @Order(Ordered.LOWEST_PRECEDENCE)
     @Conditional(ExplicitImportOnlyCondition.class)
@@ -65,6 +66,7 @@ public class RestExceptionHandlingConfiguration {
             this.i18nMessageService = i18nMessageService;
         }
 
+        /** 返回字段错误集合；该校验日志只记录字段与约束码，不输出用户提交的被拒绝值。 */
         @ExceptionHandler(MethodArgumentNotValidException.class)
         public R<?> handleMethodArgumentNotValid(MethodArgumentNotValidException exception) {
             BindingResult bindingResult = exception.getBindingResult();
@@ -130,6 +132,7 @@ public class RestExceptionHandlingConfiguration {
             return R.error(ResponseCode.AUTHENTICATION_FAILED, exception.getMessage());
         }
 
+        /** 会话缺失或失效使用 HTTP 401，供客户端已有的刷新或重新认证流程识别。 */
         @ExceptionHandler(UnauthorizedException.class)
         public ResponseEntity<R<?>> handleUnauthorized(UnauthorizedException exception) {
             log.warn("Unauthorized request: {}", exception.getMessage());
@@ -152,6 +155,7 @@ public class RestExceptionHandlingConfiguration {
                             exception.getMessage()));
         }
 
+        /** 意外失败保留服务端异常链，响应使用通用文案，不将实现异常消息直接暴露给客户端。 */
         @ExceptionHandler(Exception.class)
         public ResponseEntity<R<?>> handleUnexpectedException(Exception exception) {
             log.error("Unhandled exception", exception);
@@ -162,8 +166,7 @@ public class RestExceptionHandlingConfiguration {
     }
 
     /**
-     * Prevents component scanning from activating the advice. The configuration's
-     * {@link Bean} method remains the only registration path.
+     * 阻止组件扫描自行启用异常处理器；配置中的 {@link Bean} 方法是显式注册入口。
      */
     static final class ExplicitImportOnlyCondition implements Condition {
         @Override

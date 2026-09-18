@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Locale;
 
+/** 公告管理与适用公告查询入口；启用、受众和语言内容由业务层维护。 */
 @RestController
 @RequestMapping("/announcement")
 public class AnnouncementController {

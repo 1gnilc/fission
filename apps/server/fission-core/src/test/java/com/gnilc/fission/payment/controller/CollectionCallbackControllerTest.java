@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** 验证 GET 和 POST 均传递原始 Servlet 交换，由 Provider 协议层解析并拥有 ACK。 */
 class CollectionCallbackControllerTest {
     private static final String TRANSACTION_NO = "PT20260814010203004000000";
     private final CollectionCallbackRouter callbacks =

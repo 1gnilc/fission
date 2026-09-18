@@ -67,6 +67,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+/** 编排客户提现提交和管理员意图；资金占用、审核与代付尝试保持各自明确的状态责任。 */
 @Service
 public class WithdrawalService {
     private static final Set<WithdrawalStatus> PENDING_WORK_STATUSES = Set.of(
@@ -133,12 +134,16 @@ public class WithdrawalService {
         this.userContextService = userContextService;
     }
 
+    /**
+     * 在同一事务中校验客户提现资格、账户、支付密码、金额选项与当前提交窗口，并占用申请全额。
+     * <p>手续费按本次申请冻结为整数 NGN，净额用于代付；任何后续持久化失败都会回滚本次资金占用。</p>
+     */
     @Transactional
     public WithdrawalSummaryVo submit(WithdrawalSubmitDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.withdrawal.request.required"));
         CustomerBo sessionCustomer = customerContextService.requireCurrentCustomer();
-        // ADR-0037 requires the locked Customer as the eligibility source before a Withdrawal exists.
+        // 提现记录尚未创建；按 ADR-0037 先锁客户并读取持久资格，不能用会话里的旧快照判断。
         CustomerBo customer = customerService.getCustomer(sessionCustomer.getId(), true);
         Preconditions.checkCondition(customer != null,
                 i18nMessageService.get("system.customer.notFound"));
@@ -204,6 +209,7 @@ public class WithdrawalService {
         return toSummaryVo(withdrawal);
     }
 
+    /** 按当前配置返回手续费、时间窗口及范围内金额选项；这是展示结果，提交时仍由业务入口重新校验资格和配置。 */
     public WithdrawalConfigVo getConfig() {
         WithdrawalSettings configuration = settingService.getWithdrawalSettings();
         WithdrawalConfigVo result = new WithdrawalConfigVo();
@@ -353,6 +359,7 @@ public class WithdrawalService {
                 i18nMessageService.get("system.withdrawal.state.changed"));
     }
 
+    /** 仅拒绝仍处于 PENDING 或 APPROVED 的提现，在同一事务中释放申请全额并写入拒绝终态。 */
     @Transactional
     public void reject(Long id, WithdrawalRejectionDto dto) {
         String reason = validateRequired(dto == null ? null : dto.getReason(),
@@ -475,6 +482,7 @@ public class WithdrawalService {
                 byWithdrawal.getOrDefault(withdrawal.getId(), List.of())));
     }
 
+    /** 概览优先展示唯一活动尝试，否则展示最近一次；这只是读取规则，不能用于替换管理员命令的目标尝试。 */
     private void enrichOne(
             WithdrawalVo withdrawal,
             List<PaymentTransactionBo> attempts) {

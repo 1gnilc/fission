@@ -7,7 +7,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Derives the annotated URL field from an object-key field on the same object.
+ * 标记响应中的图片地址字段，由同一对象上的指定对象键字段派生 URL。
  */
 @Documented
 @Target(ElementType.FIELD)

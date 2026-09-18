@@ -21,7 +21,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Logs the request mappings registered by Spring MVC after application startup.
+ * 应用启动完成后记录 Spring MVC 实际注册的请求映射，仅用于诊断，不写入权限目录。
  */
 @Component
 public class RequestMappingInspector {
@@ -39,7 +39,7 @@ public class RequestMappingInspector {
     }
 
     /**
-     * Logs every path and HTTP method combination once the application is ready.
+     * 应用就绪后展开并排序每个路径与 HTTP 方法组合；未限定方法的映射显示为星号。
      */
     @EventListener(ApplicationReadyEvent.class)
     public void logMappings() {

@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 
+/** 校验权限选择后替换角色权限集合，内置角色的固定授权不允许修改。 */
 @Service("rolePermissionService")
 public class RolePermissionServiceImpl extends ServiceImpl<RolePermissionDao, RolePermissionBo>
         implements RolePermissionService {

@@ -22,6 +22,7 @@ import org.springframework.util.CollectionUtils;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+/** 管理权限目标与公开访问标记，保护内置权限并同步清理角色绑定。 */
 @Service("permissionService")
 public class PermissionServiceImpl extends ServiceImpl<PermissionDao, PermissionBo> implements PermissionService {
     private final ApplicationEventPublisher eventPublisher;
@@ -90,6 +91,7 @@ public class PermissionServiceImpl extends ServiceImpl<PermissionDao, Permission
                 AuthorizationEvent.Action.UPDATE, permissionId));
     }
 
+    /** 禁止删除内置权限；清理角色绑定并释放唯一编码，再逻辑删除并发布权限变化事件。 */
     @Transactional
     @Override
     public void removePermission(Long id) {

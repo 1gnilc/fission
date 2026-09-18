@@ -27,6 +27,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证代收回调只依赖交易快照路由，委派后不抢占 Provider 协议的响应处理。 */
 class CollectionCallbackRouterTest {
     private static final String TRANSACTION_NO = "PT20260814010203004000000";
 

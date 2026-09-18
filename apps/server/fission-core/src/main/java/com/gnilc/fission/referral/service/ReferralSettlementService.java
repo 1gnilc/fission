@@ -29,6 +29,10 @@ public class ReferralSettlementService {
         this.referralRewardService = referralRewardService;
     }
 
+    /**
+     * 在所属付款事务内先读取一组配置，处理资格后再计算两类推荐奖励。
+     * <p>配置读取失败必须先于任何资格或奖励写入；奖励采用资格处理后可见的当前档位。</p>
+     */
     @Transactional
     public void settle(
             CustomerBo depositor,

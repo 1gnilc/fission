@@ -89,6 +89,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 });
 
+/** 每次重新打开、关闭或成功提交后清空密码字段，避免抽屉复用时回显上一客户的凭证。 */
 async function clearSecrets() {
   await formApi.setValues({ confirmPassword: '', newPassword: '' }, false);
 }

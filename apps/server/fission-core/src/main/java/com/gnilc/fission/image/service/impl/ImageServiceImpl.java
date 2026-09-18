@@ -84,6 +84,7 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
         image.setContentType(contentType);
         image.setContentLength(contentLength);
         image.setStatus(ImageStatus.PENDING);
+        // 待确认记录的保留期限独立于直传签名有效期；签名到期不等同于记录已经清理。
         image.setExpiresAt(now.plus(properties.getPendingRetention()));
         save(image);
 
@@ -116,6 +117,7 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
                 && image.getContentLength() == metadata.getContentLength()
                 && metadata.getContentLength() <= properties.getMaxFileSize();
         if (!matches) {
+            // 不匹配的上传对象不能成为可用图片；S3 删除是外部副作用，不受后续数据库事务回滚恢复。
             s3Service.deleteObject(objectKey);
             throw new IllegalConditionException(i18nMessageService.get("system.image.metadata.mismatch"));
         }
@@ -136,7 +138,7 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
         return PageResult.of(page, page.getRecords().stream().map(this::toVo).toList());
     }
 
-    /** 删除指定 Managed Image 及其对象。 */
+    /** 删除图片对象并逻辑删除管理记录，不级联改写已保存的业务对象键引用。 */
     @Override
     @Transactional
     public void removeImage(Long id) {
@@ -188,6 +190,7 @@ public class ImageServiceImpl extends ServiceImpl<ImageDao, ImageBo> implements 
                 s3Service.deleteObject(image.getObjectKey());
                 baseMapper.hardDeleteById(image.getId());
             } catch (RuntimeException exception) {
+                // 逐项清理失败仅记录当前对象，保留其记录供下次任务继续处理，其他过期对象仍可清理。
                 log.warn("Failed to clean expired image objectKey={}", image.getObjectKey(), exception);
             }
         }

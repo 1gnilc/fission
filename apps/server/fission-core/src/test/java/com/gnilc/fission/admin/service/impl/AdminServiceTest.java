@@ -71,6 +71,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 通过依赖替身核实管理员自身操作边界、凭据验证与会话撤销时机，错误输入不得先写入。 */
 @ExtendWith(MockitoExtension.class)
 class AdminServiceTest {
     private static final long ADMIN_ID = 41L;

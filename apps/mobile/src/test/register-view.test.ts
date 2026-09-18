@@ -81,7 +81,7 @@ describe('register view', () => {
     expect(wrapper.find('.register-page__dial-code').text()).toContain('+1');
   });
 
-  it('retains the draft only while visiting the privacy policy', async () => {
+  it('仅访问隐私政策期间保留注册资料与密码草稿', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('zh-CN');

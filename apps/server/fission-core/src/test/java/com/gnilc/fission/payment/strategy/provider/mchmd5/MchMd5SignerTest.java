@@ -8,6 +8,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 用固定签名向量约束字段排序、空值参与和密钥拼接；测试输入不能提前被格式化。 */
 class MchMd5SignerTest {
     private final MchMd5Signer signer = new MchMd5Signer();
 

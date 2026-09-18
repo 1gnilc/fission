@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 隔离身份和角色查询，验证基础角色只受对应身份保护，其他角色或不存在的身份不被误判为必需。 */
 class FissionRequiredRolePolicyTest {
     private final AdminDao admins = mock(AdminDao.class);
     private final CustomerDao customers = mock(CustomerDao.class);

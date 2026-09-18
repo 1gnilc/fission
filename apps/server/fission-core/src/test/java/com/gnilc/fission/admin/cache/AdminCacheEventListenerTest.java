@@ -23,6 +23,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 用事务同步回调替身验证事件到缓存类别的映射，以及二次删除只能在提交之后调度。 */
 @ExtendWith(MockitoExtension.class)
 class AdminCacheEventListenerTest {
     @Mock
@@ -98,6 +99,7 @@ class AdminCacheEventListenerTest {
         verify(cache).scheduleSecondDelete(any());
     }
 
+    /** 手动控制事务同步，分开断言立即删除、提交前不调度及提交后执行第二次删除。 */
     @Test
     void delayedDeleteIsRegisteredOnlyForAfterCommitWhenTransactionIsActive() {
         TransactionSynchronizationManager.setActualTransactionActive(true);

@@ -11,6 +11,7 @@ import java.util.Set;
  * 封装会话令牌的 Redis 读写。
  */
 final class SessionRedisStore {
+    // 比较、配对改写与访问键替换必须在一次 Redis 脚本内完成，刷新键剩余寿命不能随刷新延长。
     private static final DefaultRedisScript<Long> ROTATE_ACCESS_TOKEN_SCRIPT = new DefaultRedisScript<>("""
             local paired_access_token = redis.call('GET', KEYS[1])
             if paired_access_token ~= ARGV[1] then
@@ -37,6 +38,7 @@ final class SessionRedisStore {
         this.redis = redis;
     }
 
+    /** 按身份域分别保存访问与刷新映射并设置各自 TTL；新登录不覆盖其他登录会话。 */
     void saveSession(SessionPolicy policy, Long userId, String accessToken, String refreshToken) {
         redis.opsForValue().set(
                 policy.accessKey(userId, accessToken), refreshToken, policy.getAccessTtl());
@@ -56,6 +58,7 @@ final class SessionRedisStore {
         return redis.opsForValue().get(policy.refreshKey(userId, refreshToken));
     }
 
+    /** 原子比较旧配对后替换访问令牌；刷新键使用 KEEPTTL，新的访问键重新获得访问 TTL。 */
     boolean rotateAccessToken(SessionPolicy policy, Long userId, String refreshToken,
                               String oldAccessToken, String newAccessToken) {
         Long result = redis.execute(
@@ -71,6 +74,7 @@ final class SessionRedisStore {
         return Long.valueOf(1L).equals(result);
     }
 
+    /** 原子删除刷新键及其当前配对的访问键，避免与并发刷新竞争后遗留有效访问令牌。 */
     boolean deleteSession(SessionPolicy policy, Long userId, String refreshToken) {
         Long result = redis.execute(
                 DELETE_SESSION_SCRIPT,
@@ -79,6 +83,7 @@ final class SessionRedisStore {
         return Long.valueOf(1L).equals(result);
     }
 
+    /** 清除指定 RBAC 用户在本身份域的全部令牌；不会影响另一身份域或其他用户。 */
     void deleteUserSessions(SessionPolicy policy, Long userId) {
         deleteKeys(redis.keys(policy.accessPattern(userId)));
         deleteKeys(redis.keys(policy.refreshPattern(userId)));

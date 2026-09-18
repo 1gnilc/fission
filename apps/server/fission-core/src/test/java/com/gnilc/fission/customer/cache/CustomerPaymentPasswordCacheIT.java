@@ -89,7 +89,7 @@ class CustomerPaymentPasswordCacheIT {
         cleanRedis();
     }
 
-    /** 第五次失败建立独立锁，成功验证清除全部共享状态。 */
+    /** 第五次失败建立独立锁；锁有效时不验证密码，锁移除后成功验证才清理失败计数。 */
     @Test
     void verificationRenewsFailureTtlLocksAndClearsStateOnSuccess() {
         String failureKey = failureKey();
@@ -110,6 +110,7 @@ class CustomerPaymentPasswordCacheIT {
         assertThat(paymentPasswordService.verifyPaymentPassword(customerId, "123456"))
                 .isEqualTo(PasswordVerifyResult.LOCKED);
 
+        // 模拟锁已到期后再次验证；这里由夹具解除锁，不是正确密码自动解锁。
         redisTemplate.delete(List.of(failureKey, lockKey));
         customerDao.updateById(paymentPassword(new BCryptPasswordEncoder().encode("123456")));
         assertThat(paymentPasswordService.verifyPaymentPassword(customerId, "000000"))
@@ -120,7 +121,7 @@ class CustomerPaymentPasswordCacheIT {
         assertThat(redisTemplate.hasKey(lockKey)).isFalse();
     }
 
-    /** 支付密码写入仅在提交后二次清理，回滚时不执行提交后清理。 */
+    /** 支付密码写入在提交后清理共享状态；回滚时不触发该清理。 */
     @Test
     void paymentPasswordWriteClearsRefilledStateAfterCommitButNotRollback() {
         TransactionTemplate transactions = new TransactionTemplate(transactionManager);
@@ -130,6 +131,7 @@ class CustomerPaymentPasswordCacheIT {
         setPaymentPasswordState(failureKey, lockKey);
         transactions.executeWithoutResult(status -> {
             paymentPasswordService.resetPaymentPassword(reset(customerId));
+            // 模拟提交前仍有旧密码请求写入失败状态，提交回调应清掉这份状态。
             setPaymentPasswordState(failureKey, lockKey);
         });
         assertThat(redisTemplate.hasKey(failureKey)).isFalse();

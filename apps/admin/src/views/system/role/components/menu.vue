@@ -94,6 +94,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       currentSelected.value = normalize(selected);
       await nextTick();
       treeRef.value?.setCheckedKeys([]);
+      // 回显显式保存的授权节点，不级联勾选其后代，避免打开表单就扩大原菜单授权。
       for (const id of selected) {
         treeRef.value?.setChecked(String(id), true, false);
       }

@@ -56,6 +56,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.locks.Lock;
 
+/** 通过事务、产品行锁和订单条件更新协调购买、工作收益及余额转移。 */
 @Service
 public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, ProductOrderBo>
         implements ProductOrderService {
@@ -102,6 +103,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         Preconditions.checkArgument(dto != null && dto.getProductId() != null && dto.getProductId() > 0,
                 i18nMessageService.get("system.market.product.selection.required"));
         CustomerBo customer = customerContextService.requireCurrentCustomer();
+        // 分段锁减少同一进程内的重复购买竞争；跨实例仍由事务内的产品行锁串行化检查。
         Lock lock = locks.get(Objects.hash(customer.getId(), dto.getProductId()));
         lock.lock();
         try {
@@ -229,6 +231,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
 
     private ProductOrderVo purchaseInTransaction(ProductPurchaseDto dto) {
         CustomerBo customer = customerContextService.requireCurrentCustomer();
+        // 与产品编辑、删除共享行锁，避免通过检查后产品经济参数或可售状态被并发改变。
         ProductBo product = productService.requireForUpdate(dto.getProductId());
         Preconditions.checkCondition(product.getStatus() == ProductStatus.ENABLED,
                 i18nMessageService.get("system.market.product.disabled"));
@@ -249,6 +252,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         order.setEarnedAmount(BigDecimal.ZERO);
         order.setEarningBalance(BigDecimal.ZERO);
         order.setLastEarning(BigDecimal.ZERO);
+        // Market 关系由业务校验，不依赖外键隐式锁；以下订单、两类流水和资格随同一事务回滚。
         save(order);
 
         ProductLedgerBo productLedger = productLedger(
@@ -275,6 +279,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         Preconditions.checkCondition(workSchedule.isWorkAllowed(now),
                 i18nMessageService.get("system.market.order.work.unavailable"));
         LocalDate workDate = workSchedule.getWorkDate(now);
+        // 日期必须严格递增：修改配置时区使“今天”回退时，也不能再次领取已结算日的收益。
         Preconditions.checkCondition(order.getLastEarningDate() == null
                         || workDate.isAfter(order.getLastEarningDate()),
                 i18nMessageService.get("system.market.order.work.completed"));
@@ -285,10 +290,12 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         BigDecimal dailyEarningRate = latestCustomer.getDailyEarningRateOverride() == null
                 ? product.getDailyEarningRate()
                 : latestCustomer.getDailyEarningRateOverride();
+        // 0.01 最低金额只属于工作收益；支付入账另有正数原始金额舍入为零的契约。
         BigDecimal earning = order.getAmount()
                 .multiply(dailyEarningRate)
                 .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP)
                 .max(MIN_AMOUNT);
+        // 前面的读取用于业务反馈；跨请求防重由带日期条件的 UPDATE 和流水唯一约束共同保护。
         Preconditions.checkCondition(baseMapper.addEarning(order.getId(), workDate, earning) == 1,
                 i18nMessageService.get("system.market.order.work.completed"));
         ProductLedgerBo ledger = productLedger(
@@ -304,6 +311,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         Preconditions.checkCondition(order != null && order.getCustomerId().equals(customer.getId()),
                 i18nMessageService.get("system.market.order.notFound"));
         verifyPaymentPassword(customer.getId(), dto.getPaymentPassword());
+        // 扣减在数据库中比较余额，避免并发转出都依据同一份旧余额通过检查。
         Preconditions.checkCondition(baseMapper.decreaseEarningBalance(
                         order.getId(), customer.getId(), dto.getAmount()) == 1,
                 i18nMessageService.get("system.market.order.earningBalance.insufficient"));

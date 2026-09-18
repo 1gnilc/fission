@@ -68,7 +68,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-/** SHPay JSON protocol Adapter. */
+/** SHPay JSON 协议实现，区分有签名回调、发起响应和辅助查询的验证方式。 */
 @Component
 public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy {
     private static final Logger LOGGER = LoggerFactory.getLogger(ShPayPaymentChannelStrategy.class);
@@ -547,6 +547,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                     + "phase=RESULT_MAPPING",
                     PaymentProvider.SHPAY, PaymentOperation.COLLECTION, reference);
             String status = required(fields, "transStatus");
+            // 处理中、失败或退款通知只记录投递事实，当前范围不据此自动冲正充值。
             if (!"SUCCESS".equals(status)) {
                 if (!"PROCESSING".equals(status)
                         && !"FAIL".equals(status)
@@ -557,6 +558,7 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                         ProviderCallbackLogResult.RECORDED,
                         status);
             }
+            // 每笔可应用付款都必须有 reference；父交易 transNo 相同也可能是不同的 REPEAT 付款。
             String paymentNo = required(fields, "reference");
             String initialAmount = fields.get("transAmt");
             String repeatAmount = fields.get("paymentAmount");
@@ -869,6 +871,10 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
         }
     }
 
+    /**
+     * 先取得订单查询许可，再发送签名查询并核对返回的本地交易号及 Provider 编号。
+     * <p>该查询响应没有回调签名可验，不能把 HTTP 和字段绑定检查记录成已完成回调验签。</p>
+     */
     private JsonNode queryOrder(
             String queryType,
             PaymentQueryConfig config,

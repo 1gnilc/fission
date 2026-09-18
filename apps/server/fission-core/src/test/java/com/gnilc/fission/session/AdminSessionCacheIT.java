@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 在真实 Redis 中验证访问与刷新键的寿命、刷新和退出竞争后的最终有效令牌集合。 */
 @SpringBootTest(classes = SystemTestApplication.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
@@ -79,6 +80,7 @@ class AdminSessionCacheIT {
         assertThat(sessions.refreshSession(refreshed.getRefreshToken())).isNull();
     }
 
+    /** 并发请求可能顺序读到新的配对，所以不限定成功调用数；只要求结束后恰有一个有效访问令牌。 */
     @Test
     void concurrentRefreshLeavesOnlyOneValidNewAccessToken() {
         int requestCount = 16;
@@ -103,6 +105,7 @@ class AdminSessionCacheIT {
                     .map(CompletableFuture::join)
                     .filter(java.util.Objects::nonNull)
                     .toList();
+            // 成功响应中的较早访问令牌也可能已被下一次刷新替换，最终有效集合比成功调用数更能验证 CAS 契约。
             List<SessionTokenPair> validRefreshes = successfulRefreshes.stream()
                     .filter(refreshed -> sessions.validateAccessToken(refreshed.getAccessToken()) != null)
                     .toList();
@@ -122,6 +125,7 @@ class AdminSessionCacheIT {
         }
     }
 
+    /** 让每个会话的刷新与退出竞争；无论谁先执行，全部操作结束后旧、新访问令牌都必须失效。 */
     @Test
     void concurrentRefreshAndLogoutLeaveNoValidAccessToken() {
         int sessionCount = 64;
@@ -191,6 +195,7 @@ class AdminSessionCacheIT {
         return "sys:admin:rt:" + userId + ":" + token;
     }
 
+    /** 为真实执行耗时保留十秒容差，同时严格要求 TTL 为正且不超过配置寿命。 */
     private void assertTtlNear(String key, Duration expected) {
         Long actualSeconds = redis.getExpire(key, TimeUnit.SECONDS);
         assertThat(actualSeconds).isNotNull();

@@ -38,7 +38,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 
-/** Applies one verified Payment Sub-Transaction exactly once. */
+/** 应用已经验证的支付结果，集中处理子交易身份、资金影响与首次完成事实。 */
 @Service
 public class PaymentSubTransactionApplication {
     private static final Logger LOGGER = LoggerFactory.getLogger(PaymentSubTransactionApplication.class);
@@ -76,6 +76,10 @@ public class PaymentSubTransactionApplication {
         this.messages = messages;
     }
 
+    /**
+     * 校验已验证事实的内部组合契约，再交给对应业务流程应用结果。
+     * <p>不接受调用方事务：代收由本入口开启事务；代付直接交给提现流程，避免先取得外层交易行锁。</p>
+     */
     @Transactional(propagation = Propagation.NEVER)
     public PaymentSubTransactionResult apply(
             VerifiedPaymentSubTransaction command) {
@@ -87,6 +91,10 @@ public class PaymentSubTransactionApplication {
                 ignored -> applyCollection(command)));
     }
 
+    /**
+     * 在同一事务中应用代收结果；先锁父支付交易，再处理子交易身份与充值记录。
+     * <p>重复投递不重复产生资金影响；INITIAL 完成父状态，REPEAT 只追加金额且可先于 INITIAL 到达。</p>
+     */
     private PaymentSubTransactionResult applyCollection(
             VerifiedPaymentSubTransaction command) {
         PaymentTransactionBo transaction = transactions.getByTransactionNo(
@@ -99,6 +107,7 @@ public class PaymentSubTransactionApplication {
                 "Collection Payment Transaction Type must be DEPOSIT");
         requireProviderTransactionNoMatches(
                 transaction, command.getProviderTransactionNo());
+        // INITIAL 按父交易唯一身份识别；REPEAT 按该交易下的付款编号识别，流水业务引用不能替代此幂等判断。
         PaymentSubTransactionBo existing = command.getPaymentType()
                 == PaymentSubTransactionType.INITIAL
                 ? subTransactions.getInitial(command.getTransactionNo())
@@ -121,11 +130,13 @@ public class PaymentSubTransactionApplication {
                 messages.get("system.payment.subTransaction.transaction.notFound"));
         BigDecimal beforePaid = deposit.getPaidAmount() == null
                         ? BigDecimal.ZERO : deposit.getPaidAmount();
+        // 每笔原始金额独立舍入为平台金额；原值仍保留在子交易中用于后续重复和冲突核对。
         BigDecimal amount = command.getProviderAmount().setScale(
                 DecimalUtils.DEFAULT_DECIMAL_PLACES, java.math.RoundingMode.HALF_UP);
         BigDecimal afterPaid = beforePaid.add(amount);
         BigDecimal principal = deposit.getPrincipal();
         BigDecimal gift = deposit.getGift();
+        // 只在累计入账首次跨过本金门槛时发赠金，本金不是收款上限。
         boolean giftDue = beforePaid.compareTo(principal) < 0
                 && afterPaid.compareTo(principal) >= 0
                 && gift.signum() > 0;
@@ -138,6 +149,7 @@ public class PaymentSubTransactionApplication {
 
         Long customerId = deposit.getCustomerId();
         String depositReference = deposit.getId().toString();
+        // 正数原始付款可能舍入为零；仍保留支付证据，但不写零金额流水或增加金额累计值。
         if (amount.signum() > 0) {
             balanceMovements.apply(customerId, LedgerType.DEPOSIT, amount, depositReference);
             Preconditions.checkError(customers.increaseDepositTotal(customerId, amount),
@@ -153,6 +165,7 @@ public class PaymentSubTransactionApplication {
         referrals.settle(customer, amount, depositReference);
 
         deposit.setPaidAmount(afterPaid);
+        // 首次成功付款决定父状态，不能用是否达到赠金门槛来判定充值是否已支付。
         if (command.getPaymentType() == PaymentSubTransactionType.INITIAL) {
             Instant appliedAt = clock.instant();
             deposit.setStatus(DepositStatus.PAID);
@@ -292,6 +305,10 @@ public class PaymentSubTransactionApplication {
                 subTransactionId, field, expected, actual);
     }
 
+    /**
+     * 按付款身份、结果和原始 Provider 金额判断重复，不用舍入后的平台金额替代原值。
+     * <p>人工首次确认没有付款编号；随后一致的 Provider 确认可作为重复处理，而非再次入账。</p>
+     */
     private boolean same(
             PaymentTransactionBo transaction,
             PaymentSubTransactionBo existing,

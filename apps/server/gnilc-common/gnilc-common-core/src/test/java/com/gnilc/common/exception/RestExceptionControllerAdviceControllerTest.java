@@ -35,6 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** 通过 MockMvc 验证异常出口的 HTTP 状态、业务 code、本地化文案及校验诊断。 */
 @ExtendWith(OutputCaptureExtension.class)
 class RestExceptionControllerAdviceControllerTest {
 

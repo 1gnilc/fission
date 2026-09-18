@@ -17,6 +17,7 @@ import {
 
 const temporaryDirectories = [];
 
+/** 用真实事件接口和虚构 PID 模拟子进程；信号与启动函数均注入替身，不操作开发者进程。 */
 function createChildren(processIds) {
   return processIds.map((pid) => {
     const child = new ChildProcess();
@@ -29,6 +30,7 @@ function createChildren(processIds) {
   });
 }
 
+/** 在临时目录构造最小配置，验证端口读取和进程内覆写，不改真实仓库的环境配置。 */
 async function createRepositoryConfig() {
   const root = await mkdtemp(join(tmpdir(), 'fission-dev-launcher-'));
   temporaryDirectories.push(root);
@@ -238,6 +240,7 @@ describe('development launcher configuration', () => {
     expect(killProcess).toHaveBeenCalledExactlyOnceWith(-41, 'SIGTERM');
   });
 
+  // 故意让启动和清理同时失败，断言两份诊断都保留，而不只是检查最后抛出的消息。
   it('preserves a spawn error together with cleanup errors', () => {
     const services = createServiceDefinitions(
       { admin: 5089, mobile: 6089, server: 3889 },

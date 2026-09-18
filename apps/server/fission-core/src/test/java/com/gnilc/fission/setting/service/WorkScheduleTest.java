@@ -10,6 +10,7 @@ import java.util.EnumSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 以固定时间点验证工作配置时区的日界线、空星期暂停和自然日订单到期零点。 */
 class WorkScheduleTest {
 
     private static final ZoneId LAGOS = ZoneId.of("Africa/Lagos");

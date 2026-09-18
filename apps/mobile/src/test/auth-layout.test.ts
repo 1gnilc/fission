@@ -24,7 +24,7 @@ describe('auth layout', () => {
     document.body.innerHTML = '<div id="test-root"></div>';
   });
 
-  it('renders public pages without a customer session', async () => {
+  it('未登录仍可挂载公开页面', async () => {
     const { publicPageMounted, wrapper } = await mountLayout('/');
 
     expect(publicPageMounted).toHaveBeenCalledOnce();
@@ -32,7 +32,7 @@ describe('auth layout', () => {
     expect(wrapper.findComponent(ActionSheet).props('show')).toBe(false);
   });
 
-  it('does not mount protected pages without a customer session', async () => {
+  it('未登录不挂载受保护页面', async () => {
     const { protectedPageMounted, wrapper } = await mountLayout('/my');
 
     expect(protectedPageMounted).not.toHaveBeenCalled();
@@ -40,7 +40,7 @@ describe('auth layout', () => {
     expect(wrapper.findComponent(ActionSheet).props('show')).toBe(true);
   });
 
-  it('renders protected pages with a customer session', async () => {
+  it('有客户会话时挂载受保护页面', async () => {
     const { protectedPageMounted, wrapper } = await mountLayout('/my', true);
 
     expect(protectedPageMounted).toHaveBeenCalledOnce();
@@ -48,7 +48,7 @@ describe('auth layout', () => {
     expect(wrapper.findComponent(ActionSheet).props('show')).toBe(false);
   });
 
-  it('unmounts a protected page when the customer session expires', async () => {
+  it('会话失效时卸载受保护页面', async () => {
     const { auth, protectedPageUnmounted, wrapper } = await mountLayout(
       '/my',
       true,
@@ -62,7 +62,7 @@ describe('auth layout', () => {
     expect(wrapper.findComponent(ActionSheet).props('show')).toBe(true);
   });
 
-  it('opens login with the current full path as redirect', async () => {
+  it('登录入口保留当前完整应用内路径', async () => {
     const { router, wrapper } = await mountLayout('/my?tab=profile');
 
     wrapper.findComponent(ActionSheet).vm.$emit('select', {
@@ -77,7 +77,7 @@ describe('auth layout', () => {
     );
   });
 
-  it('returns to the public home page when login is cancelled', async () => {
+  it('取消登录提示后返回公开首页', async () => {
     const { router, wrapper } = await mountLayout('/my');
 
     wrapper.findComponent(ActionSheet).vm.$emit('cancel');

@@ -70,6 +70,7 @@ public class ReferralTierServiceImpl
         return List.copyOf(result);
     }
 
+    /** 先校验固定三档及严格递增规则，再按固定顺序锁定并原子更新整组；未变化的档位不重复写入。 */
     @Override
     @Transactional
     public void updateGroup(ReferralTierGroupDto dto) {
@@ -91,6 +92,7 @@ public class ReferralTierServiceImpl
         }
     }
 
+    /** 锁定客户后设置人工档位并关闭自动晋级；手工指定与按资格自动晋级是不同操作。 */
     @Override
     @Transactional
     public void setCustomerTier(Long customerId, CustomerReferralTierDto dto) {
@@ -105,6 +107,7 @@ public class ReferralTierServiceImpl
                 i18nMessageService.get("system.referral.tier.update.failed"));
     }
 
+    /** 锁定客户后按当前有效直推人数补足到可达最高档位并开启自动晋级，但不降低现有档位。 */
     @Override
     @Transactional
     public void enableAutomaticTier(Long customerId) {

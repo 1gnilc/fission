@@ -5,7 +5,7 @@ import { VbenTiptap } from '@vben/plugins/tiptap';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('tiptap storage HTML contract', () => {
-  it('keeps an image URL in the editor and emits only its object key', async () => {
+  it('编辑器保留图片展示 URL，持久化内容只携带对象键', async () => {
     const wrapper = mount(VbenTiptap, {
       props: {
         imageUpload: { upload: vi.fn() },
@@ -28,7 +28,7 @@ describe('tiptap storage HTML contract', () => {
     expect(updates?.[0]?.[0]).not.toContain('src=');
   });
 
-  it('preserves a URL image when managed upload is not configured', async () => {
+  it('普通未托管图片继续保留原 URL', async () => {
     const wrapper = mount(VbenTiptap, {
       props: {
         modelValue:

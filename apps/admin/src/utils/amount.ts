@@ -1,2 +1,2 @@
-// Plain unsigned decimal input with the existing seventeen-integer-digit limit.
+// 无符号普通十进制输入，整数部分最多十七位；小数精度由对应业务边界另行校验。
 export const AMOUNT_INPUT_PATTERN = /^(?:0|[1-9]\d{0,16})(?:\.\d+)?$/u;

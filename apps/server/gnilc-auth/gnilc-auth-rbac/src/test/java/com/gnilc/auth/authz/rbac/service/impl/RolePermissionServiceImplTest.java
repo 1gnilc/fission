@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 验证内置角色不可重新分配权限，区分缺少选择与选择的权限已不存在。 */
 class RolePermissionServiceImplTest extends RbacMessageTestSupport {
     @Test
     void saveRolePermissionsRejectsMissingAssignmentWithTheDefaultLocale() {

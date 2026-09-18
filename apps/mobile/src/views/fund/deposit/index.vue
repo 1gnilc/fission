@@ -74,6 +74,7 @@ async function loadCatalog() {
   }
 }
 
+/** 发起充值，并按 Server 返回的状态进入收银台或定位记录；本地提交锁只防当前页面重复点击。 */
 async function submitDeposit() {
   if (!canSubmit.value) return;
   submitting.value = true;
@@ -95,6 +96,7 @@ async function submitDeposit() {
       paymentChannelId: selectedPaymentChannelId.value,
       redirectUrl: new URL(href, window.location.origin).href,
     });
+    // Provider 回调可能早于发起响应，已观察到 PAID 时无需再打开收银台。
     if (result.status === 'PAID') {
       showToast({ message: t('deposit.completed'), type: 'success' });
       await auth.getUserInfo();
@@ -129,6 +131,7 @@ watch(selectedOption, (option) => {
 });
 
 onMounted(() => {
+  // 返回参数只表示从 Provider 导航回来，不是付款证明；记录页负责重新读取业务状态。
   if (route.query.paymentReturn === '1') {
     void auth
       .getUserInfo()

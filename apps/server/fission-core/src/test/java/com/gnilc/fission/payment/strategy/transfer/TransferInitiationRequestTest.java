@@ -9,6 +9,7 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+/** 验证代付请求的基本构造契约和错误事实定位，不把构造校验误当作完整 Provider 协议验证。 */
 class TransferInitiationRequestTest {
     private static final URI ENDPOINT = URI.create("https://provider.test/transfer");
     private static final URI CALLBACK_URL = URI.create(

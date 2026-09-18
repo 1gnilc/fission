@@ -72,7 +72,7 @@ describe('mobile request client', () => {
     expect(config?.headers?.['Accept-Language']).toBe('en-US');
   });
 
-  it('shows the backend-owned Withdrawal Eligibility guidance unchanged', async () => {
+  it('原样展示 Server 给出的提现资格指引', async () => {
     requestClient.instance.defaults.adapter = vi.fn(async (config) =>
       response(config, {
         code: 10_002,
@@ -93,7 +93,7 @@ describe('mobile request client', () => {
     });
   });
 
-  it('refreshes once, updates the token pair, and replays the failed request', async () => {
+  it('收到 401 后刷新令牌对并重放原请求一次', async () => {
     const auth = useAuthStore();
     auth.setAccessToken('old-access');
     auth.setRefreshToken('refresh');
@@ -129,7 +129,7 @@ describe('mobile request client', () => {
     expect(auth.refreshToken).toBe('refresh');
   });
 
-  it('clears the session when refreshing fails', async () => {
+  it('令牌刷新失败后清空客户会话', async () => {
     const auth = useAuthStore();
     auth.setAccessToken('old-access');
     auth.setRefreshToken('refresh');
@@ -150,7 +150,7 @@ describe('mobile request client', () => {
     expect(auth.userInfo).toBeNull();
   });
 
-  it('clears the refreshed session when the replay is unauthorized', async () => {
+  it('重放仍未授权时清理新会话而不无限刷新', async () => {
     const auth = useAuthStore();
     auth.setAccessToken('old-access');
     auth.setRefreshToken('refresh');

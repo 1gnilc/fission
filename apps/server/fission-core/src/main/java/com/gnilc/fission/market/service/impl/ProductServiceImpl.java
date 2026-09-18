@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
 
+/** 管理产品目录，并在产品行锁内保护已售产品的经济参数和存续关系。 */
 @Service
 public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
         implements ProductService {
@@ -60,6 +61,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
     public void create(ProductDto dto) {
         validate(dto, false);
         validateReadyImage(dto.getImageObjectKey());
+        // 分类没有数据库外键；持有分类行锁，使存在性检查与产品创建不被分类删除穿插。
         productCategoryService.requireForUpdate(dto.getCategoryId());
         ProductBo product = new ProductBo();
         apply(product, dto);
@@ -87,6 +89,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
         boolean used = productOrderDao.selectCount(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ProductOrderBo>()
                         .eq(ProductOrderBo::getProductId, product.getId())) > 0;
+        // 订单长期引用产品当前展示资料；已使用产品的期限、本金和利率必须保持购买契约。
         boolean economicsChanged = !product.getPeriodDays().equals(dto.getPeriodDays())
                 || product.getAmount().compareTo(dto.getAmount()) != 0
                 || product.getDailyEarningRate().compareTo(dto.getDailyEarningRate()) != 0;
@@ -108,6 +111,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ProductOrderBo>()
                         .eq(ProductOrderBo::getProductId, product.getId())) > 0;
         Preconditions.checkCondition(!used, i18nMessageService.get("system.market.product.remove.used"));
+        // 只物理删除没有订单的产品；不能通过通用逻辑删除路径绕过引用检查。
         Preconditions.checkError(baseMapper.hardDeleteById(product.getId()) == 1,
                 i18nMessageService.get("system.market.product.remove.failed"));
     }

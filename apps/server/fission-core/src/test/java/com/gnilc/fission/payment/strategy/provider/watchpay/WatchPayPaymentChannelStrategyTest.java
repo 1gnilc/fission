@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+/** 验证 WatchPay 未提供的代收查询能力在 Provider 外呼前明确失败。 */
 class WatchPayPaymentChannelStrategyTest {
     @Test
     void collectionOrderQueryIsUnsupportedBeforeProviderIo() {

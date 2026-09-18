@@ -51,6 +51,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 通过明确的客户、产品和时间夹具验证订单操作的业务决策；事务替身不证明真实提交或回滚。 */
 class ProductOrderServiceImplTest {
     private ProductOrderDao orderDao;
     private ProductService productService;
@@ -88,6 +89,7 @@ class ProductOrderServiceImplTest {
         ReflectionTestUtils.setField(service, "baseMapper", orderDao);
         when(settingService.getWorkSchedule()).thenReturn(new WorkSchedule(
                 EnumSet.allOf(DayOfWeek.class), ZoneOffset.UTC));
+        // 事务替身仅执行回调，用来核对业务分支与协作；数据库原子性由 Mapper/API 集成测试验证。
         doAnswer(invocation -> {
             TransactionCallback<?> callback = invocation.getArgument(0);
             return callback.doInTransaction(mock(TransactionStatus.class));
@@ -170,6 +172,7 @@ class ProductOrderServiceImplTest {
                 "17");
     }
 
+    /** 本场景把工作时区配置为 UTC；微小收益按工作专属最低值补到 0.01，不代表所有资金入账都有该下限。 */
     @Test
     void completeWorkUsesUtcDateAndAppliesMinimumEarning() {
         CustomerBo customer = new CustomerBo();
@@ -257,6 +260,7 @@ class ProductOrderServiceImplTest {
         verify(productLedgerService, never()).save(any(ProductLedgerBo.class));
     }
 
+    /** 上次工作日期故意晚于当前配置日历日，验证时区回退不能绕过领取日期严格递增的限制。 */
     @Test
     void completeWorkRejectsAnEarlierWorkDateAfterATimeZoneChange() {
         CustomerBo customer = new CustomerBo();

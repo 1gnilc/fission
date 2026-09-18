@@ -21,6 +21,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 从真实基线关联取得 RBAC 用户与角色，验证单独解绑和整组替换都不能移除身份必需角色。 */
 @SpringBootTest(classes = SystemTestApplication.class)
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = SystemContainerContextInitializer.class)
@@ -36,6 +37,7 @@ class RequiredRoleAssignmentIT {
         baseline.seed();
     }
 
+    /** 使用管理员、客户两种基线身份验证同一通用关系入口执行应用策略；空角色集合也不能绕过保护。 */
     @Test
     void roleAssignmentCannotRemoveAdminOrCustomerBaselineRoles() {
         Long adminUserId = jdbc.queryForObject(

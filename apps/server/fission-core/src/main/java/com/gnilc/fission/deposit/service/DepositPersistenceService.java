@@ -29,6 +29,7 @@ public class DepositPersistenceService {
         this.i18nMessageService = i18nMessageService;
     }
 
+    /** 在同一短事务中创建充值及其代收交易；调用方在本事务结束后才执行 Provider 外呼。 */
     @Transactional
     public DepositRecords create(DepositBo deposit, PaymentTransactionBo transaction) {
         Preconditions.checkError(depositRecordService.save(deposit),
@@ -39,6 +40,10 @@ public class DepositPersistenceService {
         return new DepositRecords(deposit, transaction);
     }
 
+    /**
+     * 先锁支付交易，再锁所属充值，补齐收银台及 Provider 交易号。
+     * <p>已有绑定只接受相同值；不把回调已完成的状态改回待处理。返回加锁后读取的当前记录对。</p>
+     */
     @Transactional
     public DepositRecords completeInitiation(
             DepositRecords records,
@@ -67,6 +72,7 @@ public class DepositPersistenceService {
         return new DepositRecords(deposit, transaction);
     }
 
+    /** 仅将仍为 IN_PROGRESS/PENDING 的记录对原子关闭；状态已改变时返回 false，不能据此覆盖回调结果。 */
     @Transactional
     public boolean closeInitiation(DepositRecords records) {
         PaymentTransactionBo transaction = paymentTransactionService.getByTransactionNo(
@@ -86,6 +92,10 @@ public class DepositPersistenceService {
         return true;
     }
 
+    /**
+     * 加锁后重新核对创建时点和待处理状态，原子关闭过期的本地发起记录对。
+     * <p>截止点采用严格早于比较；候选扫描不是状态授权，超时也不代表 Provider 已确认付款失败。</p>
+     */
     @Transactional
     public boolean closeStale(String transactionNo, Instant createdBefore) {
         PaymentTransactionBo transaction = paymentTransactionService.getByTransactionNo(

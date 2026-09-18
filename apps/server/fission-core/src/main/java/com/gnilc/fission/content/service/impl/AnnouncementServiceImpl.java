@@ -46,6 +46,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/** 管理公告受众、发布状态和从属内容，按当前访问身份返回全部适用公告。 */
 @Service
 public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, AnnouncementBo>
         implements AnnouncementService {
@@ -112,6 +113,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         return result;
     }
 
+    /** 按区号与至少四位手机号前缀返回最多二十名候选客户，仅暴露选择所需身份字段。 */
     @Override
     public List<AnnouncementRecipientVo> searchRecipients(AnnouncementRecipientQueryDto dto) {
         String dialCode = dto == null ? null : dto.getDialCode();
@@ -133,6 +135,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
                 .toList();
     }
 
+    /** 创建停用公告并同时保存完整语言内容与明确收件人，写入失败整体回滚。 */
     @Override
     @Transactional
     public void createAnnouncement(AnnouncementDto dto) {
@@ -148,6 +151,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         replaceRecipients(announcement.getId(), recipientIds);
     }
 
+    /** 锁定公告后替换内容和收件人；启用期间可以调整定向收件人，但不得切换受众范围。 */
     @Override
     @Transactional
     public void updateAnnouncement(Long id, AnnouncementDto dto) {
@@ -156,6 +160,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         variantValidator.validate(dto.getVariants());
         Set<Long> recipientIds = validateRecipients(dto.getScope(), dto.getRecipientIds());
         AnnouncementBo announcement = requireAnnouncementForUpdate(id);
+        // 此处已持有公告行锁，与启用共用锁范围，避免校验通过后被并发启用造成非法范围切换。
         Preconditions.checkCondition(
                 !Boolean.TRUE.equals(announcement.getEnabled())
                         || announcement.getScope() == dto.getScope(),
@@ -168,6 +173,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         updateById(announcement);
     }
 
+    /** 锁定公告并仅在停用转启用时记录发布时间；同范围允许存在多个启用公告。 */
     @Override
     @Transactional
     public void enableAnnouncement(Long id) {
@@ -195,6 +201,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         updateById(announcement);
     }
 
+    /** 同一事务内物理移除从属收件人及语言行，再逻辑删除公告。 */
     @Override
     @Transactional
     public void removeAnnouncement(Long id) {
@@ -206,6 +213,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementDao, Announ
         removeById(id);
     }
 
+    /** 返回全部适用公告：定向消息在前，全体消息随后，各组按最近发布时间和主键倒序；匿名仅取全体消息。 */
     @Override
     @Transactional(readOnly = true)
     public List<AnnouncementDetailVo> getApplicableAnnouncements(Locale locale) {

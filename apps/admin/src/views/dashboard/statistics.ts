@@ -56,6 +56,7 @@ export function createDefaultStatisticsRange(
   return createStatisticsPresetRange('LAST_7_DAYS', now, timezone);
 }
 
+/** 自然日预设按显示时区划分；最近 24 小时按绝对时长计算，跨夏令时切换也保持 24 小时。 */
 export function createStatisticsPresetRange(
   preset: StatisticsRangePreset,
   now: string,
@@ -159,6 +160,7 @@ export function createTodayStatisticsQuery(
   return { from, to };
 }
 
+/** 在请求边界把显示时区中的本地时间转成 UTC；趋势仍携带该时区用于 Server 分桶。 */
 export function createStatisticsRangeQuery(
   range: StatisticsDateTimeRange,
   granularity: StatisticsApi.Granularity,

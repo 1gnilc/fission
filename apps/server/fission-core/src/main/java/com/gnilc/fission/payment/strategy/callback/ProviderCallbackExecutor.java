@@ -19,9 +19,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 
-/**
- * Captures and finalizes one Provider Callback independently of its protocol.
- */
+/** 统一捕获回调请求并完成业务分类、独立日志和 Provider ACK，保持三者结果可分别观察。 */
 @Component
 public final class ProviderCallbackExecutor {
     private static final Logger LOGGER = LoggerFactory.getLogger(
@@ -44,8 +42,8 @@ public final class ProviderCallbackExecutor {
     }
 
     /**
-     * Captures a bounded request, delegates verified protocol handling, appends
-     * one Callback Log, then attempts exactly one acknowledgement.
+     * 有界捕获请求并委派协议处理，随后至多追加一次日志、至多尝试一次 ACK 写入。
+     * <p>协议出口负责收口普通处理异常；业务已经应用时，日志或 ACK 失败不能被解释为业务回滚。</p>
      */
     public void execute(
             PaymentProvider provider,
@@ -67,10 +65,7 @@ public final class ProviderCallbackExecutor {
                 acknowledgementPolicy);
     }
 
-    /**
-     * Variant for an existing strategy template that can deliberately take
-     * over processing and return an already classified completion.
-     */
+    /** 供已完成分类的协议模板复用统一收尾；接管处理的扩展仍须提供有效结果计划。 */
     public void executePlanned(
             PaymentProvider provider,
             PaymentOperation operation,
@@ -145,6 +140,10 @@ public final class ProviderCallbackExecutor {
                 started);
     }
 
+    /**
+     * 先确定并独立保存日志，再尝试写出协议 ACK；分别保留业务、日志和交付结果。
+     * <p>日志保存失败只改变响应计划，不重试写日志；ACK 失败也不再次写响应，避免重复提交 Servlet 输出。</p>
+     */
     private void finalizeCallback(
             PaymentProvider provider,
             PaymentOperation operation,
@@ -210,7 +209,7 @@ public final class ProviderCallbackExecutor {
         } catch (Exception exception) {
             logFinalizationFailure(provider, operation, transactionNo, phase, exception);
         }
-        // A completed Servlet write is not confirmation that the Provider received the ACK.
+        // Servlet 写入完成也不能证明 Provider 已收到 ACK，不能把交付状态当作支付结果。
         LOGGER.info("event=payment.callback.completed provider={} operation={} transactionNo={} businessResult={} "
                 + "subTransactionId={} logSave={} ackResult={} plannedHttpStatus={} responseHttpStatus={} "
                 + "ackWrite={} elapsedMs={}",

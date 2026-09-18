@@ -26,6 +26,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+/** 验证回调诊断与子交易事实的可选关联；没有子交易的投递日志仍应可查询。 */
 class ProviderCallbackLogServiceImplTest {
     private static final String TRANSACTION_NO =
             "PT20260826010203000000001";

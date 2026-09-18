@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import { getApplicableAnnouncements } from '#/api/core';
 import { useAnnouncementStore } from '#/stores';
 
+/** 仅排除当前前端 Store 中已确认的公告；读取失败显示失败状态，不代表 Server 没有适用公告。 */
 export function useAnnouncementQueue() {
   const announcementStore = useAnnouncementStore();
   const queue = ref<ContentApi.AnnouncementDetail[]>([]);

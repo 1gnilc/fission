@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
+/** 经过认证与授权完整链路核对角色矩阵、匿名拒绝及无效令牌的 401 和无权限的 403 分流。 */
 @ApiTest
 @Import(AdminApiTestConfiguration.class)
 @ContextConfiguration(

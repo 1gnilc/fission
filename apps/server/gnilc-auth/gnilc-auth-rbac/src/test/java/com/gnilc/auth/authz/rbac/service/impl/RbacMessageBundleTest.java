@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** 验证豪萨语和约鲁巴语 RBAC 消息可加载，并正确插入业务错误参数。 */
 class RbacMessageBundleTest extends RbacMessageTestSupport {
 
     @Test

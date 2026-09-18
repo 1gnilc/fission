@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
-/** Captures the actual payment log output and restores logger configuration after each test. */
+/** 捕获实际支付日志并在测试结束时恢复 logger 配置，避免测试间相互影响。 */
 public final class PaymentLogCapture implements AutoCloseable {
     private final Logger logger;
     private final Level previousLevel;

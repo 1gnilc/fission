@@ -66,7 +66,8 @@ describe('drawerApi', () => {
     expect(onBeforeClose).toHaveBeenCalled();
   });
 
-  it('should not run the close guard when the drawer is already closed', async () => {
+  it('抽屉已关闭时不重复执行关闭确认钩子', async () => {
+    // 先验证从未打开时关闭，再验证成功关闭后的重复关闭；两种情况都不应再次询问草稿。
     const onBeforeClose = vi.fn(() => true);
     const drawerApiWithHook = new DrawerApi({ onBeforeClose });
 

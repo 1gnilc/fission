@@ -69,6 +69,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 验证 SHPay 发起、查询与回调各自的绑定和签名契约，以及 reference 对多笔付款的身份作用。 */
 class ShPayPaymentChannelStrategyTest {
     private static final String TRANSACTION_NO =
             "PT20260826010203000000000";
@@ -712,6 +713,7 @@ class ShPayPaymentChannelStrategyTest {
         verify(httpClient, never()).get(any());
     }
 
+    /** SHPay 查询响应没有回调签名；诊断必须反映实际 HTTP 与字段绑定检查，不能声称已验签。 */
     @Test
     void unsignedQueryResponseDoesNotClaimSignatureVerification() throws Exception {
         when(httpClient.get(any())).thenReturn(response("""

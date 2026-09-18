@@ -24,6 +24,7 @@ import static org.hamcrest.Matchers.equalTo;
 @ContextConfiguration(
         classes = SystemTestApplication.class,
         initializers = SystemContainerContextInitializer.class)
+/** 验证银行身份合并及 Provider 路由导入的原子性，既有银行展示信息不被导入行覆盖。 */
 class PaymentBankApiIT extends AdminApiTestSupport {
     @Autowired
     private JdbcTemplate jdbc;

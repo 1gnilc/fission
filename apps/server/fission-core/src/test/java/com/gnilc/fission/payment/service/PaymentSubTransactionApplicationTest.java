@@ -46,6 +46,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/** 隔离验证子交易身份、逐笔金额应用和业务编排；真实事务、行锁和回滚另由集成测试验证。 */
 class PaymentSubTransactionApplicationTest {
     private static final String TRANSACTION_NO =
             "PT20260826010203000000000";
@@ -186,6 +187,10 @@ class PaymentSubTransactionApplicationTest {
         verify(transactions, never()).updateById(transaction);
     }
 
+    /**
+     * 验证乱序 REPEAT 的金额应用及父状态保持待处理。
+     * <p>推荐结算在此被替换，测试不覆盖 ever_deposited 的真实触发时机，也不能据此宣称该契约已被验证。</p>
+     */
     @Test
     void repeatCollectionBeforeInitialPersistsTheProviderOrderWithoutCompletingParent() {
         PaymentSubTransactionService subTransactions =
@@ -764,6 +769,7 @@ class PaymentSubTransactionApplicationTest {
                 mock(I18nMessageService.class));
     }
 
+    /** 同步运行事务回调的单测替身，不连接数据库，也不证明 Spring 传播级别、行锁或回滚。 */
     private TransactionTemplate immediateTransactions() {
         return new TransactionTemplate() {
             @Override

@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(
         classes = WithdrawalTransferInitiationLockCacheIT.CacheConfiguration.class)
+/** 以真实 Redis 锁验证同一交易号跨线程互斥和不等待失败，不等同于数据库行锁测试。 */
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = RedisContainerContextInitializer.class)
 class WithdrawalTransferInitiationLockCacheIT {

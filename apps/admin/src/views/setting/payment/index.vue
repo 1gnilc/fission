@@ -70,6 +70,7 @@ async function save() {
   }
 }
 
+/** 按允许的源地址协议校验并提取 origin，拒绝重复源；路径、查询和用户凭证不属于重定向源白名单。 */
 function normalizeOrigins(value: string) {
   const candidates = value
     .split(/\r?\n/u)

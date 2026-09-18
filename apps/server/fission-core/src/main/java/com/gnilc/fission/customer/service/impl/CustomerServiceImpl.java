@@ -155,6 +155,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 SettingKeys.REG_GIFT_AMOUNT);
         Ip2LocationResult registrationNetwork = ip2LocationService.getLocation();
 
+        // 客户资料、RBAC 身份和基础角色、团队关系、注册赠金必须共同提交，失败时不能遗留半个账号。
         Long userId = userService.createUser();
         Preconditions.checkError(userId != null,
                 i18nMessageService.get("system.customer.registration.failed"));
@@ -381,6 +382,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             result.setOnline(customerPresenceService.isOnline(customer.getId()));
             result.setRegIp(customer.getRegIp());
             result.setRegCountryCode(customer.getRegCountryCode());
+            // 缺失或 unknown 位置不能当作异常国家；只有注册与活动两处有效国家都在允许集合外才提示。
             result.setCountryAbnormal(
                     countryWarningEnabled
                             && isCountryOutsideNormalCountries(
@@ -486,6 +488,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         Preconditions.checkError(updated,
                 i18nMessageService.get("system.customer.status.update.failed"));
         if (Boolean.FALSE.equals(status)) {
+            // 会话存在 Redis 中；等待禁用事务提交后撤销，避免数据库回滚却已经强制退出。
             sessionManager.cleanupUserSessionsAfterCommit(customer.getUserId());
         }
     }
@@ -541,7 +544,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         adjustBalance(dto, LedgerType.PENALTY);
     }
 
-    /** 原子增加 Customer Deposit Total，不改变 Customer Balance。 */
+    /** 按入账金额累加充值总额，借用外层资金事务；可用余额仍由余额变动入口单独维护。 */
     @Transactional(propagation = Propagation.MANDATORY)
     @Override
     public boolean increaseDepositTotal(Long customerId, BigDecimal paidAmount) {
@@ -736,7 +739,8 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     }
 
     /**
-     * 完整检查邀请链，仅返回需要持久化的前三层团队所属者。
+     * 遍历完整邀请链检测循环和断链，仅将前三层祖先作为团队关系返回。
+     * 提前在第三层停止会漏掉更远处的循环，导致注册接受无效邀请链。
      */
     private List<CustomerBo> resolveAncestors(CustomerBo referrer) {
         List<CustomerBo> ancestors = new ArrayList<>(MAX_REFERRAL_LEVEL);
@@ -785,7 +789,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         return customer;
     }
 
-    /** 保存 Customer，并在保存失败时更新邀请码，最多重试五次。 */
+    /** 保存客户，返回未保存或出现重复键时更换邀请码，最多尝试五次；其他持久化异常直接传播。 */
     private void saveCustomer(CustomerBo customer) {
         DuplicateKeyException lastFailure = null;
         for (int attempt = 0; attempt < INVITATION_CODE_ATTEMPTS; attempt++) {

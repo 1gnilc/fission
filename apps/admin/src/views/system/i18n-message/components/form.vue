@@ -156,6 +156,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       } catch {
         return;
       }
+      // 持久化已成功；后续运行时语言包刷新失败只提示刷新问题，不能把已保存的消息当作未保存。
       saved.value = true;
       ElMessage.success($t('i18nMessage.messages.saveSuccess'));
       if (

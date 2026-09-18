@@ -22,12 +22,14 @@ public final class PaymentTransactionNumbers {
     private PaymentTransactionNumbers() {
     }
 
+    /** 生成包含 UTC 毫秒时点和随机尾段的平台交易号；最终唯一性仍由数据库约束保证。 */
     public static String generate() {
         String timestamp = TRANSACTION_TIME_FORMATTER.format(
                 LocalDateTime.ofInstant(Instant.now(), ZoneOffset.UTC));
         return "PT" + timestamp + String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
     }
 
+    /** 检查固定前缀、长度、数字尾段及可解析时间；格式正确不表示对应业务交易存在。 */
     public static boolean isValidFormat(String transactionNo) {
         if (transactionNo == null || transactionNo.length() != 25
                 || !transactionNo.startsWith("PT")

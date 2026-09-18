@@ -60,6 +60,7 @@ async function returnToAccount() {
   await router.replace({ name: 'bank-account' });
 }
 
+/** 支付密码只参与本次绑定；无响应时先回账户页核对，结束后清除凭证而非擅自清除资料草稿。 */
 async function saveVerifiedAccount() {
   if (paymentPassword.value.length !== 6 || submitting.value) return;
 

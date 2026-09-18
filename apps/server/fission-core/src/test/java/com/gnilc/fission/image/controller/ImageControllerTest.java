@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** 验证直传预签名、完成上传和图片管理的 HTTP 请求形状，缺少 JSON 载荷不得继续。 */
 class ImageControllerTest {
     private final ImageService service = mock(ImageService.class);
     private MockMvc mvc;

@@ -3,6 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gnilc.fission.finance.dao.CustomerLedgerDao">
+    <!-- 客户身份来自当前资料，资金前后值来自历史流水；引用筛选精确匹配，金额和时间区间包含边界。 -->
     <select id="selectLedgerPage"
             resultType="com.gnilc.fission.finance.entity.vo.CustomerLedgerVo">
         SELECT l.id,

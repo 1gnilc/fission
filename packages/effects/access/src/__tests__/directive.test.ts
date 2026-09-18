@@ -38,7 +38,7 @@ describe('v-access directive', () => {
     runtime.hasAccessByRoles.mockReset().mockReturnValue(true);
   });
 
-  it('uses Admin roles for v-access:role in backend access mode', () => {
+  it('后端菜单模式下 role 指令仍按角色代码判断', () => {
     const { app, container } = mountSubject();
 
     expect(container.querySelector('[data-testid="role"]')).not.toBeNull();
@@ -49,7 +49,7 @@ describe('v-access directive', () => {
     app.unmount();
   });
 
-  it('keeps v-access:code bound to access codes', () => {
+  it('code 指令独立使用菜单访问码，不混用角色代码', () => {
     runtime.hasAccessByRoles.mockReturnValue(false);
     runtime.hasAccessByCodes.mockReturnValue(true);
 

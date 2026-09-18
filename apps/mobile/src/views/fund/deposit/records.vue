@@ -70,6 +70,7 @@ async function loadDetail() {
     detailLoading.value = false;
   }
 }
+/** 沿用当前充值记录继续付款，不创建新充值；是否仍可继续由 Server 的 canContinue 和续付接口裁决。 */
 async function continuePayment() {
   const deposit = depositDetail.value;
   if (!deposit?.canContinue || continuing.value) return;

@@ -107,6 +107,7 @@ function hasBuiltInDescendant(row: MenuApi.Menu) {
   return descendants(row).some((item) => item.builtIn);
 }
 
+/** 删除前提示整个子树及关联角色影响；此处查询只提供确认信息，实际删除约束仍由 Server 执行。 */
 async function onDelete(row: MenuApi.Menu) {
   if (row.builtIn || hasBuiltInDescendant(row)) return;
   const subtreeIds = new Set([row.id, ...descendants(row).map(({ id }) => id)]);

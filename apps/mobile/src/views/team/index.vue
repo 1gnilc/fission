@@ -221,13 +221,14 @@ async function loadOverview() {
     teamLevels[1].valid = overview.qualifiedDirectReferralCount;
     overviewAvailable.value = true;
   } catch {
-    // The shared request interceptor owns API failure feedback.
+    // 此 catch 同时覆盖请求与本地映射，不能将所有异常都视为已由请求层反馈。
   } finally {
     overviewLoading.value = false;
   }
 }
 
 let requestId = 0;
+/** 请求绑定当前推荐层级与世代；切换层级后旧响应不能追加到新列表，也不能结束新请求的加载状态。 */
 async function loadMembers(refresh = false) {
   if (membersPending.value) return;
   if (!refresh && membersFinished.value) return;

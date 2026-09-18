@@ -29,6 +29,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+/** 验证角色输入原文、业务长度限制和删除关系清理，不通过隐式修剪改变角色身份。 */
 class RoleServiceImplTest extends RbacMessageTestSupport {
     @Test
     void createRoleRejectsMissingInformationWithTheDefaultLocale() {

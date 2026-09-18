@@ -31,6 +31,7 @@ public class DepositCatalogService {
         this.i18nMessageService = i18nMessageService;
     }
 
+    /** 按当前金额选项与启用通道生成充值目录；没有可用通道的金额选项不向客户展示。 */
     public DepositCatalogVo getCatalog() {
         List<PaymentChannelBo> enabledChannels = paymentChannelService.listEnabled();
         List<DepositCatalogVo.Amount> amounts = new ArrayList<>();

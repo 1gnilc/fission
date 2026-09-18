@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.hamcrest.Matchers.equalTo;
 
+/** 通过真实配置入口验证权限、整组更新和审计原子性，并发更新必须保持连续的前后值链。 */
 @ApiTest
 @Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class})
 @ContextConfiguration(
@@ -272,6 +273,7 @@ class SettingApiIT extends AdminApiTestSupport {
                 .then().statusCode(403);
     }
 
+    /** 让审计存储失败以证明配置与审计共用事务，不能仅成功修改配置值。 */
     @Test
     void settingValueRollsBackWhenItsAuditCannotBeStored() {
         TokenPair pair = loginAsDefaultAdmin();
@@ -279,6 +281,7 @@ class SettingApiIT extends AdminApiTestSupport {
                 DELETE FROM nv_setting
                  WHERE name = 'NORMAL_REGISTRATION_COUNTRY_CODES'
                 """);
+        // 在真实数据库审计入口注入失败，才能检验配置写入与审计写入的回滚一致性。
         jdbc.execute("""
                 CREATE TRIGGER nv_setting_test_reject_log
                 BEFORE INSERT ON nv_setting_log
@@ -313,6 +316,7 @@ class SettingApiIT extends AdminApiTestSupport {
         }
     }
 
+    /** 不预设两个写入谁先提交，按日志顺序验证后一个旧值等于前一个新值且末值匹配当前配置。 */
     @Test
     void concurrentRegSettingUpdatesPreserveTheAuditChain() throws Exception {
         TokenPair pair = loginAsDefaultAdmin();

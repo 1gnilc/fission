@@ -40,6 +40,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 隔离对象存储验证签名与元数据确认，非法文件提前拒绝，不匹配对象不可标记为可用。 */
 @ExtendWith(MockitoExtension.class)
 class ImageServiceImplTest {
     private static final Instant NOW = Instant.parse("2026-08-05T04:30:00Z");

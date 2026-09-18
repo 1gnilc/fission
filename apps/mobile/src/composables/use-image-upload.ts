@@ -17,6 +17,7 @@ export function validateImage(file: File) {
   }
 }
 
+/** 先预签名，再使用指定方法和头直传，最后由 Server 确认对象；上传 HTTP 成功本身不等于业务图片已登记。 */
 export async function uploadImage(file: File): Promise<Image> {
   validateImage(file);
   const signature = await presignImageUpload({

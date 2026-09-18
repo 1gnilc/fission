@@ -43,6 +43,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** 隔离依赖验证定向公告收件人约束、启用时间变化及删除从属语言行的顺序。 */
 class AnnouncementServiceImplTest {
     private AnnouncementVariantDao announcementVariantDao;
     private AnnouncementRecipientDao announcementRecipientDao;
