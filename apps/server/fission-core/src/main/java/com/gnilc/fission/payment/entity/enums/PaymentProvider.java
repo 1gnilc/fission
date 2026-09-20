@@ -11,7 +11,8 @@ public enum PaymentProvider {
     WATCHPAY("watchpay"),
     SUPPAY("suppay"),
     SHPAY("shpay"),
-    KAKAPAY("kakapay");
+    KAKAPAY("kakapay"),
+    XINGQIUPAY("xingqiupay");
 
     @EnumValue
     @JsonValue

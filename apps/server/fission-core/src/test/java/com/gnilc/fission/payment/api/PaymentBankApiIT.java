@@ -46,20 +46,20 @@ class PaymentBankApiIT extends AdminApiTestSupport {
     @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
     void synchronizationUsesOnlyTheFirstEligibleChannelPerProvider(
             org.springframework.boot.test.system.CapturedOutput output) throws Exception {
-        createBankQueryChannel("101", 1, true, "https://provider.test/lower");
-        createBankQueryChannel("102", 10, true, "https://provider.test/selected");
-        createBankQueryChannel("103", 10, true, "https://provider.test/later-id");
-        createBankQueryChannel("104", 20, false, "https://provider.test/disabled");
-        createBankQueryChannel("105", 30, true, null);
+        createBankQueryChannel("101", 1, true, true);
+        createBankQueryChannel("102", 10, true, true);
+        createBankQueryChannel("103", 10, true, true);
+        createBankQueryChannel("104", 20, false, true);
+        createBankQueryChannel("105", 30, true, false);
         org.mockito.Mockito.when(providerHttp.get(org.mockito.ArgumentMatchers.any(java.net.URI.class)))
                 .thenReturn(providerResponse("{\"success\":true,\"result\":[{\"bankCode\":\"001\",\"bankName\":\"Bank\"}]}"));
         banks.synchronizeBanks();
         assertThat(output.getOut()).contains(
-                "Skipping bank list synchronization because query endpoint or secret is empty:",
-                "endpointEmpty=true, secretEmpty=true");
+                "Skipping bank list synchronization because the Provider is unsupported or the query secret is empty:",
+                "unsupported=false, secretEmpty=true");
         assertThat(output.getOut()).doesNotContain("test-secret");
         org.mockito.Mockito.verify(providerHttp).get(org.mockito.ArgumentMatchers.argThat(
-                uri -> uri.getPath().equals("/selected") && uri.getQuery().contains("appId=102")));
+                uri -> uri.getPath().equals("/v1/trans/payBanks") && uri.getQuery().contains("appId=102")));
         org.mockito.Mockito.verifyNoMoreInteractions(providerHttp);
         assertThat(jdbc.queryForList("SELECT bank_code FROM nv_payment_provider_bank_code", String.class))
                 .containsExactly("001");
@@ -69,24 +69,21 @@ class PaymentBankApiIT extends AdminApiTestSupport {
                 .thenReturn(providerResponse("{\"success\":false,\"result\":[]}"));
         banks.synchronizeBanks();
         org.mockito.Mockito.verify(providerHttp).get(org.mockito.ArgumentMatchers.argThat(
-                uri -> uri.getPath().equals("/selected")));
+                uri -> uri.getPath().equals("/v1/trans/payBanks")));
         org.mockito.Mockito.verifyNoMoreInteractions(providerHttp);
         assertThat(jdbc.queryForList("SELECT bank_code FROM nv_payment_provider_bank_code", String.class))
                 .containsExactly("001");
     }
 
-    private void createBankQueryChannel(String appId, int priority, boolean enabled, String endpoint) {
+    private void createBankQueryChannel(String appId, int priority, boolean enabled, boolean queryEnabled) {
         PaymentChannelDto channel = new PaymentChannelDto();
         channel.setTitle("Bank query " + appId);
         channel.setProvider(PaymentProvider.SHPAY);
         channel.setMchId("123");
         channel.setAppId(appId);
-        channel.setCollectionEndpoint("https://provider.test/collection");
         channel.setCollectionSecret("test-secret");
-        channel.setTransferEndpoint("https://provider.test/transfer");
         channel.setTransferSecret("test-secret");
-        channel.setBankListQueryEndpoint(endpoint);
-        channel.setBankListQuerySecret(endpoint == null ? null : "test-secret");
+        channel.setBankListQuerySecret(queryEnabled ? "test-secret" : null);
         channel.setPriority(priority);
         channel.setEnabled(enabled);
         channels.create(channel);
@@ -213,10 +210,12 @@ class PaymentBankApiIT extends AdminApiTestSupport {
     private void createSynchronizationSource() {
         jdbc.update("""
                 INSERT INTO nv_payment_channel
-                (del,create_time,title,provider,mch_id,app_id,collection_endpoint,collection_secret,
-                 transfer_endpoint,transfer_secret,bank_list_query_endpoint,bank_list_query_secret,enabled)
-                VALUES (0,UTC_TIMESTAMP(6),'Bank source','shpay','123','456','https://provider.test/collection',
-                 'test-secret','https://provider.test/transfer','test-secret','https://provider.test/banks','test-secret',1)
+                (
+                    del, create_time, title, provider, mch_id, app_id, collection_secret, transfer_secret, bank_list_query_secret, enabled
+                )
+                VALUES (
+                    0, UTC_TIMESTAMP(6), 'Bank source', 'shpay', '123', '456', 'test-secret', 'test-secret', 'test-secret', 1
+                )
                 """);
     }
 

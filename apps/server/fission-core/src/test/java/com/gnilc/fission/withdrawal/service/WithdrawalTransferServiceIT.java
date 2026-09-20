@@ -179,6 +179,9 @@ class WithdrawalTransferServiceIT {
         WithdrawalTransferService.AttemptHandle first = transfers.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
+        // Model an attempt created before a Provider gateway address changed.
+        jdbc.update("UPDATE nv_payment_transaction SET endpoint=? WHERE transaction_no=?",
+                "https://historical.provider.test/transfer", first.getTransactionNo());
         transfers.recordUncertain(
                 first,
                 "timeout account=1234567890 secret=provider-secret");
@@ -194,8 +197,7 @@ class WithdrawalTransferServiceIT {
                 """, "CHANGED-BANK-CODE", paymentBankId);
         jdbc.update("""
                 UPDATE nv_payment_channel
-                   SET transfer_endpoint = 'https://changed.test/transfer',
-                       transfer_secret = 'changed-secret'
+                   SET transfer_secret = 'changed-secret'
                  WHERE id = ?
                 """, paymentChannelId);
 
@@ -208,7 +210,7 @@ class WithdrawalTransferServiceIT {
         assertThat(prepared.getRequest().getTransactionNo())
                 .isEqualTo(first.getTransactionNo());
         assertThat(prepared.getRequest().getConfig().getEndpoint())
-                .hasToString("https://provider.test/transfer");
+                .hasToString("https://historical.provider.test/transfer");
         assertThat(prepared.getRequest().getRecipient().getProviderBankCode())
                 .isEqualTo(frozenBankCode)
                 .isNotEqualTo("CHANGED-BANK-CODE");
@@ -1172,13 +1174,9 @@ class WithdrawalTransferServiceIT {
         String providerChannelCode = "CHANNEL-" + sequence;
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code,
-                    mch_id, collection_endpoint, collection_secret,
-                    transfer_endpoint, transfer_secret, priority, enabled
+                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, priority, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'Issue 47 Channel', 'nekpay', ?,
-                    'merchant', 'https://provider.test/collection', 'collection-secret',
-                    'https://provider.test/transfer', 'transfer-secret', 0, 1
+                    0, UTC_TIMESTAMP(6), 'Issue 47 Channel', 'nekpay', ?, 'merchant', 'collection-secret', 'transfer-secret', 0, 1
                 )
                 """, providerChannelCode);
         paymentChannelId = jdbc.queryForObject("""

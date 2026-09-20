@@ -16,6 +16,7 @@ import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryResult;
 import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
 import com.gnilc.fission.payment.strategy.query.MchBalanceQueryResult;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategy;
+import com.gnilc.fission.payment.strategy.PaymentProviderEndpoints;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
@@ -169,50 +170,50 @@ public class PaymentQueryService {
             throw new IllegalStateException(
                     "Payment Query Initiated At is missing");
         }
-        // 订单事实来自不可变交易快照；Endpoint 和 Secret 在查询执行时读取当前通道。
+        // 订单事实来自不可变交易快照；Endpoint 来自 Provider 协议，Secret 在查询执行时读取当前通道。
         return transaction;
     }
 
     private PaymentQueryConfig collectionConfig(
             PaymentTransactionBo transaction,
             PaymentChannelBo channel) {
-        if (channel.getCollectionOrderQueryEndpoint() == null
-                && channel.getCollectionOrderQuerySecret() == null) {
+        URI endpoint = PaymentProviderEndpoints.forProvider(channel.getProvider()).getCollectionOrderQuery();
+        if (endpoint == null || channel.getCollectionOrderQuerySecret() == null) {
             return null;
         }
         return new PaymentQueryConfig(
                 transaction.getMchId(),
                 transaction.getAppId(),
                 transaction.getProviderChannelCode(),
-                URI.create(channel.getCollectionOrderQueryEndpoint()),
+                endpoint,
                 channel.getCollectionOrderQuerySecret());
     }
 
     private PaymentQueryConfig transferConfig(
             PaymentTransactionBo transaction,
             PaymentChannelBo channel) {
-        if (channel.getTransferOrderQueryEndpoint() == null
-                && channel.getTransferOrderQuerySecret() == null) {
+        URI endpoint = PaymentProviderEndpoints.forProvider(channel.getProvider()).getTransferOrderQuery();
+        if (endpoint == null || channel.getTransferOrderQuerySecret() == null) {
             return null;
         }
         return new PaymentQueryConfig(
                 transaction.getMchId(),
                 transaction.getAppId(),
                 transaction.getProviderChannelCode(),
-                URI.create(channel.getTransferOrderQueryEndpoint()),
+                endpoint,
                 channel.getTransferOrderQuerySecret());
     }
 
     private PaymentQueryConfig mchBalanceConfig(PaymentChannelBo channel) {
-        if (channel.getMchBalanceQueryEndpoint() == null
-                && channel.getMchBalanceQuerySecret() == null) {
+        URI endpoint = PaymentProviderEndpoints.forProvider(channel.getProvider()).getMchBalanceQuery();
+        if (endpoint == null || channel.getMchBalanceQuerySecret() == null) {
             return null;
         }
         return new PaymentQueryConfig(
                 channel.getMchId(),
                 channel.getAppId(),
                 channel.getProviderChannelCode(),
-                URI.create(channel.getMchBalanceQueryEndpoint()),
+                endpoint,
                 channel.getMchBalanceQuerySecret());
     }
 

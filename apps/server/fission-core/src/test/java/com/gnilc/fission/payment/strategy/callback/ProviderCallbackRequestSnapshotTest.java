@@ -13,6 +13,18 @@ class ProviderCallbackRequestSnapshotTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
+    void preservesExactBodyForSignatureWithoutExposingItInDiagnostics() throws Exception {
+        String body = " {\"amount\":\"10.50\", \"sign\":\"sensitive-value\"}\n";
+        var snapshot = ProviderCallbackRequestSnapshot.capture(request("application/json", body), objectMapper);
+        assertThat(snapshot.requireRawBody()).isEqualTo(body.getBytes(StandardCharsets.UTF_8));
+        byte[] returned = snapshot.requireRawBody();
+        returned[0] = 0;
+        assertThat(snapshot.requireRawBody()).isEqualTo(body.getBytes(StandardCharsets.UTF_8));
+        assertThat(snapshot.getSanitizedPayload()).doesNotContain("sensitive-value");
+        assertThat(snapshot.toString()).doesNotContain("sensitive-value");
+    }
+
+    @Test
     void capturesJsonAndRedactsAccountData() throws Exception {
         String signature = "callback-signature-value";
         MockHttpServletRequest request = request(

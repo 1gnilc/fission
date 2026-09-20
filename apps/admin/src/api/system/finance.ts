@@ -21,6 +21,7 @@ export namespace FinanceApi {
     'suppay',
     'shpay',
     'kakapay',
+    'xingqiupay',
   ] as const;
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [
@@ -78,8 +79,7 @@ export namespace FinanceApi {
 
   export interface PaymentChannel {
     availableBalance: null | string;
-    collectionEndpoint: string;
-    collectionOrderQueryEndpoint: null | string;
+
     enabled: boolean;
     id: string;
     mchId: string;
@@ -88,10 +88,6 @@ export namespace FinanceApi {
     provider: PaymentProvider;
     providerChannelCode: null | string;
     title: string;
-    transferEndpoint: string;
-    transferOrderQueryEndpoint: null | string;
-    mchBalanceQueryEndpoint: null | string;
-    bankListQueryEndpoint: null | string;
   }
 
   export type PaymentChannelInput = Omit<

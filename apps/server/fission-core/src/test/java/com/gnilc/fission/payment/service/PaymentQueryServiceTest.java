@@ -73,8 +73,6 @@ class PaymentQueryServiceTest {
         PaymentTransactionBo transaction = collectionTransaction();
         PaymentChannelBo channel = channel();
         channel.setMchId("current-channel-mch");
-        channel.setCollectionOrderQueryEndpoint(
-                "https://provider.test/current/query/collection");
         channel.setCollectionOrderQuerySecret("current-query-secret");
         when(transactions.getByTransactionNo("DEP-1", false))
                 .thenReturn(transaction);
@@ -96,7 +94,7 @@ class PaymentQueryServiceTest {
         verify(strategy).queryCollectionOrder(request.capture());
         assertThat(request.getValue().getConfig().getMchId()).isEqualTo("mch-1");
         assertThat(request.getValue().getConfig().getEndpoint()).hasToString(
-                "https://provider.test/current/query/collection");
+                "https://api.nekpayment.com/query/order");
         assertThat(request.getValue().getConfig().getSecret())
                 .isEqualTo("current-query-secret");
         verify(channels, never()).updateAvailableBalance(any(), any());
@@ -108,8 +106,6 @@ class PaymentQueryServiceTest {
         PaymentTransactionBo transaction = transferTransaction();
         PaymentChannelBo channel = channel();
         channel.setMchId("current-channel-mch");
-        channel.setTransferOrderQueryEndpoint(
-                "https://provider.test/current/query/transfer");
         channel.setTransferOrderQuerySecret("current-query-secret");
         when(transactions.getByTransactionNo("TRF-1", false))
                 .thenReturn(transaction);
@@ -128,7 +124,7 @@ class PaymentQueryServiceTest {
         verify(strategy).queryTransferOrder(request.capture());
         assertThat(request.getValue().getConfig().getMchId()).isEqualTo("mch-1");
         assertThat(request.getValue().getConfig().getEndpoint()).hasToString(
-                "https://provider.test/current/query/transfer");
+                "https://api.nekpayment.com/query/transfer");
         assertThat(request.getValue().getConfig().getSecret())
                 .isEqualTo("current-query-secret");
     }
@@ -137,7 +133,6 @@ class PaymentQueryServiceTest {
     void unsupportedCollectionQueryBecomesAStableAdminBusinessError()
             throws Exception {
         PaymentChannelBo channel = channel();
-        channel.setCollectionOrderQueryEndpoint(null);
         channel.setCollectionOrderQuerySecret(null);
         when(transactions.getByTransactionNo("DEP-1", false))
                 .thenReturn(collectionTransaction());
@@ -168,8 +163,6 @@ class PaymentQueryServiceTest {
     void successfulBalanceQueryPersistsOnlyTheAvailableBalance()
             throws Exception {
         PaymentChannelBo channel = channel();
-        channel.setMchBalanceQueryEndpoint(
-                "https://provider.test/current/query/balance");
         channel.setMchBalanceQuerySecret("current-balance-secret");
         when(channels.getForQuery(9L)).thenReturn(channel);
         when(strategy.queryMchBalance(any(MchBalanceQueryRequest.class)))
@@ -191,7 +184,7 @@ class PaymentQueryServiceTest {
         assertThat(request.getValue().getConfig().getProviderChannelCode())
                 .isEqualTo("520");
         assertThat(request.getValue().getConfig().getEndpoint()).hasToString(
-                "https://provider.test/current/query/balance");
+                "https://api.nekpayment.com/query/balance");
         assertThat(request.getValue().getConfig().getSecret())
                 .isEqualTo("current-balance-secret");
     }
@@ -384,13 +377,8 @@ class PaymentQueryServiceTest {
         channel.setProvider(PaymentProvider.NEKPAY);
         channel.setMchId("mch-1");
         channel.setProviderChannelCode("520");
-        channel.setCollectionOrderQueryEndpoint(
-                "https://provider.test/query/collection");
         channel.setCollectionOrderQuerySecret("collection-query-secret");
-        channel.setTransferEndpoint("https://provider.test/transfer");
         channel.setTransferSecret("secret");
-        channel.setMchBalanceQueryEndpoint(
-                "https://provider.test/query/balance");
         channel.setMchBalanceQuerySecret("balance-query-secret");
         return channel;
     }

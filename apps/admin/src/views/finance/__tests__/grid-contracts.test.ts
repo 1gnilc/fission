@@ -16,19 +16,13 @@ describe('finance grid contracts', () => {
     const channel = {
       availableBalance: null,
       appId: null,
-      collectionEndpoint: 'https://provider.example.test/collect',
-      collectionOrderQueryEndpoint: null,
       enabled: true,
       id: '7',
-      bankListQueryEndpoint: null,
-      mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 0,
       provider: 'nekpay' as const,
       providerChannelCode: '520',
       title: 'Provider',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint: null,
     };
     const channels = ref([channel]);
     const componentProps = useDepositFormSchema(channels).find(

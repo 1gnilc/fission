@@ -146,7 +146,8 @@ async function loadDetail() {
           <span>
             {{ attempt.channelTitle }} · {{ attempt.provider }} /
             {{
-              attempt.provider === 'shpay' && attempt.appId
+              ['shpay', 'xingqiupay'].includes(attempt.provider) &&
+              attempt.appId
                 ? `App ID ${attempt.appId}`
                 : attempt.providerChannelCode || '-'
             }}

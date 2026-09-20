@@ -26,6 +26,7 @@ import com.gnilc.fission.payment.service.PaymentBankService;
 import com.gnilc.fission.payment.service.PaymentChannelService;
 import com.gnilc.fission.payment.service.PaymentProviderBankCodeService;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
+import com.gnilc.fission.payment.strategy.PaymentProviderEndpoints;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
 import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
 import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
@@ -243,12 +244,13 @@ public class PaymentBankServiceImpl
         locked(() -> {
             EnumSet<PaymentProvider> queriedProviders = EnumSet.noneOf(PaymentProvider.class);
             for (PaymentChannelBo channel : channels.listEnabled()) {
-                boolean endpointEmpty = StringUtils.isBlank(channel.getBankListQueryEndpoint());
+                URI endpoint = PaymentProviderEndpoints.forProvider(channel.getProvider()).getBankListQuery();
+                boolean unsupported = endpoint == null;
                 boolean secretEmpty = StringUtils.isBlank(channel.getBankListQuerySecret());
-                if (endpointEmpty || secretEmpty) {
-                    log.info("Skipping bank list synchronization because query endpoint or secret is empty: "
-                                    + "provider={}, channelId={}, endpointEmpty={}, secretEmpty={}",
-                            channel.getProvider(), channel.getId(), endpointEmpty, secretEmpty);
+                if (unsupported || secretEmpty) {
+                    log.info("Skipping bank list synchronization because the Provider is unsupported or the query secret is empty: "
+                                    + "provider={}, channelId={}, unsupported={}, secretEmpty={}",
+                            channel.getProvider(), channel.getId(), unsupported, secretEmpty);
                     continue;
                 }
                 if (!queriedProviders.add(channel.getProvider())) {
@@ -258,7 +260,7 @@ public class PaymentBankServiceImpl
                     List<ProviderBank> banks = strategies.require(channel.getProvider()).queryBanks(
                             new PaymentQueryConfig(channel.getMchId(), channel.getAppId(),
                                     channel.getProviderChannelCode(),
-                                    URI.create(channel.getBankListQueryEndpoint()),
+                                    endpoint,
                                     channel.getBankListQuerySecret()));
                     PaymentBankImportDto batch = new PaymentBankImportDto();
                     batch.setProvider(channel.getProvider());
@@ -270,7 +272,7 @@ public class PaymentBankServiceImpl
                         return row;
                     }).toList());
                     transactionTemplate.execute(status -> importBatch(batch));
-                } catch (UnsupportedPaymentQueryException unsupported) {
+                } catch (UnsupportedPaymentQueryException exception) {
                     log.debug("Bank list query unsupported: provider={}", channel.getProvider());
                 } catch (PaymentQueryException | RuntimeException failure) {
                     // Provider payloads and signed URLs must not enter ordinary logs.

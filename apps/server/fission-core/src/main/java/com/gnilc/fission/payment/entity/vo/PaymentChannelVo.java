@@ -14,12 +14,6 @@ public class PaymentChannelVo {
     private String providerChannelCode;
     private String mchId;
     private String appId;
-    private String collectionEndpoint;
-    private String transferEndpoint;
-    private String collectionOrderQueryEndpoint;
-    private String transferOrderQueryEndpoint;
-    private String mchBalanceQueryEndpoint;
-    private String bankListQueryEndpoint;
 
     private Integer priority;
     private Boolean enabled;

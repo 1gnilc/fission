@@ -29,6 +29,16 @@ ORDER BY c.dial_code, national_length;
 
 验证已通过：完整副本升级后逐表比较 41 张表，除指定账户删除、联系方式回填及更新时间外，所有原有字段值和记录保持不变；重复执行在前置检查处失败且无数据变化。升级后的字段定义与当前完整初始化序列一致，保留原库两个额外的产品关联索引。另通过 MySQL 8.0.37 上的 3 项定向集成测试，覆盖新库与旧库的 KakaPay 约束、联系方式回填和历史提现保留。
 
+### XingQiuPay 增量升级
+
+完成上面的 KakaPay 升级及 [`2026-09-17-payment-bank-synchronization.sql`](upgrade/2026-09-17-payment-bank-synchronization.sql) 后，接入 XingQiuPay 执行 [`2026-09-18-add-xingqiupay.sql`](upgrade/2026-09-18-add-xingqiupay.sql)。它仅扩展支付通道、交易快照及银行映射的 Provider 约束，允许字符串 App ID 与空固定通道编码，不改现有记录、角色或凭证。应用启动不自动迁移。网关配置及联调状态见 [XingQiuPay 接入说明](../../../../docs/channel/xingqiupay/README.md)。
+
+### Provider 固定地址升级
+
+完成上述升级后执行 [`2026-09-18-payment-provider-endpoints.sql`](upgrade/2026-09-18-payment-provider-endpoints.sql)，删除支付通道表的六项请求地址及旧地址/密钥配对约束。各操作密钥保持不变，查询是否启用仍取决于对应密钥；现存支付交易的地址与密钥快照均保留。后台仅填写独立密钥，不提供额外查询开关；编辑时留空保留旧密钥。
+
+已只读核对 `qint_0917` 中现有商户的操作地址，与 Provider 目录一致。升级脚本在隔离的 MySQL 8.0.37 和 8.4 中验证通过，所有剩余配置值、独立密钥及交易快照保持不变；源副本未执行升级。充值、提现、重试、银行同步、配置保存及标准仓库测试已通过。
+
 ### 历史基线
 
 上一版本生产基线为本地 `qint_0912` 的结构和数据（2026-09-12 核对，MySQL 8.0.37）。升级到 Issue #68–#69 当前版本时执行：

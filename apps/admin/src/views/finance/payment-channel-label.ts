@@ -12,7 +12,7 @@ export function formatPaymentChannel(
   providerLabel: string,
 ): string {
   let executionIdentity: string | undefined;
-  if (snapshot.provider === 'shpay') {
+  if (['shpay', 'xingqiupay'].includes(snapshot.provider)) {
     executionIdentity = snapshot.appId ? `App ID ${snapshot.appId}` : undefined;
   } else {
     executionIdentity = snapshot.providerChannelCode ?? undefined;

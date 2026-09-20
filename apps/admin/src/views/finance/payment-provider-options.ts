@@ -3,6 +3,7 @@ import { $t } from '#/locales';
 
 const paymentProviderMessageKeys = {
   kakapay: 'page.finance.paymentProviders.kakapay',
+  xingqiupay: 'page.finance.paymentProviders.xingqiupay',
   nekpay: 'page.finance.paymentProviders.nekpay',
   shpay: 'page.finance.paymentProviders.shpay',
   suppay: 'page.finance.paymentProviders.suppay',

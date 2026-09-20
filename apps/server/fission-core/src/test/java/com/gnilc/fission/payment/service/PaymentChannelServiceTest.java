@@ -67,12 +67,12 @@ class PaymentChannelServiceTest {
                 saved.getProvider() == PaymentProvider.NEKPAY
                         && "520".equals(saved.getProviderChannelCode())
                         && "merchant-1".equals(saved.getMchId())
-                        && "https://provider.test/collection".equals(
-                        saved.getCollectionEndpoint())
                         && "collection-secret".equals(saved.getCollectionSecret())
-                        && "https://provider.test/transfer".equals(
-                        saved.getTransferEndpoint())
-                        && "transfer-secret".equals(saved.getTransferSecret())));
+                        && "transfer-secret".equals(saved.getTransferSecret())
+                        && saved.getCollectionOrderQuerySecret() == null
+                        && saved.getTransferOrderQuerySecret() == null
+                        && saved.getMchBalanceQuerySecret() == null
+                        && saved.getBankListQuerySecret() == null));
     }
 
     @Test
@@ -122,6 +122,27 @@ class PaymentChannelServiceTest {
     }
 
     @Test
+    void xingQiuPayStoresStringApplicationIdentityAndRejectsConfiguredChannelCodes() {
+        doAnswer(invocation -> {
+            PaymentChannelBo saved = invocation.getArgument(0);
+            saved.setId(11L);
+            return true;
+        }).when(channels).save(any(PaymentChannelBo.class));
+        PaymentChannelDto dto = channel(true);
+        dto.setProvider(PaymentProvider.XINGQIUPAY);
+        dto.setMchId("M-test");
+        dto.setAppId("app_test");
+        dto.setProviderChannelCode(null);
+        assertThat(channels.create(dto)).isEqualTo(11L);
+        verify(channels).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.getProvider() == PaymentProvider.XINGQIUPAY
+                        && saved.getProviderChannelCode() == null
+                        && "app_test".equals(saved.getAppId())));
+        dto.setProviderChannelCode("fixed-code");
+        assertThatThrownBy(() -> channels.create(dto)).isInstanceOf(InvalidArgumentException.class);
+    }
+
+    @Test
     void shpayRejectsNonCanonicalLongIdentifiers() {
         PaymentChannelDto invalidMerchant = channel(true);
         invalidMerchant.setProvider(PaymentProvider.SHPAY);
@@ -150,94 +171,23 @@ class PaymentChannelServiceTest {
             return true;
         }).when(channels).save(any(PaymentChannelBo.class));
         PaymentChannelDto dto = channel(true);
-        dto.setCollectionOrderQueryEndpoint(
-                "https://provider.test/query/collection");
         dto.setCollectionOrderQuerySecret("collection-query-secret");
-        dto.setTransferOrderQueryEndpoint(
-                "https://provider.test/query/transfer");
         dto.setTransferOrderQuerySecret("transfer-query-secret");
-        dto.setMchBalanceQueryEndpoint(
-                "https://provider.test/query/balance");
         dto.setMchBalanceQuerySecret("balance-query-secret");
+        dto.setBankListQuerySecret("bank-query-secret");
 
         Long id = channels.create(dto);
 
         assertThat(id).isEqualTo(9L);
         verify(channels).save(org.mockito.ArgumentMatchers.argThat(saved ->
-                "https://provider.test/query/collection".equals(
-                        saved.getCollectionOrderQueryEndpoint())
-                        && "collection-query-secret".equals(
+                "collection-query-secret".equals(
                         saved.getCollectionOrderQuerySecret())
-                        && "https://provider.test/query/transfer".equals(
-                        saved.getTransferOrderQueryEndpoint())
                         && "transfer-query-secret".equals(
                         saved.getTransferOrderQuerySecret())
-                        && "https://provider.test/query/balance".equals(
-                        saved.getMchBalanceQueryEndpoint())
                         && "balance-query-secret".equals(
                         saved.getMchBalanceQuerySecret())
+                        && "bank-query-secret".equals(saved.getBankListQuerySecret())
                         && Integer.valueOf(0).equals(saved.getPriority())));
-    }
-
-    @Test
-    void createRejectsAQueryEndpointWithoutItsSecret() {
-        PaymentChannelDto dto = channel(true);
-        dto.setCollectionOrderQueryEndpoint(
-                "https://provider.test/query/collection");
-
-        assertThatThrownBy(() -> channels.create(dto))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Collection Order Query Secret.");
-
-        verify(channels, never()).save(any());
-    }
-
-    @Test
-    void createRejectsAQuerySecretWithoutItsEndpoint() {
-        PaymentChannelDto dto = channel(true);
-        dto.setCollectionOrderQuerySecret("collection-query-secret");
-
-        assertThatThrownBy(() -> channels.create(dto))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Collection Order Query Endpoint.");
-
-        verify(channels, never()).save(any());
-    }
-
-    @Test
-    void createQualifiesTransferOrderQueryEndpointAndSecretFailures() {
-        PaymentChannelDto missingSecret = channel(true);
-        missingSecret.setTransferOrderQueryEndpoint(
-                "https://provider.test/query/transfer");
-        PaymentChannelDto missingEndpoint = channel(true);
-        missingEndpoint.setTransferOrderQuerySecret("transfer-query-secret");
-
-        assertThatThrownBy(() -> channels.create(missingSecret))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Transfer Order Query Secret.");
-        assertThatThrownBy(() -> channels.create(missingEndpoint))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Transfer Order Query Endpoint.");
-
-        verify(channels, never()).save(any());
-    }
-
-    @Test
-    void createQualifiesMchBalanceQueryEndpointAndSecretFailures() {
-        PaymentChannelDto missingSecret = channel(true);
-        missingSecret.setMchBalanceQueryEndpoint(
-                "https://provider.test/query/balance");
-        PaymentChannelDto missingEndpoint = channel(true);
-        missingEndpoint.setMchBalanceQuerySecret("balance-query-secret");
-
-        assertThatThrownBy(() -> channels.create(missingSecret))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Mch Balance Query Secret.");
-        assertThatThrownBy(() -> channels.create(missingEndpoint))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Mch Balance Query Endpoint.");
-
-        verify(channels, never()).save(any());
     }
 
     @Test
@@ -248,7 +198,6 @@ class PaymentChannelServiceTest {
             return true;
         }).when(channels).save(any(PaymentChannelBo.class));
         PaymentChannelDto dto = channel(true);
-        dto.setCollectionOrderQueryEndpoint(queryEndpoint(512));
         dto.setCollectionOrderQuerySecret("𐐀".repeat(512));
 
         assertThat(channels.create(dto)).isEqualTo(9L);
@@ -258,17 +207,9 @@ class PaymentChannelServiceTest {
 
     @Test
     void createRejectsOverlongQueryCapabilityValuesWithoutWriting() {
-        PaymentChannelDto overlongEndpoint = channel(true);
-        overlongEndpoint.setCollectionOrderQueryEndpoint(queryEndpoint(513));
-        overlongEndpoint.setCollectionOrderQuerySecret("query-secret");
         PaymentChannelDto overlongSecret = channel(true);
-        overlongSecret.setCollectionOrderQueryEndpoint(
-                "https://provider.test/query/collection");
         overlongSecret.setCollectionOrderQuerySecret("s".repeat(513));
 
-        assertThatThrownBy(() -> channels.create(overlongEndpoint))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid Collection Order Query Endpoint.");
         assertThatThrownBy(() -> channels.create(overlongSecret))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessage("Enter a valid Collection Order Query Secret.");
@@ -289,18 +230,6 @@ class PaymentChannelServiceTest {
     }
 
     @Test
-    void createRejectsAnHttpProviderEndpoint() {
-        PaymentChannelDto dto = channel(true);
-        dto.setCollectionEndpoint("http://provider.test/collection");
-
-        assertThatThrownBy(() -> channels.create(dto))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Enter a valid HTTPS address.");
-
-        verify(channels, never()).save(any());
-    }
-
-    @Test
     void createAcceptsExactOperationConfigurationLimitsIncludingSupplementaryUnicode() {
         doAnswer(invocation -> {
             PaymentChannelBo channel = invocation.getArgument(0);
@@ -308,9 +237,7 @@ class PaymentChannelServiceTest {
             return true;
         }).when(channels).save(any(PaymentChannelBo.class));
         PaymentChannelDto dto = channel(true);
-        dto.setCollectionEndpoint(queryEndpoint(512));
         dto.setCollectionSecret("𐐀".repeat(512));
-        dto.setTransferEndpoint(queryEndpoint(512));
         dto.setTransferSecret("𐐀".repeat(512));
 
         assertThat(channels.create(dto)).isEqualTo(9L);
@@ -320,38 +247,13 @@ class PaymentChannelServiceTest {
 
     @Test
     void createRejectsOverlongOperationConfigurationValuesWithoutWriting() {
-        PaymentChannelDto overlongEndpoint = channel(true);
-        overlongEndpoint.setCollectionEndpoint(queryEndpoint(513));
         PaymentChannelDto overlongSecret = channel(true);
         overlongSecret.setTransferSecret("s".repeat(513));
 
-        assertThatThrownBy(() -> channels.create(overlongEndpoint))
-                .isInstanceOf(InvalidArgumentException.class);
         assertThatThrownBy(() -> channels.create(overlongSecret))
                 .isInstanceOf(InvalidArgumentException.class);
 
         verify(channels, never()).save(any());
-    }
-
-    @Test
-    void createAcceptsProviderEndpointsWithFragments() {
-        doAnswer(invocation -> {
-            PaymentChannelBo channel = invocation.getArgument(0);
-            channel.setId(9L);
-            return true;
-        }).when(channels).save(any(PaymentChannelBo.class));
-        PaymentChannelDto dto = channel(true);
-        dto.setCollectionEndpoint(
-                "https://provider.test/collection#/collection-route");
-        dto.setTransferEndpoint(
-                "https://provider.test/transfer#/transfer-route");
-
-        assertThat(channels.create(dto)).isEqualTo(9L);
-
-        verify(channels).save(org.mockito.ArgumentMatchers.argThat(saved ->
-                dto.getCollectionEndpoint().equals(saved.getCollectionEndpoint())
-                        && dto.getTransferEndpoint().equals(
-                        saved.getTransferEndpoint())));
     }
 
     @Test
@@ -405,25 +307,25 @@ class PaymentChannelServiceTest {
     }
 
     @Test
-    void updatePreservesAnExistingQuerySecretAndChangesItsEndpointAndPriority() {
+    void updatePreservesAnExistingQuerySecretAndChangesItsPriority() {
         PaymentChannelBo current = persistedChannel();
-        current.setTransferOrderQueryEndpoint(
-                "https://provider.test/query/transfer-old");
         current.setTransferOrderQuerySecret("transfer-query-secret");
+        current.setCollectionOrderQuerySecret("collection-query-secret");
+        current.setMchBalanceQuerySecret("balance-query-secret");
+        current.setBankListQuerySecret("bank-query-secret");
         doReturn(current).when(channels).getById(9L);
         doReturn(true).when(channels).updateById(any(PaymentChannelBo.class));
         PaymentChannelDto dto = channel(true);
-        dto.setTransferOrderQueryEndpoint(
-                "https://provider.test/query/transfer-new");
         dto.setTransferOrderQuerySecret("");
         dto.setPriority(12);
 
         channels.update(9L, dto);
 
-        assertThat(current.getTransferOrderQueryEndpoint())
-                .isEqualTo("https://provider.test/query/transfer-new");
         assertThat(current.getTransferOrderQuerySecret())
                 .isEqualTo("transfer-query-secret");
+        assertThat(current.getCollectionOrderQuerySecret()).isEqualTo("collection-query-secret");
+        assertThat(current.getMchBalanceQuerySecret()).isEqualTo("balance-query-secret");
+        assertThat(current.getBankListQuerySecret()).isEqualTo("bank-query-secret");
         assertThat(current.getPriority()).isEqualTo(12);
     }
 
@@ -442,14 +344,8 @@ class PaymentChannelServiceTest {
     @Test
     void queryConfigurationIsMappedWithoutEchoingInputSecrets() {
         PaymentChannelBo channel = persistedChannel();
-        channel.setCollectionOrderQueryEndpoint(
-                "https://provider.test/query/collection");
         channel.setCollectionOrderQuerySecret("collection-query-secret");
-        channel.setTransferOrderQueryEndpoint(
-                "https://provider.test/query/transfer");
         channel.setTransferOrderQuerySecret("transfer-query-secret");
-        channel.setMchBalanceQueryEndpoint(
-                "https://provider.test/query/balance");
         channel.setMchBalanceQuerySecret("balance-query-secret");
         channel.setPriority(6);
         doReturn(channel).when(channels).getById(9L);
@@ -461,12 +357,6 @@ class PaymentChannelServiceTest {
         PaymentChannelVo result = channels.getDetail(9L);
         String inputString = input.toString();
 
-        assertThat(result.getCollectionOrderQueryEndpoint())
-                .isEqualTo("https://provider.test/query/collection");
-        assertThat(result.getTransferOrderQueryEndpoint())
-                .isEqualTo("https://provider.test/query/transfer");
-        assertThat(result.getMchBalanceQueryEndpoint())
-                .isEqualTo("https://provider.test/query/balance");
         assertThat(result.getPriority()).isEqualTo(6);
         assertThat(inputString)
                 .doesNotContain("collection-secret")
@@ -482,18 +372,12 @@ class PaymentChannelServiceTest {
         dto.setProvider(PaymentProvider.NEKPAY);
         dto.setProviderChannelCode("520");
         dto.setMchId("merchant-1");
-        dto.setCollectionEndpoint("https://provider.test/collection");
         dto.setCollectionSecret("collection-secret");
-        dto.setTransferEndpoint("https://provider.test/transfer");
         dto.setTransferSecret("transfer-secret");
         dto.setEnabled(enabled);
         return dto;
     }
 
-    private String queryEndpoint(int length) {
-        String prefix = "https://provider.test/";
-        return prefix + "q".repeat(length - prefix.length());
-    }
 
     private PaymentChannelBo persistedChannel() {
         PaymentChannelBo channel = new PaymentChannelBo();
@@ -502,9 +386,7 @@ class PaymentChannelServiceTest {
         channel.setProvider(PaymentProvider.NEKPAY);
         channel.setProviderChannelCode("520");
         channel.setMchId("merchant-1");
-        channel.setCollectionEndpoint("https://provider.test/collection");
         channel.setCollectionSecret("collection-secret");
-        channel.setTransferEndpoint("https://provider.test/transfer");
         channel.setTransferSecret("transfer-secret");
         channel.setEnabled(true);
         return channel;

@@ -110,6 +110,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       shpayBankCode: '',
       suppayBankCode: '',
       watchpayBankCode: '',
+      xingqiupayBankCode: '',
     };
     row.providerBankCodes?.forEach(({ bankCode, provider }) => {
       values[providerBankCodeFieldName(provider)] = bankCode;

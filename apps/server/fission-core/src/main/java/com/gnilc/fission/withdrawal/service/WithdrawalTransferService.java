@@ -7,6 +7,7 @@ import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.payment.PaymentErrorSanitizer;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
+import com.gnilc.fission.payment.strategy.PaymentProviderEndpoints;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
@@ -827,7 +828,7 @@ public class WithdrawalTransferService {
         transaction.setAppId(channel.getAppId());
         transaction.setProviderBankCode(providerBankCode);
         transaction.setMchId(channel.getMchId());
-        transaction.setEndpoint(channel.getTransferEndpoint());
+        transaction.setEndpoint(PaymentProviderEndpoints.forProvider(channel.getProvider()).getTransfer().toString());
         transaction.setSecret(channel.getTransferSecret());
         return transaction;
     }

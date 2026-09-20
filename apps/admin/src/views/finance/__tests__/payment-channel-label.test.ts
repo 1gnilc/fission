@@ -35,6 +35,17 @@ describe('payment Channel presentation', () => {
     expect(
       formatPaymentChannel(
         {
+          appId: 'app_xq',
+          channelTitle: 'Primary',
+          provider: 'xingqiupay',
+          providerChannelCode: null,
+        },
+        'XingQiuPay',
+      ),
+    ).toBe('Primary - XingQiuPay (App ID app_xq)');
+    expect(
+      formatPaymentChannel(
+        {
           appId: null,
           channelTitle: 'Primary',
           provider: 'nekpay',

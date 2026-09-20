@@ -7,6 +7,7 @@ import com.gnilc.fission.admin.support.AdminApiTestSupport;
 import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
+import com.gnilc.fission.support.PaymentProviderTestHttpClient;
 import com.gnilc.test.annotation.ApiTest;
 import com.sun.net.httpserver.HttpServer;
 import io.restassured.http.ContentType;
@@ -22,6 +23,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
@@ -47,7 +49,8 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.doReturn;
 
 @ApiTest
-@Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class})
+@Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class,
+        PaymentProviderTestHttpClient.Configuration.class})
 @ContextConfiguration(
         classes = SystemTestApplication.class,
         initializers = SystemContainerContextInitializer.class)
@@ -65,6 +68,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
 
     @SpyBean private Clock clock;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private PaymentProviderTestHttpClient providerHttp;
     @Autowired private MchMd5Signer signer;
     @Autowired private ObjectMapper objectMapper;
 
@@ -89,35 +93,18 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         startProvider();
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id,
-                    collection_endpoint, collection_secret,
-                    transfer_endpoint, transfer_secret, enabled
+                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'NekPay API Channel', 'nekpay', ?, ?,
-                    ?, ?, ?, ?, 1
+                    0, UTC_TIMESTAMP(6), 'NekPay API Channel', 'nekpay', ?, ?, ?, ?, 1
                 )
-                """,
-                PROVIDER_CHANNEL_CODE,
-                MCH_ID,
-                providerUrl("/collection"),
-                COLLECTION_SECRET,
-                providerUrl("/transfer"),
-                TRANSFER_SECRET);
+                """, PROVIDER_CHANNEL_CODE, MCH_ID, COLLECTION_SECRET, TRANSFER_SECRET);
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id,
-                    collection_endpoint, collection_secret,
-                    transfer_endpoint, transfer_secret, enabled
+                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'Other NekPay Channel', 'nekpay', '523', ?,
-                    ?, ?, ?, ?, 1
+                    0, UTC_TIMESTAMP(6), 'Other NekPay Channel', 'nekpay', '523', ?, ?, ?, 1
                 )
-                """,
-                MCH_ID,
-                providerUrl("/collection"),
-                COLLECTION_SECRET,
-                providerUrl("/transfer"),
-                TRANSFER_SECRET);
+                """, MCH_ID, COLLECTION_SECRET, TRANSFER_SECRET);
         paymentChannelId = jdbc.queryForObject(
                 "SELECT id FROM nv_payment_channel WHERE title = ?",
                 Long.class,
@@ -736,6 +723,12 @@ class WithdrawalApiIT extends AdminApiTestSupport {
             exchange.close();
         });
         provider.start();
+        providerHttp.routeTo(endpoint -> {
+            if (!endpoint.equals(URI.create("https://api.nekpayment.com/pay/transfer"))) {
+                throw new AssertionError("Unexpected Transfer destination");
+            }
+            return URI.create(providerUrl("/transfer"));
+        });
     }
 
     private Map<String, String> transferCallback(
