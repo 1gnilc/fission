@@ -12,6 +12,7 @@ import {
   getWithdrawalConfig,
   submitWithdrawal,
 } from '#/api/core';
+import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 import { weekdayMessageKeys } from '#/locales/message-keys';
 import { useAuthStore } from '#/stores';
@@ -313,7 +314,7 @@ watch(paymentPassword, (value) => {
                 {{ formatWithdrawalAmount(amount) }}
               </button>
             </div>
-            <van-empty
+            <EmptyState
               v-if="config && config.amounts.length === 0"
               :description="t('withdraw.emptyAmounts')"
             />
@@ -478,7 +479,7 @@ watch(paymentPassword, (value) => {
     place-items: center;
     color: var(--color-on-primary);
     background: var(--color-accent);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   &__balance-icon {
@@ -513,7 +514,7 @@ watch(paymentPassword, (value) => {
     align-self: end;
     padding-bottom: 5px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 550;
     color: var(--color-success);
   }
 
@@ -546,8 +547,8 @@ watch(paymentPassword, (value) => {
     text-align: left;
     cursor: pointer;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
   }
 
   &__account-icon {
@@ -597,9 +598,9 @@ watch(paymentPassword, (value) => {
     color: var(--color-text);
     white-space: nowrap;
     cursor: pointer;
-    background: var(--color-surface-alt);
+    background: var(--color-surface-soft);
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-card);
 
     &--selected {
       color: var(--color-on-primary);
@@ -662,8 +663,8 @@ watch(paymentPassword, (value) => {
 
   &__submit {
     min-height: 50px;
-    font-weight: 700;
-    border-radius: 8px;
+    font-weight: 550;
+    border-radius: var(--radius-card);
   }
 
   &__verification {
@@ -679,7 +680,7 @@ watch(paymentPassword, (value) => {
   }
 
   &__pin-control {
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   :deep(.van-password-input.withdraw-page__pin) {
@@ -688,7 +689,7 @@ watch(paymentPassword, (value) => {
 
   :deep(.withdraw-page__pin .van-password-input__security) {
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   &__notices {
@@ -721,7 +722,7 @@ watch(paymentPassword, (value) => {
     width: 24px;
     height: 24px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 550;
     color: var(--color-warning);
     background: color-mix(in srgb, var(--color-warning) 12%, transparent);
     border: 1px solid color-mix(in srgb, var(--color-warning) 28%, transparent);

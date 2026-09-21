@@ -3,7 +3,7 @@ import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { Swipe, SwipeItem } from 'vant';
+import { PullRefresh, Swipe, SwipeItem } from 'vant';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
@@ -62,7 +62,7 @@ function createHomeRouter() {
   return createRouter({
     history: createMemoryHistory(),
     routes: [
-      { component: HomeView, name: 'home', path: '/' },
+      { component: HomeView, name: 'home', path: '/', meta: { tabbar: true } },
       { component: { template: '<main />' }, name: 'invite', path: '/invite' },
       {
         component: { template: '<main />' },
@@ -108,6 +108,29 @@ describe('home view', () => {
     api.getCustomerSupportSettings.mockResolvedValue(supportSettings);
   });
 
+  it('does not pull the page down while initial requests are pending', async () => {
+    let finish: ((value: typeof banners) => void) | undefined;
+    api.getEnabledBanners.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const i18n = await setupI18n(createApp(HomeView));
+    const router = createHomeRouter();
+    await router.push('/');
+    await router.isReady();
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia, i18n, router], stubs: { NavBar: true } },
+    });
+    await nextTick();
+    expect(wrapper.findComponent(PullRefresh).props('modelValue')).toBe(false);
+    finish?.(banners);
+    await flushPromises();
+    wrapper.unmount();
+  });
+
   it('renders independently loaded Content in the static Home layout', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
@@ -131,7 +154,7 @@ describe('home view', () => {
     expect(wrapper.findComponent(Swipe).props('autoplay')).toBe(3000);
     expect(wrapper.findAllComponents(SwipeItem)).toHaveLength(2);
     expect(wrapper.findAll('.home-page__feature')).toHaveLength(4);
-    expect(wrapper.findAll('.home-page__article')).toHaveLength(4);
+    expect(wrapper.findAll('.home-page__article')).toHaveLength(1);
     expect(wrapper.text()).toContain('Dynamic News title');
     expect(wrapper.get('.home-page__news-more').text()).toBe('More');
 
@@ -294,12 +317,6 @@ describe('home view', () => {
     const wrapper = mount(HomeView, {
       global: {
         plugins: [pinia, i18n, router],
-        stubs: {
-          NavBar: {
-            template:
-              '<header><slot name="title"></slot><slot name="right"></slot></header>',
-          },
-        },
       },
     });
     await flushPromises();
@@ -310,16 +327,17 @@ describe('home view', () => {
     });
 
     await router.push('/');
-    await wrapper.get('.home-page__service-button').trigger('click');
+    const support = wrapper.findAll('.nav-bar__tool').at(1);
+    if (!support) throw new Error('Expected the shared support control');
+    await support.trigger('click');
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe('service');
     });
 
     await router.push('/');
-    await wrapper.get('.home-page__banner-action').trigger('click');
-    await vi.waitFor(() => {
-      expect(router.currentRoute.value.name).toBe('service');
-    });
+    await wrapper.get('.home-page__draw').trigger('click');
+    expect(wrapper.get('.home-page__draw').text()).toContain('Coming soon');
+    expect(router.currentRoute.value.name).toBe('home');
 
     await router.push('/');
     await wrapper.get('.home-page__article').trigger('click');

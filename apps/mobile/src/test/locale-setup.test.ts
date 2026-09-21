@@ -144,18 +144,18 @@ describe('locale setup', () => {
     expect(useCurrentLang().value).toBe('en-US');
     expect(dayjs.locale()).toBe('en');
     expect(preferences.locale).toBe('en-US');
-    expect($t('my.title')).toBe('My');
+    expect($t('my.title')).toBe('Account');
 
     preferences.setLocale('ha-NG');
     await loadLocaleMessages('ha-NG');
     expect(useCurrentLang().value).toBe('ha-NG');
     expect(dayjs.locale()).toBe('en');
-    expect($t('my.title')).toBe('Nawa');
+    expect($t('my.title')).toBe('Asusu');
 
     preferences.setLocale('yo-NG');
     await loadLocaleMessages('yo-NG');
     expect(useCurrentLang().value).toBe('yo-NG');
     expect(dayjs.locale()).toBe('yo');
-    expect($t('my.title')).toBe('Tèmi');
+    expect($t('my.title')).toBe('Akọọlẹ');
   });
 });

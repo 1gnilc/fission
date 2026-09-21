@@ -13,6 +13,7 @@ import {
   isReferralTier,
   REFERRAL_TIER_DESCRIPTIONS,
   REFERRAL_TIER_ICONS,
+  REFERRAL_TIERS,
 } from '../model';
 
 const route = useRoute();
@@ -114,24 +115,39 @@ onMounted(() => {
     class="mobile-page referral-tier-desc-page"
     :class="`referral-tier-desc-page--${tier}`"
   >
-    <NavBar left-arrow :title="tierName" />
-
-    <div class="referral-tier-desc-page__content">
-      <div
-        v-if="loading || loadError"
-        class="referral-tier-desc-page__data-status"
-      >
-        <van-loading v-if="loading" />
-        <van-button
-          v-else
+    <NavBar left-arrow :title="t('team.referralTier.title')">
+      <template #right>
+        <van-loading v-if="loading" size="18" />
+        <button
+          v-else-if="loadError"
+          class="referral-tier-desc-page__retry"
+          type="button"
           data-tier-retry
-          icon="replay"
-          size="small"
+          :aria-label="t('team.referralTier.retry')"
           @click="loadRules"
         >
-          {{ t('team.referralTier.retry') }}
-        </van-button>
-      </div>
+          <van-icon name="replay" aria-hidden="true" />
+        </button>
+      </template>
+    </NavBar>
+
+    <div class="referral-tier-desc-page__content">
+      <nav
+        class="referral-tier-desc-page__tabs"
+        :aria-label="t('team.referralTier.title')"
+      >
+        <RouterLink
+          v-for="item in REFERRAL_TIERS"
+          replace
+          :key="item"
+          class="referral-tier-desc-page__tab"
+          :class="{ 'referral-tier-desc-page__tab--active': tier === item }"
+          :aria-current="tier === item ? 'page' : undefined"
+          :to="{ name: 'referral-tier-desc', query: { tier: item } }"
+        >
+          {{ t(REFERRAL_TIER_DESCRIPTIONS[item].name) }}
+        </RouterLink>
+      </nav>
       <header class="referral-tier-desc-page__hero">
         <div class="referral-tier-desc-page__identity">
           <img
@@ -181,7 +197,10 @@ onMounted(() => {
             v-for="item in tierStatuses"
             :key="item.key"
             class="referral-tier-desc-page__status-item"
-            :class="`referral-tier-desc-page__status-item--${item.status}`"
+            :class="[
+              `referral-tier-desc-page__status-item--${item.status}`,
+              `referral-tier-desc-page__status-item--${item.key.toLowerCase()}`,
+            ]"
             :data-tier-status="item.status"
           >
             <div class="referral-tier-desc-page__status-heading">
@@ -291,55 +310,82 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .referral-tier-desc-page {
-  --referral-tier-accent: #d7a53b;
-  --referral-tier-accent-soft: rgb(215 165 59 / 12%);
+  --referral-tier-accent: var(--tier-gold);
+  --van-progress-color: var(--referral-tier-accent);
 
-  background: var(--color-canvas);
+  background: var(--color-page-gradient);
 
   &--platinum {
-    --referral-tier-accent: #8fa7bf;
-    --referral-tier-accent-soft: rgb(143 167 191 / 14%);
+    --referral-tier-accent: var(--tier-platinum);
   }
 
   &--diamond {
-    --referral-tier-accent: #43b8c9;
-    --referral-tier-accent-soft: rgb(67 184 201 / 13%);
+    --referral-tier-accent: var(--tier-diamond);
   }
 
   &__content {
-    min-height: calc(100dvh - var(--van-nav-bar-height));
-    padding-bottom: max(28px, env(safe-area-inset-bottom));
+    display: grid;
+    gap: 22px;
+    padding: 16px var(--page-inset) max(28px, env(safe-area-inset-bottom));
   }
 
-  &__data-status {
+  &__retry {
     display: grid;
     place-items: center;
-    min-height: 56px;
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    color: var(--color-text);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+  }
+
+  &__tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    background: var(--color-recessed);
+    border-radius: 12px;
+  }
+
+  &__tab {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 14px;
+    color: var(--color-text-2);
+    text-decoration: none;
+    border-radius: 9px;
+  }
+
+  &__tab--active {
+    font-weight: 600;
+    color: var(--color-text);
+    background: var(--color-surface-solid);
+    box-shadow: var(--shadow-panel);
   }
 
   &__hero {
-    padding: 20px 18px 18px;
-    background: var(--color-surface-deep);
-    border-bottom: 1px solid var(--color-border);
+    padding: 22px;
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__identity {
     display: flex;
-    gap: 14px;
+    gap: 16px;
     align-items: center;
   }
 
   &__badge {
-    display: block;
-    width: 68px;
-    height: 68px;
-    object-fit: cover;
-    border: 1px solid color-mix(in srgb, var(--referral-tier-accent) 48%, white);
-    border-radius: 8px;
-    box-shadow: 0 10px 22px
-      color-mix(in srgb, var(--referral-tier-accent) 20%, transparent);
+    flex: 0 0 auto;
+    width: 88px;
+    height: 88px;
+    object-fit: contain;
   }
 
   &__identity-copy {
@@ -348,172 +394,141 @@ onMounted(() => {
 
   &__tier-name {
     margin: 0;
-    font-size: 25px;
-    font-weight: 750;
-    line-height: 1.15;
-    color: var(--color-text);
-    letter-spacing: 0;
+    font-size: 29px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--referral-tier-accent);
   }
 
   &__benefit-title {
-    margin: 6px 0 0;
+    margin: 8px 0 0;
     font-size: 13px;
-    font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.5;
     color: var(--color-text-2);
   }
 
   &__metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
+    gap: 18px;
+    padding-top: 20px;
     margin: 18px 0 0;
-    overflow: hidden;
-    background: var(--color-border);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-top: 1px solid var(--color-edge);
   }
 
   &__metric {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: center;
     min-width: 0;
-    min-height: 82px;
-    padding: 12px 14px;
-    margin: 0;
-    background: var(--color-surface);
   }
 
   &__metric-label {
-    min-height: 32px;
-    margin-top: 3px;
-    overflow: hidden;
-    text-overflow: ellipsis;
     font-size: 12px;
-    font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.5;
     color: var(--color-text-2);
   }
 
   &__metric-value {
-    margin: 0;
-    font-size: 29px;
-    font-weight: 800;
+    margin: 6px 0 0;
+    font-size: 30px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    line-height: 1;
     color: var(--referral-tier-accent);
   }
 
   &__benefit {
-    padding: 11px 12px;
-    margin: 12px 0 0;
-    font-size: 13px;
-    font-weight: 650;
-    line-height: 1.45;
-    color: var(--color-text);
-    background: var(--referral-tier-accent-soft);
-    border-left: 3px solid var(--referral-tier-accent);
-    border-radius: 0 6px 6px 0;
-  }
-
-  &__details {
-    padding: 0 18px;
-  }
-
-  &__status {
-    padding: 18px;
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
+    margin: 18px 0 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--color-text-2);
   }
 
   &__status-title {
-    margin: 0 0 12px;
-    font-size: 17px;
-    font-weight: 750;
-    line-height: 1.3;
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 600;
   }
 
   &__status-list {
-    display: grid;
-    gap: 8px;
     padding: 0;
     margin: 0;
     list-style: none;
   }
 
   &__status-item {
-    display: grid;
-    gap: 8px;
-    padding: 11px 12px;
-    background: var(--color-surface-deep);
-    border: 1px solid var(--color-border);
-    border-radius: 7px;
+    --status-color: var(--color-text-2);
+    --van-progress-color: var(--status-color);
 
-    &--reached,
-    &--current {
-      border-color: color-mix(
-        in srgb,
-        var(--referral-tier-accent) 52%,
-        var(--color-border)
-      );
-    }
+    padding: 16px 0;
+    border-bottom: 1px solid var(--color-edge);
+  }
 
-    &--current {
-      background: var(--referral-tier-accent-soft);
-    }
+  &__status-item--gold {
+    --status-color: var(--tier-gold);
+  }
+
+  &__status-item--platinum {
+    --status-color: var(--tier-platinum);
+  }
+
+  &__status-item--diamond {
+    --status-color: var(--tier-diamond);
   }
 
   &__status-heading,
   &__status-metrics {
     display: flex;
-    gap: 8px;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    font-size: 12px;
-    line-height: 1.35;
+    font-size: 13px;
+    line-height: 1.5;
   }
 
   &__status-heading strong {
-    font-size: 15px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--status-color);
   }
 
-  &__status-heading span,
+  &__status-heading span {
+    color: var(--color-text-2);
+  }
+
+  &__status-item--current &__status-heading span {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
   &__status-metrics {
+    margin: 8px 0 10px;
     color: var(--color-text-2);
   }
 
   &__rule-note {
-    padding-left: 10px;
     margin: 12px 0 0;
     font-size: 12px;
-    line-height: 1.45;
+    line-height: 1.7;
     color: var(--color-text-2);
-    border-left: 2px solid var(--referral-tier-accent);
   }
 
-  &__section {
-    padding: 22px 0;
-    border-bottom: 1px solid var(--color-border);
+  &__details {
+    display: grid;
+    gap: 22px;
   }
 
   &__heading {
     display: flex;
-    gap: 9px;
+    gap: 10px;
     align-items: flex-start;
-    margin: 0 0 16px;
-    font-size: 16px;
-    font-weight: 750;
-    line-height: 1.4;
-    color: var(--color-text);
-    letter-spacing: 0;
+    margin: 0 0 12px;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
 
-    :deep(.van-icon) {
-      flex: 0 0 auto;
-      margin-top: 2px;
-      font-size: 19px;
-      color: var(--referral-tier-accent);
-    }
+  &__heading .van-icon {
+    margin-top: 3px;
+    font-size: 19px;
+    color: var(--referral-tier-accent);
   }
 
   &__steps {
@@ -521,101 +536,67 @@ onMounted(() => {
     gap: 10px;
   }
 
-  &__step {
-    padding: 12px 13px;
-    margin: 0;
-    font-size: 14px;
-    font-weight: 550;
-    line-height: 1.55;
-    color: var(--color-text);
-    background: var(--color-surface-deep);
-    border-left: 2px solid var(--referral-tier-accent);
-    border-radius: 0 6px 6px 0;
-  }
-
+  &__step,
   &__check-in-intro {
     margin: 0;
     font-size: 14px;
-    font-weight: 550;
-    line-height: 1.55;
-    color: var(--color-text);
+    line-height: 1.7;
+    color: var(--color-text-2);
   }
 
   &__screenshot-list {
     display: grid;
-    gap: 9px;
+    gap: 10px;
     padding: 0;
-    margin: 15px 0 0;
+    margin: 14px 0 0;
     list-style: none;
   }
 
   &__screenshot-item {
-    display: grid;
-    grid-template-columns: 20px minmax(0, 1fr);
-    gap: 8px;
-    align-items: start;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.45;
-    color: var(--color-text);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--color-text-2);
+  }
 
-    :deep(.van-icon) {
-      margin-top: 1px;
-      font-size: 17px;
-      color: #3ebd82;
-    }
+  &__screenshot-item .van-icon {
+    margin-top: 4px;
+    color: var(--referral-tier-accent);
   }
 
   &__notice {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr);
-    gap: 10px;
-    padding: 15px;
-    margin: 18px 0 0;
-    color: var(--color-text);
-    background: color-mix(in srgb, var(--color-warning) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-warning) 42%, transparent);
-    border-radius: 8px;
+    display: flex;
+    gap: 12px;
+    padding: 16px;
+    background: var(--color-recessed);
+    border-radius: var(--radius-card);
   }
 
   &__notice-icon {
-    margin-top: 2px;
-    font-size: 20px;
+    margin-top: 3px;
+    font-size: 18px;
     color: var(--color-warning);
   }
 
   &__notice-copy {
     margin: 0;
     font-size: 13px;
-    font-weight: 600;
-    line-height: 1.55;
+    line-height: 1.7;
+    color: var(--color-text-2);
   }
 }
 
 @media (max-width: 359px) {
   .referral-tier-desc-page {
-    &__hero,
-    &__details {
-      padding-right: 14px;
-      padding-left: 14px;
+    &__hero {
+      padding: 18px;
     }
 
     &__badge {
-      width: 60px;
-      height: 60px;
-    }
-
-    &__tier-name {
-      font-size: 22px;
-    }
-
-    &__metric {
-      padding-right: 10px;
-      padding-left: 10px;
-    }
-
-    &__metric-label {
-      font-size: 11px;
+      width: 72px;
+      height: 72px;
     }
   }
 }

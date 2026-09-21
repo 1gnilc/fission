@@ -214,6 +214,7 @@ async function submitPaymentPassword() {
       >
         <section class="security-page__panel">
           <van-field
+            :border="false"
             v-model="loginPasswords.current"
             autocomplete="current-password"
             class="security-page__field"
@@ -224,6 +225,7 @@ async function submitPaymentPassword() {
             type="password"
           />
           <van-field
+            :border="false"
             v-model="loginPasswords.next"
             autocomplete="new-password"
             class="security-page__field"
@@ -238,6 +240,7 @@ async function submitPaymentPassword() {
             type="password"
           />
           <van-field
+            :border="false"
             v-model="loginPasswords.confirm"
             autocomplete="new-password"
             class="security-page__field"
@@ -293,6 +296,7 @@ async function submitPaymentPassword() {
                 @keydown.space.prevent="selectPaymentField(item.field)"
               >
                 <van-password-input
+                  :gutter="6"
                   class="security-page__pin"
                   :error-info="
                     item.field === 'confirm' && paymentPasswordsMismatch
@@ -344,39 +348,33 @@ async function submitPaymentPassword() {
 
   &__menu {
     display: grid;
-    gap: 12px;
+    padding: 0 18px;
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__entry {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 20px;
-    gap: 14px;
+    grid-template-columns: 32px minmax(0, 1fr) 20px;
+    gap: 12px;
     align-items: center;
-    min-height: 76px;
-    padding: 14px 16px;
+    min-height: 72px;
+    padding: 14px 0;
     color: var(--color-text);
     text-decoration: none;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-bottom: 1px solid var(--color-edge);
   }
 
   &__entry-icon {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
     font-size: 23px;
-    color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-primary) 24%, transparent);
-    border-radius: 8px;
+    color: var(--color-text-2);
   }
 
   &__entry-label {
     min-width: 0;
     font-size: 16px;
-    font-weight: 650;
+    font-weight: 550;
     line-height: 22px;
     overflow-wrap: anywhere;
   }
@@ -394,14 +392,14 @@ async function submitPaymentPassword() {
 
   &__panel {
     display: grid;
-    gap: 14px;
-    padding: 16px;
+    gap: 16px;
+    padding: 20px 16px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
 
     &--payment {
-      gap: 20px;
+      gap: 24px;
     }
   }
 
@@ -411,14 +409,14 @@ async function submitPaymentPassword() {
     min-height: 82px;
     padding: 13px 15px;
     background: var(--color-field);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   :deep(.security-page__field .van-field__label) {
     width: auto;
     margin: 0;
     font-size: 12px;
-    font-weight: 650;
+    font-weight: 550;
     line-height: 18px;
     color: var(--color-field-muted);
   }
@@ -443,14 +441,14 @@ async function submitPaymentPassword() {
   &__payment-label {
     display: block;
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 550;
     line-height: 20px;
     color: var(--color-text);
   }
 
   &__pin-control {
     margin-top: 10px;
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   :deep(.van-password-input.security-page__pin) {
@@ -458,8 +456,12 @@ async function submitPaymentPassword() {
   }
 
   :deep(.security-page__pin .van-password-input__security) {
-    overflow: hidden;
-    border-radius: 8px;
+    overflow: visible;
+  }
+
+  :deep(.security-page__pin .van-password-input__security li) {
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
   }
 
   :deep(.van-number-keyboard) {
@@ -470,8 +472,8 @@ async function submitPaymentPassword() {
 
   &__submit {
     min-height: 48px;
-    font-weight: 650;
-    border-radius: 8px;
+    font-weight: 550;
+    border-radius: var(--radius-card);
   }
 
   &__entry:focus-visible,
@@ -496,5 +498,9 @@ async function submitPaymentPassword() {
       padding: 12px;
     }
   }
+}
+
+.security-page__entry:last-child {
+  border-bottom: 0;
 }
 </style>

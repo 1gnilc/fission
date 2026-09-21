@@ -610,7 +610,7 @@
     },
     "form": {
       "image": "Image",
-      "imageHint": "JPEG, PNG, or WebP up to 3 MiB",
+      "imageHint": "JPEG, PNG, or WebP up to 3 MiB Recommended: 480 × 600 px (4:5), WebP, ideally under 60 KB. Keep the full product visible with some space around it. Images are fitted without cropping. Size recommendations are optional.",
       "name": "Name",
       "category": "Product category",
       "level": "Product level",
@@ -1134,7 +1134,7 @@
     },
     "form": {
       "image": "Managed Image",
-      "imageHint": "JPEG, PNG, or WebP up to 3 MiB",
+      "imageHint": "JPEG, PNG, or WebP up to 3 MiB Recommended: 960 × 960 px (1:1), WebP, ideally under 180 KB. Other ratios are shown in full and may leave space around the image. Size recommendations are optional.",
       "sort": "Display order"
     },
     "drawer": {
@@ -1204,7 +1204,7 @@
     },
     "form": {
       "cover": "Cover Image",
-      "coverHint": "JPEG, PNG, or WebP up to 3 MiB",
+      "coverHint": "JPEG, PNG, or WebP up to 3 MiB Recommended: 960 × 720 px (4:3), WebP, ideally under 100 KB. List thumbnails use a centered square crop; keep the main subject centered. The detail page shows the full image. Size recommendations are optional.",
       "publicationTime": "Publication Time",
       "title": "Title",
       "body": "Body",

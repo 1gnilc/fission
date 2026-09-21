@@ -8,6 +8,7 @@ import { useRouter } from 'vue-router';
 import { formatDateTime } from '@vben/utils';
 
 import { getTeamCustomers, getTeamOverview } from '#/api/core';
+import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 import { formatNairaString } from '#/utils/money';
 
@@ -37,7 +38,17 @@ const activeLevel = ref<TeamLevel>(1);
 const invitationCode = ref('');
 const router = useRouter();
 const { locale, t } = useI18n();
-const activeCustomers = ref<TeamCustomer[]>([]);
+const customersByLevel = reactive<Record<TeamLevel, TeamCustomer[]>>({
+  1: [],
+  2: [],
+  3: [],
+});
+const activeCustomers = computed({
+  get: () => customersByLevel[activeLevel.value],
+  set: (customers: TeamCustomer[]) => {
+    customersByLevel[activeLevel.value] = customers;
+  },
+});
 const membersCurrentPage = ref(0);
 const membersError = ref(false);
 const membersFinished = ref(false);
@@ -239,7 +250,6 @@ async function loadMembers(refresh = false) {
 
 function resetMembers() {
   requestId += 1;
-  activeCustomers.value = [];
   membersCurrentPage.value = 0;
   membersError.value = false;
   membersFinished.value = false;
@@ -273,6 +283,9 @@ async function copyInvitation(value: string) {
 <template>
   <main class="mobile-page team-page">
     <NavBar locale :title="t('team.title')" />
+    <header class="mobile-page__title-group">
+      <h1 class="mobile-page__heading">{{ t('team.title') }}</h1>
+    </header>
 
     <div class="mobile-page__content team-page__content">
       <section
@@ -297,20 +310,6 @@ async function copyInvitation(value: string) {
         class="team-page__invitation"
         :aria-label="t('team.invitation.title')"
       >
-        <div class="team-page__section-heading">
-          <span class="team-page__section-icon" aria-hidden="true">
-            <van-icon name="share-o" />
-          </span>
-          <div>
-            <h1 class="team-page__section-title">
-              {{ t('team.invitation.title') }}
-            </h1>
-            <p class="team-page__section-caption">
-              {{ t('team.invitation.caption') }}
-            </p>
-          </div>
-        </div>
-
         <div class="team-page__invitation-fields">
           <div class="team-page__invitation-field">
             <span class="team-page__field-label">
@@ -353,15 +352,9 @@ async function copyInvitation(value: string) {
         :aria-label="t('team.summary.title')"
       >
         <div class="team-page__section-heading">
-          <span class="team-page__section-icon" aria-hidden="true">
-            <van-icon name="cluster-o" />
-          </span>
-          <div>
-            <h2 class="team-page__section-title">
-              {{ t('team.summary.title') }}
-            </h2>
-            <p class="team-page__section-caption">{{ t('team.subtitle') }}</p>
-          </div>
+          <h2 class="team-page__section-title">
+            {{ t('team.summary.title') }}
+          </h2>
           <button
             class="team-page__overview-refresh"
             type="button"
@@ -372,7 +365,6 @@ async function copyInvitation(value: string) {
             <van-icon name="replay" aria-hidden="true" />
           </button>
         </div>
-
         <dl class="team-page__summary-grid">
           <div
             v-for="item in teamSummary"
@@ -517,6 +509,7 @@ async function copyInvitation(value: string) {
             v-model="membersRefreshing"
             class="team-page__member-refresh"
             :disabled="membersLoading"
+            :aria-busy="membersPending"
             @refresh="loadMembers(true)"
           >
             <van-list
@@ -592,7 +585,7 @@ async function copyInvitation(value: string) {
                 </article>
               </div>
 
-              <van-empty
+              <EmptyState
                 v-if="
                   membersFinished &&
                   !membersLoading &&
@@ -601,7 +594,7 @@ async function copyInvitation(value: string) {
                 "
                 class="team-page__member-empty"
                 :description="t('team.customers.empty')"
-                image="search"
+                icon="search"
               />
             </van-list>
           </van-pull-refresh>
@@ -615,24 +608,23 @@ async function copyInvitation(value: string) {
 .team-page {
   &__content {
     display: grid;
-    gap: 8px;
-    padding: 12px 10px 20px;
+    gap: 20px;
+    padding: 16px var(--page-inset) 24px;
   }
 
   &__invitation,
   &__overview,
   &__overview-status,
   &__customers {
-    padding: 10px;
-    background: var(--color-surface);
-    border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: 8px;
+    padding: 0;
+    background: transparent;
   }
 
   &__invitation {
-    background:
-      linear-gradient(135deg, rgb(251 111 48 / 16%), transparent 52%),
-      var(--color-surface);
+    padding: 16px 18px;
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__overview-status {
@@ -643,22 +635,15 @@ async function copyInvitation(value: string) {
 
   &__overview-refresh {
     display: grid;
-    flex: 0 0 auto;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    padding: 0;
+    width: 44px;
+    height: 44px;
     margin-left: auto;
-    font-size: 16px;
-    color: var(--color-primary);
+    font-size: 18px;
+    color: var(--color-text-2);
     cursor: pointer;
     background: transparent;
     border: 0;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
-    }
   }
 
   &__section-heading {
@@ -667,23 +652,10 @@ async function copyInvitation(value: string) {
     align-items: center;
   }
 
-  &__section-icon {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    font-size: 18px;
-    color: var(--color-primary);
-    background: rgb(251 111 48 / 13%);
-    border: 1px solid rgb(251 111 48 / 24%);
-    border-radius: 8px;
-  }
-
   &__section-title {
     margin: 0;
-    font-size: 18px;
-    font-weight: 680;
+    font-size: 20px;
+    font-weight: 550;
     line-height: 1.3;
     letter-spacing: 0;
   }
@@ -697,34 +669,28 @@ async function copyInvitation(value: string) {
 
   &__invitation-fields {
     display: grid;
-    gap: 4px;
-    margin-top: 8px;
+    gap: 10px;
   }
 
   &__invitation-field {
     display: grid;
-    grid-template-columns: minmax(72px, auto) minmax(0, 1fr) 34px;
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 4px 10px;
     align-items: center;
-    min-height: 44px;
-    padding: 4px 4px 4px 8px;
-    background: rgb(13 15 53 / 28%);
-    border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: 6px;
   }
 
   &__field-label {
-    font-size: 14px;
+    grid-column: 1;
+    font-size: 12px;
     color: var(--color-text-2);
   }
 
   &__code {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 19px;
-    font-weight: 720;
-    color: var(--color-warning);
-    white-space: nowrap;
+    grid-column: 1;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.1em;
   }
 
   &__link {
@@ -738,75 +704,56 @@ async function copyInvitation(value: string) {
 
   &__copy {
     display: grid;
+    grid-row: 1 / 3;
+    grid-column: 2;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    font-size: 16px;
-    color: var(--color-primary);
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    color: var(--color-text);
     cursor: pointer;
-    background: rgb(251 111 48 / 10%);
-    border: 1px solid rgb(251 111 48 / 24%);
-    border-radius: 6px;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
-    }
+    background: var(--color-surface-soft);
+    border: 0;
+    border-radius: var(--radius-icon);
   }
 
   &__summary-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 3px;
-    margin: 8px 0 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+    margin: 12px 0 18px;
   }
 
   &__summary-item {
-    display: grid;
-    gap: 4px;
-    align-content: center;
-    justify-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     min-width: 0;
-    min-height: 72px;
-    padding: 6px 2px;
-    text-align: center;
-    background: rgb(13 15 53 / 24%);
-    border: 1px solid rgb(255 255 255 / 7%);
-    border-radius: 6px;
   }
 
   &__summary-label {
-    display: grid;
-    gap: 4px;
-    place-items: center;
-    min-width: 0;
     font-size: 12px;
-    line-height: 1.25;
+    line-height: 1.5;
     color: var(--color-text-2);
 
     .van-icon {
-      flex: 0 0 auto;
-      font-size: 13px;
-      color: var(--color-info);
+      display: none;
     }
   }
 
   &__summary-value {
-    margin: 0;
-    font-size: 21px;
-    font-weight: 720;
-    line-height: 1;
+    margin: auto 0 0;
+    font-size: 27px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
   }
 
   &__tier-progress {
     display: grid;
-    gap: 8px;
-    padding: 10px;
-    margin-top: 8px;
-    background: rgb(13 15 53 / 24%);
-    border: 1px solid rgb(255 255 255 / 7%);
-    border-radius: 6px;
+    gap: 10px;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--color-edge);
   }
 
   &__tier-heading,
@@ -846,23 +793,23 @@ async function copyInvitation(value: string) {
     padding: 3px 6px;
     font-size: 13px;
     color: var(--color-info);
-    background: rgb(103 214 197 / 11%);
-    border: 1px solid rgb(103 214 197 / 22%);
+    background: color-mix(in srgb, var(--color-info) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-info) 22%, transparent);
     border-radius: 5px;
   }
 
   &__level-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 3px;
-    padding: 3px;
-    margin-top: 8px;
-    background: rgb(13 15 53 / 26%);
-    border-radius: 7px;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin-top: 14px;
+    background: var(--color-recessed);
+    border-radius: 12px;
   }
 
   &__level-tab {
     display: grid;
+    flex: 1;
     gap: 3px;
     min-width: 0;
     min-height: 48px;
@@ -877,7 +824,7 @@ async function copyInvitation(value: string) {
     &--active {
       color: var(--color-on-primary);
       background: var(--color-accent);
-      box-shadow: 0 5px 14px rgb(13 15 53 / 24%);
+      box-shadow: var(--shadow-panel);
     }
 
     &:focus-visible {
@@ -906,9 +853,9 @@ async function copyInvitation(value: string) {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0;
-    background: rgb(13 15 53 / 22%);
-    border: 1px solid rgb(255 255 255 / 7%);
-    border-radius: 6px;
+    background: color-mix(in srgb, var(--color-canvas) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-text) 7%, transparent);
+    border-radius: var(--radius-card);
   }
 
   &__level-metric {
@@ -919,7 +866,8 @@ async function copyInvitation(value: string) {
     text-align: center;
 
     & + & {
-      border-left: 1px solid rgb(255 255 255 / 7%);
+      border-left: 1px solid
+        color-mix(in srgb, var(--color-text) 7%, transparent);
     }
 
     dt {
@@ -955,10 +903,8 @@ async function copyInvitation(value: string) {
   }
 
   &__customer {
-    padding: 8px;
-    background: rgb(13 15 53 / 22%);
-    border: 1px solid rgb(255 255 255 / 7%);
-    border-radius: 7px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--color-edge);
   }
 
   &__customer-identity {
@@ -1023,8 +969,8 @@ async function copyInvitation(value: string) {
     font-size: 12px;
     font-weight: 700;
     color: var(--color-warning);
-    background: rgb(231 195 145 / 10%);
-    border: 1px solid rgb(231 195 145 / 20%);
+    background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 20%, transparent);
     border-radius: 5px;
   }
 
@@ -1040,15 +986,13 @@ async function copyInvitation(value: string) {
   &__customer-finance {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-    margin: 6px 0 0;
+    gap: 16px;
+    margin: 12px 0 0;
 
     div {
-      display: grid;
-      gap: 3px;
-      padding: 6px;
-      background: rgb(255 255 255 / 4%);
-      border-radius: 5px;
+      padding: 0;
+      background: transparent;
+      border: 0;
     }
 
     dt {
@@ -1057,68 +1001,23 @@ async function copyInvitation(value: string) {
     }
 
     dd {
-      margin: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-size: 15px;
-      font-weight: 650;
-      white-space: nowrap;
-
-      span {
-        margin-right: 2px;
-        font-size: 12px;
-        color: var(--color-text-2);
-      }
+      margin: 4px 0 0;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
     }
   }
 }
 
-:root.van-theme-light .team-page {
-  &__invitation,
-  &__overview,
-  &__overview-status,
-  &__customers {
-    border-color: rgb(13 15 53 / 8%);
-  }
-
-  &__invitation-field,
-  &__summary-item,
-  &__level-tabs,
-  &__level-summary,
-  &__customer {
-    background: rgb(13 15 53 / 4%);
-    border-color: rgb(13 15 53 / 8%);
-  }
-
-  &__level-metric + .team-page__level-metric {
-    border-color: rgb(13 15 53 / 8%);
-  }
-
-  &__customer-finance div {
-    background: rgb(13 15 53 / 4%);
-  }
+.team-page__overview {
+  padding: 0 2px;
 }
 
-@media (max-width: 359px) {
-  .team-page {
-    &__content {
-      padding-inline: 8px;
-    }
+.team-page__invitation-field + .team-page__invitation-field {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-edge);
+}
 
-    &__invitation,
-    &__overview,
-    &__customers {
-      padding: 14px;
-    }
-
-    &__invitation-field {
-      grid-template-columns: minmax(58px, auto) minmax(0, 1fr) 36px;
-      gap: 7px;
-    }
-
-    &__level-metric {
-      padding-inline: 4px;
-    }
-  }
+.team-page__member-refresh {
+  min-height: calc(100dvh - var(--van-nav-bar-height) - 24px);
 }
 </style>

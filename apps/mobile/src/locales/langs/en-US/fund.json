@@ -3,12 +3,12 @@
   "accountSummary": "Fund overview",
   "balance": "Account balance",
   "balanceDetails": "Balance details",
-  "bank": "Bank cards",
+  "bank": "Bank account",
   "deposit": "Deposit",
   "depositTotal": "Total deposits",
   "quickActions": "Fund services",
   "records": "Fund records",
-  "title": "Fund",
+  "title": "Funds",
   "withdraw": "Withdraw",
   "withdrawalTotal": "Total withdrawals"
 }

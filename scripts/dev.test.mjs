@@ -73,6 +73,32 @@ afterEach(async () => {
 });
 
 describe('development launcher configuration', () => {
+  it.each([undefined, '127.0.0.1', '::1'])(
+    'does not reserve an occupied listener port (%s)',
+    async (host) => {
+      const listener = createServer();
+      await new Promise((resolve, reject) => {
+        listener.once('error', reject);
+        listener.listen({ host, port: 0 }, resolve);
+      });
+      let reservation;
+      try {
+        const address = listener.address();
+        if (!address || typeof address === 'string') {
+          throw new Error('Expected a TCP listener');
+        }
+        reservation = await tryReservePort(address.port);
+        expect(reservation).toBeNull();
+        expect(listener.listening).toBe(true);
+      } finally {
+        await reservation?.release();
+        await new Promise((resolve, reject) => {
+          listener.close((error) => (error ? reject(error) : resolve()));
+        });
+      }
+    },
+  );
+
   it('reads each service starting port from its owning configuration', async () => {
     const root = await createRepositoryConfig();
 
@@ -92,23 +118,6 @@ describe('development launcher configuration', () => {
         occupiedPorts.has(port) ? null : { port, release },
       ),
     ).resolves.toEqual({ port: 5090, release });
-  });
-
-  it('rejects a port occupied on localhost without closing its listener', async () => {
-    const existing = createServer();
-    await new Promise((resolve, reject) => {
-      existing.once('error', reject);
-      existing.listen({ host: 'localhost', port: 0 }, resolve);
-    });
-    let reservation;
-    try {
-      reservation = await tryReservePort(existing.address().port);
-      expect(reservation).toBeNull();
-      expect(existing.listening).toBe(true);
-    } finally {
-      await reservation?.release();
-      await new Promise((resolve) => existing.close(resolve));
-    }
   });
 
   it('reserves selected ports so services never receive the same port', async () => {

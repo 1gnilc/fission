@@ -7,8 +7,6 @@ import { onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
-import HeroImage from '#/assets/images/auth/hero-background.webp';
-import Logo from '#/assets/images/logo/logo-alt.png';
 import Locale from '#/components/locale/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 import { resolveRedirect } from '#/router/redirect';
@@ -45,9 +43,6 @@ onMounted(() => {
   }
   if (typeof route.query.phone === 'string') form.phone = route.query.phone;
 });
-const heroStyle = {
-  backgroundImage: `linear-gradient(135deg, rgb(8 30 48 / 24%), rgb(8 30 48 / 86%)), url(${HeroImage})`,
-};
 
 function selectDialCode(action: DialCodeAction) {
   dialCode.value = action.value;
@@ -89,13 +84,13 @@ async function submit() {
 
 <template>
   <main class="mobile-page login-page">
-    <section class="login-page__hero" :style="heroStyle">
+    <section class="login-page__hero">
       <NavBar
         class="login-page__nav"
         fixed
         left-arrow
         :border="false"
-        :placeholder="false"
+        placeholder
         :title="t('login.title')"
       >
         <template #right>
@@ -106,10 +101,9 @@ async function submit() {
       <div class="login-page__hero-content">
         <div class="login-page__brand">
           <span class="login-page__brand-mark">
-            <img :src="Logo" :alt="t('home.title')" />
+            <span aria-hidden="true">qi.</span>
           </span>
           <div>
-            <span class="login-page__brand-name">{{ t('home.title') }}</span>
             <h1 class="login-page__heading">{{ t('login.heading') }}</h1>
           </div>
         </div>
@@ -118,20 +112,7 @@ async function submit() {
 
     <section class="login-page__content">
       <div class="login-page__panel">
-        <div
-          class="login-page__mode"
-          role="tablist"
-          :aria-label="t('login.title')"
-        >
-          <span class="login-page__mode-active" role="tab" aria-selected="true">
-            {{ t('login.mode') }}
-          </span>
-          <van-icon
-            class="login-page__mode-icon"
-            name="shield-o"
-            :aria-label="t('login.mode')"
-          />
-        </div>
+        <p class="login-page__form-caption">{{ t('login.mode') }}</p>
 
         <van-form class="login-page__form" @submit="submit">
           <div class="login-page__field-group">
@@ -226,179 +207,70 @@ async function submit() {
 
 <style scoped lang="scss">
 .login-page {
-  --login-gutter: clamp(12px, 4vw, 20px);
-
   min-height: 100dvh;
   overflow: hidden;
-  background: var(--color-canvas);
-
-  @media (max-width: 359px) {
-    --login-gutter: 12px;
-
-    &__panel {
-      padding-right: 12px;
-      padding-left: 12px;
-    }
-
-    &__hero {
-      min-height: 232px;
-    }
-  }
-
-  @media (min-width: 600px) {
-    &__panel {
-      padding-right: 24px;
-      padding-left: 24px;
-    }
-  }
-
-  @media (max-height: 620px) {
-    &__hero {
-      min-height: 202px;
-    }
-
-    &__hero-content {
-      bottom: 24px;
-    }
-
-    &__brand-mark {
-      width: 48px;
-      height: 48px;
-
-      img {
-        width: 44px;
-        height: 44px;
-      }
-    }
-
-    &__heading {
-      font-size: 24px;
-    }
-  }
+  background: var(--color-page-gradient);
 
   &__hero {
-    position: relative;
-    min-height: 258px;
-    overflow: hidden;
-    background-color: var(--color-surface-deep);
-    background-position: center;
-    background-size: cover;
+    background: transparent;
   }
 
   &__nav {
     --van-nav-bar-background: transparent;
-    --van-nav-bar-icon-color: #fff;
-    --van-nav-bar-text-color: #fff;
-    --van-nav-bar-title-text-color: #fff;
+    --van-nav-bar-icon-color: var(--color-text);
+    --van-nav-bar-text-color: var(--color-text);
+    --van-nav-bar-title-text-color: var(--color-text);
 
     position: relative;
     z-index: 1;
   }
 
   &__hero-content {
-    position: absolute;
-    right: var(--login-gutter);
-    bottom: 36px;
-    left: var(--login-gutter);
-    z-index: 1;
+    padding: 22px var(--page-inset) 24px;
   }
 
   &__brand {
     display: flex;
-    gap: 14px;
+    gap: 16px;
     align-items: center;
-    width: min(100%, 360px);
-    margin: 0 auto;
-    color: #fff;
+    color: var(--color-text);
   }
 
   &__brand-mark {
     display: grid;
-    flex: none;
+    flex: 0 0 auto;
     place-items: center;
-    width: 58px;
-    height: 58px;
-    overflow: hidden;
-    background: rgb(255 255 255 / 92%);
-    border: 1px solid rgb(255 255 255 / 34%);
-    border-radius: 16px;
-    box-shadow: 0 12px 28px rgb(0 0 0 / 24%);
-
-    img {
-      width: 54px;
-      height: 54px;
-      object-fit: contain;
-    }
-  }
-
-  &__brand-name {
-    display: block;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.2;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    opacity: 0.76;
+    width: 52px;
+    height: 52px;
+    font-size: 38px;
+    font-weight: 650;
+    color: var(--color-primary);
+    letter-spacing: -0.04em;
   }
 
   &__heading {
-    margin: 4px 0 0;
-    font-size: clamp(26px, 7vw, 34px);
-    font-weight: 750;
-    line-height: 1.15;
-    letter-spacing: 0;
+    margin: 0;
+    font-size: 30px;
+    font-weight: 550;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
   }
 
   &__content {
-    position: relative;
-    z-index: 2;
-    width: min(100%, 560px);
-    padding: 0 var(--login-gutter) max(28px, env(safe-area-inset-bottom));
-    margin: -18px auto 0;
+    padding: 0 var(--page-inset) max(28px, env(safe-area-inset-bottom));
   }
 
   &__panel {
-    padding: 20px 14px 24px;
+    padding: 22px 18px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 20px 20px 0 0;
-    box-shadow: 0 -12px 32px rgb(0 0 0 / 14%);
-  }
-
-  &__mode {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 46px;
-    padding: 4px 6px 4px 4px;
-    background: var(--color-surface-alt);
-    border-radius: 12px;
-  }
-
-  &__mode-active {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 38px;
-    padding: 0 18px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #fff;
-    background: var(--color-primary);
-    border-radius: 9px;
-    box-shadow: 0 5px 12px rgb(251 111 48 / 24%);
-  }
-
-  &__mode-icon {
-    margin-right: 8px;
-    font-size: 20px;
-    color: var(--color-text-2);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__form {
     display: grid;
-    gap: 18px;
-    margin-top: 22px;
+    gap: 20px;
+    margin-top: 20px;
   }
 
   &__field-group {
@@ -456,7 +328,8 @@ async function submit() {
     cursor: pointer;
     background: transparent;
     border: 0;
-    border-right: 1px solid rgb(13 15 53 / 12%);
+    border-right: 1px solid
+      color-mix(in srgb, var(--color-canvas) 12%, transparent);
   }
 
   &__dial-code:focus-visible,
@@ -483,7 +356,7 @@ async function submit() {
     font-weight: 700;
     border: 0;
     border-radius: var(--radius-button);
-    box-shadow: 0 8px 18px rgb(251 111 48 / 22%);
+    box-shadow: var(--shadow-panel);
   }
 
   &__text-action {
@@ -534,5 +407,11 @@ async function submit() {
   :deep(.van-field__button) {
     padding-left: 8px;
   }
+}
+
+.login-page__form-caption {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-2);
 }
 </style>

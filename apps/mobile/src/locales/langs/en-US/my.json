@@ -5,7 +5,7 @@
   "confirm": "Confirm",
   "balance": "Account balance",
   "balanceDetails": "Balance details",
-  "bank": "Bank cards",
+  "bank": "Bank account",
   "companyProfile": "Company profile",
   "deposit": "Deposit",
   "depositTotal": "Total deposits",
@@ -15,14 +15,14 @@
   "logout": "Sign out",
   "logoutConfirm": "Are you sure you want to sign out?",
   "lottery": "Lucky draw",
-  "messages": "Messages",
   "platinum": "Platinum",
   "quickActions": "Quick actions",
   "security": "Security",
   "services": "Account services",
   "support": "Customer support",
   "tiers": "Referral Tiers",
-  "title": "My",
+  "title": "Account",
   "withdraw": "Withdraw",
-  "withdrawalTotal": "Total withdrawals"
+  "withdrawalTotal": "Total withdrawals",
+  "comingSoon": "Coming soon"
 }

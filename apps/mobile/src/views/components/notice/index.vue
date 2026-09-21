@@ -72,17 +72,14 @@ function close() {
 .notice-dialog {
   display: flex;
   flex-direction: column;
-  width: 360px;
-  max-width: calc(100vw - 24px);
-  min-height: min(360px, calc(100vh - 32px));
-  min-height: min(360px, calc(100dvh - 32px));
+  width: 394px;
+  max-width: calc(100vw - 36px);
   max-height: min(680px, calc(100vh - 24px));
   max-height: min(680px, calc(100dvh - 24px));
   overflow: hidden;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  box-shadow: 0 20px 48px rgb(0 0 0 / 35%);
+  background: var(--color-surface-solid);
+  border-radius: var(--radius-popup);
+  box-shadow: var(--shadow-panel);
 
   &__header,
   &__footer {
@@ -90,32 +87,31 @@ function close() {
   }
 
   &__header {
-    display: flex;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 12px;
     align-items: center;
-    padding: 16px 18px;
-    background: var(--color-nav);
-    border-bottom: 1px solid var(--color-border);
+    padding: 20px 22px;
   }
 
   &__mark {
     display: grid;
     flex: none;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    color: var(--color-on-primary);
-    background: var(--color-primary);
-    border-radius: 8px;
+    justify-self: start;
+    width: 32px;
+    height: 32px;
+    color: var(--color-text-2);
   }
 
   &__title {
-    flex: 1;
+    grid-row: 2;
+    grid-column: 1 / -1;
     min-width: 0;
     margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 1.4;
+    font-size: 22px;
+    font-weight: 550;
+    line-height: 1.3;
     color: var(--color-text);
     text-align: left;
     overflow-wrap: anywhere;
@@ -124,16 +120,18 @@ function close() {
   &__close {
     display: grid;
     flex: none;
+    grid-row: 1;
+    grid-column: 2;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     font-size: 20px;
     color: var(--color-text);
     cursor: pointer;
-    background: transparent;
+    background: var(--color-recessed);
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-round);
 
     &:focus-visible {
       outline: 2px solid var(--color-focus);
@@ -143,17 +141,13 @@ function close() {
 
   &__body {
     flex: 1 1 auto;
-    width: calc(100% - 32px);
+    width: 100%;
     min-width: 0;
     min-height: 0;
-    padding: 18px;
-    margin: 16px;
+    padding: 0 22px 24px;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    color: #263238;
-    background: #f8fafc;
-    border: 1px solid #e3eaf0;
-    border-radius: 8px;
+    color: var(--color-text);
     -webkit-overflow-scrolling: touch;
   }
 
@@ -163,16 +157,17 @@ function close() {
   }
 
   &__footer {
-    padding: 0 16px 16px;
+    padding: 18px 22px 22px;
+    border-top: 1px solid var(--color-edge);
   }
 
   &__confirm {
-    height: 42px;
+    height: 46px;
     font-weight: 600;
     color: var(--color-on-primary);
     background: var(--color-primary);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-button);
   }
 }
 </style>

@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -61,15 +62,7 @@ async function loadStartingPorts(root = repositoryRoot) {
   };
 }
 
-async function tryReservePort(port) {
-  // macOS permits a wildcard bind alongside an existing localhost listener.
-  const loopback = await reservePortAtAddress(port, 'localhost');
-  if (!loopback) return null;
-  await loopback.release();
-  return reservePortAtAddress(port);
-}
-
-function reservePortAtAddress(port, host) {
+function tryReserveAddress(port, host) {
   return new Promise((resolveReservation, reject) => {
     const server = createServer();
     server.unref();
@@ -96,6 +89,24 @@ function reservePortAtAddress(port, host) {
       });
     });
   });
+}
+
+async function tryReservePort(port) {
+  // A wildcard bind can coexist with an occupied loopback address on macOS.
+  const hosts = ['127.0.0.1'];
+  if (
+    Object.values(networkInterfaces()).some((addresses) =>
+      addresses?.some(({ address }) => address === '::1'),
+    )
+  ) {
+    hosts.push('::1');
+  }
+  for (const host of hosts) {
+    const reservation = await tryReserveAddress(port, host);
+    if (!reservation) return null;
+    await reservation.release();
+  }
+  return tryReserveAddress(port);
 }
 
 async function reserveAvailablePort(

@@ -5,7 +5,7 @@
   "confirm": "Tabbatar",
   "balance": "Ma'aunin asusu",
   "balanceDetails": "Bayanan ma'auni",
-  "bank": "Katunan banki",
+  "bank": "Asusun banki",
   "companyProfile": "Bayanan kamfani",
   "deposit": "Ajiya",
   "depositTotal": "Jimillar asalin ajiya",
@@ -15,14 +15,14 @@
   "logout": "Fita",
   "logoutConfirm": "Ka tabbata kana son fita?",
   "lottery": "Cacar sa'a",
-  "messages": "Sakonnin ciki",
   "platinum": "Platinum",
   "quickActions": "Ayyuka masu sauri",
   "security": "Tsaro",
   "services": "Ayyukan asusu",
   "support": "Taimakon abokan ciniki",
   "tiers": "Matakan Gayyata",
-  "title": "Nawa",
+  "title": "Asusu",
   "withdraw": "Cire kuɗi",
-  "withdrawalTotal": "Jimillar kuɗin da aka cire"
+  "withdrawalTotal": "Jimillar kuɗin da aka cire",
+  "comingSoon": "Na zuwa nan ba da jimawa ba"
 }

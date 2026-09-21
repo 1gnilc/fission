@@ -24,7 +24,8 @@ const route = useRoute();
 
   &--tabbar {
     padding-bottom: calc(
-      var(--mobile-tabbar-height) + env(safe-area-inset-bottom)
+      var(--mobile-tabbar-height) + var(--mobile-tabbar-inset) + 16px +
+        env(safe-area-inset-bottom)
     );
   }
 }

@@ -322,7 +322,7 @@ async function copyInvitation(value: string, successMessage: string) {
   min-height: 100dvh;
   padding-bottom: max(8px, env(safe-area-inset-bottom));
   color: var(--color-text);
-  background: var(--color-canvas);
+  background: var(--color-page-gradient);
 
   :deep(.van-nav-bar) {
     background: var(--color-nav);
@@ -345,10 +345,10 @@ async function copyInvitation(value: string, successMessage: string) {
     padding-top: 24px;
     padding-bottom: 24px;
     overflow: hidden;
-    color: var(--color-on-primary);
+    color: var(--color-text);
     text-align: center;
-    background: var(--color-surface-deep);
-    border-top: 4px solid var(--color-primary);
+    background: var(--color-surface-solid);
+    border-top: 1px solid var(--color-edge);
     isolation: isolate;
 
     > :not(.invite-page__poster-background) {
@@ -372,9 +372,9 @@ async function copyInvitation(value: string, successMessage: string) {
     max-width: 340px;
     margin: 0;
     font-size: 24px;
-    font-weight: 700;
+    font-weight: 550;
     line-height: 1.2;
-    color: var(--color-on-primary);
+    color: var(--color-text);
     letter-spacing: 0;
   }
 
@@ -388,9 +388,9 @@ async function copyInvitation(value: string, successMessage: string) {
     overflow: hidden;
     outline: 4px solid color-mix(in srgb, var(--color-text) 18%, transparent);
     outline-offset: 4px;
-    background: #fff;
-    border: 1px solid #fff;
-    border-radius: 8px;
+    background: var(--color-surface-solid);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
   }
 
   &__qr-image {
@@ -401,7 +401,7 @@ async function copyInvitation(value: string, successMessage: string) {
   }
 
   &__qr-status {
-    color: var(--color-field-muted);
+    color: var(--color-text-2);
 
     &--error {
       display: flex;
@@ -429,7 +429,7 @@ async function copyInvitation(value: string, successMessage: string) {
     :deep(.van-button) {
       min-height: 44px;
       font-size: 16px;
-      border-radius: 8px;
+      border-radius: var(--radius-card);
     }
 
     :deep(.van-button__text) {
@@ -455,7 +455,7 @@ async function copyInvitation(value: string, successMessage: string) {
 
   &__details {
     display: grid;
-    grid-template-columns: minmax(128px, 0.8fr) minmax(0, 1.4fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 
@@ -475,9 +475,9 @@ async function copyInvitation(value: string, successMessage: string) {
     min-height: 76px;
     padding: 8px 4px;
     text-align: center;
-    background: rgb(13 15 53 / 24%);
-    border: 1px solid rgb(255 255 255 / 7%);
-    border-radius: 6px;
+    background: color-mix(in srgb, var(--color-canvas) 24%, transparent);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
   }
 
   &__summary-label {
@@ -507,11 +507,11 @@ async function copyInvitation(value: string, successMessage: string) {
     grid-template-columns: minmax(0, 1fr) 44px;
     gap: 8px;
     align-items: center;
-    min-height: 72px;
-    padding: 8px;
-    background: var(--color-canvas);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    min-height: 64px;
+    padding: 10px 12px;
+    background: var(--color-page-gradient);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
   }
 
   &__detail-copy {
@@ -525,14 +525,16 @@ async function copyInvitation(value: string, successMessage: string) {
     font-variant-numeric: tabular-nums;
     line-height: 1.25;
     letter-spacing: 0;
+    white-space: nowrap;
   }
 
   &__link {
     overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 12px;
     line-height: 1.45;
     color: var(--color-text);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
 
   &__copy-control {
@@ -544,9 +546,9 @@ async function copyInvitation(value: string, successMessage: string) {
     font-size: 18px;
     color: var(--color-primary);
     cursor: pointer;
-    background: var(--color-surface-alt);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    background: var(--color-surface-soft);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
 
     &:focus-visible {
       outline: 2px solid var(--color-focus);
@@ -557,7 +559,7 @@ async function copyInvitation(value: string, successMessage: string) {
   &__recommendation {
     margin-top: 8px;
     background: var(--color-surface);
-    border-top: 4px solid var(--color-primary);
+    border-top: 1px solid var(--color-edge);
   }
 
   &__recommendation-lines {
@@ -604,7 +606,7 @@ async function copyInvitation(value: string, successMessage: string) {
     padding: 8px 0;
     margin-top: 8px;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 550;
     line-height: 1.4;
     border-top: 1px solid var(--color-primary);
     border-bottom: 1px solid var(--color-primary);
@@ -622,8 +624,7 @@ async function copyInvitation(value: string, successMessage: string) {
     padding: 10px 12px;
     font-size: 12px;
     line-height: 1.4;
-    background: var(--color-surface-alt);
-    border-left: 3px solid var(--color-primary);
+    background: var(--color-surface-soft);
 
     &:nth-child(2) {
       border-left-color: var(--color-info);
@@ -646,7 +647,7 @@ async function copyInvitation(value: string, successMessage: string) {
     padding-top: 8px;
     margin-top: 8px;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 550;
     line-height: 1.4;
     color: var(--color-primary);
     border-top: 1px solid var(--color-border);

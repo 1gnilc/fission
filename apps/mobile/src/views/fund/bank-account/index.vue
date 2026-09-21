@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { getWithdrawalAccount } from '#/api/core';
+import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 
 import {
@@ -137,7 +138,7 @@ onMounted(() => void loadAccount());
         >
           {{ t('bankAccount.retry') }}
         </van-button>
-        <van-empty v-else :description="t('bankAccount.empty')" />
+        <EmptyState v-else :description="t('bankAccount.empty')" />
       </div>
     </van-pull-refresh>
   </main>
@@ -195,9 +196,9 @@ onMounted(() => void loadAccount());
     text-align: left;
     cursor: pointer;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    box-shadow: 0 10px 26px rgb(13 15 53 / 18%);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__account-header {
@@ -215,7 +216,7 @@ onMounted(() => void loadAccount());
     font-size: 19px;
     color: var(--color-on-primary);
     background: var(--color-accent);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   &__bank-copy {

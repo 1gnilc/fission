@@ -2,6 +2,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { createPinia, setActivePinia } from 'pinia';
 import { NavBar as VantNavBar } from 'vant';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +17,10 @@ vi.mock('#/components/locale/index.vue', () => ({
 }));
 
 enableAutoUnmount(afterEach);
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.useFakeTimers();
+});
 afterEach(() => {
   vi.runOnlyPendingTimers();
   vi.useRealTimers();

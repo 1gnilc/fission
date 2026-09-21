@@ -31,7 +31,7 @@ describe('locale selector', () => {
 
     expect(preferences.locale).toBe('yo-NG');
     await vi.waitFor(() => {
-      expect($t('my.title')).toBe('Tèmi');
+      expect($t('my.title')).toBe('Akọọlẹ');
       expect(sheet.props('show')).toBe(false);
     });
   });

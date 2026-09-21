@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 
 import { getCurrentAboutUsContent } from '#/api/core';
 import RichTextBody from '#/components/content/rich-text-body.vue';
+import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 
 const { t } = useI18n();
@@ -48,14 +49,14 @@ onMounted(load);
       <RichTextBody class="about-us-page__rich-text" :content="content.body" />
     </article>
     <div v-else class="about-us-page__state">
-      <van-empty :description="t('aboutUs.empty')" />
+      <EmptyState :description="t('aboutUs.empty')" />
     </div>
   </main>
 </template>
 
 <style scoped lang="scss">
 .about-us-page {
-  background: var(--color-canvas);
+  background: var(--color-page-gradient);
 
   &__state {
     display: grid;
@@ -69,15 +70,15 @@ onMounted(load);
 
   &__content {
     min-height: calc(100dvh - 46px);
-    padding: 24px 18px max(40px, env(safe-area-inset-bottom));
+    padding: 12px 10px max(20px, env(safe-area-inset-bottom));
   }
 }
 
 @media (max-width: 359px) {
   .about-us-page {
     &__content {
-      padding-right: 14px;
-      padding-left: 14px;
+      padding-right: 8px;
+      padding-left: 8px;
     }
   }
 }

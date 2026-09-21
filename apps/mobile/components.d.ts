@@ -13,6 +13,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AuthLayout: typeof import('./src/components/auth/auth-layout.vue')['default']
+    EmptyState: typeof import('./src/components/empty-state/index.vue')['default']
     Locale: typeof import('./src/components/locale/index.vue')['default']
     NavBar: typeof import('./src/components/nav-bar/index.vue')['default']
     RichTextBody: typeof import('./src/components/content/rich-text-body.vue')['default']
@@ -54,6 +55,7 @@ declare module 'vue' {
 // For TSX support
 declare global {
   const AuthLayout: typeof import('./src/components/auth/auth-layout.vue')['default']
+  const EmptyState: typeof import('./src/components/empty-state/index.vue')['default']
   const Locale: typeof import('./src/components/locale/index.vue')['default']
   const NavBar: typeof import('./src/components/nav-bar/index.vue')['default']
   const RichTextBody: typeof import('./src/components/content/rich-text-body.vue')['default']

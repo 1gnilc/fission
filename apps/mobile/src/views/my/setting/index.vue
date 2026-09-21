@@ -424,15 +424,14 @@ function formatPhoneIdentity() {
     display: grid;
     gap: 14px;
     align-content: start;
-    padding: 16px 12px 24px;
+    padding: var(--space-xl) var(--page-inset) 24px;
   }
 
   &__group {
     overflow: hidden;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgb(7 21 34 / 14%);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__item {
@@ -458,7 +457,7 @@ function formatPhoneIdentity() {
     }
 
     &:active {
-      background: var(--color-surface-alt);
+      background: var(--color-surface-soft);
     }
 
     &:focus-visible {
@@ -475,8 +474,8 @@ function formatPhoneIdentity() {
     height: 40px;
     font-size: 21px;
     color: var(--setting-item-accent);
-    background: var(--color-surface-alt);
-    border-radius: 8px;
+    background: var(--color-surface-soft);
+    border-radius: var(--radius-card);
   }
 
   &__item-copy {
@@ -517,7 +516,7 @@ function formatPhoneIdentity() {
     width: 48px;
     height: 48px;
     overflow: hidden;
-    background: var(--color-surface-deep);
+    background: var(--color-surface-solid);
     border: 2px solid var(--color-border);
     border-radius: 50%;
   }
@@ -543,7 +542,7 @@ function formatPhoneIdentity() {
 
   &__dialog-field {
     width: 100%;
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   &__radio-options {
@@ -558,9 +557,9 @@ function formatPhoneIdentity() {
     min-width: 0;
     min-height: 44px;
     padding: 10px 14px;
-    background: var(--color-surface-alt);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    background: var(--color-surface-soft);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
   }
 
   :deep(.setting-page__radio-option .van-radio__label) {
@@ -599,18 +598,18 @@ function formatPhoneIdentity() {
   :deep(.van-dialog) {
     max-width: min(88vw, 360px);
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   :deep(.van-dialog__header) {
     padding-top: 20px;
     font-size: 17px;
-    font-weight: 650;
+    font-weight: 550;
   }
 
   :deep(.van-uploader__upload),
   :deep(.van-uploader__preview-image) {
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 }
 

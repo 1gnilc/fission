@@ -8,8 +8,6 @@ import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 
 import { register } from '#/api/core';
-import HeroImage from '#/assets/images/auth/hero-background.webp';
-import Logo from '#/assets/images/logo/logo-alt.png';
 import Locale from '#/components/locale/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 import { resolveRedirect } from '#/router/redirect';
@@ -40,9 +38,6 @@ const showConfirmation = ref(false);
 const { t } = useI18n();
 const auth = useAuthStore();
 const submitting = ref(false);
-const heroStyle = {
-  backgroundImage: `linear-gradient(135deg, rgb(8 30 48 / 24%), rgb(8 30 48 / 86%)), url(${HeroImage})`,
-};
 
 onBeforeRouteLeave((to) => {
   if (to.name === 'privacy-policy') {
@@ -132,13 +127,13 @@ async function submit() {
 
 <template>
   <main class="mobile-page register-page">
-    <section class="register-page__hero" :style="heroStyle">
+    <section class="register-page__hero">
       <NavBar
         class="register-page__nav"
         fixed
         left-arrow
         :border="false"
-        :placeholder="false"
+        placeholder
         :title="t('registration.title')"
       >
         <template #right>
@@ -149,12 +144,9 @@ async function submit() {
       <div class="register-page__hero-content">
         <div class="register-page__brand">
           <span class="register-page__brand-mark">
-            <img :src="Logo" :alt="t('home.title')" />
+            <span aria-hidden="true">qi.</span>
           </span>
           <div>
-            <span class="register-page__brand-name">
-              {{ t('home.title') }}
-            </span>
             <h1 class="register-page__heading">
               {{ t('registration.heading') }}
             </h1>
@@ -165,24 +157,7 @@ async function submit() {
 
     <section class="register-page__content">
       <div class="register-page__panel">
-        <div
-          class="register-page__mode"
-          role="tablist"
-          :aria-label="t('registration.title')"
-        >
-          <span
-            class="register-page__mode-active"
-            role="tab"
-            aria-selected="true"
-          >
-            {{ t('registration.mode') }}
-          </span>
-          <van-icon
-            class="register-page__mode-icon"
-            name="shield-o"
-            :aria-label="t('registration.mode')"
-          />
-        </div>
+        <p class="register-page__form-caption">{{ t('registration.mode') }}</p>
 
         <van-form class="register-page__form" @submit="submit">
           <div class="register-page__field-group">
@@ -344,155 +319,69 @@ async function submit() {
 
 <style scoped lang="scss">
 .register-page {
-  --register-gutter: clamp(12px, 4vw, 20px);
-
   min-height: 100dvh;
   overflow: hidden;
-  background: var(--color-canvas);
-
-  @media (max-width: 359px) {
-    --register-gutter: 12px;
-
-    &__panel {
-      padding-right: 12px;
-      padding-left: 12px;
-    }
-
-    &__hero {
-      min-height: 218px;
-    }
-  }
-
-  @media (min-width: 600px) {
-    &__panel {
-      padding-right: 24px;
-      padding-left: 24px;
-    }
-  }
+  background: var(--color-page-gradient);
 
   &__hero {
-    position: relative;
-    min-height: 236px;
-    overflow: hidden;
-    background-color: var(--color-surface-deep);
-    background-position: center;
-    background-size: cover;
+    background: transparent;
   }
 
   &__nav {
     --van-nav-bar-background: transparent;
-    --van-nav-bar-icon-color: #fff;
-    --van-nav-bar-text-color: #fff;
-    --van-nav-bar-title-text-color: #fff;
+    --van-nav-bar-icon-color: var(--color-text);
+    --van-nav-bar-text-color: var(--color-text);
+    --van-nav-bar-title-text-color: var(--color-text);
 
     position: relative;
     z-index: 1;
   }
 
   &__hero-content {
-    position: absolute;
-    right: var(--register-gutter);
-    bottom: 30px;
-    left: var(--register-gutter);
-    z-index: 1;
+    padding: 22px var(--page-inset) 24px;
   }
 
   &__brand {
     display: flex;
-    gap: 12px;
+    gap: 16px;
     align-items: center;
-    width: min(100%, 390px);
-    margin: 0 auto;
-    color: #fff;
+    color: var(--color-text);
   }
 
   &__brand-mark {
     display: grid;
-    flex: none;
+    flex: 0 0 auto;
     place-items: center;
-    width: 50px;
-    height: 50px;
-    overflow: hidden;
-    background: rgb(255 255 255 / 92%);
-    border: 1px solid rgb(255 255 255 / 34%);
-    border-radius: 14px;
-    box-shadow: 0 10px 22px rgb(0 0 0 / 22%);
-
-    img {
-      width: 46px;
-      height: 46px;
-      object-fit: contain;
-    }
-  }
-
-  &__brand-name {
-    display: block;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.2;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    opacity: 0.76;
+    width: 52px;
+    height: 52px;
+    font-size: 38px;
+    font-weight: 650;
+    color: var(--color-primary);
+    letter-spacing: -0.04em;
   }
 
   &__heading {
-    max-width: 290px;
-    margin: 4px 0 0;
-    font-size: clamp(22px, 6vw, 30px);
-    font-weight: 750;
-    line-height: 1.15;
-    letter-spacing: 0;
+    margin: 0;
+    font-size: 30px;
+    font-weight: 550;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
   }
 
   &__content {
-    position: relative;
-    z-index: 2;
-    width: min(100%, 560px);
-    padding: 0 var(--register-gutter) max(28px, env(safe-area-inset-bottom));
-    margin: -16px auto 0;
+    padding: 0 var(--page-inset) max(28px, env(safe-area-inset-bottom));
   }
 
   &__panel {
-    padding: 18px 14px 24px;
+    padding: 22px 18px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 20px 20px 0 0;
-    box-shadow: 0 -12px 32px rgb(0 0 0 / 14%);
-  }
-
-  &__mode {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    padding: 4px 6px 4px 4px;
-    background: var(--color-surface-alt);
-    border-radius: 12px;
-  }
-
-  &__mode-active {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 36px;
-    padding: 0 16px;
-    font-size: 13px;
-    font-weight: 700;
-    color: #fff;
-    background: var(--color-primary);
-    border-radius: 9px;
-    box-shadow: 0 5px 12px rgb(251 111 48 / 22%);
-  }
-
-  &__mode-icon {
-    margin-right: 8px;
-    font-size: 19px;
-    color: var(--color-text-2);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__form {
     display: grid;
-    gap: 14px;
+    gap: 20px;
     margin-top: 20px;
   }
 
@@ -551,7 +440,8 @@ async function submit() {
     cursor: pointer;
     background: transparent;
     border: 0;
-    border-right: 1px solid rgb(13 15 53 / 12%);
+    border-right: 1px solid
+      color-mix(in srgb, var(--color-canvas) 12%, transparent);
   }
 
   &__dial-code:focus-visible,
@@ -596,7 +486,7 @@ async function submit() {
     font-weight: 700;
     border: 0;
     border-radius: var(--radius-button);
-    box-shadow: 0 8px 18px rgb(251 111 48 / 22%);
+    box-shadow: var(--shadow-panel);
   }
 
   &__text-action {
@@ -643,5 +533,11 @@ async function submit() {
   :deep(.van-field__button) {
     padding-left: 6px;
   }
+}
+
+.register-page__form-caption {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-2);
 }
 </style>
