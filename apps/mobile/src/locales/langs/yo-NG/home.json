@@ -5,7 +5,6 @@
     "title": "Ìkéde",
     "unavailable": "Ìkéde kò sí fún ìgbà díẹ̀."
   },
-  "appDownload": "Gba ohun èlò náà",
   "bannerAlt": "Àwòrán Quality Integration {number}",
   "carousel": "Àkóónú àṣàyàn",
   "features": {
@@ -28,5 +27,9 @@
     "retry": "Gbìyànjú lẹ́ẹ̀kan sí i",
     "unavailable": "Kò sí fún ìgbà díẹ̀"
   },
-  "title": "Quality Integration"
+  "title": "Quality Integration",
+  "invitationDraw": "Yiya ifiwepe",
+  "comingSoon": "N bọ laipẹ",
+  "drawHint": "Yiya ifiwepe n bọ laipẹ.",
+  "inviteDescription": "Pin ifiwepe rẹ ki ẹgbẹ rẹ dagba"
 }

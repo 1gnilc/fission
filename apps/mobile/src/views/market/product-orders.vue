@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { formatDateTime } from '@vben/utils';
 
 import { getProductOrderPage } from '#/api/core';
+import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 import { formatNairaString } from '#/utils/money';
 
@@ -92,14 +93,14 @@ function sumAmounts(values: ProductOrder[]) {
       <van-loading vertical>{{ t('market.loading') }}</van-loading>
     </section>
     <section v-else-if="loadFailed" class="product-orders-page__state">
-      <van-empty :description="t('market.loadFailed')">
+      <EmptyState :description="t('market.loadFailed')">
         <van-button size="small" type="primary" @click="loadOrders">
           {{ t('market.retry') }}
         </van-button>
-      </van-empty>
+      </EmptyState>
     </section>
     <section v-else-if="orders.length === 0" class="product-orders-page__state">
-      <van-empty :description="t('market.productOrders.empty')" />
+      <EmptyState :description="t('market.productOrders.empty')" />
     </section>
     <section v-else class="product-orders-page__records">
       <article
@@ -130,7 +131,14 @@ function sumAmounts(values: ProductOrder[]) {
 
         <div class="product-orders-page__product">
           <figure class="product-orders-page__product-art">
-            <img :src="order.product.imageUrl" :alt="order.product.name" />
+            <img
+              loading="lazy"
+              decoding="async"
+              width="480"
+              height="600"
+              :src="order.product.imageUrl"
+              :alt="order.product.name"
+            />
           </figure>
           <div class="product-orders-page__product-info">
             <span class="product-orders-page__product-index">
@@ -172,7 +180,7 @@ function sumAmounts(values: ProductOrder[]) {
 .product-orders-page {
   min-height: 100dvh;
   padding-bottom: 20px;
-  background: var(--color-canvas);
+  background: var(--color-page-gradient);
 
   &__summary {
     position: relative;
@@ -184,18 +192,8 @@ function sumAmounts(values: ProductOrder[]) {
     margin: 12px;
     overflow: hidden;
     background: var(--color-surface);
-    border: 1px solid rgb(103 214 197 / 22%);
-    border-radius: 6px;
-
-    &::before {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 4px;
-      height: 100%;
-      content: '';
-      background: var(--color-info);
-    }
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
   }
 
   &__summary-label,
@@ -212,7 +210,7 @@ function sumAmounts(values: ProductOrder[]) {
 
   &__summary-value {
     font-size: 32px;
-    font-weight: 800;
+    font-weight: 600;
     line-height: 1.1;
     color: var(--color-info);
   }
@@ -266,8 +264,8 @@ function sumAmounts(values: ProductOrder[]) {
     position: relative;
     overflow: hidden;
     background: var(--color-surface);
-    border: 1px solid rgb(103 214 197 / 22%);
-    border-radius: 6px;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
 
     &::after {
       position: absolute;
@@ -277,8 +275,10 @@ function sumAmounts(values: ProductOrder[]) {
       height: 24px;
       pointer-events: none;
       content: '';
-      border-right: 2px solid rgb(103 214 197 / 52%);
-      border-bottom: 2px solid rgb(103 214 197 / 52%);
+      border-right: 2px solid
+        color-mix(in srgb, var(--color-info) 52%, transparent);
+      border-bottom: 2px solid
+        color-mix(in srgb, var(--color-info) 52%, transparent);
     }
   }
 
@@ -290,7 +290,8 @@ function sumAmounts(values: ProductOrder[]) {
     min-height: 60px;
     padding: 10px 13px;
     background: var(--color-nav);
-    border-bottom: 1px solid rgb(103 214 197 / 14%);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--color-info) 14%, transparent);
   }
 
   &__order-label,
@@ -307,7 +308,7 @@ function sumAmounts(values: ProductOrder[]) {
 
   &__order-number {
     font-size: 16px;
-    font-weight: 700;
+    font-weight: 550;
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
@@ -319,11 +320,11 @@ function sumAmounts(values: ProductOrder[]) {
     align-items: center;
     padding: 5px 8px;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 550;
     line-height: 1.2;
     color: var(--color-info);
-    background: rgb(103 214 197 / 8%);
-    border: 1px solid rgb(103 214 197 / 22%);
+    background: color-mix(in srgb, var(--color-info) 8%, transparent);
+    border: 1px solid var(--color-edge);
     border-radius: 4px;
 
     span {
@@ -331,13 +332,14 @@ function sumAmounts(values: ProductOrder[]) {
       height: 6px;
       background: currentcolor;
       border-radius: 50%;
-      box-shadow: 0 0 0 3px rgb(103 214 197 / 10%);
+      box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--color-info) 10%, transparent);
     }
 
     &--expired {
       color: var(--color-text-2);
-      background: rgb(128 128 128 / 8%);
-      border-color: rgb(128 128 128 / 18%);
+      background: color-mix(in srgb, var(--color-text-2) 8%, transparent);
+      border-color: color-mix(in srgb, var(--color-text-2) 18%, transparent);
     }
   }
 
@@ -355,8 +357,8 @@ function sumAmounts(values: ProductOrder[]) {
     height: 104px;
     margin: 0;
     overflow: hidden;
-    background: #070812;
-    border: 1px solid rgb(103 214 197 / 22%);
+    background: var(--color-field);
+    border: 1px solid var(--color-edge);
     border-radius: 4px;
 
     img {
@@ -375,7 +377,7 @@ function sumAmounts(values: ProductOrder[]) {
     display: inline-block;
     margin-bottom: 3px;
     font-size: 13px;
-    font-weight: 750;
+    font-weight: 550;
     line-height: 1.2;
     color: var(--color-info);
   }
@@ -383,7 +385,7 @@ function sumAmounts(values: ProductOrder[]) {
   &__product-title {
     margin: 0 0 7px;
     font-size: 24px;
-    font-weight: 750;
+    font-weight: 550;
     line-height: 1.2;
     overflow-wrap: anywhere;
   }
@@ -417,15 +419,16 @@ function sumAmounts(values: ProductOrder[]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin: 0;
-    background: rgb(13 15 53 / 22%);
-    border-top: 1px solid rgb(103 214 197 / 14%);
+    background: color-mix(in srgb, var(--color-canvas) 22%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--color-info) 14%, transparent);
 
     div {
       min-width: 0;
       padding: 10px 13px;
 
       &:first-child {
-        border-right: 1px solid rgb(103 214 197 / 14%);
+        border-right: 1px solid
+          color-mix(in srgb, var(--color-info) 14%, transparent);
       }
     }
 
@@ -439,7 +442,7 @@ function sumAmounts(values: ProductOrder[]) {
     dd {
       margin: 0;
       font-size: 21px;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1.2;
       color: var(--color-info);
       overflow-wrap: anywhere;

@@ -1,0 +1,76 @@
+:root {
+  --color-canvas: #0b171d;
+  --color-nav: #112731f5;
+  --color-surface: #314f5df2;
+  --color-surface-solid: #314f5d;
+  --color-surface-soft: #35586a;
+  --color-edge: color-mix(in srgb, var(--color-border) 38%, transparent);
+  --color-recessed: color-mix(
+    in srgb,
+    var(--color-surface) 42%,
+    var(--color-canvas)
+  );
+  --color-field: #132d39;
+  --color-field-text: #ecf6f7;
+  --color-field-muted: #c3d5db;
+  --color-primary: #b7dee0;
+  --color-primary-active: #a6ced1;
+  --color-accent: #b7dee0;
+  --color-success: #b7e3cc;
+  --color-warning: #e2c996;
+  --tier-gold: #e8c882;
+  --tier-platinum: #d9e2e9;
+  --tier-diamond: #b3e2f7;
+  --color-danger: #efb5b0;
+  --color-error: #efb5b0;
+  --color-info: #b7dee0;
+  --color-text: #ecf6f7;
+  --color-text-2: #c3d5db;
+  --color-text-3: #b1c5ce;
+  --color-on-primary: #172d32;
+  --color-on-status: #172d32;
+  --color-border: #678995;
+  --color-focus: #b7dee0;
+  --color-overlay: #050d13b8;
+  --color-toast: #112731f5;
+  --color-page-gradient: linear-gradient(165deg, #0b171d, #10212a 48%, #0d1c24);
+  --shadow-page: 0 12px 36px #00000026;
+  --shadow-panel: inset 0 1px 0 #d9f4f53d, 0 12px 28px #00000026;
+
+  color-scheme: dark;
+}
+
+:root.van-theme-light {
+  --color-canvas: #e9ecec;
+  --color-nav: #f5fbf9ed;
+  --color-surface: #fcffffce;
+  --color-surface-solid: #f4f9f8;
+  --color-surface-soft: #e0ebe8;
+  --color-field: #e6efed;
+  --color-field-text: #203137;
+  --color-field-muted: #51636a;
+  --color-primary: #365b62;
+  --color-primary-active: #284a50;
+  --color-accent: #365b62;
+  --color-success: #26674d;
+  --color-warning: #805b24;
+  --tier-gold: #855c1d;
+  --tier-platinum: #546874;
+  --tier-diamond: #286a8c;
+  --color-danger: #9c4844;
+  --color-error: #9c4844;
+  --color-info: #365b62;
+  --color-text: #203137;
+  --color-text-2: #51636a;
+  --color-text-3: #596b72;
+  --color-on-primary: #fff;
+  --color-on-status: #fff;
+  --color-border: #b5c9c9;
+  --color-focus: #365b62;
+  --color-overlay: #0b171d80;
+  --color-page-gradient: linear-gradient(165deg, #f7fafa, #d5e0e1 48%, #ecf1ef);
+  --shadow-page: 0 12px 36px #36596314;
+  --shadow-panel: 0 9px 24px #36596310;
+
+  color-scheme: light;
+}

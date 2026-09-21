@@ -1,0 +1,819 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-21T07:37:32.393888+00:00",
+  "title": "Design System: Quality Integration · Lamina",
+  "extensions": {
+    "colorMeta": {
+      "dark-primary": {
+        "role": "primary",
+        "displayName": "Dark Primary",
+        "canonical": "#b7dee0",
+        "tonalRamp": [
+          "oklch(15% 0.0409 200.27)",
+          "oklch(26% 0.0409 200.27)",
+          "oklch(38% 0.0409 200.27)",
+          "oklch(49% 0.0409 200.27)",
+          "oklch(61% 0.0409 200.27)",
+          "oklch(72% 0.0409 200.27)",
+          "oklch(84% 0.0409 200.27)",
+          "oklch(95% 0.0409 200.27)"
+        ]
+      },
+      "dark-primary-active": {
+        "role": "primary",
+        "displayName": "Dark Primary Active",
+        "canonical": "#a6ced1",
+        "tonalRamp": [
+          "oklch(15% 0.0424 202.01)",
+          "oklch(26% 0.0424 202.01)",
+          "oklch(38% 0.0424 202.01)",
+          "oklch(49% 0.0424 202.01)",
+          "oklch(61% 0.0424 202.01)",
+          "oklch(72% 0.0424 202.01)",
+          "oklch(84% 0.0424 202.01)",
+          "oklch(95% 0.0424 202.01)"
+        ]
+      },
+      "dark-on-primary": {
+        "role": "neutral",
+        "displayName": "Dark On Primary",
+        "canonical": "#172d32",
+        "tonalRamp": [
+          "oklch(15% 0.0294 213.90)",
+          "oklch(26% 0.0294 213.90)",
+          "oklch(38% 0.0294 213.90)",
+          "oklch(49% 0.0294 213.90)",
+          "oklch(61% 0.0294 213.90)",
+          "oklch(72% 0.0294 213.90)",
+          "oklch(84% 0.0294 213.90)",
+          "oklch(95% 0.0294 213.90)"
+        ]
+      },
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "Dark Canvas",
+        "canonical": "#0b171d",
+        "tonalRamp": [
+          "oklch(15% 0.0210 230.95)",
+          "oklch(26% 0.0210 230.95)",
+          "oklch(38% 0.0210 230.95)",
+          "oklch(49% 0.0210 230.95)",
+          "oklch(61% 0.0210 230.95)",
+          "oklch(72% 0.0210 230.95)",
+          "oklch(84% 0.0210 230.95)",
+          "oklch(95% 0.0210 230.95)"
+        ]
+      },
+      "dark-nav": {
+        "role": "neutral",
+        "displayName": "Dark Nav",
+        "canonical": "#112731f5",
+        "tonalRamp": [
+          "oklch(15% 0.0337 229.46)",
+          "oklch(26% 0.0337 229.46)",
+          "oklch(38% 0.0337 229.46)",
+          "oklch(49% 0.0337 229.46)",
+          "oklch(61% 0.0337 229.46)",
+          "oklch(72% 0.0337 229.46)",
+          "oklch(84% 0.0337 229.46)",
+          "oklch(95% 0.0337 229.46)"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Dark Surface",
+        "canonical": "#314f5df2",
+        "tonalRamp": [
+          "oklch(15% 0.0427 229.12)",
+          "oklch(26% 0.0427 229.12)",
+          "oklch(38% 0.0427 229.12)",
+          "oklch(49% 0.0427 229.12)",
+          "oklch(61% 0.0427 229.12)",
+          "oklch(72% 0.0427 229.12)",
+          "oklch(84% 0.0427 229.12)",
+          "oklch(95% 0.0427 229.12)"
+        ]
+      },
+      "dark-surface-solid": {
+        "role": "neutral",
+        "displayName": "Dark Surface Solid",
+        "canonical": "#314f5d",
+        "tonalRamp": [
+          "oklch(15% 0.0427 229.12)",
+          "oklch(26% 0.0427 229.12)",
+          "oklch(38% 0.0427 229.12)",
+          "oklch(49% 0.0427 229.12)",
+          "oklch(61% 0.0427 229.12)",
+          "oklch(72% 0.0427 229.12)",
+          "oklch(84% 0.0427 229.12)",
+          "oklch(95% 0.0427 229.12)"
+        ]
+      },
+      "dark-surface-soft": {
+        "role": "neutral",
+        "displayName": "Dark Surface Soft",
+        "canonical": "#35586a",
+        "tonalRamp": [
+          "oklch(15% 0.0502 231.90)",
+          "oklch(26% 0.0502 231.90)",
+          "oklch(38% 0.0502 231.90)",
+          "oklch(49% 0.0502 231.90)",
+          "oklch(61% 0.0502 231.90)",
+          "oklch(72% 0.0502 231.90)",
+          "oklch(84% 0.0502 231.90)",
+          "oklch(95% 0.0502 231.90)"
+        ]
+      },
+      "dark-field": {
+        "role": "neutral",
+        "displayName": "Dark Field",
+        "canonical": "#132d39",
+        "tonalRamp": [
+          "oklch(15% 0.0388 230.18)",
+          "oklch(26% 0.0388 230.18)",
+          "oklch(38% 0.0388 230.18)",
+          "oklch(49% 0.0388 230.18)",
+          "oklch(61% 0.0388 230.18)",
+          "oklch(72% 0.0388 230.18)",
+          "oklch(84% 0.0388 230.18)",
+          "oklch(95% 0.0388 230.18)"
+        ]
+      },
+      "dark-text": {
+        "role": "neutral",
+        "displayName": "Dark Text",
+        "canonical": "#ecf6f7",
+        "tonalRamp": [
+          "oklch(15% 0.0107 204.12)",
+          "oklch(26% 0.0107 204.12)",
+          "oklch(38% 0.0107 204.12)",
+          "oklch(49% 0.0107 204.12)",
+          "oklch(61% 0.0107 204.12)",
+          "oklch(72% 0.0107 204.12)",
+          "oklch(84% 0.0107 204.12)",
+          "oklch(95% 0.0107 204.12)"
+        ]
+      },
+      "dark-text-2": {
+        "role": "neutral",
+        "displayName": "Dark Text 2",
+        "canonical": "#c3d5db",
+        "tonalRamp": [
+          "oklch(15% 0.0212 219.72)",
+          "oklch(26% 0.0212 219.72)",
+          "oklch(38% 0.0212 219.72)",
+          "oklch(49% 0.0212 219.72)",
+          "oklch(61% 0.0212 219.72)",
+          "oklch(72% 0.0212 219.72)",
+          "oklch(84% 0.0212 219.72)",
+          "oklch(95% 0.0212 219.72)"
+        ]
+      },
+      "dark-text-3": {
+        "role": "neutral",
+        "displayName": "Dark Text 3",
+        "canonical": "#b1c5ce",
+        "tonalRamp": [
+          "oklch(15% 0.0253 226.55)",
+          "oklch(26% 0.0253 226.55)",
+          "oklch(38% 0.0253 226.55)",
+          "oklch(49% 0.0253 226.55)",
+          "oklch(61% 0.0253 226.55)",
+          "oklch(72% 0.0253 226.55)",
+          "oklch(84% 0.0253 226.55)",
+          "oklch(95% 0.0253 226.55)"
+        ]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Dark Border",
+        "canonical": "#678995",
+        "tonalRamp": [
+          "oklch(15% 0.0422 221.59)",
+          "oklch(26% 0.0422 221.59)",
+          "oklch(38% 0.0422 221.59)",
+          "oklch(49% 0.0422 221.59)",
+          "oklch(61% 0.0422 221.59)",
+          "oklch(72% 0.0422 221.59)",
+          "oklch(84% 0.0422 221.59)",
+          "oklch(95% 0.0422 221.59)"
+        ]
+      },
+      "dark-success": {
+        "role": "neutral",
+        "displayName": "Dark Success",
+        "canonical": "#b7e3cc",
+        "tonalRamp": [
+          "oklch(15% 0.0556 162.24)",
+          "oklch(26% 0.0556 162.24)",
+          "oklch(38% 0.0556 162.24)",
+          "oklch(49% 0.0556 162.24)",
+          "oklch(61% 0.0556 162.24)",
+          "oklch(72% 0.0556 162.24)",
+          "oklch(84% 0.0556 162.24)",
+          "oklch(95% 0.0556 162.24)"
+        ]
+      },
+      "dark-warning": {
+        "role": "neutral",
+        "displayName": "Dark Warning",
+        "canonical": "#e2c996",
+        "tonalRamp": [
+          "oklch(15% 0.0723 84.76)",
+          "oklch(26% 0.0723 84.76)",
+          "oklch(38% 0.0723 84.76)",
+          "oklch(49% 0.0723 84.76)",
+          "oklch(61% 0.0723 84.76)",
+          "oklch(72% 0.0723 84.76)",
+          "oklch(84% 0.0723 84.76)",
+          "oklch(95% 0.0723 84.76)"
+        ]
+      },
+      "dark-danger": {
+        "role": "neutral",
+        "displayName": "Dark Danger",
+        "canonical": "#efb5b0",
+        "tonalRamp": [
+          "oklch(15% 0.0682 24.28)",
+          "oklch(26% 0.0682 24.28)",
+          "oklch(38% 0.0682 24.28)",
+          "oklch(49% 0.0682 24.28)",
+          "oklch(61% 0.0682 24.28)",
+          "oklch(72% 0.0682 24.28)",
+          "oklch(84% 0.0682 24.28)",
+          "oklch(95% 0.0682 24.28)"
+        ]
+      },
+      "dark-overlay": {
+        "role": "neutral",
+        "displayName": "Dark Overlay",
+        "canonical": "#050d13b8",
+        "tonalRamp": [
+          "oklch(15% 0.0188 238.80)",
+          "oklch(26% 0.0188 238.80)",
+          "oklch(38% 0.0188 238.80)",
+          "oklch(49% 0.0188 238.80)",
+          "oklch(61% 0.0188 238.80)",
+          "oklch(72% 0.0188 238.80)",
+          "oklch(84% 0.0188 238.80)",
+          "oklch(95% 0.0188 238.80)"
+        ]
+      },
+      "light-primary": {
+        "role": "primary",
+        "displayName": "Light Primary",
+        "canonical": "#365b62",
+        "tonalRamp": [
+          "oklch(15% 0.0438 210.90)",
+          "oklch(26% 0.0438 210.90)",
+          "oklch(38% 0.0438 210.90)",
+          "oklch(49% 0.0438 210.90)",
+          "oklch(61% 0.0438 210.90)",
+          "oklch(72% 0.0438 210.90)",
+          "oklch(84% 0.0438 210.90)",
+          "oklch(95% 0.0438 210.90)"
+        ]
+      },
+      "light-primary-active": {
+        "role": "primary",
+        "displayName": "Light Primary Active",
+        "canonical": "#284a50",
+        "tonalRamp": [
+          "oklch(15% 0.0408 210.07)",
+          "oklch(26% 0.0408 210.07)",
+          "oklch(38% 0.0408 210.07)",
+          "oklch(49% 0.0408 210.07)",
+          "oklch(61% 0.0408 210.07)",
+          "oklch(72% 0.0408 210.07)",
+          "oklch(84% 0.0408 210.07)",
+          "oklch(95% 0.0408 210.07)"
+        ]
+      },
+      "light-on-primary": {
+        "role": "neutral",
+        "displayName": "Light On Primary",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.88)",
+          "oklch(26% 0.0000 89.88)",
+          "oklch(38% 0.0000 89.88)",
+          "oklch(49% 0.0000 89.88)",
+          "oklch(61% 0.0000 89.88)",
+          "oklch(72% 0.0000 89.88)",
+          "oklch(84% 0.0000 89.88)",
+          "oklch(95% 0.0000 89.88)"
+        ]
+      },
+      "light-canvas": {
+        "role": "neutral",
+        "displayName": "Light Canvas",
+        "canonical": "#e9ecec",
+        "tonalRamp": [
+          "oklch(15% 0.0032 197.10)",
+          "oklch(26% 0.0032 197.10)",
+          "oklch(38% 0.0032 197.10)",
+          "oklch(49% 0.0032 197.10)",
+          "oklch(61% 0.0032 197.10)",
+          "oklch(72% 0.0032 197.10)",
+          "oklch(84% 0.0032 197.10)",
+          "oklch(95% 0.0032 197.10)"
+        ]
+      },
+      "light-nav": {
+        "role": "neutral",
+        "displayName": "Light Nav",
+        "canonical": "#f5fbf9ed",
+        "tonalRamp": [
+          "oklch(15% 0.0069 174.38)",
+          "oklch(26% 0.0069 174.38)",
+          "oklch(38% 0.0069 174.38)",
+          "oklch(49% 0.0069 174.38)",
+          "oklch(61% 0.0069 174.38)",
+          "oklch(72% 0.0069 174.38)",
+          "oklch(84% 0.0069 174.38)",
+          "oklch(95% 0.0069 174.38)"
+        ]
+      },
+      "light-surface": {
+        "role": "neutral",
+        "displayName": "Light Surface",
+        "canonical": "#fcffffce",
+        "tonalRamp": [
+          "oklch(15% 0.0032 197.11)",
+          "oklch(26% 0.0032 197.11)",
+          "oklch(38% 0.0032 197.11)",
+          "oklch(49% 0.0032 197.11)",
+          "oklch(61% 0.0032 197.11)",
+          "oklch(72% 0.0032 197.11)",
+          "oklch(84% 0.0032 197.11)",
+          "oklch(95% 0.0032 197.11)"
+        ]
+      },
+      "light-surface-solid": {
+        "role": "neutral",
+        "displayName": "Light Surface Solid",
+        "canonical": "#f4f9f8",
+        "tonalRamp": [
+          "oklch(15% 0.0055 183.03)",
+          "oklch(26% 0.0055 183.03)",
+          "oklch(38% 0.0055 183.03)",
+          "oklch(49% 0.0055 183.03)",
+          "oklch(61% 0.0055 183.03)",
+          "oklch(72% 0.0055 183.03)",
+          "oklch(84% 0.0055 183.03)",
+          "oklch(95% 0.0055 183.03)"
+        ]
+      },
+      "light-surface-soft": {
+        "role": "neutral",
+        "displayName": "Light Surface Soft",
+        "canonical": "#e0ebe8",
+        "tonalRamp": [
+          "oklch(15% 0.0124 178.01)",
+          "oklch(26% 0.0124 178.01)",
+          "oklch(38% 0.0124 178.01)",
+          "oklch(49% 0.0124 178.01)",
+          "oklch(61% 0.0124 178.01)",
+          "oklch(72% 0.0124 178.01)",
+          "oklch(84% 0.0124 178.01)",
+          "oklch(95% 0.0124 178.01)"
+        ]
+      },
+      "light-field": {
+        "role": "neutral",
+        "displayName": "Light Field",
+        "canonical": "#e6efed",
+        "tonalRamp": [
+          "oklch(15% 0.0099 181.40)",
+          "oklch(26% 0.0099 181.40)",
+          "oklch(38% 0.0099 181.40)",
+          "oklch(49% 0.0099 181.40)",
+          "oklch(61% 0.0099 181.40)",
+          "oklch(72% 0.0099 181.40)",
+          "oklch(84% 0.0099 181.40)",
+          "oklch(95% 0.0099 181.40)"
+        ]
+      },
+      "light-text": {
+        "role": "neutral",
+        "displayName": "Light Text",
+        "canonical": "#203137",
+        "tonalRamp": [
+          "oklch(15% 0.0248 221.89)",
+          "oklch(26% 0.0248 221.89)",
+          "oklch(38% 0.0248 221.89)",
+          "oklch(49% 0.0248 221.89)",
+          "oklch(61% 0.0248 221.89)",
+          "oklch(72% 0.0248 221.89)",
+          "oklch(84% 0.0248 221.89)",
+          "oklch(95% 0.0248 221.89)"
+        ]
+      },
+      "light-text-2": {
+        "role": "neutral",
+        "displayName": "Light Text 2",
+        "canonical": "#51636a",
+        "tonalRamp": [
+          "oklch(15% 0.0246 223.41)",
+          "oklch(26% 0.0246 223.41)",
+          "oklch(38% 0.0246 223.41)",
+          "oklch(49% 0.0246 223.41)",
+          "oklch(61% 0.0246 223.41)",
+          "oklch(72% 0.0246 223.41)",
+          "oklch(84% 0.0246 223.41)",
+          "oklch(95% 0.0246 223.41)"
+        ]
+      },
+      "light-text-3": {
+        "role": "neutral",
+        "displayName": "Light Text 3",
+        "canonical": "#596b72",
+        "tonalRamp": [
+          "oklch(15% 0.0243 223.35)",
+          "oklch(26% 0.0243 223.35)",
+          "oklch(38% 0.0243 223.35)",
+          "oklch(49% 0.0243 223.35)",
+          "oklch(61% 0.0243 223.35)",
+          "oklch(72% 0.0243 223.35)",
+          "oklch(84% 0.0243 223.35)",
+          "oklch(95% 0.0243 223.35)"
+        ]
+      },
+      "light-border": {
+        "role": "neutral",
+        "displayName": "Light Border",
+        "canonical": "#b5c9c9",
+        "tonalRamp": [
+          "oklch(15% 0.0217 196.74)",
+          "oklch(26% 0.0217 196.74)",
+          "oklch(38% 0.0217 196.74)",
+          "oklch(49% 0.0217 196.74)",
+          "oklch(61% 0.0217 196.74)",
+          "oklch(72% 0.0217 196.74)",
+          "oklch(84% 0.0217 196.74)",
+          "oklch(95% 0.0217 196.74)"
+        ]
+      },
+      "light-success": {
+        "role": "neutral",
+        "displayName": "Light Success",
+        "canonical": "#26674d",
+        "tonalRamp": [
+          "oklch(15% 0.0791 163.80)",
+          "oklch(26% 0.0791 163.80)",
+          "oklch(38% 0.0791 163.80)",
+          "oklch(49% 0.0791 163.80)",
+          "oklch(61% 0.0791 163.80)",
+          "oklch(72% 0.0791 163.80)",
+          "oklch(84% 0.0791 163.80)",
+          "oklch(95% 0.0791 163.80)"
+        ]
+      },
+      "light-warning": {
+        "role": "neutral",
+        "displayName": "Light Warning",
+        "canonical": "#805b24",
+        "tonalRamp": [
+          "oklch(15% 0.0858 74.07)",
+          "oklch(26% 0.0858 74.07)",
+          "oklch(38% 0.0858 74.07)",
+          "oklch(49% 0.0858 74.07)",
+          "oklch(61% 0.0858 74.07)",
+          "oklch(72% 0.0858 74.07)",
+          "oklch(84% 0.0858 74.07)",
+          "oklch(95% 0.0858 74.07)"
+        ]
+      },
+      "light-danger": {
+        "role": "neutral",
+        "displayName": "Light Danger",
+        "canonical": "#9c4844",
+        "tonalRamp": [
+          "oklch(15% 0.1131 24.65)",
+          "oklch(26% 0.1131 24.65)",
+          "oklch(38% 0.1131 24.65)",
+          "oklch(49% 0.1131 24.65)",
+          "oklch(61% 0.1131 24.65)",
+          "oklch(72% 0.1131 24.65)",
+          "oklch(84% 0.1131 24.65)",
+          "oklch(95% 0.1131 24.65)"
+        ]
+      },
+      "light-overlay": {
+        "role": "neutral",
+        "displayName": "Light Overlay",
+        "canonical": "#0b171d80",
+        "tonalRamp": [
+          "oklch(15% 0.0210 230.95)",
+          "oklch(26% 0.0210 230.95)",
+          "oklch(38% 0.0210 230.95)",
+          "oklch(49% 0.0210 230.95)",
+          "oklch(61% 0.0210 230.95)",
+          "oklch(72% 0.0210 230.95)",
+          "oklch(84% 0.0210 230.95)",
+          "oklch(95% 0.0210 230.95)"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Quiet Edge",
+        "canonical": "color-mix(in srgb, var(--color-border) 38%, transparent)",
+        "tonalRamp": [
+          "oklch(15% 0.0422 221.59)",
+          "oklch(26% 0.0422 221.59)",
+          "oklch(38% 0.0422 221.59)",
+          "oklch(49% 0.0422 221.59)",
+          "oklch(61% 0.0422 221.59)",
+          "oklch(72% 0.0422 221.59)",
+          "oklch(84% 0.0422 221.59)",
+          "oklch(95% 0.0422 221.59)"
+        ]
+      },
+      "recessed": {
+        "role": "neutral",
+        "displayName": "Recessed Layer",
+        "canonical": "color-mix(in srgb, var(--color-surface) 42%, var(--color-canvas))",
+        "tonalRamp": [
+          "oklch(15% 0.0427 229.12)",
+          "oklch(26% 0.0427 229.12)",
+          "oklch(38% 0.0427 229.12)",
+          "oklch(49% 0.0427 229.12)",
+          "oklch(61% 0.0427 229.12)",
+          "oklch(72% 0.0427 229.12)",
+          "oklch(84% 0.0427 229.12)",
+          "oklch(95% 0.0427 229.12)"
+        ]
+      },
+      "dark-tier-gold": {
+        "role": "tertiary",
+        "displayName": "Dark Tier Gold",
+        "canonical": "#e8c882",
+        "tonalRamp": [
+          "oklch(15% 0.0956 85.86)",
+          "oklch(26% 0.0956 85.86)",
+          "oklch(38% 0.0956 85.86)",
+          "oklch(49% 0.0956 85.86)",
+          "oklch(61% 0.0956 85.86)",
+          "oklch(72% 0.0956 85.86)",
+          "oklch(84% 0.0956 85.86)",
+          "oklch(95% 0.0956 85.86)"
+        ]
+      },
+      "dark-tier-platinum": {
+        "role": "tertiary",
+        "displayName": "Dark Tier Platinum",
+        "canonical": "#d9e2e9",
+        "tonalRamp": [
+          "oklch(15% 0.0136 240.97)",
+          "oklch(26% 0.0136 240.97)",
+          "oklch(38% 0.0136 240.97)",
+          "oklch(49% 0.0136 240.97)",
+          "oklch(61% 0.0136 240.97)",
+          "oklch(72% 0.0136 240.97)",
+          "oklch(84% 0.0136 240.97)",
+          "oklch(95% 0.0136 240.97)"
+        ]
+      },
+      "dark-tier-diamond": {
+        "role": "tertiary",
+        "displayName": "Dark Tier Diamond",
+        "canonical": "#b3e2f7",
+        "tonalRamp": [
+          "oklch(15% 0.0566 226.97)",
+          "oklch(26% 0.0566 226.97)",
+          "oklch(38% 0.0566 226.97)",
+          "oklch(49% 0.0566 226.97)",
+          "oklch(61% 0.0566 226.97)",
+          "oklch(72% 0.0566 226.97)",
+          "oklch(84% 0.0566 226.97)",
+          "oklch(95% 0.0566 226.97)"
+        ]
+      },
+      "light-tier-gold": {
+        "role": "tertiary",
+        "displayName": "Light Tier Gold",
+        "canonical": "#855c1d",
+        "tonalRamp": [
+          "oklch(15% 0.0938 73.73)",
+          "oklch(26% 0.0938 73.73)",
+          "oklch(38% 0.0938 73.73)",
+          "oklch(49% 0.0938 73.73)",
+          "oklch(61% 0.0938 73.73)",
+          "oklch(72% 0.0938 73.73)",
+          "oklch(84% 0.0938 73.73)",
+          "oklch(95% 0.0938 73.73)"
+        ]
+      },
+      "light-tier-platinum": {
+        "role": "tertiary",
+        "displayName": "Light Tier Platinum",
+        "canonical": "#546874",
+        "tonalRamp": [
+          "oklch(15% 0.0307 234.55)",
+          "oklch(26% 0.0307 234.55)",
+          "oklch(38% 0.0307 234.55)",
+          "oklch(49% 0.0307 234.55)",
+          "oklch(61% 0.0307 234.55)",
+          "oklch(72% 0.0307 234.55)",
+          "oklch(84% 0.0307 234.55)",
+          "oklch(95% 0.0307 234.55)"
+        ]
+      },
+      "light-tier-diamond": {
+        "role": "tertiary",
+        "displayName": "Light Tier Diamond",
+        "canonical": "#286a8c",
+        "tonalRamp": [
+          "oklch(15% 0.0852 234.76)",
+          "oklch(26% 0.0852 234.76)",
+          "oklch(38% 0.0852 234.76)",
+          "oklch(49% 0.0852 234.76)",
+          "oklch(61% 0.0852 234.76)",
+          "oklch(72% 0.0852 234.76)",
+          "oklch(84% 0.0852 234.76)",
+          "oklch(95% 0.0852 234.76)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default application copy."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Shared principal-page heading."
+      },
+      "product-title": {
+        "displayName": "Product Title",
+        "purpose": "Market product identity."
+      },
+      "product-amount": {
+        "displayName": "Product Amount",
+        "purpose": "Responsive Market price."
+      },
+      "balance": {
+        "displayName": "Balance",
+        "purpose": "Responsive Funds balance."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Supporting metric labels."
+      },
+      "section-title": {
+        "displayName": "Section Title",
+        "purpose": "Shared operating-page section hierarchy; Home News uses 21px."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dark-page",
+        "value": "0 12px 36px #00000026",
+        "purpose": "Dark canvas separation at viewport widths of at least 600px."
+      },
+      {
+        "name": "dark-panel",
+        "value": "inset 0 1px 0 #d9f4f53d, 0 12px 28px #00000026",
+        "purpose": "Dark raised neutral panel."
+      },
+      {
+        "name": "light-page",
+        "value": "0 12px 36px #36596314",
+        "purpose": "Light canvas separation at viewport widths of at least 600px."
+      },
+      {
+        "name": "light-panel",
+        "value": "0 9px 24px #36596310",
+        "purpose": "Light raised neutral panel."
+      }
+    ],
+    "motion": [
+      {
+        "name": "motion-duration",
+        "value": "180ms",
+        "purpose": "Shared duration token; Vant keeps its own component transitions."
+      },
+      {
+        "name": "reduced-motion-duration",
+        "value": "0.01ms",
+        "purpose": "Global animation and transition duration when reduced motion is requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow-max",
+        "value": "359px"
+      },
+      {
+        "name": "page-shadow-min",
+        "value": "600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ordinary Vant primary action, with the production palette and pressed color.",
+      "html": "<button class=\"ds-primary\" type=\"button\">Continue</button>",
+      "css": ".ds-primary{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);height:46px;padding:0 15px;border:1px solid var(--color-primary,#b7dee0);border-radius:var(--radius-button,10px);background:var(--color-primary,#b7dee0);color:var(--color-on-primary,#172d32);font-size:14px;cursor:pointer}.ds-primary:hover{background:var(--color-primary,#b7dee0)}.ds-primary:active{background:var(--color-primary-active,#a6ced1)}.ds-primary:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:3px;}.ds-primary:active,.ds-plain:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Plain button",
+      "kind": "button",
+      "refersTo": "button-plain",
+      "description": "Secondary Vant action with transparent backing.",
+      "html": "<button class=\"ds-plain\" type=\"button\">Cancel</button>",
+      "css": ".ds-plain{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);height:46px;padding:0 15px;border:1px solid var(--color-primary,#b7dee0);border-radius:var(--radius-button,10px);background:transparent;color:var(--color-primary,#b7dee0);font-size:14px;cursor:pointer}.ds-plain:hover{color:var(--color-primary,#b7dee0)}.ds-plain:active{opacity:.7}.ds-plain:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:3px;}.ds-primary:active,.ds-plain:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Amount field",
+      "kind": "input",
+      "refersTo": "amount-field",
+      "description": "Market amount field with the production focus halo.",
+      "html": "<label class=\"ds-field\"><input class=\"ds-input\" aria-label=\"Amount\" inputmode=\"decimal\" placeholder=\"Amount\"></label>",
+      "css": ".ds-field{box-sizing:border-box;font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);display:flex;align-items:center;min-height:52px;padding:0 14px;background:var(--color-field,#132d39);border:1px solid var(--color-border,#678995);border-radius:var(--radius-field,10px)}.ds-field:focus-within{border-color:var(--color-focus,#b7dee0);box-shadow:0 0 0 2px color-mix(in srgb,var(--color-focus,#b7dee0) 18%,transparent)}.ds-input{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);width:100%;min-width:0;border:0;background:transparent;color:var(--color-field-text,#ecf6f7);font-size:18px;font-weight:700;line-height:1.4}.ds-input::placeholder{color:var(--color-field-muted,#c3d5db);opacity:1}.ds-input:hover{color:var(--color-field-text,#ecf6f7)}.ds-input:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:3px;}"
+    },
+    {
+      "name": "Inset navigation dock",
+      "kind": "nav",
+      "refersTo": "nav-bottom",
+      "description": "Five labeled destinations in the 64px dock, inset 12px from the canvas and safe-area bottom. The production fixed dock uses z-index 90 beneath the masthead at 100.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main navigation\"><a class=\"ds-nav-item\" href=\"#home\" aria-current=\"page\"><span class=\"ds-nav-icon\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9\"/></svg></span><span>Home</span></a><a class=\"ds-nav-item\" href=\"#market\"><span class=\"ds-nav-icon\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg></span><span>Market</span></a><a class=\"ds-nav-item\" href=\"#team\"><span class=\"ds-nav-icon\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"7\" r=\"3\"/><path d=\"M3 21v-4a6 6 0 0 1 12 0v4m1-16a3 3 0 0 1 0 6m2 3a6 6 0 0 1 3 5\"/></svg></span><span>Team</span></a><a class=\"ds-nav-item\" href=\"#funds\"><span class=\"ds-nav-icon\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M7 15h4\"/></svg></span><span>Funds</span></a><a class=\"ds-nav-item\" href=\"#account\"><span class=\"ds-nav-icon\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"7\" r=\"4\"/><path d=\"M3 22v-2a9 6 0 0 1 18 0v2\"/></svg></span><span>Account</span></a></nav>",
+      "css": ".ds-nav{box-sizing:border-box;font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);display:flex;width:calc(100% - 24px);max-width:406px;height:64px;margin:12px auto;padding:0;overflow:hidden;border-radius:22px;box-shadow:var(--shadow-page,0 12px 36px #00000026);background:var(--color-nav,#112731f5);border:1px solid var(--color-edge,color-mix(in srgb,#678995 38%,transparent));backdrop-filter:blur(22px)}.ds-nav-item{display:grid;justify-items:center;align-content:center;gap:4px;flex:1;min-width:0;color:var(--color-text-2,#c3d5db);text-decoration:none;font-size:12px}.ds-nav-icon{display:grid;place-items:center;width:40px;height:30px;border-radius:11px}.ds-nav-item[aria-current=\"page\"]{color:var(--color-text,#ecf6f7)}.ds-nav-item[aria-current=\"page\"] .ds-nav-icon{color:var(--color-on-primary,#172d32);background:var(--color-primary,#b7dee0)}.ds-nav-item:hover{color:var(--color-text,#ecf6f7)}.ds-nav-item:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:3px;}"
+    },
+    {
+      "name": "Product index",
+      "kind": "chip",
+      "refersTo": "product-index",
+      "description": "Quiet product index separated from its title by a fine edge.",
+      "html": "<span class=\"ds-index\">01</span>",
+      "css": ".ds-index{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);display:inline-block;padding-right:10px;font-size:12px;color:var(--color-text-2,#c3d5db);border-right:1px solid var(--color-edge,color-mix(in srgb,#678995 38%,transparent))}"
+    },
+    {
+      "name": "Integrated Funds surface",
+      "kind": "card",
+      "refersTo": "raised-panel",
+      "description": "Dominant balance, supporting totals and primary actions share one surface.",
+      "html": "<section class=\"ds-panel\"><span class=\"ds-panel-label\">Account balance</span><strong class=\"ds-panel-value\">₦0.00</strong><dl class=\"ds-panel-totals\"><div><dt>Total deposits</dt><dd>₦0.00</dd></div><div><dt>Total withdrawals</dt><dd>₦0.00</dd></div></dl><div class=\"ds-panel-actions\"><button class=\"ds-panel-primary\" type=\"button\">Deposit</button><button class=\"ds-panel-secondary\" type=\"button\">Withdraw</button></div></section>",
+      "css": ".ds-panel{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);padding:22px;color:var(--color-text,#ecf6f7);background:var(--color-surface,#314f5df2);border-radius:var(--radius-card,16px);box-shadow:var(--shadow-panel,inset 0 1px 0 #d9f4f53d,0 12px 28px #00000026)}.ds-panel-label{font-size:12px;color:var(--color-text-2,#c3d5db)}.ds-panel-value{display:block;padding-bottom:20px;margin-top:8px;margin-bottom:12px;border-bottom:1px solid var(--color-border,#678995);font-size:clamp(30px,10vw,46px);font-weight:500;line-height:1.3;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.ds-panel-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0;text-align:center}.ds-panel-totals dt{font-size:12px;color:var(--color-text-2,#c3d5db)}.ds-panel-totals dd{margin:8px 0 0;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.ds-panel-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:18px;border-top:1px solid var(--color-edge,color-mix(in srgb,#678995 38%,transparent))}.ds-panel-actions button{min-height:44px;padding:10px 6px;font:inherit;font-size:13px;border:0;border-radius:var(--radius-button,10px);cursor:pointer}.ds-panel-primary{background:var(--color-primary,#b7dee0);color:var(--color-on-primary,#172d32)}.ds-panel-secondary{background:var(--color-surface-soft,#35586a);color:var(--color-text,#ecf6f7)}.ds-panel-actions button:hover{cursor:pointer}.ds-panel-actions button:active{opacity:.78;transform:translateY(1px)}.ds-panel-actions button:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:-2px}"
+    },
+    {
+      "name": "Selected referral level",
+      "kind": "chip",
+      "refersTo": "level-tab-active",
+      "description": "Active level selector from Team.",
+      "html": "<button class=\"ds-level\" type=\"button\" aria-pressed=\"true\">L1</button>",
+      "css": ".ds-level{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);display:grid;gap:3px;min-height:48px;padding:4px 3px;width:100px;color:var(--color-on-primary,#172d32);background:var(--color-primary,#b7dee0);border:0;border-radius:5px;box-shadow:var(--shadow-panel,inset 0 1px 0 #d9f4f53d,0 12px 28px #00000026);cursor:pointer}.ds-level:hover{background:var(--color-primary,#b7dee0)}.ds-level:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:1px}"
+    },
+    {
+      "name": "Masthead globe tool",
+      "kind": "button",
+      "refersTo": "masthead-tool",
+      "description": "Monochrome locale tool with a 44px target inside the shared masthead.",
+      "html": "<button class=\"ds-tool\" type=\"button\" aria-label=\"Language\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"9\"/><path d=\"M3 12h18\"/></svg></button>",
+      "css": ".ds-tool{display:grid;place-items:center;width:44px;height:44px;color:var(--color-text,#ecf6f7);background:transparent;border:0;border-radius:var(--radius-round,999px);cursor:pointer;transition:color 180ms,transform 180ms}.ds-tool:hover{color:var(--color-primary,#b7dee0)}.ds-tool:active{transform:translateY(1px)}.ds-tool:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:3px}"
+    },
+    {
+      "name": "Compact empty state",
+      "kind": "custom",
+      "refersTo": "empty-state-icon",
+      "description": "Framework-free image-slot translation of the Vant Empty wrapper; production retains its attributes, slots and actions.",
+      "html": "<section class=\"ds-empty\"><span class=\"ds-empty-icon\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 3h12v18H6zM9 7h6M9 11h6M9 15h4\"/></svg></span><p class=\"ds-empty-copy\">No records yet</p></section>",
+      "css": ".ds-empty{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);display:grid;justify-items:center;padding:36px var(--page-inset,18px)}.ds-empty-icon{display:grid;place-items:center;width:64px;height:64px;color:var(--color-text-2,#c3d5db);background:var(--color-recessed,color-mix(in srgb,#314f5df2 42%,#0b171d));border-radius:var(--radius-card,16px)}.ds-empty-copy{margin:16px 0 0;font-size:14px;line-height:1.6;color:var(--color-text-2,#c3d5db)}"
+    },
+    {
+      "name": "Announcement shell",
+      "kind": "custom",
+      "refersTo": "announcement-shell",
+      "description": "Single popup surface with independent reading area; sample text does not replace authored rich text.",
+      "html": "<section class=\"ds-notice\" role=\"dialog\" aria-label=\"Announcement\"><header class=\"ds-notice-head\"><span class=\"ds-notice-mark\" aria-hidden=\"true\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M4 9v6h4l5 4V5L8 9H4ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14\"/></svg></span><button class=\"ds-notice-close\" type=\"button\" aria-label=\"Close\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg></button><h2 class=\"ds-notice-title\">Announcement</h2></header><div class=\"ds-notice-body\"><p>Authored announcement content appears here.</p></div><footer class=\"ds-notice-footer\"><button class=\"ds-notice-confirm\" type=\"button\">Got it</button></footer></section>",
+      "css": ".ds-notice{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);display:flex;flex-direction:column;width:394px;max-width:calc(100vw - 36px);max-height:min(680px,calc(100dvh - 24px));overflow:hidden;background:var(--color-surface-solid,#314f5d);color:var(--color-text,#ecf6f7);border-radius:var(--radius-popup,23px);box-shadow:var(--shadow-panel,inset 0 1px 0 #d9f4f53d,0 12px 28px #00000026)}.ds-notice-head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px;align-items:center;padding:20px 22px}.ds-notice-mark{display:grid;place-items:center;width:32px;height:32px;color:var(--color-text-2,#c3d5db)}.ds-notice-title{grid-row:2;grid-column:1/-1;margin:0;font-size:22px;font-weight:550;line-height:1.3;overflow-wrap:anywhere}.ds-notice-close{display:grid;place-items:center;grid-column:2;grid-row:1;width:44px;height:44px;padding:0;color:var(--color-text,#ecf6f7);background:var(--color-recessed,color-mix(in srgb,#314f5df2 42%,#0b171d));border:0;border-radius:var(--radius-round,999px);cursor:pointer}.ds-notice-body{flex:1 1 auto;min-height:0;padding:0 22px 24px;overflow:hidden auto;overscroll-behavior:contain}.ds-notice-body p{font-size:14px;line-height:1.6}.ds-notice-footer{flex:none;padding:18px 22px 22px;border-top:1px solid var(--color-edge,#678995)}.ds-notice-confirm{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);width:100%;height:46px;color:var(--color-on-primary,#172d32);background:var(--color-primary,#b7dee0);font-weight:600;border:0;border-radius:var(--radius-button,10px);cursor:pointer}.ds-notice-close:hover{background:var(--color-recessed,color-mix(in srgb,#314f5df2 42%,#0b171d))}.ds-notice-confirm:hover{background:var(--color-primary,#b7dee0)}.ds-notice-close:focus-visible,.ds-notice-confirm:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:2px}.ds-notice-close:active,.ds-notice-confirm:active{transform:translateY(1px)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Clear information within translucent layers",
+    "overview": "Lamina carries the existing Quality Integration identity into the production Mobile application. Cool teal neutrals, native system typography, restrained line icons and selective translucent layers frame readable balances, actions and account information. The existing “qi.” mark and brand name remain in the shared navigation.\n\nThe selected direction 05 now uses compact navigation, a dominant functional surface and open supporting information. Raised surfaces group related operations; identity, statistics and record rows can sit directly on the canvas. Home’s full-width square Banner uses the real image directly, with overlapping services. The visual system retains its palette and material character while the composition moves away from the rejected stack of heavy panels. Long editorial pages retain a reading presentation.",
+    "keyCharacteristics": [
+      "Cool dark and light palettes with paired action foregrounds.",
+      "Selective raised surfaces, recessed groups and open supporting rows.",
+      "Compact mastheads and an inset, labeled five-destination dock.",
+      "Native system typography throughout body copy and Vant controls."
+    ],
+    "rules": [],
+    "dos": [
+      "Do use the paired foreground and surface roles from the active theme.",
+      "Do keep principal and secondary pages within the same mobile canvas.",
+      "Do use open rows and metrics to support the page’s dominant operation.",
+      "Do preserve complete labels, numeric alignment and author-provided rich-text formatting.",
+      "Do retain the full real Banner image and the existing Quality Integration identity."
+    ],
+    "donts": [
+      "Don’t restore the rejected stack of raised panels around every piece of information.",
+      "Don’t transplant prototype headlines, unrelated ambient artwork, mock content or the review sidebar into production.",
+      "Don’t use translucency where it compromises dense text or input contrast.",
+      "Don’t replace Vant workflows with a second component system or turn future entries into lottery functionality."
+    ]
+  }
+}

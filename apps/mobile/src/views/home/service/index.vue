@@ -5,8 +5,6 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getCustomerSupportSettings } from '#/api/core';
-import serviceImage from '#/assets/icon/service.png';
-import logoImage from '#/assets/images/logo/logo-alt.png';
 import NavBar from '#/components/nav-bar/index.vue';
 
 const { t } = useI18n();
@@ -19,17 +17,17 @@ const loadFailed = ref(false);
 const serviceLinks = computed(() => [
   {
     href: settings.value?.telegramSupportLink ?? null,
-    image: serviceImage,
+    icon: 'service-o',
     title: 'service.onlineServices',
   },
   {
     href: settings.value?.telegramBotLink ?? null,
-    image: serviceImage,
+    icon: 'smile-comment-o',
     title: 'service.telegramBot',
   },
   {
     href: settings.value?.telegramChannelLink ?? null,
-    image: logoImage,
+    icon: 'guide-o',
     title: 'service.officialChannel',
   },
 ]);
@@ -69,11 +67,8 @@ onMounted(load);
     >
       <div class="service-page__content" :aria-busy="loading">
         <header class="service-page__hero">
-          <img
-            class="service-page__brand"
-            :src="logoImage"
-            :alt="t('service.brandAlt')"
-          />
+          <span class="service-page__brand" aria-hidden="true">qi.</span>
+          <h1 class="service-page__heading">{{ t('home.title') }}</h1>
         </header>
 
         <div v-if="loadFailed" class="service-page__error">
@@ -96,7 +91,7 @@ onMounted(load);
                 rel="noopener noreferrer"
               >
                 <span class="service-page__link-icon">
-                  <img :src="item.image" alt="" />
+                  <van-icon :name="item.icon" aria-hidden="true" />
                 </span>
                 <span class="service-page__link-title">{{
                   t(item.title)
@@ -109,7 +104,7 @@ onMounted(load);
               </a>
               <button v-else class="service-page__link" type="button" disabled>
                 <span class="service-page__link-icon">
-                  <img :src="item.image" alt="" />
+                  <van-icon :name="item.icon" aria-hidden="true" />
                 </span>
                 <span class="service-page__link-title">{{
                   t(item.title)
@@ -160,59 +155,64 @@ onMounted(load);
 
 <style scoped lang="scss">
 .service-page {
-  min-height: 100dvh;
-  background: var(--color-canvas);
-
   &__content {
     display: grid;
-    gap: 16px;
-    padding: 18px 16px max(28px, env(safe-area-inset-bottom));
+    gap: 24px;
+    padding: 24px var(--page-inset) max(28px, env(safe-area-inset-bottom));
   }
 
   &__hero {
-    display: grid;
-    place-items: center;
-    min-height: 190px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 12px 0 16px;
   }
 
   &__brand {
-    display: block;
-    width: 164px;
-    height: 164px;
-    object-fit: contain;
-    filter: drop-shadow(var(--service-brand-shadow));
+    flex: none;
+    font-size: 48px;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  &__heading {
+    max-width: 12ch;
+    margin: 0;
+    font-size: 24px;
+    font-weight: 550;
+    line-height: 1.2;
   }
 
   &__links {
     overflow: hidden;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    box-shadow: var(--service-card-shadow);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__link {
     display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) 20px;
-    gap: 12px;
+    grid-template-columns: 44px minmax(0, 1fr) 18px;
+    gap: 14px;
     align-items: center;
     width: 100%;
-    min-height: 68px;
-    padding: 10px 14px;
+    min-height: 84px;
+    padding: 18px 16px;
     font: inherit;
     color: var(--color-text);
     text-align: left;
     text-decoration: none;
     background: transparent;
     border: 0;
-    transition: background-color 160ms ease;
+    transition: background-color var(--motion-duration) ease;
 
     & + & {
-      border-top: 1px solid var(--color-border);
+      border-top: 1px solid var(--color-edge);
     }
 
     &:active {
-      background: var(--color-surface-alt);
+      background: var(--color-surface-soft);
     }
 
     &:focus-visible {
@@ -226,6 +226,30 @@ onMounted(load);
     }
   }
 
+  &__link-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    font-size: 27px;
+    color: var(--color-text);
+    background: var(--color-recessed);
+    border-radius: var(--radius-icon);
+  }
+
+  &__link-title {
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 550;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  &__link-arrow {
+    font-size: 18px;
+    color: var(--color-text-2);
+  }
+
   &__error {
     display: grid;
     gap: 12px;
@@ -235,69 +259,24 @@ onMounted(load);
     text-align: center;
   }
 
-  &__link-icon {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    overflow: hidden;
-    background: var(--service-icon-background);
-    border-radius: 8px;
-
-    img {
-      display: block;
-      width: 34px;
-      height: 34px;
-      object-fit: contain;
-      border-radius: 6px;
-    }
-  }
-
-  &__link-title {
-    min-width: 0;
-    font-size: 16px;
-    font-weight: 650;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-  }
-
-  &__link-arrow {
-    font-size: 18px;
-    color: var(--color-text-2);
-  }
-
   &__hours {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
-    justify-content: center;
-    min-height: 46px;
-    padding: 10px 18px;
-    font-size: 15px;
-    font-weight: 650;
-    line-height: 1.4;
-    color: var(--service-hours-text);
-    text-align: center;
-    background: var(--service-hours-background);
-    border: 1px solid var(--service-hours-border);
-    border-radius: var(--radius-round);
-    box-shadow: var(--service-card-shadow);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-text-2);
 
     .van-icon {
-      flex: 0 0 auto;
-      font-size: 19px;
-      color: var(--service-accent);
+      flex: none;
+      font-size: 20px;
     }
   }
 
   &__notice {
-    padding: 18px;
-    color: var(--service-notice-text);
-    background: var(--service-notice-background);
-    border: 1px solid var(--service-notice-border);
-    border-left: 3px solid var(--service-accent);
-    border-radius: 8px;
-    box-shadow: var(--service-card-shadow);
+    padding-top: 24px;
+    color: var(--color-text-2);
+    border-top: 1px solid var(--color-border);
 
     p {
       margin: 12px 0 0;
@@ -313,92 +292,17 @@ onMounted(load);
   }
 
   &__notice-icon {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    font-size: 18px;
-    color: var(--service-accent-contrast);
-    background: var(--service-accent);
-    border-radius: 50%;
+    display: flex;
+    font-size: 20px;
+    color: var(--color-text-2);
   }
 
   &__notice-title {
     margin: 0;
-    font-size: 17px;
-    font-weight: 650;
+    font-size: 18px;
+    font-weight: 550;
     line-height: 1.35;
-    color: var(--service-notice-title);
+    color: var(--color-text);
   }
-}
-
-@media (max-width: 359px) {
-  .service-page {
-    &__content {
-      padding-right: 12px;
-      padding-left: 12px;
-    }
-
-    &__hero {
-      min-height: 164px;
-    }
-
-    &__brand {
-      width: 142px;
-      height: 142px;
-    }
-
-    &__link {
-      grid-template-columns: 38px minmax(0, 1fr) 18px;
-      gap: 10px;
-      padding-right: 12px;
-      padding-left: 12px;
-    }
-
-    &__link-icon {
-      width: 38px;
-      height: 38px;
-    }
-
-    &__link-title,
-    &__hours {
-      font-size: 14px;
-    }
-  }
-}
-</style>
-
-<style lang="scss">
-.mobile-layout:has(.service-page) {
-  --service-accent: #8cde4c;
-  --service-accent-contrast: #173521;
-  --service-brand-shadow: 0 18px 24px rgb(0 0 0 / 20%);
-  --service-card-shadow: 0 12px 28px rgb(3 17 27 / 18%);
-  --service-hours-background: #244d3d;
-  --service-hours-border: #3e7457;
-  --service-hours-text: #edf8ef;
-  --service-icon-background: #405472;
-  --service-notice-background: #2b3f5b;
-  --service-notice-border: rgb(255 255 255 / 10%);
-  --service-notice-text: #dce7ea;
-  --service-notice-title: #fff;
-
-  background: var(--color-canvas);
-}
-
-:root.van-theme-light .mobile-layout:has(.service-page) {
-  --service-accent: #4c963a;
-  --service-accent-contrast: #fff;
-  --service-brand-shadow: 0 16px 24px rgb(29 68 81 / 12%);
-  --service-card-shadow: 0 10px 24px rgb(27 59 72 / 10%);
-  --service-hours-background: #dff0de;
-  --service-hours-border: #b6d7b4;
-  --service-hours-text: #24552e;
-  --service-icon-background: #eef4f2;
-  --service-notice-background: #edf4f3;
-  --service-notice-border: #cfdddc;
-  --service-notice-text: #3f5660;
-  --service-notice-title: #173140;
 }
 </style>

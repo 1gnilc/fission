@@ -18,6 +18,7 @@ import {
   purchaseProduct,
   transferProductEarnings,
 } from '#/api/core';
+import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 import { weekdayMessageKeys } from '#/locales/message-keys';
 import { useAuthStore } from '#/stores';
@@ -264,39 +265,39 @@ function formatWeekdays() {
 
 <template>
   <main class="mobile-page market-page">
-    <NavBar locale :title="t('market.title')">
-      <template #right>
-        <button
-          class="market-page__orders-button"
-          type="button"
-          :aria-label="t('market.productOrders.title')"
-          :title="t('market.productOrders.title')"
-          @click="openProductOrders"
-        >
-          <van-icon name="orders-o" aria-hidden="true" />
-        </button>
-      </template>
-    </NavBar>
+    <NavBar locale :title="t('market.title')" />
+    <header class="mobile-page__title-group market-page__heading">
+      <h1 class="mobile-page__heading">{{ t('market.title') }}</h1>
+      <button
+        class="market-page__orders-button"
+        type="button"
+        :aria-label="t('market.productOrders.title')"
+        :title="t('market.productOrders.title')"
+        @click="openProductOrders"
+      >
+        <van-icon name="orders-o" aria-hidden="true" />
+      </button>
+    </header>
 
     <section v-if="loading" class="market-page__state">
       <van-loading vertical>{{ t('market.loading') }}</van-loading>
     </section>
     <section v-else-if="loadFailed" class="market-page__state">
-      <van-empty :description="t('market.loadFailed')">
+      <EmptyState :description="t('market.loadFailed')">
         <van-button size="small" type="primary" @click="loadMarket">
           {{ t('market.retry') }}
         </van-button>
-      </van-empty>
+      </EmptyState>
     </section>
     <section v-else-if="products.length === 0" class="market-page__state">
-      <van-empty :description="t('market.empty')" />
+      <EmptyState :description="t('market.empty')" />
     </section>
     <section v-else class="market-page__plans" :aria-label="t('market.title')">
       <p v-if="workConfig" class="market-page__work-schedule">
         {{ t('market.allowedWeekdays', { days: formatWeekdays() }) }}
       </p>
       <article
-        v-for="product in products"
+        v-for="(product, productIndex) in products"
         :key="product.id"
         class="market-page__plan"
       >
@@ -310,21 +311,34 @@ function formatWeekdays() {
             </h2>
           </div>
           <span class="market-page__term">
-            <span class="market-page__status-light" aria-hidden="true"></span>
+            <van-icon name="clock-o" aria-hidden="true" />
             {{ product.periodDays }} {{ t('market.days') }}
           </span>
         </header>
 
         <div class="market-page__product-main">
           <figure class="market-page__product-art">
-            <img :src="product.imageUrl" :alt="product.name" loading="lazy" />
+            <img
+              :src="product.imageUrl"
+              :alt="product.name"
+              :loading="productIndex === 0 ? 'eager' : 'lazy'"
+              decoding="async"
+              width="480"
+              height="600"
+            />
           </figure>
 
           <div class="market-page__access">
             <p class="market-page__access-label">
               {{ t('market.productAmount') }}
             </p>
-            <strong class="market-page__price">
+            <strong
+              class="market-page__price"
+              :class="{
+                'market-page__price--compact':
+                  formatMoney(product.amount).length > 10,
+              }"
+            >
               {{ formatMoney(product.amount) }}
             </strong>
             <button
@@ -499,7 +513,7 @@ function formatWeekdays() {
 .market-page {
   min-height: 100dvh;
   padding-bottom: 12px;
-  background: var(--color-canvas);
+  background: var(--color-page-gradient);
 
   &__orders-button {
     display: grid;
@@ -522,39 +536,23 @@ function formatWeekdays() {
 
   &__plans {
     display: grid;
-    gap: 12px;
-    padding: 12px;
+    gap: 20px;
+    padding: 16px var(--page-inset) 24px;
   }
 
   &__work-schedule {
-    padding: 10px 12px;
+    padding: 0 0 4px;
     margin: 0;
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.6;
     color: var(--color-text-2);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
   }
 
   &__plan {
-    position: relative;
     overflow: hidden;
     background: var(--color-surface);
-    border: 1px solid rgb(103 214 197 / 24%);
-    border-radius: 6px;
-    box-shadow: 0 12px 28px rgb(5 6 27 / 18%);
-
-    &::after {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      width: 24px;
-      height: 24px;
-      pointer-events: none;
-      content: '';
-      border-right: 2px solid rgb(103 214 197 / 48%);
-      border-bottom: 2px solid rgb(103 214 197 / 48%);
-    }
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__state {
@@ -569,10 +567,7 @@ function formatWeekdays() {
     gap: 12px;
     align-items: center;
     justify-content: space-between;
-    min-height: 48px;
-    padding: 8px 12px;
-    background: var(--color-nav);
-    border-bottom: 1px solid rgb(103 214 197 / 16%);
+    padding: 18px 18px 0;
   }
 
   &__product-identity {
@@ -583,74 +578,50 @@ function formatWeekdays() {
   }
 
   &__product-index {
-    display: grid;
     flex: 0 0 auto;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--color-info);
-    background: rgb(103 214 197 / 10%);
-    border: 1px solid rgb(103 214 197 / 38%);
-    border-radius: 4px;
+    padding-right: 10px;
+    font-size: 12px;
+    color: var(--color-text-2);
+    border-right: 1px solid var(--color-edge);
   }
 
   &__product-title {
     min-width: 0;
     margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     font-size: 18px;
-    font-weight: 750;
-    line-height: 1.25;
-    white-space: nowrap;
+    font-weight: 550;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
   }
 
   &__term {
     display: flex;
     flex: 0 0 auto;
-    gap: 7px;
+    gap: 6px;
     align-items: center;
-    padding: 5px 8px;
-    font-size: 13px;
-    font-weight: 650;
-    line-height: 1.2;
+    font-size: 12px;
     color: var(--color-text-2);
-    background: rgb(103 214 197 / 7%);
-    border: 1px solid rgb(103 214 197 / 18%);
-    border-radius: 4px;
-  }
-
-  &__status-light {
-    width: 6px;
-    height: 6px;
-    background: var(--color-info);
-    border-radius: 50%;
-    box-shadow: 0 0 0 3px rgb(103 214 197 / 12%);
   }
 
   &__product-main {
     display: grid;
-    grid-template-columns: 108px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 16px;
     align-items: center;
-    padding: 12px;
+    padding: 18px;
   }
 
   &__product-art {
     display: grid;
     place-items: center;
-    width: 108px;
-    height: 108px;
+    width: 104px;
+    height: 130px;
     margin: 0;
     overflow: hidden;
-    background: #070812;
-    border: 1px solid rgb(103 214 197 / 24%);
-    border-radius: 4px;
+    background: color-mix(in srgb, var(--color-canvas) 22%, transparent);
+    border-radius: var(--radius-icon);
 
     img {
-      display: block;
       width: 100%;
       height: 100%;
       object-fit: contain;
@@ -662,19 +633,21 @@ function formatWeekdays() {
   }
 
   &__access-label {
-    margin: 0 0 3px;
-    font-size: 14px;
-    line-height: 1.25;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
     color: var(--color-text-2);
   }
 
   &__price {
     display: block;
-    margin-bottom: 10px;
-    font-size: 28px;
-    font-weight: 800;
-    line-height: 1.15;
-    color: var(--color-info);
+    margin: 6px 0 14px;
+    font-size: clamp(24px, 7vw, 30px);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    color: var(--color-text);
+    letter-spacing: -0.025em;
     overflow-wrap: anywhere;
   }
 
@@ -684,16 +657,16 @@ function formatWeekdays() {
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 40px;
+    min-height: 46px;
     padding: 6px 10px;
     font-size: 16px;
-    font-weight: 750;
+    font-weight: 550;
     line-height: 1.2;
     color: var(--color-on-primary);
     cursor: pointer;
     background: var(--color-primary);
-    border: 1px solid rgb(255 255 255 / 14%);
-    border-radius: 4px;
+    border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+    border-radius: var(--radius-button);
 
     .van-icon {
       flex: 0 0 auto;
@@ -716,79 +689,57 @@ function formatWeekdays() {
   &__stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 0 12px;
-    overflow: hidden;
-    background: rgb(13 15 53 / 22%);
-    border: 1px solid rgb(103 214 197 / 14%);
-    border-radius: 4px;
+    gap: 12px;
+    padding: 0 0 16px;
+    margin: 0 18px;
   }
 
   &__stat {
     min-width: 0;
-    padding: 8px;
-    text-align: center;
-    border-right: 1px solid rgb(103 214 197 / 12%);
-
-    &:last-child {
-      border-right: 0;
-    }
 
     dt {
-      min-height: 28px;
-      margin: 0 0 3px;
-      font-size: 13px;
-      line-height: 1.3;
+      min-height: 34px;
+      margin: 0 0 6px;
+      font-size: 12px;
+      line-height: 1.4;
       color: var(--color-text-2);
-      overflow-wrap: anywhere;
     }
 
     dd {
       margin: 0;
-      font-size: 16px;
-      font-weight: 750;
-      line-height: 1.2;
-      color: var(--color-text);
+      font-size: 17px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
     }
   }
 
   &__utilities {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    padding: 8px 12px 10px;
+    padding: 5px 10px;
+    border-top: 1px solid var(--color-edge);
   }
 
   &__utility {
     display: flex;
-    gap: 7px;
+    gap: 8px;
     align-items: center;
     justify-content: center;
     min-width: 0;
-    min-height: 36px;
-    padding: 5px 8px;
-    font-size: 14px;
-    font-weight: 650;
-    line-height: 1.2;
-    color: var(--color-text);
+    min-height: 44px;
+    padding: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-text-2);
     cursor: pointer;
     background: transparent;
-    border: 1px solid rgb(103 214 197 / 18%);
-    border-radius: 4px;
+    border: 0;
 
     .van-icon {
       flex: 0 0 auto;
-      font-size: 17px;
-      color: var(--color-info);
-    }
-
-    span {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+      font-size: 18px;
     }
   }
 
@@ -899,7 +850,7 @@ function formatWeekdays() {
     flex: 0 0 auto;
     margin-right: 8px;
     font-size: 20px;
-    font-weight: 750;
+    font-weight: 550;
     color: var(--color-field-text);
   }
 
@@ -958,49 +909,54 @@ function formatWeekdays() {
   }
 }
 
+.market-page__heading {
+  position: relative;
+  padding-right: 60px;
+}
+
+.market-page__heading .market-page__orders-button {
+  position: absolute;
+  top: 8px;
+  right: var(--page-inset);
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-radius: 50%;
+}
+
 @media (max-width: 359px) {
   .market-page {
+    &__stat dd {
+      font-size: 14px;
+    }
+
     &__product-main {
-      grid-template-columns: 92px minmax(0, 1fr);
-      gap: 8px;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 12px;
+      padding-inline: 14px;
     }
 
     &__product-art {
-      width: 92px;
-      height: 92px;
+      width: 96px;
+      height: 120px;
     }
 
-    &__price {
-      font-size: 26px;
-      white-space: nowrap;
+    &__product-header {
+      padding-inline: 14px;
     }
 
-    &__stat {
-      padding: 8px 6px;
+    &__product-title {
+      font-size: 16px;
+    }
 
-      dt {
-        font-size: 13px;
-      }
+    &__stats {
+      gap: 8px;
+      padding-inline: 14px;
     }
   }
 }
 
-:global(:root.van-theme-light) {
-  .market-page {
-    &__transfer-balance {
-      border-color: var(--color-border);
-    }
-
-    &__plan {
-      border-color: var(--color-border);
-      box-shadow: 0 8px 24px rgb(13 15 53 / 8%);
-    }
-
-    &__utility,
-    &__stats,
-    &__term {
-      border-color: var(--color-border);
-    }
-  }
+.market-page__price--compact {
+  font-size: clamp(18px, 5vw, 24px);
 }
 </style>

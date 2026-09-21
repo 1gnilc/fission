@@ -6,11 +6,12 @@
   margin: 0 auto;
   overflow-x: clip;
   color: var(--van-text-color);
-  background: var(--van-background);
+  background: var(--color-page-gradient);
 }
 
 :where(#app) .mobile-page .mobile-page__content {
-  padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+  padding: var(--space-section) var(--page-inset)
+    max(26px, env(safe-area-inset-bottom));
 }
 
 :where(#app) .mobile-page .mobile-page__actions {
@@ -49,4 +50,16 @@
   :where(#app) .mobile-page {
     box-shadow: var(--shadow-page);
   }
+}
+
+.mobile-page__heading {
+  margin: 0;
+  font-size: 29px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+
+.mobile-page__title-group {
+  padding: 12px var(--page-inset) 0;
 }

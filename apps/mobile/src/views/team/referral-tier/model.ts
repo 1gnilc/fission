@@ -1,6 +1,6 @@
-import tierDiamondImage from '#/assets/images/my/tier-diamond.png';
-import tierGoldImage from '#/assets/images/my/tier-gold.png';
-import tierPlatinumImage from '#/assets/images/my/tier-platinum.png';
+import tierDiamondImage from '#/assets/images/my/tier-diamond.webp';
+import tierGoldImage from '#/assets/images/my/tier-gold.webp';
+import tierPlatinumImage from '#/assets/images/my/tier-platinum.webp';
 
 const REFERRAL_TIERS = ['gold', 'platinum', 'diamond'] as const;
 

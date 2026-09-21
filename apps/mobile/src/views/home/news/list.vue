@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { formatDateTime } from '@vben/utils';
 
 import { getEnabledNewsPage } from '#/api/core';
+import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 
 import { formatViewCount } from './data';
@@ -100,7 +101,7 @@ function retryRefresh() {
             {{ t('news.retry') }}
           </van-button>
         </div>
-        <van-empty
+        <EmptyState
           v-else-if="finished && items.length === 0"
           :description="t('news.empty')"
         />
@@ -128,6 +129,10 @@ function retryRefresh() {
             >
               <span class="news-list-page__media">
                 <img
+                  decoding="async"
+                  loading="lazy"
+                  width="960"
+                  height="720"
                   class="news-list-page__image"
                   :src="item.coverImageUrl"
                   :alt="item.title"
@@ -183,7 +188,7 @@ function retryRefresh() {
 .news-list-page {
   min-height: 100dvh;
   color: var(--color-text);
-  background: var(--color-canvas);
+  background: var(--color-page-gradient);
 
   &__content {
     min-height: calc(100dvh - 46px);
@@ -208,7 +213,7 @@ function retryRefresh() {
   }
 
   &__list {
-    border-top: 1px solid var(--color-border);
+    display: grid;
   }
 
   &__refresh-error {
@@ -223,18 +228,17 @@ function retryRefresh() {
 
   &__item {
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr) 16px;
-    gap: 12px;
+    grid-template-columns: 88px minmax(0, 1fr) 16px;
+    gap: 14px;
     align-items: center;
-    min-height: 108px;
-    padding: 14px 0;
-    color: inherit;
+    padding: 18px 0;
+    color: var(--color-text);
     text-decoration: none;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-edge);
   }
 
   &__item:active {
-    background: var(--color-surface-alt);
+    background: var(--color-surface-soft);
   }
 
   &__item:focus-visible {
@@ -243,11 +247,10 @@ function retryRefresh() {
   }
 
   &__media {
-    aspect-ratio: 4 / 3;
+    width: 88px;
+    height: 88px;
     overflow: hidden;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
+    border-radius: var(--radius-icon);
   }
 
   &__image {
@@ -297,24 +300,6 @@ function retryRefresh() {
   &__arrow {
     font-size: 16px;
     color: var(--color-text-3);
-  }
-}
-
-@media (max-width: 359px) {
-  .news-list-page {
-    &__content {
-      padding-right: 12px;
-      padding-left: 12px;
-    }
-
-    &__item {
-      grid-template-columns: 96px minmax(0, 1fr) 14px;
-      gap: 10px;
-    }
-
-    &__title {
-      font-size: 14px;
-    }
   }
 }
 </style>

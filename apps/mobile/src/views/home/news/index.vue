@@ -111,6 +111,7 @@ onMounted(load);
 
         <figure class="news-page__media">
           <img
+            decoding="async"
             class="news-page__image"
             :src="article.coverImageUrl"
             :alt="article.title"
@@ -127,7 +128,7 @@ onMounted(load);
 .news-page {
   min-height: 100dvh;
   color: var(--color-text);
-  background: var(--color-canvas);
+  background: var(--color-page-gradient);
 
   &__state {
     display: grid;
@@ -152,7 +153,7 @@ onMounted(load);
   &__title {
     margin: 0;
     font-size: 26px;
-    font-weight: 750;
+    font-weight: 550;
     line-height: 1.32;
     letter-spacing: 0;
     overflow-wrap: anywhere;
@@ -187,8 +188,8 @@ onMounted(load);
     margin: 24px 0 0;
     overflow: hidden;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
   }
 
   &__image {

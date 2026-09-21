@@ -5,26 +5,20 @@ import {
   SUPPORTED_LOCALES,
 } from '@vben-core/shared/constants';
 
-import enUSFlag from '#/assets/flags/en-US.png';
-import haNGFlag from '#/assets/flags/ha-NG.png';
-import yoNGFlag from '#/assets/flags/yo-NG.png';
-import zhCNFlag from '#/assets/flags/zh-CN.png';
-
 type AppLocale = SupportedLocale;
 
 const DEFAULT_LOCALE: AppLocale = FALLBACK_LOCALE;
 
 interface LocaleItem {
-  flags: string;
   locale: AppLocale;
   name: string;
 }
 
 const LOCALE_ITEMS: LocaleItem[] = [
-  { flags: enUSFlag, locale: 'en-US', name: 'English' },
-  { flags: zhCNFlag, locale: 'zh-CN', name: '简体中文' },
-  { flags: haNGFlag, locale: 'ha-NG', name: 'Hausa' },
-  { flags: yoNGFlag, locale: 'yo-NG', name: 'Yorùbá' },
+  { locale: 'en-US', name: 'English' },
+  { locale: 'zh-CN', name: '简体中文' },
+  { locale: 'ha-NG', name: 'Hausa' },
+  { locale: 'yo-NG', name: 'Yorùbá' },
 ];
 
 function getLocaleItem(locale: null | string | undefined) {

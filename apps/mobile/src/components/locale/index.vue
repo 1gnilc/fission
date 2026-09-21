@@ -43,7 +43,19 @@ async function select(action: LocaleAction) {
     :aria-label="current?.name"
     @click="show = true"
   >
-    <img v-if="current" :src="current.flags" :alt="current.name" />
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <ellipse cx="12" cy="12" rx="4" ry="9" />
+      <path d="M3 12h18" />
+    </svg>
   </button>
   <van-action-sheet
     v-model:show="show"
@@ -60,8 +72,8 @@ async function select(action: LocaleAction) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 5px;
   color: var(--van-text-color);
   cursor: pointer;
@@ -72,13 +84,6 @@ async function select(action: LocaleAction) {
   &:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
-  }
-
-  img {
-    width: 26px;
-    height: 18px;
-    object-fit: cover;
-    border-radius: 3px;
   }
 }
 </style>

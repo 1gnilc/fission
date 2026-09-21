@@ -136,6 +136,24 @@ describe('referral tier description view', () => {
     }
   });
 
+  it('switches the selected tier while keeping its committed rule projection', async () => {
+    const wrapper = await mountView('gold');
+    const requestCount = vi.mocked(getReferralTierRules).mock.calls.length;
+    const platinum = wrapper.findAll('.referral-tier-desc-page__tab').at(1);
+    if (!platinum) throw new Error('Expected Platinum selector');
+    await platinum.trigger('click');
+    await flushPromises();
+    expect(wrapper.get('.referral-tier-desc-page__tier-name').text()).toBe(
+      'Platinum',
+    );
+    expect(
+      wrapper
+        .findAll('.referral-tier-desc-page__metric-value')
+        .map((value) => value.text()),
+    ).toEqual(['16.00%', '10']);
+    expect(getReferralTierRules).toHaveBeenCalledTimes(requestCount);
+  });
+
   it('falls back to Gold for an unsupported tier', async () => {
     const wrapper = await mountView('regular');
     await vi.waitFor(() => expect(getReferralTierRules).toHaveBeenCalled());
@@ -153,6 +171,7 @@ describe('referral tier description view', () => {
       routes: [
         {
           component: ReferralTierDescView,
+          name: 'referral-tier-desc',
           path: '/team/referral-tier/desc',
         },
       ],

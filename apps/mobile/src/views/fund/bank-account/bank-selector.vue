@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
 
 import { getPaymentBankPage } from '#/api/core';
-import NavBar from '#/components/nav-bar/index.vue';
+import EmptyState from '#/components/empty-state/index.vue';
 
 import {
   appendBankOptions,
@@ -15,9 +14,10 @@ import {
 
 type LoadMode = 'append' | 'refresh' | 'replace';
 
+const emit = defineEmits<{ close: [] }>();
 const { t } = useI18n();
-const router = useRouter();
 const query = ref('');
+const resultsQuery = ref('');
 const error = ref(false);
 const loading = ref(false);
 const loadMoreError = ref(false);
@@ -27,13 +27,18 @@ const PAGE_SIZE = 30;
 const SEARCH_DEBOUNCE_MS = 300;
 const currentPage = ref(1);
 const finished = ref(false);
+const appendDisabled = computed(
+  () =>
+    loading.value || error.value || query.value.trim() !== resultsQuery.value,
+);
 let requestSequence = 0;
 let requestController: AbortController | undefined;
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
 function selectBank(paymentBankId: string) {
+  if (query.value.trim() !== resultsQuery.value) return;
   bankAccountDraft.paymentBankId = paymentBankId;
-  router.back();
+  emit('close');
 }
 
 function clearSearchTimer() {
@@ -72,8 +77,10 @@ async function loadBanks(mode: LoadMode) {
       controller.signal,
     );
     if (requestId !== requestSequence) return;
-    if (replace) replaceBankOptions(page.list);
-    else appendBankOptions(page.list);
+    if (replace) {
+      replaceBankOptions(page.list);
+      resultsQuery.value = query.value.trim();
+    } else appendBankOptions(page.list);
     currentPage.value = page.currentPage + 1;
     finished.value = page.currentPage >= page.totalPage;
   } catch {
@@ -91,6 +98,10 @@ async function loadBanks(mode: LoadMode) {
 }
 
 function loadMore() {
+  if (appendDisabled.value) {
+    loadingMore.value = false;
+    return;
+  }
   if (!finished.value) void loadBanks('append');
 }
 
@@ -104,7 +115,6 @@ watch(query, () => {
   loadingMore.value = false;
   refreshing.value = false;
   error.value = false;
-  replaceBankOptions([]);
   searchTimer = setTimeout(() => {
     searchTimer = undefined;
     void loadBanks('replace');
@@ -121,13 +131,23 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <main class="mobile-page bank-account-page bank-account-options">
-    <NavBar left-arrow :title="t('bankAccount.selectBankTitle')" />
+  <section class="bank-selector" :aria-busy="loading">
+    <header class="bank-selector__header">
+      <h2>{{ t('bankAccount.selectBankTitle') }}</h2>
+      <van-loading v-if="loading" size="16" />
+      <button
+        type="button"
+        :aria-label="t('auth.cancel')"
+        @click="emit('close')"
+      >
+        <van-icon name="cross" aria-hidden="true" />
+      </button>
+    </header>
 
-    <div class="bank-account-options__search-wrap">
+    <div class="bank-selector__search-wrap">
       <van-search
         v-model="query"
-        class="bank-account-options__search"
+        class="bank-selector__search"
         clearable
         :placeholder="t('bankAccount.searchBank')"
         shape="round"
@@ -135,12 +155,12 @@ onUnmounted(() => {
     </div>
 
     <van-pull-refresh v-model="refreshing" @refresh="loadBanks('refresh')">
-      <div class="mobile-page__content bank-account-options__content">
+      <div class="mobile-page__content bank-selector__content">
         <section
-          class="bank-account-options__section"
+          class="bank-selector__section"
           aria-labelledby="all-bank-title"
         >
-          <h1 id="all-bank-title" class="bank-account-options__title">
+          <h1 id="all-bank-title" class="bank-selector__title">
             {{
               query.trim()
                 ? t('bankAccount.searchResults')
@@ -150,7 +170,7 @@ onUnmounted(() => {
 
           <van-loading v-if="loading && !bankOptions.length" />
           <van-button
-            v-else-if="error && !bankOptions.length"
+            v-else-if="error"
             icon="replay"
             size="small"
             @click="loadBanks('replace')"
@@ -158,7 +178,7 @@ onUnmounted(() => {
             {{ t('bankAccount.retry') }}
           </van-button>
           <van-notice-bar
-            v-else-if="error"
+            v-if="error && bankOptions.length"
             left-icon="warning-o"
             :text="t('bankAccount.loadFailed')"
             wrapable
@@ -167,44 +187,43 @@ onUnmounted(() => {
             v-if="bankOptions.length"
             v-model:error="loadMoreError"
             v-model:loading="loadingMore"
+            :disabled="appendDisabled"
             :error-text="t('bankAccount.loadFailed')"
             :finished="finished"
             :finished-text="t('bankAccount.noMore')"
             :immediate-check="false"
             @load="loadMore"
           >
-            <div class="bank-account-options__list">
+            <div class="bank-selector__list">
               <button
                 v-for="bank in bankOptions"
                 :key="bank.id"
-                class="bank-account-options__bank bank-account-options__bank--list"
+                class="bank-selector__bank bank-selector__bank--list"
                 :class="{
-                  'bank-account-options__bank--selected':
+                  'bank-selector__bank--selected':
                     bank.id === bankAccountDraft.paymentBankId,
                 }"
                 type="button"
+                :disabled="query.trim() !== resultsQuery"
                 @click="selectBank(bank.id)"
               >
-                <span
-                  class="bank-account-options__bank-mark"
-                  aria-hidden="true"
-                >
+                <span class="bank-selector__bank-mark" aria-hidden="true">
                   {{ bank.name.slice(0, 1) }}
                 </span>
-                <span class="bank-account-options__bank-copy">
-                  <strong class="bank-account-options__bank-name">
+                <span class="bank-selector__bank-copy">
+                  <strong class="bank-selector__bank-name">
                     {{ bank.name }}
                   </strong>
                 </span>
                 <van-icon
                   v-if="bank.id === bankAccountDraft.paymentBankId"
-                  class="bank-account-options__check"
+                  class="bank-selector__check"
                   name="success"
                   aria-hidden="true"
                 />
                 <van-icon
                   v-else
-                  class="bank-account-options__arrow"
+                  class="bank-selector__arrow"
                   name="arrow"
                   aria-hidden="true"
                 />
@@ -212,30 +231,60 @@ onUnmounted(() => {
             </div>
           </van-list>
 
-          <van-empty
+          <EmptyState
             v-else-if="!loading && !error"
-            class="bank-account-options__empty"
+            class="bank-selector__empty"
             :description="t('bankAccount.noBanks')"
-            image="search"
+            icon="search"
           />
         </section>
       </div>
     </van-pull-refresh>
-  </main>
+  </section>
 </template>
 
 <style scoped lang="scss">
-.bank-account-options {
+.bank-selector {
+  min-height: 100%;
+
+  &__header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 64px;
+    padding: 8px var(--page-inset);
+    background: var(--color-surface-solid);
+  }
+
+  &__header h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 550;
+  }
+
+  &__header button {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    color: var(--color-text);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+  }
+
   &__search-wrap {
     position: sticky;
-    top: var(--van-nav-bar-height);
+    top: 64px;
     z-index: 2;
     padding: 10px 16px;
     background: var(--color-nav);
     border-top: 1px solid var(--color-border);
   }
 
-  :deep(.van-search.bank-account-options__search) {
+  :deep(.van-search.bank-selector__search) {
     padding: 0;
     background: transparent;
   }
@@ -244,7 +293,7 @@ onUnmounted(() => {
     min-height: 42px;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   :deep(.van-field) {
@@ -258,7 +307,7 @@ onUnmounted(() => {
   &__content {
     display: grid;
     gap: 24px;
-    padding-top: 20px;
+    padding: 20px var(--page-inset) max(24px, env(safe-area-inset-bottom));
   }
 
   &__section {
@@ -278,7 +327,7 @@ onUnmounted(() => {
     overflow: hidden;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   &__bank {
@@ -318,7 +367,7 @@ onUnmounted(() => {
     font-weight: 700;
     color: var(--color-on-primary);
     background: var(--color-accent);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   &__bank-copy {
@@ -328,12 +377,10 @@ onUnmounted(() => {
 
   &__bank-name {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     font-size: 13px;
     font-weight: 600;
     line-height: 18px;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   &__check {
@@ -360,5 +407,9 @@ onUnmounted(() => {
   &__bank:active {
     opacity: 0.78;
   }
+}
+
+.bank-selector__bank:disabled {
+  cursor: wait;
 }
 </style>

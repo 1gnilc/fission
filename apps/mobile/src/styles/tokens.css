@@ -1,0 +1,26 @@
+:root {
+  --font-sans:
+    system-ui, -apple-system, blinkmacsystemfont, 'Segoe UI', sans-serif;
+  --space-xl: 24px;
+  --space-section: 20px;
+  --page-inset: 18px;
+  --radius-button: 10px;
+  --radius-field: 10px;
+  --radius-card: 16px;
+  --radius-icon: 12px;
+  --radius-popup: 23px;
+  --radius-round: 999px;
+  --mobile-page-width: 430px;
+  --mobile-tabbar-height: 64px;
+  --mobile-tabbar-icon-size: 24px;
+  --mobile-tabbar-font-size: 12px;
+  --mobile-tabbar-inset: 12px;
+  --motion-duration: 180ms;
+}
+
+@media (max-width: 359px) {
+  :root {
+    --page-inset: 16px;
+    --mobile-tabbar-font-size: 11px;
+  }
+}
