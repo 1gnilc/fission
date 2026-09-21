@@ -1,5 +1,6 @@
 import { ChildProcess } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +14,7 @@ import {
   runDevelopment,
   startServices,
   superviseServices,
+  tryReservePort,
 } from './dev.mjs';
 
 const temporaryDirectories = [];
@@ -71,6 +73,32 @@ afterEach(async () => {
 });
 
 describe('development launcher configuration', () => {
+  it.each([undefined, '127.0.0.1', '::1'])(
+    'does not reserve an occupied listener port (%s)',
+    async (host) => {
+      const listener = createServer();
+      await new Promise((resolve, reject) => {
+        listener.once('error', reject);
+        listener.listen({ host, port: 0 }, resolve);
+      });
+      let reservation;
+      try {
+        const address = listener.address();
+        if (!address || typeof address === 'string') {
+          throw new Error('Expected a TCP listener');
+        }
+        reservation = await tryReservePort(address.port);
+        expect(reservation).toBeNull();
+        expect(listener.listening).toBe(true);
+      } finally {
+        await reservation?.release();
+        await new Promise((resolve, reject) => {
+          listener.close((error) => (error ? reject(error) : resolve()));
+        });
+      }
+    },
+  );
+
   it('reads each service starting port from its owning configuration', async () => {
     const root = await createRepositoryConfig();
 

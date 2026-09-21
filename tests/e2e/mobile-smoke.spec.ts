@@ -45,7 +45,9 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
 
   await page.goto('/#/team');
   await page.waitForLoadState('networkidle');
-  await expect(page.getByText('Invitation information')).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { exact: true, name: 'Invitation information' }),
+  ).toHaveCount(0);
   await page.getByRole('button', { name: 'Go to sign in' }).click();
   await expect(page).toHaveURL(/\/#\/login\?/u);
   await page.getByRole('button', { name: 'Create an account' }).click();
@@ -69,7 +71,9 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   await page.getByRole('button', { name: 'Create account' }).click();
 
   await expect(page).toHaveURL(/\/#\/team$/u);
-  await expect(page.getByText('Invitation information')).toBeVisible();
+  await expect(
+    page.getByRole('region', { exact: true, name: 'Invitation information' }),
+  ).toBeVisible();
   const invitationCode = await page.locator('.team-page__code').innerText();
   expect(invitationCode).toMatch(/^(?!000000$)\d{6}$/u);
   const canonicalPath = `/#/register?inviteCode=${invitationCode}`;
@@ -83,7 +87,7 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   for (const path of [
     '/#/fund/withdraw',
     '/#/my/bank-account',
-    '/#/my/bank-account/options',
+    '/#/my/bank-account/bind?bank=select',
   ]) {
     await page.goto(path);
     const mobilePage = page.locator('main.mobile-page');
@@ -95,6 +99,13 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
       })),
     ).toEqual({ overflowX: 'clip', overflowY: 'visible' });
   }
+
+  await expect(
+    page.getByRole('heading', { exact: true, name: 'Select bank' }),
+  ).toBeVisible();
+  await page.getByRole('button', { exact: true, name: 'Cancel' }).click();
+  await expect(page).toHaveURL(/\/#\/my\/bank-account\/bind$/u);
+  await expect(page.locator('input[name="accountHolder"]')).toBeVisible();
 
   await page.goto('/#/my/setting');
   await expect(page.locator('.setting-page__identity')).toContainText(
