@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import axios from 'axios';
 
@@ -9,11 +9,34 @@ import { bindWithdrawalAccount } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
 
+import BankSelector from './bank-selector.vue';
 import { bankAccountDraft, bankOptions, resetBankAccountDraft } from './model';
 
 const { t } = useI18n();
 const router = useRouter();
+const route = useRoute();
 const auth = useAuthStore();
+const showBankSelector = computed({
+  get: () => route.query.bank === 'select',
+  set: (show: boolean) => {
+    if (show) {
+      void router.push({ query: { ...route.query, bank: 'select' } });
+      return;
+    }
+    const previous = router.options.history.state.back;
+    if (
+      typeof previous === 'string' &&
+      router.resolve(previous).path === route.path &&
+      router.resolve(previous).query.bank !== 'select'
+    ) {
+      router.back();
+    } else {
+      const query = { ...route.query };
+      delete query.bank;
+      void router.replace({ query });
+    }
+  },
+});
 const paymentPassword = ref('');
 const submitting = ref(false);
 const showPaymentKeyboard = ref(false);
@@ -29,7 +52,7 @@ const canSubmit = computed(
 );
 
 function selectBank() {
-  void router.push({ name: 'bank-account-options' });
+  showBankSelector.value = true;
 }
 
 async function requestPaymentPassword() {
@@ -230,6 +253,16 @@ watch(paymentPassword, (value) => {
       @blur="showPaymentKeyboard = false"
     />
   </main>
+  <van-popup
+    v-model:show="showBankSelector"
+    class="bank-account-bind__selector"
+    position="bottom"
+    round
+    :close-on-popstate="false"
+    safe-area-inset-bottom
+  >
+    <BankSelector v-if="showBankSelector" @close="showBankSelector = false" />
+  </van-popup>
 </template>
 
 <style scoped lang="scss">
@@ -241,10 +274,11 @@ watch(paymentPassword, (value) => {
   }
 
   &__settings {
+    padding: 4px 0;
     overflow: hidden;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   :deep(.van-field.bank-account-bind__setting) {
@@ -361,7 +395,7 @@ watch(paymentPassword, (value) => {
   &__submit {
     min-height: 48px;
     font-weight: 650;
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   &__verification {
@@ -377,7 +411,7 @@ watch(paymentPassword, (value) => {
   }
 
   &__pin-control {
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   :deep(.van-password-input.bank-account-bind__pin) {
@@ -386,7 +420,7 @@ watch(paymentPassword, (value) => {
 
   :deep(.bank-account-bind__pin .van-password-input__security) {
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   &__bank:focus-visible,
@@ -423,5 +457,10 @@ watch(paymentPassword, (value) => {
       padding-left: 12px;
     }
   }
+}
+
+.bank-account-bind__selector {
+  height: 88dvh;
+  max-height: 88dvh;
 }
 </style>

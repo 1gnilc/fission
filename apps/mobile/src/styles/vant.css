@@ -1,0 +1,117 @@
+:root:is(.van-theme-light, .van-theme-dark) {
+  --van-white: #fff;
+  --van-gray-1: var(--color-canvas);
+  --van-gray-2: var(--color-surface-soft);
+  --van-gray-3: var(--color-border);
+  --van-gray-4: var(--color-border);
+  --van-gray-5: var(--color-text-3);
+  --van-gray-6: var(--color-text-2);
+  --van-gray-7: var(--color-text-2);
+  --van-gray-8: var(--color-text);
+  --van-red: var(--color-danger);
+  --van-blue: var(--color-primary);
+  --van-orange: var(--color-warning);
+  --van-green: var(--color-success);
+  --van-primary-color: var(--color-primary);
+  --van-success-color: var(--color-success);
+  --van-danger-color: var(--color-danger);
+  --van-warning-color: var(--color-warning);
+  --van-text-color: var(--color-text);
+  --van-text-color-2: var(--color-text-2);
+  --van-text-color-3: var(--color-text-3);
+  --van-active-color: var(--color-surface-soft);
+  --van-background: var(--color-canvas);
+  --van-background-2: var(--color-surface);
+  --van-background-3: var(--color-surface-soft);
+  --van-border-color: var(--color-border);
+  --van-button-primary-color: var(--color-on-primary);
+  --van-button-primary-background: var(--color-primary);
+  --van-button-primary-border-color: var(--color-primary);
+  --van-button-success-color: var(--color-on-status);
+  --van-button-danger-color: var(--color-on-status);
+  --van-button-warning-color: var(--color-on-status);
+  --van-button-plain-background: transparent;
+  --van-cell-background: var(--color-surface);
+  --van-cell-border-color: var(--color-border);
+  --van-cell-active-color: var(--color-surface-soft);
+  --van-cell-group-background: var(--color-surface);
+  --van-field-label-color: var(--color-field-text);
+  --van-field-input-text-color: var(--color-field-text);
+  --van-field-input-error-text-color: var(--color-error);
+  --van-field-input-disabled-text-color: var(--color-field-muted);
+  --van-field-placeholder-text-color: var(--color-field-muted);
+  --van-field-error-message-color: var(--color-error);
+  --van-field-disabled-text-color: var(--color-field-muted);
+  --van-field-clear-icon-color: var(--color-field-muted);
+  --van-field-right-icon-color: var(--color-field-muted);
+  --van-field-required-mark-color: var(--color-error);
+  --van-nav-bar-background: var(--color-nav);
+  --van-nav-bar-icon-color: var(--color-primary);
+  --van-nav-bar-text-color: var(--color-primary);
+  --van-nav-bar-title-text-color: var(--color-text);
+  --van-action-sheet-item-text-color: var(--color-text);
+  --van-action-sheet-item-disabled-text-color: var(--color-text-3);
+  --van-action-sheet-cancel-text-color: var(--color-text-2);
+  --van-action-sheet-cancel-padding-color: var(--color-canvas);
+  --van-radio-border-color: var(--color-border);
+  --van-radio-checked-icon-color: var(--color-accent);
+  --van-radio-disabled-icon-color: var(--color-text-3);
+  --van-radio-disabled-background: var(--color-surface-soft);
+  --van-empty-description-color: var(--color-text-2);
+  --van-skeleton-paragraph-background: var(--color-surface-soft);
+  --van-skeleton-title-background: var(--color-surface-soft);
+  --van-toast-text-color: #fff;
+  --van-toast-loading-icon-color: #fff;
+  --van-toast-background: var(--color-toast);
+  --van-toast-default-width: 160px;
+  --van-toast-max-width: 80vw;
+  --van-overlay-background: var(--color-overlay);
+  --van-base-font: var(--font-sans);
+  --van-font-size-md: 14px;
+  --van-button-border-radius: var(--radius-button);
+  --van-button-default-height: 46px;
+  --van-nav-bar-height: 60px;
+  --van-nav-bar-z-index: 100;
+  --van-tabbar-z-index: 90;
+  --van-nav-bar-title-font-size: 18px;
+  --van-popup-round-radius: var(--radius-popup);
+  --van-dialog-radius: var(--radius-card);
+  --van-dialog-background: var(--color-surface-solid);
+  --van-dialog-width: min(360px, calc(100vw - 36px));
+  --van-popup-background: var(--color-surface-solid);
+  --van-action-sheet-item-background: var(--color-surface-solid);
+  --van-number-keyboard-background: var(--color-surface-solid);
+  --van-number-keyboard-key-background: var(--color-field);
+  --van-number-keyboard-key-active-color: var(--color-surface-soft);
+  --van-number-keyboard-title-color: var(--color-text-2);
+  --van-password-input-background: var(--color-field);
+  --van-password-input-cursor-color: var(--color-text);
+  --van-password-input-dot-color: var(--color-text);
+  --van-password-input-info-color: var(--color-text-2);
+  --van-password-input-text-color: var(--color-text);
+}
+
+:root:is(.van-theme-light, .van-theme-dark) .van-field {
+  background: var(--color-field);
+}
+
+.van-popup--bottom,
+.van-number-keyboard {
+  right: 0;
+  width: 100%;
+  max-width: var(--mobile-page-width);
+  margin-inline: auto;
+}
+
+.van-button--primary:not(.van-button--disabled):active {
+  background: var(--color-primary-active);
+}
+
+.van-dialog,
+.van-action-sheet {
+  color: var(--color-text);
+}
+
+:root.van-theme-dark .van-empty {
+  opacity: 1;
+}

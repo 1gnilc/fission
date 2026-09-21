@@ -164,7 +164,7 @@ describe('team view', () => {
     await flushPromises();
     await vi.waitFor(() => expect(getTeamOverview).toHaveBeenCalled());
 
-    expect(wrapper.text()).toContain('Invitation information');
+    expect(wrapper.text()).toContain('Invitation code');
     expect(wrapper.text()).toContain('123456');
     expect(wrapper.text()).toContain('Team size');
     expect(wrapper.text()).toContain('Ever-deposited customers');
@@ -310,12 +310,12 @@ describe('team view', () => {
     const wrapper = await mountView();
 
     await vi.waitFor(() => expect(wrapper.text()).toContain('😀*****'));
-    expect(wrapper.text()).not.toContain('Invitation information');
+    expect(wrapper.text()).not.toContain('Invitation code');
     expect(wrapper.text()).not.toContain('Team information');
 
     await wrapper.get('[data-overview-retry]').trigger('click');
     await vi.waitFor(() => {
-      expect(wrapper.text()).toContain('Invitation information');
+      expect(wrapper.text()).toContain('Invitation code');
     });
     expect(wrapper.text()).toContain('Team information');
   });

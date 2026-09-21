@@ -11,19 +11,12 @@ import {
   getEnabledBanners,
   getEnabledNewsPage,
 } from '#/api/core';
-import Service from '#/assets/icon/service.png';
 import Logo from '#/assets/images/logo/logo-less.png';
-import appDownloadImage from '#/assets/images/nav/app-download.png';
-import channelImage from '#/assets/images/nav/channel.png';
-import inviteImage from '#/assets/images/nav/invite.png';
-import rechargeImage from '#/assets/images/nav/recharge.png';
-import serviceImage from '#/assets/images/nav/service.png';
-import withdrawalImage from '#/assets/images/nav/withdraw.png';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useHomeStore } from '#/stores';
 import NoticeDialog from '#/views/components/notice/index.vue';
 
-const HOME_NEWS_SLOT_COUNT = 4;
+const HOME_NEWS_PAGE_SIZE = 4;
 
 const { t } = useI18n();
 const router = useRouter();
@@ -44,9 +37,6 @@ const announcementFailed = ref(false);
 const supportLoading = ref(true);
 const supportFailed = ref(false);
 
-const newsSlots = computed(() =>
-  Array.from({ length: HOME_NEWS_SLOT_COUNT }, (_, index) => news.value[index]),
-);
 const announcement = computed(() => announcementQueue.value[0] ?? null);
 
 async function loadBanners() {
@@ -68,7 +58,7 @@ async function loadNews() {
   try {
     const result = await getEnabledNewsPage({
       currentPage: 1,
-      pageSize: HOME_NEWS_SLOT_COUNT,
+      pageSize: HOME_NEWS_PAGE_SIZE,
     });
     news.value = result.list;
   } catch {
@@ -105,32 +95,32 @@ function onAnnouncementAcknowledged() {
 async function loadSupportSettings() {
   supportLoading.value = true;
   supportFailed.value = false;
-  supportSettings.value = null;
   try {
     supportSettings.value = await getCustomerSupportSettings();
   } catch {
+    supportSettings.value = null;
     supportFailed.value = true;
   } finally {
     supportLoading.value = false;
   }
 }
 
+async function loadHome() {
+  await Promise.all([
+    loadBanners(),
+    loadNews(),
+    loadAnnouncements(),
+    loadSupportSettings(),
+  ]);
+}
+
 async function refreshHome() {
   refreshing.value = true;
   try {
-    await Promise.all([
-      loadBanners(),
-      loadNews(),
-      loadAnnouncements(),
-      loadSupportSettings(),
-    ]);
+    await loadHome();
   } finally {
     refreshing.value = false;
   }
-}
-
-function openService() {
-  return router.push({ name: 'service' });
 }
 
 function openInvite() {
@@ -154,27 +144,15 @@ function openChannel() {
   if (link) window.open(link, '_blank', 'noopener,noreferrer');
 }
 
-onMounted(refreshHome);
+onMounted(() => void loadHome());
+function showComingSoon() {
+  showToast(t('home.drawHint'));
+}
 </script>
 
 <template>
   <main class="mobile-page home-page">
-    <NavBar fixed locale placeholder>
-      <template #title>
-        <img class="home-page__logo" :src="Logo" :alt="t('home.title')" />
-      </template>
-      <template #right>
-        <button
-          class="home-page__service-button"
-          type="button"
-          :aria-label="t('home.features.service')"
-          @click="openService"
-        >
-          <img class="home-page__service-icon" :src="Service" alt="" />
-        </button>
-      </template>
-    </NavBar>
-
+    <NavBar fixed locale placeholder />
     <van-pull-refresh
       v-model="refreshing"
       :pulling-text="t('home.states.pull')"
@@ -184,9 +162,12 @@ onMounted(refreshHome);
     >
       <div class="home-page__content">
         <section class="home-page__carousel" :aria-label="t('home.carousel')">
-          <van-skeleton v-if="bannerLoading" class="home-page__banner-state" />
+          <van-skeleton
+            v-if="bannerLoading && !banners.length"
+            class="home-page__banner-state"
+          />
           <div v-else-if="bannerFailed" class="home-page__banner-state">
-            <span>{{ t('home.states.unavailable') }}</span>
+            <span v-text="t('home.states.unavailable')"> </span>
             <van-button size="small" plain @click="loadBanners">
               {{ t('home.states.retry') }}
             </van-button>
@@ -194,12 +175,16 @@ onMounted(refreshHome);
           <div v-else-if="banners.length === 0" class="home-page__banner-state">
             <img class="home-page__banner-placeholder" :src="Logo" alt="" />
           </div>
-          <img
-            v-else-if="banners.length === 1"
-            class="home-page__banner"
-            :src="banners[0]?.imageUrl"
-            :alt="t('home.bannerAlt', { number: 1 })"
-          />
+          <div v-else-if="banners.length === 1" class="home-page__media">
+            <img
+              class="home-page__banner"
+              :src="banners[0]?.imageUrl"
+              width="960"
+              height="960"
+              fetchpriority="high"
+              :alt="t('home.bannerAlt', { number: 1 })"
+            />
+          </div>
           <van-swipe
             v-else
             :autoplay="3000"
@@ -207,41 +192,40 @@ onMounted(refreshHome);
             lazy-render
           >
             <van-swipe-item v-for="(banner, index) in banners" :key="banner.id">
-              <img
-                class="home-page__banner"
-                :src="banner.imageUrl"
-                :alt="t('home.bannerAlt', { number: index + 1 })"
-              />
+              <div class="home-page__media">
+                <img
+                  class="home-page__banner"
+                  :src="banner.imageUrl"
+                  width="960"
+                  height="960"
+                  :fetchpriority="index === 0 ? 'high' : 'low'"
+                  decoding="async"
+                  :alt="t('home.bannerAlt', { number: index + 1 })"
+                />
+              </div>
             </van-swipe-item>
           </van-swipe>
         </section>
-
         <div
           v-if="announcementFailed"
           class="home-page__announcement-state"
           role="status"
         >
-          <span>{{ t('home.notice.unavailable') }}</span>
+          <span v-text="t('home.notice.unavailable')"> </span>
           <van-button size="small" plain @click="loadAnnouncements">
             {{ t('home.states.retry') }}
           </van-button>
         </div>
-
-        <button
-          class="home-page__invite-action"
-          type="button"
-          :aria-label="t('home.invite')"
-          @click="openInvite"
-        >
-          <img class="home-page__wide-banner" :src="inviteImage" alt="" />
-        </button>
-
         <section
           class="home-page__features"
           :aria-label="t('home.features.label')"
         >
           <button class="home-page__feature" type="button" @click="openDeposit">
-            <img class="home-page__feature-image" :src="rechargeImage" alt="" />
+            <van-icon
+              class="home-page__feature-image"
+              name="down"
+              aria-hidden="true"
+            />
             <span class="home-page__feature-label">{{
               t('home.features.recharge')
             }}</span>
@@ -251,10 +235,10 @@ onMounted(refreshHome);
             type="button"
             @click="openWithdrawal"
           >
-            <img
+            <van-icon
               class="home-page__feature-image"
-              :src="withdrawalImage"
-              alt=""
+              name="upgrade"
+              aria-hidden="true"
             />
             <span class="home-page__feature-label">{{
               t('home.features.withdrawal')
@@ -265,7 +249,11 @@ onMounted(refreshHome);
             type="button"
             @click="openSupportSheet"
           >
-            <img class="home-page__feature-image" :src="serviceImage" alt="" />
+            <van-icon
+              class="home-page__feature-image"
+              name="service-o"
+              aria-hidden="true"
+            />
             <span class="home-page__feature-label">{{
               t('home.features.service')
             }}</span>
@@ -276,22 +264,39 @@ onMounted(refreshHome);
             :disabled="!supportSettings?.telegramChannelLink"
             @click="openChannel"
           >
-            <img class="home-page__feature-image" :src="channelImage" alt="" />
+            <van-icon
+              class="home-page__feature-image"
+              name="guide-o"
+              aria-hidden="true"
+            />
             <span class="home-page__feature-label">{{
               t('home.features.channel')
             }}</span>
           </button>
         </section>
-
-        <button
-          class="home-page__banner-action"
-          type="button"
-          :aria-label="t('home.appDownload')"
-          @click="openService"
-        >
-          <img class="home-page__wide-banner" :src="appDownloadImage" alt="" />
-        </button>
-
+        <div class="home-page__promotions">
+          <button
+            class="home-page__invite-action"
+            type="button"
+            :aria-label="t('home.invite')"
+            @click="openInvite"
+          >
+            <van-icon name="friends-o" aria-hidden="true" />
+            <span>
+              <strong v-text="t('home.invite')"> </strong>
+              <small v-text="t('home.inviteDescription')"> </small>
+            </span>
+            <van-icon name="arrow" aria-hidden="true" />
+          </button>
+          <button class="home-page__draw" type="button" @click="showComingSoon">
+            <van-icon name="gift-o" aria-hidden="true" />
+            <span>
+              <strong v-text="t('home.invitationDraw')"> </strong>
+              <small v-text="t('home.comingSoon')"> </small>
+            </span>
+            <van-icon name="arrow" aria-hidden="true" />
+          </button>
+        </div>
         <section class="home-page__news" aria-labelledby="home-news-heading">
           <header class="home-page__news-header">
             <h2 id="home-news-heading" class="home-page__news-heading">
@@ -302,50 +307,48 @@ onMounted(refreshHome);
               class="home-page__news-more"
               :to="{ name: 'news-list' }"
             >
-              <span>{{ t('home.news.more') }}</span>
+              <span v-text="t('home.news.more')"> </span>
               <van-icon name="arrow" aria-hidden="true" />
             </RouterLink>
           </header>
-
           <div v-if="newsFailed" class="home-page__news-state">
-            <span>{{ t('home.states.unavailable') }}</span>
+            <span v-text="t('home.states.unavailable')"> </span>
             <van-button size="small" plain @click="loadNews">
               {{ t('home.states.retry') }}
             </van-button>
           </div>
           <div v-else class="home-page__news-grid" :aria-busy="newsLoading">
-            <template
-              v-for="(item, index) in newsSlots"
-              :key="item?.id ?? `slot-${index}`"
+            <van-skeleton v-if="newsLoading && !news.length" title :row="2" />
+            <RouterLink
+              v-for="item in news"
+              :key="item.id"
+              class="home-page__article"
+              :to="{ name: 'news', params: { id: item.id } }"
+              :aria-label="item.title"
             >
-              <RouterLink
-                v-if="item"
-                class="home-page__article"
-                :to="{ name: 'news', params: { id: item.id } }"
-                :aria-label="item.title"
-              >
-                <img
-                  class="home-page__article-image"
-                  :src="item.coverImageUrl"
-                  :alt="item.title"
-                />
-                <div class="home-page__article-copy">
-                  <h3 class="home-page__article-title">{{ item.title }}</h3>
-                </div>
-              </RouterLink>
-              <div
-                v-else
-                class="home-page__article home-page__article--placeholder"
-              >
-                <van-loading v-if="newsLoading" size="22" />
-                <span v-else>{{ t('home.news.placeholder') }}</span>
+              <img
+                class="home-page__article-image"
+                :src="item.coverImageUrl"
+                loading="lazy"
+                decoding="async"
+                width="960"
+                height="720"
+                :alt="item.title"
+              />
+              <div class="home-page__article-copy">
+                <h3 class="home-page__article-title">{{ item.title }}</h3>
               </div>
-            </template>
+            </RouterLink>
+            <p
+              v-if="!newsLoading && !news.length"
+              class="home-page__news-state"
+            >
+              {{ t('home.news.placeholder') }}
+            </p>
           </div>
         </section>
       </div>
     </van-pull-refresh>
-
     <NoticeDialog
       v-if="announcement"
       v-model="announcementOpen"
@@ -355,7 +358,6 @@ onMounted(refreshHome);
       :confirm-text="t('home.notice.confirm')"
       @acknowledge="onAnnouncementAcknowledged"
     />
-
     <van-popup
       v-model:show="supportSheetOpen"
       class="home-page__support-sheet"
@@ -363,11 +365,14 @@ onMounted(refreshHome);
       round
     >
       <h2 class="home-page__support-title">{{ t('service.title') }}</h2>
-      <div v-if="supportLoading" class="home-page__support-state">
+      <div
+        v-if="supportLoading && !supportSettings"
+        class="home-page__support-state"
+      >
         <van-loading />
       </div>
       <div v-else-if="supportFailed" class="home-page__support-state">
-        <span>{{ t('service.unavailable') }}</span>
+        <span v-text="t('service.unavailable')"> </span>
         <van-button size="small" plain @click="loadSupportSettings">
           {{ t('service.retry') }}
         </van-button>
@@ -412,303 +417,245 @@ onMounted(refreshHome);
 
 <style scoped lang="scss">
 .home-page {
-  padding-bottom: 10px;
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 12px var(--page-inset) 24px;
+  }
 
-  &__logo {
+  &__carousel {
+    aspect-ratio: 1;
+    margin: -12px calc(-1 * var(--page-inset)) 0;
+    overflow: hidden;
+    background: var(--color-recessed);
+  }
+
+  &__carousel :deep(.van-swipe) {
+    height: 100%;
+  }
+
+  &__carousel :deep(.van-swipe__indicators) {
+    bottom: 30px;
+    padding: 7px 10px;
+    background: var(--color-nav);
+    border-radius: var(--radius-round);
+  }
+
+  &__banner {
+    position: relative;
+    z-index: 1;
     display: block;
-    width: 148px;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
   }
 
-  &__service-icon {
-    display: block;
-    width: 28px;
-    height: 28px;
-    object-fit: cover;
-    border-radius: 6px;
+  &__banner-state {
+    display: grid;
+    gap: 12px;
+    place-content: center;
+    height: 100%;
+    padding: 24px;
+    color: var(--color-text-2);
   }
 
-  &__service-button,
-  &__invite-action,
-  &__banner-action,
+  &__banner-placeholder {
+    width: 140px;
+    max-width: 100%;
+  }
+
+  &__features {
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 14px 6px;
+    margin: -38px 8px 0;
+    background: color-mix(in srgb, var(--color-surface-solid) 92%, transparent);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
+    backdrop-filter: blur(22px);
+  }
+
   &__feature {
-    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    align-items: center;
+    padding: 0 2px;
+    color: var(--color-text);
     cursor: pointer;
     background: transparent;
     border: 0;
   }
 
-  &__service-button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
+  &__feature:disabled {
+    cursor: default;
+    opacity: 0.5;
   }
 
-  &__invite-action,
-  &__banner-action {
-    display: block;
-    width: 100%;
-    border-radius: 8px;
-  }
-
-  &__service-button:focus-visible,
-  &__invite-action:focus-visible,
-  &__banner-action:focus-visible,
-  &__feature:focus-visible,
-  &__news-more:focus-visible,
-  &__article:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-
-  &__content {
-    display: grid;
-    gap: 10px;
-    padding: 0 10px;
-  }
-
-  &__carousel {
-    aspect-ratio: 710 / 276;
-    overflow: hidden;
-    background: var(--color-surface-deep);
-    border-radius: 8px;
-
-    :deep(.van-swipe),
-    :deep(.van-swipe__track),
-    :deep(.van-swipe-item) {
-      height: 100%;
-    }
-  }
-
-  &__banner-state {
-    display: grid;
-    gap: 10px;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    padding: 16px;
-    color: var(--color-text-2);
-    text-align: center;
-  }
-
-  &__announcement-state {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 48px;
-    color: var(--color-text-2);
-  }
-
-  &__banner-placeholder {
-    width: min(42%, 150px);
-    max-height: 62%;
-    object-fit: contain;
-  }
-
-  &__banner,
-  &__wide-banner,
-  &__feature-image,
-  &__article-image {
-    display: block;
-    width: 100%;
-  }
-
-  &__banner,
   &__feature-image {
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &__wide-banner {
-    height: auto;
-    border-radius: 8px;
-  }
-
-  &__features {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  &__feature {
-    position: relative;
-    aspect-ratio: 400 / 179;
-    overflow: hidden;
-    border-radius: 8px;
-
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.55;
-      filter: grayscale(0.8);
-    }
+    place-items: center;
+    width: 38px;
+    height: 36px;
+    font-size: 23px;
+    color: var(--color-text);
   }
 
   &__feature-label {
-    position: absolute;
-    top: 50%;
-    right: 2px;
-    width: 56%;
-    font-size: 16px;
+    font-size: 12px;
     font-weight: 500;
-    line-height: 1.2;
-    color: var(--color-on-primary);
-    text-align: center;
-    transform: translateY(-50%);
+    overflow-wrap: anywhere;
   }
 
-  &__news {
-    padding: 14px 16px 16px;
-    background: var(--color-surface);
-    border-radius: 8px;
+  &__invite-action,
+  &__draw {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 16px;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    min-height: 66px;
+    padding: 14px 16px;
+    color: var(--color-text);
+    text-align: left;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+  }
+
+  &__invite-action > .van-icon,
+  &__draw > .van-icon {
+    font-size: 26px;
+  }
+
+  &__invite-action strong,
+  &__draw strong {
+    display: block;
+    font-size: 17px;
+    font-weight: 550;
+  }
+
+  &__invite-action small,
+  &__draw small {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--color-text-2);
   }
 
   &__news-header {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
   }
 
   &__news-heading {
     margin: 0;
-    font-size: 20px;
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--color-text);
+    font-size: 21px;
+    font-weight: 550;
   }
 
   &__news-more {
     display: flex;
-    gap: 2px;
+    gap: 6px;
     align-items: center;
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--color-text);
-    text-decoration: none;
+    min-height: 44px;
+    font-size: 13px;
+    color: var(--color-text-2);
   }
 
   &__news-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 8px;
-  }
-
-  &__news-state {
-    display: grid;
-    gap: 10px;
-    place-items: center;
-    min-height: 226px;
-    color: var(--color-text-2);
   }
 
   &__article {
-    display: block;
-    min-width: 0;
-    min-height: 146px;
-    overflow: hidden;
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    padding-block: 14px;
     color: var(--color-text);
-    text-decoration: none;
-    background: var(--color-canvas);
-    border-radius: 4px;
-
-    &--placeholder {
-      display: grid;
-      place-items: center;
-      padding: 16px;
-      color: var(--color-text-3);
-      text-align: center;
-      border: 1px dashed var(--color-border);
-    }
+    border-bottom: 1px solid var(--color-edge);
   }
 
   &__article-image {
-    aspect-ratio: 3 / 2;
+    display: block;
+    width: 100%;
+    height: 80px;
     object-fit: cover;
-  }
-
-  &__article-copy {
-    height: 54px;
-    padding: 8px 10px;
-    overflow: hidden;
+    border-radius: var(--radius-icon);
   }
 
   &__article-title {
-    display: -webkit-box;
-    height: 38px;
     margin: 0;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 19px;
-    letter-spacing: 0;
-    word-break: break-all;
+    font-size: 16px;
+    font-weight: 550;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  &__news-state,
+  &__announcement-state {
+    padding: 20px;
+    color: var(--color-text-2);
   }
 
   &__support-sheet {
-    display: grid;
-    gap: 18px;
-    padding: 24px 20px max(24px, env(safe-area-inset-bottom));
-    color: var(--color-text);
-    background: var(--color-surface);
+    padding: 24px var(--page-inset) max(24px, env(safe-area-inset-bottom));
   }
 
   &__support-title {
-    margin: 0;
-    font-size: 20px;
-    line-height: 1.4;
-    text-align: center;
-  }
-
-  &__support-hours {
-    margin: 0;
-    line-height: 1.6;
-    text-align: center;
-    overflow-wrap: anywhere;
-  }
-
-  &__support-hint {
-    margin: 0;
-    line-height: 1.6;
-    color: var(--color-text-2);
-    text-align: center;
-    overflow-wrap: anywhere;
+    margin: 0 0 20px;
+    font-size: 24px;
   }
 
   &__support-state {
     display: grid;
-    gap: 12px;
-    place-items: center;
-    min-height: 112px;
-    color: var(--color-text-2);
+    gap: 16px;
+    padding: 24px;
     text-align: center;
   }
 
+  &__support-hours,
+  &__support-empty {
+    color: var(--color-text-2);
+  }
+
   &__support-link {
-    display: grid;
-    place-items: center;
-    min-height: 44px;
-    padding: 10px 16px;
+    display: block;
+    width: 100%;
+    padding: 14px 18px;
+    margin-top: 12px;
     color: var(--color-on-primary);
-    text-decoration: none;
+    text-align: center;
     background: var(--color-primary);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-button);
+  }
 
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
+  &__support-link:disabled {
+    opacity: 0.5;
   }
 }
 
-@media (max-width: 359px) {
-  .home-page__feature-label {
-    font-size: 14px;
-  }
+.home-page__media {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.home-page__promotions {
+  overflow: hidden;
+  background: var(--color-recessed);
+  border-radius: var(--radius-card);
+}
+
+.home-page__draw {
+  border-top: 1px solid var(--color-edge);
 }
 </style>

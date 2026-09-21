@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 
 import { getDepositCatalog, initiateDeposit } from '#/api/core';
+import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
 import {
@@ -222,7 +223,7 @@ onMounted(() => {
         >
           {{ t('deposit.catalogRetry') }}
         </van-button>
-        <van-empty v-else :description="t('deposit.catalogEmpty')" />
+        <EmptyState v-else :description="t('deposit.catalogEmpty')" />
       </section>
 
       <section class="deposit-page__section">
@@ -263,7 +264,7 @@ onMounted(() => {
             </span>
           </button>
         </div>
-        <van-empty v-else :description="t('deposit.channelEmpty')" />
+        <EmptyState v-else :description="t('deposit.channelEmpty')" />
       </section>
 
       <dl class="deposit-page__summary">
@@ -341,7 +342,7 @@ onMounted(() => {
     place-items: center;
     color: var(--color-on-primary);
     background: var(--color-accent);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
   }
 
   &__balance-icon {
@@ -375,7 +376,7 @@ onMounted(() => {
     align-self: end;
     padding-bottom: 5px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 550;
     color: var(--color-success);
   }
 
@@ -408,9 +409,9 @@ onMounted(() => {
     font-variant-numeric: tabular-nums;
     color: var(--color-text);
     cursor: pointer;
-    background: var(--color-surface-alt);
+    background: var(--color-surface-soft);
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-card);
 
     strong {
       max-width: 100%;
@@ -452,8 +453,8 @@ onMounted(() => {
     text-align: left;
     cursor: pointer;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
 
     &--selected {
       background: color-mix(in srgb, var(--color-accent) 14%, transparent);
@@ -535,14 +536,14 @@ onMounted(() => {
     z-index: 1;
     padding: 10px 0 max(10px, env(safe-area-inset-bottom));
     margin: -10px 0 calc(0px - max(10px, env(safe-area-inset-bottom)));
-    background: var(--color-canvas);
+    background: var(--color-page-gradient);
     border-top: 1px solid var(--color-border);
   }
 
   &__submit {
     min-height: 50px;
-    font-weight: 700;
-    border-radius: 8px;
+    font-weight: 550;
+    border-radius: var(--radius-card);
   }
 
   &__amount-option:focus-visible,

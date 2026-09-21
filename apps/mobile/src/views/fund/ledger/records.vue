@@ -14,6 +14,7 @@ import {
   getWithdrawal,
   getWithdrawalPage,
 } from '#/api/core';
+import EmptyState from '#/components/empty-state/index.vue';
 import { formatNairaString, formatWholeNairaString } from '#/utils/money';
 
 import {
@@ -398,6 +399,7 @@ onMounted(() => {
       { 'ledger-records--embedded': embedded },
     ]"
     :lazy-render="false"
+    :ellipsis="false"
     swipeable
   >
     <van-tab
@@ -507,7 +509,7 @@ onMounted(() => {
               </article>
             </div>
 
-            <van-empty
+            <EmptyState
               v-else-if="
                 tabStates[tab.id].finished &&
                 !tabStates[tab.id].loading &&
@@ -515,7 +517,7 @@ onMounted(() => {
               "
               class="ledger-records__empty"
               :description="t(tab.emptyKey)"
-              image="search"
+              icon="search"
             />
           </van-list>
         </van-pull-refresh>
@@ -698,24 +700,15 @@ onMounted(() => {
   }
 
   :deep(.van-tabs__nav) {
-    display: grid;
-    gap: 0;
+    display: flex;
     padding: 0 12px;
     background: transparent;
   }
 
-  &--deposit :deep(.van-tabs__nav) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  &--withdrawal :deep(.van-tabs__nav) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
   :deep(.van-tab) {
-    min-width: 0;
+    flex: 1 0 auto;
     min-height: 48px;
-    padding: 10px 6px;
+    padding: 10px 14px;
     overflow: hidden;
     font-size: 13px;
     line-height: 18px;
@@ -727,12 +720,11 @@ onMounted(() => {
   :deep(.van-tab__text) {
     max-width: 100%;
     text-align: center;
-    overflow-wrap: anywhere;
-    white-space: normal;
+    white-space: nowrap;
   }
 
   :deep(.van-tab--active) {
-    font-weight: 650;
+    font-weight: 550;
     color: var(--color-primary);
   }
 
@@ -761,21 +753,18 @@ onMounted(() => {
 
   &--embedded &__panel {
     min-height: 0;
-    padding-bottom: 16px;
+    padding: 0 0 16px;
   }
 
   &__list {
     display: grid;
-    gap: 12px;
   }
 
   &__record {
     display: grid;
     gap: 8px;
-    padding: 16px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--color-edge);
 
     &--interactive {
       cursor: pointer;
@@ -783,7 +772,7 @@ onMounted(() => {
 
     &--interactive:focus-visible {
       outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+      outline-offset: 3px;
     }
   }
 
@@ -798,7 +787,7 @@ onMounted(() => {
     min-width: 0;
     margin: 0;
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 550;
     line-height: 20px;
     letter-spacing: 0;
     overflow-wrap: anywhere;
@@ -879,7 +868,7 @@ onMounted(() => {
 
     dd {
       margin: 0;
-      font-weight: 650;
+      font-weight: 550;
       font-variant-numeric: tabular-nums;
     }
   }
@@ -892,11 +881,6 @@ onMounted(() => {
   &--embedded &__empty {
     min-height: 152px;
     padding: 28px 0 16px;
-  }
-
-  &--embedded &__empty :deep(.van-empty__image) {
-    width: 72px;
-    height: 72px;
   }
 
   &__detail {
@@ -949,37 +933,8 @@ onMounted(() => {
     margin: 0;
     line-height: 20px;
     color: var(--color-text-2);
-    background: var(--color-surface-deep);
-    border-radius: 8px;
-  }
-}
-
-@media (max-width: 359px) {
-  .ledger-records {
-    :deep(.van-tabs__nav) {
-      gap: 0;
-      padding-right: 8px;
-      padding-left: 8px;
-    }
-
-    :deep(.van-tab) {
-      padding-right: 5px;
-      padding-left: 5px;
-      font-size: 12px;
-    }
-
-    &__panel {
-      padding-right: 12px;
-      padding-left: 12px;
-    }
-
-    &__record {
-      padding: 14px;
-    }
-
-    &__record-header {
-      gap: 10px;
-    }
+    background: var(--color-surface-solid);
+    border-radius: var(--radius-card);
   }
 }
 </style>

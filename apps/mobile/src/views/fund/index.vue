@@ -2,11 +2,6 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import actionBalanceImage from '#/assets/images/my/action-balance.png';
-import actionBankImage from '#/assets/images/my/action-bank.png';
-import actionDepositImage from '#/assets/images/my/action-deposit.png';
-import actionWithdrawImage from '#/assets/images/my/action-withdraw.png';
-import profileBackdropImage from '#/assets/images/my/profile-backdrop.png';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
 import { formatNairaString } from '#/utils/money';
@@ -66,22 +61,22 @@ async function refresh() {
 
 const fundActions: FundAction[] = [
   {
-    icon: actionDepositImage,
+    icon: 'down',
     label: 'fund.deposit',
     to: '/fund/deposit',
   },
   {
-    icon: actionWithdrawImage,
+    icon: 'upgrade',
     label: 'fund.withdraw',
     to: '/fund/withdraw',
   },
   {
-    icon: actionBankImage,
+    icon: 'credit-pay',
     label: 'fund.bank',
     to: '/my/bank-account',
   },
   {
-    icon: actionBalanceImage,
+    icon: 'orders-o',
     label: 'fund.balanceDetails',
     to: '/fund/ledger',
   },
@@ -91,16 +86,20 @@ const fundActions: FundAction[] = [
 <template>
   <main class="mobile-page fund-page">
     <NavBar locale :title="t('fund.title')" />
+    <header class="mobile-page__title-group">
+      <h1 class="mobile-page__heading">{{ t('fund.title') }}</h1>
+    </header>
 
     <van-pull-refresh v-model="refreshing" @refresh="refresh">
       <div class="mobile-page__content fund-page__content">
         <section
           class="fund-page__account"
           :aria-label="t('fund.accountSummary')"
-          :style="{ backgroundImage: `url(${profileBackdropImage})` }"
         >
           <header class="fund-page__account-header">
-            <span class="fund-page__avatar" aria-hidden="true">N</span>
+            <span class="fund-page__avatar" aria-hidden="true">{{
+              auth.userInfo?.nickname.slice(0, 1) || 'QI'
+            }}</span>
             <div class="fund-page__account-identity">
               <span class="fund-page__account-label">{{
                 t('fund.account')
@@ -131,25 +130,32 @@ const fundActions: FundAction[] = [
               </dd>
             </div>
           </dl>
+          <nav class="fund-page__actions" :aria-label="t('fund.quickActions')">
+            <RouterLink
+              v-for="(action, index) in fundActions"
+              :key="action.label"
+              class="fund-page__action"
+              :class="{
+                'fund-page__action--primary': index === 0,
+                'fund-page__action--secondary': index === 1,
+              }"
+              :to="action.to"
+            >
+              <van-icon
+                class="fund-page__action-icon"
+                :name="action.icon"
+                aria-hidden="true"
+              />
+              <span class="fund-page__action-label">{{ t(action.label) }}</span>
+            </RouterLink>
+          </nav>
         </section>
-
-        <nav class="fund-page__actions" :aria-label="t('fund.quickActions')">
-          <RouterLink
-            v-for="action in fundActions"
-            :key="action.label"
-            class="fund-page__action"
-            :to="action.to"
-          >
-            <img class="fund-page__action-icon" :src="action.icon" alt="" />
-            <span class="fund-page__action-label">{{ t(action.label) }}</span>
-          </RouterLink>
-        </nav>
       </div>
     </van-pull-refresh>
 
     <section class="fund-page__history" :aria-label="t('fund.records')">
       <header class="fund-page__history-header">
-        <h1 class="fund-page__history-title">{{ t('fund.records') }}</h1>
+        <h2 class="fund-page__history-title">{{ t('fund.records') }}</h2>
         <van-icon name="records-o" aria-hidden="true" />
       </header>
       <LedgerRecords embedded />
@@ -165,41 +171,32 @@ const fundActions: FundAction[] = [
   overflow-x: clip;
 
   &__content {
-    display: grid;
-    gap: 12px;
-    padding: 16px 12px 12px;
+    padding: 16px var(--page-inset) 22px;
   }
 
   &__account {
-    padding: 18px 16px 14px;
-    overflow: hidden;
-    color: #fff;
-    background-color: rgb(13 15 53 / 26%);
-    background-position: center;
-    background-size: cover;
-    border: 1px solid rgb(255 255 255 / 14%);
-    border-radius: 8px;
-    background-blend-mode: multiply;
+    padding: 22px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
   }
 
   &__account-header {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 12px;
+    display: flex;
+    gap: 10px;
     align-items: center;
   }
 
   &__avatar {
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
-    font-size: 21px;
-    font-weight: 750;
-    background: #151b32;
-    border: 2px solid rgb(255 255 255 / 78%);
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+    color: var(--color-text);
+    background: var(--color-surface-soft);
     border-radius: 50%;
-    box-shadow: 0 8px 18px rgb(13 15 53 / 26%);
   }
 
   &__account-identity {
@@ -209,18 +206,16 @@ const fundActions: FundAction[] = [
   }
 
   &__account-label {
-    font-size: 12px;
-    line-height: 17px;
-    color: rgb(255 255 255 / 68%);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text);
   }
 
   &__account-number {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 17px;
-    font-weight: 650;
-    line-height: 22px;
-    white-space: nowrap;
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-text-2);
   }
 
   &__currency-code {
@@ -228,17 +223,16 @@ const fundActions: FundAction[] = [
     font-size: 11px;
     font-weight: 700;
     line-height: 14px;
-    background: rgb(13 15 53 / 24%);
-    border: 1px solid rgb(255 255 255 / 20%);
-    border-radius: 6px;
+    background: color-mix(in srgb, var(--color-canvas) 24%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-text) 20%, transparent);
+    border-radius: var(--radius-card);
   }
 
   &__summary {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding-top: 16px;
-    margin: 16px 0 0;
-    border-top: 1px solid rgb(255 255 255 / 16%);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 26px 0 20px;
   }
 
   &__summary-item {
@@ -248,81 +242,67 @@ const fundActions: FundAction[] = [
   }
 
   &__summary-item + &__summary-item {
-    border-left: 1px solid rgb(255 255 255 / 16%);
+    border: 0;
   }
 
   &__summary-label {
-    min-height: 34px;
-    padding: 0 10px;
     font-size: 12px;
-    line-height: 17px;
-    color: rgb(255 255 255 / 68%);
+    line-height: 1.5;
+    color: var(--color-text-2);
   }
 
   &__summary-value {
-    display: flex;
-    gap: 2px;
-    align-items: baseline;
-    justify-content: center;
-    margin: 5px 0 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 17px;
-    font-weight: 700;
+    margin: 8px 0 0;
+    font-size: 18px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    line-height: 22px;
-    white-space: nowrap;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
   }
 
   &__summary-value--compact {
-    font-size: 12px;
+    font-size: 16px;
   }
 
   &__summary-value--condensed {
-    font-size: 10px;
+    font-size: 14px;
   }
 
   &__summary-currency {
     font-size: 12px;
-    color: #f9d9aa;
+    color: var(--color-warning);
   }
 
   &__actions {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    min-height: 104px;
-    padding: 13px 8px 10px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding-top: 18px;
+    border-top: 1px solid var(--color-edge);
   }
 
   &__action {
-    display: grid;
-    grid-template-rows: 48px minmax(32px, auto);
-    gap: 5px;
-    place-items: center;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
     min-width: 0;
-    padding: 0 4px;
-    color: var(--color-text);
+    min-height: 44px;
+    padding: 10px 6px;
+    color: var(--color-text-2);
     text-decoration: none;
-    border-radius: 6px;
+    border-radius: var(--radius-button);
   }
 
   &__action-icon {
-    display: block;
-    width: 46px;
-    height: 46px;
-    object-fit: contain;
+    flex: 0 0 auto;
+    font-size: 20px;
   }
 
   &__action-label {
-    align-self: start;
-    max-width: 100%;
     font-size: 13px;
-    line-height: 17px;
+    line-height: 1.4;
     text-align: center;
-    overflow-wrap: anywhere;
   }
 
   &__action:focus-visible {
@@ -335,15 +315,14 @@ const fundActions: FundAction[] = [
   }
 
   &__history {
-    border-top: 1px solid var(--color-border);
+    padding: 0 var(--page-inset);
   }
 
   &__history-header {
     display: flex;
-    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 16px 10px;
+    padding: 6px 0 12px;
   }
 
   &__history-header > .van-icon {
@@ -353,59 +332,38 @@ const fundActions: FundAction[] = [
 
   &__history-title {
     margin: 0;
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 22px;
+    font-size: 20px;
+    font-weight: 550;
   }
 }
 
-@media (max-width: 359px) {
-  .fund-page {
-    &__content {
-      padding-right: 10px;
-      padding-left: 10px;
-    }
+.fund-page__summary-item:first-child {
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  padding-bottom: 20px;
+  margin-bottom: 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
 
-    &__account {
-      padding-right: 12px;
-      padding-left: 12px;
-    }
+.fund-page__summary-item:first-child .fund-page__summary-value {
+  font-size: clamp(30px, 10vw, 46px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
 
-    &__account-header {
-      grid-template-columns: 44px minmax(0, 1fr) auto;
-      gap: 9px;
-    }
+.fund-page__action--primary {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
 
-    &__avatar {
-      width: 44px;
-      height: 44px;
-    }
+.fund-page__action--secondary {
+  color: var(--color-text);
+  background: var(--color-surface-soft);
+}
 
-    &__account-number {
-      font-size: 16px;
-    }
-
-    &__summary-label {
-      padding-right: 5px;
-      padding-left: 5px;
-    }
-
-    &__summary-value {
-      font-size: 15px;
-    }
-
-    &__summary-value--compact {
-      font-size: 11px;
-    }
-
-    &__summary-value--condensed {
-      font-size: 10px;
-      letter-spacing: -0.2px;
-    }
-
-    &__action-label {
-      font-size: 12px;
-    }
-  }
+.fund-page__currency-code {
+  margin-left: auto;
 }
 </style>

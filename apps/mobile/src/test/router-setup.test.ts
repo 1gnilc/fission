@@ -34,7 +34,6 @@ describe('router setup', () => {
       'team/referral-tier/desc',
       'my/bank-account',
       'my/bank-account/bind',
-      'my/bank-account/options',
       'login',
       'register',
       'my/privacy-policy',
@@ -65,7 +64,6 @@ describe('router setup', () => {
       'referral-tier-desc',
       'bank-account',
       'bank-account-bind',
-      'bank-account-options',
       'login',
       'register',
       'privacy-policy',
@@ -114,7 +112,6 @@ describe('router setup', () => {
       'my-security',
       'bank-account',
       'bank-account-bind',
-      'bank-account-options',
     ]) {
       expect(
         children.find((route) => route.name === name)?.meta?.requiresAuth,
@@ -162,6 +159,6 @@ describe('router setup', () => {
     preferences.setLocale('en-US');
     await loadLocaleMessages('en-US');
     await nextTick();
-    expect(document.title).toBe('My - Quality Integration Mobile');
+    expect(document.title).toBe('Account - Quality Integration Mobile');
   });
 });

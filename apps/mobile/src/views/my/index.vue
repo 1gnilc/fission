@@ -4,19 +4,9 @@ import type { ReferralTier } from '#/views/team/referral-tier/model';
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import actionBalanceImage from '#/assets/images/my/action-balance.png';
-import actionBankImage from '#/assets/images/my/action-bank.png';
-import actionDepositImage from '#/assets/images/my/action-deposit.png';
-import actionWithdrawImage from '#/assets/images/my/action-withdraw.png';
-import menuCompanyImage from '#/assets/images/my/menu-company.jpg';
-import menuInviteImage from '#/assets/images/my/menu-invite.webp';
-import menuLotteryImage from '#/assets/images/my/menu-lottery.png';
-import menuMessageImage from '#/assets/images/my/menu-message.jpg';
-import menuPasswordImage from '#/assets/images/my/menu-password.png';
-import profileBackdropImage from '#/assets/images/my/profile-backdrop.png';
-import supportImage from '#/assets/images/my/support.png';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useAuthStore } from '#/stores';
+import { formatNairaString } from '#/utils/money';
 import {
   REFERRAL_TIER_ICONS,
   REFERRAL_TIERS,
@@ -28,7 +18,7 @@ interface QuickAction {
   to?: string;
 }
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const auth = useAuthStore();
 
 const accountSummary = computed(() => [
@@ -45,55 +35,53 @@ onMounted(() => {
 
 const quickActions: QuickAction[] = [
   {
-    icon: actionDepositImage,
+    icon: 'down',
     label: 'my.deposit',
     to: '/fund/deposit',
   },
   {
-    icon: actionWithdrawImage,
+    icon: 'upgrade',
     label: 'my.withdraw',
     to: '/fund/withdraw',
   },
   {
-    icon: actionBankImage,
+    icon: 'credit-pay',
     label: 'my.bank',
     to: '/my/bank-account',
   },
   {
-    icon: actionBalanceImage,
+    icon: 'orders-o',
     label: 'my.balanceDetails',
     to: '/fund/ledger',
   },
 ];
 
 const menuItems: QuickAction[] = [
-  { icon: menuInviteImage, label: 'my.invite', to: '/invite' },
-  { icon: menuLotteryImage, label: 'my.lottery' },
-  { icon: menuPasswordImage, label: 'my.security', to: '/my/security' },
-  { icon: menuMessageImage, label: 'my.messages' },
+  { icon: 'friends-o', label: 'my.invite', to: '/invite' },
+  { icon: 'gift-o', label: 'my.lottery' },
+  { icon: 'shield-o', label: 'my.security', to: '/my/security' },
   {
-    icon: menuCompanyImage,
+    icon: 'hotel-o',
     label: 'my.companyProfile',
     to: '/my/about-us',
   },
 ];
 
-const tierItems: Record<ReferralTier, Pick<QuickAction, 'icon' | 'label'>> = {
+const tierItems: Record<ReferralTier, Pick<QuickAction, 'label'>> = {
   gold: {
-    icon: REFERRAL_TIER_ICONS.gold,
     label: 'my.gold',
   },
   platinum: {
-    icon: REFERRAL_TIER_ICONS.platinum,
     label: 'my.platinum',
   },
   diamond: {
-    icon: REFERRAL_TIER_ICONS.diamond,
     label: 'my.diamond',
   },
 };
 const tiers = REFERRAL_TIERS.map((tier) => ({
   ...tierItems[tier],
+  kind: tier,
+  icon: REFERRAL_TIER_ICONS[tier],
   to: { name: 'referral-tier-desc', query: { tier } },
 }));
 
@@ -110,18 +98,19 @@ async function logout() {
   }
   await auth.logout(false);
 }
+function showComingSoon() {
+  showToast(t('my.comingSoon'));
+}
 </script>
 
 <template>
   <main class="mobile-page my-page">
     <NavBar locale :title="t('my.title')" />
-
+    <header class="mobile-page__title-group">
+      <h1 class="mobile-page__heading">{{ t('my.title') }}</h1>
+    </header>
     <div class="mobile-page__content my-page__content">
-      <section
-        class="my-page__profile"
-        :aria-label="t('my.account')"
-        :style="{ backgroundImage: `url(${profileBackdropImage})` }"
-      >
+      <section class="my-page__profile" :aria-label="t('my.account')">
         <RouterLink
           class="my-page__avatar"
           :aria-label="t('setting.open')"
@@ -129,72 +118,105 @@ async function logout() {
         >
           <img
             v-if="auth.userInfo?.avatarUrl"
-            class="setting-page__avatar-image"
+            class="my-page__avatar-image"
             :src="auth.userInfo?.avatarUrl"
           />
-          <span v-else aria-hidden="true">N</span>
+          <span v-else aria-hidden="true">{{
+            auth.userInfo?.nickname.slice(0, 1) || 'QI'
+          }}</span>
         </RouterLink>
-        <strong class="my-page__account-number">{{
-          auth.userInfo
-            ? `+${auth.userInfo.dialCode} ${auth.userInfo.phone}`
-            : '-'
-        }}</strong>
-        <RouterLink
-          class="my-page__support"
-          :aria-label="t('my.support')"
-          to="/service"
-        >
-          <img class="my-page__support-icon" :src="supportImage" alt="" />
-        </RouterLink>
-      </section>
-
-      <dl class="my-page__summary" :aria-label="t('my.accountSummary')">
-        <div
-          v-for="item in accountSummary"
-          :key="item.label"
-          class="my-page__summary-item"
-        >
-          <dt class="my-page__summary-label">{{ t(item.label) }}</dt>
-          <dd class="my-page__summary-value">
-            <span class="my-page__currency">₦</span>{{ item.amount }}
-          </dd>
+        <div class="my-page__identity">
+          <strong class="my-page__name">{{
+            auth.userInfo?.nickname || t('my.account')
+          }}</strong>
+          <span class="my-page__account-number">{{
+            auth.userInfo
+              ? `+${auth.userInfo.dialCode} ${auth.userInfo.phone}`
+              : '-'
+          }}</span>
         </div>
-      </dl>
-
-      <section
-        class="my-page__quick-actions"
-        :aria-label="t('my.quickActions')"
-      >
-        <template v-for="item in quickActions" :key="item.label">
-          <RouterLink
-            v-if="item.to"
-            class="my-page__quick-action"
-            :to="item.to"
-          >
-            <img class="my-page__quick-icon" :src="item.icon" alt="" />
-            <span class="my-page__quick-label">{{ t(item.label) }}</span>
-          </RouterLink>
-          <button v-else class="my-page__quick-action" type="button">
-            <img class="my-page__quick-icon" :src="item.icon" alt="" />
-            <span class="my-page__quick-label">{{ t(item.label) }}</span>
-          </button>
-        </template>
+        <RouterLink
+          class="my-page__settings"
+          :aria-label="t('setting.open')"
+          to="/my/setting"
+        >
+          <van-icon
+            class="my-page__settings-icon"
+            name="setting-o"
+            aria-hidden="true"
+          />
+        </RouterLink>
       </section>
-
+      <section class="my-page__overview">
+        <dl class="my-page__summary" :aria-label="t('my.accountSummary')">
+          <div
+            v-for="item in accountSummary"
+            :key="item.label"
+            class="my-page__summary-item"
+          >
+            <dt class="my-page__summary-label">{{ t(item.label) }}</dt>
+            <dd class="my-page__summary-value">
+              {{ formatNairaString(item.amount, locale) }}
+            </dd>
+          </div>
+        </dl>
+        <section
+          class="my-page__quick-actions"
+          :aria-label="t('my.quickActions')"
+        >
+          <template v-for="item in quickActions" :key="item.label">
+            <RouterLink
+              v-if="item.to"
+              class="my-page__quick-action"
+              :to="item.to"
+            >
+              <van-icon
+                class="my-page__quick-icon"
+                :name="item.icon"
+                aria-hidden="true"
+              />
+              <span class="my-page__quick-label" v-text="t(item.label)"> </span>
+            </RouterLink>
+            <button v-else class="my-page__quick-action" type="button">
+              <van-icon
+                class="my-page__quick-icon"
+                :name="item.icon"
+                aria-hidden="true"
+              />
+              <span class="my-page__quick-label" v-text="t(item.label)"> </span>
+            </button>
+          </template>
+        </section>
+      </section>
+      <h2 class="my-page__section-title">{{ t('my.services') }}</h2>
       <nav class="my-page__menu" :aria-label="t('my.services')">
         <template v-for="item in menuItems" :key="item.label">
           <RouterLink v-if="item.to" class="my-page__menu-item" :to="item.to">
-            <img class="my-page__menu-icon" :src="item.icon" alt="" />
-            <span class="my-page__menu-label">{{ t(item.label) }}</span>
+            <van-icon
+              class="my-page__menu-icon"
+              :name="item.icon"
+              aria-hidden="true"
+            />
+            <span class="my-page__menu-label" v-text="t(item.label)"> </span>
             <van-icon
               class="my-page__menu-arrow"
               name="arrow"
               aria-hidden="true"
             />
           </RouterLink>
-          <button v-else class="my-page__menu-item" type="button">
-            <img class="my-page__menu-icon" :src="item.icon" alt="" />
-            <span class="my-page__menu-label">{{ t(item.label) }}</span>
+          <button
+            v-else
+            class="my-page__menu-item"
+            type="button"
+            @click="showComingSoon"
+          >
+            <van-icon
+              class="my-page__menu-icon"
+              :name="item.icon"
+              aria-hidden="true"
+            />
+            <span class="my-page__menu-label" v-text="t(item.label)"> </span>
+            <small class="my-page__coming-soon">{{ t('my.comingSoon') }}</small>
             <van-icon
               class="my-page__menu-arrow"
               name="arrow"
@@ -203,19 +225,24 @@ async function logout() {
           </button>
         </template>
       </nav>
-
       <section class="my-page__tiers" :aria-label="t('my.tiers')">
         <RouterLink
           v-for="tier in tiers"
           :key="tier.label"
           class="my-page__tier"
+          :class="`my-page__tier--${tier.kind}`"
           :to="tier.to"
         >
-          <img class="my-page__tier-icon" :src="tier.icon" alt="" />
-          <span class="my-page__tier-label">{{ t(tier.label) }}</span>
+          <img
+            class="my-page__tier-icon"
+            :src="tier.icon"
+            width="44"
+            height="44"
+            alt=""
+          />
+          <span class="my-page__tier-label" v-text="t(tier.label)"> </span>
         </RouterLink>
       </section>
-
       <button class="my-page__logout" type="button" @click="logout">
         {{ t('my.logout') }}
       </button>
@@ -227,24 +254,16 @@ async function logout() {
 .my-page {
   &__content {
     display: grid;
-    gap: 12px;
-    padding: 16px 12px 24px;
+    gap: 18px;
+    padding: 16px var(--page-inset) 24px;
   }
 
   &__profile {
     display: grid;
-    grid-template-columns: 58px minmax(0, 1fr) 44px;
+    grid-template-columns: 56px minmax(0, 1fr) 44px;
     gap: 14px;
     align-items: center;
-    min-height: 116px;
-    padding: 20px;
-    color: #fff;
-    background-color: rgb(13 15 53 / 32%);
-    background-position: center;
-    background-size: cover;
-    border: 1px solid rgb(255 255 255 / 14%);
-    border-radius: 8px;
-    background-blend-mode: multiply;
+    padding: 10px 0 14px;
   }
 
   &__avatar {
@@ -254,107 +273,81 @@ async function logout() {
     height: 58px;
     overflow: hidden;
     font-size: 25px;
-    font-weight: 750;
-    color: #fff;
+    color: var(--color-text);
     text-decoration: none;
-    background: #151b32;
-    border: 2px solid rgb(255 255 255 / 78%);
+    background: var(--color-surface-soft);
     border-radius: 50%;
-    box-shadow: 0 8px 18px rgb(13 15 53 / 26%);
 
-    &:focus-visible {
-      outline: 2px solid var(--color-primary);
-      outline-offset: 3px;
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
   }
 
   &__account-number {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 19px;
-    font-weight: 650;
-    line-height: 1.35;
-    white-space: nowrap;
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--color-text-2);
+    overflow-wrap: anywhere;
   }
 
-  &__support {
+  &__settings {
     display: grid;
     place-items: center;
     width: 44px;
     height: 44px;
-    padding: 0;
-    cursor: pointer;
-    background: transparent;
-    border: 0;
-    border-radius: 8px;
-    box-shadow: 0 8px 18px rgb(13 15 53 / 18%);
+    color: var(--color-text);
+    background: var(--color-recessed);
+    border-radius: 50%;
   }
 
-  &__support-icon {
-    display: block;
-    width: 44px;
-    height: 44px;
-    object-fit: cover;
-    border-radius: 8px;
+  &__settings-icon {
+    font-size: 24px;
+    color: var(--color-text);
   }
 
   &__summary {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    min-height: 94px;
-    padding: 17px 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 12px;
+    padding: 22px 20px 20px;
     margin: 0;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
   }
 
   &__summary-item {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    gap: 6px;
     min-width: 0;
-    padding: 0 8px;
     margin: 0;
-    text-align: center;
   }
 
   &__summary-item + &__summary-item {
-    border-left: 1px solid var(--color-border);
+    border: 0;
   }
 
   &__summary-label {
-    min-height: 32px;
     font-size: 12px;
-    line-height: 16px;
+    line-height: 1.5;
     color: var(--color-text-2);
   }
 
   &__summary-value {
-    margin: 5px 0 0;
-    font-size: 17px;
-    font-weight: 700;
+    margin: 0;
+    font-size: 19px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    line-height: 1.2;
-    color: var(--color-text);
-  }
-
-  &__currency {
-    margin-right: 2px;
-    font-size: 12px;
-    color: var(--color-warning);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
   }
 
   &__quick-actions {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    min-height: 112px;
-    padding: 14px 8px 12px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    padding: 14px 6px;
+    border-top: 1px solid var(--color-edge);
   }
 
   &__quick-action {
@@ -369,14 +362,16 @@ async function logout() {
     cursor: pointer;
     background: transparent;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-card);
   }
 
   &__quick-icon {
-    display: block;
-    width: 48px;
-    height: 48px;
-    object-fit: contain;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 36px;
+    font-size: 22px;
+    color: var(--color-text);
   }
 
   &__quick-label {
@@ -389,26 +384,22 @@ async function logout() {
   }
 
   &__menu {
-    overflow: hidden;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    display: grid;
   }
 
   &__menu-item {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) 20px;
-    gap: 12px;
+    display: flex;
+    gap: 14px;
     align-items: center;
     width: 100%;
-    min-height: 58px;
-    padding: 9px 14px;
+    min-height: 60px;
+    padding: 14px 0;
     color: var(--color-text);
     text-align: left;
-    text-decoration: none;
     cursor: pointer;
     background: transparent;
     border: 0;
+    border-bottom: 1px solid var(--color-edge);
   }
 
   &__menu-item + &__menu-item {
@@ -416,11 +407,8 @@ async function logout() {
   }
 
   &__menu-icon {
-    display: block;
-    width: 36px;
-    height: 36px;
-    object-fit: cover;
-    border-radius: 8px;
+    font-size: 22px;
+    color: var(--color-text-2);
   }
 
   &__menu-label {
@@ -439,30 +427,26 @@ async function logout() {
   &__tiers {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    min-height: 126px;
-    padding: 14px 8px 12px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    padding: 18px 0;
+    border-block: 1px solid var(--color-edge);
   }
 
   &__tier {
-    display: grid;
-    grid-template-rows: 76px 22px;
-    gap: 6px;
-    place-items: center;
-    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-height: 64px;
+    padding: 8px;
     color: var(--color-text);
     text-decoration: none;
-    border-radius: 6px;
   }
 
   &__tier-icon {
-    display: block;
-    width: 76px;
-    height: 76px;
-    object-fit: cover;
-    border-radius: 8px;
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
   }
 
   &__tier-label {
@@ -472,25 +456,21 @@ async function logout() {
     font-size: 14px;
     font-weight: 600;
     line-height: 20px;
-    color: var(--color-text);
+    color: inherit;
     white-space: nowrap;
   }
 
   &__logout {
-    width: 100%;
-    min-height: 46px;
-    padding: 10px 18px;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 20px;
+    min-height: 48px;
+    padding: 12px;
+    font-size: 14px;
     color: var(--color-danger);
     cursor: pointer;
-    background: color-mix(in srgb, var(--color-danger) 8%, transparent);
-    border: 1px solid var(--color-danger);
-    border-radius: 8px;
+    background: transparent;
+    border: 0;
   }
 
-  &__support:focus-visible,
+  &__settings:focus-visible,
   &__quick-action:focus-visible,
   &__menu-item:focus-visible,
   &__tier:focus-visible,
@@ -499,7 +479,7 @@ async function logout() {
     outline-offset: -2px;
   }
 
-  &__support:active,
+  &__settings:active,
   &__quick-action:active,
   &__menu-item:active,
   &__tier:active,
@@ -508,49 +488,57 @@ async function logout() {
   }
 }
 
-@media (max-width: 359px) {
-  .my-page {
-    &__content {
-      padding-right: 10px;
-      padding-left: 10px;
-    }
+.my-page__coming-soon {
+  font-size: 12px;
+  color: var(--color-text-2);
+}
 
-    &__profile {
-      grid-template-columns: 52px minmax(0, 1fr) 42px;
-      gap: 10px;
-      padding: 16px;
-    }
+.my-page__identity {
+  min-width: 0;
+}
 
-    &__avatar {
-      width: 52px;
-      height: 52px;
-    }
+.my-page__name {
+  font-size: 25px;
+  font-weight: 550;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
 
-    &__account-number {
-      font-size: 17px;
-    }
+.my-page__menu-arrow {
+  margin-left: auto;
+}
 
-    &__summary-item {
-      padding-right: 4px;
-      padding-left: 4px;
-    }
+.my-page__overview {
+  overflow: hidden;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-panel);
+}
 
-    &__summary-value {
-      font-size: 15px;
-    }
+.my-page__summary-item:first-child {
+  grid-column: 1 / -1;
+}
 
-    &__quick-label {
-      font-size: 12px;
-    }
+.my-page__summary-item:first-child .my-page__summary-value {
+  font-size: 36px;
+  letter-spacing: -0.03em;
+}
 
-    &__tier-icon {
-      width: 66px;
-      height: 66px;
-    }
+.my-page__section-title {
+  margin: 10px 0 -8px;
+  font-size: 19px;
+  font-weight: 550;
+}
 
-    &__tier {
-      grid-template-rows: 66px 22px;
-    }
-  }
+.my-page__tier--gold {
+  color: var(--tier-gold);
+}
+
+.my-page__tier--platinum {
+  color: var(--tier-platinum);
+}
+
+.my-page__tier--diamond {
+  color: var(--tier-diamond);
 }
 </style>

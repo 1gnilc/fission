@@ -8,6 +8,7 @@ import { useRoute } from 'vue-router';
 import { formatDateTime } from '@vben/utils';
 
 import { getProductLedgerEntryPage } from '#/api/core';
+import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
 import { formatNairaString } from '#/utils/money';
 
@@ -73,17 +74,17 @@ function entryModifier(type: ProductLedgerType) {
       <van-loading vertical>{{ t('market.loading') }}</van-loading>
     </section>
     <section v-else-if="loadFailed" class="product-ledger-page__state">
-      <van-empty :description="t('market.loadFailed')">
+      <EmptyState :description="t('market.loadFailed')">
         <van-button size="small" type="primary" @click="loadLedger">
           {{ t('market.retry') }}
         </van-button>
-      </van-empty>
+      </EmptyState>
     </section>
     <section
       v-else-if="entries.length === 0"
       class="product-ledger-page__state"
     >
-      <van-empty :description="t('market.productLedger.empty')" />
+      <EmptyState :description="t('market.productLedger.empty')" />
     </section>
     <section
       v-else
@@ -131,7 +132,7 @@ function entryModifier(type: ProductLedgerType) {
 .product-ledger-page {
   min-height: 100dvh;
   padding-bottom: 20px;
-  background: var(--color-canvas);
+  background: var(--color-page-gradient);
 
   &__state {
     display: grid;
@@ -145,16 +146,6 @@ function entryModifier(type: ProductLedgerType) {
     display: grid;
     gap: 8px;
     padding: 12px 12px 16px 30px;
-
-    &::before {
-      position: absolute;
-      top: 12px;
-      bottom: 16px;
-      left: 17px;
-      width: 1px;
-      content: '';
-      background: rgb(103 214 197 / 24%);
-    }
   }
 
   &__entry {
@@ -191,18 +182,8 @@ function entryModifier(type: ProductLedgerType) {
     position: relative;
     overflow: hidden;
     background: var(--color-surface);
-    border: 1px solid rgb(255 255 255 / 9%);
-    border-radius: 6px;
-
-    &::before {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 3px;
-      height: 100%;
-      content: '';
-      background: var(--entry-color);
-    }
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
   }
 
   &__entry-header {
@@ -221,7 +202,7 @@ function entryModifier(type: ProductLedgerType) {
   &__entry-type {
     margin-bottom: 3px;
     font-size: 16px;
-    font-weight: 750;
+    font-weight: 550;
     line-height: 1.25;
   }
 
@@ -234,7 +215,7 @@ function entryModifier(type: ProductLedgerType) {
   &__amount {
     flex: 0 0 auto;
     font-size: 20px;
-    font-weight: 800;
+    font-weight: 600;
     line-height: 1.25;
     color: var(--entry-color);
   }
@@ -245,8 +226,8 @@ function entryModifier(type: ProductLedgerType) {
     justify-content: space-between;
     padding: 6px 12px 6px 14px;
     margin: 0;
-    background: rgb(13 15 53 / 18%);
-    border-top: 1px solid rgb(255 255 255 / 7%);
+    background: color-mix(in srgb, var(--color-canvas) 18%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--color-text) 7%, transparent);
 
     dt {
       min-width: 0;
@@ -262,10 +243,10 @@ function entryModifier(type: ProductLedgerType) {
       padding: 3px 7px;
       margin: 0 0 0 10px;
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--color-info);
-      background: rgb(103 214 197 / 8%);
-      border: 1px solid rgb(103 214 197 / 18%);
+      background: color-mix(in srgb, var(--color-info) 8%, transparent);
+      border: 1px solid var(--color-edge);
       border-radius: 3px;
     }
   }

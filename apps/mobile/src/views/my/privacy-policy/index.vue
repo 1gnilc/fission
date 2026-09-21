@@ -47,9 +47,6 @@ onBeforeRouteLeave((to) => {
 
     <article class="privacy-policy-page__content">
       <header class="privacy-policy-page__header">
-        <span class="privacy-policy-page__eyebrow">
-          {{ t('privacyPolicy.label') }}
-        </span>
         <h1 class="privacy-policy-page__title">
           {{ t('privacyPolicy.title') }}
         </h1>
@@ -81,7 +78,7 @@ onBeforeRouteLeave((to) => {
 <style scoped lang="scss">
 .privacy-policy-page {
   min-height: 100dvh;
-  background: var(--color-canvas);
+  background: var(--color-page-gradient);
 
   @media (min-width: 600px) {
     &__content {
@@ -101,23 +98,10 @@ onBeforeRouteLeave((to) => {
     border-bottom: 1px solid var(--color-border);
   }
 
-  &__eyebrow {
-    display: inline-flex;
-    padding: 5px 9px;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.2;
-    color: var(--color-primary);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    background: rgb(251 111 48 / 12%);
-    border-radius: 6px;
-  }
-
   &__title {
     margin: 14px 0 0;
     font-size: 28px;
-    font-weight: 750;
+    font-weight: 550;
     line-height: 1.2;
     color: var(--color-text);
   }
@@ -156,17 +140,9 @@ onBeforeRouteLeave((to) => {
     color: var(--color-text);
   }
 
-  &__section-title::before {
-    width: 4px;
-    height: 20px;
-    content: '';
-    background: var(--color-primary);
-    border-radius: 4px;
-  }
-
   &__section-body {
-    margin: 10px 0 0 14px;
-    font-size: 14px;
+    margin: 10px 0 0;
+    font-size: 15px;
     line-height: 1.75;
     color: var(--color-text-2);
   }

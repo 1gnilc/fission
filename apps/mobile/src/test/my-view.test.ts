@@ -25,14 +25,14 @@ describe('my view', () => {
     expect(wrapper.get('.my-page__avatar').attributes('href')).toBe(
       '/my/setting',
     );
-    expect(wrapper.get('.my-page__support').attributes('href')).toBe(
-      '/service',
+    expect(wrapper.get('.my-page__settings').attributes('href')).toBe(
+      '/my/setting',
     );
     expect(routes('.my-page__quick-action')).toEqual({
       余额明细: '/fund/ledger',
       充值: '/fund/deposit',
       提现: '/fund/withdraw',
-      银行卡: '/my/bank-account',
+      收款账户: '/my/bank-account',
     });
     expect(routes('.my-page__menu-item')).toEqual({
       公司简介: '/my/about-us',

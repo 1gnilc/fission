@@ -5,7 +5,7 @@
   "confirm": "Jẹrisi",
   "balance": "Ìwọ̀ntúnwọ̀nsì àkọọ́lẹ̀",
   "balanceDetails": "Àlàyé ìwọ̀ntúnwọ̀nsì",
-  "bank": "Àwọn káàdì báńkì",
+  "bank": "Akọọlẹ banki",
   "companyProfile": "Àlàyé ilé-iṣẹ́",
   "deposit": "Fi owó kún àkọọ́lẹ̀",
   "depositTotal": "Àpapọ̀ owó tí a fi kún àkọọ́lẹ̀",
@@ -15,14 +15,14 @@
   "logout": "Jáde",
   "logoutConfirm": "Ṣé o dájú pé o fẹ́ jáde?",
   "lottery": "Eré oríire",
-  "messages": "Àwọn ìfiránṣẹ́",
   "platinum": "Pilatinọ́mù",
   "quickActions": "Àwọn ìgbésẹ̀ kíákíá",
   "security": "Ààbò",
   "services": "Àwọn iṣẹ́ àkọọ́lẹ̀",
   "support": "Ìrànlọ́wọ́ oníbàárà",
   "tiers": "Àwọn Ìpele Ìtọ́kasí",
-  "title": "Tèmi",
+  "title": "Akọọlẹ",
   "withdraw": "Yọ owó",
-  "withdrawalTotal": "Àpapọ̀ owó tí a yọ"
+  "withdrawalTotal": "Àpapọ̀ owó tí a yọ",
+  "comingSoon": "N bọ laipẹ"
 }

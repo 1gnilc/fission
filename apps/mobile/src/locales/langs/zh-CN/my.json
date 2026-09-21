@@ -5,7 +5,7 @@
   "confirm": "确认",
   "balance": "账户余额",
   "balanceDetails": "余额明细",
-  "bank": "银行卡",
+  "bank": "收款账户",
   "companyProfile": "公司简介",
   "deposit": "充值",
   "depositTotal": "累计充值本金",
@@ -15,7 +15,6 @@
   "logout": "退出登录",
   "logoutConfirm": "确定要退出登录吗？",
   "lottery": "幸运抽奖",
-  "messages": "站内信",
   "platinum": "铂金",
   "quickActions": "快捷操作",
   "security": "安全",
@@ -24,5 +23,6 @@
   "tiers": "推荐等级",
   "title": "我的",
   "withdraw": "提现",
-  "withdrawalTotal": "累计提现"
+  "withdrawalTotal": "累计提现",
+  "comingSoon": "即将开放"
 }

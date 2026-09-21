@@ -5,7 +5,6 @@
     "title": "Notice",
     "unavailable": "Announcement is temporarily unavailable."
   },
-  "appDownload": "App download",
   "bannerAlt": "Quality Integration banner {number}",
   "carousel": "Featured content",
   "features": {
@@ -13,7 +12,7 @@
     "label": "Services",
     "recharge": "Deposit",
     "service": "Service",
-    "withdrawal": "Withdrawal"
+    "withdrawal": "Withdraw"
   },
   "invite": "Invite friends",
   "news": {
@@ -28,5 +27,9 @@
     "retry": "Retry",
     "unavailable": "Temporarily unavailable"
   },
-  "title": "Quality Integration"
+  "title": "Quality Integration",
+  "invitationDraw": "Invitation draw",
+  "comingSoon": "Coming soon",
+  "drawHint": "Invitation draws are coming soon.",
+  "inviteDescription": "Share your invitation and grow your team"
 }

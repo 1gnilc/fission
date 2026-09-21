@@ -610,7 +610,7 @@
     },
     "form": {
       "image": "图片",
-      "imageHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+      "imageHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片 建议使用 480 × 600px（4:5）的 WebP 图片，体积尽量小于 60KB。主体完整并适当留白，展示时不裁切。推荐尺寸不强制。",
       "name": "产品名称",
       "category": "产品分类",
       "level": "产品等级",
@@ -1133,7 +1133,7 @@
     },
     "form": {
       "image": "托管图片",
-      "imageHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+      "imageHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片 建议使用 960 × 960px（1:1）的 WebP 图片，体积尽量小于 180KB。其他比例完整显示，可能留白。推荐尺寸不强制。",
       "sort": "展示顺序"
     },
     "drawer": {
@@ -1203,7 +1203,7 @@
     },
     "form": {
       "cover": "封面图片",
-      "coverHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片",
+      "coverHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片 建议使用 960 × 720px（4:3）的 WebP 图片，体积尽量小于 100KB。列表居中裁切为方形，请将主体放在中央；详情页完整显示。推荐尺寸不强制。",
       "publicationTime": "发布时间",
       "title": "标题",
       "body": "正文",
