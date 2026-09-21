@@ -240,7 +240,7 @@ class WithdrawalTransferServiceTest {
                 7L,
                 22L,
                 "Ada After",
-                "0123456789",
+                "0123456789", "234", "8012345678",
                 "Provider portal confirmed",
                 null))
                 .isInstanceOf(IllegalStateException.class)

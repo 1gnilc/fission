@@ -7,6 +7,7 @@ import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainEx
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
+import java.util.Map;
 
 /**
  * Executes one Provider initiation exchange while preserving its audit order.
@@ -32,7 +33,7 @@ public final class ProviderInitiationExchange {
             URI endpoint,
             String encodedRequest)
             throws PaymentInitiationUncertainException {
-        return execute(transactionNo, endpoint, encodedRequest, false);
+        return execute(transactionNo, endpoint, encodedRequest, false, Map.of());
     }
 
     public ProviderHttpResponse executeJson(
@@ -40,20 +41,29 @@ public final class ProviderInitiationExchange {
             URI endpoint,
             String requestBody)
             throws PaymentInitiationUncertainException {
-        return execute(transactionNo, endpoint, requestBody, true);
+        return execute(transactionNo, endpoint, requestBody, true, Map.of());
+    }
+
+    public ProviderHttpResponse executeJson(
+            String transactionNo, URI endpoint, String requestBody, Map<String, String> headers)
+            throws PaymentInitiationUncertainException {
+        return execute(transactionNo, endpoint, requestBody, true, headers);
     }
 
     private ProviderHttpResponse execute(
             String transactionNo,
             URI endpoint,
             String requestBody,
-            boolean json)
+            boolean json,
+            Map<String, String> headers)
             throws PaymentInitiationUncertainException {
         initiationRecorder.recordRequest(transactionNo, requestBody);
         ProviderHttpResponse response;
         try {
             response = json
-                    ? httpClient.postJson(endpoint, requestBody)
+                    ? (headers.isEmpty()
+                        ? httpClient.postJson(endpoint, requestBody)
+                        : httpClient.postJson(endpoint, requestBody, headers))
                     : httpClient.postForm(endpoint, requestBody);
         } catch (PaymentProviderTransportException exception) {
             throw new PaymentInitiationUncertainException(

@@ -41,35 +41,6 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentChannel> {
       width: 170,
     },
     {
-      field: 'collectionEndpoint',
-      minWidth: 220,
-      title: $t('page.finance.paymentChannel.fields.collectionEndpoint'),
-    },
-    {
-      field: 'collectionOrderQueryEndpoint',
-      minWidth: 240,
-      title: $t(
-        'page.finance.paymentChannel.fields.collectionOrderQueryEndpoint',
-      ),
-    },
-    {
-      field: 'transferEndpoint',
-      minWidth: 220,
-      title: $t('page.finance.paymentChannel.fields.transferEndpoint'),
-    },
-    {
-      field: 'transferOrderQueryEndpoint',
-      minWidth: 240,
-      title: $t(
-        'page.finance.paymentChannel.fields.transferOrderQueryEndpoint',
-      ),
-    },
-    {
-      field: 'mchBalanceQueryEndpoint',
-      minWidth: 240,
-      title: $t('page.finance.paymentChannel.fields.mchBalanceQueryEndpoint'),
-    },
-    {
       field: 'availableBalance',
       title: $t('page.finance.paymentChannel.fields.availableBalance'),
       width: 160,

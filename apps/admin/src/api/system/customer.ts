@@ -100,7 +100,10 @@ export namespace CustomerApi {
   export interface WithdrawalAccount {
     accountHolder: string;
     accountNumber: string;
+    dialCode: string;
+    phone: string;
     available: boolean;
+    unavailableReason: null | string;
     bankName?: string;
     id: string;
     paymentBankId: string;
@@ -109,6 +112,8 @@ export namespace CustomerApi {
   export interface WithdrawalAccountInput {
     accountHolder: string;
     accountNumber: string;
+    dialCode: string;
+    phone: string;
     customerId: string;
     paymentBankId: string;
   }

@@ -319,6 +319,8 @@ class WithdrawalAdministrationServiceTest {
         dto.setPaymentBankId(22L);
         dto.setAccountHolder("Ada After");
         dto.setAccountNumber("9998887776");
+        dto.setDialCode("234");
+        dto.setPhone("8012345678");
         dto.setReason("Recipient corrected after bank verification");
 
         operations.updateRecipient(9L, dto);
@@ -327,7 +329,7 @@ class WithdrawalAdministrationServiceTest {
                 9L,
                 22L,
                 "Ada After",
-                "9998887776",
+                "9998887776", "234", "8012345678",
                 "Recipient corrected after bank verification",
                 77L);
         verifyNoInteractions(
@@ -349,7 +351,7 @@ class WithdrawalAdministrationServiceTest {
         operations.updateRecipient(9L, dto);
 
         verify(transfers).replaceRecipient(
-                9L, 22L, displayName, protocolValue, reason, 77L);
+                9L, 22L, displayName, protocolValue, "234", "8012345678", reason, 77L);
     }
 
     @Test
@@ -360,7 +362,7 @@ class WithdrawalAdministrationServiceTest {
                 .hasMessage("Current Admin User is missing");
 
         verify(transfers, never()).replaceRecipient(
-                any(), any(), any(), any(), any(), any());
+                any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -431,6 +433,8 @@ class WithdrawalAdministrationServiceTest {
         dto.setPaymentBankId(paymentBankId);
         dto.setAccountHolder(accountHolder);
         dto.setAccountNumber(accountNumber);
+        dto.setDialCode("234");
+        dto.setPhone("8012345678");
         dto.setReason(reason);
         return dto;
     }

@@ -179,6 +179,9 @@ class WithdrawalTransferServiceIT {
         WithdrawalTransferService.AttemptHandle first = transfers.createAttempt(
                 transferCase.getWithdrawalId(),
                 transferCase.getPaymentChannelId());
+        // Model an attempt created before a Provider gateway address changed.
+        jdbc.update("UPDATE nv_payment_transaction SET endpoint=? WHERE transaction_no=?",
+                "https://historical.provider.test/transfer", first.getTransactionNo());
         transfers.recordUncertain(
                 first,
                 "timeout account=1234567890 secret=provider-secret");
@@ -194,8 +197,7 @@ class WithdrawalTransferServiceIT {
                 """, "CHANGED-BANK-CODE", paymentBankId);
         jdbc.update("""
                 UPDATE nv_payment_channel
-                   SET transfer_endpoint = 'https://changed.test/transfer',
-                       transfer_secret = 'changed-secret'
+                   SET transfer_secret = 'changed-secret'
                  WHERE id = ?
                 """, paymentChannelId);
 
@@ -208,7 +210,7 @@ class WithdrawalTransferServiceIT {
         assertThat(prepared.getRequest().getTransactionNo())
                 .isEqualTo(first.getTransactionNo());
         assertThat(prepared.getRequest().getConfig().getEndpoint())
-                .hasToString("https://provider.test/transfer");
+                .hasToString("https://historical.provider.test/transfer");
         assertThat(prepared.getRequest().getRecipient().getProviderBankCode())
                 .isEqualTo(frozenBankCode)
                 .isNotEqualTo("CHANGED-BANK-CODE");
@@ -432,14 +434,14 @@ class WithdrawalTransferServiceIT {
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
-                "2000000047",
+                "2000000047", "234", "8012345678",
                 "Use the verified recipient",
                 77L);
         transfers.replaceRecipient(
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
-                "2000000047",
+                "2000000047", "234", "8012345678",
                 "Repeat the accepted request",
                 77L);
 
@@ -480,6 +482,22 @@ class WithdrawalTransferServiceIT {
     }
 
     @Test
+    void unsupportedBankCannotReplaceAnApprovedWithdrawalsRecipient() {
+        insertApprovedWithdrawal();
+        Long replacementBankId = insertReplacementBank();
+        jdbc.update("DELETE FROM nv_payment_provider_bank_code WHERE payment_bank_id = ?", replacementBankId);
+        assertThatThrownBy(() -> transfers.replaceRecipient(
+                withdrawalId, replacementBankId, "New Holder", "NEWACCOUNT", "234", "8098765432",
+                "Replace recipient", 1L))
+                .isInstanceOf(IllegalConditionException.class)
+                .hasMessage("The selected bank currently does not support withdrawals. Select another bank.");
+        assertThat(jdbc.queryForObject("SELECT payment_bank_id FROM nv_withdrawal WHERE id = ?",
+                Long.class, withdrawalId)).isEqualTo(paymentBankId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal_recipient_change_log WHERE withdrawal_id = ?",
+                Integer.class, withdrawalId)).isZero();
+    }
+
+    @Test
     void approvedWithdrawalWithoutAnAttemptCanReplaceItsRecipient() {
         insertApprovedWithdrawal();
         Long replacementBankId = insertReplacementBank();
@@ -488,7 +506,7 @@ class WithdrawalTransferServiceIT {
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
-                "2000000047",
+                "2000000047", "234", "8012345678",
                 "Correct before the first attempt",
                 77L);
 
@@ -517,7 +535,7 @@ class WithdrawalTransferServiceIT {
                 withdrawalId,
                 replacementBankId,
                 "Replacement Holder",
-                "2000000047",
+                "2000000047", "234", "8012345678",
                 "Cannot change an active attempt",
                 77L)).isInstanceOf(IllegalConditionException.class);
 
@@ -884,7 +902,7 @@ class WithdrawalTransferServiceIT {
                     withdrawalId,
                     replacementBankId,
                     "Replacement Holder",
-                    "2000000047",
+                    "2000000047", "234", "8012345678",
                     "Use the verified recipient",
                     77L)).isInstanceOf(RuntimeException.class);
         } finally {
@@ -929,7 +947,7 @@ class WithdrawalTransferServiceIT {
                     withdrawalId,
                     replacementBankId,
                     "Replacement Holder",
-                    "2000000047",
+                    "2000000047", "234", "8012345678",
                     "Use the verified recipient",
                     77L)).isInstanceOf(RuntimeException.class);
         } finally {
@@ -1052,7 +1070,7 @@ class WithdrawalTransferServiceIT {
                         withdrawalId,
                         replacementBankId,
                         "Replacement Holder",
-                        "2000000047",
+                        "2000000047", "234", "8012345678",
                         "Use the verified recipient",
                         77L);
             });
@@ -1095,6 +1113,30 @@ class WithdrawalTransferServiceIT {
         }
     }
 
+    @Test
+    void kakaPayRequiresARealPhoneBeforeCreatingAnAttemptAndUsesTheRecipientSnapshotOnRetry() {
+        insertApprovedWithdrawal();
+        jdbc.update("UPDATE nv_payment_channel SET provider = 'kakapay', provider_channel_code = '15002' WHERE id = ?", paymentChannelId);
+        jdbc.update("UPDATE nv_payment_provider_bank_code SET provider = 'kakapay', bank_code = '044' WHERE payment_bank_id = ?", paymentBankId);
+
+        assertThatThrownBy(() -> transfers.createAttempt(withdrawalId, paymentChannelId))
+                .isInstanceOf(com.gnilc.common.exception.InvalidArgumentException.class);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_payment_transaction WHERE type = 'WITHDRAWAL' AND ref_id = ?",
+                Integer.class, withdrawalId)).isZero();
+        transfers.replaceRecipient(withdrawalId, paymentBankId, "Verified Holder", "1000000047",
+                "234", "8098765432", "Confirm real recipient phone", 77L);
+        var handle = transfers.createAttempt(withdrawalId, paymentChannelId);
+        jdbc.update("UPDATE nv_customer SET phone = '8000000000' WHERE id = ?", customerId);
+
+        var prepared = transfers.prepareInvocation(transfers.resumeAttempt(withdrawalId));
+        assertThat(prepared.getRequest().getTransactionNo()).isEqualTo(handle.getTransactionNo());
+        assertThat(prepared.getRequest().getRecipient().getDialCode()).isEqualTo("234");
+        assertThat(prepared.getRequest().getRecipient().getPhone()).isEqualTo("8098765432");
+        assertThatThrownBy(() -> transfers.replaceRecipient(withdrawalId, paymentBankId, "Changed Holder", "1000000047",
+                "234", "8000000001", "Cannot change an active attempt", 77L))
+                .isInstanceOf(com.gnilc.common.exception.IllegalConditionException.class);
+    }
+
     private TransferCase insertApprovedWithdrawal() {
         long sequence = CASE_SEQUENCE.incrementAndGet();
         long userId = 9_470_000_000L + sequence;
@@ -1132,13 +1174,9 @@ class WithdrawalTransferServiceIT {
         String providerChannelCode = "CHANNEL-" + sequence;
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code,
-                    mch_id, collection_endpoint, collection_secret,
-                    transfer_endpoint, transfer_secret, priority, enabled
+                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, priority, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'Issue 47 Channel', 'nekpay', ?,
-                    'merchant', 'https://provider.test/collection', 'collection-secret',
-                    'https://provider.test/transfer', 'transfer-secret', 0, 1
+                    0, UTC_TIMESTAMP(6), 'Issue 47 Channel', 'nekpay', ?, 'merchant', 'collection-secret', 'transfer-secret', 0, 1
                 )
                 """, providerChannelCode);
         paymentChannelId = jdbc.queryForObject("""
@@ -1179,6 +1217,11 @@ class WithdrawalTransferServiceIT {
                 "SELECT id FROM nv_payment_bank WHERE symbol = ?",
                 Long.class,
                 symbol);
+        jdbc.update("""
+                INSERT INTO nv_payment_provider_bank_code
+                    (create_time, payment_bank_id, provider, bank_code)
+                VALUES (UTC_TIMESTAMP(6), ?, 'nekpay', ?)
+                """, replacementPaymentBankId, "REPLACEMENT-" + sequence);
         return replacementPaymentBankId;
     }
 

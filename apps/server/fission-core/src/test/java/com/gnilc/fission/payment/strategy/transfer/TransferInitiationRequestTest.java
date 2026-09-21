@@ -153,7 +153,7 @@ class TransferInitiationRequestTest {
         assertInvalid("Provider Bank Code is missing",
                 () -> request(
                         config(null, "BANK_TRANSFER"),
-                        new TransferRecipient(null, "Ada Okafor", ACCOUNT_NUMBER)));
+                        new TransferRecipient(null, "Ada Okafor", ACCOUNT_NUMBER, "234", "8012345678")));
     }
 
     @Test
@@ -161,7 +161,7 @@ class TransferInitiationRequestTest {
         assertInvalid("Account Holder is missing",
                 () -> request(
                         config(null, "BANK_TRANSFER"),
-                        new TransferRecipient("044", null, ACCOUNT_NUMBER)));
+                        new TransferRecipient("044", null, ACCOUNT_NUMBER, "234", "8012345678")));
     }
 
     @Test
@@ -169,7 +169,7 @@ class TransferInitiationRequestTest {
         assertInvalid("Account Number is missing",
                 () -> request(
                         config(null, "BANK_TRANSFER"),
-                        new TransferRecipient("044", "Ada Okafor", null)));
+                        new TransferRecipient("044", "Ada Okafor", null, "234", "8012345678")));
     }
 
     private TransferInitiationRequest request(
@@ -198,7 +198,7 @@ class TransferInitiationRequestTest {
     }
 
     private TransferRecipient recipient() {
-        return new TransferRecipient("044", "Ada Okafor", ACCOUNT_NUMBER);
+        return new TransferRecipient("044", "Ada Okafor", ACCOUNT_NUMBER, "234", "8012345678");
     }
 
     private void assertInvalid(String message, Runnable invocation) {

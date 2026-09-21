@@ -81,6 +81,12 @@ onMounted(() => void loadAccount());
           wrapable
         />
 
+        <van-notice-bar
+          v-if="savedBankAccount?.unavailableReason"
+          :text="savedBankAccount.unavailableReason"
+          left-icon="warning-o"
+          wrapable
+        />
         <template v-if="savedBankAccount">
           <section
             class="bank-account-view__account-container"
@@ -113,6 +119,12 @@ onMounted(() => void loadAccount());
               <span class="bank-account-view__account-holder">
                 <span>{{ t('bankAccount.accountHolder') }}</span>
                 <strong>{{ savedBankAccount.accountHolder }}</strong>
+              </span>
+              <span class="bank-account-view__account-holder">
+                <span>{{ t('bankAccount.phone') }}</span>
+                <strong>{{
+                  `+${savedBankAccount.dialCode} ${savedBankAccount.phone}`
+                }}</strong>
               </span>
             </button>
           </section>

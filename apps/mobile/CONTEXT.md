@@ -20,7 +20,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Phone Identity**: The unique pairing of Country Calling Code and national phone number used for registration and login. A Customer has no separate username or concatenated full-phone identity. _Avoid_: Username, Full Phone String
 
-**Phone Validation**: Validation that Country Calling Code and national phone number contain only the permitted digits and lengths, without trimming or inferring a national numbering plan. Mobile limits selection to supported Country Calling Codes, while the backend owns the final validity decision.
+**Phone Validation**: Customer Phone Identity validation that Country Calling Code and national phone number contain only the permitted digits and lengths, without trimming or inferring a national numbering plan. Mobile limits selection to supported Country Calling Codes, while the backend owns the final validity decision.
 
 **Customer Password Rule**: A Customer password is 8-64 characters, contains at least three of uppercase letters, lowercase letters, digits, and special characters, and contains no whitespace. The rule applies at registration and every password change; changing it keeps existing Customer Sessions.
 
@@ -100,7 +100,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Collection Amount**: The amount requested from the Customer by Collection Initiation. It equals Deposit Principal and excludes Deposit Gift and Deposit Credit.
 
-**Collected Amount**: The exact amount that one successful Collection Callback reports the Provider received. It may differ from the Collection Amount and is applied as one Payment Sub-Transaction; current NekPay, WatchPay, and Suppay require equality, while SHPay may report a different amount. _Avoid_: Requested Amount
+**Collected Amount**: The exact amount that one successful Collection Callback reports the Provider received. It may differ from the Collection Amount and is applied as one Payment Sub-Transaction; current NekPay, WatchPay, and Suppay require equality, while SHPay, KakaPay, and XingQiuPay may report a different amount. _Avoid_: Requested Amount
 
 **Collection Outcome**: The Provider-reported result of a Collection. Current actionable payment processing applies `SUCCEEDED`; non-actionable processing, failure, and refund notifications remain distinct durable Callback Deliveries and do not create a Payment Sub-Transaction.
 
@@ -110,51 +110,57 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ### Payment Channels And Transactions
 
-**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Provider-specific execution identity and disabled rather than deleted. NekPay, WatchPay, and Suppay use Provider Channel Code; SHPay uses Provider App ID. Mutable credentials, endpoints, and title affect only new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
+**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Provider-specific execution identity and disabled rather than deleted. NekPay, WatchPay, Suppay, and KakaPay use Provider Channel Code; SHPay and XingQiuPay use Provider App ID. Mutable credentials and title affect only new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
 
 **Payment Channel Title**: The single human-readable name of a Payment Channel used by both Customer and Admin views. A Payment Channel has no separate internal name. _Avoid_: Display Name, Internal Name, Channel Name
 
 **Payment Channel Priority**: The non-negative integer that orders current Payment Channel lists, with larger values first and equal values resolved by Payment Channel ID ascending. It defaults to zero, may be shared by multiple Payment Channels, is not part of a Payment Channel Snapshot, determines Mobile's initial Collection choice through the existing first-option behavior, and orders Provider-compatible Transfer Channel Options. _Avoid_: Payment Channel Order, Sort Order, List Priority
 
-**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, and `shpay`, displayed as NekPay, WatchPay, Suppay, and SHPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
+**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, `shpay`, `kakapay`, and `xingqiupay`, displayed as NekPay, WatchPay, Suppay, SHPay, KakaPay, and XingQiuPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
 
 **Provider Channel Code**: The code assigned by a Payment Provider to a Payment Channel. Together with Payment Provider it identifies a Payment Channel and does not belong to a Payment Bank. _Avoid_: Provider Code, Payment Channel Code, Channel Code
 
-**Provider App ID**: The SHPay-assigned application identity configured beside Merchant ID and frozen into each SHPay Payment Transaction Snapshot. It is distinct from Provider Channel Code.
+**Provider App ID**: The Provider-assigned application identity configured beside Merchant ID and frozen into SHPay and XingQiuPay Payment Transaction Snapshots. It is distinct from Provider Channel Code.
 
-**SHPay Provider Configuration**: An SHPay Payment Channel exposes Merchant ID, Provider App ID, operation endpoints, and operation secrets. The Adapter maps Merchant ID to protocol `mchtId`, maps Provider App ID to `appId`, and owns the fixed protocol values `countryCode=NG` and Collection `email=quality888@gmail.com`; those constants are not Admin configuration.
+**SHPay Provider Configuration**: An SHPay Payment Channel exposes Merchant ID, Provider App ID and operation secrets. The Adapter maps Merchant ID to protocol `mchtId`, maps Provider App ID to `appId`, and owns the fixed protocol values `countryCode=NG` and Collection `email=quality888@gmail.com`; those constants are not Admin configuration.
 
 **Payment Bank Symbol**: The server-derived, globally unique merge key of a Payment Bank. It removes every ASCII space from the Bank Name and applies `Locale.ROOT` uppercase while preserving all other characters. It is never accepted from a client and is distinct from both Bank Name and Provider Bank Code. _Avoid_: Normalized Bank Name, Bank Code
 
 **Provider Bank Code**: The Payment Provider-scoped routing code mapped to one Payment Bank. Its identity is qualified by Payment Provider, it determines whether that Provider supports the Payment Bank, and it is frozen into a Transfer Attempt's Payment Transaction when a Payment Channel is selected. It is distinct from Provider Channel Code and is never inferred from another Provider's code. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Bank Code, Payment Bank Code
 
+**Bank List Synchronization Source**: The first enabled Payment Channel with complete Bank List Query configuration in Payment Channel Priority order, whose merchant identity supplies one Payment Provider’s complete supported-bank list for a synchronization run. Multiple channels may be configured, while only the selected channel is queried per Provider in that run.
+
+**Bank List Query Endpoint**: The Provider-defined protocol address for retrieving its complete supported-bank list.
+
+**Bank List Query Secret**: The independently configured credential for signing a synchronization source’s bank-list requests.
+
 **Bank Name**: The human-readable name of a Payment Bank, retained in Payment Transaction and Withdrawal snapshots to identify the bank used by that operation.
 
 **Merchant ID**: The Provider-assigned merchant identity shared by a Payment Channel's Collection and Transfer operations. `Mch` is the canonical technical abbreviation for Merchant. _Avoid_: Merchant Account, Merchant Code
 
-**Collection Endpoint**: The Provider API address to which a Payment Channel submits Collection requests. _Avoid_: Collection Gateway, Deposit Gateway
+**Collection Endpoint**: The Provider-defined protocol address to which a Payment Channel submits Collection requests. _Avoid_: Collection Gateway, Deposit Gateway
 
 **Collection Secret**: The Payment Channel credential used only to sign and verify Collection protocol messages. _Avoid_: Collection Key, Deposit Secret
 
-**Transfer Endpoint**: The Provider API address to which a Payment Channel submits Transfer requests. _Avoid_: Transfer Gateway, Payout Gateway
+**Transfer Endpoint**: The Provider-defined protocol address to which a Payment Channel submits Transfer requests. _Avoid_: Transfer Gateway, Payout Gateway
 
 **Transfer Secret**: The Payment Channel credential used only to sign and verify Transfer protocol messages. _Avoid_: Transfer Key, Payout Secret
 
-**Payment Channel Query Capability**: One optional Provider query operation supported by a Payment Channel: Collection Order Query, Transfer Order Query, or Mch Balance Query. Each capability exists only when both its Endpoint and Secret are configured; absent capabilities are unsupported, and current capability configuration is read when a query runs rather than derived, reused from another operation, or copied into a Payment Transaction Snapshot. _Avoid_: Derived Query URL, Shared Query Key
+**Payment Channel Query Capability**: One optional Provider query operation supported by a Payment Channel: Collection Order Query, Transfer Order Query, Mch Balance Query, or Bank List Query. Each capability is available only when the Provider supports it and its independent Secret is configured. The Endpoint belongs to the Provider protocol, while the current operation-specific Secret is read when a query runs rather than reused from another operation or copied into a Payment Transaction Snapshot. _Avoid_: Derived Query URL, Shared Query Key
 
-**Collection Order Query Endpoint**: The optional Provider API address to which a Payment Channel submits Collection Order Queries. It is configured together with the Collection Order Query Secret. _Avoid_: Collection Query URL, Collection Endpoint
+**Collection Order Query Endpoint**: The Provider-defined protocol address to which a Payment Channel submits Collection Order Queries. _Avoid_: Collection Query URL, Collection Endpoint
 
 **Collection Order Query Secret**: The optional Payment Channel credential used only to sign and verify Collection Order Query protocol messages. It is configured together with the Collection Order Query Endpoint. _Avoid_: Collection Secret, Collection Query Key
 
-**Transfer Order Query Endpoint**: The optional Provider API address to which a Payment Channel submits Transfer Order Queries. It is configured together with the Transfer Order Query Secret. _Avoid_: Transfer Query URL, Transfer Endpoint
+**Transfer Order Query Endpoint**: The Provider-defined protocol address to which a Payment Channel submits Transfer Order Queries. _Avoid_: Transfer Query URL, Transfer Endpoint
 
 **Transfer Order Query Secret**: The optional Payment Channel credential used only to sign and verify Transfer Order Query protocol messages. It is configured together with the Transfer Order Query Endpoint. _Avoid_: Transfer Secret, Transfer Query Key
 
-**Mch Balance Query Endpoint**: The optional Provider API address to which a Payment Channel submits Mch Balance Queries. It is configured together with the Mch Balance Query Secret. _Avoid_: Balance Query URL, Transfer Endpoint
+**Mch Balance Query Endpoint**: The Provider-defined protocol address to which a Payment Channel submits Mch Balance Queries. _Avoid_: Balance Query URL, Transfer Endpoint
 
 **Mch Balance Query Secret**: The optional Payment Channel credential used only to sign and verify Mch Balance Query protocol messages. It is configured together with the Mch Balance Query Endpoint. _Avoid_: Collection Secret, Transfer Secret, Balance Query Key
 
-**Payment Channel Snapshot**: The immutable Payment Channel display and operation-specific execution configuration copied into a Payment Transaction at creation. Collection, Transfer, their callbacks, and history use this snapshot rather than later channel state; Payment Channel Query Capability configuration is not part of the snapshot. _Avoid_: Deposit Channel Snapshot, Operation Endpoint, Operation Secret
+**Payment Channel Snapshot**: The immutable Payment Channel display, credentials, and resolved Provider operation address frozen in a Payment Transaction at creation. Collection, Transfer, their callbacks, and history use this snapshot rather than later channel state; Payment Channel Query Capability configuration is not part of the snapshot. _Avoid_: Deposit Channel Snapshot, Operation Endpoint, Operation Secret
 
 **Deposit Amount Option**: A predefined amount a Customer must select when initiating a Deposit, with its associated gift amount. The selected amount and gift are snapshotted into the Deposit and do not change with later option administration.
 
@@ -182,7 +188,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Payment Sub-Transaction**: One immutable, verified business result beneath a Payment Transaction. A Collection Sub-Transaction is one `INITIAL` or `REPEAT` successful payment; a Transfer Sub-Transaction is the single final `SUCCEEDED` or `FAILED` result. Callback retries reuse the same Sub-Transaction.
 
-**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, and Suppay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
+**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, Suppay, KakaPay, and XingQiuPay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
 
 **Collection Payment Type**: The classification of a successful Collection Payment Sub-Transaction as `INITIAL` or `REPEAT`. INITIAL success completes the parent Payment Transaction and marks the Deposit paid; REPEAT success adds funds without changing those states.
 
@@ -242,15 +248,17 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Transfer Outcome**: The Provider-reported business result `SUCCEEDED` or `FAILED`, with both Provider failure and rejection mapped to `FAILED`. It is distinct from Fission's Callback Processing Result and Payment Transaction Status.
 
-**Withdrawal Transfer Recipient**: The Payment Bank identity, Bank Name, Account Holder, and Account Number owned by one Withdrawal for its active or next Transfer Attempt. Admin may replace it only with no active Transfer Attempt while Withdrawal Status is `PENDING`, `APPROVED`, or `TRANSFER_RETRY_PENDING`; the change never updates the saved Withdrawal Account. Provider Bank Code is resolved and frozen only when a Payment Channel creates a Transfer Attempt. _Distinct from_: Withdrawal Account. _Avoid_: Transfer Beneficiary, Receiver
+**Withdrawal Transfer Recipient**: The Payment Bank identity, Bank Name, Account Holder, Account Number, and Withdrawal Contact Phone owned by one Withdrawal for its active or next Transfer Attempt. Admin may replace it only with no active Transfer Attempt while Withdrawal Status is `PENDING`, `APPROVED`, or `TRANSFER_RETRY_PENDING`; the change never updates the saved Withdrawal Account. Provider Bank Code is resolved and frozen only when a Payment Channel creates a Transfer Attempt. _Distinct from_: Withdrawal Account. _Avoid_: Transfer Beneficiary, Receiver
 
-**Withdrawal Account**: A Customer's optional saved Account Holder, Payment Bank, and Account Number combination. A Customer may bind the single record once with Customer Payment Password, while Admin may create it when absent or replace it without that password; it cannot be deleted or unbound. _Avoid_: Customer Withdrawal Account List, Multiple Withdrawal Accounts, Customer Withdrawal Account Update
+**Withdrawal Account**: A Customer's optional saved Account Holder, Payment Bank, Account Number, and Withdrawal Contact Phone combination. A Customer may bind the single record once with Customer Payment Password, while Admin may create it when absent or replace it without that password; Customer and Admin account management offer no deletion or unbinding operation. _Avoid_: Customer Withdrawal Account List, Multiple Withdrawal Accounts, Customer Withdrawal Account Update
+
+**Withdrawal Contact Phone**: A real recipient phone stored as a Country Calling Code and national number, independently of Customer Phone Identity. Supported calling codes have separate national-length rules; currently `234` requires exactly ten ASCII digits, producing thirteen digits when concatenated for a Provider. The saved Withdrawal Account supplies the phone snapshot for a new Withdrawal. _Distinct from_: Customer Phone Identity, generated Provider contact details
 
 **Bank Account Identity**: The pairing of a Payment Bank and a country-neutral Account Number, globally unique among Withdrawal Accounts. The same Account Number under different Payment Banks forms different identities. _Avoid_: Account Number alone, Bank Code plus Account Number
 
 **Withdrawal Recipient Change Log**: The append-only evidence created when Admin replaces a Withdrawal Transfer Recipient, retaining the reason, Admin identity, time, and complete before-and-after values. Changing a saved Withdrawal Account does not create this log. _Avoid_: Withdrawal Account Change Log, Withdrawal Bank Information Change, Bank Edit History
 
-**Payment Bank**: An enabled-or-disabled bank identity with one Bank Name and server-derived Payment Bank Symbol. Provider Bank Code mappings determine which Payment Providers support it; enabled compatible Payment Channels are ordered by Payment Channel Priority. Disablement blocks new account bindings and Withdrawals but does not alter existing Withdrawal bank snapshots or Transfer Attempt snapshots. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
+**Payment Bank**: A retained, enabled-or-disabled bank identity with one Bank Name and server-derived Payment Bank Symbol, independent of whether any Payment Provider currently supports it. Provider Bank Code mappings determine which Payment Providers support it; enabled compatible Payment Channels are ordered by Payment Channel Priority. Disablement or absence of every Provider Bank Code blocks new account bindings and Withdrawals but does not alter existing Withdrawal bank snapshots or Transfer Attempt snapshots. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Withdrawal Bank, Payment Channel Bank, Bank Institution
 
 **Withdrawal Amount Option**: A predefined amount a Customer may select when submitting a Withdrawal. Customers cannot enter an arbitrary amount, and each option must remain within the configured Withdrawal range.
 

@@ -18,10 +18,10 @@ import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.setting.service.WithdrawalSettings;
 import com.gnilc.fission.setting.service.WithdrawalSubmissionWindow;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAccountBo;
-import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalAmountOptionBo;
-import com.gnilc.fission.withdrawal.entity.dto.WithdrawalSubmitDto;
+import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.dto.WithdrawalPageDto;
+import com.gnilc.fission.withdrawal.entity.dto.WithdrawalSubmitDto;
 import com.gnilc.fission.withdrawal.entity.enums.WithdrawalStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -168,6 +168,8 @@ class WithdrawalServiceTest {
         account.setPaymentBankId(44L);
         account.setAccountHolder("Amina Bello");
         account.setAccountNumber("AB1234");
+        account.setDialCode("234");
+        account.setPhone("8098765432");
         when(accounts.getByCustomerId(7L)).thenReturn(account);
         when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(com.gnilc.fission.customer.entity.enums.PasswordVerifyResult.CORRECT);
@@ -175,7 +177,9 @@ class WithdrawalServiceTest {
                 new com.gnilc.fission.payment.entity.bo.PaymentBankBo();
         bank.setId(44L);
         bank.setName("Example Bank");
-        when(banks.getEnabled(44L)).thenReturn(bank);
+        bank.setEnabled(true);
+        when(banks.getById(44L)).thenReturn(bank);
+        when(banks.hasProviderBankCodes(44L)).thenReturn(true);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
         option.setAmount(new BigDecimal("3000"));
         when(amountOptions.getByAmount(new BigDecimal("3000"))).thenReturn(option);
@@ -216,6 +220,8 @@ class WithdrawalServiceTest {
         account.setPaymentBankId(44L);
         account.setAccountHolder("Amina Bello");
         account.setAccountNumber("AB1234");
+        account.setDialCode("234");
+        account.setPhone("8098765432");
         when(accounts.getByCustomerId(7L)).thenReturn(account);
         when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(com.gnilc.fission.customer.entity.enums.PasswordVerifyResult.CORRECT);
@@ -223,7 +229,9 @@ class WithdrawalServiceTest {
                 new com.gnilc.fission.payment.entity.bo.PaymentBankBo();
         bank.setId(44L);
         bank.setName("Example Bank");
-        when(banks.getEnabled(44L)).thenReturn(bank);
+        bank.setEnabled(true);
+        when(banks.getById(44L)).thenReturn(bank);
+        when(banks.hasProviderBankCodes(44L)).thenReturn(true);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
         option.setAmount(new BigDecimal("30001"));
         when(amountOptions.getByAmount(new BigDecimal("30001"))).thenReturn(option);

@@ -13,6 +13,7 @@ import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.service.ProviderCallbackLogService;
 import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import com.gnilc.fission.payment.strategy.callback.CallbackResponseWriter;
+import com.gnilc.fission.payment.strategy.callback.ProviderCallbackExecutor;
 import com.gnilc.fission.payment.strategy.collection.CollectionCallbackConfig;
 import com.gnilc.fission.payment.strategy.collection.CollectionCallbackContext;
 import com.gnilc.fission.payment.strategy.collection.CollectionChannelConfig;
@@ -20,12 +21,15 @@ import com.gnilc.fission.payment.strategy.collection.CollectionInitiationRequest
 import com.gnilc.fission.payment.strategy.collection.CollectionInitiationResult;
 import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryRequest;
 import com.gnilc.fission.payment.strategy.collection.CollectionOrderStatus;
-import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
+import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
+import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import com.gnilc.fission.payment.strategy.initiation.PaymentInitiationRecorder;
+import com.gnilc.fission.payment.strategy.initiation.ProviderInitiationExchange;
+import com.gnilc.fission.payment.strategy.query.MchBalanceQueryRequest;
 import com.gnilc.fission.payment.strategy.query.PaymentOrderQueryRateLimiter;
 import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
-import com.gnilc.fission.payment.strategy.callback.ProviderCallbackExecutor;
-import com.gnilc.fission.payment.strategy.initiation.ProviderInitiationExchange;
 import com.gnilc.fission.payment.strategy.query.QueryRateLimitDecision;
 import com.gnilc.fission.payment.strategy.transfer.TransferCallbackConfig;
 import com.gnilc.fission.payment.strategy.transfer.TransferCallbackContext;
@@ -34,10 +38,6 @@ import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferOrderQueryRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationRejectedException;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationNotSentException;
-import com.gnilc.fission.payment.strategy.exception.PaymentInitiationUncertainException;
-import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -98,6 +98,44 @@ class ShPayPaymentChannelStrategyTest {
                         new CallbackResponseWriter(),
                         Clock.fixed(NOW, ZoneOffset.UTC)),
                 Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    void bankListQuerySignsIdentityAndCountryAndPreservesCodes() throws Exception {
+        when(httpClient.get(any())).thenReturn(response("""
+                {"success":true,"result":[{"bankCode":"001","bankName":"Access Bank"}]}
+                """));
+        var banks = strategy.queryBanks(queryConfig("payBanks"));
+        assertThat(banks).hasSize(1);
+        assertThat(banks.get(0).getBankCode()).isEqualTo("001");
+        assertThat(banks.get(0).getName()).isEqualTo("Access Bank");
+        ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+        verify(httpClient).get(uri.capture());
+        Map<String, String> fields = new LinkedHashMap<>();
+        for (String pair : uri.getValue().getRawQuery().split("&")) {
+            String[] parts = pair.split("=", 2);
+            fields.put(parts[0], java.net.URLDecoder.decode(parts[1], StandardCharsets.UTF_8));
+        }
+        String signature = fields.remove("sign");
+        assertThat(fields).containsEntry("countryCode", "NG")
+                .containsEntry("mchtId", queryConfig("payBanks").getMchId())
+                .containsEntry("appId", queryConfig("payBanks").getAppId())
+                .containsEntry("requestTime", "2026-08-26 01:02:03")
+                .containsEntry("signType", "MD5");
+        assertThat(signer.sign(fields, SECRET)).isEqualTo(signature);
+    }
+
+    @Test
+    void bankListQueryRejectsBusinessFailureAndMalformedRows() throws Exception {
+        for (String body : java.util.List.of(
+                "{\"success\":false,\"result\":[]}",
+                "{\"success\":true,\"result\":{}}",
+                "{\"success\":true,\"result\":[{\"bankCode\":1,\"bankName\":\"Bank\"}]}",
+                "{\"success\":true,\"result\":[{\"bankCode\":\"001\"}]}")) {
+            when(httpClient.get(any())).thenReturn(response(body));
+            assertThatThrownBy(() -> strategy.queryBanks(queryConfig("payBanks")))
+                    .isInstanceOf(PaymentQueryExecutionException.class);
+        }
     }
 
     @Test
@@ -196,7 +234,7 @@ class ShPayPaymentChannelStrategyTest {
                         URI.create("https://api.example.test/callback"),
                         "Withdrawal " + TRANSACTION_NO,
                         new TransferRecipient(
-                                "090158", "Test Customer", "7030221")));
+                                "090158", "Test Customer", "7030221", "234", "8012345678")));
 
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
         verify(httpClient).postJson(any(), body.capture());
@@ -607,6 +645,7 @@ class ShPayPaymentChannelStrategyTest {
                 77L,
                 new CollectionCallbackConfig(
                         "6292584686667904",
+                        null,
                         SECRET),
                 TRANSACTION_NO,
                 new BigDecimal("100.120000"),

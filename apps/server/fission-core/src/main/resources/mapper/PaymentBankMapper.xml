@@ -15,6 +15,9 @@
           FROM nv_payment_bank bank
          <where>
             AND bank.del = 0
+            <if test="query.enabled != null">
+                AND bank.enabled = #{query.enabled}
+            </if>
             <if test="query.name != null and query.name != ''">
                 AND bank.name LIKE CONCAT('%', #{query.name}, '%')
             </if>

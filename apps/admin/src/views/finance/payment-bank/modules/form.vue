@@ -79,12 +79,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
         return bankCode ? [{ bankCode, provider }] : [];
       },
     );
-    if (values.enabled && providerBankCodes.length === 0) {
-      ElMessage.error(
-        $t('page.finance.paymentBank.messages.providerBankCodeRequired'),
-      );
-      return;
-    }
     const data: FinanceApi.PaymentBankInput = {
       enabled: values.enabled,
       name: values.name,
@@ -110,11 +104,13 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const values: PaymentBankForm = {
       enabled: row.enabled ?? true,
       id: row.id,
+      kakapayBankCode: '',
       name: row.name ?? '',
       nekpayBankCode: '',
       shpayBankCode: '',
       suppayBankCode: '',
       watchpayBankCode: '',
+      xingqiupayBankCode: '',
     };
     row.providerBankCodes?.forEach(({ bankCode, provider }) => {
       values[providerBankCodeFieldName(provider)] = bankCode;

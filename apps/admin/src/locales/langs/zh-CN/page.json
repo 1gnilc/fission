@@ -744,32 +744,28 @@
       "fields": {
         "availableBalance": "可用余额",
         "appId": "应用号",
-        "collectionEndpoint": "收款地址",
-        "collectionOrderQueryEndpoint": "收款订单查询地址",
         "collectionOrderQuerySecret": "收款订单查询密钥",
         "collectionSecret": "收款密钥",
         "mchId": "商户号",
-        "mchBalanceQueryEndpoint": "商户余额查询地址",
         "mchBalanceQuerySecret": "商户余额查询密钥",
         "priority": "优先级",
         "provider": "支付通道类型",
         "providerChannelCode": "支付通道编码",
         "title": "支付通道标题",
-        "transferEndpoint": "转账地址",
-        "transferOrderQueryEndpoint": "转账订单查询地址",
         "transferOrderQuerySecret": "转账订单查询密钥",
-        "transferSecret": "转账密钥"
+        "transferSecret": "转账密钥",
+        "bankListQuerySecret": "银行列表查询密钥"
       },
       "balanceUnknown": "未知",
       "balanceResult": "总余额：{total}；冻结余额：{frozen}；可用余额：{available}",
       "configurationTooLong": "支付通道地址和密钥不能超过 512 个字符。",
-      "endpointInvalid": "请输入有效的 HTTPS 支付通道地址。",
       "queryBalance": "查询商户余额",
-      "queryPairRequired": "查询地址和查询密钥必须同时配置，或同时留空。",
       "secretRequired": "请输入支付通道密钥。",
       "title": "支付通道"
     },
     "paymentProviders": {
+      "kakapay": "KakaPay",
+      "xingqiupay": "XingQiuPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -949,14 +945,17 @@
         "noRows": "文件中没有可导入的银行数据",
         "parseFailed": "表格解析失败，请检查文件内容和格式",
         "parsedCount": "本轮已解析 {count} 条",
-        "providerBankCodeRequired": "已启用的支付银行至少需要一个支付商银行编码",
         "selectFileRequired": "请先选择并成功解析表格文件",
         "tooManyRows": "单次最多导入 1000 条银行数据"
       },
       "noFile": "尚未选择文件",
       "parsedRows": "解析结果",
       "selectFile": "选择表格文件",
-      "title": "支付银行"
+      "title": "支付银行",
+      "importMode": "模式",
+      "normalImport": "普通",
+      "overwriteImport": "覆盖",
+      "overwriteHint": "替换所选支付商的全部银行编码，保留银行身份及其他支付商的编码。"
     },
     "paymentTransaction": {
       "title": "支付交易",
@@ -1078,7 +1077,7 @@
         "transferAmount": "打款金额",
         "rejectionReasonOptional": "拒绝原因（选填）",
         "rejectionReasonInvalid": "拒绝原因填写时须首尾无空白且不超过 500 个字符",
-        "noChannel": "无可用支付通道",
+        "noChannel": "当前没有支持该收款银行的可用支付通道。",
         "channelLoadFailed": "支付通道加载失败",
         "channelRequired": "存在无可用支付通道的记录，请返回选择调整",
         "failed": "操作失败，请以刷新后的提现状态为准",
@@ -1094,7 +1093,9 @@
       "terminateTransferImpact": "此操作会将提现 {id} 永久标记为失败、释放占用余额，并禁止后续再次发起转账。请输入最终终止原因。",
       "terminationReason": "终止原因",
       "transferAccepted": "转账发起已受理",
-      "title": "提现记录"
+      "title": "提现记录",
+      "recipientPhone": "收款手机号",
+      "phoneInvalid": "请选择区号 +234，并填写 10 位手机号。"
     }
   },
   "customerSupport": {

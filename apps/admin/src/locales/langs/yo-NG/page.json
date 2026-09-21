@@ -346,32 +346,28 @@
       "fields": {
         "availableBalance": "Available balance",
         "appId": "App ID",
-        "collectionEndpoint": "Àdírẹ́sì Collection",
-        "collectionOrderQueryEndpoint": "Àdírẹ́sì Collection Order Query",
         "collectionOrderQuerySecret": "Àṣírí Collection Order Query",
         "collectionSecret": "Àṣírí Collection",
         "mchId": "Merchant ID",
-        "mchBalanceQueryEndpoint": "Àdírẹ́sì Mch Balance Query",
         "mchBalanceQuerySecret": "Àṣírí Mch Balance Query",
         "priority": "Priority",
         "provider": "Irú ikanni ìsanwó",
         "providerChannelCode": "Kóòdù ikanni ìsanwó",
         "title": "Àkọlé Payment Channel",
-        "transferEndpoint": "Àdírẹ́sì Transfer",
-        "transferOrderQueryEndpoint": "Àdírẹ́sì Transfer Order Query",
         "transferOrderQuerySecret": "Àṣírí Transfer Order Query",
-        "transferSecret": "Àṣírí Transfer"
+        "transferSecret": "Àṣírí Transfer",
+        "bankListQuerySecret": "Kọ́kọ́rọ́ aṣírí ìbéèrè àtòjọ banki"
       },
       "balanceUnknown": "Àìmọ̀",
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
       "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
-      "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
       "queryBalance": "Ṣàyẹ̀wò ìwọ̀ntúnwọ̀nsì oníṣòwò",
-      "queryPairRequired": "Configure both the Query Endpoint and Secret, or leave both empty.",
       "secretRequired": "Enter a Payment Channel Secret.",
       "title": "Payment Channels"
     },
     "paymentProviders": {
+      "kakapay": "KakaPay",
+      "xingqiupay": "XingQiuPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -551,14 +547,17 @@
         "noRows": "Fáìlì náà kò ní ìlà banki kankan láti gbé wọlé",
         "parseFailed": "A kò lè ka tábìlì náà. Ṣàyẹ̀wò àkóónú àti irú fáìlì",
         "parsedCount": "A ti ka ìlà {count} fún ìgbéwọlé yìí",
-        "providerBankCodeRequired": "Payment Bank tó ń ṣiṣẹ́ gbọ́dọ̀ ní ó kéré tán kóòdù banki ikanni ìsanwó kan",
         "selectFileRequired": "Yan fáìlì tábìlì kí a sì kà á dáadáa kọ́kọ́",
         "tooManyRows": "Ìgbéwọlé kan gba ìlà banki 1000 péré"
       },
       "noFile": "A kò tíì yan fáìlì",
       "parsedRows": "Àbájáde kíkà",
       "selectFile": "Yan fáìlì tábìlì",
-      "title": "Àwọn banki ìsanwó"
+      "title": "Àwọn banki ìsanwó",
+      "importMode": "Ọ̀nà",
+      "normalImport": "Déédéé",
+      "overwriteImport": "Rọ́pò",
+      "overwriteHint": "Rọ́pò gbogbo kóòdù banki fún olùpèsè ìsanwó tí a yàn. Pa ìdánimọ̀ banki àti kóòdù àwọn olùpèsè mìíràn mọ́."
     },
     "paymentTransaction": {
       "title": "Àwọn ìṣòwò ìsanwó",
@@ -652,7 +651,12 @@
       "terminateTransferImpact": "Èyí yóò fi yíyọ owó {id} sí ìkùnà ìkẹyìn, tú owó tí a dì mú, kí ó sì dènà ìfiránṣẹ́ owó míì. Tẹ ìdí ìparí sílẹ̀.",
       "terminationReason": "Termination reason",
       "transferAccepted": "A gba ìbẹ̀rẹ̀ Transfer",
-      "title": "Yíyọ owó"
+      "title": "Yíyọ owó",
+      "recipientPhone": "Fóònù olùgbà",
+      "phoneInvalid": "Yan kóòdù orílẹ̀-èdè àti nọ́mbà fóònù tó péye (234: díjítì 10).",
+      "batch": {
+        "noChannel": "Kò sí ọ̀nà ìsanwó tó wà fún banki olùgbà yìí."
+      }
     }
   }
 }

@@ -108,6 +108,13 @@ const [Drawer, drawerApi] = useVbenDrawer({
       show-icon
       type="warning"
     />
+    <ElAlert
+      v-if="!loading && channels.length === 0"
+      :title="$t('page.finance.withdrawal.batch.noChannel')"
+      class="withdrawal-transfer-initiation__warning"
+      type="info"
+      show-icon
+    />
     <ElSelect
       v-model="selectedPaymentChannelId"
       class="w-full"

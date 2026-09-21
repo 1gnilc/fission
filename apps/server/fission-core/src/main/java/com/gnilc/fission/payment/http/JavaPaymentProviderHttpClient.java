@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.Map;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -48,23 +49,33 @@ public class JavaPaymentProviderHttpClient implements PaymentProviderHttpClient 
     public ProviderHttpResponse postJson(
             URI endpoint,
             String body) throws PaymentProviderTransportException {
-        HttpRequest request = HttpRequest.newBuilder(endpoint)
+        return postJson(endpoint, body, Map.of());
+    }
+
+    @Override
+    public ProviderHttpResponse postJson(URI endpoint, String body, Map<String, String> headers)
+            throws PaymentProviderTransportException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(endpoint)
                 .timeout(properties.getResponseTimeout())
                 .header("Content-Type", "application/json; charset=UTF-8")
-                .POST(HttpRequest.BodyPublishers.ofString(
-                        body, StandardCharsets.UTF_8))
-                .build();
-        return execute(request);
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+        headers.forEach(builder::header);
+        return execute(builder.build());
     }
 
     @Override
     public ProviderHttpResponse get(URI endpoint)
             throws PaymentProviderTransportException {
-        HttpRequest request = HttpRequest.newBuilder(endpoint)
-                .timeout(properties.getResponseTimeout())
-                .GET()
-                .build();
-        return execute(request);
+        return get(endpoint, Map.of());
+    }
+
+    @Override
+    public ProviderHttpResponse get(URI endpoint, Map<String, String> headers)
+            throws PaymentProviderTransportException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(endpoint)
+                .timeout(properties.getResponseTimeout()).GET();
+        headers.forEach(builder::header);
+        return execute(builder.build());
     }
 
     private ProviderHttpResponse execute(HttpRequest request)

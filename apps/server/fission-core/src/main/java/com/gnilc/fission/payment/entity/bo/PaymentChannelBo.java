@@ -37,36 +37,28 @@ public class PaymentChannelBo implements Serializable {
     private String providerChannelCode;
     private String mchId;
     private String appId;
-    private String collectionEndpoint;
 
     @ToString.Exclude
     private String collectionSecret;
 
-    private String transferEndpoint;
-
     @ToString.Exclude
     private String transferSecret;
-
-    @TableField(updateStrategy = FieldStrategy.ALWAYS)
-    private String collectionOrderQueryEndpoint;
 
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     @ToString.Exclude
     private String collectionOrderQuerySecret;
 
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
-    private String transferOrderQueryEndpoint;
-
-    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     @ToString.Exclude
     private String transferOrderQuerySecret;
 
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
-    private String mchBalanceQueryEndpoint;
+    @ToString.Exclude
+    private String mchBalanceQuerySecret;
 
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     @ToString.Exclude
-    private String mchBalanceQuerySecret;
+    private String bankListQuerySecret;
 
     private Integer priority;
     private Boolean enabled;

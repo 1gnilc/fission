@@ -28,22 +28,19 @@ class PaymentChannelMapperIT {
     @Test
     void mappingAppliesTheDefaultPriorityAndClearsAQueryCapability() {
         PaymentChannelBo channel = channel();
-        channel.setCollectionOrderQueryEndpoint(
-                "https://provider.test/query/collection");
         channel.setCollectionOrderQuerySecret("collection-query-secret");
+        channel.setBankListQuerySecret("bank-query-secret");
         paymentChannels.insert(channel);
 
         PaymentChannelBo created = paymentChannels.selectById(channel.getId());
         assertThat(created.getPriority()).isZero();
-        assertThat(created.getCollectionOrderQueryEndpoint())
-                .isEqualTo("https://provider.test/query/collection");
 
-        created.setCollectionOrderQueryEndpoint(null);
+        created.setBankListQuerySecret(null);
         created.setCollectionOrderQuerySecret(null);
         paymentChannels.updateById(created);
 
         PaymentChannelBo cleared = paymentChannels.selectById(channel.getId());
-        assertThat(cleared.getCollectionOrderQueryEndpoint()).isNull();
+        assertThat(cleared.getBankListQuerySecret()).isNull();
         assertThat(cleared.getCollectionOrderQuerySecret()).isNull();
     }
 
@@ -87,9 +84,7 @@ class PaymentChannelMapperIT {
         channel.setProvider(PaymentProvider.NEKPAY);
         channel.setProviderChannelCode(providerChannelCode);
         channel.setMchId("merchant-1");
-        channel.setCollectionEndpoint("https://provider.test/collection");
         channel.setCollectionSecret("collection-secret");
-        channel.setTransferEndpoint("https://provider.test/transfer");
         channel.setTransferSecret("transfer-secret");
         channel.setPriority(priority);
         channel.setEnabled(enabled);

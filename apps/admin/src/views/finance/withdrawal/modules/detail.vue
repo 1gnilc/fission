@@ -82,6 +82,14 @@ async function loadDetail() {
             {{ detail.bankName }} · {{ detail.accountNumber }} ·
             {{ detail.accountHolder }}
           </dd>
+          <dt>{{ $t('page.finance.withdrawal.recipientPhone') }}</dt>
+          <dd>
+            {{
+              detail.recipientDialCode && detail.recipientPhone
+                ? `+${detail.recipientDialCode} ${detail.recipientPhone}`
+                : '—'
+            }}
+          </dd>
         </div>
         <div>
           <dt>{{ $t('page.finance.fields.provider') }}</dt>
@@ -138,7 +146,8 @@ async function loadDetail() {
           <span>
             {{ attempt.channelTitle }} · {{ attempt.provider }} /
             {{
-              attempt.provider === 'shpay' && attempt.appId
+              ['shpay', 'xingqiupay'].includes(attempt.provider) &&
+              attempt.appId
                 ? `App ID ${attempt.appId}`
                 : attempt.providerChannelCode || '-'
             }}

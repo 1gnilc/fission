@@ -346,32 +346,28 @@
       "fields": {
         "availableBalance": "Available balance",
         "appId": "App ID",
-        "collectionEndpoint": "Adireshin Collection",
-        "collectionOrderQueryEndpoint": "Adireshin Collection Order Query",
         "collectionOrderQuerySecret": "Sirrin Collection Order Query",
         "collectionSecret": "Sirrin Collection",
         "mchId": "Merchant ID",
-        "mchBalanceQueryEndpoint": "Adireshin Mch Balance Query",
         "mchBalanceQuerySecret": "Sirrin Mch Balance Query",
         "priority": "Priority",
         "provider": "Nau'in tashar biyan kuɗi",
         "providerChannelCode": "Lambar tashar biyan kuɗi",
         "title": "Taken Payment Channel",
-        "transferEndpoint": "Adireshin Transfer",
-        "transferOrderQueryEndpoint": "Adireshin Transfer Order Query",
         "transferOrderQuerySecret": "Sirrin Transfer Order Query",
-        "transferSecret": "Sirrin Transfer"
+        "transferSecret": "Sirrin Transfer",
+        "bankListQuerySecret": "Maɓallin sirrin neman jerin bankuna"
       },
       "balanceUnknown": "Ba a sani ba",
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
       "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
-      "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
       "queryBalance": "Bincika ma'aunin ɗan kasuwa",
-      "queryPairRequired": "Configure both the Query Endpoint and Secret, or leave both empty.",
       "secretRequired": "Enter a Payment Channel Secret.",
       "title": "Payment Channels"
     },
     "paymentProviders": {
+      "kakapay": "KakaPay",
+      "xingqiupay": "XingQiuPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -551,14 +547,17 @@
         "noRows": "Fayil ɗin ba ya ɗauke da bayanan banki da za a shigo da su",
         "parseFailed": "Ba a iya karanta jadawalin ba. A duba abun ciki da tsarin fayil",
         "parsedCount": "An karanta layuka {count} don wannan shigo da bayanai",
-        "providerBankCodeRequired": "Payment Bank mai aiki yana buƙatar aƙalla lambar bankin tashar biyan kuɗi guda ɗaya",
         "selectFileRequired": "Da farko a zaɓi kuma a samu nasarar karanta fayil ɗin jadawali",
         "tooManyRows": "Ana iya shigo da iyakar layukan banki 1000 a lokaci guda"
       },
       "noFile": "Ba a zaɓi fayil ba",
       "parsedRows": "Sakamakon karantawa",
       "selectFile": "Zaɓi fayil ɗin jadawali",
-      "title": "Bankunan biya"
+      "title": "Bankunan biya",
+      "importMode": "Yanayi",
+      "normalImport": "Na yau da kullum",
+      "overwriteImport": "Maye gurbi",
+      "overwriteHint": "Maye gurbin duk lambobin bankunan mai ba da biyan kuɗin da aka zaɓa. A bar bankuna da lambobin sauran masu ba da biyan kuɗi."
     },
     "paymentTransaction": {
       "title": "Mu'amalan biyan kuɗi",
@@ -652,7 +651,12 @@
       "terminateTransferImpact": "Wannan zai sa cire kuɗi {id} ya gaza na ƙarshe, ya saki kuɗin da aka riƙe, kuma ya hana sake aika canja kuɗi. Shigar da dalilin ƙarshe.",
       "terminationReason": "Termination reason",
       "transferAccepted": "An karɓi fara Transfer",
-      "title": "Cire kuɗi"
+      "title": "Cire kuɗi",
+      "recipientPhone": "Wayar mai karɓa",
+      "phoneInvalid": "Zaɓi lambar ƙasa da ingantacciyar waya (234: lambobi 10).",
+      "batch": {
+        "noChannel": "Babu hanyar biyan kuɗi da ke tallafawa bankin wannan mai karɓa yanzu."
+      }
     }
   }
 }

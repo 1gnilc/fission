@@ -16,6 +16,30 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JavaPaymentProviderHttpClientTest {
     @Test
+    void sendsAuthenticationHeadersWithExactJsonAndEmptyGetBody() throws Exception {
+        AtomicReference<String> received = new AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/authenticated", exchange -> {
+            received.set(exchange.getRequestMethod() + ":" + exchange.getRequestHeaders().getFirst("X-Signature")
+                    + ":" + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            var client = new JavaPaymentProviderHttpClient(new PaymentProperties());
+            URI endpoint = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/authenticated");
+            String body = " {\"amount\":\"10.5\"}\n";
+            client.postJson(endpoint, body, Map.of("X-Signature", "test-signature"));
+            assertThat(received.get()).isEqualTo("POST:test-signature:" + body);
+            client.get(endpoint, Map.of("X-Signature", "get-signature"));
+            assertThat(received.get()).isEqualTo("GET:get-signature:");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void supportsJsonPostAndGetWithoutChangingTheirWireContracts()
             throws Exception {
         AtomicReference<String> methods = new AtomicReference<>("");

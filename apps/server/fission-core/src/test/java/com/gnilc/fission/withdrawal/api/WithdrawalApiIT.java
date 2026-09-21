@@ -7,6 +7,7 @@ import com.gnilc.fission.admin.support.AdminApiTestSupport;
 import com.gnilc.fission.payment.strategy.provider.mchmd5.MchMd5Signer;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import com.gnilc.fission.support.SystemTestApplication;
+import com.gnilc.fission.support.PaymentProviderTestHttpClient;
 import com.gnilc.test.annotation.ApiTest;
 import com.sun.net.httpserver.HttpServer;
 import io.restassured.http.ContentType;
@@ -15,39 +16,41 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.concurrent.Executors;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.time.Instant;
-import java.time.Clock;
-import org.springframework.boot.test.mock.mockito.SpyBean;
-import static org.mockito.Mockito.doReturn;
-import java.time.ZoneId;
-import java.sql.Timestamp;
+import java.util.concurrent.atomic.AtomicReference;
 
-import static io.restassured.RestAssured.given;
 import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDefaultAdminRoles;
+import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.Mockito.doReturn;
 
 @ApiTest
-@Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class})
+@Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class,
+        PaymentProviderTestHttpClient.Configuration.class})
 @ContextConfiguration(
         classes = SystemTestApplication.class,
         initializers = SystemContainerContextInitializer.class)
@@ -65,6 +68,7 @@ class WithdrawalApiIT extends AdminApiTestSupport {
 
     @SpyBean private Clock clock;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private PaymentProviderTestHttpClient providerHttp;
     @Autowired private MchMd5Signer signer;
     @Autowired private ObjectMapper objectMapper;
 
@@ -89,35 +93,18 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         startProvider();
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id,
-                    collection_endpoint, collection_secret,
-                    transfer_endpoint, transfer_secret, enabled
+                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'NekPay API Channel', 'nekpay', ?, ?,
-                    ?, ?, ?, ?, 1
+                    0, UTC_TIMESTAMP(6), 'NekPay API Channel', 'nekpay', ?, ?, ?, ?, 1
                 )
-                """,
-                PROVIDER_CHANNEL_CODE,
-                MCH_ID,
-                providerUrl("/collection"),
-                COLLECTION_SECRET,
-                providerUrl("/transfer"),
-                TRANSFER_SECRET);
+                """, PROVIDER_CHANNEL_CODE, MCH_ID, COLLECTION_SECRET, TRANSFER_SECRET);
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id,
-                    collection_endpoint, collection_secret,
-                    transfer_endpoint, transfer_secret, enabled
+                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'Other NekPay Channel', 'nekpay', '523', ?,
-                    ?, ?, ?, ?, 1
+                    0, UTC_TIMESTAMP(6), 'Other NekPay Channel', 'nekpay', '523', ?, ?, ?, 1
                 )
-                """,
-                MCH_ID,
-                providerUrl("/collection"),
-                COLLECTION_SECRET,
-                providerUrl("/transfer"),
-                TRANSFER_SECRET);
+                """, MCH_ID, COLLECTION_SECRET, TRANSFER_SECRET);
         paymentChannelId = jdbc.queryForObject(
                 "SELECT id FROM nv_payment_channel WHERE title = ?",
                 Long.class,
@@ -173,6 +160,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "accountHolder", "API Customer",
+                        "dialCode", "234",
+                        "phone", "8098765432",
                         "accountNumber", "1000000099",
                         "paymentBankId", paymentBankId,
                         "paymentPassword", PAYMENT_PASSWORD))
@@ -189,11 +178,46 @@ class WithdrawalApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void removingLastCodeExplainsUnavailableAccountAndRejectsNewWithdrawalWithoutHold() {
+        jdbc.update("DELETE FROM nv_payment_provider_bank_code WHERE payment_bank_id=?", paymentBankId);
+        String reason = "The bank linked to your withdrawal account currently does not support withdrawals. Contact your account manager to update the account.";
+        given().header("Authorization", bearer(customerToken))
+                .post("/api/withdrawal-account/query").then().statusCode(200)
+                .body("data.bankName", equalTo("Access Bank"))
+                .body("data.available", equalTo(false))
+                .body("data.unavailableReason", equalTo(reason));
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON).body(Map.of("currentPage", 1, "pageSize", 20))
+                .post("/api/payment-bank/enabled/page").then().statusCode(200)
+                .body("data.totalCount", equalTo(0));
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit").then().statusCode(200)
+                .body("code", equalTo(10002)).body("message", equalTo(reason));
+        assertThat(customerBalance()).isEqualByComparingTo("2000.00");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal", Integer.class)).isZero();
+        // Exercise the real binding boundary with the same unsupported bank.
+        jdbc.update("DELETE FROM nv_withdrawal_account WHERE customer_id=?", customerId);
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("accountHolder", "API Customer", "dialCode", "234", "phone", "8098765432",
+                        "accountNumber", "1000000099", "paymentBankId", paymentBankId,
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal-account/bind").then().statusCode(200)
+                .body("code", equalTo(10002))
+                .body("message", equalTo("The selected bank currently does not support withdrawals. Select another bank."));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal_account", Integer.class)).isZero();
+    }
+
+    @Test
     void customerCannotReplaceABoundWithdrawalAccount() {
         given().header("Authorization", bearer(customerToken))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "accountHolder", "API Customer",
+                        "dialCode", "234",
+                        "phone", "8098765432",
                         "accountNumber", "2000000099",
                         "paymentBankId", paymentBankId,
                         "paymentPassword", PAYMENT_PASSWORD))
@@ -205,6 +229,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .post("/api/withdrawal-account/query")
                 .then().statusCode(200)
                 .body("data.accountNumber", equalTo("1000000099"))
+                .body("data.dialCode", equalTo("234"))
+                .body("data.phone", equalTo("8098765432"))
                 .body("data.paymentBankId", equalTo(paymentBankId.toString()))
                 .body("data.bankName", equalTo("Access Bank"));
     }
@@ -455,6 +481,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .body("data.totalCount", equalTo(1))
                 .body("data.list[0].customerId", equalTo(customerId.toString()))
                 .body("data.list[0].accountNumber", equalTo("1000000099"))
+                .body("data.list[0].recipientDialCode", equalTo("234"))
+                .body("data.list[0].recipientPhone", equalTo("8098765432"))
                 .body("data.list[0].remark", equalTo("Bank transfer confirmed"))
                 .body("data.list[0].errorMsg", nullValue());
         assertThat(customerBalance()).isEqualByComparingTo("1000.00");
@@ -529,6 +557,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .body(Map.of(
                         "paymentBankId", fallbackPaymentBankId,
                         "accountHolder", "Fallback Recipient",
+                        "dialCode", "234",
+                        "phone", "8076543210",
                         "accountNumber", "2000000099",
                         "reason", "Use the externally verified fallback account"))
                 .post("/api/withdrawal-admin/recipient/{id}", withdrawalId)
@@ -541,6 +571,8 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                    AND after_payment_bank_id = ?
                    AND before_account_number = '1000000099'
                    AND after_account_number = '2000000099'
+                   AND before_dial_code = '234' AND before_phone = '8098765432'
+                   AND after_dial_code = '234' AND after_phone = '8076543210'
                 """, Integer.class, withdrawalId, paymentBankId,
                 fallbackPaymentBankId)).isEqualTo(1);
 
@@ -691,6 +723,12 @@ class WithdrawalApiIT extends AdminApiTestSupport {
             exchange.close();
         });
         provider.start();
+        providerHttp.routeTo(endpoint -> {
+            if (!endpoint.equals(URI.create("https://api.nekpayment.com/pay/transfer"))) {
+                throw new AssertionError("Unexpected Transfer destination");
+            }
+            return URI.create(providerUrl("/transfer"));
+        });
     }
 
     private Map<String, String> transferCallback(

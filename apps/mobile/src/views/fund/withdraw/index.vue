@@ -255,6 +255,12 @@ watch(paymentPassword, (value) => {
           class="withdraw-page__form"
           @submit.prevent="requestPaymentPassword"
         >
+          <van-notice-bar
+            v-if="account?.unavailableReason"
+            :text="account.unavailableReason"
+            left-icon="warning-o"
+            wrapable
+          />
           <section class="withdraw-page__section">
             <h1 class="withdraw-page__section-title">
               {{ t('withdraw.payeeAccount') }}

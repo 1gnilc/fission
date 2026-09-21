@@ -4,7 +4,44 @@
 
 历史生产库使用 `upgrade/` 下与其明确基线匹配的增量脚本升级，不能用当前空库初始化序列代替。
 
-当前生产基线为本地 `qint_0912` 的结构和数据（2026-09-12 核对，MySQL 8.0.37）。升级到 Issue #68–#69 当前版本时执行：
+当前生产基线是 `qint_0917`：生产环境的 1:1 副本，2026-09-17 核对，MySQL 8.0.37。本次 KakaPay 与提现联系方式升级只执行一份脚本：
+
+```bash
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/upgrade/2026-09-17-qint-0917-to-kakapay.sql
+```
+
+执行前停止应用写入并备份，使用 mysql 客户端执行，不加 `--force`。脚本没有 `USE`，由客户端选择目标库。它是一次性升级，先检查旧结构；已升级或不符合前置条件时，在持久修改前中止。MySQL DDL 隐式提交，执行中失败不能依靠事务回滚整个升级，需保留备份和错误输出再处理。
+
+升级新增提现账户、提现快照、收款资料修改日志共 8 个联系方式字段，并扩展 3 个 Provider 约束允许 `kakapay`。只回填 Customer 区号严格为 `234`、本地号码为 10 位 ASCII 数字的已绑定账户；其余删除绑定，客户后续重新绑定。不会截断 11 位号码或从 13 位完整号码推断本地号码。历史提现和历史修改日志的新字段保持 NULL，历史提现使用 KakaPay 前需通过已有收款资料编辑补充手机号。
+
+副本中的 972 个绑定账户，537 个符合回填条件、435 个需删除：5 位 1 个、8 位 1 个、11 位 427 个、12 位 1 个、13 位 5 个。306 笔历史提现全部为终态，升级不改变它们。以下聚合查询可在执行前单独预览实际影响，脚本不写死这些数量：
+
+```sql
+SELECT c.dial_code, CHAR_LENGTH(c.phone) AS national_length, COUNT(*) AS account_count
+FROM nv_withdrawal_account a
+JOIN nv_customer c ON c.id = a.customer_id
+GROUP BY c.dial_code, CHAR_LENGTH(c.phone)
+ORDER BY c.dial_code, national_length;
+```
+
+本次脚本不写入商户密钥或测试配置，不修改客户身份、余额、支付记录、银行映射、角色授权与现有配置。源 `qint_0917` 保持只读；完整副本在 Testcontainers 管理的 MySQL 8.0.37 中恢复后验证。该脚本替代本分支早期拆分的两份 KakaPay/手机号脚本，不要再串行执行旧文件。
+
+验证已通过：完整副本升级后逐表比较 41 张表，除指定账户删除、联系方式回填及更新时间外，所有原有字段值和记录保持不变；重复执行在前置检查处失败且无数据变化。升级后的字段定义与当前完整初始化序列一致，保留原库两个额外的产品关联索引。另通过 MySQL 8.0.37 上的 3 项定向集成测试，覆盖新库与旧库的 KakaPay 约束、联系方式回填和历史提现保留。
+
+### XingQiuPay 增量升级
+
+完成上面的 KakaPay 升级及 [`2026-09-17-payment-bank-synchronization.sql`](upgrade/2026-09-17-payment-bank-synchronization.sql) 后，接入 XingQiuPay 执行 [`2026-09-18-add-xingqiupay.sql`](upgrade/2026-09-18-add-xingqiupay.sql)。它仅扩展支付通道、交易快照及银行映射的 Provider 约束，允许字符串 App ID 与空固定通道编码，不改现有记录、角色或凭证。应用启动不自动迁移。网关配置及联调状态见 [XingQiuPay 接入说明](../../../../docs/channel/xingqiupay/README.md)。
+
+### Provider 固定地址升级
+
+完成上述升级后执行 [`2026-09-18-payment-provider-endpoints.sql`](upgrade/2026-09-18-payment-provider-endpoints.sql)，删除支付通道表的六项请求地址及旧地址/密钥配对约束。各操作密钥保持不变，查询是否启用仍取决于对应密钥；现存支付交易的地址与密钥快照均保留。后台仅填写独立密钥，不提供额外查询开关；编辑时留空保留旧密钥。
+
+已只读核对 `qint_0917` 中现有商户的操作地址，与 Provider 目录一致。升级脚本在隔离的 MySQL 8.0.37 和 8.4 中验证通过，所有剩余配置值、独立密钥及交易快照保持不变；源副本未执行升级。充值、提现、重试、银行同步、配置保存及标准仓库测试已通过。
+
+### 历史基线
+
+上一版本生产基线为本地 `qint_0912` 的结构和数据（2026-09-12 核对，MySQL 8.0.37）。升级到 Issue #68–#69 当前版本时执行：
 
 ```bash
 mysql --host=<host> --user=<user> --password --database=<database> \
@@ -27,6 +64,8 @@ mysql --host=<host> --user=<user> --password --database=<database> \
 执行时停止应用并先完成数据库备份。SQL 成功后、重新启动应用前，使用部署环境的 Redis 运维工具清除 `sys:admin:menu-access-codes:*` 和 `sys:admin:menu-routes:*`，避免最长 30 分钟的旧 Admin 菜单缓存隐藏新增的代理维护入口。
 
 ## 脚本说明
+
+`qint_0917` 的升级入口为 [`upgrade/2026-09-17-qint-0917-to-kakapay.sql`](upgrade/2026-09-17-qint-0917-to-kakapay.sql)，适用范围及执行要求见上文。新建数据库直接使用下方初始化序列，无需执行历史升级脚本。
 
 ### `01_rbac.sql`
 
@@ -310,3 +349,7 @@ mvn verify
 - 不要在共享数据库或未备份的现有数据库上试运行初始化脚本。
 - 自动化测试只能连接由 Testcontainers 管理的临时数据库。
 - 本目录只处理 MySQL 结构和基础数据，不负责 Redis 初始化。
+
+### Payment Bank synchronization upgrade
+
+For an existing database, run `upgrade/2026-09-17-payment-bank-synchronization.sql` once before deploying the updated Server. It adds the optional Bank List Query Endpoint/Secret without restricting the number of configured channels per Provider. Existing channels remain unconfigured. In Payment Channel management, configure SHPay’s bank-list URL and its query secret on the desired channels; its existing Merchant ID and App ID identify requests. Each run selects the first enabled, fully configured channel per Provider by priority descending and ID ascending. Clearing the URL or disabling a channel excludes it from selection. The first scheduled run is 45 minutes after startup, followed by a 45-minute delay after each run. No live Provider credentials are supplied by this migration.

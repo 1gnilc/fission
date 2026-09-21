@@ -35,6 +35,17 @@ describe('withdraw view', () => {
     expect(wrapper.find('input[type="number"]').exists()).toBe(false);
   });
 
+  it('explains an unavailable bank while retaining its account details', async () => {
+    const reason =
+      'This bank currently does not support withdrawals. Contact your account manager.';
+    const wrapper = await mountView('1000.00', reason);
+    expect(wrapper.text()).toContain(reason);
+    expect(wrapper.text()).toContain('Sterling Bank');
+    await wrapper.get('.withdraw-page__form').trigger('submit');
+    expect(wrapper.findComponent(Dialog).props('show')).toBe(false);
+    expect(financeApi.submitWithdrawal).not.toHaveBeenCalled();
+  });
+
   it('derives the fee and net amount from the available option', async () => {
     const wrapper = await mountView();
     const amountOptions = wrapper.findAll('.withdraw-page__amount-option');
@@ -104,7 +115,10 @@ describe('withdraw view', () => {
     expect(financeApi.getWithdrawalConfig).toHaveBeenCalledTimes(1);
   });
 
-  async function mountView(balance = '1000.00') {
+  async function mountView(
+    balance = '1000.00',
+    unavailableReason: null | string = null,
+  ) {
     const pinia = createPinia();
     setActivePinia(pinia);
     usePreferences().setLocale('en-US');
@@ -119,7 +133,8 @@ describe('withdraw view', () => {
     financeApi.getWithdrawalAccount.mockReset().mockResolvedValue({
       accountHolder: 'Amina Bello',
       accountNumber: '5514790707925347',
-      available: true,
+      available: unavailableReason === null,
+      unavailableReason,
       bankName: 'Sterling Bank',
       id: '91',
       paymentBankId: '58',

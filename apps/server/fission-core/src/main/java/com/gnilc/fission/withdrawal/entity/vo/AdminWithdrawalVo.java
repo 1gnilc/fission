@@ -23,6 +23,8 @@ public class AdminWithdrawalVo {
     private String transactionNo;
     private Long paymentBankId;
     private String accountHolder;
+    private String recipientDialCode;
+    private String recipientPhone;
     private String accountNumber;
     private String bankName;
     @FormatBigDecimal

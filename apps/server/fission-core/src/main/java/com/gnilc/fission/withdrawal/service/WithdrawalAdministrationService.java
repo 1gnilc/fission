@@ -245,6 +245,8 @@ public class WithdrawalAdministrationService {
                 dto.getPaymentBankId(),
                 dto.getAccountHolder(),
                 dto.getAccountNumber(),
+                dto.getDialCode(),
+                dto.getPhone(),
                 dto.getReason(),
                 requireCurrentAdmin());
     }

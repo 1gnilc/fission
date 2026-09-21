@@ -744,32 +744,28 @@
       "fields": {
         "availableBalance": "Available balance",
         "appId": "App ID",
-        "collectionEndpoint": "Collection endpoint",
-        "collectionOrderQueryEndpoint": "Collection order query endpoint",
         "collectionOrderQuerySecret": "Collection order query secret",
         "collectionSecret": "Collection secret",
         "mchId": "Merchant ID",
-        "mchBalanceQueryEndpoint": "Mch balance query endpoint",
         "mchBalanceQuerySecret": "Mch balance query secret",
         "priority": "Priority",
         "provider": "Payment channel type",
         "providerChannelCode": "Payment channel code",
         "title": "Payment channel title",
-        "transferEndpoint": "Transfer endpoint",
-        "transferOrderQueryEndpoint": "Transfer order query endpoint",
         "transferOrderQuerySecret": "Transfer order query secret",
-        "transferSecret": "Transfer secret"
+        "transferSecret": "Transfer secret",
+        "bankListQuerySecret": "Bank list query secret"
       },
       "balanceUnknown": "Unknown",
       "balanceResult": "Total: {total}; frozen: {frozen}; available: {available}",
       "configurationTooLong": "Payment Channel Endpoint and Secret cannot exceed 512 characters.",
-      "endpointInvalid": "Enter a valid HTTPS Payment Channel Endpoint.",
       "queryBalance": "Query merchant balance",
-      "queryPairRequired": "Configure both the Query Endpoint and Secret, or leave both empty.",
       "secretRequired": "Enter a Payment Channel Secret.",
       "title": "Payment channels"
     },
     "paymentProviders": {
+      "kakapay": "KakaPay",
+      "xingqiupay": "XingQiuPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -949,14 +945,17 @@
         "noRows": "The file contains no Payment Bank rows to import",
         "parseFailed": "The spreadsheet could not be parsed. Check its contents and format",
         "parsedCount": "Parsed {count} rows for this import",
-        "providerBankCodeRequired": "An enabled Payment Bank requires at least one payment channel bank code",
         "selectFileRequired": "Select and successfully parse a spreadsheet first",
         "tooManyRows": "A single import supports at most 1000 Payment Bank rows"
       },
       "noFile": "No file selected",
       "parsedRows": "Parsed result",
       "selectFile": "Select spreadsheet",
-      "title": "Payment banks"
+      "title": "Payment banks",
+      "importMode": "Mode",
+      "normalImport": "Normal",
+      "overwriteImport": "Overwrite",
+      "overwriteHint": "Replace all bank codes for the selected payment channel type. Bank identities and other channel types are retained."
     },
     "paymentTransaction": {
       "title": "Payment transactions",
@@ -1078,7 +1077,7 @@
         "transferAmount": "Transfer amount",
         "rejectionReasonOptional": "Rejection reason (optional)",
         "rejectionReasonInvalid": "A supplied rejection reason must have no boundary whitespace and cannot exceed 500 characters",
-        "noChannel": "No available payment channel",
+        "noChannel": "No available payment channel supports this recipient bank.",
         "channelLoadFailed": "Payment channels could not be loaded",
         "channelRequired": "Some records have no available payment channel. Return to selection to adjust them.",
         "failed": "Operation failed. Refer to the refreshed Withdrawal state.",
@@ -1094,7 +1093,9 @@
       "terminateTransferImpact": "This permanently fails withdrawal {id}, releases its held balance, and prevents any later transfer request. Enter the final termination reason.",
       "terminationReason": "Termination reason",
       "transferAccepted": "Transfer initiation was accepted",
-      "title": "Withdrawals"
+      "title": "Withdrawals",
+      "recipientPhone": "Recipient phone",
+      "phoneInvalid": "Select a supported calling code and enter a valid local phone (234: 10 digits)."
     }
   },
   "customerSupport": {

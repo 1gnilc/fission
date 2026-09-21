@@ -55,6 +55,8 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.PaymentBank>({
             const result = await getPaymentBankPage({
               bankCode: filters.bankCode,
               currentPage: page.currentPage,
+              enabled:
+                typeof args.enabled === 'boolean' ? args.enabled : undefined,
               name: filters.name,
               pageSize: page.pageSize,
               provider: args.provider,

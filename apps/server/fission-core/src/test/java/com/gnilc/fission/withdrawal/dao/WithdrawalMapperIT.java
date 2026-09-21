@@ -164,8 +164,8 @@ class WithdrawalMapperIT {
         jdbc.update("""
                 INSERT INTO nv_withdrawal_account (
                     create_time, customer_id, payment_bank_id,
-                    account_holder, account_number
-                ) VALUES (UTC_TIMESTAMP(6), ?, ?, 'Mapper Customer', '1000000002')
+                    account_holder, account_number, dial_code, phone
+                ) VALUES (UTC_TIMESTAMP(6), ?, ?, 'Mapper Customer', '1000000002', '234', '8051000002')
                 """, customer.getId(), paymentBankId);
         return jdbc.queryForObject(
                 "SELECT id FROM nv_withdrawal_account WHERE account_number = '1000000002'",

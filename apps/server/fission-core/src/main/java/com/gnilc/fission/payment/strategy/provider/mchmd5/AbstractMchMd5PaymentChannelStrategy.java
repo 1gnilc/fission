@@ -101,7 +101,6 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
     private final ObjectMapper objectMapper;
     private final PaymentSubTransactionApplication subTransactions;
     private final ProviderCallbackExecutor callbackExecutor;
-    private final Clock clock;
 
     protected AbstractMchMd5PaymentChannelStrategy(
             ProviderInitiationExchange initiationExchange,
@@ -119,7 +118,6 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         this.objectMapper = objectMapper;
         this.subTransactions = subTransactions;
         this.callbackExecutor = callbackExecutor;
-        this.clock = clock;
     }
 
     /** 按固定模板发起代收，只有完整可信的成功结果才正常返回。 */

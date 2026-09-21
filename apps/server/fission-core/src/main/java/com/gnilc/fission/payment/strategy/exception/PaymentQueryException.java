@@ -1,6 +1,6 @@
 package com.gnilc.fission.payment.strategy.exception;
 
-/** 人工辅助查询未能返回可信结果时的封闭异常族。 */
+/** 支付查询未能返回可信结果时的封闭异常族。 */
 public abstract sealed class PaymentQueryException
         extends PaymentChannelException
         permits UnsupportedPaymentQueryException,

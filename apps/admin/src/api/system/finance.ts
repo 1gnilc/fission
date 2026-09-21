@@ -20,6 +20,8 @@ export namespace FinanceApi {
     'watchpay',
     'suppay',
     'shpay',
+    'kakapay',
+    'xingqiupay',
   ] as const;
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [
@@ -77,8 +79,7 @@ export namespace FinanceApi {
 
   export interface PaymentChannel {
     availableBalance: null | string;
-    collectionEndpoint: string;
-    collectionOrderQueryEndpoint: null | string;
+
     enabled: boolean;
     id: string;
     mchId: string;
@@ -87,9 +88,6 @@ export namespace FinanceApi {
     provider: PaymentProvider;
     providerChannelCode: null | string;
     title: string;
-    transferEndpoint: string;
-    transferOrderQueryEndpoint: null | string;
-    mchBalanceQueryEndpoint: null | string;
   }
 
   export type PaymentChannelInput = Omit<
@@ -97,6 +95,7 @@ export namespace FinanceApi {
     'appId' | 'availableBalance' | 'id' | 'providerChannelCode'
   > & {
     appId?: null | string;
+    bankListQuerySecret?: string;
     collectionOrderQuerySecret?: string;
     collectionSecret?: string;
     mchBalanceQuerySecret?: string;
@@ -197,6 +196,7 @@ export namespace FinanceApi {
   }
 
   export interface PaymentBankQuery extends PageParams {
+    enabled?: boolean;
     bankCode?: string;
     name?: string;
     provider?: PaymentProvider;
@@ -208,6 +208,7 @@ export namespace FinanceApi {
   };
 
   export interface PaymentBankImport {
+    mode: 'normal' | 'overwrite';
     banks: { bankCode: string; name: string }[];
     provider: PaymentProvider;
   }
@@ -232,6 +233,8 @@ export namespace FinanceApi {
   export interface Withdrawal {
     accountHolder: string;
     accountNumber: string;
+    recipientDialCode: null | string;
+    recipientPhone: null | string;
     amount: string;
     bankName: string;
     createTime: string;
@@ -328,7 +331,7 @@ export namespace FinanceApi {
   export interface CollectionOrderQueryResult {
     originalAmount: string;
     paidAmount: string;
-    providerTransactionNo: string;
+    providerTransactionNo: null | string;
     queriedAt: string;
     status: CollectionOrderStatus;
   }
@@ -698,7 +701,9 @@ export function updateWithdrawalRecipient(
   data: {
     accountHolder: string;
     accountNumber: string;
+    dialCode: string;
     paymentBankId: string;
+    phone: string;
     reason: string;
   },
 ) {

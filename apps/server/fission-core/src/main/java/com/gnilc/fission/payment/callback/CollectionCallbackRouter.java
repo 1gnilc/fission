@@ -40,6 +40,7 @@ public final class CollectionCallbackRouter {
                         transaction.getId(),
                         new CollectionCallbackConfig(
                                 transaction.getMchId(),
+                                transaction.getProviderChannelCode(),
                                 transaction.getSecret()),
                         transaction.getTransactionNo(),
                         transaction.getAmount(),

@@ -78,7 +78,10 @@ export namespace FinanceApi {
   export interface WithdrawalAccount {
     accountHolder: string;
     accountNumber: string;
+    dialCode: string;
+    phone: string;
     available: boolean;
+    unavailableReason: null | string;
     bankName: string;
     id: string;
     paymentBankId: string;
@@ -99,6 +102,8 @@ export namespace FinanceApi {
   export interface Withdrawal {
     accountHolder: string;
     accountNumber: string;
+    recipientDialCode: null | string;
+    recipientPhone: null | string;
     amount: string;
     bankName: string;
     createTime: string;
@@ -189,7 +194,7 @@ export function getWithdrawalAccount() {
 
 type WithdrawalAccountInput = Pick<
   FinanceApi.WithdrawalAccount,
-  'accountHolder' | 'accountNumber' | 'paymentBankId'
+  'accountHolder' | 'accountNumber' | 'dialCode' | 'paymentBankId' | 'phone'
 > & { paymentPassword: string };
 
 export function bindWithdrawalAccount(data: WithdrawalAccountInput) {

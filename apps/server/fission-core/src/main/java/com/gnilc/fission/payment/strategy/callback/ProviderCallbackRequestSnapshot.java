@@ -4,6 +4,9 @@ import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.ToString;
 import lombok.Value;
 
 import java.io.IOException;
@@ -42,6 +45,10 @@ public final class ProviderCallbackRequestSnapshot {
             "(?i)(^|[&\\s])((?:sign|signature|secret|key|receive_account"
                     + "|receiveAccount|account_number|accountNumber)=)[^&\\s]*");
 
+    @Getter(AccessLevel.NONE)
+    @ToString.Exclude
+    byte[] rawBody;
+    @ToString.Exclude
     Map<String, List<String>> fieldValues;
     String sanitizedPayload;
     String contentType;
@@ -79,7 +86,7 @@ public final class ProviderCallbackRequestSnapshot {
                 ? decodePrefix(bytes)
                 : stablePayload;
         return new ProviderCallbackRequestSnapshot(
-                Map.copyOf(values),
+                null, Map.copyOf(values),
                 payload,
                 contentType,
                 truncated,
@@ -104,6 +111,15 @@ public final class ProviderCallbackRequestSnapshot {
             result.put(entry.getKey(), entry.getValue().get(0));
         }
         return result;
+    }
+
+    /** Exact bounded bytes for protocols that sign the body, never the redacted audit payload. */
+    public byte[] requireRawBody() throws InvalidPaymentCallbackException {
+        requireSingleValueFields();
+        if (rawBody == null) {
+            throw new InvalidPaymentCallbackException("CALLBACK_BODY_MISSING", null);
+        }
+        return rawBody.clone();
     }
 
     /**
@@ -148,7 +164,7 @@ public final class ProviderCallbackRequestSnapshot {
                     ? jsonValues(raw, objectMapper)
                     : formValues(raw);
             return new ProviderCallbackRequestSnapshot(
-                    values, sanitizedPayload, contentType, false, null);
+                    received.clone(), values, sanitizedPayload, contentType, false, null);
         } catch (IOException | RuntimeException exception) {
             return invalid(
                     Map.of(), sanitizedPayload, contentType, false,
@@ -163,7 +179,7 @@ public final class ProviderCallbackRequestSnapshot {
             boolean truncated,
             String validationErrorCode) {
         return new ProviderCallbackRequestSnapshot(
-                values, payload, contentType, truncated, validationErrorCode);
+                null, values, payload, contentType, truncated, validationErrorCode);
     }
 
     private static Map<String, List<String>> jsonValues(

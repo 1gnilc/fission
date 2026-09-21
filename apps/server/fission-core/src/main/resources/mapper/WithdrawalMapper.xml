@@ -11,6 +11,8 @@
         c.nickname,
         w.account_holder,
         w.account_number,
+        w.recipient_dial_code,
+        w.recipient_phone,
         w.payment_bank_id,
         w.bank_name,
         w.amount,

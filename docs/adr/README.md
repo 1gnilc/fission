@@ -39,7 +39,7 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0031: Present Applicable Announcements as a runtime queue](0031-present-applicable-announcements-as-a-runtime-queue.md) | Accepted |
 | [0032: Keep Customer balance as a snapshot with ledger evidence](0032-keep-customer-balance-as-a-snapshot-with-ledger-evidence.md) | Accepted |
 | [0033: Separate Authentication, Authorization, and Access Denied Handling](0033-separate-authentication-authorization-and-denied-handling.md) | Accepted |
-| [0034: Separate Payment Bank identity from Provider routing codes](0034-separate-payment-bank-identity-from-provider-routing-codes.md) | Accepted |
+| [0034: Separate Payment Bank identity from Provider routing codes](0034-separate-payment-bank-identity-from-provider-routing-codes.md) | Accepted; bank lifecycle and import modes extended by 0043 |
 | [0035: Model Provider payments as Payment Sub-Transactions](0035-model-provider-payments-as-payment-sub-transactions.md) | Accepted; partially supersedes 0024 callback-processor seam and 0032 generic Ledger uniqueness |
 | [0036: Store financial amounts at six decimal places](0036-store-financial-amounts-at-six-decimal-places.md) | Accepted |
 | [0037: Enforce Withdrawal Eligibility at submission](0037-enforce-withdrawal-eligibility-at-submission.md) | Accepted |
@@ -48,3 +48,5 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0040: Prefer module-level Admin management roles](0040-prefer-module-level-admin-management-roles.md) | Accepted |
 | [0041: Unify editorial rich text across Admin and Mobile](0041-unify-editorial-rich-text-across-admin-and-mobile.md) | Accepted |
 | [0042: Separate Customer Agent Classification from statistical inclusion](0042-separate-customer-agent-classification-from-statistical-inclusion.md) | Accepted |
+| [0043: Preserve Payment Bank identity when Provider support changes](0043-preserve-bank-identity-when-provider-support-changes.md) | Accepted |
+| [0044: Own Payment Endpoints in Provider protocols](0044-own-payment-endpoints-in-provider-protocols.md) | Accepted |

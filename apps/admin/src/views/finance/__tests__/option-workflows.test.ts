@@ -81,9 +81,6 @@ const runtime = vi.hoisted(() => ({
   actions: [] as FinanceAction[],
   alert: vi.fn(),
   api: {
-    FinanceApi: {
-      PaymentProviders: ['nekpay', 'watchpay', 'suppay', 'shpay'] as const,
-    },
     createDepositAmountOption: vi.fn(),
     createPaymentBank: vi.fn(),
     createPaymentChannel: vi.fn(),
@@ -134,7 +131,11 @@ const runtime = vi.hoisted(() => ({
 
 runtime.connectedDrawerApi.setData.mockReturnValue(runtime.connectedDrawerApi);
 
-vi.mock('#/api', () => runtime.api);
+vi.mock('#/api/request', () => ({ requestClient: {} }));
+vi.mock('#/api', async () => {
+  const { FinanceApi } = await import('#/api/system/finance');
+  return { ...runtime.api, FinanceApi };
+});
 vi.mock('#/locales', () => ({ $t: runtime.translate }));
 vi.mock('#/views/system/components/dirty', () => ({
   confirmDrawerClose: runtime.confirmClose,
@@ -382,6 +383,8 @@ describe('finance option resource workflows', () => {
         { value: 'watchpay' },
         { value: 'suppay' },
         { value: 'shpay' },
+        { value: 'kakapay' },
+        { value: 'xingqiupay' },
       ],
     });
     const appId = runtime.formOptions?.schema.find(
@@ -396,6 +399,14 @@ describe('finance option resource workflows', () => {
     expect(
       providerChannelCode?.dependencies?.resolve({
         values: { provider: 'shpay' },
+      }),
+    ).toMatchObject({ if: false });
+    expect(
+      appId?.dependencies?.resolve({ values: { provider: 'xingqiupay' } }),
+    ).toMatchObject({ if: true });
+    expect(
+      providerChannelCode?.dependencies?.resolve({
+        values: { provider: 'xingqiupay' },
       }),
     ).toMatchObject({ if: false });
   });
@@ -460,18 +471,13 @@ describe('finance option resource workflows', () => {
     runtime.api.getPaymentChannels.mockResolvedValue([
       {
         availableBalance: null,
-        collectionEndpoint: 'https://provider.example.test/collection',
-        collectionOrderQueryEndpoint: null,
         enabled: true,
         id: '7',
-        mchBalanceQueryEndpoint: null,
         mchId: 'merchant',
         priority: 0,
         provider: 'watchpay',
         providerChannelCode: '520',
         title: 'WatchPay',
-        transferEndpoint: 'https://provider.example.test/transfer',
-        transferOrderQueryEndpoint: null,
       },
     ]);
   });
@@ -508,55 +514,60 @@ describe('finance option resource workflows', () => {
     bankWrapper.unmount();
   });
 
-  it('maps Payment Bank pagination through the grid proxy', async () => {
-    const wrapper = mountPage(PaymentBankPage);
-    await flushPromises();
-    const config = runtime.gridConfigs.at(-1);
-    if (!config) throw new Error('Payment Bank grid was not captured');
-    const list = [
-      {
-        enabled: true,
-        id: '9',
-        name: 'Access Bank',
-        providerBankCodes: [{ bankCode: 'NGR044', provider: 'nekpay' }],
-        symbol: 'ACCESSBANK',
-      },
-    ];
-    runtime.api.getPaymentBankPage.mockClear();
-    runtime.api.getPaymentBankPage.mockResolvedValueOnce({
-      currentPage: 3,
-      list,
-      pageSize: 50,
-      totalCount: 81,
-      totalPage: 2,
-    });
+  it.each([true, false, undefined, ''])(
+    'maps Payment Bank pagination and status %s through the grid proxy',
+    async (enabled) => {
+      const wrapper = mountPage(PaymentBankPage);
+      await flushPromises();
+      const config = runtime.gridConfigs.at(-1);
+      if (!config) throw new Error('Payment Bank grid was not captured');
+      const list = [
+        {
+          enabled: typeof enabled === 'boolean' ? enabled : true,
+          id: '9',
+          name: 'Access Bank',
+          providerBankCodes: [{ bankCode: 'NGR044', provider: 'nekpay' }],
+          symbol: 'ACCESSBANK',
+        },
+      ];
+      runtime.api.getPaymentBankPage.mockClear();
+      runtime.api.getPaymentBankPage.mockResolvedValueOnce({
+        currentPage: 3,
+        list,
+        pageSize: 50,
+        totalCount: 81,
+        totalPage: 2,
+      });
 
-    const result = await config.gridOptions.proxyConfig.ajax.query(
-      { page: { currentPage: 3, pageSize: 50 } },
-      {
-        bankCode: ' NGR044 ',
-        name: ' Access ',
+      const result = await config.gridOptions.proxyConfig.ajax.query(
+        { page: { currentPage: 3, pageSize: 50 } },
+        {
+          enabled,
+          bankCode: ' NGR044 ',
+          name: ' Access ',
+          provider: 'nekpay',
+          symbol: ' ACCESSBANK ',
+        },
+      );
+
+      expect(config.gridOptions.pagerConfig).toEqual({});
+      expect(config.formOptions?.submitOnChange).toBe(false);
+      expect(
+        config.formOptions?.schema.map(({ fieldName }) => fieldName),
+      ).toEqual(['name', 'symbol', 'bankCode', 'provider', 'enabled']);
+      expect(runtime.api.getPaymentBankPage).toHaveBeenCalledWith({
+        enabled: typeof enabled === 'boolean' ? enabled : undefined,
+        bankCode: 'NGR044',
+        currentPage: 3,
+        name: 'Access',
+        pageSize: 50,
         provider: 'nekpay',
-        symbol: ' ACCESSBANK ',
-      },
-    );
-
-    expect(config.gridOptions.pagerConfig).toEqual({});
-    expect(config.formOptions?.submitOnChange).toBe(false);
-    expect(
-      config.formOptions?.schema.map(({ fieldName }) => fieldName),
-    ).toEqual(['name', 'symbol', 'bankCode', 'provider']);
-    expect(runtime.api.getPaymentBankPage).toHaveBeenCalledWith({
-      bankCode: 'NGR044',
-      currentPage: 3,
-      name: 'Access',
-      pageSize: 50,
-      provider: 'nekpay',
-      symbol: 'ACCESSBANK',
-    });
-    expect(result).toEqual({ list, total: 81 });
-    wrapper.unmount();
-  });
+        symbol: 'ACCESSBANK',
+      });
+      expect(result).toEqual({ list, total: 81 });
+      wrapper.unmount();
+    },
+  );
 
   it('collapses excess Provider Bank Codes behind an overflow trigger', async () => {
     runtime.api.getPaymentBankPage.mockResolvedValueOnce({
@@ -696,7 +707,10 @@ describe('finance option resource workflows', () => {
       enabled: true,
       id: '9',
       name: 'Original Bank',
-      providerBankCodes: [{ bankCode: 'BANK-CODE', provider: 'nekpay' }],
+      providerBankCodes: [
+        { bankCode: 'BANK-CODE', provider: 'nekpay' },
+        { bankCode: '044', provider: 'kakapay' },
+      ],
       symbol: 'ORIGINALBANK',
     });
     const options = drawerOptions();
@@ -704,13 +718,17 @@ describe('finance option resource workflows', () => {
     expect(runtime.formValues.nekpayBankCode).toBe('BANK-CODE');
     expect(runtime.formValues.watchpayBankCode).toBe('');
     expect(runtime.formValues.suppayBankCode).toBe('');
+    expect(runtime.formValues.kakapayBankCode).toBe('044');
 
     runtime.formValues.name = 'Updated   Bank';
     await options.onConfirm();
     expect(runtime.api.updatePaymentBank).toHaveBeenCalledWith('9', {
       enabled: true,
       name: 'Updated   Bank',
-      providerBankCodes: [{ bankCode: 'BANK-CODE', provider: 'nekpay' }],
+      providerBankCodes: [
+        { bankCode: 'BANK-CODE', provider: 'nekpay' },
+        { bankCode: '044', provider: 'kakapay' },
+      ],
     });
   });
 
@@ -744,7 +762,7 @@ describe('finance option resource workflows', () => {
     expect(wrapper.emitted('success')).toHaveLength(1);
   });
 
-  it('stops an enabled Payment Bank without a provider bank code', async () => {
+  it('preserves an enabled bank identity without routing codes', async () => {
     mountForm(PaymentBankForm);
     const options = drawerOptions();
     await options.onOpenChange(true);
@@ -758,32 +776,28 @@ describe('finance option resource workflows', () => {
 
     await options.onConfirm();
 
-    expect(runtime.messageError).toHaveBeenCalledWith(
-      'page.finance.paymentBank.messages.providerBankCodeRequired',
-    );
-    expect(runtime.api.createPaymentBank).not.toHaveBeenCalled();
-    expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
+    expect(runtime.api.createPaymentBank).toHaveBeenCalledWith({
+      enabled: true,
+      name: 'Access Bank',
+      providerBankCodes: [],
+    });
+    expect(runtime.messageError).not.toHaveBeenCalled();
   });
 
   it('does not expose or resubmit Payment Channel secrets on edit', async () => {
     mountForm(PaymentChannelForm, {
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint:
-        'https://provider.example.test/query/collection',
       enabled: true,
       id: '7',
-      mchBalanceQueryEndpoint: 'https://provider.example.test/query/balance',
       mchId: 'merchant',
       priority: 8,
       provider: 'nekpay',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint: null,
     });
     const options = drawerOptions();
     await options.onOpenChange(true);
 
+    expect(runtime.formValues.bankListQuerySecret).toBe('');
     expect(runtime.formValues.collectionSecret).toBe('');
     expect(runtime.formValues.collectionOrderQuerySecret).toBe('');
     expect(runtime.formValues.mchBalanceQuerySecret).toBe('');
@@ -793,7 +807,7 @@ describe('finance option resource workflows', () => {
     const secretFields = runtime.formOptions?.schema.filter(({ fieldName }) =>
       fieldName.endsWith('Secret'),
     );
-    expect(secretFields).toHaveLength(5);
+    expect(secretFields).toHaveLength(6);
     secretFields?.forEach((field) => {
       expect(field).toMatchObject({
         component: 'Input',
@@ -802,18 +816,12 @@ describe('finance option resource workflows', () => {
     });
     await options.onConfirm();
     expect(runtime.api.updatePaymentChannel).toHaveBeenCalledWith('7', {
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint:
-        'https://provider.example.test/query/collection',
       enabled: true,
-      mchBalanceQueryEndpoint: 'https://provider.example.test/query/balance',
       mchId: 'merchant',
       priority: 8,
       provider: 'nekpay',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint: null,
     });
   });
 
@@ -834,12 +842,10 @@ describe('finance option resource workflows', () => {
 
     runtime.formValues = {
       ...runtime.formValues,
-      collectionEndpoint: 'https://provider.example.test/collection',
       collectionSecret: 'synthetic-collection-secret',
       mchId: 'merchant-test',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
       transferSecret: 'synthetic-transfer-secret',
     };
     await options.onConfirm();
@@ -855,40 +861,23 @@ describe('finance option resource workflows', () => {
     await options.onOpenChange(true);
 
     expect(runtime.formValues).toMatchObject({
-      collectionOrderQueryEndpoint: '',
       collectionOrderQuerySecret: '',
-      mchBalanceQueryEndpoint: '',
       mchBalanceQuerySecret: '',
-      transferOrderQueryEndpoint: '',
       transferOrderQuerySecret: '',
     });
     expect(
       runtime.formOptions?.schema
-        .filter(({ fieldName }) => fieldName.endsWith('QueryEndpoint'))
-        .map(({ component, fieldName }) => ({ component, fieldName })),
-    ).toEqual([
-      {
-        component: 'Input',
-        fieldName: 'collectionOrderQueryEndpoint',
-      },
-      { component: 'Input', fieldName: 'transferOrderQueryEndpoint' },
-      { component: 'Input', fieldName: 'mchBalanceQueryEndpoint' },
-    ]);
+        .filter(({ component }) => component === 'Switch')
+        .map(({ fieldName }) => fieldName),
+    ).toEqual(['enabled']);
     const queryConfigurationFields = runtime.formOptions?.schema.filter(
-      ({ fieldName }) =>
-        fieldName.endsWith('QueryEndpoint') ||
-        fieldName.endsWith('QuerySecret'),
+      ({ fieldName }) => fieldName.endsWith('QuerySecret'),
     );
-    expect(queryConfigurationFields).toHaveLength(6);
+    expect(queryConfigurationFields).toHaveLength(4);
     queryConfigurationFields?.forEach((field) => {
       expect(field.componentProps ?? {}).not.toHaveProperty('maxlength');
     });
-    for (const fieldName of [
-      'collectionEndpoint',
-      'collectionSecret',
-      'transferEndpoint',
-      'transferSecret',
-    ]) {
+    for (const fieldName of ['collectionSecret', 'transferSecret']) {
       const field = runtime.formOptions?.schema.find(
         (candidate) => candidate.fieldName === fieldName,
       );
@@ -896,35 +885,28 @@ describe('finance option resource workflows', () => {
     }
     runtime.formValues = {
       ...runtime.formValues,
-      collectionEndpoint: 'https://provider.example.test/collection',
       collectionSecret: 'synthetic-collection-secret',
       mchId: 'merchant-test',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
       transferSecret: 'synthetic-transfer-secret',
     };
 
     await options.onConfirm();
 
     expect(runtime.api.createPaymentChannel).toHaveBeenCalledWith({
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint: null,
       collectionSecret: 'synthetic-collection-secret',
       enabled: true,
-      mchBalanceQueryEndpoint: null,
       mchId: 'merchant-test',
       priority: 0,
       provider: 'nekpay',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint: null,
       transferSecret: 'synthetic-transfer-secret',
     });
   });
 
-  it('defines code-point-aware and HTTPS Payment Channel configuration rules', () => {
+  it('defines code-point-aware Payment Channel secret rules', () => {
     mountForm(PaymentChannelForm);
     const requireRule = (
       rules: null | string | StringValidationRule | undefined,
@@ -945,9 +927,7 @@ describe('finance option resource workflows', () => {
     const ruleFor = (fieldName: string) =>
       requireRule(fieldFor(fieldName).rules, fieldName);
 
-    const queryEndpointRule = ruleFor('collectionOrderQueryEndpoint');
     const querySecretRule = ruleFor('collectionOrderQuerySecret');
-    const collectionEndpointRule = ruleFor('collectionEndpoint');
     const collectionSecretField = fieldFor('collectionSecret');
     const createCollectionSecretRule = requireRule(
       collectionSecretField.dependencies?.resolve({ values: {} }).rules,
@@ -958,29 +938,8 @@ describe('finance option resource workflows', () => {
         .rules,
       'collectionSecret edit',
     );
-    const endpointPrefix = 'https://provider.example.test/';
-    const endpointAtLimit =
-      endpointPrefix + 'q'.repeat(512 - endpointPrefix.length);
-    const endpointOverLimit = `${endpointAtLimit}q`;
-
-    expect(
-      queryEndpointRule.safeParse('https://provider.example.test/query')
-        .success,
-    ).toBe(true);
-    expect(
-      queryEndpointRule.safeParse('http://provider.example.test/query').success,
-    ).toBe(false);
     expect(querySecretRule.safeParse('𐐀'.repeat(512)).success).toBe(true);
     expect(querySecretRule.safeParse('𐐀'.repeat(513)).success).toBe(false);
-    expect(collectionEndpointRule.safeParse(endpointAtLimit).success).toBe(
-      true,
-    );
-    expect(collectionEndpointRule.safeParse(endpointOverLimit).success).toBe(
-      false,
-    );
-    expect(
-      collectionEndpointRule.safeParse('http://provider.example.test').success,
-    ).toBe(false);
     expect(createCollectionSecretRule.safeParse('').success).toBe(false);
     expect(createCollectionSecretRule.safeParse('𐐀'.repeat(512)).success).toBe(
       true,
@@ -994,25 +953,19 @@ describe('finance option resource workflows', () => {
     );
   });
 
-  it('creates configured Payment Channel Query Capabilities as Endpoint and Secret pairs', async () => {
+  it('enables Payment Channel queries only with their independent secrets', async () => {
     mountForm(PaymentChannelForm);
     const options = drawerOptions();
     await options.onOpenChange(true);
     runtime.formValues = {
       ...runtime.formValues,
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint:
-        ' https://provider.example.test/query/collection ',
       collectionOrderQuerySecret: 'collection-query-secret',
       collectionSecret: 'synthetic-collection-secret',
-      mchBalanceQueryEndpoint: ' https://provider.example.test/query/balance ',
+      bankListQuerySecret: 'bank-query-secret',
       mchBalanceQuerySecret: 'balance-query-secret',
       mchId: 'merchant-test',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint:
-        ' https://provider.example.test/query/transfer ',
       transferOrderQuerySecret: 'transfer-query-secret',
       transferSecret: 'synthetic-transfer-secret',
     };
@@ -1021,96 +974,48 @@ describe('finance option resource workflows', () => {
 
     expect(runtime.api.createPaymentChannel).toHaveBeenCalledWith(
       expect.objectContaining({
-        collectionOrderQueryEndpoint:
-          'https://provider.example.test/query/collection',
+        bankListQuerySecret: 'bank-query-secret',
         collectionOrderQuerySecret: 'collection-query-secret',
-        mchBalanceQueryEndpoint: 'https://provider.example.test/query/balance',
         mchBalanceQuerySecret: 'balance-query-secret',
-        transferOrderQueryEndpoint:
-          'https://provider.example.test/query/transfer',
         transferOrderQuerySecret: 'transfer-query-secret',
       }),
     );
   });
 
-  it('rejects a new Query Capability without its Secret before locking', async () => {
-    mountForm(PaymentChannelForm);
-    const options = drawerOptions();
-    await options.onOpenChange(true);
-    runtime.formValues = {
-      ...runtime.formValues,
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint:
-        'https://provider.example.test/query/collection',
-      collectionSecret: 'synthetic-collection-secret',
-      mchId: 'merchant-test',
-      providerChannelCode: '520',
-      title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferSecret: 'synthetic-transfer-secret',
-    };
-
-    await options.onConfirm();
-
-    expect(runtime.messageError).toHaveBeenCalledWith(
-      'page.finance.paymentChannel.queryPairRequired',
-    );
-    expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
-    expect(runtime.api.createPaymentChannel).not.toHaveBeenCalled();
-  });
-
-  it('clears an existing Query Capability without resubmitting its Secret', async () => {
+  it('omits untouched query secrets when saving other channel changes', async () => {
     mountForm(PaymentChannelForm, {
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint:
-        'https://provider.example.test/query/collection',
       enabled: true,
       id: '7',
-      mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 3,
       provider: 'nekpay',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint: null,
     });
     const options = drawerOptions();
     await options.onOpenChange(true);
-    runtime.formValues.collectionOrderQueryEndpoint = '   ';
 
     await options.onConfirm();
 
     expect(runtime.api.updatePaymentChannel).toHaveBeenCalledWith('7', {
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint: null,
       enabled: true,
-      mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 3,
       provider: 'nekpay',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint: null,
     });
   });
 
   it('treats a whitespace-only Query Secret as an omitted edit value', async () => {
     mountForm(PaymentChannelForm, {
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint:
-        'https://provider.example.test/query/collection',
       enabled: true,
       id: '7',
-      mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 3,
       provider: 'nekpay',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint: null,
     });
     const options = drawerOptions();
     await options.onOpenChange(true);
@@ -1119,63 +1024,13 @@ describe('finance option resource workflows', () => {
     await options.onConfirm();
 
     expect(runtime.api.updatePaymentChannel).toHaveBeenCalledWith('7', {
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint:
-        'https://provider.example.test/query/collection',
       enabled: true,
-      mchBalanceQueryEndpoint: null,
       mchId: 'merchant',
       priority: 3,
       provider: 'nekpay',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint: null,
     });
-  });
-
-  it('rejects a newly enabled Query Capability on edit without a Secret', async () => {
-    mountForm(PaymentChannelForm, {
-      collectionEndpoint: 'https://provider.example.test/collection',
-      collectionOrderQueryEndpoint: null,
-      enabled: true,
-      id: '7',
-      mchBalanceQueryEndpoint: null,
-      mchId: 'merchant',
-      priority: 3,
-      provider: 'nekpay',
-      providerChannelCode: '520',
-      title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
-      transferOrderQueryEndpoint: null,
-    });
-    const options = drawerOptions();
-    await options.onOpenChange(true);
-    runtime.formValues.transferOrderQueryEndpoint =
-      'https://provider.example.test/query/transfer';
-
-    await options.onConfirm();
-
-    expect(runtime.messageError).toHaveBeenCalledWith(
-      'page.finance.paymentChannel.queryPairRequired',
-    );
-    expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
-    expect(runtime.api.updatePaymentChannel).not.toHaveBeenCalled();
-  });
-
-  it('rejects a Query Secret without its Endpoint', async () => {
-    mountForm(PaymentChannelForm);
-    const options = drawerOptions();
-    await options.onOpenChange(true);
-    runtime.formValues.mchBalanceQuerySecret = 'balance-query-secret';
-
-    await options.onConfirm();
-
-    expect(runtime.messageError).toHaveBeenCalledWith(
-      'page.finance.paymentChannel.queryPairRequired',
-    );
-    expect(runtime.drawerApi.lock).not.toHaveBeenCalled();
-    expect(runtime.api.createPaymentChannel).not.toHaveBeenCalled();
   });
 
   it('validates, unlocks after failure, and retries a Payment Channel create', async () => {
@@ -1184,14 +1039,12 @@ describe('finance option resource workflows', () => {
     await options.onOpenChange(true);
     runtime.formValues = {
       ...runtime.formValues,
-      collectionEndpoint: 'https://provider.example.test/collection',
       collectionSecret: 'synthetic-collection-secret',
       enabled: true,
       mchId: 'merchant-test',
       provider: 'nekpay',
       providerChannelCode: '520',
       title: 'Provider Pay',
-      transferEndpoint: 'https://provider.example.test/transfer',
       transferSecret: 'synthetic-transfer-secret',
     };
     runtime.api.createPaymentChannel.mockRejectedValueOnce(
@@ -1208,9 +1061,8 @@ describe('finance option resource workflows', () => {
     await options.onConfirm();
     expect(runtime.api.createPaymentChannel).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        collectionOrderQueryEndpoint: null,
-        mchBalanceQueryEndpoint: null,
-        transferOrderQueryEndpoint: null,
+        collectionSecret: 'synthetic-collection-secret',
+        transferSecret: 'synthetic-transfer-secret',
       }),
     );
     expect(runtime.drawerApi.close).toHaveBeenCalledOnce();

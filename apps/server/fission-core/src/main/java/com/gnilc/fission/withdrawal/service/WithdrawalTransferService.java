@@ -7,6 +7,7 @@ import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.payment.PaymentErrorSanitizer;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
+import com.gnilc.fission.payment.strategy.PaymentProviderEndpoints;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
@@ -24,14 +25,15 @@ import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.service.PaymentTransactionService;
 import com.gnilc.fission.payment.service.ProviderCallbackUrlFactory;
 import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
-import com.gnilc.fission.payment.strategy.transfer.TransferChannelConfig;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
+import com.gnilc.fission.payment.strategy.transfer.TransferChannelConfig;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationRequest;
 import com.gnilc.fission.payment.strategy.transfer.TransferInitiationResult;
 import com.gnilc.fission.payment.strategy.transfer.TransferRecipient;
 import com.gnilc.fission.utils.DecimalRules;
 import com.gnilc.fission.utils.FinancialAmountRules;
 import com.gnilc.fission.utils.IdUtils;
+import com.gnilc.fission.utils.PhoneNumberRules;
 import com.gnilc.fission.withdrawal.dao.WithdrawalDao;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalBo;
 import com.gnilc.fission.withdrawal.entity.bo.WithdrawalRecipientChangeLogBo;
@@ -301,6 +303,8 @@ public class WithdrawalTransferService {
             Long paymentBankId,
             String accountHolder,
             String accountNumber,
+            String dialCode,
+            String phone,
             String reason,
             Long adminId) {
         Preconditions.checkArgument(withdrawalId != null && withdrawalId > 0,
@@ -311,6 +315,8 @@ public class WithdrawalTransferService {
         if (adminId == null || adminId <= 0) {
             throw new IllegalStateException("Current Admin User is missing");
         }
+        Preconditions.checkArgument(PhoneNumberRules.isValid(dialCode, phone),
+                messages.get("system.withdrawal.phone.invalid"));
         WithdrawalBo observed = withdrawalDao.selectById(withdrawalId);
         Preconditions.checkCondition(observed != null
                         && canReplaceRecipient(observed.getStatus()),
@@ -339,20 +345,28 @@ public class WithdrawalTransferService {
                             withdrawalId, false) == null,
                     messages.get("system.withdrawal.state.changed"));
         }
-        PaymentBankBo bank = paymentBanks.getEnabled(paymentBankId);
+        PaymentBankBo bank = paymentBanks.getById(paymentBankId);
         Preconditions.checkCondition(bank != null,
-                messages.get("system.payment.bank.unavailable"));
+                messages.get("system.payment.bank.binding.notFound"));
+        Preconditions.checkCondition(Boolean.TRUE.equals(bank.getEnabled()),
+                messages.get("system.payment.bank.binding.disabled"));
+        Preconditions.checkCondition(paymentBanks.hasProviderBankCodes(bank.getId()),
+                messages.get("system.payment.bank.binding.unsupported"));
         WithdrawalRecipientChangeLogBo change = recipientChange(
                 withdrawal,
                 bank,
                 accountHolder,
                 accountNumber,
+                dialCode,
+                phone,
                 reason,
                 adminId);
         withdrawal.setPaymentBankId(bank.getId());
         withdrawal.setBankName(bank.getName());
         withdrawal.setAccountHolder(accountHolder);
         withdrawal.setAccountNumber(accountNumber);
+        withdrawal.setRecipientDialCode(dialCode);
+        withdrawal.setRecipientPhone(phone);
         replaceRecipientSnapshot(withdrawal);
         appendRecipientEvidence(change);
     }
@@ -660,6 +674,8 @@ public class WithdrawalTransferService {
             PaymentBankBo bank,
             String accountHolder,
             String accountNumber,
+            String dialCode,
+            String phone,
             String reason,
             Long adminId) {
         WithdrawalRecipientChangeLogBo change =
@@ -673,10 +689,14 @@ public class WithdrawalTransferService {
         change.setBeforeBankName(withdrawal.getBankName());
         change.setBeforeAccountHolder(withdrawal.getAccountHolder());
         change.setBeforeAccountNumber(withdrawal.getAccountNumber());
+        change.setBeforeDialCode(withdrawal.getRecipientDialCode());
+        change.setBeforePhone(withdrawal.getRecipientPhone());
         change.setAfterPaymentBankId(bank.getId());
         change.setAfterBankName(bank.getName());
         change.setAfterAccountHolder(accountHolder);
         change.setAfterAccountNumber(accountNumber);
+        change.setAfterDialCode(dialCode);
+        change.setAfterPhone(phone);
         return change;
     }
 
@@ -808,7 +828,7 @@ public class WithdrawalTransferService {
         transaction.setAppId(channel.getAppId());
         transaction.setProviderBankCode(providerBankCode);
         transaction.setMchId(channel.getMchId());
-        transaction.setEndpoint(channel.getTransferEndpoint());
+        transaction.setEndpoint(PaymentProviderEndpoints.forProvider(channel.getProvider()).getTransfer().toString());
         transaction.setSecret(channel.getTransferSecret());
         return transaction;
     }
@@ -816,6 +836,11 @@ public class WithdrawalTransferService {
     private TransferInitiationRequest requireInvocationRequest(
             WithdrawalBo withdrawal,
             PaymentTransactionBo transaction) {
+        if (transaction.getProvider() == PaymentProvider.KAKAPAY) {
+            Preconditions.checkArgument(PhoneNumberRules.isValid(
+                            withdrawal.getRecipientDialCode(), withdrawal.getRecipientPhone()),
+                    messages.get("system.withdrawal.phone.invalid"));
+        }
         String collectionSecret = null;
         if (transaction.getProvider() == PaymentProvider.SUPPAY) {
             PaymentChannelBo channel = paymentChannels.getById(
@@ -843,7 +868,9 @@ public class WithdrawalTransferService {
                     new TransferRecipient(
                             transaction.getProviderBankCode(),
                             withdrawal.getAccountHolder(),
-                            withdrawal.getAccountNumber()));
+                            withdrawal.getAccountNumber(),
+                            withdrawal.getRecipientDialCode(),
+                            withdrawal.getRecipientPhone()));
         } catch (RuntimeException exception) {
             throw new InvalidArgumentException(
                     messages.get("system.withdrawal.transfer.result.invalid"),

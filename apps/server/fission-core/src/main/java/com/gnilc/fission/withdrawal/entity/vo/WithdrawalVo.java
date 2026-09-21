@@ -13,6 +13,8 @@ public class WithdrawalVo {
     private Long id;
     private Long paymentBankId;
     private String accountHolder;
+    private String recipientDialCode;
+    private String recipientPhone;
     private String accountNumber;
     private String bankName;
     @FormatBigDecimal

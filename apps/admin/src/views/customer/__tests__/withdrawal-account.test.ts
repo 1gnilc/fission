@@ -14,6 +14,8 @@ interface DrawerOptions {
 const SAVED_ACCOUNT = {
   accountHolder: 'Amina Bello',
   accountNumber: 'AB1234',
+  dialCode: '234',
+  phone: '8098765432',
   available: true,
   bankName: 'Example Bank',
   id: '9',
@@ -118,6 +120,8 @@ describe('customer withdrawal account drawer', () => {
     expect(runtime.formValues).toEqual({
       accountHolder: 'Amina Bello',
       accountNumber: 'AB1234',
+      dialCode: '234',
+      phone: '8098765432',
       paymentBankId: '44',
     });
     expect(runtime.formApi.updateSchema).toHaveBeenLastCalledWith([
@@ -143,6 +147,8 @@ describe('customer withdrawal account drawer', () => {
     runtime.formValues = {
       accountHolder: 'Ada Updated',
       accountNumber: 'NEW123',
+      dialCode: '234',
+      phone: '8098765432',
       paymentBankId: '44',
     };
     runtime.api.saveCustomerWithdrawalAccount
@@ -151,6 +157,8 @@ describe('customer withdrawal account drawer', () => {
         ...SAVED_ACCOUNT,
         accountHolder: 'Ada Canonical',
         accountNumber: 'NEW123',
+        dialCode: '234',
+        phone: '8098765432',
       });
 
     await expect(options.onConfirm()).rejects.toThrow('save failed');
@@ -162,12 +170,16 @@ describe('customer withdrawal account drawer', () => {
     expect(runtime.api.saveCustomerWithdrawalAccount).toHaveBeenLastCalledWith({
       accountHolder: 'Ada Updated',
       accountNumber: 'NEW123',
+      dialCode: '234',
+      phone: '8098765432',
       customerId: '7',
       paymentBankId: '44',
     });
     expect(runtime.formValues).toEqual({
       accountHolder: 'Ada Canonical',
       accountNumber: 'NEW123',
+      dialCode: '234',
+      phone: '8098765432',
       paymentBankId: '44',
     });
     expect(runtime.drawerApi.unlock).toHaveBeenCalledTimes(2);
@@ -200,6 +212,8 @@ describe('customer withdrawal account drawer', () => {
     expect(runtime.formValues).toEqual({
       accountHolder: '',
       accountNumber: '',
+      dialCode: '234',
+      phone: '',
       paymentBankId: undefined,
     });
     expect(runtime.drawerApi.setState).toHaveBeenLastCalledWith({

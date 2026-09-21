@@ -18,6 +18,7 @@ import com.gnilc.fission.deposit.entity.vo.CustomerDepositVo;
 import com.gnilc.fission.deposit.entity.vo.DepositContinueVo;
 import com.gnilc.fission.deposit.entity.vo.DepositInitiateVo;
 import com.gnilc.fission.payment.entity.bo.PaymentChannelBo;
+import com.gnilc.fission.payment.strategy.PaymentProviderEndpoints;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentOperation;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
@@ -288,7 +289,7 @@ public class DepositService {
         transaction.setProviderChannelCode(channel.getProviderChannelCode());
         transaction.setAppId(channel.getAppId());
         transaction.setMchId(channel.getMchId());
-        transaction.setEndpoint(channel.getCollectionEndpoint());
+        transaction.setEndpoint(PaymentProviderEndpoints.forProvider(channel.getProvider()).getCollection().toString());
         transaction.setSecret(channel.getCollectionSecret());
         return transaction;
     }

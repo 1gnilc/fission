@@ -10,6 +10,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class PaymentBankPageDto extends PageParams {
     private String name;
+    private Boolean enabled;
     private String symbol;
     private String bankCode;
     private PaymentProvider provider;

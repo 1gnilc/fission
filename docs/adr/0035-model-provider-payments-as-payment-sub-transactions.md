@@ -8,7 +8,7 @@ Represent each verified, actionable payment beneath a Payment Transaction as an 
 
 Payment Sub-Transaction persistence deliberately exposes insert and identity lookup only. It has no business update or deletion path and therefore omits the repository-wide mutable-record fields used by ordinary entities; this narrow exception preserves the accepted payment fact as immutable evidence.
 
-Provider Callback Deliveries remain independent diagnostic records. Repeated deliveries of the same Provider payment reuse one Payment Sub-Transaction, while a distinct SHPay `reference` creates a distinct REPEAT payment even after the parent Payment Transaction is `COMPLETED`. SHPay requires `reference` for every actionable payment. NekPay and WatchPay use Collection `orderNo` or Transfer `tradeNo`, and Suppay uses `ptOrderNo`; these values also remain their parent Provider Transaction Numbers because those protocols currently permit one payment per parent order.
+Provider Callback Deliveries remain independent diagnostic records. Repeated deliveries of the same Provider payment reuse one Payment Sub-Transaction, while a distinct SHPay `reference` creates a distinct REPEAT payment even after the parent Payment Transaction is `COMPLETED`. SHPay requires `reference` for every actionable payment. NekPay and WatchPay use Collection `orderNo` or Transfer `tradeNo`, Suppay uses `ptOrderNo`, and KakaPay uses `transactionId`; these values also remain their parent Provider Transaction Numbers because those protocols currently permit one payment per parent order.
 
 | Provider | Collection Provider Transaction Number | Collection Payment Number | Transfer Provider Transaction Number | Transfer Payment Number |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Provider Callback Deliveries remain independent diagnostic records. Repeated del
 | NekPay | `orderNo` | `orderNo` | `tradeNo` | `tradeNo` |
 | WatchPay | `orderNo` | `orderNo` | `tradeNo` | `tradeNo` |
 | Suppay | `ptOrderNo` | `ptOrderNo` | `ptOrderNo` | `ptOrderNo` |
+| KakaPay | `transactionId` | `transactionId` | `transactionId` | `transactionId` |
 
 Lock the parent Payment Transaction before resolving Sub-Transaction identity. One parent may have at most one successful INITIAL Collection and one final Transfer result; every REPEAT Collection requires a Payment Number and is unique within its parent. An exact retry is duplicate, while the same identity carrying a different Payment Number, amount, or outcome is conflict. Admin Deposit Completion creates INITIAL with no Payment Number, and Admin Transfer Reconciliation creates a final Transfer result with no Payment Number; a later matching Provider result is duplicate, captures the previously absent Provider Transaction Number, and a differing amount or outcome is conflict.
 

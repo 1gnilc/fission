@@ -10,7 +10,14 @@ import {
 } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { Dialog, List, NumberKeyboard, PasswordInput, PullRefresh } from 'vant';
+import {
+  ActionSheet,
+  Dialog,
+  List,
+  NumberKeyboard,
+  PasswordInput,
+  PullRefresh,
+} from 'vant';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
@@ -46,6 +53,8 @@ vi.mock('vant/es', async (importOriginal) => ({
 const account = {
   accountHolder: 'Amina Bello',
   accountNumber: '5514790707925347',
+  dialCode: '234',
+  phone: '8098765432',
   available: true,
   bankName: 'Sterling Bank',
   id: '91',
@@ -77,6 +86,7 @@ describe('bank account views', () => {
     expect(wrapper.findAll('.bank-account-view__account')).toHaveLength(1);
     expect(wrapper.text()).toContain('Sterling Bank');
     expect(wrapper.text()).toContain('5514790707925347');
+    expect(wrapper.text()).toContain('+234 8098765432');
     expect(wrapper.find('.bank-account-view__bank-code').exists()).toBe(false);
     expect(wrapper.find('.bank-account-view__add').exists()).toBe(false);
 
@@ -95,7 +105,7 @@ describe('bank account views', () => {
       '/my/bank-account/bind',
     );
 
-    expect(wrapper.findAll('.bank-account-bind__setting')).toHaveLength(3);
+    expect(wrapper.findAll('.bank-account-bind__setting')).toHaveLength(4);
     expect(wrapper.text()).toContain('账户持有人');
     expect(wrapper.text()).toContain('银行账号');
     expect(wrapper.text()).toContain('所属银行');
@@ -115,7 +125,34 @@ describe('bank account views', () => {
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
     bankAccountDraft.paymentBankId = '58';
+    await wrapper.get('.bank-account-bind__dial-code').trigger('click');
+    const dialCodes = wrapper.findComponent(ActionSheet);
+    expect(dialCodes.props('show')).toBe(true);
+    expect(dialCodes.props('actions')).toEqual([
+      { name: '+234', value: '234' },
+    ]);
+    await dialCodes.get('.van-action-sheet__item').trigger('click');
+    expect(dialCodes.props('show')).toBe(false);
+    await wrapper.get('input[name="phone"]').setValue('2348098765432');
+    expect(
+      wrapper.get('.bank-account-bind__submit').attributes('disabled'),
+    ).toBeDefined();
+    await wrapper.get('input[name="phone"]').setValue('08098765432');
+    expect(wrapper.get('.bank-account-bind__phone-error').text()).toBe(
+      '11 位尼日利亚手机号请去掉开头的 0，填写后面的 10 位数字。',
+    );
+    expect(wrapper.get('input[name="phone"]').element).toHaveProperty(
+      'value',
+      '08098765432',
+    );
+    expect(
+      wrapper.get('.bank-account-bind__submit').attributes('disabled'),
+    ).toBeDefined();
+    await wrapper.get('input[name="phone"]').setValue('8098765432');
     await nextTick();
+    expect(wrapper.find('.bank-account-bind__phone-error').exists()).toBe(
+      false,
+    );
 
     expect(
       wrapper.get('.bank-account-bind__submit').attributes('disabled'),
@@ -143,6 +180,8 @@ describe('bank account views', () => {
     expect(financeApi.bindWithdrawalAccount).toHaveBeenCalledWith({
       accountHolder: 'Amina Bello',
       accountNumber: '0123456789',
+      dialCode: '234',
+      phone: '8098765432',
       paymentPassword: '123456',
       paymentBankId: '58',
     });
@@ -161,6 +200,7 @@ describe('bank account views', () => {
 
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
+    bankAccountDraft.phone = '8098765432';
     bankAccountDraft.paymentBankId = '58';
     await nextTick();
 
@@ -194,6 +234,7 @@ describe('bank account views', () => {
     };
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
+    bankAccountDraft.phone = '8098765432';
     bankAccountDraft.paymentBankId = '58';
     await nextTick();
 
@@ -231,6 +272,7 @@ describe('bank account views', () => {
     });
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('input[name="accountNumber"]').setValue('0123456789');
+    bankAccountDraft.phone = '8098765432';
     bankAccountDraft.paymentBankId = '58';
     await nextTick();
 
