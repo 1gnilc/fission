@@ -90,6 +90,7 @@ interface DisplayRecord {
   key: string;
   paidAmount?: string;
   resourceId?: string;
+  status?: FinanceApi.DepositStatus | FinanceApi.WithdrawalStatus;
   typeKey: string;
   wholeAmount?: boolean;
 }
@@ -231,6 +232,7 @@ function toDepositRecord(
     key: `deposit-${entry.transactionNo}-${index}`,
     paidAmount: entry.paidAmount,
     resourceId: entry.transactionNo,
+    status: entry.status,
     typeKey: 'ledger.deposit',
   };
 }
@@ -248,9 +250,28 @@ function toWithdrawalRecord(
     direction: 'expense',
     key: `withdrawal-${entry.id}-${index}`,
     resourceId: entry.id,
+    status: entry.status,
     typeKey: 'ledger.withdrawal',
     wholeAmount: true,
   };
+}
+
+function statusTone(status: DisplayRecord['status']) {
+  switch (status) {
+    case 'CANCELLED': {
+      return 'neutral';
+    }
+    case 'PAID': {
+      return 'success';
+    }
+    case 'REJECTED':
+    case 'TRANSFER_FAILED': {
+      return 'danger';
+    }
+    default: {
+      return 'warning';
+    }
+  }
 }
 
 function withdrawalStatusLabelKey(status: FinanceApi.WithdrawalStatus) {
@@ -451,61 +472,85 @@ onMounted(() => {
                 @keydown.enter.prevent="openRecordDetail(record)"
                 @keydown.space.prevent="openRecordDetail(record)"
               >
-                <header class="ledger-records__record-header">
-                  <h2 class="ledger-records__record-title">
-                    {{ t(record.typeKey) }}
-                  </h2>
-                  <div
+                <span class="ledger-records__record-icon" aria-hidden="true">
+                  <van-icon
+                    :name="record.direction === 'income' ? 'down' : 'upgrade'"
+                  />
+                </span>
+                <div class="ledger-records__record-content">
+                  <header class="ledger-records__record-header">
+                    <h2 class="ledger-records__record-title">
+                      {{ t(record.typeKey) }}
+                    </h2>
+                    <span
+                      v-if="record.status"
+                      class="ledger-records__status"
+                      :class="`ledger-records__status--${statusTone(record.status)}`"
+                    >
+                      {{ record.detail }}
+                    </span>
+                    <strong
+                      v-else
+                      class="ledger-records__record-amount"
+                      :class="`ledger-records__record-amount--${record.direction}`"
+                    >
+                      {{ formatSignedAmount(record) }}
+                    </strong>
+                  </header>
+
+                  <dl
                     v-if="record.paidAmount !== undefined"
                     class="ledger-records__deposit-amounts"
                   >
                     <div
                       class="ledger-records__deposit-amount ledger-records__deposit-amount--requested"
                     >
-                      <span class="ledger-records__deposit-amount-label">
+                      <dt class="ledger-records__deposit-amount-label">
                         {{ t('ledger.depositAmount') }}
-                      </span>
-                      <strong class="ledger-records__deposit-amount-value">
+                      </dt>
+                      <dd class="ledger-records__deposit-amount-value">
                         {{ formatMoney(record.amount) }}
-                      </strong>
+                      </dd>
                     </div>
                     <div
                       class="ledger-records__deposit-amount ledger-records__deposit-amount--paid"
                     >
-                      <span class="ledger-records__deposit-amount-label">
+                      <dt class="ledger-records__deposit-amount-label">
                         {{ t('ledger.paidAmount') }}
-                      </span>
-                      <strong class="ledger-records__deposit-amount-value">
+                      </dt>
+                      <dd class="ledger-records__deposit-amount-value">
                         {{ formatMoney(record.paidAmount) }}
-                      </strong>
+                      </dd>
                     </div>
-                  </div>
+                  </dl>
                   <strong
-                    v-else
-                    class="ledger-records__record-amount"
-                    :class="`ledger-records__record-amount--${record.direction}`"
+                    v-else-if="record.resourceId"
+                    class="ledger-records__withdrawal-amount"
                   >
                     {{ formatSignedAmount(record) }}
                   </strong>
-                </header>
 
-                <time
-                  class="ledger-records__record-time"
-                  :datetime="record.createdAt"
-                >
-                  {{ record.createdAtLabel }}
-                </time>
-
-                <dl class="ledger-records__record-balance">
-                  <dt>{{ t(record.detailKey) }}</dt>
-                  <dd>
-                    {{
-                      record.detailKey === 'ledger.balanceAfter'
-                        ? formatMoney(record.detail)
-                        : record.detail
-                    }}
-                  </dd>
-                </dl>
+                  <div class="ledger-records__record-footer">
+                    <time
+                      class="ledger-records__record-time"
+                      :datetime="record.createdAt"
+                    >
+                      {{ record.createdAtLabel }}
+                    </time>
+                    <van-icon
+                      v-if="record.resourceId"
+                      name="arrow"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dl
+                    v-if="record.detailKey === 'ledger.balanceAfter'"
+                    class="ledger-records__record-balance"
+                  >
+                    <dt>{{ t(record.detailKey) }}</dt>
+                    <dd>{{ formatMoney(record.detail) }}</dd>
+                  </dl>
+                </div>
               </article>
             </div>
 
@@ -525,11 +570,27 @@ onMounted(() => {
     </van-tab>
   </van-tabs>
 
-  <van-dialog
+  <van-popup
     v-model:show="detailOpen"
-    :confirm-button-text="t('ledger.close')"
-    :title="t(financeRecordDetailMessageKeys[detailKind ?? 'deposit'])"
+    class="ledger-records-detail"
+    position="bottom"
+    round
+    :tabindex="0"
+    :close-on-click-overlay="false"
+    aria-modal="true"
+    @keydown.esc="detailOpen = false"
+    :aria-label="t(financeRecordDetailMessageKeys[detailKind ?? 'deposit'])"
   >
+    <header class="ledger-records-detail__header">
+      <h2>{{ t(financeRecordDetailMessageKeys[detailKind ?? 'deposit']) }}</h2>
+      <button
+        type="button"
+        :aria-label="t('ledger.close')"
+        @click="detailOpen = false"
+      >
+        <van-icon name="cross" aria-hidden="true" />
+      </button>
+    </header>
     <div class="ledger-records__detail">
       <van-loading v-if="detailLoading" vertical>
         {{ t('ledger.loading') }}
@@ -542,7 +603,7 @@ onMounted(() => {
       </div>
       <template v-else-if="depositDetail">
         <dl class="ledger-records__detail-list">
-          <div>
+          <div class="ledger-records__detail-reference">
             <dt>{{ t('ledger.transactionNo') }}</dt>
             <dd>{{ depositDetail.transactionNo }}</dd>
           </div>
@@ -675,11 +736,13 @@ onMounted(() => {
         </p>
       </template>
     </div>
-  </van-dialog>
+  </van-popup>
 </template>
 
 <style scoped lang="scss">
 .ledger-records {
+  --page-inset: 16px;
+
   min-height: calc(100dvh - var(--van-nav-bar-height));
 
   &--embedded {
@@ -692,40 +755,41 @@ onMounted(() => {
 
   :deep(.van-tabs__wrap) {
     position: sticky;
-    top: var(--van-nav-bar-height);
+    top: calc(var(--van-nav-bar-height) + env(safe-area-inset-top));
     z-index: 2;
     height: auto;
-    background: var(--color-nav);
-    border-bottom: 1px solid var(--color-border);
+    padding: 12px var(--page-inset);
+    background: var(--color-canvas);
   }
 
   :deep(.van-tabs__nav) {
-    display: flex;
-    padding: 0 12px;
-    background: transparent;
+    gap: 4px;
+    padding: 4px;
+    background: var(--color-recessed);
+    border-radius: var(--radius-icon);
   }
 
   :deep(.van-tab) {
     flex: 1 0 auto;
-    min-height: 48px;
-    padding: 10px 14px;
-    overflow: hidden;
+    min-height: 40px;
+    padding: 8px 12px;
     font-size: 13px;
-    line-height: 18px;
+    line-height: 20px;
     color: var(--color-text-2);
-    background: transparent;
-    transition: color 160ms ease;
+    border-radius: var(--radius-button);
+    transition:
+      color var(--motion-duration) ease,
+      background var(--motion-duration) ease;
   }
 
   :deep(.van-tab__text) {
-    max-width: 100%;
-    text-align: center;
     white-space: nowrap;
   }
 
   :deep(.van-tab--active) {
-    font-weight: 550;
-    color: var(--color-primary);
+    font-weight: 600;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
   }
 
   :deep(.van-tab:focus-visible) {
@@ -734,21 +798,17 @@ onMounted(() => {
   }
 
   :deep(.van-tabs__line) {
-    bottom: 0;
-    display: block;
-    width: 28px !important;
-    height: 3px;
-    background: var(--color-primary);
-    border-radius: var(--radius-round);
+    display: none;
   }
 
   &__panel {
-    min-height: calc(100dvh - var(--van-nav-bar-height) - 58px);
-    padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+    min-height: calc(100dvh - var(--van-nav-bar-height) - 72px);
+    padding: 8px var(--page-inset) max(24px, env(safe-area-inset-bottom));
   }
 
   &--ledger &__panel {
     min-height: calc(100dvh - var(--van-nav-bar-height));
+    padding-top: 16px;
   }
 
   &--embedded &__panel {
@@ -757,125 +817,195 @@ onMounted(() => {
   }
 
   &__list {
-    display: grid;
+    padding: 0 12px;
+    background: var(--color-recessed);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
   }
 
   &__record {
     display: grid;
-    gap: 8px;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--color-edge);
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 10px;
+    padding: 16px 0;
+
+    & + & {
+      border-top: 1px solid var(--color-edge);
+    }
 
     &--interactive {
       cursor: pointer;
+      transition: opacity var(--motion-duration) ease;
+    }
+
+    &--interactive:active {
+      opacity: 0.65;
     }
 
     &--interactive:focus-visible {
       outline: 2px solid var(--color-focus);
-      outline-offset: 3px;
+      outline-offset: 4px;
+      border-radius: var(--radius-button);
     }
   }
 
-  &__record-header {
+  &__record-icon {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 16px;
-    align-items: start;
+    place-items: center;
+    width: 32px;
+    height: 34px;
+    font-size: 18px;
+    color: var(--color-text-2);
+    background: var(--color-surface-soft);
+    border-radius: var(--radius-button);
+  }
+
+  &__record-content {
+    min-width: 0;
+  }
+
+  &__record-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: baseline;
+    justify-content: space-between;
   }
 
   &__record-title {
+    flex: 1 1 90px;
     min-width: 0;
     margin: 0;
     font-size: 14px;
-    font-weight: 550;
-    line-height: 20px;
-    letter-spacing: 0;
+    font-weight: 500;
+    line-height: 21px;
     overflow-wrap: anywhere;
   }
 
   &__record-amount {
-    font-size: 18px;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 17px;
+    font-weight: 550;
     font-variant-numeric: tabular-nums;
-    line-height: 22px;
-    text-align: right;
-    white-space: nowrap;
+    line-height: 24px;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
 
     &--income {
       color: var(--color-success);
     }
 
     &--expense {
+      color: var(--color-text);
+    }
+  }
+
+  &__status {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    line-height: 20px;
+    color: var(--color-text-2);
+
+    &::before {
+      width: 5px;
+      height: 5px;
+      content: '';
+      background: currentcolor;
+      border-radius: 50%;
+    }
+
+    &--success {
+      color: var(--color-success);
+    }
+
+    &--warning {
+      color: var(--color-warning);
+    }
+
+    &--danger {
       color: var(--color-danger);
     }
   }
 
   &__deposit-amounts {
     display: grid;
-    gap: 4px;
-    justify-items: end;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 16px 0 12px;
   }
 
   &__deposit-amount {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    font-variant-numeric: tabular-nums;
-
-    &--requested .ledger-records__deposit-amount-value {
-      color: var(--color-primary);
-    }
-
-    &--paid .ledger-records__deposit-amount-value {
-      color: var(--color-success);
-    }
+    min-width: 0;
   }
 
   &__deposit-amount-label {
-    font-size: 11px;
-    line-height: 16px;
+    font-size: 12px;
+    line-height: 18px;
     color: var(--color-text-2);
-    white-space: nowrap;
   }
 
   &__deposit-amount-value {
-    font-size: 16px;
-    line-height: 20px;
-    white-space: nowrap;
+    margin: 4px 0 0;
+    font-size: 18px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    line-height: 24px;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  &__deposit-amount--paid &__deposit-amount-value {
+    color: var(--color-text-2);
+  }
+
+  &__withdrawal-amount {
+    display: block;
+    margin: 12px 0 8px;
+    font-size: 23px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 30px;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  &__record-footer {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 5px;
+    color: var(--color-text-3);
   }
 
   &__record-time {
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     line-height: 18px;
-    color: var(--color-text-2);
   }
 
   &__record-balance {
     display: flex;
-    gap: 16px;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 36px;
-    padding-top: 9px;
-    margin: 2px 0 0;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    margin: 6px 0 0;
     font-size: 12px;
     line-height: 18px;
-    border-top: 1px solid var(--color-border);
-
-    dt {
-      color: var(--color-text-2);
-    }
+    color: var(--color-text-2);
 
     dd {
       margin: 0;
-      font-weight: 550;
       font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
   }
 
   &__empty {
-    min-height: calc(100dvh - var(--van-nav-bar-height) - 90px);
-    padding: 72px 0 24px;
+    min-height: 300px;
+    padding: 64px 0 32px;
   }
 
   &--embedded &__empty {
@@ -885,17 +1015,16 @@ onMounted(() => {
 
   &__detail {
     display: grid;
-    gap: 16px;
-    max-height: min(64dvh, 560px);
-    padding: 8px 16px 20px;
+    gap: 20px;
+    padding: 0 22px max(28px, env(safe-area-inset-bottom));
     overflow-y: auto;
   }
 
   &__detail-error {
     display: grid;
-    gap: 12px;
+    gap: 16px;
     justify-items: center;
-    padding: 24px 0;
+    padding: 32px 0;
     text-align: center;
 
     p {
@@ -909,32 +1038,118 @@ onMounted(() => {
 
     div {
       display: grid;
-      grid-template-columns: minmax(100px, 0.42fr) minmax(0, 1fr);
-      gap: 12px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--color-border);
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: 20px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--color-edge);
     }
 
     dt {
+      font-size: 13px;
       color: var(--color-text-2);
     }
 
     dd {
       min-width: 0;
       margin: 0;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
       text-align: right;
       overflow-wrap: anywhere;
     }
   }
 
+  &__detail-list &__detail-reference {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+
+    dd {
+      text-align: left;
+    }
+  }
+
   &__detail-notice {
-    padding: 12px;
+    padding: 14px 16px;
     margin: 0;
-    line-height: 20px;
+    font-size: 13px;
+    line-height: 21px;
     color: var(--color-text-2);
-    background: var(--color-surface-solid);
-    border-radius: var(--radius-card);
+    background: var(--color-recessed);
+    border-radius: var(--radius-button);
+  }
+}
+
+.ledger-records-detail {
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--mobile-page-width);
+  max-height: 86dvh;
+  background: var(--color-surface-solid);
+  translate: -50% 0;
+
+  &__header {
+    display: flex;
+    flex-shrink: 0;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 12px 8px 22px;
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 550;
+      line-height: 28px;
+    }
+
+    button {
+      display: grid;
+      flex-shrink: 0;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 20px;
+      color: var(--color-text-2);
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      border-radius: var(--radius-button);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--color-focus);
+    }
+  }
+}
+
+@media (max-width: 359px) {
+  .ledger-records {
+    :deep(.van-tab) {
+      padding: 8px;
+      font-size: 12px;
+    }
+
+    &__record {
+      grid-template-columns: 28px minmax(0, 1fr);
+    }
+
+    &__record-icon {
+      width: 28px;
+      height: 30px;
+      font-size: 16px;
+    }
+
+    &__deposit-amounts {
+      column-gap: 8px;
+    }
+
+    &__deposit-amount-value {
+      font-size: 16px;
+    }
   }
 }
 </style>

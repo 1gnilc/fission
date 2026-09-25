@@ -97,24 +97,28 @@ function entryModifier(type: ProductLedgerType) {
         class="product-ledger-page__entry"
         :class="`product-ledger-page__entry--${entryModifier(entry.type)}`"
       >
-        <span class="product-ledger-page__marker" aria-hidden="true"></span>
+        <span class="product-ledger-page__icon" aria-hidden="true">
+          <van-icon
+            :name="entry.type === 'TRANSFER_OUT' ? 'upgrade' : 'down'"
+          />
+        </span>
         <div class="product-ledger-page__entry-card">
           <header class="product-ledger-page__entry-header">
             <div>
               <span class="product-ledger-page__entry-type">
                 {{ entryLabel(entry.type) }}
               </span>
-              <time
-                class="product-ledger-page__entry-time"
-                :datetime="entry.createTime"
-              >
-                {{ formatDateTime(entry.createTime) }}
-              </time>
             </div>
             <strong class="product-ledger-page__amount">
               {{ formatAmount(entry) }}
             </strong>
           </header>
+          <time
+            class="product-ledger-page__entry-time"
+            :datetime="entry.createTime"
+          >
+            {{ formatDateTime(entry.createTime) }}
+          </time>
           <dl class="product-ledger-page__product">
             <dt>{{ entry.product.name }}</dt>
             <dd>
@@ -130,132 +134,123 @@ function entryModifier(type: ProductLedgerType) {
 
 <style scoped lang="scss">
 .product-ledger-page {
-  min-height: 100dvh;
-  padding-bottom: 20px;
-  background: var(--color-page-gradient);
-
   &__state {
     display: grid;
     place-items: center;
-    min-height: 280px;
-    padding: 20px 12px;
+    min-height: 300px;
+    padding: 32px var(--page-inset);
   }
 
   &__timeline {
-    position: relative;
-    display: grid;
-    gap: 8px;
-    padding: 12px 12px 16px 30px;
-  }
-
-  &__entry {
-    position: relative;
-
-    &--transfer-out {
-      --entry-color: var(--color-danger);
-    }
-
-    &--earning {
-      --entry-color: var(--color-info);
-    }
-
-    &--transfer-in {
-      --entry-color: var(--color-warning);
-    }
-  }
-
-  &__marker {
-    position: absolute;
-    top: 17px;
-    left: -19px;
-    z-index: 1;
-    width: 9px;
-    height: 9px;
-    background: var(--entry-color);
-    border: 2px solid var(--color-canvas);
-    border-radius: 50%;
-    box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--entry-color) 18%, transparent);
-  }
-
-  &__entry-card {
-    position: relative;
-    overflow: hidden;
-    background: var(--color-surface);
+    padding: 0 16px;
+    margin: 16px var(--page-inset) max(24px, env(safe-area-inset-bottom));
+    background: var(--color-recessed);
     border: 1px solid var(--color-edge);
     border-radius: var(--radius-card);
   }
 
-  &__entry-header {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: 10px 12px 8px 14px;
+  &__entry {
+    --entry-color: var(--color-success);
+
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px;
+    padding: 20px 0;
+
+    & + & {
+      border-top: 1px solid var(--color-edge);
+    }
+
+    &--transfer-out {
+      --entry-color: var(--color-text);
+    }
   }
 
-  &__entry-type,
-  &__entry-time {
-    display: block;
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 34px;
+    font-size: 18px;
+    color: var(--color-text-2);
+    background: var(--color-surface-soft);
+    border-radius: var(--radius-button);
+  }
+
+  &__entry-card {
+    min-width: 0;
+  }
+
+  &__entry-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: baseline;
+    justify-content: space-between;
   }
 
   &__entry-type {
-    margin-bottom: 3px;
-    font-size: 16px;
-    font-weight: 550;
-    line-height: 1.25;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 21px;
   }
 
   &__entry-time {
-    font-size: 13px;
-    line-height: 1.3;
-    color: var(--color-text-2);
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 18px;
+    color: var(--color-text-3);
   }
 
   &__amount {
-    flex: 0 0 auto;
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.25;
+    max-width: 100%;
+    font-size: 17px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    line-height: 24px;
     color: var(--entry-color);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
   }
 
   &__product {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 12px 6px 14px;
-    margin: 0;
-    background: color-mix(in srgb, var(--color-canvas) 18%, transparent);
-    border-top: 1px solid color-mix(in srgb, var(--color-text) 7%, transparent);
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--color-text-2);
 
     dt {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-size: 13px;
-      color: var(--color-text-2);
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
 
     dd {
-      flex: 0 0 auto;
-      padding: 3px 7px;
-      margin: 0 0 0 10px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--color-info);
-      background: color-mix(in srgb, var(--color-info) 8%, transparent);
-      border: 1px solid var(--color-edge);
-      border-radius: 3px;
+      margin: 0;
     }
   }
 }
 
 @media (max-width: 359px) {
-  .product-ledger-page__entry-header {
-    gap: 8px;
-    padding-right: 11px;
+  .product-ledger-page {
+    &__timeline {
+      padding: 0 12px;
+    }
+
+    &__entry {
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    &__icon {
+      width: 28px;
+      height: 30px;
+      font-size: 16px;
+    }
   }
 }
 </style>

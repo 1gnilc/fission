@@ -156,7 +156,13 @@ const fundActions: FundAction[] = [
     <section class="fund-page__history" :aria-label="t('fund.records')">
       <header class="fund-page__history-header">
         <h2 class="fund-page__history-title">{{ t('fund.records') }}</h2>
-        <van-icon name="records-o" aria-hidden="true" />
+        <RouterLink
+          class="fund-page__history-link"
+          to="/fund/ledger"
+          :aria-label="t('fund.balanceDetails')"
+        >
+          <van-icon name="arrow" aria-hidden="true" />
+        </RouterLink>
       </header>
       <LedgerRecords embedded />
     </section>
@@ -325,9 +331,20 @@ const fundActions: FundAction[] = [
     padding: 6px 0 12px;
   }
 
-  &__history-header > .van-icon {
-    font-size: 20px;
+  &__history-link {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    font-size: 18px;
     color: var(--color-text-2);
+    border-radius: var(--radius-button);
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: -2px;
+    }
   }
 
   &__history-title {
