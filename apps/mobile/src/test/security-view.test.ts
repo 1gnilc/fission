@@ -24,10 +24,10 @@ describe('security view', () => {
 
     expect(
       wrapper.get('[data-security-section="login"]').attributes('href'),
-    ).toBe('/my/security/login-password');
+    ).toBe('/security/login-password');
     expect(
       wrapper.get('[data-security-section="payment"]').attributes('href'),
-    ).toBe('/my/security/payment-password');
+    ).toBe('/security/payment-password');
   });
 
   it('changes a login password with old, new, and confirmation fields', async () => {
@@ -126,23 +126,23 @@ describe('security view', () => {
       routes: [
         {
           component: SecurityView,
-          name: 'my-security',
-          path: '/my/security',
+          name: 'security',
+          path: '/security',
         },
         {
           component: SecurityView,
-          name: 'my-security-login-password',
-          path: '/my/security/login-password',
+          name: 'security-login-password',
+          path: '/security/login-password',
         },
         {
           component: SecurityView,
-          name: 'my-security-payment-password',
-          path: '/my/security/payment-password',
+          name: 'security-payment-password',
+          path: '/security/payment-password',
         },
       ],
     });
     await router.push({
-      name: mode ? `my-security-${mode}-password` : 'my-security',
+      name: mode ? `security-${mode}-password` : 'security',
     });
     await router.isReady();
     const i18n = await setupI18n(createApp({}));

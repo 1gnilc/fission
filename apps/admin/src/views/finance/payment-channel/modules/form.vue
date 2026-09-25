@@ -24,11 +24,12 @@ const emit = defineEmits<{ success: [] }>();
 type PaymentChannelForm = FinanceApi.PaymentChannelInput & {
   appId: string;
   bankListQuerySecret: string;
+  collectionChannelCode: string;
   collectionOrderQuerySecret: string;
   collectionSecret: string;
   id?: string;
   mchBalanceQuerySecret: string;
-  providerChannelCode: string;
+  transferChannelCode: string;
   transferOrderQuerySecret: string;
   transferSecret: string;
 };
@@ -112,13 +113,25 @@ const schema: VbenFormSchema<PaymentChannelForm>[] = [
     componentProps: { maxlength: 191 },
     dependencies: {
       resolve: ({ values }) => ({
-        componentProps: { disabled: Boolean(values.id) },
         if: !['shpay', 'xingqiupay'].includes(values.provider),
       }),
-      triggerFields: ['id', 'provider'],
+      triggerFields: ['provider'],
     },
-    fieldName: 'providerChannelCode',
-    label: $t('page.finance.paymentChannel.fields.providerChannelCode'),
+    fieldName: 'collectionChannelCode',
+    label: $t('page.finance.paymentChannel.fields.collectionChannelCode'),
+    rules: 'required',
+  },
+  {
+    component: 'Input',
+    componentProps: { maxlength: 191 },
+    dependencies: {
+      resolve: ({ values }) => ({
+        if: !['shpay', 'xingqiupay'].includes(values.provider),
+      }),
+      triggerFields: ['provider'],
+    },
+    fieldName: 'transferChannelCode',
+    label: $t('page.finance.paymentChannel.fields.transferChannelCode'),
     rules: 'required',
   },
   {
@@ -232,7 +245,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       if (['shpay', 'xingqiupay'].includes(values.provider)) {
         data.appId = values.appId.trim();
       } else {
-        data.providerChannelCode = values.providerChannelCode.trim();
+        data.collectionChannelCode = values.collectionChannelCode.trim();
+        data.transferChannelCode = values.transferChannelCode.trim();
       }
       if (hasQuerySecret(values.bankListQuerySecret)) {
         data.bankListQuerySecret = values.bankListQuerySecret;
@@ -276,7 +290,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       mchBalanceQuerySecret: '',
       priority: row.priority ?? DEFAULT_PAYMENT_CHANNEL_PRIORITY,
       provider: row.provider ?? defaultPaymentProvider,
-      providerChannelCode: row.providerChannelCode ?? '',
+      collectionChannelCode: row.collectionChannelCode ?? '',
+      transferChannelCode: row.transferChannelCode ?? '',
       title: row.title ?? '',
       transferOrderQuerySecret: '',
       transferSecret: '',

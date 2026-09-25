@@ -6,6 +6,7 @@ import com.gnilc.fission.payment.entity.dto.PaymentBankDto;
 import com.gnilc.fission.payment.entity.dto.PaymentBankImportDto;
 import com.gnilc.fission.payment.entity.dto.PaymentBankPageDto;
 import com.gnilc.fission.payment.entity.vo.PaymentBankImportVo;
+import com.gnilc.fission.payment.entity.vo.PaymentBankSynchronizationVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
 import com.gnilc.fission.payment.service.PaymentBankService;
@@ -52,6 +53,11 @@ public class PaymentBankController {
     public R<PaymentBankImportVo> importBanks(
             @RequestBody PaymentBankImportDto dto) {
         return R.success(paymentBankService.importBanks(dto));
+    }
+
+    @PostMapping("/synchronize")
+    public R<PaymentBankSynchronizationVo> synchronizeBanks() {
+        return R.success(paymentBankService.synchronizeBanks());
     }
 
     @PostMapping("/update/{id}")

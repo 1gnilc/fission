@@ -104,6 +104,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const values: PaymentBankForm = {
       enabled: row.enabled ?? true,
       id: row.id,
+      dxpayBankCode: '',
       kakapayBankCode: '',
       name: row.name ?? '',
       nekpayBankCode: '',

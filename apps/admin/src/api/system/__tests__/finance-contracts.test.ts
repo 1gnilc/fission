@@ -23,6 +23,7 @@ import {
   queryAdminWithdrawalTransferOrder,
   queryPaymentChannelMchBalance,
   rejectWithdrawal,
+  synchronizePaymentBanks,
   updatePaymentChannel,
   updateWithdrawalRemark,
 } from '..';
@@ -85,6 +86,15 @@ describe('finance operation API contracts', () => {
     ]);
   });
 
+  it('waits for the synchronous bank query across providers', async () => {
+    await synchronizePaymentBanks();
+    expect(request.post).toHaveBeenCalledWith(
+      '/payment-bank/synchronize',
+      undefined,
+      { timeout: 0 },
+    );
+  });
+
   it('queries Payment Banks through the paginated Admin endpoint', async () => {
     const query = {
       bankCode: 'NGR044',
@@ -131,7 +141,8 @@ describe('finance operation API contracts', () => {
       mchId: 'merchant',
       priority: 9,
       provider: 'nekpay' as const,
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
       transferOrderQuerySecret: 'transfer-query-secret',
       transferSecret: 'transfer-secret',
@@ -141,7 +152,8 @@ describe('finance operation API contracts', () => {
       mchId: configured.mchId,
       priority: 0,
       provider: configured.provider,
-      providerChannelCode: configured.providerChannelCode,
+      collectionChannelCode: configured.collectionChannelCode,
+      transferChannelCode: configured.transferChannelCode,
       title: configured.title,
     };
 

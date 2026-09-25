@@ -14,8 +14,10 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
     title varchar(100) NOT NULL COMMENT 'Payment Channel Title',
     provider varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL
         COMMENT 'Payment Provider',
-    provider_channel_code varchar(191) CHARACTER SET utf8mb4
-        COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Provider Channel Code',
+    collection_channel_code varchar(191) CHARACTER SET utf8mb4
+        COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Collection Channel Code',
+    transfer_channel_code varchar(191) CHARACTER SET utf8mb4
+        COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Transfer Channel Code',
     mch_id varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
         COMMENT 'Merchant ID',
     app_id varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL
@@ -34,16 +36,16 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
     available_balance decimal(23,6) DEFAULT NULL
         COMMENT '最近一次成功查询的 Mch Available Balance',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_payment_channel_provider_code (provider, provider_channel_code),
+    UNIQUE KEY uk_payment_channel_provider_codes (provider, collection_channel_code, transfer_channel_code),
     UNIQUE KEY uk_payment_channel_provider_app (provider, app_id),
     KEY idx_payment_channel_enabled (enabled),
     CONSTRAINT ck_payment_channel_provider CHECK (
-        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay')
+        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay', 'dxpay')
     ),
     CONSTRAINT ck_payment_channel_provider_configuration CHECK (
-        (provider IN ('shpay', 'xingqiupay') AND provider_channel_code IS NULL
+        (provider IN ('shpay', 'xingqiupay') AND collection_channel_code IS NULL AND transfer_channel_code IS NULL
             AND app_id IS NOT NULL)
-        OR (provider NOT IN ('shpay', 'xingqiupay') AND provider_channel_code IS NOT NULL
+        OR (provider NOT IN ('shpay', 'xingqiupay') AND collection_channel_code IS NOT NULL AND transfer_channel_code IS NOT NULL
             AND app_id IS NULL)
     ),
     CONSTRAINT ck_payment_channel_priority CHECK (
@@ -161,7 +163,7 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
         status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED', 'CLOSED')
     ),
     CONSTRAINT ck_payment_transaction_provider CHECK (
-        provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay')
+        provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay', 'dxpay')
     ),
     CONSTRAINT ck_payment_amount CHECK (amount > 0),
     CONSTRAINT ck_payment_snapshot CHECK (

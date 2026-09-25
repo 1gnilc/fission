@@ -239,8 +239,10 @@ public final class ShPayPaymentChannelStrategy implements PaymentChannelStrategy
                 banks.add(new ProviderBank(requiredText(bank, "bankCode"), requiredText(bank, "bankName")));
             }
             return List.copyOf(banks);
-        } catch (ShPayProtocolException | PaymentProviderTransportException exception) {
-            throw queryFailure("BANK_LIST_QUERY_FAILED", exception);
+        } catch (ShPayProtocolException exception) {
+            throw queryFailure("BANK_LIST_QUERY_FAILED: " + exception.getMessage(), exception);
+        } catch (PaymentProviderTransportException exception) {
+            throw queryFailure("BANK_LIST_QUERY_TRANSPORT_FAILED", exception);
         }
     }
 

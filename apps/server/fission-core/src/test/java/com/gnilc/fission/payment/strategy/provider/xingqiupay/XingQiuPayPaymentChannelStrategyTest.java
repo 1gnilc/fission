@@ -206,7 +206,13 @@ class XingQiuPayPaymentChannelStrategyTest {
         assertThat(banks).containsExactly(new ProviderBank("044", "Bank One"));
         assertThat(operations).containsExactly("GET /openapi/payout/channels?currency=NGN", "GET /openapi/payout/banks?channel_code=dynamic-NGN");
         data.put("total", 2);
-        assertThatThrownBy(() -> strategy.queryBanks(config("payout/banks"))).isInstanceOf(PaymentQueryExecutionException.class);
+        assertThatThrownBy(() -> strategy.queryBanks(config("payout/banks")))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .hasMessageContaining("BANK_LIST_FAILED: LIST_INCOMPLETE");
+        channelData = Map.of("total", 0, "list", List.of());
+        assertThatThrownBy(() -> strategy.queryBanks(config("payout/banks")))
+                .isInstanceOf(PaymentQueryExecutionException.class)
+                .hasMessageContaining("CHANNEL_DISCOVERY_FAILED: NGN_CHANNEL_UNAVAILABLE");
     }
 
     @Test
@@ -357,6 +363,6 @@ class XingQiuPayPaymentChannelStrategyTest {
     private TransferInitiationRequest transfer(String code, String phone) {
         return new TransferInitiationRequest(new TransferChannelConfig("merchant", APP_ID, null, endpoint("payout/create"), SECRET),
                 REFERENCE, AMOUNT, NOW, URI.create("https://callback.test/payout"), "Withdrawal",
-                new TransferRecipient("044", "Real Holder", "0123456789", code, phone));
+                new TransferRecipient("044", "Test Bank", "Real Holder", "0123456789", code, phone));
     }
 }

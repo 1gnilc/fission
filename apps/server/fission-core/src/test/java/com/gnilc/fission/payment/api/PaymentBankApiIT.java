@@ -46,6 +46,8 @@ class PaymentBankApiIT extends AdminApiTestSupport {
     @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
     void synchronizationUsesOnlyTheFirstEligibleChannelPerProvider(
             org.springframework.boot.test.system.CapturedOutput output) throws Exception {
+        TokenPair admin = loginAsDefaultAdmin();
+        synchronize(admin).body("data.succeededCount", equalTo(0)).body("data.failedCount", equalTo(0));
         createBankQueryChannel("101", 1, true, true);
         createBankQueryChannel("102", 10, true, true);
         createBankQueryChannel("103", 10, true, true);
@@ -53,7 +55,7 @@ class PaymentBankApiIT extends AdminApiTestSupport {
         createBankQueryChannel("105", 30, true, false);
         org.mockito.Mockito.when(providerHttp.get(org.mockito.ArgumentMatchers.any(java.net.URI.class)))
                 .thenReturn(providerResponse("{\"success\":true,\"result\":[{\"bankCode\":\"001\",\"bankName\":\"Bank\"}]}"));
-        banks.synchronizeBanks();
+        synchronize(admin).body("data.succeededCount", equalTo(1)).body("data.failedCount", equalTo(0));
         assertThat(output.getOut()).contains(
                 "Skipping bank list synchronization because the Provider is unsupported or the query secret is empty:",
                 "unsupported=false, secretEmpty=true");
@@ -67,12 +69,121 @@ class PaymentBankApiIT extends AdminApiTestSupport {
         org.mockito.Mockito.clearInvocations(providerHttp);
         org.mockito.Mockito.when(providerHttp.get(org.mockito.ArgumentMatchers.any(java.net.URI.class)))
                 .thenReturn(providerResponse("{\"success\":false,\"result\":[]}"));
-        banks.synchronizeBanks();
+        synchronize(admin).body("data.succeededCount", equalTo(0)).body("data.failedCount", equalTo(1));
+        assertThat(output.getOut()).contains("stage=QUERY", "SHPay bank list response is invalid");
         org.mockito.Mockito.verify(providerHttp).get(org.mockito.ArgumentMatchers.argThat(
                 uri -> uri.getPath().equals("/v1/trans/payBanks")));
         org.mockito.Mockito.verifyNoMoreInteractions(providerHttp);
         assertThat(jdbc.queryForList("SELECT bank_code FROM nv_payment_provider_bank_code", String.class))
                 .containsExactly("001");
+    }
+
+    @Test
+    void synchronizationNormalizesNamesAndPreservesOpaqueCodesAndExistingChoices() throws Exception {
+        TokenPair admin = loginAsDefaultAdmin();
+        importBatch(admin, "normal", "xingqiupay", """
+                [{"name":"Hope PSB","bankCode":"HopePSB"},
+                 {"name":"Ours Microfinance Bank","bankCode":"retired-code"},
+                 {"name":"Retired Bank","bankCode":"retired-bank"}]
+                """).body("code", equalTo(0));
+        importBatch(admin, "normal", "shpay", """
+                [{"name":"Hope PSB","bankCode":"OTHER"}]
+                """).body("code", equalTo(0));
+        Long hopeId = jdbc.queryForObject("SELECT id FROM nv_payment_bank WHERE symbol='HOPEPSB'", Long.class);
+        jdbc.update("UPDATE nv_payment_bank SET enabled=0 WHERE id=?", hopeId);
+        createXingQiuSynchronizationSource();
+        var rows = new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
+                [{"bank_name":"BOLD MICROFINANCE BANK","bank_code":"BOLD MICROFINANCE BANK"},
+                 {"bank_name":"Bold  MICROFINANCE BANK","bank_code":"Bold  MICROFINANCE BANK"},
+                 {"bank_name":"Hope PSB","bank_code":"Hope PSB"},
+                 {"bank_name":"HopePSB","bank_code":"HopePSB"},
+                 {"bank_name":"Ours  MICROFINANCE BANK","bank_code":"Ours  MICROFINANCE BANK"},
+                 {"bank_name":"Ours MICROFINANCE BANK","bank_code":"Ours MICROFINANCE BANK"},
+                 {"bank_name":"Providus Bank ","bank_code":"Providus Bank "},
+                 {"bank_name":"Safetrust Mortgage Bank Limited ","bank_code":"Safetrust Mortgage Bank Limited "}]
+                """);
+        mockXingQiuBankRows(rows);
+        synchronize(admin).body("data.succeededCount", equalTo(1)).body("data.failedCount", equalTo(0));
+        var codes = jdbc.queryForList("SELECT bank_code FROM nv_payment_provider_bank_code WHERE provider='xingqiupay' ORDER BY bank_code", String.class);
+        assertThat(codes).containsExactlyInAnyOrder("BOLD MICROFINANCE BANK", "HopePSB", "Ours  MICROFINANCE BANK",
+                "Providus Bank ", "Safetrust Mortgage Bank Limited ");
+        assertThat(jdbc.queryForObject("SELECT name FROM nv_payment_bank WHERE symbol='PROVIDUSBANK'", String.class)).isEqualTo("Providus Bank");
+        assertThat(jdbc.queryForObject("SELECT id FROM nv_payment_bank WHERE symbol='HOPEPSB'", Long.class)).isEqualTo(hopeId);
+        assertThat(jdbc.queryForObject("SELECT enabled FROM nv_payment_bank WHERE id=?", Boolean.class, hopeId)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT bank_code FROM nv_payment_provider_bank_code WHERE provider='shpay'", String.class)).isEqualTo("OTHER");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_payment_bank WHERE symbol='RETIREDBANK'", Integer.class)).isEqualTo(1);
+        // A changed response order must not replace a still-supported choice.
+        var reversed = new com.fasterxml.jackson.databind.ObjectMapper().createArrayNode();
+        for (int i = rows.size() - 1; i >= 0; i--) reversed.add(rows.get(i));
+        mockXingQiuBankRows(reversed);
+        synchronize(admin).body("data.succeededCount", equalTo(1));
+        assertThat(jdbc.queryForList("SELECT bank_code FROM nv_payment_provider_bank_code WHERE provider='xingqiupay' ORDER BY bank_code", String.class)).isEqualTo(codes);
+        // Manual input keeps its own strict validation even after synchronization supports opaque codes.
+        importBatch(admin, "normal", "xingqiupay", """
+                [{"name":"Providus Bank ","bankCode":"Providus Bank "}]
+                """).body("code", equalTo(10001));
+        importBatch(admin, "normal", "xingqiupay", """
+                [{"name":"Providus Bank","bankCode":"Providus Bank "}]
+                """).body("code", equalTo(10001));
+    }
+
+    @Test
+    @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
+    void synchronizationReportsImportRowAndQueryStageWithoutLeakingProviderErrors(
+            org.springframework.boot.test.system.CapturedOutput output) throws Exception {
+        createXingQiuSynchronizationSource();
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        mockXingQiuBankRows(mapper.readTree("""
+                [{"bank_name":"Original Bank","bank_code":"001"}]
+                """));
+        assertThat(banks.synchronizeBanks().getSucceededCount()).isEqualTo(1);
+        var original = jdbc.queryForList("SELECT * FROM nv_payment_provider_bank_code ORDER BY id");
+        mockXingQiuBankRows(mapper.readTree("""
+                [{"bank_name":"One Bank","bank_code":"same-code"},
+                 {"bank_name":"Other Bank","bank_code":"same-code"}]
+                """));
+        assertThat(banks.synchronizeBanks().getFailedCount()).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT * FROM nv_payment_provider_bank_code ORDER BY id")).isEqualTo(original);
+        assertThat(output.getOut()).contains("stage=IMPORT", "row 2 reuses a Bank Code", "validateSynchronizedRows");
+        org.mockito.Mockito.doReturn(providerResponse("{\"code\":40004,\"message\":\"do-not-log-provider-payload test-secret\",\"data\":null}"))
+                .when(providerHttp).get(org.mockito.ArgumentMatchers.any(java.net.URI.class), org.mockito.ArgumentMatchers.anyMap());
+        assertThat(banks.synchronizeBanks().getFailedCount()).isEqualTo(1);
+        assertThat(output.getOut()).contains("stage=QUERY", "CHANNEL_DISCOVERY", "QUERY_REJECTED_40004", "ProtocolException");
+        assertThat(output.getOut()).doesNotContain("do-not-log-provider-payload", "test-secret");
+        assertThat(jdbc.queryForList("SELECT * FROM nv_payment_provider_bank_code ORDER BY id")).isEqualTo(original);
+    }
+
+    private void createXingQiuSynchronizationSource() {
+        PaymentChannelDto channel = new PaymentChannelDto();
+        channel.setTitle("XingQiu bank query");
+        channel.setProvider(PaymentProvider.XINGQIUPAY);
+        channel.setMchId("merchant-test");
+        channel.setAppId("app_test");
+        channel.setCollectionSecret("test-secret");
+        channel.setTransferSecret("test-secret");
+        channel.setBankListQuerySecret("test-secret");
+        channel.setPriority(0);
+        channel.setEnabled(true);
+        channels.create(channel);
+    }
+
+    private void mockXingQiuBankRows(com.fasterxml.jackson.databind.JsonNode rows) throws Exception {
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        org.mockito.Mockito.doAnswer(invocation -> {
+                    java.net.URI uri = invocation.getArgument(0);
+                    if (uri.getPath().endsWith("/payout/channels")) {
+                        return providerResponse("{\"code\":0,\"data\":{\"total\":1,\"list\":[{\"channel_code\":\"ngn_bank_01\",\"currency\":\"NGN\",\"usage_type\":\"payout\"}]}}");
+                    }
+                    assertThat(uri.getPath()).endsWith("/payout/banks");
+                    assertThat(uri.getQuery()).isEqualTo("channel_code=ngn_bank_01");
+                    return providerResponse(mapper.writeValueAsString(java.util.Map.of("code", 0,
+                            "data", java.util.Map.of("currency", "NGN", "total", rows.size(), "list", rows))));
+                }).when(providerHttp).get(org.mockito.ArgumentMatchers.any(java.net.URI.class), org.mockito.ArgumentMatchers.anyMap());
+    }
+
+    private io.restassured.response.ValidatableResponse synchronize(TokenPair admin) {
+        return given().header("Authorization", bearer(admin.getAccessToken()))
+                .post("/api/payment-bank/synchronize").then().statusCode(200).body("code", equalTo(0));
     }
 
     private void createBankQueryChannel(String appId, int priority, boolean enabled, boolean queryEnabled) {

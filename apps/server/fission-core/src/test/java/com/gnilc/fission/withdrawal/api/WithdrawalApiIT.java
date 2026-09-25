@@ -93,16 +93,16 @@ class WithdrawalApiIT extends AdminApiTestSupport {
         startProvider();
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
+                    del, create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'NekPay API Channel', 'nekpay', ?, ?, ?, ?, 1
+                    0, UTC_TIMESTAMP(6), 'NekPay API Channel', 'nekpay', ?, ?, ?, ?, ?, 1
                 )
-                """, PROVIDER_CHANNEL_CODE, MCH_ID, COLLECTION_SECRET, TRANSFER_SECRET);
+                """, PROVIDER_CHANNEL_CODE, PROVIDER_CHANNEL_CODE, MCH_ID, COLLECTION_SECRET, TRANSFER_SECRET);
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
+                    del, create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'Other NekPay Channel', 'nekpay', '523', ?, ?, ?, 1
+                    0, UTC_TIMESTAMP(6), 'Other NekPay Channel', 'nekpay', '523', '523', ?, ?, ?, 1
                 )
                 """, MCH_ID, COLLECTION_SECRET, TRANSFER_SECRET);
         paymentChannelId = jdbc.queryForObject(

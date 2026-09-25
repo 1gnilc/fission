@@ -466,7 +466,8 @@ class WithdrawalAdministrationServiceTest {
         channel.setId(id);
         channel.setTitle(title);
         channel.setProvider(provider);
-        channel.setProviderChannelCode("520");
+        channel.setCollectionChannelCode("520");
+        channel.setTransferChannelCode("520");
         channel.setPriority(priority);
         channel.setEnabled(Boolean.TRUE);
         return channel;

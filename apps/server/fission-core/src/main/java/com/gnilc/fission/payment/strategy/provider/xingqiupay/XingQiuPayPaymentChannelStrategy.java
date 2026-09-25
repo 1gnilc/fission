@@ -177,9 +177,11 @@ public final class XingQiuPayPaymentChannelStrategy implements PaymentChannelStr
 
     @Override
     public List<ProviderBank> queryBanks(PaymentQueryConfig config) throws PaymentQueryException {
+        String stage = "CHANNEL_DISCOVERY";
         try {
             require(config != null, "BANK_QUERY_CONFIG_MISSING");
             String channel = selectChannel(config.getEndpoint(), "banks", "payout", config.getAppId(), config.getSecret());
+            stage = "BANK_LIST";
             JsonNode data = query(config, Map.of("channel_code", channel));
             requireEqual(data, "currency", CURRENCY);
             JsonNode list = completeList(data);
@@ -189,8 +191,11 @@ public final class XingQiuPayPaymentChannelStrategy implements PaymentChannelStr
             }
             require(!banks.isEmpty(), "BANK_LIST_EMPTY");
             return List.copyOf(banks);
-        } catch (ProtocolException | PaymentProviderTransportException exception) {
-            throw new PaymentQueryExecutionException("XINGQIUPAY_BANK_QUERY_FAILED", exception);
+        } catch (ProtocolException exception) {
+            throw new PaymentQueryExecutionException("XINGQIUPAY_BANK_QUERY_" + stage + "_FAILED: "
+                    + exception.getMessage(), exception);
+        } catch (PaymentProviderTransportException exception) {
+            throw new PaymentQueryExecutionException("XINGQIUPAY_BANK_QUERY_" + stage + "_TRANSPORT_FAILED", exception);
         }
     }
 
@@ -425,7 +430,9 @@ public final class XingQiuPayPaymentChannelStrategy implements PaymentChannelStr
 
     private JsonNode successfulData(ProviderHttpResponse response) throws ProtocolException {
         JsonNode root = responseRoot(response);
-        require(integer(root, "code") == 0 && root.path("data").isObject(), "QUERY_REJECTED");
+        int code = integer(root, "code");
+        require(code == 0, "QUERY_REJECTED_" + code);
+        require(root.path("data").isObject(), "QUERY_DATA_INVALID");
         return root.path("data");
     }
 

@@ -64,6 +64,7 @@ M|finance:payment-bank:manage|Finance
 M|finance:payment-bank:manage|PaymentBank
 M|finance:payment-bank:manage|PaymentBankCreate
 M|finance:payment-bank:manage|PaymentBankImport
+M|finance:payment-bank:manage|PaymentBankSynchronize
 M|finance:payment-bank:manage|PaymentBankUpdate
 M|finance:payment-channel:manage|Finance
 M|finance:payment-channel:manage|PaymentChannel
@@ -264,6 +265,7 @@ P|finance:payment-bank:manage|POST:/payment-bank/create
 P|finance:payment-bank:manage|POST:/payment-bank/import
 P|finance:payment-bank:manage|POST:/payment-bank/list
 P|finance:payment-bank:manage|POST:/payment-bank/page
+P|finance:payment-bank:manage|POST:/payment-bank/synchronize
 P|finance:payment-bank:manage|POST:/payment-bank/update/{id}
 P|finance:payment-channel:manage|POST:/payment-channel/create
 P|finance:payment-channel:manage|POST:/payment-channel/info/{id}

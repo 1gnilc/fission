@@ -352,7 +352,8 @@
         "mchBalanceQuerySecret": "Sirrin Mch Balance Query",
         "priority": "Priority",
         "provider": "Nau'in tashar biyan kuɗi",
-        "providerChannelCode": "Lambar tashar biyan kuɗi",
+        "collectionChannelCode": "Collection Channel Code",
+        "transferChannelCode": "Transfer Channel Code",
         "title": "Taken Payment Channel",
         "transferOrderQuerySecret": "Sirrin Transfer Order Query",
         "transferSecret": "Sirrin Transfer",
@@ -368,6 +369,7 @@
     "paymentProviders": {
       "kakapay": "KakaPay",
       "xingqiupay": "XingQiuPay",
+      "dxpay": "DxPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -557,7 +559,11 @@
       "importMode": "Yanayi",
       "normalImport": "Na yau da kullum",
       "overwriteImport": "Maye gurbi",
-      "overwriteHint": "Maye gurbin duk lambobin bankunan mai ba da biyan kuɗin da aka zaɓa. A bar bankuna da lambobin sauran masu ba da biyan kuɗi."
+      "overwriteHint": "Maye gurbin duk lambobin bankunan mai ba da biyan kuɗin da aka zaɓa. A bar bankuna da lambobin sauran masu ba da biyan kuɗi.",
+      "synchronize": "Synchronize banks",
+      "synchronizeConfirm": "Fetch the latest bank lists from configured payment providers and replace their bank codes? Bank details and other providers’ codes will be preserved.",
+      "synchronizeEmpty": "No eligible payment providers. Check that a supported channel is enabled and its bank query secret is configured.",
+      "synchronizeResult": "Bank synchronization completed: {succeededCount} providers succeeded, {failedCount} failed."
     },
     "paymentTransaction": {
       "title": "Mu'amalan biyan kuɗi",

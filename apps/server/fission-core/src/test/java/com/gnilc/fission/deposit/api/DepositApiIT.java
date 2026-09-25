@@ -1,5 +1,7 @@
 package com.gnilc.fission.deposit.api;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.common.exception.RestExceptionHandlingConfiguration;
 import com.gnilc.fission.customer.support.CustomerApiTestConfiguration;
@@ -18,6 +20,8 @@ import io.restassured.response.Response;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -167,9 +171,10 @@ class DepositApiIT extends ApiTestSupport {
         providerHttp.routeTo(endpoint -> {
             String destination = endpoint.getScheme() + "://" + endpoint.getHost() + endpoint.getPath();
             String path = switch (destination) {
-                case "https://api.nekpayment.com/pay/web" -> "/collection";
+                case "https://api.nekpayment.com/pay/web", "https://api.watchglb.com/pay/web" -> "/collection";
                 case "https://api.suppay.net/Api/Api/Create" -> "/suppay-collection";
                 case "https://transapi.shpays.com/v1/trans/payIn" -> "/shpay-collection";
+                case "https://global-api.dx-sys.top/merchantinterApi/GJpaymentController/payment" -> "/dxpay-collection";
                 case "https://openapi.xingqiupay.com/openapi/payin/create" -> "/openapi/payin/create";
                 case "https://openapi.xingqiupay.com/openapi/payin/channels" -> "/openapi/payin/channels";
                 default -> throw new AssertionError("Unexpected Provider destination: " + destination);
@@ -188,23 +193,23 @@ class DepositApiIT extends ApiTestSupport {
                 """);
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
+                    del, create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'NekPay API Channel', 'nekpay', ?, ?, ?, ?, 1
+                    0, UTC_TIMESTAMP(6), 'NekPay API Channel', 'nekpay', ?, ?, ?, ?, ?, 1
                 )
-                """, PROVIDER_CHANNEL_CODE, MCH_ID, COLLECTION_SECRET, TRANSFER_SECRET);
+                """, PROVIDER_CHANNEL_CODE, PROVIDER_CHANNEL_CODE, MCH_ID, COLLECTION_SECRET, TRANSFER_SECRET);
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
+                    del, create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'Suppay API Channel', 'suppay', ?, ?, ?, ?, 1
+                    0, UTC_TIMESTAMP(6), 'Suppay API Channel', 'suppay', ?, ?, ?, ?, ?, 1
                 )
-                """, SUPPAY_PROVIDER_CHANNEL_CODE, MCH_ID, SUPPAY_COLLECTION_SECRET, "suppay-transfer-test-secret");
+                """, SUPPAY_PROVIDER_CHANNEL_CODE, SUPPAY_PROVIDER_CHANNEL_CODE, MCH_ID, SUPPAY_COLLECTION_SECRET, "suppay-transfer-test-secret");
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id, app_id, collection_secret, transfer_secret, enabled
+                    del, create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, app_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'SHPay API Channel', 'shpay', NULL, ?, ?, ?, ?, 1
+                    0, UTC_TIMESTAMP(6), 'SHPay API Channel', 'shpay', NULL, NULL, ?, ?, ?, ?, 1
                 )
                 """, SHPAY_MCH_ID, SHPAY_APP_ID, SHPAY_SECRET, "shpay-transfer-test-secret");
     }
@@ -216,10 +221,14 @@ class DepositApiIT extends ApiTestSupport {
         }
     }
 
-    @Test
-    void customerInitiatesAndCompletesDepositExactlyOnceThroughSignedCallback() {
+    @ParameterizedTest
+    @CsvSource({"nekpay,100.00,105.00,true", "nekpay,95.25,95.25,false", "nekpay,120.00,125.00,true",
+            "watchpay,95.25,95.25,false", "watchpay,120.00,125.00,true"})
+    void customerInitiatesAndCompletesDepositExactlyOnceThroughSignedCallback(
+            String paymentProvider, String paidAmount, String credit, boolean giftApplied) {
         String accessToken = login("8031234567", "Strong#123");
         Long channelId = channelId();
+        jdbc.update("UPDATE nv_payment_channel SET provider=? WHERE id=?", paymentProvider, channelId);
         String redirectUrl =
                 "http://localhost:6088/#/fund/deposit?paymentReturn=1";
 
@@ -252,16 +261,22 @@ class DepositApiIT extends ApiTestSupport {
                 .containsEntry("mch_id", MCH_ID)
                 .containsEntry("mch_order_no", transactionNo)
                 .containsEntry("pay_type", PROVIDER_CHANNEL_CODE)
-                .containsEntry("bank_code", "NGR044")
                 .containsEntry("trade_amount", "100.00")
                 .containsEntry("page_url", redirectUrl)
                 .containsEntry("notify_url",
                         "https://api.example.test/provider-callback/collection/"
                                 + transactionNo);
+        if ("nekpay".equals(paymentProvider)) {
+            assertThat(initiated).containsEntry("bank_code", "NGR044");
+        } else {
+            assertThat(initiated).doesNotContainKey("bank_code");
+        }
         assertThat(signer.verify(
                 initiated, COLLECTION_SECRET, initiated.get("sign"))).isTrue();
 
         Map<String, String> callback = collectionCallback(transactionNo, initiated);
+        callback.put("amount", paidAmount);
+        callback.put("sign", signer.sign(callback, COLLECTION_SECRET));
         sendGetCallback(transactionNo, callback)
                 .statusCode(200).body(equalTo("success"));
         sendCallback(transactionNo, callback).statusCode(200).body(equalTo("success"));
@@ -274,7 +289,8 @@ class DepositApiIT extends ApiTestSupport {
                 .body("data.totalCount", equalTo(1))
                 .body("data.list[0].transactionNo", equalTo(transactionNo))
                 .body("data.list[0].status", equalTo("PAID"))
-                .body("data.list[0].credit", equalTo("105.00"))
+                .body("data.list[0].credit", equalTo(credit))
+                .body("data.list[0].paidAmount", equalTo(paidAmount))
                 .body("data.list[0].id", nullValue())
                 .body("data.list[0].customerId", nullValue())
                 .body("data.list[0].secret", nullValue());
@@ -283,11 +299,11 @@ class DepositApiIT extends ApiTestSupport {
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?",
                 java.math.BigDecimal.class,
-                customerId)).isEqualByComparingTo("105.00");
+                customerId)).isEqualByComparingTo(credit);
         assertThat(jdbc.queryForObject(
                 "SELECT deposit_total FROM nv_customer WHERE id = ?",
                 java.math.BigDecimal.class,
-                customerId)).isEqualByComparingTo("100.00");
+                customerId)).isEqualByComparingTo(paidAmount);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_provider_callback_log WHERE transaction_no = ?",
                 Integer.class,
@@ -304,7 +320,8 @@ class DepositApiIT extends ApiTestSupport {
         assertThat(jdbc.queryForList(
                 "SELECT type FROM nv_customer_ledger WHERE ref = ? ORDER BY id",
                 String.class,
-                depositId.toString())).containsExactly("DEPOSIT", "DEPOSIT_GIFT");
+                depositId.toString())).containsExactlyElementsOf(
+                        giftApplied ? List.of("DEPOSIT", "DEPOSIT_GIFT") : List.of("DEPOSIT"));
     }
 
     @Test
@@ -366,15 +383,63 @@ class DepositApiIT extends ApiTestSupport {
                 .containsExactly("RECORDED", "APPLIED", "DUPLICATE");
     }
 
+    @ParameterizedTest
+    @CsvSource({"95.25,95.25", "120.00,125.00"})
+    void dxPayCreatesOrderAndCreditsSignedActualAmountOnce(String paidAmount, String creditedAmount) throws Exception {
+        var dxSigner = new com.gnilc.fission.payment.strategy.provider.dxpay.DxPaySigner();
+        provider.createContext("/dxpay-collection", exchange -> {
+            Map<String, String> request = objectMapper.readValue(exchange.getRequestBody(), new TypeReference<>() {});
+            assertThat(dxSigner.verify(request, COLLECTION_SECRET, request.get("sign"))).isTrue();
+            assertThat(request).containsEntry("version", "V7").containsEntry("pay_type", "NGN201");
+            byte[] body = objectMapper.writeValueAsBytes(Map.of("code", "0", "status", "0001",
+                    "tran_flow", request.get("tran_flow"), "pay_serial_no", "DX-API-1", "amount", request.get("amount"),
+                    "yul1", "https://cashier.test/dx#/NGN"));
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret
+                ) VALUES (UTC_TIMESTAMP(6), 'DxPay', 'dxpay', 'NGN201', 'NGN202', 'merchant', ?, ?)
+                """, COLLECTION_SECRET, COLLECTION_SECRET);
+        Long channelId = jdbc.queryForObject("SELECT id FROM nv_payment_channel WHERE provider='dxpay'", Long.class);
+        String transactionNo = given().header("Authorization", bearer(login("8031234567", "Strong#123")))
+                .contentType(ContentType.JSON).body(Map.of("amount", "100", "paymentChannelId", channelId,
+                        "redirectUrl", "http://localhost:6088/#/fund/deposit?paymentReturn=1"))
+                .post("/api/deposit/initiate").then().statusCode(200).body("code", equalTo(0))
+                .body("data.checkoutUrl", equalTo("https://cashier.test/dx#/NGN")).extract().path("data.transactionNo");
+        jdbc.update("UPDATE nv_payment_channel SET collection_secret='rotated-secret', collection_channel_code='NGN301', transfer_channel_code='NGN302' WHERE id=?", channelId);
+        for (String status : List.of("0010", "0000", "0000")) {
+            Map<String, String> callback = new LinkedHashMap<>(Map.of("status", status, "merchant_no", "merchant",
+                    "tran_flow", transactionNo, "pay_serial_no", "DX-API-1", "amount", paidAmount));
+            callback.put("sign", dxSigner.sign(callback, COLLECTION_SECRET));
+            given().contentType(ContentType.JSON).body(callback)
+                    .post("/api/provider-callback/collection/{no}", transactionNo)
+                    .then().statusCode(200).body(equalTo("ok"));
+        }
+        assertThat(jdbc.queryForObject("SELECT provider_channel_code FROM nv_payment_transaction WHERE transaction_no=?",
+                String.class, transactionNo)).isEqualTo("NGN201");
+        Long customerId = customerId("8031234567");
+        assertThat(jdbc.queryForObject("SELECT balance FROM nv_customer WHERE id=?", BigDecimal.class, customerId))
+                .isEqualByComparingTo(creditedAmount);
+        assertThat(jdbc.queryForObject("SELECT paid_amount FROM nv_deposit WHERE customer_id=?", BigDecimal.class, customerId))
+                .isEqualByComparingTo(paidAmount);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_payment_sub_transaction WHERE transaction_no=?", Integer.class, transactionNo))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT result FROM nv_provider_callback_log WHERE transaction_no=? ORDER BY id", String.class, transactionNo))
+                .containsExactly("RECORDED", "APPLIED", "DUPLICATE");
+    }
+
     @Test
     void kakaPayCallbackRoutesItsStoredSnapshotAndCreditsActualPaymentOnlyOnce() {
         Long customerId = customerId("8031234567");
         String transactionNo = IdUtils.generateTransactionNo();
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret
+                    create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret
                 ) VALUES (
-                    UTC_TIMESTAMP(6), 'KakaPay Callback Channel', 'kakapay', '15002', ?, ?, ?
+                    UTC_TIMESTAMP(6), 'KakaPay Callback Channel', 'kakapay', '15002', '15002', ?, ?, ?
                 )
                 """, MCH_ID, COLLECTION_SECRET, COLLECTION_SECRET);
         Long channelId = jdbc.queryForObject(

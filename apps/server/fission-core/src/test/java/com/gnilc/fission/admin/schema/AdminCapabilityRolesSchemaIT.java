@@ -109,6 +109,31 @@ class AdminCapabilityRolesSchemaIT {
     }
 
     @Test
+    void bankSynchronizationUpgradeAddsOnlyItsManagementGrantsAndCanRepeat() {
+        var assignments = jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id");
+        jdbc.update("DELETE binding FROM az_role_permission binding JOIN az_permission permission ON permission.id=binding.permission_id WHERE permission.code='POST:/payment-bank/synchronize'");
+        jdbc.update("DELETE binding FROM az_role_menu binding JOIN az_menu menu ON menu.id=binding.menu_id WHERE menu.name='PaymentBankSynchronize'");
+        jdbc.update("DELETE FROM az_permission WHERE code='POST:/payment-bank/synchronize'");
+        jdbc.update("DELETE FROM az_menu WHERE name='PaymentBankSynchronize'");
+        jdbc.update("DELETE FROM sys_i18n WHERE message_key='menu.finance.paymentBank.synchronize'");
+        runScript("sql/schema/upgrade/2026-09-22-payment-bank-synchronize-action.sql");
+        assertThat(activeBuiltInCatalog(jdbc)).containsExactlyInAnyOrderElementsOf(expectedBuiltInRoleCatalog());
+        assertThat(jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id")).isEqualTo(assignments);
+        var permissions = jdbc.queryForList("SELECT * FROM az_permission ORDER BY id");
+        var menus = jdbc.queryForList("SELECT * FROM az_menu ORDER BY id");
+        var grants = jdbc.queryForList("SELECT * FROM az_role_permission ORDER BY id");
+        var menuGrants = jdbc.queryForList("SELECT * FROM az_role_menu ORDER BY id");
+        var messages = jdbc.queryForList("SELECT * FROM sys_i18n ORDER BY id");
+        runScript("sql/schema/upgrade/2026-09-22-payment-bank-synchronize-action.sql");
+        assertThat(jdbc.queryForList("SELECT * FROM az_permission ORDER BY id")).isEqualTo(permissions);
+        assertThat(jdbc.queryForList("SELECT * FROM az_menu ORDER BY id")).isEqualTo(menus);
+        assertThat(jdbc.queryForList("SELECT * FROM az_role_permission ORDER BY id")).isEqualTo(grants);
+        assertThat(jdbc.queryForList("SELECT * FROM az_role_menu ORDER BY id")).isEqualTo(menuGrants);
+        assertThat(jdbc.queryForList("SELECT * FROM sys_i18n ORDER BY id")).isEqualTo(messages);
+        assertThat(jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id")).isEqualTo(assignments);
+    }
+
+    @Test
     void currentSchemaDefinesModuleRolesWithoutJobOrActionRoles() {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM az_role WHERE del = 0", Integer.class))
@@ -121,7 +146,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(208);
+                """, Integer.class)).isEqualTo(209);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_menu binding
@@ -130,7 +155,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(154);
+                """, Integer.class)).isEqualTo(155);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role
@@ -246,7 +271,8 @@ class AdminCapabilityRolesSchemaIT {
                         "POST:/payment-bank/page",
                         "POST:/payment-bank/create",
                         "POST:/payment-bank/update/{id}",
-                        "POST:/payment-bank/import");
+                        "POST:/payment-bank/import",
+                        "POST:/payment-bank/synchronize");
         assertThat(rolePermissionCodes("market:product:manage"))
                 .containsExactlyInAnyOrder(
                         "POST:/market/category/list",

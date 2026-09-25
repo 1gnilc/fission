@@ -35,9 +35,9 @@ describe('about us view', () => {
     usePreferences().setLocale('en-US');
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ component: AboutUsView, path: '/my/about-us' }],
+      routes: [{ component: AboutUsView, path: '/about-us' }],
     });
-    await router.push('/my/about-us');
+    await router.push('/about-us');
     await router.isReady();
     const i18n = await setupI18n(createApp(AboutUsView));
     const wrapper = mount(AboutUsView, {
@@ -63,9 +63,9 @@ describe('about us view', () => {
     usePreferences().setLocale('en-US');
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ component: AboutUsView, path: '/my/about-us' }],
+      routes: [{ component: AboutUsView, path: '/about-us' }],
     });
-    await router.push('/my/about-us');
+    await router.push('/about-us');
     await router.isReady();
     const i18n = await setupI18n(createApp(AboutUsView));
     const wrapper = mount(AboutUsView, {
@@ -91,9 +91,9 @@ describe('about us view', () => {
     usePreferences().setLocale('en-US');
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ component: AboutUsView, path: '/my/about-us' }],
+      routes: [{ component: AboutUsView, path: '/about-us' }],
     });
-    await router.push('/my/about-us');
+    await router.push('/about-us');
     await router.isReady();
     const i18n = await setupI18n(createApp(AboutUsView));
     const wrapper = mount(AboutUsView, {

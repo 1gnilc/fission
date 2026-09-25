@@ -352,7 +352,8 @@
         "mchBalanceQuerySecret": "Àṣírí Mch Balance Query",
         "priority": "Priority",
         "provider": "Irú ikanni ìsanwó",
-        "providerChannelCode": "Kóòdù ikanni ìsanwó",
+        "collectionChannelCode": "Collection Channel Code",
+        "transferChannelCode": "Transfer Channel Code",
         "title": "Àkọlé Payment Channel",
         "transferOrderQuerySecret": "Àṣírí Transfer Order Query",
         "transferSecret": "Àṣírí Transfer",
@@ -368,6 +369,7 @@
     "paymentProviders": {
       "kakapay": "KakaPay",
       "xingqiupay": "XingQiuPay",
+      "dxpay": "DxPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -557,7 +559,11 @@
       "importMode": "Ọ̀nà",
       "normalImport": "Déédéé",
       "overwriteImport": "Rọ́pò",
-      "overwriteHint": "Rọ́pò gbogbo kóòdù banki fún olùpèsè ìsanwó tí a yàn. Pa ìdánimọ̀ banki àti kóòdù àwọn olùpèsè mìíràn mọ́."
+      "overwriteHint": "Rọ́pò gbogbo kóòdù banki fún olùpèsè ìsanwó tí a yàn. Pa ìdánimọ̀ banki àti kóòdù àwọn olùpèsè mìíràn mọ́.",
+      "synchronize": "Synchronize banks",
+      "synchronizeConfirm": "Fetch the latest bank lists from configured payment providers and replace their bank codes? Bank details and other providers’ codes will be preserved.",
+      "synchronizeEmpty": "No eligible payment providers. Check that a supported channel is enabled and its bank query secret is configured.",
+      "synchronizeResult": "Bank synchronization completed: {succeededCount} providers succeeded, {failedCount} failed."
     },
     "paymentTransaction": {
       "title": "Àwọn ìṣòwò ìsanwó",

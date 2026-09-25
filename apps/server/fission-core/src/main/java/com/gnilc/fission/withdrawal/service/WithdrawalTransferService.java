@@ -824,7 +824,7 @@ public class WithdrawalTransferService {
         transaction.setPaymentChannelId(channel.getId());
         transaction.setChannelTitle(channel.getTitle());
         transaction.setProvider(channel.getProvider());
-        transaction.setProviderChannelCode(channel.getProviderChannelCode());
+        transaction.setProviderChannelCode(channel.getTransferChannelCode());
         transaction.setAppId(channel.getAppId());
         transaction.setProviderBankCode(providerBankCode);
         transaction.setMchId(channel.getMchId());
@@ -867,6 +867,7 @@ public class WithdrawalTransferService {
                     "Withdrawal " + transaction.getTransactionNo(),
                     new TransferRecipient(
                             transaction.getProviderBankCode(),
+                            withdrawal.getBankName(),
                             withdrawal.getAccountHolder(),
                             withdrawal.getAccountNumber(),
                             withdrawal.getRecipientDialCode(),

@@ -56,12 +56,12 @@ public class PaymentChannelServiceImpl
         PaymentChannelBo current = require(id);
         PaymentChannelBo candidate = validate(dto, current);
         Preconditions.checkArgument(current.getProvider() == candidate.getProvider()
-                        && Objects.equals(current.getProviderChannelCode(),
-                        candidate.getProviderChannelCode())
                         && Objects.equals(current.getAppId(), candidate.getAppId()),
                 i18nMessageService.get("system.payment.channel.identity.immutable"));
         ensureUnique(candidate, id);
         current.setTitle(candidate.getTitle());
+        current.setCollectionChannelCode(candidate.getCollectionChannelCode());
+        current.setTransferChannelCode(candidate.getTransferChannelCode());
         current.setMchId(candidate.getMchId());
         current.setAppId(candidate.getAppId());
         current.setCollectionOrderQuerySecret(
@@ -153,14 +153,15 @@ public class PaymentChannelServiceImpl
                 i18nMessageService.get("system.payment.channel.provider.invalid"));
         channel.setProvider(dto.getProvider());
         if (dto.getProvider() == PaymentProvider.SHPAY || dto.getProvider() == PaymentProvider.XINGQIUPAY) {
-            Preconditions.checkArgument(dto.getProviderChannelCode() == null,
+            Preconditions.checkArgument(dto.getCollectionChannelCode() == null && dto.getTransferChannelCode() == null,
                     i18nMessageService.get("system.payment.channel.value.invalid"));
-            channel.setProviderChannelCode(null);
+            channel.setCollectionChannelCode(null);
+            channel.setTransferChannelCode(null);
             channel.setAppId(dto.getProvider() == PaymentProvider.SHPAY
                     ? positiveLongIdentifier(dto.getAppId()) : required(dto.getAppId(), 191));
         } else {
-            channel.setProviderChannelCode(required(
-                    dto.getProviderChannelCode(), 191));
+            channel.setCollectionChannelCode(required(dto.getCollectionChannelCode(), 191));
+            channel.setTransferChannelCode(required(dto.getTransferChannelCode(), 191));
             Preconditions.checkArgument(dto.getAppId() == null,
                     i18nMessageService.get("system.payment.channel.value.invalid"));
             channel.setAppId(null);
@@ -260,8 +261,8 @@ public class PaymentChannelServiceImpl
         if (channel.getProvider() == PaymentProvider.SHPAY || channel.getProvider() == PaymentProvider.XINGQIUPAY) {
             query.eq(PaymentChannelBo::getAppId, channel.getAppId());
         } else {
-            query.eq(PaymentChannelBo::getProviderChannelCode,
-                    channel.getProviderChannelCode());
+            query.eq(PaymentChannelBo::getCollectionChannelCode, channel.getCollectionChannelCode())
+                    .eq(PaymentChannelBo::getTransferChannelCode, channel.getTransferChannelCode());
         }
         long count = count(query);
         Preconditions.checkCondition(count == 0,
@@ -283,7 +284,8 @@ public class PaymentChannelServiceImpl
         result.setId(channel.getId());
         result.setTitle(channel.getTitle());
         result.setProvider(channel.getProvider());
-        result.setProviderChannelCode(channel.getProviderChannelCode());
+        result.setCollectionChannelCode(channel.getCollectionChannelCode());
+        result.setTransferChannelCode(channel.getTransferChannelCode());
         result.setMchId(channel.getMchId());
         result.setAppId(channel.getAppId());
         result.setPriority(channel.getPriority());

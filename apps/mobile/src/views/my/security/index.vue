@@ -58,8 +58,8 @@ const paymentFields: Array<{
 ];
 
 const section = computed<SecuritySection | undefined>(() => {
-  if (route.name === 'my-security-login-password') return 'login';
-  if (route.name === 'my-security-payment-password') return 'payment';
+  if (route.name === 'security-login-password') return 'login';
+  if (route.name === 'security-payment-password') return 'payment';
   return undefined;
 });
 const title = computed(() => {
@@ -137,7 +137,7 @@ async function submitLoginPassword() {
 
   Object.assign(loginPasswords, { confirm: '', current: '', next: '' });
   showToast({ message: t('security.updated'), type: 'success' });
-  await router.replace({ name: 'my-security' });
+  await router.replace({ name: 'security' });
 }
 
 async function submitPaymentPassword() {
@@ -163,7 +163,7 @@ async function submitPaymentPassword() {
   showKeyboard.value = false;
   showToast({ message: t('security.updated'), type: 'success' });
   await auth.getUserInfo().catch(() => undefined);
-  await router.replace({ name: 'my-security' });
+  await router.replace({ name: 'security' });
 }
 </script>
 
@@ -191,8 +191,8 @@ async function submitPaymentPassword() {
           :to="{
             name:
               item.section === 'login'
-                ? 'my-security-login-password'
-                : 'my-security-payment-password',
+                ? 'security-login-password'
+                : 'security-payment-password',
           }"
         >
           <span class="security-page__entry-icon" aria-hidden="true">

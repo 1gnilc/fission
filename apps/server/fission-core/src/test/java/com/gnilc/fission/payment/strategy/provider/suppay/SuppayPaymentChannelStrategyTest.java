@@ -664,7 +664,7 @@ class SuppayPaymentChannelStrategyTest {
                 Instant.parse("2022-12-12T12:12:12Z"),
                 URI.create("http://www.baidu.com"),
                 "Withdrawal test123456",
-                new TransferRecipient("044", payeeName, "123456789", "234", "8012345678"));
+                new TransferRecipient("044", "Test Bank", payeeName, "123456789", "234", "8012345678"));
     }
 
     private Map<String, String> collectionResponseFields() {

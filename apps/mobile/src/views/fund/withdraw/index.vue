@@ -86,7 +86,7 @@ async function requestPaymentPassword() {
   if (!canSubmit.value) return;
   if (auth.userInfo?.paymentPasswordSet === false) {
     showToast({ message: t('withdraw.setPaymentPassword'), type: 'fail' });
-    await router.push({ name: 'my-security-payment-password' });
+    await router.push({ name: 'security-payment-password' });
     return;
   }
 
@@ -179,7 +179,7 @@ async function submitVerifiedWithdrawal() {
   }
   if (!submitted) {
     if (auth.userInfo?.paymentPasswordSet === false) {
-      await router.push({ name: 'my-security-payment-password' });
+      await router.push({ name: 'security-payment-password' });
     }
     return;
   }
@@ -420,6 +420,7 @@ watch(paymentPassword, (value) => {
           @keydown.space.prevent="showPaymentKeyboard = true"
         >
           <van-password-input
+            :gutter="6"
             class="withdraw-page__pin"
             :focused="showPaymentKeyboard"
             :value="paymentPassword"
@@ -688,8 +689,12 @@ watch(paymentPassword, (value) => {
   }
 
   :deep(.withdraw-page__pin .van-password-input__security) {
-    overflow: hidden;
-    border-radius: var(--radius-card);
+    overflow: visible;
+  }
+
+  :deep(.withdraw-page__pin .van-password-input__security li) {
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
   }
 
   &__notices {

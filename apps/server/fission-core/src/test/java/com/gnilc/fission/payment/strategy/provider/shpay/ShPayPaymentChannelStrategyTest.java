@@ -234,7 +234,7 @@ class ShPayPaymentChannelStrategyTest {
                         URI.create("https://api.example.test/callback"),
                         "Withdrawal " + TRANSACTION_NO,
                         new TransferRecipient(
-                                "090158", "Test Customer", "7030221", "234", "8012345678")));
+                                "090158", "Test Bank", "Test Customer", "7030221", "234", "8012345678")));
 
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
         verify(httpClient).postJson(any(), body.capture());

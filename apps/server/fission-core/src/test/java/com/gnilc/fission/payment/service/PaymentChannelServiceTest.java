@@ -60,12 +60,15 @@ class PaymentChannelServiceTest {
             return true;
         }).when(channels).save(any(PaymentChannelBo.class));
 
-        Long id = channels.create(channel(true));
+        PaymentChannelDto dto = channel(true);
+        dto.setTransferChannelCode("521");
+        Long id = channels.create(dto);
 
         assertThat(id).isEqualTo(9L);
         verify(channels).save(org.mockito.ArgumentMatchers.argThat(saved ->
                 saved.getProvider() == PaymentProvider.NEKPAY
-                        && "520".equals(saved.getProviderChannelCode())
+                        && "520".equals(saved.getCollectionChannelCode())
+                        && "521".equals(saved.getTransferChannelCode())
                         && "merchant-1".equals(saved.getMchId())
                         && "collection-secret".equals(saved.getCollectionSecret())
                         && "transfer-secret".equals(saved.getTransferSecret())
@@ -108,7 +111,8 @@ class PaymentChannelServiceTest {
         }).when(channels).save(any(PaymentChannelBo.class));
         PaymentChannelDto dto = channel(true);
         dto.setProvider(PaymentProvider.SHPAY);
-        dto.setProviderChannelCode(null);
+        dto.setCollectionChannelCode(null);
+        dto.setTransferChannelCode(null);
         dto.setMchId("6292584686667904");
         dto.setAppId("6293704266165152");
 
@@ -116,7 +120,7 @@ class PaymentChannelServiceTest {
 
         verify(channels).save(org.mockito.ArgumentMatchers.argThat(saved ->
                 saved.getProvider() == PaymentProvider.SHPAY
-                        && saved.getProviderChannelCode() == null
+                        && saved.getCollectionChannelCode() == null
                         && "6292584686667904".equals(saved.getMchId())
                         && "6293704266165152".equals(saved.getAppId())));
     }
@@ -132,13 +136,15 @@ class PaymentChannelServiceTest {
         dto.setProvider(PaymentProvider.XINGQIUPAY);
         dto.setMchId("M-test");
         dto.setAppId("app_test");
-        dto.setProviderChannelCode(null);
+        dto.setCollectionChannelCode(null);
+        dto.setTransferChannelCode(null);
         assertThat(channels.create(dto)).isEqualTo(11L);
         verify(channels).save(org.mockito.ArgumentMatchers.argThat(saved ->
                 saved.getProvider() == PaymentProvider.XINGQIUPAY
-                        && saved.getProviderChannelCode() == null
+                        && saved.getCollectionChannelCode() == null
                         && "app_test".equals(saved.getAppId())));
-        dto.setProviderChannelCode("fixed-code");
+        dto.setCollectionChannelCode("fixed-code");
+        dto.setTransferChannelCode("fixed-code");
         assertThatThrownBy(() -> channels.create(dto)).isInstanceOf(InvalidArgumentException.class);
     }
 
@@ -146,12 +152,14 @@ class PaymentChannelServiceTest {
     void shpayRejectsNonCanonicalLongIdentifiers() {
         PaymentChannelDto invalidMerchant = channel(true);
         invalidMerchant.setProvider(PaymentProvider.SHPAY);
-        invalidMerchant.setProviderChannelCode(null);
+        invalidMerchant.setCollectionChannelCode(null);
+        invalidMerchant.setTransferChannelCode(null);
         invalidMerchant.setMchId("merchant-1");
         invalidMerchant.setAppId("6293704266165152");
         PaymentChannelDto invalidApp = channel(true);
         invalidApp.setProvider(PaymentProvider.SHPAY);
-        invalidApp.setProviderChannelCode(null);
+        invalidApp.setCollectionChannelCode(null);
+        invalidApp.setTransferChannelCode(null);
         invalidApp.setMchId("6292584686667904");
         invalidApp.setAppId("06293704266165152");
 
@@ -265,7 +273,8 @@ class PaymentChannelServiceTest {
         }).when(channels).save(any(PaymentChannelBo.class));
         PaymentChannelDto dto = channel(true);
         dto.setTitle("𐐀".repeat(100));
-        dto.setProviderChannelCode("c".repeat(191));
+        dto.setCollectionChannelCode("c".repeat(191));
+        dto.setTransferChannelCode("c".repeat(191));
         dto.setMchId("𐐀".repeat(191));
 
         assertThat(channels.create(dto)).isEqualTo(9L);
@@ -278,7 +287,8 @@ class PaymentChannelServiceTest {
         PaymentChannelDto whitespace = channel(true);
         whitespace.setMchId(" ");
         PaymentChannelDto overlong = channel(true);
-        overlong.setProviderChannelCode("c".repeat(192));
+        overlong.setCollectionChannelCode("c".repeat(192));
+        overlong.setTransferChannelCode("c".repeat(192));
 
         assertThatThrownBy(() -> channels.create(whitespace))
                 .isInstanceOf(InvalidArgumentException.class);
@@ -303,7 +313,7 @@ class PaymentChannelServiceTest {
         assertThat(current.getTransferSecret()).isEqualTo("transfer-secret");
         assertThat(current.getEnabled()).isFalse();
         assertThat(current.getProvider()).isEqualTo(PaymentProvider.NEKPAY);
-        assertThat(current.getProviderChannelCode()).isEqualTo("520");
+        assertThat(current.getCollectionChannelCode()).isEqualTo("520");
     }
 
     @Test
@@ -330,15 +340,57 @@ class PaymentChannelServiceTest {
     }
 
     @Test
-    void updateRejectsAChangedProviderChannelCode() {
+    void updateAllowsIndependentCollectionAndTransferCodes() {
         PaymentChannelBo current = persistedChannel();
         doReturn(current).when(channels).getById(9L);
+        doReturn(true).when(channels).updateById(any(PaymentChannelBo.class));
         PaymentChannelDto dto = channel(true);
-        dto.setProviderChannelCode("523");
+        dto.setCollectionChannelCode("COLLECT-NEW");
+        dto.setTransferChannelCode("TRANSFER-NEW");
 
+        channels.update(9L, dto);
+
+        assertThat(current.getCollectionChannelCode()).isEqualTo("COLLECT-NEW");
+        assertThat(current.getTransferChannelCode()).isEqualTo("TRANSFER-NEW");
+    }
+
+    @Test
+    void bothOperationCodesAreRequiredForFixedCodeProviders() {
+        PaymentChannelDto dto = channel(true);
+        dto.setTransferChannelCode(null);
+        assertThatThrownBy(() -> channels.create(dto)).isInstanceOf(InvalidArgumentException.class);
+        dto.setTransferChannelCode("521");
+        dto.setCollectionChannelCode(null);
+        assertThatThrownBy(() -> channels.create(dto)).isInstanceOf(InvalidArgumentException.class);
+        verify(channels, never()).save(any());
+    }
+
+    @Test
+    void changingCodesDoesNotAllowChangingTheProvider() {
+        doReturn(persistedChannel()).when(channels).getById(9L);
+        PaymentChannelDto dto = channel(true);
+        dto.setProvider(PaymentProvider.WATCHPAY);
         assertThatThrownBy(() -> channels.update(9L, dto))
                 .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Payment provider and provider identity cannot be changed.");
+                .hasMessage("Payment Provider and App ID cannot be changed.");
+    }
+
+    @Test
+    void appBasedProviderStillRejectsChangingAppId() {
+        PaymentChannelBo current = persistedChannel();
+        current.setProvider(PaymentProvider.XINGQIUPAY);
+        current.setAppId("app-original");
+        current.setCollectionChannelCode(null);
+        current.setTransferChannelCode(null);
+        doReturn(current).when(channels).getById(9L);
+        PaymentChannelDto dto = channel(true);
+        dto.setProvider(PaymentProvider.XINGQIUPAY);
+        dto.setCollectionChannelCode(null);
+        dto.setTransferChannelCode(null);
+        dto.setAppId("app-changed");
+        assertThatThrownBy(() -> channels.update(9L, dto))
+                .isInstanceOf(InvalidArgumentException.class)
+                .hasMessage("Payment Provider and App ID cannot be changed.");
     }
 
     @Test
@@ -370,7 +422,8 @@ class PaymentChannelServiceTest {
         PaymentChannelDto dto = new PaymentChannelDto();
         dto.setTitle("NekPay Nigeria");
         dto.setProvider(PaymentProvider.NEKPAY);
-        dto.setProviderChannelCode("520");
+        dto.setCollectionChannelCode("520");
+        dto.setTransferChannelCode("520");
         dto.setMchId("merchant-1");
         dto.setCollectionSecret("collection-secret");
         dto.setTransferSecret("transfer-secret");
@@ -384,7 +437,8 @@ class PaymentChannelServiceTest {
         channel.setId(9L);
         channel.setTitle("NekPay Nigeria");
         channel.setProvider(PaymentProvider.NEKPAY);
-        channel.setProviderChannelCode("520");
+        channel.setCollectionChannelCode("520");
+        channel.setTransferChannelCode("520");
         channel.setMchId("merchant-1");
         channel.setCollectionSecret("collection-secret");
         channel.setTransferSecret("transfer-secret");

@@ -80,7 +80,7 @@ describe('bank account views', () => {
   it('keeps the change action but directs the Customer to their manager', async () => {
     const { router, wrapper } = await mountView(
       BankAccountView,
-      '/my/bank-account',
+      '/bank-account',
     );
 
     expect(wrapper.findAll('.bank-account-view__account')).toHaveLength(1);
@@ -100,10 +100,7 @@ describe('bank account views', () => {
   });
 
   it('keeps payment verification out of the saved account fields', async () => {
-    const { wrapper } = await mountView(
-      BankAccountBind,
-      '/my/bank-account/bind',
-    );
+    const { wrapper } = await mountView(BankAccountBind, '/bank-account/bind');
 
     expect(wrapper.findAll('.bank-account-bind__setting')).toHaveLength(4);
     expect(wrapper.text()).toContain('账户持有人');
@@ -119,7 +116,7 @@ describe('bank account views', () => {
   it('saves automatically after entering the six-digit payment password', async () => {
     const { router, wrapper } = await mountView(
       BankAccountBind,
-      '/my/bank-account/bind',
+      '/bank-account/bind',
     );
 
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
@@ -193,8 +190,8 @@ describe('bank account views', () => {
     const history = createWebHistory();
     const { router, wrapper } = await mountView(
       BankAccountBind,
-      '/my/bank-account/bind',
-      ['/my', '/my/bank-account'],
+      '/bank-account/bind',
+      ['/my', '/bank-account'],
       history,
     );
 
@@ -223,7 +220,7 @@ describe('bank account views', () => {
   it('directs an unset Customer to the Customer payment-password page', async () => {
     const { router, wrapper } = await mountView(
       BankAccountBind,
-      '/my/bank-account/bind',
+      '/bank-account/bind',
     );
     const push = vi.spyOn(router, 'push').mockResolvedValue(undefined);
     useAuthStore().userInfo = {
@@ -241,14 +238,14 @@ describe('bank account views', () => {
     await wrapper.get('.bank-account-bind__form').trigger('submit');
     await flushPromises();
 
-    expect(push).toHaveBeenCalledWith({ name: 'my-security-payment-password' });
+    expect(push).toHaveBeenCalledWith({ name: 'security-payment-password' });
     expect(financeApi.bindWithdrawalAccount).not.toHaveBeenCalled();
   });
 
   it('refreshes Customer identity and redirects when the backend reports an unset password', async () => {
     const { router, wrapper } = await mountView(
       BankAccountBind,
-      '/my/bank-account/bind',
+      '/bank-account/bind',
     );
     const auth = useAuthStore();
     const currentCustomer = {
@@ -283,14 +280,14 @@ describe('bank account views', () => {
     await flushPromises();
 
     expect(auth.getUserInfo).toHaveBeenCalled();
-    expect(router.currentRoute.value.name).toBe('my-security-payment-password');
+    expect(router.currentRoute.value.name).toBe('security-payment-password');
   });
 
   it('selects a bank in the binding popup and preserves the draft when Back closes it', async () => {
     const { router, wrapper } = await mountView(
       BankAccountBind,
-      '/my/bank-account/bind',
-      ['/my/bank-account'],
+      '/bank-account/bind',
+      ['/bank-account'],
     );
     await wrapper.get('input[name="accountHolder"]').setValue('Amina Bello');
     await wrapper.get('.bank-account-bind__bank').trigger('click');
@@ -305,7 +302,7 @@ describe('bank account views', () => {
     await vi.waitFor(() =>
       expect(router.currentRoute.value.query.bank).toBeUndefined(),
     );
-    expect(router.currentRoute.value.path).toBe('/my/bank-account/bind');
+    expect(router.currentRoute.value.path).toBe('/bank-account/bind');
     expect(bankAccountDraft.paymentBankId).toBe('1');
     expect(bankAccountDraft.accountHolder).toBe('Amina Bello');
     await wrapper.get('.bank-account-bind__bank').trigger('click');
@@ -316,12 +313,12 @@ describe('bank account views', () => {
     await vi.waitFor(() =>
       expect(wrapper.findComponent(BankSelector).exists()).toBe(false),
     );
-    expect(router.currentRoute.value.path).toBe('/my/bank-account/bind');
+    expect(router.currentRoute.value.path).toBe('/bank-account/bind');
     expect(bankAccountDraft.accountHolder).toBe('Amina Bello');
   });
 
   it('keeps bank results in place while a new search is pending', async () => {
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind');
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind');
     vi.useFakeTimers();
     try {
       financeApi.getPaymentBankPage.mockReturnValueOnce(new Promise(() => {}));
@@ -340,7 +337,7 @@ describe('bank account views', () => {
   });
 
   it('retries a failed replacement before allowing another bank page', async () => {
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind');
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind');
     financeApi.getPaymentBankPage.mockRejectedValueOnce(
       new Error('search failed'),
     );
@@ -376,8 +373,8 @@ describe('bank account views', () => {
   });
 
   it('loads and appends server Payment Bank pages', async () => {
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind', [
-      '/my/bank-account/bind',
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind', [
+      '/bank-account/bind',
     ]);
 
     expect(financeApi.getPaymentBankPage).toHaveBeenCalledWith(
@@ -409,7 +406,7 @@ describe('bank account views', () => {
   });
 
   it('stops automatic loading when a later Payment Bank page fails', async () => {
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind');
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind');
     financeApi.getPaymentBankPage.mockRejectedValueOnce(
       new Error('page two failed'),
     );
@@ -423,7 +420,7 @@ describe('bank account views', () => {
   });
 
   it('clears a load-more error when a new Payment Bank search starts', async () => {
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind');
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind');
     financeApi.getPaymentBankPage
       .mockRejectedValueOnce(new Error('page two failed'))
       .mockResolvedValueOnce(
@@ -447,7 +444,7 @@ describe('bank account views', () => {
   });
 
   it('debounces Bank Name searches and aborts the replaced request', async () => {
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind');
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind');
     financeApi.getPaymentBankPage
       .mockReturnValueOnce(
         new Promise<ReturnType<typeof paymentBankPage>>(() => {}),
@@ -504,7 +501,7 @@ describe('bank account views', () => {
         resolvePageTwo = resolve;
       },
     );
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind');
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind');
     financeApi.getPaymentBankPage.mockReturnValueOnce(pageTwo);
     wrapper.findComponent(List).vm.$emit('load');
     await nextTick();
@@ -524,7 +521,7 @@ describe('bank account views', () => {
   });
 
   it('cancels a pending Bank Name search when unmounted', async () => {
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind');
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind');
     vi.useFakeTimers();
 
     try {
@@ -551,7 +548,7 @@ describe('bank account views', () => {
         resolvePageTwo = resolve;
       },
     );
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind');
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind');
     bankAccountDraft.paymentBankId = '8';
     financeApi.getPaymentBankPage
       .mockReturnValueOnce(pageTwo)
@@ -597,7 +594,7 @@ describe('bank account views', () => {
         resolveAccessSearch = resolve;
       },
     );
-    const { wrapper } = await mountView(BankSelector, '/my/bank-account/bind');
+    const { wrapper } = await mountView(BankSelector, '/bank-account/bind');
     bankAccountDraft.paymentBankId = '8';
     financeApi.getPaymentBankPage
       .mockReturnValueOnce(accessSearch)
@@ -679,17 +676,17 @@ describe('bank account views', () => {
         {
           component: BankAccountView,
           name: 'bank-account',
-          path: '/my/bank-account',
+          path: '/bank-account',
         },
         {
           component: BankAccountBind,
           name: 'bank-account-bind',
-          path: '/my/bank-account/bind',
+          path: '/bank-account/bind',
         },
         {
           component: { template: '<div />' },
-          name: 'my-security-payment-password',
-          path: '/my/security/payment-password',
+          name: 'security-payment-password',
+          path: '/security/payment-password',
         },
       ],
     });

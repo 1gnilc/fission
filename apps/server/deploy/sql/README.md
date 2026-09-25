@@ -4,7 +4,40 @@
 
 历史生产库使用 `upgrade/` 下与其明确基线匹配的增量脚本升级，不能用当前空库初始化序列代替。
 
-当前生产基线是 `qint_0917`：生产环境的 1:1 副本，2026-09-17 核对，MySQL 8.0.37。本次 KakaPay 与提现联系方式升级只执行一份脚本：
+## qint_0922 升级到 e78775d8
+
+2026-09-22 只读核对的生产副本 `qint_0922` 已完成 KakaPay、提现联系方式和银行同步升级。此次只执行 [`2026-09-22-qint-0922-to-e78775d8.sql`](upgrade/2026-09-22-qint-0922-to-e78775d8.sql)，升级到 `main` 的 `e78775d8f59ef09cca49999aa7060a5825517fe4`：
+
+```bash
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/upgrade/2026-09-22-qint-0922-to-e78775d8.sql
+```
+
+执行前停止应用写入并备份，使用 mysql 客户端且不加 `--force`。脚本仅扩展 XingQiuPay 约束并删除支付通道的六项地址配置，保留全部记录、独立密钥和交易地址快照。它替代此基线上的两份 `2026-09-18` 升级；不要重复执行这些旧脚本，也不要重跑 KakaPay 手机号修复、银行同步初始化或空库初始化。DDL 隐式提交，失败后应停止并检查，不能依靠事务整体回滚。完成 SQL 后部署匹配的新代码，旧代码不能继续使用已删除的地址字段。
+
+数据库只能证明它与 `8304e724` / `8e56b0ba` 的数据库版本相容，不能唯一还原应用交付 SHA。版本证据、升级范围和隔离验证结果见 [qint_0922 核对记录](upgrade/2026-09-22-qint-0922-baseline.md)。
+
+## 支付银行手动同步权限
+
+部署手动同步入口前，执行 [`2026-09-22-payment-bank-synchronize-action.sql`](upgrade/2026-09-22-payment-bank-synchronize-action.sql)。若从 `qint_0922` 升级，先完成上述到 `e78775d8` 的结构升级，再执行本脚本。先备份并停止应用写入，使用 mysql 客户端且不加 `--force`。本脚本可重复执行，仅新增同步接口、按钮、文案及 `finance:payment-bank:manage` 角色的两项授权，不修改用户角色或支付数据。完成后清除部署 Redis 中的 `sys:admin:menu-access-codes:*` 和 `sys:admin:menu-routes:*` 缓存再启动应用。
+
+“同步银行”按钮位于导入左侧，确认后同步执行。结果显示成功/失败的 Provider 数量，无可用同步来源时给出提示。复用定时任务的通道选择、锁、原子覆盖与失败后继续处理其他 Provider 的规则；不增加新的角色，不向 Admin 基线或只读依赖角色授权。
+
+## DxPay 增量升级
+
+完成 XingQiuPay 与 Provider 固定地址升级后，执行 [`2026-09-23-add-dxpay.sql`](upgrade/2026-09-23-add-dxpay.sql)。从 `qint_0922` 原始副本开始时，先完成上文到 `e78775d8` 的升级。本脚本仅扩展三张表的 Provider 约束，允许 `dxpay`，不新增业务字段、不写入商户或密钥、不修改银行数据和角色授权；可重复执行。银行 Excel 及后台配置见 [DxPay 接入说明](../../../../docs/channel/dxpay/README.md)。
+
+## 收款与转账通道编码拆分
+
+完成上述 DxPay 升级后，停止应用写入并执行 [`2026-09-24-split-payment-channel-codes.sql`](upgrade/2026-09-24-split-payment-channel-codes.sql)，再部署对应版本并启动应用。新建数据库直接使用当前初始化脚本，无需执行历史升级。不要在本次升级后重新执行旧的 XingQiuPay 配置约束迁移。
+
+脚本将支付通道的旧编码原样复制到 `collection_channel_code` 和 `transfer_channel_code`，删除配置表中的旧列，保留 App ID 类型通道的空值及全部历史交易快照。完成后可分别修改两个编码，组合须在同一 Provider 内唯一。脚本可重复执行且不会重置后续修改；DDL 隐式提交，使用 mysql 客户端时不要加 `--force`。此次未向开发或生产数据库执行该脚本。
+
+已在隔离 MySQL 中验证七个 Provider 的旧编码复制、空值及原有字段保留、历史交易快照不变、重复执行不覆盖修改，以及双编码组合唯一性。标准 `pnpm test`、完整 `pnpm verify:server`、Admin 测试、类型检查、生产构建、格式与 lint 均通过；此次未运行全栈浏览器测试。
+
+## qint_0917 历史升级路径
+
+历史生产基线 `qint_0917` 是生产环境的 1:1 副本，2026-09-17 核对，MySQL 8.0.37。从该基线开始的 KakaPay 与提现联系方式升级执行：
 
 ```bash
 mysql --host=<host> --user=<user> --password --database=<database> \
@@ -65,7 +98,7 @@ mysql --host=<host> --user=<user> --password --database=<database> \
 
 ## 脚本说明
 
-`qint_0917` 的升级入口为 [`upgrade/2026-09-17-qint-0917-to-kakapay.sql`](upgrade/2026-09-17-qint-0917-to-kakapay.sql)，适用范围及执行要求见上文。新建数据库直接使用下方初始化序列，无需执行历史升级脚本。
+`qint_0922` 和 `qint_0917` 分别使用上文明确的升级路径，不要混用。新建数据库直接使用下方初始化序列，无需执行历史升级脚本。
 
 ### `01_rbac.sql`
 
@@ -194,7 +227,7 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `21_admin_capability_roles.sql`
 
-作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、208 条 Role-Permission 和 154 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 28 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
+作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 30 个 built-in Role（2 个 Baseline、28 个模块级 Management Role）、209 条 Role-Permission 和 155 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 28 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
 
 ## 首次部署
 
@@ -313,7 +346,7 @@ ORDER BY name;
 - `19_market.sql` 会恢复 Market Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或删除 Market 业务数据；
 - `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 21 个顶层分页列表页启用页面缓存；
 - `20_admin_operations.sql` 会恢复运营统计 Permission、三个指定 Admin User 及其 mandatory `admin`，但不维护普通 Role assignments；
-- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、208 条 Role-Permission 和 154 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 28 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
+- `21_admin_capability_roles.sql` 会精确恢复 30 个 built-in Role、209 条 Role-Permission 和 155 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 28 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 
@@ -352,4 +385,4 @@ mvn verify
 
 ### Payment Bank synchronization upgrade
 
-For an existing database, run `upgrade/2026-09-17-payment-bank-synchronization.sql` once before deploying the updated Server. It adds the optional Bank List Query Endpoint/Secret without restricting the number of configured channels per Provider. Existing channels remain unconfigured. In Payment Channel management, configure SHPay’s bank-list URL and its query secret on the desired channels; its existing Merchant ID and App ID identify requests. Each run selects the first enabled, fully configured channel per Provider by priority descending and ID ascending. Clearing the URL or disabling a channel excludes it from selection. The first scheduled run is 45 minutes after startup, followed by a 45-minute delay after each run. No live Provider credentials are supplied by this migration.
+`upgrade/2026-09-17-payment-bank-synchronization.sql` is a historical step for databases that do not yet have bank-query configuration. The `qint_0922` baseline already contains those fields and must not rerun it. Under the current fixed-endpoint model, configure the independent Bank List Query Secret for a supported Provider; the Provider code owns its URL. Each run selects the first enabled channel with that secret per Provider, ordered by priority descending and ID ascending. The first scheduled run is 45 minutes after startup, followed by a 45-minute delay after each run. These upgrades supply no merchant credentials.

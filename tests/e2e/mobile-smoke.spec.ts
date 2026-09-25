@@ -59,7 +59,7 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   await page.locator('input[name="confirmation"]').fill(PASSWORD);
   await page.locator('input[name="inviteCode"]').fill('666888');
   await page.getByRole('link', { name: 'Privacy Policy' }).click();
-  await expect(page).toHaveURL(/\/#\/my\/privacy-policy$/u);
+  await expect(page).toHaveURL(/\/#\/privacy-policy$/u);
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.locator('input[name="phone"]')).toHaveValue(phone);
   await expect(page.locator('input[name="password"]')).toHaveValue(PASSWORD);
@@ -86,8 +86,8 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
 
   for (const path of [
     '/#/fund/withdraw',
-    '/#/my/bank-account',
-    '/#/my/bank-account/bind?bank=select',
+    '/#/bank-account',
+    '/#/bank-account/bind?bank=select',
   ]) {
     await page.goto(path);
     const mobilePage = page.locator('main.mobile-page');
@@ -104,10 +104,10 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
     page.getByRole('heading', { exact: true, name: 'Select bank' }),
   ).toBeVisible();
   await page.getByRole('button', { exact: true, name: 'Cancel' }).click();
-  await expect(page).toHaveURL(/\/#\/my\/bank-account\/bind$/u);
+  await expect(page).toHaveURL(/\/#\/bank-account\/bind$/u);
   await expect(page.locator('input[name="accountHolder"]')).toBeVisible();
 
-  await page.goto('/#/my/setting');
+  await page.goto('/#/setting');
   await expect(page.locator('.setting-page__identity')).toContainText(
     `+234 ${phone}`,
   );
@@ -128,24 +128,24 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByText('Profile saved')).toBeVisible();
 
-  await page.goto('/#/my/security/login-password');
+  await page.goto('/#/security/login-password');
   await page.locator('input[name="currentPassword"]').fill(PASSWORD);
   await page.locator('input[name="newPassword"]').fill(PASSWORD);
   await page.locator('input[name="confirmPassword"]').fill(PASSWORD);
   await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByText('Password updated')).toBeVisible();
-  await expect(page).toHaveURL(/\/#\/my\/security$/u);
+  await expect(page).toHaveURL(/\/#\/security$/u);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
 
-  await page.goto('/#/my/security/payment-password');
+  await page.goto('/#/security/payment-password');
   await enterPaymentPassword(page, 'New password', '012345');
   await enterPaymentPassword(page, 'Confirm new password', '012345');
   const paymentPasswordSubmit = page.getByRole('button', { name: 'Verify' });
   await expect(paymentPasswordSubmit).toBeEnabled();
   await paymentPasswordSubmit.click();
   await expect(page.getByText('Password updated')).toBeVisible();
-  await expect(page).toHaveURL(/\/#\/my\/security$/u);
-  await page.goto('/#/my/security/payment-password');
+  await expect(page).toHaveURL(/\/#\/security$/u);
+  await page.goto('/#/security/payment-password');
   await expect(
     page.getByRole('button', { name: /Old password/u }),
   ).toBeVisible();
@@ -266,7 +266,7 @@ test('shared rich text and third-party support preserve authored content across 
     const aboutUpdateBody = await readApiResponse(aboutUpdate);
     expect(aboutUpdateBody.code).toBe(0);
 
-    await page.goto('/#/my/about-us');
+    await page.goto('/#/about-us');
     const richText = page.locator('.about-us-page__rich-text');
     await expect(richText).toBeVisible();
     await expect
@@ -345,7 +345,7 @@ test('shared rich text and third-party support preserve authored content across 
     await expect(
       page.locator('a[href="https://t.me/FissionSupport"]'),
     ).toBeVisible();
-    await page.goto('/#/my/about-us');
+    await page.goto('/#/about-us');
     expect(await page.evaluate(() => window.__thirdPartySupportLoads)).toBe(1);
   } finally {
     await page.request.post('/api/setting/customer-support/update', {

@@ -34,7 +34,8 @@ public class PaymentChannelBo implements Serializable {
 
     private String title;
     private PaymentProvider provider;
-    private String providerChannelCode;
+    private String collectionChannelCode;
+    private String transferChannelCode;
     private String mchId;
     private String appId;
 

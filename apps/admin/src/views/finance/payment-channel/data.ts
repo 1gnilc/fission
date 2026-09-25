@@ -26,9 +26,14 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.PaymentChannel> {
       title: $t('page.finance.paymentChannel.fields.provider'),
     },
     {
-      field: 'providerChannelCode',
+      field: 'collectionChannelCode',
       minWidth: 150,
-      title: $t('page.finance.paymentChannel.fields.providerChannelCode'),
+      title: $t('page.finance.paymentChannel.fields.collectionChannelCode'),
+    },
+    {
+      field: 'transferChannelCode',
+      minWidth: 150,
+      title: $t('page.finance.paymentChannel.fields.transferChannelCode'),
     },
     {
       field: 'mchId',

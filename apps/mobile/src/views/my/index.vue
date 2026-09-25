@@ -47,7 +47,7 @@ const quickActions: QuickAction[] = [
   {
     icon: 'credit-pay',
     label: 'my.bank',
-    to: '/my/bank-account',
+    to: '/bank-account',
   },
   {
     icon: 'orders-o',
@@ -59,11 +59,11 @@ const quickActions: QuickAction[] = [
 const menuItems: QuickAction[] = [
   { icon: 'friends-o', label: 'my.invite', to: '/invite' },
   { icon: 'gift-o', label: 'my.lottery' },
-  { icon: 'shield-o', label: 'my.security', to: '/my/security' },
+  { icon: 'shield-o', label: 'my.security', to: '/security' },
   {
     icon: 'hotel-o',
     label: 'my.companyProfile',
-    to: '/my/about-us',
+    to: '/about-us',
   },
 ];
 
@@ -114,7 +114,7 @@ function showComingSoon() {
         <RouterLink
           class="my-page__avatar"
           :aria-label="t('setting.open')"
-          to="/my/setting"
+          to="/setting"
         >
           <img
             v-if="auth.userInfo?.avatarUrl"
@@ -138,7 +138,7 @@ function showComingSoon() {
         <RouterLink
           class="my-page__settings"
           :aria-label="t('setting.open')"
-          to="/my/setting"
+          to="/setting"
         >
           <van-icon
             class="my-page__settings-icon"

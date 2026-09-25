@@ -8,6 +8,9 @@ import com.gnilc.fission.payment.http.PaymentProviderHttpClient;
 import com.gnilc.fission.payment.http.ProviderHttpResponse;
 import com.gnilc.fission.payment.service.ProviderCallbackLogService;
 import com.gnilc.fission.payment.service.PaymentSubTransactionApplication;
+import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
+import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
+import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.strategy.collection.CollectionCallbackConfig;
 import com.gnilc.fission.payment.strategy.collection.CollectionCallbackContext;
 import com.gnilc.fission.payment.strategy.collection.CollectionOrderQueryRequest;
@@ -37,6 +40,8 @@ import com.gnilc.fission.payment.strategy.exception.PaymentQueryExecutionExcepti
 import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -205,6 +210,53 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 new MockHttpServletResponse());
 
         verify(subTransactions, never()).apply(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"9.50", "12.00"})
+    void collectionCallbackPassesActualAmountIndependentlyOfOriginalAmount(String paid) throws Exception {
+        Map<String, String> fields = signedCollectionCallback();
+        fields.put("amount", paid);
+        fields.put("sign", signer.sign(fields, SECRET));
+        when(subTransactions.apply(any())).thenReturn(
+                new PaymentSubTransactionResult(PaymentSubTransactionStatus.APPLIED, 1L));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(collectionCallbackContext(), formRequest(fields), response);
+
+        ArgumentCaptor<VerifiedPaymentSubTransaction> command =
+                ArgumentCaptor.forClass(VerifiedPaymentSubTransaction.class);
+        verify(subTransactions).apply(command.capture());
+        assertThat(command.getValue().getAmount()).isEqualByComparingTo(paid);
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getContentAsString()).isEqualTo("success");
+    }
+
+    @Test
+    void collectionCallbackStillRejectsMismatchedOriginalAmount() throws Exception {
+        Map<String, String> fields = signedCollectionCallback();
+        fields.put("oriAmount", "11.00");
+        fields.put("sign", signer.sign(fields, SECRET));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(collectionCallbackContext(), formRequest(fields), response);
+
+        verifyNoInteractions(subTransactions);
+        assertThat(response.getStatus()).isEqualTo(400);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-1", "invalid", "0.0000001", "100000000000000000"})
+    void collectionCallbackRejectsInvalidActualAmountBeforeApplication(String paid) throws Exception {
+        Map<String, String> fields = signedCollectionCallback();
+        fields.put("amount", paid);
+        fields.put("sign", signer.sign(fields, SECRET));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        strategy.handleCollectionCallback(collectionCallbackContext(), formRequest(fields), response);
+
+        verifyNoInteractions(subTransactions);
+        assertThat(response.getStatus()).isEqualTo(400);
     }
 
     @Test
@@ -476,7 +528,7 @@ class AbstractMchMd5PaymentChannelStrategyTest {
                 URI.create("https://merchant.test/callback"),
                 "Withdrawal " + TRANSACTION_NO,
                 new TransferRecipient(
-                        "NGR044", "Synthetic Recipient", "0000000000", "234", "8012345678"));
+                        "NGR044", "Test Bank", "Synthetic Recipient", "0000000000", "234", "8012345678"));
     }
 
     private TransferChannelConfig transferConfig() {

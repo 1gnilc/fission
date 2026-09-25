@@ -7,6 +7,7 @@ import com.gnilc.fission.payment.entity.dto.PaymentBankDto;
 import com.gnilc.fission.payment.entity.dto.PaymentBankImportDto;
 import com.gnilc.fission.payment.entity.dto.PaymentBankPageDto;
 import com.gnilc.fission.payment.entity.vo.PaymentBankImportVo;
+import com.gnilc.fission.payment.entity.vo.PaymentBankSynchronizationVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
 
@@ -27,7 +28,7 @@ public interface PaymentBankService extends IService<PaymentBankBo> {
 
     boolean hasProviderBankCodes(Long paymentBankId);
 
-    void synchronizeBanks();
+    PaymentBankSynchronizationVo synchronizeBanks();
 
     PaymentBankRouting requireRouting(Long paymentBankId);
 }
