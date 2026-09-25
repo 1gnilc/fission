@@ -73,7 +73,7 @@ const fundActions: FundAction[] = [
   {
     icon: 'credit-pay',
     label: 'fund.bank',
-    to: '/my/bank-account',
+    to: '/bank-account',
   },
   {
     icon: 'orders-o',

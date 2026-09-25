@@ -5,6 +5,10 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
+import com.gnilc.common.exception.InvalidArgumentException;
+import com.gnilc.common.exception.IllegalConditionException;
+import com.gnilc.common.exception.UnknownErrorException;
+import com.gnilc.fission.payment.PaymentErrorSanitizer;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.payment.dao.PaymentBankDao;
 import com.gnilc.fission.payment.entity.bo.PaymentBankBo;
@@ -18,6 +22,7 @@ import com.gnilc.fission.payment.entity.dto.PaymentProviderBankCodeDto;
 import com.gnilc.fission.payment.entity.enums.PaymentBankImportMode;
 import com.gnilc.fission.payment.entity.enums.PaymentProvider;
 import com.gnilc.fission.payment.entity.vo.PaymentBankImportVo;
+import com.gnilc.fission.payment.entity.vo.PaymentBankSynchronizationVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
 import com.gnilc.fission.payment.entity.vo.PaymentProviderBankCodeVo;
@@ -28,7 +33,6 @@ import com.gnilc.fission.payment.service.PaymentProviderBankCodeService;
 import com.gnilc.fission.payment.strategy.PaymentChannelStrategyRegistry;
 import com.gnilc.fission.payment.strategy.PaymentProviderEndpoints;
 import com.gnilc.fission.payment.strategy.exception.PaymentQueryException;
-import com.gnilc.fission.payment.strategy.exception.UnsupportedPaymentQueryException;
 import com.gnilc.fission.payment.strategy.query.PaymentQueryConfig;
 import com.gnilc.fission.payment.strategy.query.ProviderBank;
 import lombok.extern.slf4j.Slf4j;
@@ -140,27 +144,30 @@ public class PaymentBankServiceImpl
         Preconditions.checkArgument(dto.getMode() != null,
                 i18nMessageService.get("system.payment.bank.import.mode.required"));
         List<PaymentBankImportRowDto> rows = dto.getBanks();
-        Preconditions.checkArgument(CollectionUtils.isNotEmpty(rows)
-                        && rows.size() <= MAX_IMPORT_ROWS,
-                i18nMessageService.get("system.payment.bank.import.rows.invalid"));
+        validateImportSize(rows);
+        Map<String, ProviderBank> uniqueRows = new LinkedHashMap<>();
+        validateImportRows(rows).forEach((symbol, row) ->
+                uniqueRows.put(symbol, new ProviderBank(row.getBankCode(), row.getName())));
+        return applyImport(dto.getProvider(), dto.getMode(), uniqueRows);
+    }
 
-        Map<String, PaymentBankImportRowDto> uniqueRows =
-                validateImportRows(rows);
-        if (dto.getMode() == PaymentBankImportMode.OVERWRITE) {
+    private PaymentBankImportVo applyImport(PaymentProvider provider, PaymentBankImportMode mode,
+            Map<String, ProviderBank> uniqueRows) {
+        if (mode == PaymentBankImportMode.OVERWRITE) {
             providerBankCodeService.remove(Wrappers.<PaymentProviderBankCodeBo>lambdaQuery()
-                    .eq(PaymentProviderBankCodeBo::getProvider, dto.getProvider()));
+                    .eq(PaymentProviderBankCodeBo::getProvider, provider));
         }
         int createdCount = 0;
         int mergedCount = 0;
         int unchangedCount = 0;
-        for (Map.Entry<String, PaymentBankImportRowDto> entry
+        for (Map.Entry<String, ProviderBank> entry
                 : uniqueRows.entrySet()) {
             String symbol = entry.getKey();
-            PaymentBankImportRowDto row = entry.getValue();
+            ProviderBank row = entry.getValue();
             PaymentBankBo current = getBySymbol(symbol, true);
             if (current == null) {
                 ensureProviderBankCodeAvailable(
-                        dto.getProvider(), row.getBankCode(), null);
+                        provider, row.getBankCode(), null);
                 PaymentBankBo bank = new PaymentBankBo();
                 bank.setName(row.getName());
                 bank.setSymbol(symbol);
@@ -169,13 +176,13 @@ public class PaymentBankServiceImpl
                         i18nMessageService.get(
                                 "system.payment.bank.save.failed"));
                 saveProviderBankCode(
-                        bank.getId(), dto.getProvider(), row.getBankCode());
+                        bank.getId(), provider, row.getBankCode());
                 createdCount++;
                 continue;
             }
 
             PaymentProviderBankCodeBo existing = findProviderBankCode(
-                    current.getId(), dto.getProvider());
+                    current.getId(), provider);
             if (existing != null) {
                 Preconditions.checkArgument(
                         existing.getBankCode().equals(row.getBankCode()),
@@ -185,9 +192,9 @@ public class PaymentBankServiceImpl
                 continue;
             }
             ensureProviderBankCodeAvailable(
-                    dto.getProvider(), row.getBankCode(), current.getId());
+                    provider, row.getBankCode(), current.getId());
             saveProviderBankCode(
-                    current.getId(), dto.getProvider(), row.getBankCode());
+                    current.getId(), provider, row.getBankCode());
             mergedCount++;
         }
         return new PaymentBankImportVo(
@@ -239,9 +246,10 @@ public class PaymentBankServiceImpl
     }
 
     @Override
-    public void synchronizeBanks() {
+    public PaymentBankSynchronizationVo synchronizeBanks() {
         // Hold the catalog lock through fetching so an older response cannot overwrite a later edit.
-        locked(() -> {
+        return locked(() -> {
+            PaymentBankSynchronizationVo result = new PaymentBankSynchronizationVo();
             EnumSet<PaymentProvider> queriedProviders = EnumSet.noneOf(PaymentProvider.class);
             for (PaymentChannelBo channel : channels.listEnabled()) {
                 URI endpoint = PaymentProviderEndpoints.forProvider(channel.getProvider()).getBankListQuery();
@@ -256,32 +264,66 @@ public class PaymentBankServiceImpl
                 if (!queriedProviders.add(channel.getProvider())) {
                     continue;
                 }
+                String stage = "QUERY";
                 try {
                     List<ProviderBank> banks = strategies.require(channel.getProvider()).queryBanks(
                             new PaymentQueryConfig(channel.getMchId(), channel.getAppId(),
-                                    channel.getProviderChannelCode(),
-                                    endpoint,
-                                    channel.getBankListQuerySecret()));
-                    PaymentBankImportDto batch = new PaymentBankImportDto();
-                    batch.setProvider(channel.getProvider());
-                    batch.setMode(PaymentBankImportMode.OVERWRITE);
-                    batch.setBanks(banks.stream().map(bank -> {
-                        PaymentBankImportRowDto row = new PaymentBankImportRowDto();
-                        row.setName(bank.getName());
-                        row.setBankCode(bank.getBankCode());
-                        return row;
-                    }).toList());
-                    transactionTemplate.execute(status -> importBatch(batch));
-                } catch (UnsupportedPaymentQueryException exception) {
-                    log.debug("Bank list query unsupported: provider={}", channel.getProvider());
+                                    null, endpoint, channel.getBankListQuerySecret()));
+                    stage = "IMPORT";
+                    transactionTemplate.execute(status -> applyImport(channel.getProvider(), PaymentBankImportMode.OVERWRITE,
+                            validateSynchronizedRows(channel.getProvider(), banks)));
+                    result.setSucceededCount(result.getSucceededCount() + 1);
                 } catch (PaymentQueryException | RuntimeException failure) {
-                    // Provider payloads and signed URLs must not enter ordinary logs.
-                    log.error("Bank list synchronization failed: provider={}, channelId={}, errorType={}",
-                            channel.getProvider(), channel.getId(), failure.getClass().getSimpleName());
+                    result.setFailedCount(result.getFailedCount() + 1);
+                    String diagnostic = failure instanceof PaymentQueryException
+                            || ("IMPORT".equals(stage) && (failure instanceof InvalidArgumentException
+                            || failure instanceof IllegalConditionException || failure instanceof UnknownErrorException))
+                            ? failure.getMessage() : "BANK_SYNCHRONIZATION_FAILED";
+                    log.error("Bank list synchronization failed: provider={}, channelId={}, stage={}, errorType={}, reason={}",
+                            channel.getProvider(), channel.getId(), stage, failure.getClass().getSimpleName(),
+                            PaymentErrorSanitizer.sanitize(diagnostic, "BANK_SYNCHRONIZATION_FAILED"),
+                            PaymentErrorSanitizer.forLogging(failure));
                 }
             }
-            return null;
+            return result;
         });
+    }
+
+    private void validateImportSize(List<?> rows) {
+        Preconditions.checkArgument(CollectionUtils.isNotEmpty(rows) && rows.size() <= MAX_IMPORT_ROWS,
+                i18nMessageService.get("system.payment.bank.import.rows.invalid"));
+    }
+
+    private Map<String, ProviderBank> validateSynchronizedRows(PaymentProvider provider, List<ProviderBank> rows) {
+        validateImportSize(rows);
+        Map<String, ProviderBank> selected = new LinkedHashMap<>();
+        Map<String, String> symbolsByCode = new HashMap<>();
+        for (int index = 0; index < rows.size(); index++) {
+            ProviderBank row = rows.get(index);
+            int position = index + 1;
+            Preconditions.checkArgument(row != null,
+                    i18nMessageService.get("system.payment.bank.import.row.required", position));
+            String name = StringUtils.normalizeSpace(row.getName());
+            Preconditions.checkArgument(isValidBankName(name),
+                    i18nMessageService.get("system.payment.bank.import.row.name.invalid", position));
+            String code = row.getBankCode();
+            Preconditions.checkArgument(isValidProviderBankCode(code),
+                    i18nMessageService.get("system.payment.bank.import.row.bankCode.invalid", position));
+            String symbol = toSymbol(name);
+            String existingSymbol = symbolsByCode.putIfAbsent(code, symbol);
+            Preconditions.checkArgument(existingSymbol == null || existingSymbol.equals(symbol),
+                    i18nMessageService.get("system.payment.bank.import.code.conflict", position));
+            ProviderBank candidate = new ProviderBank(code, name);
+            ProviderBank previous = selected.putIfAbsent(symbol, candidate);
+            if (previous != null && !previous.getBankCode().equals(code)) {
+                PaymentBankBo bank = getBySymbol(symbol, true);
+                PaymentProviderBankCodeBo existing = bank == null ? null : findProviderBankCode(bank.getId(), provider);
+                if (existing != null && existing.getBankCode().equals(code)) {
+                    selected.put(symbol, candidate);
+                }
+            }
+        }
+        return selected;
     }
 
     private <T> T write(Supplier<T> work) {
@@ -434,10 +476,11 @@ public class PaymentBankServiceImpl
     }
 
     private boolean isValidBankCode(String value) {
-        return value != null
-                && !value.isEmpty()
-                && value.codePointCount(0, value.length()) <= 191
-                && !hasBoundaryWhitespace(value);
+        return isValidProviderBankCode(value) && !hasBoundaryWhitespace(value);
+    }
+
+    private boolean isValidProviderBankCode(String value) {
+        return StringUtils.isNotBlank(value) && value.codePointCount(0, value.length()) <= 191;
     }
 
     private boolean hasBoundaryWhitespace(String value) {

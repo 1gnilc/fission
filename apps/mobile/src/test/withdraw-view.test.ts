@@ -179,13 +179,13 @@ describe('withdraw view', () => {
         },
         {
           component: { template: '<div />' },
-          name: 'my-security-payment-password',
-          path: '/my/security/payment-password',
+          name: 'security-payment-password',
+          path: '/security/payment-password',
         },
         {
           component: { template: '<div />' },
           name: 'bank-account',
-          path: '/my/bank-account',
+          path: '/bank-account',
         },
       ],
     });

@@ -27,7 +27,7 @@ describe('register view', () => {
         {
           component: RouteStub,
           name: 'privacy-policy',
-          path: '/my/privacy-policy',
+          path: '/privacy-policy',
         },
       ],
     });
@@ -55,7 +55,7 @@ describe('register view', () => {
         {
           component: RouteStub,
           name: 'privacy-policy',
-          path: '/my/privacy-policy',
+          path: '/privacy-policy',
         },
       ],
     });
@@ -93,7 +93,7 @@ describe('register view', () => {
         {
           component: PrivacyPolicyView,
           name: 'privacy-policy',
-          path: '/my/privacy-policy',
+          path: '/privacy-policy',
         },
       ],
     });

@@ -110,15 +110,19 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ### Payment Channels And Transactions
 
-**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, identified by immutable Provider-specific execution identity and disabled rather than deleted. NekPay, WatchPay, Suppay, and KakaPay use Provider Channel Code; SHPay and XingQiuPay use Provider App ID. Mutable credentials and title affect only new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
+**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, disabled rather than deleted. Fixed-code Providers have independently editable Collection Channel Code and Transfer Channel Code, unique together with Payment Provider; SHPay and XingQiuPay use immutable Provider App ID. Payment Provider remains immutable. Configuration changes affect new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
 
 **Payment Channel Title**: The single human-readable name of a Payment Channel used by both Customer and Admin views. A Payment Channel has no separate internal name. _Avoid_: Display Name, Internal Name, Channel Name
 
 **Payment Channel Priority**: The non-negative integer that orders current Payment Channel lists, with larger values first and equal values resolved by Payment Channel ID ascending. It defaults to zero, may be shared by multiple Payment Channels, is not part of a Payment Channel Snapshot, determines Mobile's initial Collection choice through the existing first-option behavior, and orders Provider-compatible Transfer Channel Options. _Avoid_: Payment Channel Order, Sort Order, List Priority
 
-**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, `shpay`, `kakapay`, and `xingqiupay`, displayed as NekPay, WatchPay, Suppay, SHPay, KakaPay, and XingQiuPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
+**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, `shpay`, `kakapay`, `xingqiupay`, and `dxpay`, displayed as NekPay, WatchPay, Suppay, SHPay, KakaPay, XingQiuPay, and DxPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
 
-**Provider Channel Code**: The code assigned by a Payment Provider to a Payment Channel. Together with Payment Provider it identifies a Payment Channel and does not belong to a Payment Bank. _Avoid_: Provider Code, Payment Channel Code, Channel Code
+**Collection Channel Code**: The Provider-assigned routing code configured for initiating Collections through one Payment Channel. It is independently editable from Transfer Channel Code.
+
+**Transfer Channel Code**: The Provider-assigned routing code configured for initiating Transfers through one Payment Channel. It is independently editable from Collection Channel Code.
+
+**Provider Channel Code**: The selected operation’s Provider-assigned code frozen in one Payment Transaction. It comes from Collection Channel Code for a Collection or Transfer Channel Code for a Transfer, remains unchanged for retries and callbacks, and does not belong to a Payment Bank.
 
 **Provider App ID**: The Provider-assigned application identity configured beside Merchant ID and frozen into SHPay and XingQiuPay Payment Transaction Snapshots. It is distinct from Provider Channel Code.
 
@@ -127,6 +131,8 @@ The Customer Platform defines the Customer-facing business model delivered throu
 **Payment Bank Symbol**: The server-derived, globally unique merge key of a Payment Bank. It removes every ASCII space from the Bank Name and applies `Locale.ROOT` uppercase while preserving all other characters. It is never accepted from a client and is distinct from both Bank Name and Provider Bank Code. _Avoid_: Normalized Bank Name, Bank Code
 
 **Provider Bank Code**: The Payment Provider-scoped routing code mapped to one Payment Bank. Its identity is qualified by Payment Provider, it determines whether that Provider supports the Payment Bank, and it is frozen into a Transfer Attempt's Payment Transaction when a Payment Channel is selected. It is distinct from Provider Channel Code and is never inferred from another Provider's code. See [ADR-0034](../../docs/adr/0034-separate-payment-bank-identity-from-provider-routing-codes.md). _Avoid_: Bank Code, Payment Bank Code
+
+**Bank List Synchronization**: A Provider-sourced refresh of that Provider's bank-code mappings, distinct from manually submitted Payment Bank Import data. It retains shared Payment Bank identities and may be invoked on schedule or by an authorized Admin. Provider-supplied name variants and routing choices follow [ADR-0043](../../docs/adr/0043-preserve-bank-identity-when-provider-support-changes.md).
 
 **Bank List Synchronization Source**: The first enabled Payment Channel with complete Bank List Query configuration in Payment Channel Priority order, whose merchant identity supplies one Payment Provider’s complete supported-bank list for a synchronization run. Multiple channels may be configured, while only the selected channel is queried per Provider in that run.
 
@@ -188,7 +194,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Payment Sub-Transaction**: One immutable, verified business result beneath a Payment Transaction. A Collection Sub-Transaction is one `INITIAL` or `REPEAT` successful payment; a Transfer Sub-Transaction is the single final `SUCCEEDED` or `FAILED` result. Callback retries reuse the same Sub-Transaction.
 
-**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, Suppay, KakaPay, and XingQiuPay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
+**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, Suppay, KakaPay, XingQiuPay, and DxPay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
 
 **Collection Payment Type**: The classification of a successful Collection Payment Sub-Transaction as `INITIAL` or `REPEAT`. INITIAL success completes the parent Payment Transaction and marks the Deposit paid; REPEAT success adds funds without changing those states.
 

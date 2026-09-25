@@ -90,6 +90,7 @@ const runtime = vi.hoisted(() => ({
     getPaymentBanks: vi.fn(),
     getPaymentChannels: vi.fn(),
     importPaymentBanks: vi.fn(),
+    synchronizePaymentBanks: vi.fn(),
     queryPaymentChannelMchBalance: vi.fn(),
     getWithdrawalAmountOptions: vi.fn(),
     removeDepositAmountOption: vi.fn(),
@@ -104,6 +105,10 @@ const runtime = vi.hoisted(() => ({
     setData: vi.fn(),
   },
   confirmClose: vi.fn(),
+  confirmSynchronization: vi.fn(),
+  messageInfo: vi.fn(),
+  messageSuccess: vi.fn(),
+  messageWarning: vi.fn(),
   drawerApi: {
     close: vi.fn(),
     getData: vi.fn(),
@@ -305,8 +310,16 @@ vi.mock('element-plus', async () => {
     ElButton: Container,
     ElDialog: Container,
     ElInput: Container,
-    ElMessage: { error: runtime.messageError, success: vi.fn() },
-    ElMessageBox: { alert: runtime.alert },
+    ElMessage: {
+      error: runtime.messageError,
+      success: runtime.messageSuccess,
+      info: runtime.messageInfo,
+      warning: runtime.messageWarning,
+    },
+    ElMessageBox: {
+      alert: runtime.alert,
+      confirm: runtime.confirmSynchronization,
+    },
     ElPopover: Popover,
     ElTag: Container,
   };
@@ -385,19 +398,20 @@ describe('finance option resource workflows', () => {
         { value: 'shpay' },
         { value: 'kakapay' },
         { value: 'xingqiupay' },
+        { value: 'dxpay' },
       ],
     });
     const appId = runtime.formOptions?.schema.find(
       ({ fieldName }) => fieldName === 'appId',
     );
-    const providerChannelCode = runtime.formOptions?.schema.find(
-      ({ fieldName }) => fieldName === 'providerChannelCode',
+    const collectionChannelCode = runtime.formOptions?.schema.find(
+      ({ fieldName }) => fieldName === 'collectionChannelCode',
     );
     expect(
       appId?.dependencies?.resolve({ values: { provider: 'shpay' } }),
     ).toMatchObject({ if: true });
     expect(
-      providerChannelCode?.dependencies?.resolve({
+      collectionChannelCode?.dependencies?.resolve({
         values: { provider: 'shpay' },
       }),
     ).toMatchObject({ if: false });
@@ -405,10 +419,23 @@ describe('finance option resource workflows', () => {
       appId?.dependencies?.resolve({ values: { provider: 'xingqiupay' } }),
     ).toMatchObject({ if: true });
     expect(
-      providerChannelCode?.dependencies?.resolve({
+      collectionChannelCode?.dependencies?.resolve({
         values: { provider: 'xingqiupay' },
       }),
     ).toMatchObject({ if: false });
+    for (const name of ['collectionChannelCode', 'transferChannelCode']) {
+      const field = runtime.formOptions?.schema.find(
+        ({ fieldName }) => fieldName === name,
+      );
+      expect(
+        field?.dependencies?.resolve({
+          values: { id: '7', provider: 'dxpay' },
+        }),
+      ).toEqual({ if: true });
+      expect(
+        field?.dependencies?.resolve({ values: { provider: 'xingqiupay' } }),
+      ).toEqual({ if: false });
+    }
   });
 
   beforeEach(() => {
@@ -476,7 +503,8 @@ describe('finance option resource workflows', () => {
         mchId: 'merchant',
         priority: 0,
         provider: 'watchpay',
-        providerChannelCode: '520',
+        collectionChannelCode: '520',
+        transferChannelCode: '520',
         title: 'WatchPay',
       },
     ]);
@@ -513,6 +541,101 @@ describe('finance option resource workflows', () => {
     ).toBe(false);
     bankWrapper.unmount();
   });
+
+  it('confirms bank synchronization and prevents repeated requests until the response arrives', async () => {
+    const wrapper = mountPage(PaymentBankPage);
+    await flushPromises();
+    const buttons = wrapper.findAll('button');
+    const button = buttons.find(
+      (item) => item.text() === 'page.finance.paymentBank.synchronize',
+    );
+    if (!button) throw new Error('Synchronization button missing');
+    expect(buttons.indexOf(button)).toBeLessThan(
+      buttons.findIndex(
+        (item) => item.text() === 'page.finance.paymentBank.import',
+      ),
+    );
+    expect(runtime.accessCodes).toContain('finance:payment-bank:synchronize');
+    runtime.query.mockClear();
+    runtime.confirmSynchronization.mockRejectedValueOnce('cancel');
+    await button.trigger('click');
+    await flushPromises();
+    expect(runtime.api.synchronizePaymentBanks).not.toHaveBeenCalled();
+    expect(button.attributes('disabled')).toBeUndefined();
+    let confirm: () => void = () => {
+      throw new Error('Confirmation not started');
+    };
+    runtime.confirmSynchronization.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          confirm = resolve;
+        }),
+    );
+    let finish: (value: {
+      failedCount: number;
+      succeededCount: number;
+    }) => void = () => {
+      throw new Error('Request not started');
+    };
+    runtime.api.synchronizePaymentBanks.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await button.trigger('click');
+    expect(runtime.api.synchronizePaymentBanks).not.toHaveBeenCalled();
+    confirm();
+    await flushPromises();
+    expect(button.attributes('disabled')).toBeDefined();
+    expect(button.attributes('loading')).toBe('true');
+    await button.trigger('click');
+    expect(runtime.api.synchronizePaymentBanks).toHaveBeenCalledTimes(1);
+    finish({ failedCount: 1, succeededCount: 1 });
+    await flushPromises();
+    expect(runtime.messageWarning).toHaveBeenCalled();
+    expect(runtime.query).toHaveBeenCalledTimes(1);
+    expect(button.attributes('disabled')).toBeUndefined();
+    expect(button.attributes('loading')).toBe('false');
+    wrapper.unmount();
+  });
+
+  it.each(['rejected', 'empty', 'success'] as const)(
+    'restores bank synchronization after %s',
+    async (outcome) => {
+      const wrapper = mountPage(PaymentBankPage);
+      await flushPromises();
+      runtime.query.mockClear();
+      runtime.confirmSynchronization.mockResolvedValueOnce('confirm');
+      if (outcome === 'rejected')
+        runtime.api.synchronizePaymentBanks.mockRejectedValueOnce(
+          new Error('request failed'),
+        );
+      else
+        runtime.api.synchronizePaymentBanks.mockResolvedValueOnce({
+          succeededCount: outcome === 'success' ? 1 : 0,
+          failedCount: 0,
+        });
+      const button = wrapper
+        .findAll('button')
+        .find((item) => item.text() === 'page.finance.paymentBank.synchronize');
+      if (!button) throw new Error('Synchronization button missing');
+      await button.trigger('click');
+      await flushPromises();
+      expect(button.attributes('disabled')).toBeUndefined();
+      expect(button.attributes('loading')).toBe('false');
+      expect(runtime.messageSuccess).toHaveBeenCalledTimes(
+        outcome === 'success' ? 1 : 0,
+      );
+      expect(runtime.query).toHaveBeenCalledTimes(
+        outcome === 'success' ? 1 : 0,
+      );
+      expect(runtime.messageInfo).toHaveBeenCalledTimes(
+        outcome === 'empty' ? 1 : 0,
+      );
+      wrapper.unmount();
+    },
+  );
 
   it.each([true, false, undefined, ''])(
     'maps Payment Bank pagination and status %s through the grid proxy',
@@ -791,7 +914,8 @@ describe('finance option resource workflows', () => {
       mchId: 'merchant',
       priority: 8,
       provider: 'nekpay',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '521',
       title: 'Provider Pay',
     });
     const options = drawerOptions();
@@ -820,7 +944,8 @@ describe('finance option resource workflows', () => {
       mchId: 'merchant',
       priority: 8,
       provider: 'nekpay',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '521',
       title: 'Provider Pay',
     });
   });
@@ -844,7 +969,8 @@ describe('finance option resource workflows', () => {
       ...runtime.formValues,
       collectionSecret: 'synthetic-collection-secret',
       mchId: 'merchant-test',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
       transferSecret: 'synthetic-transfer-secret',
     };
@@ -887,7 +1013,8 @@ describe('finance option resource workflows', () => {
       ...runtime.formValues,
       collectionSecret: 'synthetic-collection-secret',
       mchId: 'merchant-test',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
       transferSecret: 'synthetic-transfer-secret',
     };
@@ -900,7 +1027,8 @@ describe('finance option resource workflows', () => {
       mchId: 'merchant-test',
       priority: 0,
       provider: 'nekpay',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
       transferSecret: 'synthetic-transfer-secret',
     });
@@ -964,7 +1092,8 @@ describe('finance option resource workflows', () => {
       bankListQuerySecret: 'bank-query-secret',
       mchBalanceQuerySecret: 'balance-query-secret',
       mchId: 'merchant-test',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
       transferOrderQuerySecret: 'transfer-query-secret',
       transferSecret: 'synthetic-transfer-secret',
@@ -989,7 +1118,8 @@ describe('finance option resource workflows', () => {
       mchId: 'merchant',
       priority: 3,
       provider: 'nekpay',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
     });
     const options = drawerOptions();
@@ -1002,7 +1132,8 @@ describe('finance option resource workflows', () => {
       mchId: 'merchant',
       priority: 3,
       provider: 'nekpay',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
     });
   });
@@ -1014,7 +1145,8 @@ describe('finance option resource workflows', () => {
       mchId: 'merchant',
       priority: 3,
       provider: 'nekpay',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
     });
     const options = drawerOptions();
@@ -1028,7 +1160,8 @@ describe('finance option resource workflows', () => {
       mchId: 'merchant',
       priority: 3,
       provider: 'nekpay',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
     });
   });
@@ -1043,7 +1176,8 @@ describe('finance option resource workflows', () => {
       enabled: true,
       mchId: 'merchant-test',
       provider: 'nekpay',
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider Pay',
       transferSecret: 'synthetic-transfer-secret',
     };

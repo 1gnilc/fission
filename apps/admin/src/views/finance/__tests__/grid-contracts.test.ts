@@ -21,7 +21,8 @@ describe('finance grid contracts', () => {
       mchId: 'merchant',
       priority: 0,
       provider: 'nekpay' as const,
-      providerChannelCode: '520',
+      collectionChannelCode: '520',
+      transferChannelCode: '520',
       title: 'Provider',
     };
     const channels = ref([channel]);

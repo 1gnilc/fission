@@ -8,7 +8,8 @@ import lombok.ToString;
 public class PaymentChannelDto {
     private String title;
     private PaymentProvider provider;
-    private String providerChannelCode;
+    private String collectionChannelCode;
+    private String transferChannelCode;
     private String mchId;
     private String appId;
 

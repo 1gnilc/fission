@@ -179,7 +179,7 @@ class CustomerFinanceSchemaIT {
         assertThat(columnDefinition("nv_payment_sub_transaction", "payment_no"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "YES");
-        assertThat(columnDefinition("nv_payment_channel", "provider_channel_code"))
+        assertThat(columnDefinition("nv_payment_channel", "collection_channel_code"))
                 .containsEntry("data_type", "varchar")
                 .containsEntry("is_nullable", "YES");
         assertThat(columnDefinition("nv_payment_transaction", "transaction_no"))
@@ -273,10 +273,10 @@ class CustomerFinanceSchemaIT {
                     + query + "_endpoint IS NOT NULL AND " + query + "_secret IS NOT NULL))");
         }
         jdbc.update("""
-                INSERT INTO nv_payment_channel (create_time, title, provider, provider_channel_code, mch_id,
+                INSERT INTO nv_payment_channel (create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id,
                     collection_endpoint, collection_secret, transfer_endpoint, transfer_secret,
                     collection_order_query_endpoint, collection_order_query_secret)
-                VALUES (UTC_TIMESTAMP(6), 'Existing', 'nekpay', '520', 'merchant',
+                VALUES (UTC_TIMESTAMP(6), 'Existing', 'nekpay', '520', '520', 'merchant',
                     'https://api.nekpayment.com/pay/web', 'collection-secret',
                     'https://api.nekpayment.com/pay/transfer', 'transfer-secret',
                     'https://api.nekpayment.com/query/order', 'independent-query-secret')
@@ -290,7 +290,7 @@ class CustomerFinanceSchemaIT {
                     UTC_TIMESTAMP(6), 'https://callback.test', ?, 'Existing', 'nekpay', '520', '044',
                     'merchant', 'https://historical.provider.test/transfer', 'frozen-secret')
                 """, channelId);
-        String channelProjection = "SELECT id,title,provider,provider_channel_code,mch_id,app_id,collection_secret,"
+        String channelProjection = "SELECT id,title,provider,collection_channel_code,transfer_channel_code,mch_id,app_id,collection_secret,"
                 + "transfer_secret,collection_order_query_secret,transfer_order_query_secret,mch_balance_query_secret,"
                 + "bank_list_query_secret,priority,enabled,available_balance,create_time,update_time FROM nv_payment_channel";
         var channelsBefore = jdbc.queryForList(channelProjection);
@@ -311,9 +311,9 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/13_customer_deposit.sql");
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
+                    del, create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'Query Contract', 'nekpay', '520', 'merchant-1', 'collection-secret', 'transfer-secret', 1
+                    0, UTC_TIMESTAMP(6), 'Query Contract', 'nekpay', '520', '520', 'merchant-1', 'collection-secret', 'transfer-secret', 1
                 )
                 """);
         Long channelId = jdbc.queryForObject(
@@ -365,9 +365,9 @@ class CustomerFinanceSchemaIT {
                 """, channelId)).isInstanceOf(RuntimeException.class);
         assertThat(jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, enabled
+                    del, create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'Suppay Contract', 'suppay', 'SUP-1', 'merchant-2', 'collection-secret', 'transfer-secret', 1
+                    0, UTC_TIMESTAMP(6), 'Suppay Contract', 'suppay', 'SUP-1', 'SUP-1', 'merchant-2', 'collection-secret', 'transfer-secret', 1
                 )
                 """)).isEqualTo(1);
         Long suppayChannelId = jdbc.queryForObject(
@@ -392,6 +392,60 @@ class CustomerFinanceSchemaIT {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
+    void dxPayFreshAndUpgradedSchemasPreserveRowsAndRequireChannelCode(boolean upgrade) {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+        runScript("sql/schema/14_customer_referral.sql");
+        runScript("sql/schema/15_customer_withdrawal.sql");
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id,
+                    collection_secret, transfer_secret)
+                VALUES (UTC_TIMESTAMP(6), 'Existing', 'kakapay', '15002', '15002', 'merchant', 'secret', 'secret')
+                """);
+        var before = jdbc.queryForList("SELECT * FROM nv_payment_channel");
+        if (upgrade) {
+            for (String[] constraint : List.of(
+                    new String[]{"nv_payment_channel", "ck_payment_channel_provider"},
+                    new String[]{"nv_payment_transaction", "ck_payment_transaction_provider"},
+                    new String[]{"nv_payment_provider_bank_code", "ck_payment_provider_bank_code_provider"})) {
+                jdbc.execute("ALTER TABLE " + constraint[0] + " DROP CHECK " + constraint[1]
+                        + ", ADD CONSTRAINT " + constraint[1]
+                        + " CHECK (provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay'))");
+            }
+            runScript("sql/schema/upgrade/2026-09-23-add-dxpay.sql");
+        }
+        assertThat(jdbc.queryForList("SELECT * FROM nv_payment_channel")).isEqualTo(before);
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id,
+                    collection_secret, transfer_secret)
+                VALUES (UTC_TIMESTAMP(6), 'DxPay', 'dxpay', 'NGN201', 'NGN201', 'merchant', 'secret', 'secret')
+                """);
+        Long channelId = jdbc.queryForObject("SELECT id FROM nv_payment_channel WHERE provider='dxpay'", Long.class);
+        jdbc.update("""
+                INSERT INTO nv_payment_transaction (create_time, type, ref_id, operation, transaction_no, status,
+                    amount, initiated_at, callback_url, payment_channel_id, channel_title, provider, provider_channel_code,
+                    mch_id, endpoint, secret)
+                VALUES (UTC_TIMESTAMP(6), 'DEPOSIT', 1, 'COLLECTION', 'DX-SCHEMA', 'IN_PROGRESS', 100,
+                    UTC_TIMESTAMP(6), 'https://callback.test', ?, 'DxPay', 'dxpay', 'NGN201',
+                    'merchant', 'https://provider.test/create', 'secret')
+                """, channelId);
+        jdbc.update("INSERT INTO nv_payment_bank (create_time, name, symbol, enabled) VALUES (UTC_TIMESTAMP(6), 'ZENITH BANK', 'ZENITHBANK', 1)");
+        Long bankId = jdbc.queryForObject("SELECT id FROM nv_payment_bank", Long.class);
+        jdbc.update("INSERT INTO nv_payment_provider_bank_code (create_time, payment_bank_id, provider, bank_code)"
+                + " VALUES (UTC_TIMESTAMP(6), ?, 'dxpay', 'NR0090')", bankId);
+        assertThatThrownBy(() -> jdbc.update("UPDATE nv_payment_channel SET collection_channel_code=NULL WHERE id=?", channelId))
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE nv_payment_transaction SET app_id='unexpected' WHERE transaction_no='DX-SCHEMA'"))
+                .isInstanceOf(RuntimeException.class);
+        for (String table : List.of("nv_payment_channel", "nv_payment_transaction", "nv_payment_provider_bank_code")) {
+            var rows = jdbc.queryForList("SELECT * FROM " + table + " ORDER BY id");
+            runScript("sql/schema/upgrade/2026-09-23-add-dxpay.sql");
+            assertThat(jdbc.queryForList("SELECT * FROM " + table + " ORDER BY id")).isEqualTo(rows);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     void xingQiuPaySupportsApplicationSnapshotsAndUpgradePreservesExistingData(boolean upgrade) {
         runScript("sql/schema/11_customer_finance.sql");
         runScript("sql/schema/13_customer_deposit.sql");
@@ -399,14 +453,15 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/15_customer_withdrawal.sql");
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret
+                    create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret
                 )
                 VALUES (
-                    UTC_TIMESTAMP(6), 'Existing', 'kakapay', '15002', 'merchant', 'secret', 'secret'
+                    UTC_TIMESTAMP(6), 'Existing', 'kakapay', '15002', '15002', 'merchant', 'secret', 'secret'
                 )
                 """);
         var before = jdbc.queryForList("SELECT * FROM nv_payment_channel");
         if (upgrade) {
+            restoreLegacyChannelCode();
             for (String[] constraint : List.of(
                     new String[]{"nv_payment_channel", "ck_payment_channel_provider"},
                     new String[]{"nv_payment_transaction", "ck_payment_transaction_provider"},
@@ -424,6 +479,7 @@ class CustomerFinanceSchemaIT {
                         + " OR (provider <> 'shpay' AND provider_channel_code IS NOT NULL AND app_id IS NULL))");
             }
             runScript("sql/schema/upgrade/2026-09-18-add-xingqiupay.sql");
+            splitChannelCodes();
         }
         assertThat(jdbc.queryForList("SELECT * FROM nv_payment_channel")).isEqualTo(before);
         jdbc.update("""
@@ -446,14 +502,16 @@ class CustomerFinanceSchemaIT {
         Long bankId = jdbc.queryForObject("SELECT id FROM nv_payment_bank", Long.class);
         jdbc.update("INSERT INTO nv_payment_provider_bank_code (create_time, payment_bank_id, provider, bank_code)"
                 + " VALUES (UTC_TIMESTAMP(6), ?, 'xingqiupay', '044')", bankId);
-        assertThatThrownBy(() -> jdbc.update("UPDATE nv_payment_channel SET provider_channel_code='fixed' WHERE id=?", channelId))
+        assertThatThrownBy(() -> jdbc.update("UPDATE nv_payment_channel SET collection_channel_code='fixed' WHERE id=?", channelId))
                 .isInstanceOf(RuntimeException.class);
         assertThatThrownBy(() -> jdbc.update("UPDATE nv_payment_transaction SET app_id=NULL WHERE transaction_no='XQ-SCHEMA'"))
                 .isInstanceOf(RuntimeException.class);
         if (upgrade) {
             var channels = jdbc.queryForList("SELECT * FROM nv_payment_channel ORDER BY id");
             var transactions = jdbc.queryForList("SELECT * FROM nv_payment_transaction");
+            restoreLegacyChannelCode();
             runScript("sql/schema/upgrade/2026-09-18-add-xingqiupay.sql");
+            splitChannelCodes();
             assertThat(jdbc.queryForList("SELECT * FROM nv_payment_channel ORDER BY id")).isEqualTo(channels);
             assertThat(jdbc.queryForList("SELECT * FROM nv_payment_transaction")).isEqualTo(transactions);
         }
@@ -468,9 +526,9 @@ class CustomerFinanceSchemaIT {
         runScript("sql/schema/15_customer_withdrawal.sql");
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret
+                    create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret
                 ) VALUES (
-                    UTC_TIMESTAMP(6), 'Existing Channel', 'nekpay', '520', 'test-merchant', 'test-secret', 'test-secret'
+                    UTC_TIMESTAMP(6), 'Existing Channel', 'nekpay', '520', '520', 'test-merchant', 'test-secret', 'test-secret'
                 )
                 """);
         if (upgrade) {
@@ -479,9 +537,9 @@ class CustomerFinanceSchemaIT {
         }
         assertThat(jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret
+                    create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret
                 ) VALUES (
-                    UTC_TIMESTAMP(6), 'KakaPay Test', 'kakapay', '15002', 'test-merchant', 'test-secret', 'test-secret'
+                    UTC_TIMESTAMP(6), 'KakaPay Test', 'kakapay', '15002', '15002', 'test-merchant', 'test-secret', 'test-secret'
                 )
                 """)).isEqualTo(1);
         Long channelId = jdbc.queryForObject(
@@ -1255,6 +1313,73 @@ class CustomerFinanceSchemaIT {
                  WHERE trigger_schema = database()
                    AND event_object_table = ?
                 """, Integer.class, tableName);
+    }
+
+    @Test
+    void splitChannelCodesCopiesLegacyValuesPreservesSnapshotsAndAllowsIndependentEdits() {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+        runScript("sql/schema/14_customer_referral.sql");
+        runScript("sql/schema/15_customer_withdrawal.sql");
+        restoreLegacyChannelCode();
+        for (String provider : List.of("nekpay", "watchpay", "suppay", "kakapay", "dxpay", "shpay", "xingqiupay")) {
+            boolean app = provider.equals("shpay") || provider.equals("xingqiupay");
+            jdbc.update("""
+                    INSERT INTO nv_payment_channel (create_time, update_time, title, provider, provider_channel_code,
+                        app_id, mch_id, collection_secret, transfer_secret, enabled, del)
+                    VALUES ('2026-09-01 01:02:03', '2026-09-02 01:02:03', ?, ?, ?, ?, 'merchant', 'collection', 'transfer', 0, 1)
+                    """, provider, provider, app ? null : "Original-001", app ? "123" : null);
+        }
+        Long channelId = jdbc.queryForObject("SELECT id FROM nv_payment_channel WHERE provider='dxpay'", Long.class);
+        jdbc.update("""
+                INSERT INTO nv_payment_transaction (create_time, type, ref_id, operation, transaction_no, status,
+                    amount, initiated_at, callback_url, payment_channel_id, channel_title, provider, provider_channel_code,
+                    mch_id, endpoint, secret)
+                VALUES (UTC_TIMESTAMP(6), 'DEPOSIT', 1, 'COLLECTION', 'SPLIT-SNAPSHOT', 'IN_PROGRESS', 100,
+                    UTC_TIMESTAMP(6), 'https://callback.test', ?, 'DxPay', 'dxpay', 'Historical-009',
+                    'merchant', 'https://provider.test/create', 'snapshot-secret')
+                """, channelId);
+        var expected = jdbc.queryForList("SELECT * FROM nv_payment_channel ORDER BY id");
+        expected.forEach(row -> {
+            Object code = row.remove("provider_channel_code");
+            row.put("collection_channel_code", code);
+            row.put("transfer_channel_code", code);
+        });
+        var snapshots = jdbc.queryForList("SELECT * FROM nv_payment_transaction");
+        splitChannelCodes();
+        assertThat(jdbc.queryForList("SELECT * FROM nv_payment_channel ORDER BY id")).isEqualTo(expected);
+        assertThat(jdbc.queryForList("SELECT * FROM nv_payment_transaction")).isEqualTo(snapshots);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE()"
+                + " AND table_name='nv_payment_channel' AND column_name='provider_channel_code'", Integer.class)).isZero();
+        jdbc.update("UPDATE nv_payment_channel SET transfer_channel_code='Transfer-002' WHERE id=?", channelId);
+        splitChannelCodes();
+        assertThat(jdbc.queryForObject("SELECT collection_channel_code FROM nv_payment_channel WHERE id=?", String.class, channelId))
+                .isEqualTo("Original-001");
+        assertThat(jdbc.queryForObject("SELECT transfer_channel_code FROM nv_payment_channel WHERE id=?", String.class, channelId))
+                .isEqualTo("Transfer-002");
+        assertThat(jdbc.queryForList("SELECT * FROM nv_payment_transaction")).isEqualTo(snapshots);
+        assertThatThrownBy(() -> jdbc.update("UPDATE nv_payment_channel SET transfer_channel_code=NULL WHERE id=?", channelId))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    private void restoreLegacyChannelCode() {
+        jdbc.execute("""
+                ALTER TABLE nv_payment_channel
+                  DROP CHECK ck_payment_channel_provider_configuration,
+                  DROP INDEX uk_payment_channel_provider_codes,
+                  DROP COLUMN transfer_channel_code,
+                  CHANGE COLUMN collection_channel_code provider_channel_code varchar(191)
+                    CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+                  ADD UNIQUE KEY uk_payment_channel_provider_code (provider, provider_channel_code),
+                  ADD CONSTRAINT ck_payment_channel_provider_configuration CHECK (
+                    (provider IN ('shpay','xingqiupay') AND provider_channel_code IS NULL AND app_id IS NOT NULL)
+                    OR (provider NOT IN ('shpay','xingqiupay') AND provider_channel_code IS NOT NULL AND app_id IS NULL))
+                """);
+    }
+
+    private void splitChannelCodes() {
+        com.gnilc.fission.support.DatabaseSchemaTestSupport.runMysqlScript(jdbc,
+                new ClassPathResource("sql/schema/upgrade/2026-09-24-split-payment-channel-codes.sql"));
     }
 
     private void runScript(String path) {

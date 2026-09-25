@@ -750,7 +750,8 @@
         "mchBalanceQuerySecret": "Mch balance query secret",
         "priority": "Priority",
         "provider": "Payment channel type",
-        "providerChannelCode": "Payment channel code",
+        "collectionChannelCode": "Collection Channel Code",
+        "transferChannelCode": "Transfer Channel Code",
         "title": "Payment channel title",
         "transferOrderQuerySecret": "Transfer order query secret",
         "transferSecret": "Transfer secret",
@@ -766,6 +767,7 @@
     "paymentProviders": {
       "kakapay": "KakaPay",
       "xingqiupay": "XingQiuPay",
+      "dxpay": "DxPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -955,7 +957,11 @@
       "importMode": "Mode",
       "normalImport": "Normal",
       "overwriteImport": "Overwrite",
-      "overwriteHint": "Replace all bank codes for the selected payment channel type. Bank identities and other channel types are retained."
+      "overwriteHint": "Replace all bank codes for the selected payment channel type. Bank identities and other channel types are retained.",
+      "synchronize": "Synchronize banks",
+      "synchronizeConfirm": "Fetch the latest bank lists from configured payment providers and replace their bank codes? Bank details and other providers’ codes will be preserved.",
+      "synchronizeEmpty": "No eligible payment providers. Check that a supported channel is enabled and its bank query secret is configured.",
+      "synchronizeResult": "Bank synchronization completed: {succeededCount} providers succeeded, {failedCount} failed."
     },
     "paymentTransaction": {
       "title": "Payment transactions",

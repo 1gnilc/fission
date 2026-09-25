@@ -750,7 +750,8 @@
         "mchBalanceQuerySecret": "商户余额查询密钥",
         "priority": "优先级",
         "provider": "支付通道类型",
-        "providerChannelCode": "支付通道编码",
+        "collectionChannelCode": "收款通道编码",
+        "transferChannelCode": "转账通道编码",
         "title": "支付通道标题",
         "transferOrderQuerySecret": "转账订单查询密钥",
         "transferSecret": "转账密钥",
@@ -766,6 +767,7 @@
     "paymentProviders": {
       "kakapay": "KakaPay",
       "xingqiupay": "XingQiuPay",
+      "dxpay": "DxPay",
       "nekpay": "NekPay",
       "shpay": "SHPay",
       "suppay": "Suppay",
@@ -955,7 +957,11 @@
       "importMode": "模式",
       "normalImport": "普通",
       "overwriteImport": "覆盖",
-      "overwriteHint": "替换所选支付商的全部银行编码，保留银行身份及其他支付商的编码。"
+      "overwriteHint": "替换所选支付商的全部银行编码，保留银行身份及其他支付商的编码。",
+      "synchronize": "同步银行",
+      "synchronizeConfirm": "确认从已配置的支付通道获取最新银行列表并覆盖对应通道的银行编码？银行资料和其他通道的编码将保留。",
+      "synchronizeEmpty": "没有可同步的支付通道，请检查通道是否启用并配置银行查询密钥。",
+      "synchronizeResult": "银行同步完成：{succeededCount} 个通道成功，{failedCount} 个通道失败。"
     },
     "paymentTransaction": {
       "title": "支付交易",

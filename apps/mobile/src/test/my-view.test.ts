@@ -22,21 +22,19 @@ describe('my view', () => {
           .map((item) => [item.text(), item.attributes('href')]),
       );
 
-    expect(wrapper.get('.my-page__avatar').attributes('href')).toBe(
-      '/my/setting',
-    );
+    expect(wrapper.get('.my-page__avatar').attributes('href')).toBe('/setting');
     expect(wrapper.get('.my-page__settings').attributes('href')).toBe(
-      '/my/setting',
+      '/setting',
     );
     expect(routes('.my-page__quick-action')).toEqual({
       余额明细: '/fund/ledger',
       充值: '/fund/deposit',
       提现: '/fund/withdraw',
-      收款账户: '/my/bank-account',
+      收款账户: '/bank-account',
     });
     expect(routes('.my-page__menu-item')).toEqual({
-      公司简介: '/my/about-us',
-      安全: '/my/security',
+      公司简介: '/about-us',
+      安全: '/security',
       邀请好友: '/invite',
     });
     expect(routes('.my-page__tier')).toEqual({

@@ -82,7 +82,7 @@ async function requestPaymentPassword() {
   if (!canSubmit.value) return;
   if (auth.userInfo?.paymentPasswordSet === false) {
     showToast({ message: t('bankAccount.setPaymentPassword'), type: 'fail' });
-    await router.push({ name: 'my-security-payment-password' });
+    await router.push({ name: 'security-payment-password' });
     return;
   }
   paymentPassword.value = '';
@@ -141,7 +141,7 @@ async function saveVerifiedAccount() {
           message: t('bankAccount.setPaymentPassword'),
           type: 'fail',
         });
-        await router.push({ name: 'my-security-payment-password' });
+        await router.push({ name: 'security-payment-password' });
       }
     }
   } finally {
@@ -314,6 +314,7 @@ watch(paymentPassword, (value) => {
           @keydown.space.prevent="showPaymentKeyboard = true"
         >
           <van-password-input
+            :gutter="6"
             class="bank-account-bind__pin"
             :focused="showPaymentKeyboard"
             :value="paymentPassword"
@@ -545,8 +546,12 @@ watch(paymentPassword, (value) => {
   }
 
   :deep(.bank-account-bind__pin .van-password-input__security) {
-    overflow: hidden;
-    border-radius: var(--radius-card);
+    overflow: visible;
+  }
+
+  :deep(.bank-account-bind__pin .van-password-input__security li) {
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
   }
 
   &__dial-code:focus-visible,

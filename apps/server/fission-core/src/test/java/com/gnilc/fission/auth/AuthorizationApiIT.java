@@ -364,7 +364,8 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .body("data", hasItem("customer:withdrawal-account:manage"))
                 .body("data", not(hasItem("finance:payment-bank:create")))
                 .body("data", not(hasItem("finance:payment-bank:update")))
-                .body("data", not(hasItem("finance:payment-bank:import")));
+                .body("data", not(hasItem("finance:payment-bank:import")))
+                .body("data", not(hasItem("finance:payment-bank:synchronize")));
 
         saveWithdrawalAccount(
                 limitedAuth, customerId, paymentBankId, "Amina Bello", "AB1234");
@@ -383,6 +384,7 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 "/api/payment-bank/create",
                 "/api/payment-bank/update/1",
                 "/api/payment-bank/import",
+                "/api/payment-bank/synchronize",
                 "/api/customer/password/replace",
                 "/api/customer/payment-password/reset",
                 "/api/customer/status/update",

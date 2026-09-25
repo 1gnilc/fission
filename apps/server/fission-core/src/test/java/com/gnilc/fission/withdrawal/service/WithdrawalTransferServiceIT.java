@@ -176,8 +176,12 @@ class WithdrawalTransferServiceIT {
     @Test
     void uncertainRetryReusesTheAttemptAndItsFrozenSnapshot() {
         TransferCase transferCase = insertApprovedWithdrawal();
+        jdbc.update("UPDATE nv_payment_channel SET collection_channel_code='COLLECT-OLD', transfer_channel_code='TRANSFER-OLD' WHERE id=?",
+                transferCase.getPaymentChannelId());
         WithdrawalTransferService.AttemptHandle first = transfers.createAttempt(
                 transferCase.getWithdrawalId(),
+                transferCase.getPaymentChannelId());
+        jdbc.update("UPDATE nv_payment_channel SET collection_channel_code='COLLECT-NEW', transfer_channel_code='TRANSFER-NEW' WHERE id=?",
                 transferCase.getPaymentChannelId());
         // Model an attempt created before a Provider gateway address changed.
         jdbc.update("UPDATE nv_payment_transaction SET endpoint=? WHERE transaction_no=?",
@@ -190,6 +194,9 @@ class WithdrawalTransferServiceIT {
                   FROM nv_payment_transaction
                  WHERE transaction_no = ?
                 """, String.class, first.getTransactionNo());
+        String frozenBankName = jdbc.queryForObject("SELECT bank_name FROM nv_withdrawal WHERE id=?",
+                String.class, withdrawalId);
+        jdbc.update("UPDATE nv_payment_bank SET name='Changed bank display name' WHERE id=?", paymentBankId);
         jdbc.update("""
                 UPDATE nv_payment_provider_bank_code
                    SET bank_code = ?
@@ -206,6 +213,7 @@ class WithdrawalTransferServiceIT {
         WithdrawalTransferService.PreparedTransfer prepared =
                 transfers.prepareInvocation(resumed);
 
+        assertThat(prepared.getRequest().getConfig().getProviderChannelCode()).isEqualTo("TRANSFER-OLD");
         assertThat(resumed.getTransactionNo()).isEqualTo(first.getTransactionNo());
         assertThat(prepared.getRequest().getTransactionNo())
                 .isEqualTo(first.getTransactionNo());
@@ -214,6 +222,7 @@ class WithdrawalTransferServiceIT {
         assertThat(prepared.getRequest().getRecipient().getProviderBankCode())
                 .isEqualTo(frozenBankCode)
                 .isNotEqualTo("CHANGED-BANK-CODE");
+        assertThat(prepared.getRequest().getRecipient().getBankName()).isEqualTo(frozenBankName);
         assertThat(jdbc.queryForObject("""
                 SELECT error_msg
                   FROM nv_payment_transaction
@@ -1116,7 +1125,7 @@ class WithdrawalTransferServiceIT {
     @Test
     void kakaPayRequiresARealPhoneBeforeCreatingAnAttemptAndUsesTheRecipientSnapshotOnRetry() {
         insertApprovedWithdrawal();
-        jdbc.update("UPDATE nv_payment_channel SET provider = 'kakapay', provider_channel_code = '15002' WHERE id = ?", paymentChannelId);
+        jdbc.update("UPDATE nv_payment_channel SET provider = 'kakapay', collection_channel_code = '15002', transfer_channel_code = '15003' WHERE id = ?", paymentChannelId);
         jdbc.update("UPDATE nv_payment_provider_bank_code SET provider = 'kakapay', bank_code = '044' WHERE payment_bank_id = ?", paymentBankId);
 
         assertThatThrownBy(() -> transfers.createAttempt(withdrawalId, paymentChannelId))
@@ -1174,14 +1183,14 @@ class WithdrawalTransferServiceIT {
         String providerChannelCode = "CHANNEL-" + sequence;
         jdbc.update("""
                 INSERT INTO nv_payment_channel (
-                    del, create_time, title, provider, provider_channel_code, mch_id, collection_secret, transfer_secret, priority, enabled
+                    del, create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret, priority, enabled
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'Issue 47 Channel', 'nekpay', ?, 'merchant', 'collection-secret', 'transfer-secret', 0, 1
+                    0, UTC_TIMESTAMP(6), 'Issue 47 Channel', 'nekpay', ?, ?, 'merchant', 'collection-secret', 'transfer-secret', 0, 1
                 )
-                """, providerChannelCode);
+                """, providerChannelCode, providerChannelCode);
         paymentChannelId = jdbc.queryForObject("""
                 SELECT id FROM nv_payment_channel
-                 WHERE provider = 'nekpay' AND provider_channel_code = ?
+                 WHERE provider = 'nekpay' AND collection_channel_code = ?
                 """, Long.class, providerChannelCode);
 
         jdbc.update("""

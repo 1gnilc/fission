@@ -109,11 +109,11 @@ describe('setting view', () => {
       history: createWebHashHistory(),
       routes: [
         { component: { template: '<main>My</main>' }, path: '/my' },
-        { component: SettingView, path: '/my/setting' },
+        { component: SettingView, path: '/setting' },
       ],
     });
     await router.replace('/my');
-    await router.push('/my/setting');
+    await router.push('/setting');
     await router.isReady();
     const i18n = await setupI18n(createApp(SettingView));
     const wrapper = mount(
@@ -136,8 +136,8 @@ describe('setting view', () => {
         expect(dialogMocks.showConfirmDialog).toHaveBeenCalledTimes(
           attempt + 1,
         );
-        expect(router.currentRoute.value.fullPath).toBe('/my/setting');
-        expect(window.location.hash).toBe('#/my/setting');
+        expect(router.currentRoute.value.fullPath).toBe('/setting');
+        expect(window.location.hash).toBe('#/setting');
       });
     }
 
@@ -159,9 +159,9 @@ describe('setting view', () => {
     };
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ component: SettingView, path: '/my/setting' }],
+      routes: [{ component: SettingView, path: '/setting' }],
     });
-    await router.push('/my/setting');
+    await router.push('/setting');
     await router.isReady();
     const i18n = await setupI18n(createApp(SettingView));
     return mount(SettingView, {

@@ -6,6 +6,7 @@ import lombok.Value;
 @Value
 public class TransferRecipient {
     String providerBankCode;
+    String bankName;
     String accountHolder;
     String accountNumber;
     String dialCode;

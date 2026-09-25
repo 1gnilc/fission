@@ -332,7 +332,7 @@ public class WithdrawalAdministrationService {
         result.setId(channel.getId());
         result.setTitle(channel.getTitle());
         result.setProvider(channel.getProvider());
-        result.setProviderChannelCode(channel.getProviderChannelCode());
+        result.setProviderChannelCode(channel.getTransferChannelCode());
         return result;
     }
 

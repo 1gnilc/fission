@@ -23,7 +23,11 @@ public class PaymentProviderEndpoints {
             PaymentProvider.KAKAPAY, paths(KAKA_GATEWAY, "", "", "", "", "", null),
             PaymentProvider.XINGQIUPAY, paths("https://openapi.xingqiupay.com",
                     "/openapi/payin/create", "/openapi/payout/create", "/openapi/payin/query",
-                    "/openapi/payout/query", "/openapi/balance", "/openapi/payout/banks"));
+                    "/openapi/payout/query", "/openapi/balance", "/openapi/payout/banks"),
+            PaymentProvider.DXPAY, paths("https://global-api.dx-sys.top/merchantinterApi",
+                    "/GJpaymentController/payment", "/GJpayoutController/payout",
+                    "/GJQueryController/query", "/GJQueryController/query",
+                    "/QueryYueController/yuequery", null));
 
     URI collection;
     URI transfer;

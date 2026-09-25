@@ -32,6 +32,22 @@ class PaymentErrorSanitizerTest {
     }
 
     @Test
+    void loggingKeepsCauseLocationsWithoutPayloadsOrSignedUrls() {
+        var cause = new IllegalArgumentException("raw bank response contains unlabelled-secret and https://provider.test?sign=abc");
+        var failure = new RuntimeException("another unlabelled-secret", cause);
+        failure.addSuppressed(new IllegalStateException("suppressed-secret"));
+        Throwable safe = PaymentErrorSanitizer.forLogging(failure);
+        var writer = new java.io.StringWriter();
+        safe.printStackTrace(new java.io.PrintWriter(writer));
+
+        assertThat(safe.getStackTrace()).isEqualTo(failure.getStackTrace());
+        assertThat(safe.getCause().getStackTrace()).isEqualTo(cause.getStackTrace());
+        assertThat(writer.toString()).contains("java.lang.RuntimeException", "java.lang.IllegalArgumentException")
+                .doesNotContain("unlabelled-secret", "suppressed-secret", "https://provider.test", "sign=abc");
+        assertThat(failure.getMessage()).isEqualTo("another unlabelled-secret");
+    }
+
+    @Test
     void usesFallbackForBlankOrControlOnlyDiagnostics() {
         assertThat(PaymentErrorSanitizer.sanitize(" ", "fallback"))
                 .isEqualTo("fallback");

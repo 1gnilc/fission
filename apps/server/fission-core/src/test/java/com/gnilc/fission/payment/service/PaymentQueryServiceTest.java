@@ -181,8 +181,7 @@ class PaymentQueryServiceTest {
                 ArgumentCaptor.forClass(MchBalanceQueryRequest.class);
         verify(strategy).queryMchBalance(request.capture());
         assertThat(request.getValue().getConfig().getMchId()).isEqualTo("mch-1");
-        assertThat(request.getValue().getConfig().getProviderChannelCode())
-                .isEqualTo("520");
+        assertThat(request.getValue().getConfig().getProviderChannelCode()).isNull();
         assertThat(request.getValue().getConfig().getEndpoint()).hasToString(
                 "https://api.nekpayment.com/query/balance");
         assertThat(request.getValue().getConfig().getSecret())
@@ -376,7 +375,8 @@ class PaymentQueryServiceTest {
         channel.setId(9L);
         channel.setProvider(PaymentProvider.NEKPAY);
         channel.setMchId("mch-1");
-        channel.setProviderChannelCode("520");
+        channel.setCollectionChannelCode("520");
+        channel.setTransferChannelCode("520");
         channel.setCollectionOrderQuerySecret("collection-query-secret");
         channel.setTransferSecret("secret");
         channel.setMchBalanceQuerySecret("balance-query-secret");

@@ -22,6 +22,7 @@ export namespace FinanceApi {
     'shpay',
     'kakapay',
     'xingqiupay',
+    'dxpay',
   ] as const;
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [
@@ -86,20 +87,26 @@ export namespace FinanceApi {
     appId: null | string;
     priority: number;
     provider: PaymentProvider;
-    providerChannelCode: null | string;
+    collectionChannelCode: null | string;
+    transferChannelCode: null | string;
     title: string;
   }
 
   export type PaymentChannelInput = Omit<
     PaymentChannel,
-    'appId' | 'availableBalance' | 'id' | 'providerChannelCode'
+    | 'appId'
+    | 'availableBalance'
+    | 'collectionChannelCode'
+    | 'id'
+    | 'transferChannelCode'
   > & {
     appId?: null | string;
     bankListQuerySecret?: string;
+    collectionChannelCode?: null | string;
     collectionOrderQuerySecret?: string;
     collectionSecret?: string;
     mchBalanceQuerySecret?: string;
-    providerChannelCode?: null | string;
+    transferChannelCode?: null | string;
     transferOrderQuerySecret?: string;
     transferSecret?: string;
   };
@@ -524,6 +531,14 @@ export function updatePaymentBank(
   return requestClient.post<null>(
     `/payment-bank/update/${encodeURIComponent(id)}`,
     data,
+  );
+}
+
+export function synchronizePaymentBanks() {
+  return requestClient.post<{ failedCount: number; succeededCount: number }>(
+    '/payment-bank/synchronize',
+    undefined,
+    { timeout: 0 },
   );
 }
 

@@ -55,12 +55,12 @@ describe('mobile tabbar', () => {
         {
           component: RouteStub,
           meta: { tabbarActive: 'my' },
-          name: 'my-setting',
-          path: '/my/setting',
+          name: 'setting',
+          path: '/setting',
         },
       ],
     });
-    await router.push('/my/setting');
+    await router.push('/setting');
     await router.isReady();
     const pinia = createPinia();
     setActivePinia(pinia);

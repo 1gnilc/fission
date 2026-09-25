@@ -4,7 +4,7 @@ status: accepted
 
 # Own Payment Endpoints in Provider protocols
 
-The six integrated Payment Providers define their operation addresses as protocol facts. Make the Provider implementation the single owner of these addresses instead of requiring Admin to copy them into every Payment Channel. Remove editable operation URLs from Payment Channel forms, APIs, and persistence; retain Merchant ID, Provider App ID or Provider Channel Code, credentials, title, priority, and enablement as merchant configuration. Do not infer an unsupported operation from another Provider's URL pattern.
+The integrated Payment Providers define their operation addresses as protocol facts. Make the Provider implementation the single owner of these addresses instead of requiring Admin to copy them into every Payment Channel. Remove editable operation URLs from Payment Channel forms, APIs, and persistence; retain Merchant ID, Provider App ID or the Collection and Transfer Channel Codes, credentials, title, priority, and enablement as merchant configuration. Do not infer an unsupported operation from another Provider's URL pattern.
 
 Continue freezing the resolved initiation Endpoint in each Payment Transaction. It records the destination used by that attempt and remains authoritative for a retry; existing transaction snapshots are not rewritten when channel configuration columns are removed. Query operations use the Provider-owned address selected for that operation. Existing callback routing, signature verification, financial state transitions, and query rate limits remain in their owning flows.
 

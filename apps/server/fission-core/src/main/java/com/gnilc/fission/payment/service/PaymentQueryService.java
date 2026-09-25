@@ -212,7 +212,7 @@ public class PaymentQueryService {
         return new PaymentQueryConfig(
                 channel.getMchId(),
                 channel.getAppId(),
-                channel.getProviderChannelCode(),
+                null,
                 endpoint,
                 channel.getMchBalanceQuerySecret());
     }

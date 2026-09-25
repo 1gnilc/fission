@@ -286,7 +286,7 @@ public class DepositService {
         transaction.setPaymentChannelId(channel.getId());
         transaction.setChannelTitle(channel.getTitle());
         transaction.setProvider(channel.getProvider());
-        transaction.setProviderChannelCode(channel.getProviderChannelCode());
+        transaction.setProviderChannelCode(channel.getCollectionChannelCode());
         transaction.setAppId(channel.getAppId());
         transaction.setMchId(channel.getMchId());
         transaction.setEndpoint(PaymentProviderEndpoints.forProvider(channel.getProvider()).getCollection().toString());

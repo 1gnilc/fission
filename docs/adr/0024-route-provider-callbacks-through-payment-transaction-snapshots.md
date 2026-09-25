@@ -16,7 +16,7 @@ Before Strategy selection, the routing modules own generic rejection responses f
 
 Callback Contexts use operation-specific Callback Configs containing only Merchant ID and Secret. They do not reuse Initiation Configs or require Provider Channel Code and Endpoint. They also carry the trusted Payment Transaction ID so the Strategy can append the Provider Callback Log without querying the Payment Transaction again.
 
-Do not select a Strategy from Callback Payload fields or from Provider Channel Code alone. Callback Payload cannot be verified until its Strategy is known, while Provider Channel Code is unique only together with Payment Provider. Collection Initiation resolves an explicit Payment Channel ID, and Payment Provider remains the sole Strategy Registry key.
+Do not select a Strategy from Callback Payload fields or from Provider Channel Code alone. Callback Payload cannot be verified until its Strategy is known, while configured channel codes are scoped by Provider and operation and do not identify an immutable transaction. Collection Initiation resolves an explicit Payment Channel ID, and Payment Provider remains the sole Strategy Registry key. [ADR-0046](0046-separate-collection-and-transfer-channel-codes.md) defines the separate operation configuration codes while retaining one selected code per transaction snapshot.
 
 ADR-0027 supersedes this ADR's former Transfer Initiation channel-resolution rule: each Transfer Attempt now freezes the Payment Channel explicitly selected by Admin instead of resolving one through Payment Provider and Provider Channel Code snapshotted in the Withdrawal. The Callback Snapshot routing decisions in this ADR remain accepted.
 

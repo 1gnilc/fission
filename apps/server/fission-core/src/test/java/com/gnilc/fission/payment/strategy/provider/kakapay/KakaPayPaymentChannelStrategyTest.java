@@ -356,7 +356,7 @@ class KakaPayPaymentChannelStrategyTest {
         TransferInitiationRequest request = transferRequest();
         var invalid = new TransferInitiationRequest(request.getConfig(), request.getTransactionNo(),
                 request.getAmount(), request.getInitiatedAt(), request.getCallbackUrl(), request.getDescription(),
-                new TransferRecipient("044", "Ada Test", "0123456789", "234", "2348012345678"));
+                new TransferRecipient("044", "Test Bank", "Ada Test", "0123456789", "234", "2348012345678"));
         assertThatThrownBy(() -> strategy.initiateTransfer(invalid))
                 .isInstanceOf(PaymentInitiationNotSentException.class);
         verify(httpClient, never()).postJson(any(), any());
@@ -371,7 +371,7 @@ class KakaPayPaymentChannelStrategyTest {
     private TransferInitiationRequest transferRequest() {
         return new TransferInitiationRequest(new TransferChannelConfig("merchant-1", CONFIGURED_CHANNEL, ENDPOINT, SECRET),
                 REFERENCE, AMOUNT, NOW, URI.create("https://callback.test/transfer"), "Withdrawal",
-                new TransferRecipient("044", "Ada Test", "0123456789", "234", "8012345678"));
+                new TransferRecipient("044", "Test Bank", "Ada Test", "0123456789", "234", "8012345678"));
     }
 
     private PaymentQueryConfig queryConfig() {

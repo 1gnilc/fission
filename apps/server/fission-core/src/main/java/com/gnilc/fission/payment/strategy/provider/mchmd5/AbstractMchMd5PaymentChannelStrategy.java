@@ -51,6 +51,7 @@ import com.gnilc.fission.payment.service.PaymentSubTransactionResult;
 import com.gnilc.fission.payment.service.PaymentSubTransactionStatus;
 import com.gnilc.fission.payment.service.VerifiedPaymentSubTransaction;
 import com.gnilc.fission.utils.DecimalRules;
+import com.gnilc.fission.utils.FinancialAmountRules;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AccessLevel;
@@ -626,7 +627,10 @@ public abstract class AbstractMchMd5PaymentChannelStrategy
         requireEqual(fields, "mchOrderNo",
                 operationContext.getTransactionNo());
         requireAmount(fields, "oriAmount", operationContext.getAmount());
-        requireAmount(fields, "amount", operationContext.getAmount());
+        BigDecimal paidAmount = decimal(fields, "amount");
+        if (paidAmount.signum() <= 0 || !FinancialAmountRules.hasAtMostStorageScale(paidAmount)) {
+            throw new MchMd5ProtocolException("COLLECTION_PAID_AMOUNT_INVALID");
+        }
         requireProviderTransactionNo(
                 operationContext.getProviderTransactionNo(),
                 required(fields, "orderNo"));

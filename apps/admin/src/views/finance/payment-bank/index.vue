@@ -8,10 +8,17 @@ import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 import { trimToNull } from '@vben/utils';
 
-import { ElAlert, ElButton, ElPopover, ElTag } from 'element-plus';
+import {
+  ElAlert,
+  ElButton,
+  ElMessage,
+  ElMessageBox,
+  ElPopover,
+  ElTag,
+} from 'element-plus';
 
 import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
-import { getPaymentBankPage } from '#/api';
+import { getPaymentBankPage, synchronizePaymentBanks } from '#/api';
 import { $t } from '#/locales';
 
 import { paymentProviderOptions } from '../payment-provider-options';
@@ -20,6 +27,7 @@ import Form from './modules/form.vue';
 import Import from './modules/import.vue';
 
 const loadFailed = ref(false);
+const synchronizing = ref(false);
 
 const [FormDrawer, formDrawerApi] = useVbenDrawer({
   connectedComponent: Form,
@@ -80,6 +88,34 @@ function onCreate() {
   formDrawerApi.setData({ enabled: true, providerBankCodes: [] }).open();
 }
 
+async function onSynchronize() {
+  if (synchronizing.value) return;
+  synchronizing.value = true;
+  try {
+    try {
+      await ElMessageBox.confirm(
+        $t('page.finance.paymentBank.synchronizeConfirm'),
+        $t('page.finance.paymentBank.synchronize'),
+        { type: 'warning' },
+      );
+    } catch (error) {
+      if (error === 'cancel' || error === 'close') return;
+      throw error;
+    }
+    const result = await synchronizePaymentBanks();
+    if (result.succeededCount === 0 && result.failedCount === 0) {
+      ElMessage.info($t('page.finance.paymentBank.synchronizeEmpty'));
+    } else {
+      const message = $t('page.finance.paymentBank.synchronizeResult', result);
+      if (result.failedCount > 0) ElMessage.warning(message);
+      else ElMessage.success(message);
+    }
+    if (result.succeededCount > 0) await gridApi.query();
+  } finally {
+    synchronizing.value = false;
+  }
+}
+
 function onImport() {
   importDrawerApi.open();
 }
@@ -118,6 +154,17 @@ function providerLabel(provider: FinanceApi.PaymentProvider) {
 
     <Grid :table-title="$t('page.finance.paymentBank.title')">
       <template #toolbar-tools>
+        <VbenButton
+          v-access:code="'finance:payment-bank:synchronize'"
+          size="sm"
+          variant="outline"
+          :disabled="synchronizing"
+          :loading="synchronizing"
+          @click="onSynchronize"
+        >
+          <IconifyIcon icon="lucide:refresh-cw" class="mr-2 size-4" />
+          {{ $t('page.finance.paymentBank.synchronize') }}
+        </VbenButton>
         <VbenButton
           v-access:code="'finance:payment-bank:import'"
           size="sm"
