@@ -1,0 +1,33 @@
+{
+  "title": "幸运抽奖",
+  "history": "我的参与记录",
+  "prizes": "奖项设置",
+  "tier": "{tier}等奖",
+  "slots": "{count} 个中奖名额",
+  "perWin": "每个中奖号码奖金",
+  "starts": "开始时间",
+  "draws": "开奖时间",
+  "entries": "参与次数",
+  "myNumbers": "我的本期号码",
+  "noNumbers": "暂无参与号码",
+  "noHistory": "暂无往期参与记录",
+  "noActivity": "暂无可参与期次",
+  "noActivityHint": "已有参与记录可在“我的参与记录”中查看。",
+  "rule": "受邀客户在本期首次成功充值，即可为你获得一个抽奖号码。",
+  "invite": "邀请好友",
+  "latest": "上期中奖名单",
+  "noResults": "暂无已公布的中奖名单",
+  "number": "号码",
+  "won": "已中奖",
+  "notWon": "未中奖",
+  "loadMore": "加载更多",
+  "retry": "重试",
+  "loadFailed": "抽奖信息加载失败",
+  "refresh": "刷新抽奖信息",
+  "loading": "加载中",
+  "progress": {
+    "NOT_STARTED": "未开始",
+    "IN_PROGRESS": "进行中",
+    "SETTLED": "已结束 · 已结算"
+  }
+}

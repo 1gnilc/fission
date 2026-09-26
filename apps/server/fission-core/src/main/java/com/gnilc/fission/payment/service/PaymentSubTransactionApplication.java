@@ -9,6 +9,7 @@ import com.gnilc.fission.deposit.entity.enums.DepositStatus;
 import com.gnilc.fission.deposit.service.DepositRecordService;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
 import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
+import com.gnilc.fission.lottery.service.LotteryParticipationService;
 import com.gnilc.fission.payment.entity.bo.PaymentSubTransactionBo;
 import com.gnilc.fission.payment.entity.bo.PaymentTransactionBo;
 import com.gnilc.fission.payment.entity.enums.PaymentCompletionSource;
@@ -43,6 +44,7 @@ public class PaymentSubTransactionApplication {
     private final CustomerService customers;
     private final CustomerBalanceMovementService balanceMovements;
     private final ReferralSettlementService referrals;
+    private final LotteryParticipationService lottery;
     private final WithdrawalTransferService withdrawalTransfers;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
@@ -55,6 +57,7 @@ public class PaymentSubTransactionApplication {
             CustomerService customers,
             CustomerBalanceMovementService balanceMovements,
             ReferralSettlementService referrals,
+            LotteryParticipationService lottery,
             @Lazy WithdrawalTransferService withdrawalTransfers,
             TransactionTemplate transactionTemplate,
             Clock clock,
@@ -65,6 +68,7 @@ public class PaymentSubTransactionApplication {
         this.customers = customers;
         this.balanceMovements = balanceMovements;
         this.referrals = referrals;
+        this.lottery = lottery;
         this.withdrawalTransfers = withdrawalTransfers;
         this.transactionTemplate = transactionTemplate;
         this.clock = clock;
@@ -131,11 +135,16 @@ public class PaymentSubTransactionApplication {
 
         boolean providerTransactionNoChanged = applyProviderTransactionNo(
                 transaction, command.getProviderTransactionNo());
+        lottery.lockPaymentApplication();
+        Long customerId = deposit.getCustomerId();
+        // Serialize the acceptance timestamp with the Customer's first-payment fact.
+        CustomerBo customer = customers.getCustomer(customerId, true);
+        Preconditions.checkError(customer != null,
+                messages.get("system.payment.subTransaction.customer.notFound"));
         PaymentSubTransactionBo subTransaction = toBo(command, amount);
         Preconditions.checkError(subTransactions.insert(subTransaction),
                 messages.get("system.payment.subTransaction.save.failed"));
 
-        Long customerId = deposit.getCustomerId();
         String depositReference = deposit.getId().toString();
         balanceMovements.apply(
                 customerId, LedgerType.DEPOSIT, amount, depositReference);
@@ -145,9 +154,9 @@ public class PaymentSubTransactionApplication {
             balanceMovements.apply(
                     customerId, LedgerType.DEPOSIT_GIFT, gift, depositReference);
         }
-        CustomerBo customer = customers.getCustomer(customerId);
-        Preconditions.checkError(customer != null,
-                messages.get("system.payment.subTransaction.customer.notFound"));
+        if (!Boolean.TRUE.equals(customer.getEverDeposited())) {
+            lottery.recordFirstDeposit(customerId, customer.getReferrerId(), subTransaction.getId(), subTransaction.getCreateTime());
+        }
         referrals.settle(customer, amount, depositReference);
 
         deposit.setPaidAmount(afterPaid);

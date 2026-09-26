@@ -53,6 +53,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
         "com.gnilc.fission.finance",
         "com.gnilc.fission.image",
         "com.gnilc.fission.i18n",
+        "com.gnilc.fission.lottery",
         "com.gnilc.fission.market",
         "com.gnilc.fission.payment",
         "com.gnilc.fission.referral",

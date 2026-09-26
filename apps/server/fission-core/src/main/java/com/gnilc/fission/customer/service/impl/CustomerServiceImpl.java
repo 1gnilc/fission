@@ -68,6 +68,8 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import static com.gnilc.fission.customer.constant.TeamCustomerConstant.MAX_REFERRAL_LEVEL;
+import static com.gnilc.fission.customer.PhoneIdentityRules.SUPPORTED_DIAL_CODES;
+import com.gnilc.fission.customer.PhoneIdentityRules;
 
 /**
  * 编排 Customer 身份、邀请注册、资料和会话。
@@ -85,7 +87,6 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     private static final BigDecimal MAX_DAILY_EARNING_RATE = new BigDecimal("100.00");
     private static final Pattern DAILY_EARNING_RATE_PATTERN = Pattern.compile(
             "(?:0|[1-9][0-9]{0,2})(?:\\.[0-9]+)?");
-    private static final Set<String> SUPPORTED_DIAL_CODES = Set.of("1", "234");
     private static final Pattern TEXT_VALUE_PATTERN = Pattern.compile("\\S(?:.*\\S)?");
     private static final Pattern COUNTRY_CODE_PATTERN = Pattern.compile("[A-Za-z]{2}");
 
@@ -183,8 +184,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         CustomerBo customer = dto == null
                 || dialCode == null
                 || !SUPPORTED_DIAL_CODES.contains(dialCode)
-                || phone == null
-                || !phone.matches("[0-9]{1,15}")
+                || !PhoneIdentityRules.isNationalNumber(phone)
                 ? null
                 : getCustomerByPhone(dialCode, phone);
         if (customer == null || StringUtils.isBlank(password)
@@ -333,7 +333,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 !dialCodeSpecified || SUPPORTED_DIAL_CODES.contains(dialCode),
                 i18nMessageService.get(
                         "system.customer.countryCallingCode.unsupported"));
-        Preconditions.checkArgument(!phoneSpecified || phone.matches("[0-9]{1,15}"),
+        Preconditions.checkArgument(!phoneSpecified || PhoneIdentityRules.isNationalNumber(phone),
                 i18nMessageService.get("system.customer.phone.invalid"));
         Preconditions.checkArgument(
                 (dto.getActiveTimeFrom() == null || dto.getActiveTimeTo() == null
@@ -714,8 +714,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                         && SUPPORTED_DIAL_CODES.contains(dto.getDialCode()),
                 i18nMessageService.get(
                         "system.customer.countryCallingCode.unsupported"));
-        Preconditions.checkArgument(phone != null
-                        && phone.matches("[0-9]{1,15}"),
+        Preconditions.checkArgument(PhoneIdentityRules.isNationalNumber(phone),
                 i18nMessageService.get("system.customer.phone.invalid"));
         customerLoginPasswordService.validate(dto.getPassword());
         Preconditions.checkArgument(invitationCode != null,

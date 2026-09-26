@@ -66,6 +66,11 @@ function createHomeRouter() {
       { component: { template: '<main />' }, name: 'invite', path: '/invite' },
       {
         component: { template: '<main />' },
+        name: 'lottery',
+        path: '/lottery',
+      },
+      {
+        component: { template: '<main />' },
         name: 'service',
         path: '/service',
       },
@@ -336,8 +341,9 @@ describe('home view', () => {
 
     await router.push('/');
     await wrapper.get('.home-page__draw').trigger('click');
-    expect(wrapper.get('.home-page__draw').text()).toContain('Coming soon');
-    expect(router.currentRoute.value.name).toBe('home');
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.name).toBe('lottery');
+    });
 
     await router.push('/');
     await wrapper.get('.home-page__article').trigger('click');

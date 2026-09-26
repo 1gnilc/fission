@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 /** Customer Balance Ledger 的规范类型。 */
 public enum LedgerType {
     COMPANY_REWARD("COMPANY_REWARD", LedgerDirection.INCOME),
+    LOTTERY_REWARD("LOTTERY_REWARD", LedgerDirection.INCOME),
     DEPOSIT("DEPOSIT", LedgerDirection.INCOME),
     DEPOSIT_GIFT("DEPOSIT_GIFT", LedgerDirection.INCOME),
     WITHDRAWAL_HOLD("WITHDRAWAL_HOLD", LedgerDirection.EXPENSE),

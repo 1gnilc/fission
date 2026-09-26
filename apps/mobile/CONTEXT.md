@@ -354,6 +354,36 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Referral Level Reward Rate**: One of the backend-owned Setting values that determines the L1, L2, or L3 rate for Referral Level Reward calculation.
 
+## Lottery
+
+**Lottery Round**: One period of the invitation-based Lottery, with an Admin-configured start time, draw time, and Lottery Prize Tiers; participation runs from the start time until the draw time, and rounds do not overlap. Entries belong only to their qualifying round and do not carry into another round.
+
+**Lottery Progress Status**: The scheduler-controlled lifecycle of a Lottery Round: `NOT_STARTED`, `IN_PROGRESS`, or `SETTLED`, with `SETTLED` meaning both ended and financially settled. Admin does not directly change this status; after re-enablement the scheduler catches up against the unchanged scheduled times. _Distinct from_: Lottery Activity Status.
+
+**Lottery Activity Status**: The Admin-controlled `ENABLED` or `DISABLED` state of a Lottery Round, separate from its progress. Disablement pauses activity presentation, participation, progress transitions, and draw settlement while preserving existing records and without extending the scheduled times. _Distinct from_: Lottery Progress Status.
+
+**Lottery Entry**: One automatic participation granted to the direct Referrer when a referred Customer's first successful Deposit occurs within an enabled Lottery Round's participation window, regardless of registration time; each referred Customer contributes at most once across all rounds, and first Deposits during disablement are never backfilled or replaced by later repeat Deposits. Each entry immediately grants one Lottery Number without a separate claim or participation action, and retains its number and winning outcome after the round ends.
+
+**Lottery Number**: A number unique within its Lottery Round across Customer entries and Virtual Lottery Winners, used to identify participation and winning results. Each Lottery Entry grants one number, and each number can win at most once in that round. _Distinct from_: Invitation Code. _Avoid_: Lottery Code, Draw Code.
+
+**Lottery Prize Tier**: One of the ten prize levels, numbered first through tenth, belonging to a Lottery Round and carrying an independently configured Lottery Prize Slot count of at least one and a uniform reward amount per win. _Distinct from_: Referral Tier.
+
+**Lottery Prize Slot**: One award place within a Lottery Prize Tier, occupied by one winning Lottery Number belonging to a Customer or Virtual Lottery Winner. Slot counts measure winning numbers rather than distinct Customers, so a Customer may occupy multiple slots within the same tier or across tiers. _Avoid_: Winning Customer Count, Winner Headcount.
+
+**Lottery Winner**: An Admin-selected result occupying one Lottery Prize Slot and associating its winning Lottery Number with either the Customer holding that number in the same Lottery Round or a Virtual Lottery Winner. A Customer may win multiple times in the same or different tiers through different numbers.
+
+**Virtual Lottery Winner**: An Admin-authored winner identified by a custom phone number rather than a registered Customer identity, with a system-generated Lottery Number occupying one Lottery Prize Slot. It creates neither an actual Lottery Entry nor a Customer Balance credit. _Distinct from_: Real Customer Classification. _Avoid_: Fake Customer, Non-real Customer.
+
+**Lottery Draw**: The scheduled completion of an enabled Lottery Round that finalizes its Admin-selected winners, automatically credits Customer Lottery Rewards, and changes its progress to `SETTLED` with immutable winning results eligible for publication. It is not random winner selection or a Customer claim action; see [ADR-0045](../../docs/adr/0045-publish-admin-selected-lottery-results.md).
+
+**Lottery Reward**: The Platform Currency amount awarded for a Customer's winning Lottery Number, equal to that Lottery Prize Tier's amount per win and automatically credited to Customer Balance during the Lottery Draw. Each winning number earns its own reward, so a Customer's multiple wins accumulate. _Distinct from_: Referral Level Reward, Referral Tier Reward, Company Reward.
+
+**Published Lottery Results**: The winning results of the `SETTLED` Lottery Round with the latest scheduled draw time, displayed only while that selected round is enabled and using the same phone masking as Team Customers. Late settlement of an older round cannot replace a newer round, disablement hides the selected list without falling back to older rounds, and this single-round scope does not limit a Customer's own historical Lottery Entries.
+
+**Virtual Lottery Entry Count**: The Admin-configured numeric addition to a Lottery Round's actual entry count for presentation. It is distinct from Virtual Lottery Winners and does not represent actual Customer participation.
+
+**Displayed Lottery Entry Count**: The sum of a Lottery Round's actual Lottery Entries and its Virtual Lottery Entry Count. It counts participation occurrences rather than distinct Customers. _Avoid_: Participant Count, Lottery Customer Count.
+
 ## Customer Balance Ledger
 
 **Customer Balance Movement**: One atomic positive or negative change to the authoritative Customer Balance snapshot, evidenced by exactly one immutable Customer Balance Ledger Entry.
@@ -367,3 +397,5 @@ The Customer Platform defines the Customer-facing business model delivered throu
 **Deposit Ledger Entry**: An income entry linked by Ledger Reference to the owning Deposit. Every applied Collection Payment Sub-Transaction uses type `DEPOSIT`; the one-time Deposit Gift uses a separate type `DEPOSIT_GIFT` with the same Deposit reference.
 
 **Referral Reward Ledger Entry**: An independent income entry for one Referral Level Reward or Referral Tier Reward, linked to the Deposit that caused it. The two programs are never merged into one ledger entry.
+
+**Lottery Reward Ledger Entry**: An independent income entry for one Customer Lottery Reward, linked by Ledger Reference to the winning result that caused it. Different winning numbers belonging to the same Customer have separate reward evidence.

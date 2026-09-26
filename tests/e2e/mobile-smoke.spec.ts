@@ -6,6 +6,116 @@ import { expect, test } from 'playwright/test';
 
 const PASSWORD = 'Strong#456';
 
+test('Lottery opens from Account and shows configured prizes and personal history', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const login = await page.request.post('/api/sys/admin/login', {
+    data: { username: 'admin', password: '123456' },
+  });
+  const admin = await readApiResponse<{ accessToken: string }>(login);
+  expect(admin.code).toBe(0);
+  const headers = { Authorization: `Bearer ${admin.data.accessToken}` };
+  const existingResponse = await page.request.post('/api/lottery-admin/page', {
+    headers,
+    data: { name: 'Invitation draw E2E', currentPage: 1, pageSize: 20 },
+  });
+  const existing = await readApiResponse<{
+    list: { drawTime: string; id: string; name: string; startTime: string }[];
+  }>(existingResponse);
+  expect(existing.code).toBe(0);
+  let roundId = existing.data.list.find(
+    (item) =>
+      item.name === 'Invitation draw E2E' &&
+      Date.parse(item.startTime) <= Date.now() &&
+      Date.parse(item.drawTime) > Date.now(),
+  )?.id;
+  if (!roundId) {
+    const created = await page.request.post('/api/lottery-admin/create', {
+      headers,
+      data: {
+        name: 'Invitation draw E2E',
+        startTime: new Date(Date.now() - 60_000).toISOString(),
+        drawTime: new Date(Date.now() + 3_600_000).toISOString(),
+        virtualEntryCount: '125',
+        prizes: Array.from({ length: 10 }, (_, index) => ({
+          tier: index + 1,
+          slotCount: 1,
+          amount: '100.00',
+        })),
+      },
+    });
+    const round = await readApiResponse<string>(created);
+    expect(round.code).toBe(0);
+    roundId = round.data;
+  }
+  const enabled = await page.request.post(
+    `/api/lottery-admin/enable/${roundId}`,
+    { headers, data: {} },
+  );
+  const enabledBody = await readApiResponse(enabled);
+  expect(enabledBody.code).toBe(0);
+  const phone = `8${String(Date.now()).slice(-10)}`;
+  const registration = await page.request.post('/api/customer/register', {
+    data: {
+      dialCode: '234',
+      phone,
+      password: PASSWORD,
+      invitationCode: '666888',
+    },
+  });
+  const registrationBody = await readApiResponse(registration);
+  expect(registrationBody.code).toBe(0);
+  await page.goto('/#/login');
+  await page.locator('input[name="phone"]').fill(phone);
+  await page.locator('input[name="password"]').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).not.toHaveURL(/\/#\/login/u);
+  await page.goto('/#/my');
+  await expect(
+    page.getByRole('heading', { name: 'Account', exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('account-context.png'),
+    fullPage: true,
+  });
+  await page.getByRole('link', { name: 'Lucky draw' }).click();
+  await expect(page).toHaveURL(/\/#\/lottery$/u);
+  await expect(
+    page.getByRole('heading', { name: 'Invitation draw E2E' }),
+  ).toBeVisible();
+  await expect(page.getByText('125', { exact: true })).toBeVisible();
+  await expect(page.getByText('Prize 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('No numbers yet', { exact: true })).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-mobile.png'),
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`lottery-${width}.png`),
+      fullPage: true,
+      scale: 'css',
+    });
+  }
+  await page.getByRole('link', { name: 'My participation history' }).click();
+  await expect(page).toHaveURL(/\/#\/lottery\/history$/u);
+  await expect(
+    page.getByText('No past entries', { exact: true }),
+  ).toBeVisible();
+});
+
 interface ApiEnvelope<T = unknown> {
   code: number;
   data: T;

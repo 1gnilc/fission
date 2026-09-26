@@ -148,6 +148,7 @@
                     <include>18_content.sql</include>
                     <include>19_market.sql</include>
                     <include>20_admin_operations.sql</include>
+                    <include>20_lottery.sql</include>
                     <include>21_admin_capability_roles.sql</include>
                     <include>upgrade/2026-09-17-qint-0917-to-kakapay.sql</include>
                     <include>upgrade/2026-09-18-add-xingqiupay.sql</include>

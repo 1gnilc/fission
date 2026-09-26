@@ -1,0 +1,33 @@
+{
+  "title": "Lucky draw",
+  "history": "My participation history",
+  "prizes": "Prizes",
+  "tier": "Prize {tier}",
+  "slots": "{count} winning slots",
+  "perWin": "Per winning number",
+  "starts": "Starts",
+  "draws": "Draw time",
+  "entries": "Entries",
+  "myNumbers": "My numbers this round",
+  "noNumbers": "No numbers yet",
+  "noHistory": "No past entries",
+  "noActivity": "No active round",
+  "noActivityHint": "Your past entries remain available in participation history.",
+  "rule": "Each referred customer’s first successful deposit earns one number during this round.",
+  "invite": "Invite friends",
+  "latest": "Latest draw results",
+  "noResults": "No published results",
+  "number": "Number",
+  "won": "Won",
+  "notWon": "Not selected",
+  "loadMore": "Load more",
+  "retry": "Try again",
+  "loadFailed": "Could not load the draw",
+  "refresh": "Refresh draw",
+  "loading": "Loading",
+  "progress": {
+    "NOT_STARTED": "Not started",
+    "IN_PROGRESS": "In progress",
+    "SETTLED": "Ended · settled"
+  }
+}

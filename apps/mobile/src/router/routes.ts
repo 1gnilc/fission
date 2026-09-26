@@ -80,6 +80,18 @@ export const routes: RouteRecordRaw[] = [
         path: 'fund/ledger',
       },
       {
+        component: () => import('#/views/lottery/index.vue'),
+        meta: { requiresAuth: true, title: 'lottery.title' },
+        name: 'lottery',
+        path: 'lottery',
+      },
+      {
+        component: () => import('#/views/lottery/history.vue'),
+        meta: { requiresAuth: true, title: 'lottery.history' },
+        name: 'lottery-history',
+        path: 'lottery/history',
+      },
+      {
         component: () => import('#/views/my/index.vue'),
         meta: { requiresAuth: true, tabbar: true, title: 'my.title' },
         name: 'my',

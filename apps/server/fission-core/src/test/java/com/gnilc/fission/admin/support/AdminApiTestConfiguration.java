@@ -115,6 +115,8 @@ public class AdminApiTestConfiguration {
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/20_admin_operations.sql"))
                     .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/20_lottery.sql"))
+                    .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/21_admin_capability_roles.sql"))
                     .execute(dataSource);
             retainDefaultAdminTestRoles(jdbc);

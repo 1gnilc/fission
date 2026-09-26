@@ -1,0 +1,33 @@
+{
+  "title": "Cacar sa'a",
+  "history": "Tarihin shiga na",
+  "prizes": "Kyaututtuka",
+  "tier": "Kyauta ta {tier}",
+  "slots": "Wuraren cin nasara {count}",
+  "perWin": "Ga kowace lambar nasara",
+  "starts": "Lokacin farawa",
+  "draws": "Lokacin zaɓen lambobi",
+  "entries": "Shigowa",
+  "myNumbers": "Lambobina a wannan zagaye",
+  "noNumbers": "Babu lambobi tukuna",
+  "noHistory": "Babu tarihin shiga",
+  "noActivity": "Babu zagaye mai aiki",
+  "noActivityHint": "Ana iya ganin shigowarku na baya a tarihin shiga.",
+  "rule": "Ajiyar farko mai nasara ta kowane abokin ciniki da ka gayyata tana ba ka lamba ɗaya a wannan zagaye.",
+  "invite": "Gayyaci abokai",
+  "latest": "Sakamakon cacar sa'a na baya",
+  "noResults": "Babu sakamakon da aka wallafa",
+  "number": "Lamba",
+  "won": "An ci nasara",
+  "notWon": "Ba a zaɓa ba",
+  "loadMore": "Ƙara nunawa",
+  "retry": "Sake gwadawa",
+  "loadFailed": "Ba a iya loda bayanin cacar sa'a ba",
+  "refresh": "Sabunta bayanin cacar sa'a",
+  "loading": "Ana lodawa",
+  "progress": {
+    "NOT_STARTED": "Bai fara ba",
+    "IN_PROGRESS": "Ana ci gaba",
+    "SETTLED": "An ƙare · an biya"
+  }
+}

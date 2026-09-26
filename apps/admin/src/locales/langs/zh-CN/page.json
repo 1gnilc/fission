@@ -904,7 +904,8 @@
       "REGISTRATION_GIFT": "注册赠送",
       "WITHDRAWAL_HOLD": "提现冻结",
       "WITHDRAWAL_RELEASE": "提现释放",
-      "WORK_EARNING": "工作收益"
+      "WORK_EARNING": "工作收益",
+      "LOTTERY_REWARD": "抽奖奖金"
     },
     "paymentSetting": {
       "title": "支付设置"
@@ -1299,5 +1300,67 @@
       "removeConfirm": "确定删除此公告且保留其托管图片吗？",
       "removeSuccess": "公告已删除"
     }
+  },
+  "lottery": {
+    "title": "抽奖期次",
+    "create": "创建期次",
+    "edit": "编辑期次",
+    "details": "期次详情",
+    "winners": "中奖名单",
+    "name": "期次名称",
+    "startTime": "开始时间",
+    "drawTime": "开奖时间",
+    "timeZone": "当前时区：{zone}",
+    "virtualEntryCount": "虚拟参与次数",
+    "actualEntryCount": "真实参与次数",
+    "tier": "{tier}等奖",
+    "slotCount": "中奖名额数",
+    "amount": "每个号码奖金（NGN）",
+    "progress": "进度状态",
+    "activity": "活动状态",
+    "enable": "启用",
+    "disable": "禁用",
+    "enableConfirm": "启用本期活动？定时任务将按原时间推进或结算。",
+    "disableConfirm": "禁用本期活动？参与、进度推进和结算将暂停。",
+    "saveSuccess": "保存成功",
+    "saveWinners": "保存中奖名单",
+    "addWinner": "添加中奖人",
+    "remove": "移除",
+    "customer": "参与客户",
+    "number": "抽奖号码",
+    "phone": "手机号",
+    "dialCode": "国家码",
+    "real": "注册客户",
+    "virtual": "虚拟中奖人",
+    "searchPhone": "按参与客户手机号搜索",
+    "selectCustomer": "选择本期参与客户",
+    "selectNumber": "选择该客户的号码",
+    "loadMore": "加载更多",
+    "loading": "加载中",
+    "retry": "重试",
+    "loadFailed": "期次加载失败",
+    "slotSummary": "已配置 {selected} / {slots} 个名额",
+    "prizeSummary": "每个中奖号码奖励 {amount} NGN",
+    "locked": "已到开奖时间，中奖名单不可修改。",
+    "incomplete": "请在开奖时间之前配齐全部中奖名额。",
+    "numberRequired": "请选择客户及其持有的本期号码。",
+    "phoneRequired": "请输入支持的国家码和1至15位手机号。",
+    "prizeFull": "该奖项没有剩余名额。",
+    "numberUsed": "该号码已被选中。",
+    "dateInvalid": "请输入有效的开始和开奖时间。",
+    "dateOrder": "开奖时间必须晚于开始时间。",
+    "noParticipants": "暂无参与客户",
+    "noNumbers": "暂无可选号码",
+    "noWinners": "尚未配置中奖人",
+    "progressLabels": {
+      "NOT_STARTED": "未开始",
+      "IN_PROGRESS": "进行中",
+      "SETTLED": "已结束 · 已结算"
+    },
+    "activityLabels": {
+      "ENABLED": "启用",
+      "DISABLED": "禁用"
+    },
+    "prizes": "奖项"
   }
 }

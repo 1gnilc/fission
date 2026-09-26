@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.lottery.dao.LotteryNumberDao">
+    <select id="selectCustomerPage" resultType="com.gnilc.fission.lottery.entity.vo.LotteryEntryVo">
+        SELECT n.id AS number, n.round_id, r.name AS round_name, r.draw_time, n.create_time, r.progress_status,
+               CASE WHEN r.progress_status = 'SETTLED' THEN w.tier ELSE NULL END AS tier,
+               CASE WHEN r.progress_status = 'SETTLED' THEN w.amount ELSE NULL END AS amount
+        FROM nv_lottery_number n
+        JOIN nv_lottery_round r ON r.id = n.round_id AND r.del = 0
+        LEFT JOIN nv_lottery_winner w ON w.number_id = n.id AND w.round_id = n.round_id
+        WHERE n.customer_id = #{customerId}
+        <if test="query.roundId != null">AND n.round_id = #{query.roundId}</if>
+        <if test="query.history == true">AND r.draw_time &lt;= #{now}</if>
+        ORDER BY r.draw_time DESC, n.id DESC
+    </select>
+    <select id="selectParticipants" resultType="com.gnilc.fission.lottery.entity.vo.LotteryParticipantVo">
+        SELECT c.id AS customer_id, c.dial_code, c.phone, COUNT(*) AS entry_count
+        FROM nv_lottery_number n
+        JOIN nv_customer c ON c.id = n.customer_id AND c.del = 0
+        WHERE n.round_id = #{roundId}
+        <if test="phone != null and phone != ''">AND c.phone LIKE CONCAT(#{phone}, '%')</if>
+        GROUP BY c.id, c.dial_code, c.phone
+        ORDER BY c.id
+    </select>
+</mapper>

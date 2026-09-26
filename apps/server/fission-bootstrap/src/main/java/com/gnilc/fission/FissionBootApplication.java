@@ -16,6 +16,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
         "com.gnilc.fission.setting.dao",
         "com.gnilc.fission.deposit.dao",
         "com.gnilc.fission.market.dao",
+        "com.gnilc.fission.lottery.dao",
         "com.gnilc.fission.payment.dao",
         "com.gnilc.fission.referral.dao",
         "com.gnilc.fission.statistics.dao",

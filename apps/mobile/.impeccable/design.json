@@ -813,7 +813,7 @@
       "Don’t restore the rejected stack of raised panels around every piece of information.",
       "Don’t transplant prototype headlines, unrelated ambient artwork, mock content or the review sidebar into production.",
       "Don’t use translucency where it compromises dense text or input contrast.",
-      "Don’t replace Vant workflows with a second component system or turn future entries into lottery functionality."
+      "Don’t replace Vant workflows with a second component system or introduce unrelated workflows."
     ]
   }
 }

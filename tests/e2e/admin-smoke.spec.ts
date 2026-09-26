@@ -82,6 +82,109 @@ function rowContaining(page: Page, text: string) {
   return page.locator('.vxe-body--row').filter({ hasText: text });
 }
 
+test('Lottery administration edits round configuration and saves virtual winners', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const session = await loginSuccessfully(page, 'admin', '123456');
+  const headers = { Authorization: `Bearer ${session.accessToken}` };
+  const name = `Lottery admin ${Date.now()}`;
+  const existingResponse = await page.request.post('/api/lottery-admin/page', {
+    headers,
+    data: { currentPage: 1, pageSize: 1 },
+  });
+  const existing = await readApiResponse<{ list: { drawTime: string }[] }>(
+    existingResponse,
+  );
+  expect(existing.code).toBe(0);
+  const starts = Math.max(
+    Date.now() + 86_400_000,
+    Date.parse(existing.data.list[0]?.drawTime ?? '1970-01-01T00:00:00Z'),
+  );
+  const created = await page.request.post('/api/lottery-admin/create', {
+    headers,
+    data: {
+      name,
+      startTime: new Date(starts).toISOString(),
+      drawTime: new Date(starts + 3_600_000).toISOString(),
+      virtualEntryCount: '25',
+      prizes: Array.from({ length: 10 }, (_, index) => ({
+        tier: index + 1,
+        slotCount: 1,
+        amount: '100.00',
+      })),
+    },
+  });
+  const round = await readApiResponse<string>(created);
+  expect(round.code).toBe(0);
+  await page.goto('/lottery/round');
+  await page.getByLabel(/Round name|期次名称/).fill(name);
+  const row = rowContaining(page, name);
+  await expect(row).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Edit round|编辑期次/ }),
+  ).toHaveCount(1);
+  await page.getByRole('button', { name: /Edit round|编辑期次/ }).click();
+  let drawer = page
+    .getByRole('dialog')
+    .filter({ hasText: /Edit round|编辑期次/ });
+  await drawer.getByLabel(/Virtual entry count|虚拟参与次数/).fill('75');
+  const updateResponse = page.waitForResponse((response) =>
+    response.url().endsWith(`/api/lottery-admin/update/${round.data}`),
+  );
+  await drawer.getByRole('button', { name: /Confirm|确认/ }).click();
+  const updated = await readApiResponse(await updateResponse);
+  expect(updated.code).toBe(0);
+  await expect(drawer).toBeHidden();
+  await expect(row).toContainText('75');
+  await page.getByRole('button', { name: /Winners|中奖名单/ }).click();
+  drawer = page.getByRole('dialog').filter({ hasText: /Winners|中奖名单/ });
+  await drawer.getByLabel(/Winners|中奖名单/).press('ArrowDown');
+  await page.getByRole('option', { name: /Virtual winner|虚拟中奖人/ }).click();
+  await drawer.getByRole('button', { name: /Add winner|添加中奖人/ }).click();
+  await expect(drawer.getByRole('listitem')).toHaveCount(0);
+  await drawer.getByLabel(/Phone number|手机号/).fill('8001234567');
+  await drawer.getByRole('button', { name: /Add winner|添加中奖人/ }).click();
+  await expect(
+    drawer.getByText('+234 8001234567', { exact: true }),
+  ).toBeVisible();
+  await expect(drawer.getByLabel(/Phone number|手机号/)).toHaveValue('');
+  await expect(
+    drawer.getByText(
+      /Enter a supported country code and 1–15 phone digits|请输入支持的国家码和1至15位手机号/,
+    ),
+  ).toBeHidden();
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-admin-winners.png'),
+    fullPage: true,
+  });
+  const saveResponse = page.waitForResponse((response) =>
+    response.url().endsWith(`/api/lottery-admin/winners/${round.data}`),
+  );
+  await drawer
+    .getByRole('button', { name: /Save winners|保存中奖名单/ })
+    .click();
+  const saved = await readApiResponse(await saveResponse);
+  expect(saved.code).toBe(0);
+  await expect(drawer).toBeHidden();
+  const info = await page.request.post(
+    `/api/lottery-admin/info/${round.data}`,
+    { headers, data: {} },
+  );
+  const detail = await readApiResponse<{
+    actualEntryCount: string;
+    winners: { number: string; phone: string }[];
+  }>(info);
+  expect(detail.data.actualEntryCount).toBe('0');
+  expect(detail.data.winners).toHaveLength(1);
+  expect(detail.data.winners[0]?.phone).toBe('8001234567');
+  expect(detail.data.winners[0]?.number).toMatch(/^\d+$/u);
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-admin.png'),
+    fullPage: true,
+  });
+});
+
 test('statistics overview renders the complete acquisition metrics', async ({
   page,
 }) => {

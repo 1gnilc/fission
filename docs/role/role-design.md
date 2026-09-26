@@ -95,7 +95,7 @@ If any item fails, return to Branch 3 or Branch 5 instead of adding a compensati
 The leaf list routes changes; the catalog initializer and expected-catalog fixture own the exact grants.
 
 ```text
-Built-in Role Catalog (30)
+Built-in Role Catalog (31)
 ├── Baseline (2)
 │   ├── admin
 │   └── customer
@@ -124,6 +124,8 @@ Built-in Role Catalog (30)
 │   ├── content:news:manage
 │   ├── content:announcement:manage
 │   └── content:about-us:manage
+├── Lottery (1)
+│   └── lottery:manage
 ├── Market (2)
 │   ├── market:category:manage
 │   └── market:product:manage

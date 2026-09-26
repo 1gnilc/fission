@@ -1,0 +1,33 @@
+{
+  "title": "Eré oríire",
+  "history": "Ìtàn ìkópa mi",
+  "prizes": "Àwọn ẹ̀bùn",
+  "tier": "Ẹ̀bùn {tier}",
+  "slots": "Àwọn ààyè ìṣẹ́gun {count}",
+  "perWin": "Fún nọ́ńbà ìṣẹ́gun kọ̀ọ̀kan",
+  "starts": "Àkókò ìbẹ̀rẹ̀",
+  "draws": "Àkókò yíyan nọ́ńbà",
+  "entries": "Àwọn ìkópa",
+  "myNumbers": "Àwọn nọ́ńbà mi ní yíká yìí",
+  "noNumbers": "Kò sí nọ́ńbà síbẹ̀",
+  "noHistory": "Kò sí ìtàn ìkópa",
+  "noActivity": "Kò sí yíká tó ń lọ",
+  "noActivityHint": "O lè wo àwọn ìkópa rẹ àtijọ́ nínú ìtàn ìkópa.",
+  "rule": "Ìfowósílẹ̀ àkọ́kọ́ tó ṣàṣeyọrí láti ọ̀dọ̀ oníbàárà tí o pè ń fún ọ ní nọ́ńbà kan ní yíká yìí.",
+  "invite": "Pe àwọn ọ̀rẹ́",
+  "latest": "Àbájáde eré oríire tó ṣẹ̀ṣẹ̀ parí",
+  "noResults": "Kò sí àbájáde tí a tẹ̀ jáde",
+  "number": "Nọ́ńbà",
+  "won": "Ó ṣẹ́gun",
+  "notWon": "A kò yàn án",
+  "loadMore": "Fi púpọ̀ sí i hàn",
+  "retry": "Gbìyànjú lẹ́ẹ̀kan sí i",
+  "loadFailed": "A kò lè ṣí àlàyé eré oríire",
+  "refresh": "Ṣe àtúnṣe àlàyé eré oríire",
+  "loading": "Ó ń ṣí",
+  "progress": {
+    "NOT_STARTED": "Kò tíì bẹ̀rẹ̀",
+    "IN_PROGRESS": "Ó ń lọ lọ́wọ́",
+    "SETTLED": "Ó ti parí · a ti sanwó"
+  }
+}

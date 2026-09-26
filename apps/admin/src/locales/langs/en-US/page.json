@@ -904,7 +904,8 @@
       "REGISTRATION_GIFT": "Registration gift",
       "WITHDRAWAL_HOLD": "Withdrawal hold",
       "WITHDRAWAL_RELEASE": "Withdrawal release",
-      "WORK_EARNING": "Work earning"
+      "WORK_EARNING": "Work earning",
+      "LOTTERY_REWARD": "Lottery reward"
     },
     "paymentSetting": {
       "title": "Payment settings"
@@ -1299,5 +1300,67 @@
       "removeConfirm": "Delete this Announcement without deleting its Managed Images?",
       "removeSuccess": "Announcement deleted"
     }
+  },
+  "lottery": {
+    "title": "Lottery rounds",
+    "create": "Create round",
+    "edit": "Edit round",
+    "details": "Round details",
+    "winners": "Winners",
+    "name": "Round name",
+    "startTime": "Start time",
+    "drawTime": "Draw time",
+    "timeZone": "Time zone: {zone}",
+    "virtualEntryCount": "Virtual entry count",
+    "actualEntryCount": "Actual entries",
+    "tier": "Prize {tier}",
+    "slotCount": "Winning slots",
+    "amount": "Reward per number (NGN)",
+    "progress": "Progress",
+    "activity": "Activity",
+    "enable": "Enable",
+    "disable": "Disable",
+    "enableConfirm": "Enable this round? Scheduled progress and settlement will resume against the original times.",
+    "disableConfirm": "Disable this round? Participation, progress and settlement will pause.",
+    "saveSuccess": "Saved",
+    "saveWinners": "Save winners",
+    "addWinner": "Add winner",
+    "remove": "Remove",
+    "customer": "Participating customer",
+    "number": "Lottery number",
+    "phone": "Phone number",
+    "dialCode": "Country code",
+    "real": "Registered customer",
+    "virtual": "Virtual winner",
+    "searchPhone": "Search participating phone numbers",
+    "selectCustomer": "Select a participating customer",
+    "selectNumber": "Select one of their numbers",
+    "loadMore": "Load more",
+    "loading": "Loading",
+    "retry": "Try again",
+    "loadFailed": "Could not load this round",
+    "slotSummary": "{selected} of {slots} slots assigned",
+    "prizeSummary": "Each winning number receives {amount} NGN",
+    "locked": "The draw deadline has passed. Winner selections are locked.",
+    "incomplete": "Fill every prize slot before the draw time.",
+    "numberRequired": "Select a customer and one of their numbers.",
+    "phoneRequired": "Enter a supported country code and 1–15 phone digits.",
+    "prizeFull": "This prize has no unassigned slots.",
+    "numberUsed": "This number is already selected.",
+    "dateInvalid": "Enter a valid start and draw time.",
+    "dateOrder": "Draw time must follow start time.",
+    "noParticipants": "No participating customers yet",
+    "noNumbers": "No numbers available",
+    "noWinners": "No winners assigned",
+    "progressLabels": {
+      "NOT_STARTED": "Not started",
+      "IN_PROGRESS": "In progress",
+      "SETTLED": "Ended · settled"
+    },
+    "activityLabels": {
+      "ENABLED": "Enabled",
+      "DISABLED": "Disabled"
+    },
+    "prizes": "Prize tier"
   }
 }

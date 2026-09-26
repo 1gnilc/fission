@@ -83,6 +83,7 @@ const runtime = vi.hoisted(() => ({
     LedgerDirections: ['INCOME', 'EXPENSE'],
     LedgerTypes: [
       'COMPANY_REWARD',
+      'LOTTERY_REWARD',
       'DEPOSIT',
       'DEPOSIT_GIFT',
       'WITHDRAWAL_HOLD',

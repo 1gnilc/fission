@@ -35,6 +35,7 @@ VALUES
     ('finance:withdrawal:review', '客户提现审核', '客户提现审核能力'),
     ('i18n:manager', '国际化配置管理', '维护动态国际化配置'),
     ('image:manager', '托管图片管理', '查看和删除托管图片'),
+    ('lottery:manage', '抽奖管理', '抽奖管理能力'),
     ('market:category:manage', 'Product Category 管理', 'Product Category 管理能力'),
     ('market:product:manage', 'Product 管理', 'Product 管理能力'),
     ('rbac:manager', 'RBAC 管理', '维护后台用户、角色、权限和菜单'),
@@ -127,6 +128,7 @@ VALUES
     ('customer', 'POST:/deposit/page'),
     ('customer', 'POST:/image/finalize'),
     ('customer', 'POST:/image/presign'),
+    ('customer', 'POST:/lottery/my-entry/page'),
     ('customer', 'POST:/market/ledger/page'),
     ('customer', 'POST:/market/order/complete-work'),
     ('customer', 'POST:/market/order/page'),
@@ -209,6 +211,15 @@ VALUES
     ('i18n:manager', 'POST:/sys/i18n-message/values/{messageKey}'),
     ('image:manager', 'POST:/image/page'),
     ('image:manager', 'POST:/image/remove/{id}'),
+    ('lottery:manage', 'POST:/lottery-admin/page'),
+    ('lottery:manage', 'POST:/lottery-admin/info/{id}'),
+    ('lottery:manage', 'POST:/lottery-admin/create'),
+    ('lottery:manage', 'POST:/lottery-admin/update/{id}'),
+    ('lottery:manage', 'POST:/lottery-admin/enable/{id}'),
+    ('lottery:manage', 'POST:/lottery-admin/disable/{id}'),
+    ('lottery:manage', 'POST:/lottery-admin/winners/{id}'),
+    ('lottery:manage', 'POST:/lottery-admin/participants/{id}'),
+    ('lottery:manage', 'POST:/lottery-admin/numbers/{id}'),
     ('market:category:manage', 'POST:/market/category/create'),
     ('market:category:manage', 'POST:/market/category/list'),
     ('market:category:manage', 'POST:/market/category/remove/{id}'),
@@ -377,6 +388,13 @@ VALUES
     ('image:manager', 'Image'),
     ('image:manager', 'ImageRemove'),
     ('image:manager', 'System'),
+    ('lottery:manage', 'Lottery'),
+    ('lottery:manage', 'LotteryRound'),
+    ('lottery:manage', 'LotteryCreate'),
+    ('lottery:manage', 'LotteryUpdate'),
+    ('lottery:manage', 'LotteryWinners'),
+    ('lottery:manage', 'LotteryEnable'),
+    ('lottery:manage', 'LotteryDisable'),
     ('market:category:manage', 'MarketManagement'),
     ('market:category:manage', 'ProductCategory'),
     ('market:category:manage', 'ProductCategoryCreate'),
@@ -467,7 +485,7 @@ CREATE TEMPORARY TABLE admin_capability_role_gate (
 
 INSERT INTO admin_capability_role_gate (check_value)
 SELECT CASE
-           WHEN (SELECT COUNT(*) FROM admin_capability_role_seed) = 30
+           WHEN (SELECT COUNT(*) FROM admin_capability_role_seed) = 31
             AND NOT EXISTS (
                 SELECT 1
                   FROM admin_capability_role_permission_seed seed
