@@ -8,7 +8,7 @@ import com.gnilc.common.jackson.FormatBigDecimal;
 public class LotteryWinnerVo {
     private Long id;
     private Integer tier;
-    private Long number;
+    private String number;
     private Long customerId;
     private String dialCode;
     private String phone;

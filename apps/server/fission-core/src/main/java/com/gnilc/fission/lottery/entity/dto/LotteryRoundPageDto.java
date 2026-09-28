@@ -9,7 +9,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class LotteryRoundPageDto extends PageParams {
-    private String name;
+    private String code;
     private LotteryProgressStatus progressStatus;
     private LotteryActivityStatus activityStatus;
 }

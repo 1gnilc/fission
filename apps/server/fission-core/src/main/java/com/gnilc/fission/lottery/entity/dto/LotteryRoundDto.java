@@ -6,7 +6,7 @@ import java.util.List;
 
 @Data
 public class LotteryRoundDto {
-    private String name;
+    private String code;
     private Instant startTime;
     private Instant drawTime;
     private Long virtualEntryCount;

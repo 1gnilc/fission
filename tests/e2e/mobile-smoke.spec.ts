@@ -1,5 +1,7 @@
 import type { Page } from 'playwright/test';
 
+import type { LotteryApi } from '../../apps/mobile/src/api/core/lottery';
+
 import { Buffer } from 'node:buffer';
 
 import { expect, test } from 'playwright/test';
@@ -10,6 +12,7 @@ test('Lottery opens from Account and shows configured prizes and personal histor
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
+  page.setDefaultTimeout(15_000);
   const login = await page.request.post('/api/sys/admin/login', {
     data: { username: 'admin', password: '123456' },
   });
@@ -18,15 +21,15 @@ test('Lottery opens from Account and shows configured prizes and personal histor
   const headers = { Authorization: `Bearer ${admin.data.accessToken}` };
   const existingResponse = await page.request.post('/api/lottery-admin/page', {
     headers,
-    data: { name: 'Invitation draw E2E', currentPage: 1, pageSize: 20 },
+    data: { code: 'E2E-001', currentPage: 1, pageSize: 20 },
   });
   const existing = await readApiResponse<{
-    list: { drawTime: string; id: string; name: string; startTime: string }[];
+    list: { code: string; drawTime: string; id: string; startTime: string }[];
   }>(existingResponse);
   expect(existing.code).toBe(0);
   let roundId = existing.data.list.find(
     (item) =>
-      item.name === 'Invitation draw E2E' &&
+      item.code === 'E2E-001' &&
       Date.parse(item.startTime) <= Date.now() &&
       Date.parse(item.drawTime) > Date.now(),
   )?.id;
@@ -34,7 +37,7 @@ test('Lottery opens from Account and shows configured prizes and personal histor
     const created = await page.request.post('/api/lottery-admin/create', {
       headers,
       data: {
-        name: 'Invitation draw E2E',
+        code: 'E2E-001',
         startTime: new Date(Date.now() - 60_000).toISOString(),
         drawTime: new Date(Date.now() + 3_600_000).toISOString(),
         virtualEntryCount: '125',
@@ -55,6 +58,151 @@ test('Lottery opens from Account and shows configured prizes and personal histor
   );
   const enabledBody = await readApiResponse(enabled);
   expect(enabledBody.code).toBe(0);
+  await signInLotteryCustomer(page);
+  await page.goto('/#/my');
+  await expect(
+    page.getByRole('heading', { name: 'Account', exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({
+    path: testInfo.outputPath('account-context.png'),
+    fullPage: true,
+  });
+  await page.getByRole('link', { name: 'Lottery' }).click();
+  await expect(page).toHaveURL(/\/#\/lottery$/u);
+  await expect(page.getByText('Round E2E-001', { exact: true })).toBeVisible();
+  await expect(page.getByText('125', { exact: true })).toBeVisible();
+  await expect(page.getByText('No numbers yet', { exact: true })).toBeVisible();
+
+  for (const width of [375, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(
+      page.getByRole('button', { name: 'Invite friends', exact: true }).first(),
+    ).toBeInViewport();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.screenshot({
+      path: testInfo.outputPath(`lottery-home-${width}.png`),
+      fullPage: true,
+      scale: 'css',
+    });
+  }
+  const tenthPrize = page.getByRole('button', {
+    name: 'View 10th prize',
+    exact: true,
+  });
+  const restingPosition = await tenthPrize.boundingBox();
+  if (!restingPosition) throw new Error('The tenth prize must be rendered');
+  await page.mouse.move(
+    restingPosition.x + restingPosition.width / 2,
+    restingPosition.y + restingPosition.height / 2,
+  );
+  await page.mouse.down();
+  await tenthPrize.evaluate(async (button) => {
+    await Promise.all(
+      button.getAnimations().map((animation) => animation.finished),
+    );
+  });
+  const pressedPosition = await tenthPrize.boundingBox();
+  expect(pressedPosition).toEqual(restingPosition);
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-wheel-pressed.png'),
+    scale: 'css',
+  });
+  await page.mouse.up();
+  const prize = page.getByRole('dialog');
+  await expect(
+    prize.getByRole('heading', { name: '10th prize', exact: true }),
+  ).toBeVisible();
+  await expect(prize).toContainText('₦100');
+  await prize
+    .getByRole('button', { name: 'See all prizes & rules', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/#\/lottery\/rewards$/u);
+  await expect(page.getByRole('listitem')).toHaveCount(10);
+  await expect(page.getByRole('listitem').first()).toContainText(
+    '1st prize · 1 winning spot · ₦100',
+  );
+  await page
+    .getByRole('button', { name: 'View 1st prize', exact: true })
+    .click();
+  const rewardPrize = page.getByRole('dialog');
+  await expect(
+    rewardPrize.getByRole('heading', { name: '1st prize', exact: true }),
+  ).toBeVisible();
+  await rewardPrize.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByText('When are results announced?', { exact: true }).click();
+  await expect(
+    page.getByText(/Winners are selected by the organiser/),
+  ).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-rewards.png'),
+    fullPage: true,
+    scale: 'css',
+  });
+
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/\/#\/lottery$/u);
+  await page
+    .getByRole('button', { name: 'Invite friends', exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/#\/lottery\/invite$/u);
+  await expect(page.locator('.lottery-invite__orbit img')).toBeVisible();
+  await expect(page.locator('.lottery-invite__code strong')).toHaveText(
+    /^(?!000000)\d{6}$/u,
+  );
+  await expect(
+    page.getByLabel('Your invite link', { exact: true }),
+  ).toHaveValue(/\/#\/register\?inviteCode=\d{6}$/u);
+  await expect(page.locator('.lottery-invite__progress strong')).toHaveText([
+    '0',
+    '0',
+  ]);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-invite.png'),
+    fullPage: true,
+    scale: 'css',
+  });
+  await page
+    .getByRole('button', { name: 'View invite card', exact: true })
+    .click();
+  const card = page.getByRole('dialog');
+  await expect(
+    card.getByRole('heading', { name: 'Your invite card', exact: true }),
+  ).toBeVisible();
+  await expect(card).toContainText('₦100');
+  await card.getByRole('button', { name: /close/i }).click();
+
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('link', { name: 'View all', exact: true }).click();
+  await expect(page).toHaveURL(/\/#\/lottery\/history$/u);
+  await expect(page.getByText('No entries yet', { exact: true })).toBeVisible();
+  const filterRequest = page.waitForRequest(
+    (request) =>
+      request.url().endsWith('/api/lottery/my-entry/page') &&
+      request.postDataJSON().result === 'WON',
+  );
+  await page.getByRole('tab', { name: 'Won', exact: true }).click();
+  await filterRequest;
+  await expect(
+    page.getByText('No entries in this category', { exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-history.png'),
+    fullPage: true,
+    scale: 'css',
+  });
+});
+
+async function signInLotteryCustomer(page: Page) {
   const phone = `8${String(Date.now()).slice(-10)}`;
   const registration = await page.request.post('/api/customer/register', {
     data: {
@@ -71,48 +219,384 @@ test('Lottery opens from Account and shows configured prizes and personal histor
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).not.toHaveURL(/\/#\/login/u);
-  await page.goto('/#/my');
-  await expect(
-    page.getByRole('heading', { name: 'Account', exact: true }),
-  ).toBeVisible();
-  await page.screenshot({
-    path: testInfo.outputPath('account-context.png'),
-    fullPage: true,
+}
+
+test('Lottery result pages show published prizes and preserve the selected number', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(15_000);
+  await signInLotteryCustomer(page);
+  const prizeTiers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+  const activity: LotteryApi.Activity = {
+    id: '24',
+    code: '2026-009',
+    timeZone: 'Africa/Lagos',
+    entryCount: '1268',
+    progressStatus: 'IN_PROGRESS',
+    startTime: '2026-09-01T00:00:00Z',
+    drawTime: '2030-10-08T19:00:00Z',
+    prizes: prizeTiers.map((tier) => ({
+      tier,
+      slotCount: tier === 1 ? 1 : 2,
+      amount: tier === 1 ? '100000.00' : '50000.00',
+    })),
+  };
+  const pending: LotteryApi.Entry = {
+    number: 'A1B2C3',
+    roundId: '24',
+    roundCode: activity.code,
+    timeZone: activity.timeZone,
+    createTime: '2026-09-26T10:00:00Z',
+    drawTime: activity.drawTime,
+    progressStatus: 'IN_PROGRESS',
+    tier: null,
+    amount: null,
+  };
+  const won: LotteryApi.Entry = {
+    ...pending,
+    number: 'A1B2C3',
+    roundId: '23',
+    roundCode: '2026-008',
+    drawTime: '2026-09-24T19:00:00Z',
+    progressStatus: 'SETTLED',
+    tier: 1,
+    amount: '100000.25',
+  };
+  const notWon: LotteryApi.Entry = {
+    ...won,
+    number: 'Z9Y8X7',
+    tier: null,
+    amount: null,
+  };
+  const resultPages: Record<LotteryApi.EntryResult, LotteryApi.Entry[]> = {
+    PENDING: [pending],
+    WON: [won],
+    NOT_WON: [notWon],
+  };
+  const allEntries = [pending, won, notWon];
+  // These API facts cover browser routing and rendering. The real query and settlement contracts are covered by LotteryApiIT.
+  await page.route('**/api/lottery/current', (route) =>
+    route.fulfill({ json: { code: 0, data: activity } }),
+  );
+  await page.route('**/api/lottery/published', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          id: '23',
+          code: won.roundCode,
+          timeZone: won.timeZone,
+          drawTime: won.drawTime,
+          winners: [
+            {
+              tier: 1,
+              number: won.number,
+              phone: '+234 ******4567',
+              amount: '100000.25',
+            },
+            {
+              tier: 2,
+              number: '619273',
+              phone: '+234 ******8291',
+              amount: '50000.00',
+            },
+            {
+              tier: 2,
+              number: '619260',
+              phone: '+234 ******0632',
+              amount: '50000.00',
+            },
+            {
+              tier: 3,
+              number: '619250',
+              phone: '+234 ******7410',
+              amount: '20000.00',
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await page.route('**/api/lottery/my-entry/page', (route) => {
+    const query: LotteryApi.EntryQuery = route.request().postDataJSON();
+    let list = allEntries;
+    if (query.number) {
+      list = allEntries.filter((entry) => entry.number === query.number);
+    }
+    if (query.roundId) {
+      list = list.filter((entry) => entry.roundId === query.roundId);
+    }
+    if (query.result) {
+      const matchingNumbers = new Set(
+        resultPages[query.result].map(
+          (entry) => `${entry.roundId}:${entry.number}`,
+        ),
+      );
+      list = list.filter((entry) =>
+        matchingNumbers.has(`${entry.roundId}:${entry.number}`),
+      );
+    }
+    return route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          list,
+          totalCount: list.length,
+          currentPage: 1,
+          pageSize: query.pageSize,
+          totalPage: 1,
+        },
+      },
+    });
   });
-  await page.getByRole('link', { name: 'Lucky draw' }).click();
-  await expect(page).toHaveURL(/\/#\/lottery$/u);
-  await expect(
-    page.getByRole('heading', { name: 'Invitation draw E2E' }),
-  ).toBeVisible();
-  await expect(page.getByText('125', { exact: true })).toBeVisible();
-  await expect(page.getByText('Prize 10', { exact: true })).toBeVisible();
-  await expect(page.getByText('No numbers yet', { exact: true })).toBeVisible();
+  await page.goto('/#/lottery');
+  await expect(page.locator('.lottery-entries__link')).toContainText('A1B2C3');
+  await expect(page.locator('.lottery-page__winner')).toHaveCount(3);
+  await expect(page.locator('.lottery-page__result-link')).toContainText(
+    'One of your numbers won',
+  );
+  await expect(page.locator('.lottery-page__result-link')).toHaveAttribute(
+    'href',
+    '#/lottery/entries/23/A1B2C3',
+  );
+  await page
+    .getByRole('button', { name: 'View all winners', exact: true })
+    .press('Enter');
+  await expect(page.locator('.lottery-page__winner')).toHaveCount(4);
+  await page
+    .getByRole('button', { name: 'Show fewer', exact: true })
+    .press('Enter');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({
-    path: testInfo.outputPath('lottery-mobile.png'),
+    path: testInfo.outputPath('lottery-published.png'),
     fullPage: true,
+    scale: 'css',
   });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
-  for (const width of [320, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
+  await page.getByRole('link', { name: 'View all', exact: true }).click();
+  await expect(page.locator('.lottery-entries__item')).toHaveCount(3);
+  for (const width of [375, 430]) {
+    await page.setViewportSize({ width, height: 844 });
     expect(
       await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
+        () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
     await page.screenshot({
-      path: testInfo.outputPath(`lottery-${width}.png`),
+      path: testInfo.outputPath(`lottery-records-${width}.png`),
       fullPage: true,
       scale: 'css',
     });
   }
-  await page.getByRole('link', { name: 'My participation history' }).click();
-  await expect(page).toHaveURL(/\/#\/lottery\/history$/u);
+  await page.setViewportSize({ width: 375, height: 844 });
+  await page.getByRole('tab', { name: 'Won', exact: true }).click();
+  await expect(page.locator('.lottery-entries__item')).toHaveCount(1);
+  await page.locator('.lottery-entries__link').click();
+  await expect(page).toHaveURL(/\/#\/lottery\/entries\/23\/A1B2C3$/u);
   await expect(
-    page.getByText('No past entries', { exact: true }),
+    page.getByRole('heading', { name: 'You’ve won!', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.lottery-detail__amount')).toHaveText(
+    '₦100,000.25',
+  );
+  await expect(
+    page.getByText('Added to your balance', { exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-won.png'),
+    fullPage: true,
+    scale: 'css',
+  });
+  await page.goto('/#/lottery/entries/23/Z9Y8X7');
+  await expect(
+    page.getByRole('heading', { name: 'Not this time.', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.lottery-detail__number strong')).toHaveText(
+    'Z9Y8X7',
+  );
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-not-won.png'),
+    fullPage: true,
+    scale: 'css',
+  });
+  await page.goto('/#/lottery/entries/24/A1B2C3');
+  await expect(
+    page.getByRole('heading', {
+      name: 'Something to look forward to.',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('.lottery-detail__amount')).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-pending.png'),
+    fullPage: true,
+    scale: 'css',
+  });
+  await page.goto('/#/lottery/entries/23/ABC123');
+  await expect(
+    page.getByText('This number isn’t in your entries.', { exact: true }),
+  ).toBeVisible();
+});
+
+test('Lottery matches upcoming, inactive, empty and non-winning home states', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  await signInLotteryCustomer(page);
+  const round: LotteryApi.Activity = {
+    id: 'STATE-24',
+    code: '00024',
+    timeZone: 'Africa/Lagos',
+    entryCount: '1268',
+    progressStatus: 'IN_PROGRESS',
+    startTime: '2030-10-01T00:00:00Z',
+    drawTime: '2030-10-08T19:00:00Z',
+    prizes: ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const).map((tier) => ({
+      tier,
+      slotCount: 1,
+      amount: '100000.00',
+    })),
+  };
+  const previous: LotteryApi.Published = {
+    id: 'STATE-23',
+    code: '00023',
+    timeZone: 'Africa/Lagos',
+    drawTime: '2026-09-24T19:00:00Z',
+    winners: ([1, 2, 3] as const).map((tier) => ({
+      tier,
+      number: `61928${tier}`,
+      phone: '+234 ******4567',
+      amount: '100000.00',
+    })),
+  };
+  const lost: LotteryApi.Entry = {
+    number: '619280',
+    roundId: previous.id,
+    roundCode: previous.code,
+    timeZone: previous.timeZone,
+    drawTime: previous.drawTime,
+    createTime: '2026-09-23T10:00:00Z',
+    progressStatus: 'SETTLED',
+    tier: null,
+    amount: null,
+  };
+  let activity: LotteryApi.Activity | null = round;
+  let published: LotteryApi.Published | null = null;
+  let entries: LotteryApi.Entry[] = [];
+  await page.route('**/api/lottery/current', (route) =>
+    route.fulfill({ json: { code: 0, data: activity } }),
+  );
+  await page.route('**/api/lottery/published', (route) =>
+    route.fulfill({ json: { code: 0, data: published } }),
+  );
+  await page.route('**/api/lottery/my-entry/page', (route) => {
+    const query: LotteryApi.EntryQuery = route.request().postDataJSON();
+    const list = entries.filter(
+      (entry) =>
+        (!query.roundId || entry.roundId === query.roundId) &&
+        (!query.number || entry.number === query.number) &&
+        (!query.result || query.result === 'NOT_WON'),
+    );
+    return route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          list,
+          totalCount: list.length,
+          currentPage: 1,
+          pageSize: 20,
+          totalPage: 1,
+        },
+      },
+    });
+  });
+  await page.setViewportSize({ width: 375, height: 844 });
+  await page.goto('/#/lottery');
+  await expect(page.getByText('Round 00024', { exact: true })).toBeVisible();
+  await expect(page.getByText('No numbers yet', { exact: true })).toBeVisible();
+  await page
+    .locator('.lottery-entries')
+    .getByRole('button', { name: 'Invite friends', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/#\/lottery\/invite$/u);
+  await expect(page.locator('.lottery-invite__progress strong')).toHaveText([
+    '0',
+    '0',
+  ]);
+  activity = { ...round, progressStatus: 'NOT_STARTED' };
+  await page.goto('/#/lottery');
+  await expect(page.locator('.lottery-screen__notice')).toContainText(
+    'This round opens at',
+  );
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-upcoming-375.png'),
+    fullPage: true,
+    scale: 'css',
+  });
+  await page.goto('/#/lottery/history');
+  await expect(page.getByText('No entries yet', { exact: true })).toBeVisible();
+  await page
+    .locator('.lottery-entries')
+    .getByRole('button', { name: 'Invite friends', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/#\/lottery\/invite$/u);
+  await expect(page.locator('.lottery-screen__notice')).toBeVisible();
+  activity = null;
+  await page.goto('/#/lottery');
+  await expect(
+    page.getByRole('heading', {
+      name: 'A new draw is on the way',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('.lottery-wheel')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Invite friends', exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator('.lottery-action-bar')).toContainText(
+    'View my entries',
+  );
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-inactive-no-results.png'),
+    fullPage: true,
+    scale: 'css',
+  });
+  published = previous;
+  await page.reload();
+  await expect(page.locator('.lottery-page__winner')).toHaveCount(3);
+  for (const width of [375, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`lottery-inactive-${width}.png`),
+      fullPage: true,
+      scale: 'css',
+    });
+  }
+  await page
+    .locator('.lottery-page__inactive')
+    .getByRole('button', { name: 'View my entries', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/#\/lottery\/history$/u);
+  await expect(page.getByText('No entries yet', { exact: true })).toBeVisible();
+  await expect(page.locator('.lottery-action-bar')).toHaveCount(0);
+  activity = round;
+  entries = [lost];
+  await page.goto('/#/lottery');
+  await expect(page.locator('.lottery-page__result-link')).toContainText(
+    'See how your numbers did',
+  );
+  await page.locator('.lottery-page__result-link').click();
+  await expect(page).toHaveURL(/\/#\/lottery\/entries\/STATE-23\/619280$/u);
+  await expect(
+    page.getByRole('heading', { name: 'Not this time.', exact: true }),
   ).toBeVisible();
 });
 

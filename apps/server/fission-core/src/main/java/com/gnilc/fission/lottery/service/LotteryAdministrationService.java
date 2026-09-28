@@ -24,7 +24,6 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -37,24 +36,22 @@ public class LotteryAdministrationService {
     private final LotteryNumberDao numberDao;
     private final LotteryScheduleLock scheduleLock;
     private final I18nMessageService messages;
-    private final Clock clock;
 
     public LotteryAdministrationService(LotteryRoundDao roundDao, LotteryPrizeDao prizeDao,
             LotteryWinnerDao winnerDao, LotteryNumberDao numberDao,
-            LotteryScheduleLock scheduleLock, I18nMessageService messages, Clock clock) {
+            LotteryScheduleLock scheduleLock, I18nMessageService messages) {
         this.roundDao = roundDao;
         this.prizeDao = prizeDao;
         this.winnerDao = winnerDao;
         this.numberDao = numberDao;
         this.scheduleLock = scheduleLock;
         this.messages = messages;
-        this.clock = clock;
     }
 
     public PageResult<LotteryRoundVo> page(LotteryRoundPageDto query) {
         IPage<LotteryRoundBo> page = roundDao.selectPage(query.getPage(),
                 new LambdaQueryWrapper<LotteryRoundBo>()
-                        .like(query.getName() != null && !query.getName().isEmpty(), LotteryRoundBo::getName, query.getName())
+                        .like(query.getCode() != null && !query.getCode().isEmpty(), LotteryRoundBo::getCode, query.getCode())
                         .eq(query.getProgressStatus() != null, LotteryRoundBo::getProgressStatus, query.getProgressStatus())
                         .eq(query.getActivityStatus() != null, LotteryRoundBo::getActivityStatus, query.getActivityStatus())
                         .orderByDesc(LotteryRoundBo::getStartTime, LotteryRoundBo::getId));
@@ -74,6 +71,7 @@ public class LotteryAdministrationService {
     public Long create(LotteryRoundDto dto) {
         validate(dto);
         scheduleLock.acquire();
+        requireUniqueCode(null, dto.getCode());
         requireNoOverlap(null, dto);
         LotteryRoundBo round = new LotteryRoundBo();
         BeanUtils.copyProperties(dto, round);
@@ -94,18 +92,12 @@ public class LotteryAdministrationService {
         Preconditions.checkCondition(round.getProgressStatus() == LotteryProgressStatus.NOT_STARTED
                         || (round.getStartTime().equals(dto.getStartTime()) && round.getDrawTime().equals(dto.getDrawTime())),
                 messages.get("system.lottery.time.locked"));
+        requireUniqueCode(id, dto.getCode());
         requireNoOverlap(id, dto);
         var winners = winnerDao.list(id);
         Preconditions.checkCondition(dto.getPrizes().stream().allMatch(prize -> winners.stream()
                         .filter(winner -> winner.getTier().equals(prize.getTier())).count() <= prize.getSlotCount()),
                 messages.get("system.lottery.slots.exceeded"));
-        if (!clock.instant().isBefore(round.getDrawTime())) {
-            var existing = prizeDao.list(id);
-            Preconditions.checkCondition(dto.getPrizes().stream().allMatch(prize -> existing.stream().anyMatch(old ->
-                            old.getTier().equals(prize.getTier()) && old.getSlotCount().equals(prize.getSlotCount())
-                                    && old.getAmount().compareTo(prize.getAmount()) == 0)),
-                    messages.get("system.lottery.draw.closed"));
-        }
         BeanUtils.copyProperties(dto, round);
         roundDao.updateById(round);
         savePrizes(id, dto);
@@ -133,9 +125,15 @@ public class LotteryAdministrationService {
         Preconditions.checkCondition(count == 0, messages.get("system.lottery.time.overlap"));
     }
 
+    private void requireUniqueCode(Long id, String code) {
+        Long count = roundDao.selectCount(new LambdaQueryWrapper<LotteryRoundBo>()
+                .ne(id != null, LotteryRoundBo::getId, id).eq(LotteryRoundBo::getCode, code));
+        Preconditions.checkCondition(count == 0, messages.get("system.lottery.code.duplicate"));
+    }
+
     private void validate(LotteryRoundDto dto) {
-        Preconditions.checkArgument(dto != null && ClientBusinessStringRules.isCanonicalDisplayName(dto.getName(), 100),
-                messages.get("system.lottery.name.invalid"));
+        Preconditions.checkArgument(dto != null && ClientBusinessStringRules.isCanonicalDisplayName(dto.getCode(), 100),
+                messages.get("system.lottery.code.invalid"));
         Preconditions.checkArgument(dto.getStartTime() != null && dto.getDrawTime() != null
                         && dto.getStartTime().isBefore(dto.getDrawTime()), messages.get("system.lottery.time.invalid"));
         Preconditions.checkArgument(dto.getVirtualEntryCount() != null && dto.getVirtualEntryCount() >= 0,

@@ -154,6 +154,8 @@
                     <include>upgrade/2026-09-18-add-xingqiupay.sql</include>
                     <include>upgrade/2026-09-23-add-dxpay.sql</include>
                     <include>upgrade/2026-09-24-split-payment-channel-codes.sql</include>
+                    <include>upgrade/2026-09-27-lottery-round-code.sql</include>
+                    <include>upgrade/2026-09-28-lottery-number.sql</include>
                     <include>upgrade/2026-09-18-payment-provider-endpoints.sql</include>
                     <include>upgrade/2026-09-22-payment-bank-synchronize-action.sql</include>
                 </includes>

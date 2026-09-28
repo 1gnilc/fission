@@ -138,4 +138,4 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 ## Lottery Administration
 
-**Lottery Administration**: The Admin capability to configure Lottery Rounds, their start and draw times while `NOT_STARTED`, Lottery Prize Slot counts and reward amounts, Virtual Lottery Entry Counts, winner selections, and Lottery Activity Status. Slot counts and selections can change before the draw time, published results are immutable, and Lottery Progress Status belongs to scheduled processing; canonical Lottery terms belong to the [Customer Platform](../mobile/CONTEXT.md#lottery).
+**Lottery Administration**: The Admin capability to configure Lottery Rounds, their start and draw times in the selected Admin display time zone while `NOT_STARTED`, Lottery Prize Slot counts and reward amounts, Virtual Lottery Entry Counts, winner selections, and Lottery Activity Status. Slot counts, amounts, and selections can change until the round is `SETTLED`, published results are immutable, and Lottery Progress Status belongs to scheduled processing; canonical Lottery terms belong to the [Customer Platform](../mobile/CONTEXT.md#lottery).

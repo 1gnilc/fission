@@ -7,7 +7,7 @@ public class LotteryWinnerDto {
     private Long id;
     private Integer tier;
     private Long customerId;
-    private Long number;
+    private String number;
     private String dialCode;
     private String phone;
 }

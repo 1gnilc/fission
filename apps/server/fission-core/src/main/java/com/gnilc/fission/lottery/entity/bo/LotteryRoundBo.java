@@ -21,7 +21,7 @@ public class LotteryRoundBo {
     private Instant createTime;
     @TableField(fill = FieldFill.UPDATE)
     private Instant updateTime;
-    private String name;
+    private String code;
     private Instant startTime;
     private Instant drawTime;
     private LotteryProgressStatus progressStatus;

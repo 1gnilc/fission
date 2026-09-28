@@ -34,16 +34,19 @@ public class LotteryWinnerService {
     private final LotteryRoundDao roundDao;
     private final LotteryPrizeDao prizeDao;
     private final LotteryNumberDao numberDao;
+    private final LotteryNumberService lotteryNumbers;
     private final LotteryWinnerDao winnerDao;
     private final LotteryScheduleLock scheduleLock;
     private final Clock clock;
     private final I18nMessageService messages;
 
     public LotteryWinnerService(LotteryRoundDao roundDao, LotteryPrizeDao prizeDao, LotteryNumberDao numberDao,
-            LotteryWinnerDao winnerDao, LotteryScheduleLock scheduleLock, Clock clock, I18nMessageService messages) {
+            LotteryWinnerDao winnerDao, LotteryScheduleLock scheduleLock, Clock clock, I18nMessageService messages,
+            LotteryNumberService lotteryNumbers) {
         this.roundDao = roundDao;
         this.prizeDao = prizeDao;
         this.numberDao = numberDao;
+        this.lotteryNumbers = lotteryNumbers;
         this.winnerDao = winnerDao;
         this.scheduleLock = scheduleLock;
         this.clock = clock;
@@ -55,8 +58,8 @@ public class LotteryWinnerService {
         scheduleLock.acquire();
         LotteryRoundBo round = roundDao.selectById(roundId);
         Preconditions.checkCondition(round != null, messages.get("system.lottery.round.notFound"));
-        Preconditions.checkCondition(round.getProgressStatus() != LotteryProgressStatus.SETTLED
-                        && clock.instant().isBefore(round.getDrawTime()), messages.get("system.lottery.draw.closed"));
+        Preconditions.checkCondition(round.getProgressStatus() != LotteryProgressStatus.SETTLED,
+                messages.get("system.lottery.settled"));
         Preconditions.checkArgument(dto != null && dto.getWinners() != null,
                 messages.get("system.lottery.winners.invalid"));
         Map<Integer, LotteryPrizeVo> prizes = prizeDao.list(roundId).stream()
@@ -65,7 +68,7 @@ public class LotteryWinnerService {
                 .collect(Collectors.toMap(LotteryWinnerVo::getId, Function.identity()));
         Map<Integer, Integer> counts = new HashMap<>();
         Set<Long> ids = new HashSet<>();
-        Set<Long> numbers = new HashSet<>();
+        Set<String> numbers = new HashSet<>();
         List<LotteryWinnerBo> next = new ArrayList<>();
         for (LotteryWinnerDto selection : dto.getWinners()) {
             Preconditions.checkArgument(selection != null && prizes.containsKey(selection.getTier()),
@@ -77,7 +80,7 @@ public class LotteryWinnerService {
             Preconditions.checkArgument(count <= prizes.get(selection.getTier()).getSlotCount(),
                     messages.get("system.lottery.slots.exceeded"));
             LotteryNumberBo number = resolveNumber(roundId, selection, existing.get(selection.getId()));
-            Preconditions.checkArgument(numbers.add(number.getId()), messages.get("system.lottery.number.duplicate"));
+            Preconditions.checkArgument(numbers.add(number.getNumber()), messages.get("system.lottery.number.duplicate"));
             LotteryWinnerBo winner = new LotteryWinnerBo();
             winner.setId(selection.getId());
             winner.setRoundId(roundId);
@@ -89,14 +92,17 @@ public class LotteryWinnerService {
         next.forEach(winnerDao::insert);
         for (LotteryWinnerVo previous : existing.values()) {
             if (previous.getCustomerId() == null && !numbers.contains(previous.getNumber())) {
-                numberDao.deleteById(previous.getNumber());
+                numberDao.delete(new LambdaQueryWrapper<LotteryNumberBo>()
+                        .eq(LotteryNumberBo::getRoundId, roundId)
+                        .eq(LotteryNumberBo::getNumber, previous.getNumber())
+                        .isNull(LotteryNumberBo::getCustomerId));
             }
         }
     }
 
     private LotteryNumberBo resolveNumber(Long roundId, LotteryWinnerDto selection, LotteryWinnerVo previous) {
         if (selection.getCustomerId() != null) {
-            LotteryNumberBo number = selection.getNumber() == null ? null : numberDao.selectById(selection.getNumber());
+            LotteryNumberBo number = findNumber(roundId, selection.getNumber());
             Preconditions.checkArgument(number != null && roundId.equals(number.getRoundId())
                             && selection.getCustomerId().equals(number.getCustomerId()),
                     messages.get("system.lottery.number.owner"));
@@ -110,7 +116,7 @@ public class LotteryWinnerService {
         Preconditions.checkArgument(selection.getNumber() == null
                         || (reuse && selection.getNumber().equals(previous.getNumber())),
                 messages.get("system.lottery.number.owner"));
-        LotteryNumberBo number = reuse ? numberDao.selectById(previous.getNumber()) : new LotteryNumberBo();
+        LotteryNumberBo number = reuse ? findNumber(roundId, previous.getNumber()) : new LotteryNumberBo();
         number.setRoundId(roundId);
         number.setDialCode(selection.getDialCode());
         number.setPhone(selection.getPhone());
@@ -118,8 +124,17 @@ public class LotteryWinnerService {
             numberDao.updateById(number);
         } else {
             number.setCreateTime(clock.instant());
-            numberDao.insert(number);
+            lotteryNumbers.create(number);
         }
         return number;
+    }
+
+    private LotteryNumberBo findNumber(Long roundId, String number) {
+        if (number == null) {
+            return null;
+        }
+        return numberDao.selectOne(new LambdaQueryWrapper<LotteryNumberBo>()
+                .eq(LotteryNumberBo::getRoundId, roundId)
+                .eq(LotteryNumberBo::getNumber, number));
     }
 }

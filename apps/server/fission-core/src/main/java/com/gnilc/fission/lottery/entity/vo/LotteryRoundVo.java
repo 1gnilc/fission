@@ -9,7 +9,7 @@ import com.gnilc.fission.lottery.entity.enums.LotteryActivityStatus;
 @Data
 public class LotteryRoundVo {
     private Long id;
-    private String name;
+    private String code;
     private Instant startTime;
     private Instant drawTime;
     private Instant settledAt;

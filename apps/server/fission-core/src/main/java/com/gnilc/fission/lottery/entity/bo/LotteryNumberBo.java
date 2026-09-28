@@ -12,6 +12,7 @@ public class LotteryNumberBo {
     @TableId(type = IdType.AUTO)
     private Long id;
     private Long roundId;
+    private String number;
     private Long customerId;
     private Long sourceCustomerId;
     private Long sourcePaymentId;

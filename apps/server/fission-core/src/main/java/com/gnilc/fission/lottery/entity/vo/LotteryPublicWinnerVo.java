@@ -7,7 +7,7 @@ import com.gnilc.common.jackson.FormatBigDecimal;
 @Data
 public class LotteryPublicWinnerVo {
     private Integer tier;
-    private Long number;
+    private String number;
     private String phone;
     @FormatBigDecimal
     private BigDecimal amount;

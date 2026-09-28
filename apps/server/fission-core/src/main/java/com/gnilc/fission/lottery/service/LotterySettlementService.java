@@ -53,19 +53,21 @@ public class LotterySettlementService {
         if (now.isBefore(round.getStartTime())) {
             return;
         }
+        if (round.getProgressStatus() == LotteryProgressStatus.NOT_STARTED) {
+            round.setProgressStatus(LotteryProgressStatus.IN_PROGRESS);
+            roundDao.updateById(round);
+        }
         if (now.isBefore(round.getDrawTime())) {
-            if (round.getProgressStatus() == LotteryProgressStatus.NOT_STARTED) {
-                round.setProgressStatus(LotteryProgressStatus.IN_PROGRESS);
-                roundDao.updateById(round);
-            }
             return;
         }
         var prizes = prizeDao.list(id);
         var winners = winnerDao.list(id);
-        Preconditions.checkCondition(prizes.size() == LotteryAdministrationService.PRIZE_TIER_COUNT
-                        && prizes.stream().allMatch(prize -> winners.stream()
-                        .filter(winner -> winner.getTier().equals(prize.getTier())).count() == prize.getSlotCount()),
-                messages.get("system.lottery.winners.incomplete"));
+        Preconditions.checkCondition(prizes.size() == LotteryAdministrationService.PRIZE_TIER_COUNT,
+                messages.get("system.lottery.prizes.invalid"));
+        if (prizes.stream().anyMatch(prize -> winners.stream()
+                .filter(winner -> winner.getTier().equals(prize.getTier())).count() != prize.getSlotCount())) {
+            return;
+        }
         winners.sort(Comparator.comparing(LotteryWinnerVo::getCustomerId,
                 Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(LotteryWinnerVo::getNumber));
         for (LotteryWinnerVo winner : winners) {

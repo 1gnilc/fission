@@ -155,6 +155,10 @@ components:
     backgroundColor: 'transparent'
     rounded: '{rounded.round}'
     size: '44px'
+  lottery-prize-wheel:
+    textColor: '{colors.dark-text}'
+    rounded: '50%'
+    size: '236px'
 ---
 
 # Design System: Quality Integration · Lamina
@@ -205,6 +209,8 @@ Complete labels and long amounts can wrap without widening the canvas. Body copy
 The canvas is centered at a maximum width of 430px and supports a minimum viewport of 320px. Standard page insets, narrow insets and section spacing are recorded in frontmatter. Below 360px, page insets contract and dock labels reduce from 12px to 11px. At 600px and above, the same mobile canvas gains a page shadow.
 
 Principal and back-navigation headers share a compact height (60px), plus the top safe area where applicable. Principal tools use 44px square targets inside a quiet rounded group. The floating dock uses the frontmatter height with 12px side insets and a bottom offset of 12px plus the bottom safe area. [Basic layout](src/layouts/basic.vue) reserves the dock height, bottom inset, another 16px and the safe area so content can scroll clear of it.
+
+Lottery’s secondary pages use the same NavBar and canvas with a fixed action bar at the bottom. Their content reserves 132px plus the bottom safe area; the bar uses the navigation backing, a quiet top edge and a primary Vant button at least 48px high. The bar stays within the mobile canvas, with the safe area included below the action.
 
 Principal-page compositions are specific to their tasks:
 
@@ -267,6 +273,18 @@ Tier detail presents a three-option selector, badge identity, paired rate/thresh
 
 Invitation reuses the selected prototype’s robot scene as an optimized static background, with a quiet edge and a 0.22 image opacity beneath readable content. Invitation code and link occupy separate full-width rows, each with an independent 44px copy target. The code stays complete; the link preview may ellipsize while its full value is copied. About Us reduces outer padding to 10px horizontally, or 8px below 360px, while retaining authored rich-text formatting.
 
+### Lottery / Prize Orbit
+
+The adopted [prize wheel](src/views/lottery/components/prize-wheel.vue), shared by the Lottery home and full rewards page, is a compact, circular guide to the current round’s ten tiers. Alternating surface and field sectors, two fine rings and a navigation-colored inset establish the orbit. Each prize has a 44px native button, with labels kept upright around the circle; hover uses recessed backing and keyboard focus has a visible 2px outline. Pressed targets retain their position on the orbit rather than inheriting the global button translation. The central prize link uses the primary/on-primary pair and a Vant gift icon. Selecting a tier opens an opaque [Vant prize sheet](src/views/lottery/components/prize-sheet.vue); the wheel does not spin or select a winner.
+
+The home hero uses a centered 26px heading with the approved English sentence break. Compact draw facts pair a clock icon with the date and GMT offset in the configured Work Setting time zone, before any upcoming-round notice. Home prize previews emphasize amounts beside circular tier indices; the full catalog uses plain two-digit indices, gift or ticket icons and a larger leading-prize row. Published winners remain open rows separated by quiet edges.
+
+The invitation page places a 144px QR inside a 238px recessed orbit, followed by separate code and link copy rows with 44px targets. Outline copy icons identify copy actions in the rows and fixed action bar. Its invitation card uses a Vant bottom Popup; both Lottery sheets have a native 44px close button with a localized accessible name.
+
+Current numbers use compact recessed tickets with a dashed divider and a 68px status stub. History keeps the approved two-line English title, transparent Vant status tabs with a broad underline, and open records along a timeline marked with dots. Prize amounts and entry numbers use tabular numerals. Each result places a prominent number above a receipt ordered as qualification, draw time and result, followed by prize and payment for a win. Receipt labels occupy 70px; the winning amount uses warning color and payment confirmation uses success color. A reused robot invitation guide and centered Back to my entries action follow the receipt. These treatments reuse the existing theme roles, system typography, radii and Vant interactions without changing Lamina’s global visual world.
+
+The inactive Lottery home uses a centered 64px clock icon, a 25px headline and a full-width history action before any published winners. It has no wheel or invitation action. A compact result strip joins the active round to the Customer’s most recent published outcome.
+
 ### Service
 
 Service uses a compact qi. brand header and one group of support destinations, followed by open hours and guidance text. Vant’s service-o, smile-comment-o and guide-o line icons distinguish direct support, the bot and the channel. Their 27px icons sit in 44px recessed frames; unavailable destinations keep the existing disabled presentation. No replacement image assets are introduced.
@@ -296,6 +314,6 @@ Home separates the first data fetch from the user’s pull-refresh gesture, keep
 ### Don't:
 
 - Don’t restore the rejected stack of raised panels around every piece of information.
-- Don’t transplant prototype headlines, unrelated ambient artwork, mock content or the review sidebar into production.
+- Don’t transplant unapproved prototype copy, unrelated ambient artwork, mock content or the review sidebar into production.
 - Don’t use translucency where it compromises dense text or input contrast.
 - Don’t replace Vant workflows with a second component system or introduce unrelated workflows.

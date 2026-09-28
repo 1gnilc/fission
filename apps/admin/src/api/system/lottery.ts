@@ -17,8 +17,9 @@ export namespace LotteryApi {
   export interface Entry {
     number: string;
     roundId: string;
-    roundName: string;
+    roundCode: string;
     drawTime: string;
+    timeZone: string;
     createTime: string;
     progressStatus: ProgressStatus;
     tier: null | number;
@@ -29,7 +30,7 @@ export namespace LotteryApi {
   export type ActivityStatus = (typeof ActivityStatuses)[number];
   export interface Round {
     id: string;
-    name: string;
+    code: string;
     startTime: string;
     drawTime: string;
     settledAt: null | string;
@@ -58,14 +59,14 @@ export namespace LotteryApi {
     entryCount: string;
   }
   export interface RoundInput {
-    name: string;
+    code: string;
     startTime: string;
     drawTime: string;
     virtualEntryCount: string;
     prizes: Prize[];
   }
   export interface RoundQuery extends PageParams {
-    name?: string;
+    code?: string;
     progressStatus?: ProgressStatus;
     activityStatus?: ActivityStatus;
   }

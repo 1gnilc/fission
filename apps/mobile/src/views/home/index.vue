@@ -291,7 +291,7 @@ function openLottery() {
           <button class="home-page__draw" type="button" @click="openLottery">
             <van-icon name="gift-o" aria-hidden="true" />
             <span>
-              <strong v-text="t('home.invitationDraw')"> </strong>
+              <strong v-text="t('lottery.title')"> </strong>
               <small v-text="t('lottery.myNumbers')"> </small>
             </span>
             <van-icon name="arrow" aria-hidden="true" />

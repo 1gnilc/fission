@@ -86,6 +86,25 @@ export const routes: RouteRecordRaw[] = [
         path: 'lottery',
       },
       {
+        component: () => import('#/views/lottery/rewards.vue'),
+        meta: { requiresAuth: true, title: 'lottery.prizesAndRules' },
+        name: 'lottery-rewards',
+        path: 'lottery/rewards',
+      },
+      {
+        component: () => import('#/views/lottery/invite.vue'),
+        meta: { requiresAuth: true, title: 'lottery.invite' },
+        name: 'lottery-invite',
+        path: 'lottery/invite',
+      },
+      {
+        component: () => import('#/views/lottery/detail.vue'),
+        meta: { requiresAuth: true, title: 'lottery.resultTitle' },
+        name: 'lottery-entry',
+        path: 'lottery/entries/:roundId/:number',
+        props: true,
+      },
+      {
         component: () => import('#/views/lottery/history.vue'),
         meta: { requiresAuth: true, title: 'lottery.history' },
         name: 'lottery-history',

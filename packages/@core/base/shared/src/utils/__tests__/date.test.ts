@@ -74,6 +74,15 @@ describe('dateUtils', () => {
   // formatDateTime
   // ===============================
   describe('formatDateTime', () => {
+    it('formats an explicit work timezone without changing the selected display timezone', () => {
+      setCurrentTimezone('Asia/Shanghai');
+      expect(formatDateTime(sampleISO, 'Africa/Lagos')).toBe(
+        '2024-10-30 13:34:56',
+      );
+      expect(formatDateTime(sampleISO)).toBe('2024-10-30 20:34:56');
+      expect(getCurrentTimezone()).toBe('Asia/Shanghai');
+    });
+
     it('should format date into full datetime', () => {
       const result = formatDateTime(sampleISO);
       expect(result).toMatch(/2024-10-30 \d{2}:\d{2}:\d{2}/);

@@ -26,7 +26,7 @@ public class LotteryScheduler {
         this.clock = clock;
     }
 
-    @Scheduled(fixedDelayString = "PT5S", initialDelayString = "PT5S")
+    @Scheduled(fixedDelayString = "PT10S", initialDelayString = "PT10S")
     public void advance() {
         Instant now = clock.instant();
         var due = roundDao.selectList(new LambdaQueryWrapper<LotteryRoundBo>()

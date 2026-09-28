@@ -12,7 +12,7 @@ import {
 
 export function useSearchSchema(): VbenFormSchema[] {
   return [
-    { component: 'Input', fieldName: 'name', label: $t('page.lottery.name') },
+    { component: 'Input', fieldName: 'code', label: $t('page.lottery.code') },
     {
       component: 'Select',
       fieldName: 'progressStatus',
@@ -40,9 +40,15 @@ export function useSearchSchema(): VbenFormSchema[] {
   ];
 }
 
-export function useColumns(): VxeTableGridColumns<LotteryApi.Round> {
+export function useColumns(
+  onActivityChange: (
+    status: LotteryApi.ActivityStatus,
+    row: LotteryApi.Round,
+  ) => Promise<boolean>,
+  canChangeActivity: (status: unknown, row: LotteryApi.Round) => boolean,
+): VxeTableGridColumns<LotteryApi.Round> {
   return [
-    { field: 'name', title: $t('page.lottery.name'), minWidth: 190 },
+    { field: 'code', title: $t('page.lottery.code'), minWidth: 190 },
     {
       field: 'startTime',
       title: $t('page.lottery.startTime'),
@@ -64,7 +70,16 @@ export function useColumns(): VxeTableGridColumns<LotteryApi.Round> {
     {
       field: 'activityStatus',
       title: $t('page.lottery.activity'),
-      slots: { default: 'activity' },
+      align: 'center',
+      cellRender: {
+        name: 'CellSwitch',
+        attrs: { beforeChange: onActivityChange, canChange: canChangeActivity },
+        props: {
+          activeValue: 'ENABLED',
+          inactiveValue: 'DISABLED',
+          'aria-label': $t('page.lottery.activity'),
+        },
+      },
       width: 110,
     },
     {

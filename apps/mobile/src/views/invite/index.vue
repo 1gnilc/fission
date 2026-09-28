@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import type { ReferralApi } from '#/api/core';
 
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
-
-import QRCode from 'qrcode';
 
 import { getReferralLevelRates, getTeamOverview } from '#/api/core';
 import posterBackgroundImage from '#/assets/images/invite/hero-background.webp';
 import NavBar from '#/components/nav-bar/index.vue';
+import { useInvitationSharing } from '#/composables/use-invitation-sharing';
 
 const dataError = ref(false);
 const dataLoading = ref(false);
@@ -19,10 +17,6 @@ const levelRates = ref<ReferralApi.LevelRates>({
   level2Rate: '--',
   level3Rate: '--',
 });
-const qrCodeDataUrl = ref('');
-const qrCodeError = ref(false);
-const qrCodeLoading = ref(false);
-const router = useRouter();
 const { t } = useI18n();
 
 const invitationCode = ref('');
@@ -68,14 +62,13 @@ const commissionItems = computed(
       },
     ] as const,
 );
-const invitationLink = computed(() => {
-  if (!invitationCode.value) return '';
-  const href = router.resolve({
-    name: 'register',
-    query: { inviteCode: invitationCode.value },
-  }).href;
-  return new URL(href, window.location.origin).href;
-});
+const {
+  invitationLink,
+  qrCodeDataUrl,
+  qrCodeError,
+  qrCodeLoading,
+  copyInvitation,
+} = useInvitationSharing(invitationCode);
 
 async function loadInviteData() {
   if (dataLoading.value) return;
@@ -102,49 +95,6 @@ async function loadInviteData() {
 onMounted(() => {
   void loadInviteData();
 });
-
-watch(
-  invitationLink,
-  async (link, _, onCleanup) => {
-    let active = true;
-    onCleanup(() => {
-      active = false;
-    });
-    qrCodeDataUrl.value = '';
-    qrCodeError.value = false;
-    if (!link) {
-      qrCodeLoading.value = false;
-      return;
-    }
-    qrCodeLoading.value = true;
-    try {
-      const dataUrl = await QRCode.toDataURL(link, {
-        color: { dark: '#111827', light: '#ffffff' },
-        errorCorrectionLevel: 'H',
-        margin: 4,
-        width: 512,
-      });
-      if (active) qrCodeDataUrl.value = dataUrl;
-    } catch {
-      if (active) qrCodeError.value = true;
-    } finally {
-      if (active) qrCodeLoading.value = false;
-    }
-  },
-  { immediate: true },
-);
-
-async function copyInvitation(value: string, successMessage: string) {
-  try {
-    if (!value) throw new Error('Invitation unavailable');
-    if (!navigator.clipboard?.writeText)
-      throw new Error('Clipboard unavailable');
-    await navigator.clipboard.writeText(value);
-    showToast({ message: successMessage, type: 'success' });
-  } catch {
-    showToast({ message: t('invite.copyFailure'), type: 'fail' });
-  }
-}
 </script>
 
 <template>

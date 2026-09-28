@@ -2,6 +2,7 @@
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { LotteryApi } from '#/api';
 
+import { useAccess } from '@vben/access';
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 
 import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
@@ -11,13 +12,11 @@ import { getLotteryRoundPage, setLotteryActivity } from '#/api';
 import { $t } from '#/locales';
 
 import { useColumns, useSearchSchema } from './data';
-import {
-  lotteryActivityMessageKeys,
-  lotteryProgressMessageKeys,
-} from './message-keys';
+import { lotteryProgressMessageKeys } from './message-keys';
 import Form from './modules/form.vue';
 import Winners from './modules/winners.vue';
 
+const { hasAccessByCodes } = useAccess();
 const [FormDrawer, formDrawer] = useVbenDrawer({
   connectedComponent: Form,
   destroyOnClose: true,
@@ -29,7 +28,11 @@ const [WinnersDrawer, winnersDrawer] = useVbenDrawer({
 const [Grid, gridApi] = useVbenVxeGrid<LotteryApi.Round>({
   formOptions: { schema: useSearchSchema(), submitOnChange: true },
   gridOptions: {
-    columns: useColumns(),
+    columns: useColumns(changeActivity, (_status, row) =>
+      hasAccessByCodes([
+        row.activityStatus === 'ENABLED' ? 'lottery:disable' : 'lottery:enable',
+      ]),
+    ),
     height: 'auto',
     pagerConfig: {},
     rowConfig: { keyField: 'id' },
@@ -52,6 +55,9 @@ const [Grid, gridApi] = useVbenVxeGrid<LotteryApi.Round>({
 function edit(row?: LotteryApi.Round) {
   formDrawer.setData({ id: row?.id }).open();
 }
+function copy(row: LotteryApi.Round) {
+  formDrawer.setData({ copyFromId: row.id }).open();
+}
 function showWinners(row: LotteryApi.Round) {
   winnersDrawer.setData({ id: row.id }).open();
 }
@@ -59,8 +65,11 @@ function refresh() {
   void gridApi.query();
 }
 
-async function changeActivity(row: LotteryApi.Round) {
-  const enabled = row.activityStatus !== 'ENABLED';
+async function changeActivity(
+  status: LotteryApi.ActivityStatus,
+  row: LotteryApi.Round,
+) {
+  const enabled = status === 'ENABLED';
   try {
     await ElMessageBox.confirm(
       $t(
@@ -70,11 +79,11 @@ async function changeActivity(row: LotteryApi.Round) {
       { type: 'warning' },
     );
   } catch {
-    return;
+    return false;
   }
   await setLotteryActivity(row.id, enabled);
   ElMessage.success($t('page.lottery.saveSuccess'));
-  await gridApi.query();
+  return true;
 }
 </script>
 
@@ -93,11 +102,6 @@ async function changeActivity(row: LotteryApi.Round) {
           {{ $t(lotteryProgressMessageKeys[row.progressStatus]) }}
         </ElTag>
       </template>
-      <template #activity="{ row }">
-        <ElTag :type="row.activityStatus === 'ENABLED' ? 'success' : 'info'">
-          {{ $t(lotteryActivityMessageKeys[row.activityStatus]) }}
-        </ElTag>
-      </template>
       <template #actions="{ row }">
         <VbenTableAction
           :actions="[
@@ -111,20 +115,13 @@ async function changeActivity(row: LotteryApi.Round) {
               onClick: () => edit(row),
             },
             {
-              text: $t('page.lottery.winners'),
-              onClick: () => showWinners(row),
+              auth: 'lottery:create',
+              text: $t('page.lottery.copy'),
+              onClick: () => copy(row),
             },
             {
-              auth:
-                row.activityStatus === 'ENABLED'
-                  ? 'lottery:disable'
-                  : 'lottery:enable',
-              text: $t(
-                row.activityStatus === 'ENABLED'
-                  ? 'page.lottery.disable'
-                  : 'page.lottery.enable',
-              ),
-              onClick: () => changeActivity(row),
+              text: $t('page.lottery.winners'),
+              onClick: () => showWinners(row),
             },
           ]"
         />

@@ -5,11 +5,20 @@ import type { LotteryApi } from '#/api';
 import { computed, nextTick, ref } from 'vue';
 
 import { useAccess } from '@vben/access';
-import { useVbenDrawer, VbenButton } from '@vben/common-ui';
+import { useVbenDrawer } from '@vben/common-ui';
 import { isEqual } from '@vben/utils';
 
-import { useNow } from '@vueuse/core';
-import { ElAlert, ElButton, ElMessage, ElOption, ElSelect } from 'element-plus';
+import {
+  ElAlert,
+  ElButton,
+  ElMessage,
+  ElOption,
+  ElSelect,
+  ElTable,
+  ElTableColumn,
+  ElTabPane,
+  ElTabs,
+} from 'element-plus';
 
 import { useVbenForm, z } from '#/adapter/form';
 import {
@@ -27,7 +36,6 @@ import {
 } from '../message-keys';
 
 interface WinnerForm {
-  tier: number;
   kind: 'CUSTOMER' | 'VIRTUAL';
   customer?: LotteryApi.Participant;
   number?: string;
@@ -42,9 +50,9 @@ interface Selection extends LotteryApi.WinnerInput {
 
 const emit = defineEmits<{ success: [] }>();
 const { hasAccessByCodes } = useAccess();
-const now = useNow({ interval: 1000 });
 const detail = ref<LotteryApi.Detail>();
 const selections = ref<Selection[]>([]);
+const activeTier = ref(1);
 const initial = ref<Selection[]>([]);
 const initialForm = ref<WinnerForm>();
 const candidates = ref<LotteryApi.Participant[]>([]);
@@ -67,30 +75,39 @@ const readonly = computed(
   () =>
     !hasAccessByCodes(['lottery:winners']) ||
     !detail.value ||
-    detail.value.progressStatus === 'SETTLED' ||
-    now.value.getTime() >= Date.parse(detail.value.drawTime),
+    detail.value.progressStatus === 'SETTLED',
+);
+
+const prizes = computed(
+  () =>
+    detail.value?.prizes.map((prize) => ({
+      ...prize,
+      winners: selections.value.filter((winner) => winner.tier === prize.tier),
+    })) ?? [],
+);
+const activePrize = computed(() =>
+  prizes.value.find((prize) => prize.tier === activeTier.value),
+);
+const prizeFull = computed(() =>
+  activePrize.value
+    ? activePrize.value.winners.length >= activePrize.value.slotCount
+    : false,
+);
+const totalSlots = computed(() =>
+  prizes.value.reduce((total, prize) => total + prize.slotCount, 0),
 );
 
 const schema: VbenFormSchema<WinnerForm>[] = [
   {
-    component: 'Select',
-    fieldName: 'tier',
-    label: $t('page.lottery.prizes'),
-    rules: 'required',
-    componentProps: () => ({
-      options:
-        detail.value?.prizes.map((prize) => ({
-          value: prize.tier,
-          label: $t('page.lottery.tier', { tier: prize.tier }),
-        })) ?? [],
-    }),
-  },
-  {
-    component: 'Select',
+    component: 'RadioGroup',
     fieldName: 'kind',
-    label: $t('page.lottery.winners'),
+    label: $t('page.lottery.winnerType'),
+    hideLabel: true,
+    formItemClass: 'col-span-2',
     rules: 'required',
     componentProps: {
+      'aria-label': $t('page.lottery.winnerType'),
+      isButton: true,
       options: [
         { value: 'CUSTOMER', label: $t('page.lottery.real') },
         { value: 'VIRTUAL', label: $t('page.lottery.virtual') },
@@ -101,6 +118,7 @@ const schema: VbenFormSchema<WinnerForm>[] = [
     component: 'Select',
     fieldName: 'customer',
     label: $t('page.lottery.customer'),
+    formItemClass: 'col-span-2',
     rules: 'required',
     dependencies: {
       resolve: ({ values }) => ({ if: values.kind === 'CUSTOMER' }),
@@ -111,6 +129,7 @@ const schema: VbenFormSchema<WinnerForm>[] = [
     component: 'Select',
     fieldName: 'number',
     label: $t('page.lottery.number'),
+    formItemClass: 'col-span-2',
     rules: 'required',
     dependencies: {
       resolve: ({ values }) => ({
@@ -153,8 +172,12 @@ const schema: VbenFormSchema<WinnerForm>[] = [
 const [Form, formApi] = useVbenForm<WinnerForm>({
   schema,
   showDefaultActions: false,
-  wrapperClass: 'grid-cols-1 md:grid-cols-2',
-  commonConfig: { componentProps: { class: 'w-full' }, labelWidth: 150 },
+  layout: 'vertical',
+  wrapperClass: 'grid-cols-[104px_minmax(0,1fr)] gap-x-3 gap-y-4',
+  commonConfig: {
+    componentProps: { class: 'w-full' },
+    formItemClass: 'lottery-winners__field min-w-0 pb-0',
+  },
   handleSubmit: addWinner,
 });
 
@@ -224,12 +247,8 @@ async function loadNumbers(reset = false) {
 
 async function addWinner(values: WinnerForm) {
   if (readonly.value) return;
-  const prize = detail.value?.prizes.find((item) => item.tier === values.tier);
-  if (
-    !prize ||
-    selections.value.filter((item) => item.tier === values.tier).length >=
-      prize.slotCount
-  ) {
+  const prize = activePrize.value;
+  if (!prize || prize.winners.length >= prize.slotCount) {
     ElMessage.error($t('page.lottery.prizeFull'));
     return;
   }
@@ -244,7 +263,7 @@ async function addWinner(values: WinnerForm) {
     }
     selections.value.push({
       key: crypto.randomUUID(),
-      tier: values.tier,
+      tier: prize.tier,
       customerId: values.customer.customerId,
       number: values.number,
       dialCode: values.customer.dialCode,
@@ -253,7 +272,7 @@ async function addWinner(values: WinnerForm) {
   } else {
     selections.value.push({
       key: crypto.randomUUID(),
-      tier: values.tier,
+      tier: prize.tier,
       dialCode: values.dialCode,
       phone: values.phone,
     });
@@ -280,7 +299,7 @@ async function load() {
     if (!readonly.value) {
       await nextTick();
       await formApi.setValues(
-        { tier: 1, kind: 'CUSTOMER', dialCode: '234', phone: '' },
+        { kind: 'CUSTOMER', dialCode: '234', phone: '' },
         false,
       );
       initialForm.value = await formApi.getValues();
@@ -332,6 +351,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (!open) return;
     roundId = drawerApi.getData<{ id: string }>().id;
     saved.value = false;
+    activeTier.value = 1;
     drawerApi.setState({ title: $t('page.lottery.winners') });
     await load();
   },
@@ -355,209 +375,302 @@ const [Drawer, drawerApi] = useVbenDrawer({
       </ElButton>
     </ElAlert>
     <template v-else-if="detail">
-      <p class="lottery-winners__hint">
-        {{ $t('page.lottery.progress') }}:
-        {{ $t(lotteryProgressMessageKeys[detail.progressStatus]) }} ·
-        {{ $t('page.lottery.activity') }}:
-        {{ $t(lotteryActivityMessageKeys[detail.activityStatus]) }}
-      </p>
+      <header class="mb-5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 class="min-w-0 break-all font-medium">{{ detail.code }}</h3>
+          <span class="text-muted-foreground text-sm tabular-nums">
+            {{
+              $t('page.lottery.totalSlotSummary', {
+                selected: selections.length,
+                slots: totalSlots,
+              })
+            }}
+          </span>
+        </div>
+        <p class="text-muted-foreground mt-2 text-sm">
+          {{ $t('page.lottery.progress') }}:
+          {{ $t(lotteryProgressMessageKeys[detail.progressStatus]) }} ·
+          {{ $t('page.lottery.activity') }}:
+          {{ $t(lotteryActivityMessageKeys[detail.activityStatus]) }}
+        </p>
+      </header>
       <ElAlert
-        v-if="
-          detail.progressStatus === 'SETTLED' ||
-          now.getTime() >= Date.parse(detail.drawTime)
-        "
+        v-if="detail.progressStatus === 'SETTLED'"
+        class="mb-4"
         :title="$t('page.lottery.locked')"
         type="info"
         :closable="false"
       />
-      <template v-if="!readonly">
-        <Form>
-          <template #customer="{ componentField }">
-            <ElSelect
-              v-bind="componentField"
-              value-key="customerId"
-              filterable
-              remote
-              :remote-method="searchCustomers"
-              :loading="customerLoading"
-              :placeholder="$t('page.lottery.selectCustomer')"
-              @change="loadNumbers(true)"
-            >
-              <ElOption
-                v-for="candidate in candidates"
-                :key="candidate.customerId"
-                :value="candidate"
-                :label="`+${candidate.dialCode} ${candidate.phone}`"
-              />
-              <template #footer>
-                <ElButton
-                  v-if="customerFailed || !customerFinished"
-                  :loading="customerLoading"
-                  @click.stop="loadCustomers()"
-                >
-                  {{
-                    $t(
-                      customerFailed
-                        ? 'page.lottery.retry'
-                        : 'page.lottery.loadMore',
-                    )
-                  }}
-                </ElButton>
-              </template>
-            </ElSelect>
-          </template>
-          <template #number="{ componentField, disabled }">
-            <ElSelect
-              v-bind="componentField"
-              :disabled="disabled"
-              :loading="numberLoading"
-              :placeholder="$t('page.lottery.selectNumber')"
-            >
-              <ElOption
-                v-for="number in numbers"
-                :key="number.number"
-                :value="number.number"
-                :label="number.number"
-                :disabled="
-                  selections.some((item) => item.number === number.number)
-                "
-              />
-              <template #footer>
-                <ElButton
-                  v-if="numberFailed || !numberFinished"
-                  :loading="numberLoading"
-                  @click.stop="loadNumbers()"
-                >
-                  {{
-                    $t(
-                      numberFailed
-                        ? 'page.lottery.retry'
-                        : 'page.lottery.loadMore',
-                    )
-                  }}
-                </ElButton>
-              </template>
-            </ElSelect>
-          </template>
-        </Form>
-        <VbenButton class="mb-5" @click="formApi.validateAndSubmit()">
-          {{ $t('page.lottery.addWinner') }}
-        </VbenButton>
-        <p class="lottery-winners__hint">{{ $t('page.lottery.incomplete') }}</p>
-      </template>
-      <section
-        v-for="prize in detail.prizes"
-        :key="prize.tier"
-        class="lottery-winners__prize"
+      <ElTabs
+        v-model="activeTier"
+        class="lottery-winners__tabs"
+        :aria-label="$t('page.lottery.prizes')"
+        stretch
       >
-        <header class="lottery-winners__heading">
-          <h3>{{ $t('page.lottery.tier', { tier: prize.tier }) }}</h3>
-          <span>{{
-            $t('page.lottery.slotSummary', {
-              selected: selections.filter((item) => item.tier === prize.tier)
-                .length,
-              slots: prize.slotCount,
-            })
-          }}</span>
-        </header>
-        <p class="lottery-winners__hint">
-          {{ $t('page.lottery.prizeSummary', { amount: prize.amount }) }}
-        </p>
-        <ul class="lottery-winners__list">
-          <li
-            v-for="winner in selections.filter(
-              (item) => item.tier === prize.tier,
-            )"
-            :key="winner.key"
-            class="lottery-winners__row"
+        <div
+          v-if="activePrize"
+          class="lottery-winners__workspace"
+          :class="{
+            'lottery-winners__workspace--list-only': readonly || prizeFull,
+          }"
+        >
+          <section
+            v-if="!readonly"
+            v-show="!prizeFull"
+            class="lottery-winners__composer"
+            aria-labelledby="lottery-winner-add-title"
           >
-            <div>
-              <strong v-text="`+${winner.dialCode} ${winner.phone}`"> </strong>
-              <span>{{
-                $t(
-                  winner.customerId
-                    ? 'page.lottery.real'
-                    : 'page.lottery.virtual',
-                )
-              }}</span>
-            </div>
-            <span>{{ winner.number ?? '—' }}</span>
+            <h3 id="lottery-winner-add-title" class="mb-4 font-medium">
+              {{ $t('page.lottery.addWinner') }}
+            </h3>
+            <Form :disabled="prizeFull">
+              <template #customer="{ componentField, disabled }">
+                <ElSelect
+                  :model-value="componentField.modelValue"
+                  @update:model-value="componentField['onUpdate:modelValue']"
+                  @blur="componentField.onBlur"
+                  value-key="customerId"
+                  :disabled="disabled"
+                  filterable
+                  remote
+                  :remote-method="searchCustomers"
+                  :loading="customerLoading"
+                  :placeholder="$t('page.lottery.searchPhone')"
+                  :no-data-text="$t('page.lottery.noParticipants')"
+                  @change="loadNumbers(true)"
+                >
+                  <ElOption
+                    v-for="candidate in candidates"
+                    :key="candidate.customerId"
+                    :value="candidate"
+                    :label="`+${candidate.dialCode} ${candidate.phone}`"
+                  />
+                  <template #footer>
+                    <ElButton
+                      v-if="customerFailed || !customerFinished"
+                      :loading="customerLoading"
+                      @click.stop="loadCustomers()"
+                    >
+                      {{
+                        $t(
+                          customerFailed
+                            ? 'page.lottery.retry'
+                            : 'page.lottery.loadMore',
+                        )
+                      }}
+                    </ElButton>
+                  </template>
+                </ElSelect>
+              </template>
+              <template #number="{ componentField, disabled }">
+                <ElSelect
+                  :model-value="componentField.modelValue"
+                  @update:model-value="componentField['onUpdate:modelValue']"
+                  @blur="componentField.onBlur"
+                  :disabled="disabled"
+                  :loading="numberLoading"
+                  :placeholder="$t('page.lottery.selectNumber')"
+                  :no-data-text="$t('page.lottery.noNumbers')"
+                >
+                  <ElOption
+                    v-for="number in numbers"
+                    :key="number.number"
+                    :value="number.number"
+                    :label="number.number"
+                    :disabled="
+                      selections.some((item) => item.number === number.number)
+                    "
+                  />
+                  <template #footer>
+                    <ElButton
+                      v-if="numberFailed || !numberFinished"
+                      :loading="numberLoading"
+                      @click.stop="loadNumbers()"
+                    >
+                      {{
+                        $t(
+                          numberFailed
+                            ? 'page.lottery.retry'
+                            : 'page.lottery.loadMore',
+                        )
+                      }}
+                    </ElButton>
+                  </template>
+                </ElSelect>
+              </template>
+            </Form>
             <ElButton
-              v-if="!readonly"
-              text
-              type="danger"
-              :aria-label="`${$t('page.lottery.remove')} +${winner.dialCode} ${winner.phone}`"
-              @click="
-                selections = selections.filter(
-                  (item) => item.key !== winner.key,
-                )
-              "
+              class="mt-4 w-full"
+              type="primary"
+              plain
+              :disabled="prizeFull"
+              @click="formApi.validateAndSubmit()"
             >
-              {{ $t('page.lottery.remove') }}
+              {{ $t('page.lottery.addWinner') }}
             </ElButton>
-          </li>
-        </ul>
-      </section>
+          </section>
+
+          <div class="min-w-0">
+            <ElTabPane
+              v-for="prize in prizes"
+              :key="prize.tier"
+              :name="prize.tier"
+            >
+              <template #label>
+                <span class="lottery-winners__tier">
+                  <span>{{
+                    $t('page.lottery.tier', { tier: prize.tier })
+                  }}</span>
+                  <span
+                    class="text-muted-foreground text-xs font-normal tabular-nums"
+                  >
+                    {{ prize.winners.length }}/{{ prize.slotCount }}
+                  </span>
+                </span>
+              </template>
+              <div
+                class="mb-4 flex flex-wrap items-baseline justify-between gap-2"
+              >
+                <h3 class="font-medium">
+                  {{ $t('page.lottery.selectedWinners') }}
+                </h3>
+                <span class="text-muted-foreground text-sm tabular-nums">{{
+                  $t('page.lottery.prizeSummary', { amount: prize.amount })
+                }}</span>
+              </div>
+              <p
+                v-if="!readonly && prizeFull"
+                class="text-muted-foreground mb-3 text-sm"
+                role="status"
+              >
+                {{ $t('page.lottery.prizeFull') }}
+              </p>
+              <ElTable
+                :data="prize.winners"
+                row-key="key"
+                :empty-text="
+                  $t(
+                    readonly
+                      ? 'page.lottery.noWinners'
+                      : 'page.lottery.noWinnersHelp',
+                  )
+                "
+              >
+                <ElTableColumn
+                  :label="$t('page.lottery.phone')"
+                  min-width="140"
+                >
+                  <template #default="{ row }">
+                    <span class="block break-all tabular-nums">{{
+                      `+${row.dialCode} ${row.phone}`
+                    }}</span>
+                    <span class="text-muted-foreground block text-xs">
+                      {{
+                        $t(
+                          row.customerId
+                            ? 'page.lottery.real'
+                            : 'page.lottery.virtual',
+                        )
+                      }}
+                    </span>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn
+                  :label="$t('page.lottery.number')"
+                  min-width="110"
+                >
+                  <template #default="{ row }">
+                    <span
+                      class="block break-all"
+                      :class="
+                        row.number ? 'tabular-nums' : 'text-muted-foreground'
+                      "
+                    >
+                      {{ row.number ?? $t('page.lottery.numberPending') }}
+                    </span>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn
+                  v-if="!readonly"
+                  :label="$t('page.lottery.actions')"
+                  width="88"
+                >
+                  <template #default="{ row }">
+                    <ElButton
+                      link
+                      type="danger"
+                      :aria-label="`${$t('page.lottery.remove')} +${row.dialCode} ${row.phone}`"
+                      @click="
+                        selections = selections.filter(
+                          (item) => item.key !== row.key,
+                        )
+                      "
+                    >
+                      {{ $t('page.lottery.remove') }}
+                    </ElButton>
+                  </template>
+                </ElTableColumn>
+              </ElTable>
+            </ElTabPane>
+          </div>
+        </div>
+      </ElTabs>
+      <p
+        v-if="!readonly"
+        class="text-muted-foreground mt-5 border-t pt-4 text-sm leading-relaxed"
+      >
+        {{ $t('page.lottery.incomplete') }}
+      </p>
     </template>
   </Drawer>
 </template>
 
-<style scoped lang="scss">
-.lottery-winners {
-  &__hint {
-    margin: 6px 0 12px;
-    font-size: 13px;
-    color: var(--el-text-color-secondary);
+<style scoped>
+.lottery-winners__workspace {
+  display: grid;
+  gap: 24px;
+}
+
+.lottery-winners__composer {
+  min-width: 0;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--el-border-color-light);
+}
+
+@media (min-width: 768px) {
+  .lottery-winners__workspace {
+    grid-template-columns: 20rem minmax(0, 1fr);
   }
 
-  &__prize {
-    padding: 18px 0;
-    border-top: 1px solid var(--el-border-color-light);
+  .lottery-winners__workspace--list-only {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  &__heading,
-  &__row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
+  .lottery-winners__composer {
+    padding-right: 24px;
+    padding-bottom: 0;
+    border-right: 1px solid var(--el-border-color-light);
+    border-bottom: 0;
   }
+}
 
-  &__heading h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-  }
+.lottery-winners__tier {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  line-height: 1.25;
+}
 
-  &__heading > span {
-    color: var(--el-text-color-secondary);
-  }
+:deep(.lottery-winners__tabs .el-tabs__item) {
+  height: 56px;
+}
 
-  &__list {
-    padding: 0;
-    margin: 0;
-    list-style: none;
-  }
+:deep(.lottery-winners__tabs .el-tabs__header) {
+  margin-bottom: 20px;
+}
 
-  &__row {
-    padding: 10px 0;
-  }
-
-  &__row > div {
-    display: grid;
-    gap: 4px;
-  }
-
-  &__row > div > span {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-  }
-
-  &__row strong,
-  &__row > span {
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
+:deep(.lottery-winners__field [data-slot='form-message']) {
+  position: static;
 }
 </style>

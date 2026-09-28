@@ -308,7 +308,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Complete Work**: The Customer operation that claims the current Work Date's earning for one in-progress order. It can succeed once per order and Work Date when the global Work Schedule permits it. _Avoid_: Start Device, Activate Plan, Daily Check-in
 
-**Work Schedule Time Zone**: The Admin-configured IANA Time Zone ID used to evaluate Work Schedule availability and Work Date, calculate new order expiry, and date Complete Work earnings, defaulting to `Africa/Lagos`. It is independent of the Withdrawal Submission Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
+**Work Schedule Time Zone**: The Admin-configured IANA Time Zone ID used to evaluate Work Schedule availability and Work Date, calculate new order expiry, date Complete Work earnings, and display Lottery Round times in Mobile, defaulting to `Africa/Lagos`. It is independent of the Admin display time zone and the Withdrawal Submission Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
 
 **Work Date**: The calendar date in the Work Schedule Time Zone on which one Customer Earning Product Order can Complete Work at most once, with no rolling 24-hour interval between adjacent dates. A new earning requires its Work Date to be strictly later than the order's last earning date, so a Time Zone rollback cannot recreate an earlier earning. _Avoid_: UTC Date, Rolling 24-hour Window, Customer Local Work Date
 
@@ -356,15 +356,17 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ## Lottery
 
-**Lottery Round**: One period of the invitation-based Lottery, with an Admin-configured start time, draw time, and Lottery Prize Tiers; participation runs from the start time until the draw time, and rounds do not overlap. Entries belong only to their qualifying round and do not carry into another round.
+**Lottery Round**: One period of the invitation-based Lottery, with an Admin-configured start time, draw time, and Lottery Prize Tiers; participation is available while its Activity Status is enabled and its Progress Status is `IN_PROGRESS`. Planned round intervals do not overlap; the scheduled draw time alone does not end participation. Entries belong only to their qualifying round and do not carry into another round.
 
-**Lottery Progress Status**: The scheduler-controlled lifecycle of a Lottery Round: `NOT_STARTED`, `IN_PROGRESS`, or `SETTLED`, with `SETTLED` meaning both ended and financially settled. Admin does not directly change this status; after re-enablement the scheduler catches up against the unchanged scheduled times. _Distinct from_: Lottery Activity Status.
+**Lottery Round Code**: The unique, Admin-defined identifier displayed for a Lottery Round. It replaces a separate round name and is distinct from a Customer’s Lottery Number.
+
+**Lottery Progress Status**: The scheduler-controlled lifecycle of a Lottery Round: `NOT_STARTED`, `IN_PROGRESS`, or `SETTLED`, with `SETTLED` meaning both ended and financially settled. Business eligibility follows this status; reaching a configured time does not independently change eligibility. Admin does not directly change this status; after re-enablement the scheduler catches up against the unchanged scheduled times. _Distinct from_: Lottery Activity Status.
 
 **Lottery Activity Status**: The Admin-controlled `ENABLED` or `DISABLED` state of a Lottery Round, separate from its progress. Disablement pauses activity presentation, participation, progress transitions, and draw settlement while preserving existing records and without extending the scheduled times. _Distinct from_: Lottery Progress Status.
 
-**Lottery Entry**: One automatic participation granted to the direct Referrer when a referred Customer's first successful Deposit occurs within an enabled Lottery Round's participation window, regardless of registration time; each referred Customer contributes at most once across all rounds, and first Deposits during disablement are never backfilled or replaced by later repeat Deposits. Each entry immediately grants one Lottery Number without a separate claim or participation action, and retains its number and winning outcome after the round ends.
+**Lottery Entry**: One automatic participation granted to the direct Referrer when a referred Customer's first successful Deposit occurs while the selected Lottery Round is enabled and `IN_PROGRESS`, regardless of registration time; each referred Customer contributes at most once across all rounds, and first Deposits during disablement are never backfilled or replaced by later repeat Deposits. Each entry immediately grants one Lottery Number without a separate claim or participation action, and retains its number and winning outcome after the round ends.
 
-**Lottery Number**: A number unique within its Lottery Round across Customer entries and Virtual Lottery Winners, used to identify participation and winning results. Each Lottery Entry grants one number, and each number can win at most once in that round. _Distinct from_: Invitation Code. _Avoid_: Lottery Code, Draw Code.
+**Lottery Number**: A randomly generated six-character combination of uppercase letters and digits, containing at least one of each and unique within its Lottery Round across Customer entries and Virtual Lottery Winners. The round and number together identify participation and winning results; different rounds may use the same number. Already-issued numbers remain unchanged. Each Lottery Entry grants one number, and each number can win at most once in that round. _Distinct from_: Invitation Code. _Avoid_: Lottery Code, Draw Code.
 
 **Lottery Prize Tier**: One of the ten prize levels, numbered first through tenth, belonging to a Lottery Round and carrying an independently configured Lottery Prize Slot count of at least one and a uniform reward amount per win. _Distinct from_: Referral Tier.
 

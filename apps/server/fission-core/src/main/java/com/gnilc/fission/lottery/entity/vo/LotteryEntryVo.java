@@ -8,10 +8,11 @@ import com.gnilc.fission.lottery.entity.enums.LotteryProgressStatus;
 
 @Data
 public class LotteryEntryVo {
-    private Long number;
+    private String number;
     private Long roundId;
-    private String roundName;
+    private String roundCode;
     private Instant drawTime;
+    private String timeZone;
     private Instant createTime;
     private LotteryProgressStatus progressStatus;
     private Integer tier;

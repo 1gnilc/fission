@@ -1,7 +1,6 @@
 package com.gnilc.fission.lottery.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.gnilc.fission.lottery.dao.LotteryNumberDao;
 import com.gnilc.fission.lottery.dao.LotteryRoundDao;
 import com.gnilc.fission.lottery.entity.bo.LotteryNumberBo;
 import com.gnilc.fission.lottery.entity.bo.LotteryRoundBo;
@@ -17,13 +16,13 @@ import java.time.Instant;
 public class LotteryParticipationService {
     private final LotteryScheduleLock scheduleLock;
     private final LotteryRoundDao roundDao;
-    private final LotteryNumberDao numberDao;
+    private final LotteryNumberService lotteryNumbers;
 
     public LotteryParticipationService(LotteryScheduleLock scheduleLock, LotteryRoundDao roundDao,
-            LotteryNumberDao numberDao) {
+            LotteryNumberService lotteryNumbers) {
         this.scheduleLock = scheduleLock;
         this.roundDao = roundDao;
-        this.numberDao = numberDao;
+        this.lotteryNumbers = lotteryNumbers;
     }
 
     /** All Collections acquire before balance locks, so draws cannot deadlock with Referral Rewards. */
@@ -40,9 +39,8 @@ public class LotteryParticipationService {
         }
         LotteryRoundBo round = roundDao.selectOne(new LambdaQueryWrapper<LotteryRoundBo>()
                 .eq(LotteryRoundBo::getActivityStatus, LotteryActivityStatus.ENABLED)
-                .ne(LotteryRoundBo::getProgressStatus, LotteryProgressStatus.SETTLED)
-                .le(LotteryRoundBo::getStartTime, acceptedAt)
-                .gt(LotteryRoundBo::getDrawTime, acceptedAt)
+                .eq(LotteryRoundBo::getProgressStatus, LotteryProgressStatus.IN_PROGRESS)
+                .orderByAsc(LotteryRoundBo::getStartTime, LotteryRoundBo::getId)
                 .last("LIMIT 1 FOR SHARE"));
         if (round == null) {
             return;
@@ -53,6 +51,6 @@ public class LotteryParticipationService {
         number.setSourceCustomerId(customerId);
         number.setSourcePaymentId(paymentId);
         number.setCreateTime(acceptedAt);
-        numberDao.insert(number);
+        lotteryNumbers.create(number);
     }
 }

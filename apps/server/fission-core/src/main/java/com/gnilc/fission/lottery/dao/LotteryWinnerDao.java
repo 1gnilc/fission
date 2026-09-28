@@ -10,7 +10,7 @@ import java.util.List;
 @Mapper
 public interface LotteryWinnerDao extends BaseMapper<LotteryWinnerBo> {
     @Select("""
-            SELECT w.id, w.tier, n.id AS number, n.customer_id,
+            SELECT w.id, w.tier, n.number, n.customer_id,
                    CASE WHEN n.customer_id IS NULL THEN n.dial_code ELSE c.dial_code END AS dial_code,
                    CASE WHEN n.customer_id IS NULL THEN n.phone ELSE c.phone END AS phone,
                    COALESCE(w.amount, p.amount) AS amount
