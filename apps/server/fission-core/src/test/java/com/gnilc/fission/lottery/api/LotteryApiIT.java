@@ -69,7 +69,8 @@ class LotteryApiIT extends AdminApiTestSupport {
 
     @BeforeEach
     void controlTime() {
-        when(clock.instant()).thenReturn(Instant.now());
+        // Match DATETIME(6) precision so database round-trips preserve the controlled time.
+        when(clock.instant()).thenReturn(Instant.parse("2026-09-28T00:00:00.123456Z"));
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
     }
 
@@ -446,7 +447,7 @@ class LotteryApiIT extends AdminApiTestSupport {
     void operatorCreatesTenPrizesAndRejectsOverlappingRounds() {
         grantDefaultAdminRoles(jdbc, "lottery:manage");
         String auth = bearer(loginAsDefaultAdmin().getAccessToken());
-        Instant start = Instant.now().plusSeconds(3600);
+        Instant start = clock.instant().plusSeconds(3600);
         Map<String, Object> request = round("First round", start, start.plusSeconds(3600));
         String id = post(auth, "/lottery-admin/create", request)
                 .then().statusCode(200).body("code", equalTo(0))
@@ -509,7 +510,7 @@ class LotteryApiIT extends AdminApiTestSupport {
         String invitation = jdbc.queryForObject("SELECT invitation_code FROM nv_customer WHERE id = ?", String.class, referrerId);
         register("79000000012", invitation);
         String customer = customerAuth("79000000011");
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         String id = post(admin, "/lottery-admin/create", round("Selected numbers", now.minusSeconds(60), now.plusSeconds(3600)))
                 .then().body("code", equalTo(0)).extract().path("data");
         post(admin, "/lottery-admin/enable/" + id, Map.of()).then().body("code", equalTo(0));
