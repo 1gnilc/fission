@@ -135,3 +135,7 @@ The Admin System is the operator-facing surface for identity and access, editori
 **First Deposit Customer**: A Customer whose earliest successful Collection Payment Sub-Transaction falls in the queried Operational Statistics interval. Provider success and Admin Deposit Completion participate equally. A Customer can be a First Deposit Customer only once. _Avoid_: First Deposit Record, INITIAL Payment Type, Qualified Direct Referral
 
 **Customer Balance Administration**: The Admin capability to add a positive amount to a selected Customer as a Company Reward or deduct a positive amount as a Penalty. Each operation atomically changes Customer Balance and appends the matching immutable Customer Balance Ledger Entry without changing Deposit or Withdrawal totals. _Avoid_: Balance Edit, Manual Deposit, Manual Withdrawal
+
+## Lottery Administration
+
+**Lottery Administration**: The Admin capability to configure Lottery Rounds, their start and draw times in the selected Admin display time zone while `NOT_STARTED`, Lottery Prize Slot counts and reward amounts, Virtual Lottery Entry Counts, winner selections, and Lottery Activity Status. Slot counts, amounts, and selections can change until the round is `SETTLED`, published results are immutable, and Lottery Progress Status belongs to scheduled processing; canonical Lottery terms belong to the [Customer Platform](../mobile/CONTEXT.md#lottery).

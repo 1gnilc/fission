@@ -19,7 +19,11 @@ type Format =
   | 'YYYY-MM-DD HH:mm:ss'
   | (string & {});
 
-export function formatDate(time?: FormatDate, format: Format = 'YYYY-MM-DD') {
+export function formatDate(
+  time?: FormatDate,
+  format: Format = 'YYYY-MM-DD',
+  timeZone?: string,
+) {
   if (time === undefined || time === null || time === '') {
     return '';
   }
@@ -28,15 +32,15 @@ export function formatDate(time?: FormatDate, format: Format = 'YYYY-MM-DD') {
     if (!date.isValid()) {
       throw new Error('Invalid date');
     }
-    return date.tz().format(format);
+    return date.tz(timeZone).format(format);
   } catch (error) {
     console.error(`Error formatting date: ${error}`);
     return String(time ?? '');
   }
 }
 
-export function formatDateTime(time?: FormatDate) {
-  return formatDate(time, 'YYYY-MM-DD HH:mm:ss');
+export function formatDateTime(time?: FormatDate, timeZone?: string) {
+  return formatDate(time, 'YYYY-MM-DD HH:mm:ss', timeZone);
 }
 
 export function toUtcInstant(

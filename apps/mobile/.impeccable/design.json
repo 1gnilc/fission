@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-21T07:37:32.393888+00:00",
+  "generatedAt": "2026-09-27T06:25:17.715268+00:00",
   "title": "Design System: Quality Integration · Lamina",
   "extensions": {
     "colorMeta": {
@@ -685,6 +685,11 @@
         "name": "light-panel",
         "value": "0 9px 24px #36596310",
         "purpose": "Light raised neutral panel."
+      },
+      {
+        "name": "lottery-prize-wheel",
+        "value": "inset 0 0 0 7px var(--color-nav), 0 12px 28px #0002",
+        "purpose": "Navigation-colored inner rim and local depth for the Prize Orbit guide."
       }
     ],
     "motion": [
@@ -790,6 +795,14 @@
       "description": "Single popup surface with independent reading area; sample text does not replace authored rich text.",
       "html": "<section class=\"ds-notice\" role=\"dialog\" aria-label=\"Announcement\"><header class=\"ds-notice-head\"><span class=\"ds-notice-mark\" aria-hidden=\"true\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M4 9v6h4l5 4V5L8 9H4ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14\"/></svg></span><button class=\"ds-notice-close\" type=\"button\" aria-label=\"Close\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg></button><h2 class=\"ds-notice-title\">Announcement</h2></header><div class=\"ds-notice-body\"><p>Authored announcement content appears here.</p></div><footer class=\"ds-notice-footer\"><button class=\"ds-notice-confirm\" type=\"button\">Got it</button></footer></section>",
       "css": ".ds-notice{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);display:flex;flex-direction:column;width:394px;max-width:calc(100vw - 36px);max-height:min(680px,calc(100dvh - 24px));overflow:hidden;background:var(--color-surface-solid,#314f5d);color:var(--color-text,#ecf6f7);border-radius:var(--radius-popup,23px);box-shadow:var(--shadow-panel,inset 0 1px 0 #d9f4f53d,0 12px 28px #00000026)}.ds-notice-head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px;align-items:center;padding:20px 22px}.ds-notice-mark{display:grid;place-items:center;width:32px;height:32px;color:var(--color-text-2,#c3d5db)}.ds-notice-title{grid-row:2;grid-column:1/-1;margin:0;font-size:22px;font-weight:550;line-height:1.3;overflow-wrap:anywhere}.ds-notice-close{display:grid;place-items:center;grid-column:2;grid-row:1;width:44px;height:44px;padding:0;color:var(--color-text,#ecf6f7);background:var(--color-recessed,color-mix(in srgb,#314f5df2 42%,#0b171d));border:0;border-radius:var(--radius-round,999px);cursor:pointer}.ds-notice-body{flex:1 1 auto;min-height:0;padding:0 22px 24px;overflow:hidden auto;overscroll-behavior:contain}.ds-notice-body p{font-size:14px;line-height:1.6}.ds-notice-footer{flex:none;padding:18px 22px 22px;border-top:1px solid var(--color-edge,#678995)}.ds-notice-confirm{font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,'Segoe UI',sans-serif);width:100%;height:46px;color:var(--color-on-primary,#172d32);background:var(--color-primary,#b7dee0);font-weight:600;border:0;border-radius:var(--radius-button,10px);cursor:pointer}.ds-notice-close:hover{background:var(--color-recessed,color-mix(in srgb,#314f5df2 42%,#0b171d))}.ds-notice-confirm:hover{background:var(--color-primary,#b7dee0)}.ds-notice-close:focus-visible,.ds-notice-confirm:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:2px}.ds-notice-close:active,.ds-notice-confirm:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Lottery prize wheel",
+      "kind": "custom",
+      "refersTo": "lottery-prize-wheel",
+      "description": "Prize Orbit’s 236px guide, shared by Lottery home and the full rewards page, with ten upright 44px prize targets that keep their orbit position while pressed. Production selection opens the Vant prize sheet; this visual preview does not run a draw.",
+      "html": "<div class=\"ds-prize-wheel\" aria-label=\"Ten prizes. Tap to explore.\"><div class=\"ds-prize-wheel__ring\"></div><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:0deg\" aria-label=\"View 1st prize\">1st</button><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:36deg\" aria-label=\"View 2nd prize\">2nd</button><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:72deg\" aria-label=\"View 3rd prize\">3rd</button><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:108deg\" aria-label=\"View 4th prize\">4th</button><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:144deg\" aria-label=\"View 5th prize\">5th</button><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:180deg\" aria-label=\"View 6th prize\">6th</button><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:216deg\" aria-label=\"View 7th prize\">7th</button><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:252deg\" aria-label=\"View 8th prize\">8th</button><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:288deg\" aria-label=\"View 9th prize\">9th</button><button class=\"ds-prize-wheel__prize\" type=\"button\" style=\"--prize-angle:324deg\" aria-label=\"View 10th prize\">10th</button><a class=\"ds-prize-wheel__center\" href=\"#prizes\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M3 10h18v4H3zM5 14v7h14v-7M12 10v11M12 10C2 10 4 1 9 4c2 1 3 6 3 6Zm0 0c10 0 8-9 3-6-2 1-3 6-3 6Z\"/></svg><strong>10 prizes</strong><span>Explore</span></a></div>",
+      "css": ".ds-prize-wheel{box-sizing:border-box;position:relative;width:236px;height:236px;margin:18px auto 10px;font-family:var(--font-sans,system-ui,-apple-system,blinkmacsystemfont,\"Segoe UI\",sans-serif);background:repeating-conic-gradient(from -18deg,var(--color-surface,#314f5df2) 0deg 36deg,var(--color-field,#132d39) 36deg 72deg);border:1px solid var(--color-border,#678995);border-radius:50%;box-shadow:inset 0 0 0 7px var(--color-nav,#112731f5),0 12px 28px #0002}.ds-prize-wheel__ring{position:absolute;inset:13px;pointer-events:none;border:1px solid var(--color-border,#678995);border-radius:50%}.ds-prize-wheel__prize{position:absolute;top:calc(50% - 22px);left:calc(50% - 22px);z-index:2;width:44px;height:44px;padding:0;font-family:inherit;font-size:11px;color:var(--color-text,#ecf6f7);cursor:pointer;background:transparent;border:0;border-radius:50%}.ds-prize-wheel__prize,.ds-prize-wheel__prize:active{transform:rotate(var(--prize-angle)) translateY(-88px) rotate(calc(-1 * var(--prize-angle)))}.ds-prize-wheel__prize:hover{background:var(--color-recessed,color-mix(in srgb,#314f5df2 42%,#0b171d))}.ds-prize-wheel__prize:focus-visible{outline:2px solid var(--color-primary,#b7dee0);outline-offset:2px}.ds-prize-wheel__center{position:absolute;inset:69px;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;color:var(--color-on-primary,#172d32);text-decoration:none;background:var(--color-primary,#b7dee0);border-radius:50%}.ds-prize-wheel__center strong{font-size:13px;font-weight:600}.ds-prize-wheel__center span{font-size:10px}.ds-prize-wheel__center:focus-visible{outline:2px solid var(--color-focus,#b7dee0);outline-offset:3px}"
     }
   ],
   "narrative": {
@@ -811,9 +824,9 @@
     ],
     "donts": [
       "Don’t restore the rejected stack of raised panels around every piece of information.",
-      "Don’t transplant prototype headlines, unrelated ambient artwork, mock content or the review sidebar into production.",
+      "Don’t transplant unapproved prototype copy, unrelated ambient artwork, mock content or the review sidebar into production.",
       "Don’t use translucency where it compromises dense text or input contrast.",
-      "Don’t replace Vant workflows with a second component system or turn future entries into lottery functionality."
+      "Don’t replace Vant workflows with a second component system or introduce unrelated workflows."
     ]
   }
 }

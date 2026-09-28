@@ -36,6 +36,7 @@ describe('my view', () => {
       公司简介: '/about-us',
       安全: '/security',
       邀请好友: '/invite',
+      幸运抽奖: '/lottery',
     });
     expect(routes('.my-page__tier')).toEqual({
       铂金: '/team/referral-tier/desc?tier=platinum',

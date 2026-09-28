@@ -145,8 +145,8 @@ function openChannel() {
 }
 
 onMounted(() => void loadHome());
-function showComingSoon() {
-  showToast(t('home.drawHint'));
+function openLottery() {
+  return router.push({ name: 'lottery' });
 }
 </script>
 
@@ -288,11 +288,11 @@ function showComingSoon() {
             </span>
             <van-icon name="arrow" aria-hidden="true" />
           </button>
-          <button class="home-page__draw" type="button" @click="showComingSoon">
+          <button class="home-page__draw" type="button" @click="openLottery">
             <van-icon name="gift-o" aria-hidden="true" />
             <span>
-              <strong v-text="t('home.invitationDraw')"> </strong>
-              <small v-text="t('home.comingSoon')"> </small>
+              <strong v-text="t('lottery.title')"> </strong>
+              <small v-text="t('lottery.myNumbers')"> </small>
             </span>
             <van-icon name="arrow" aria-hidden="true" />
           </button>

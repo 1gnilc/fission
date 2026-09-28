@@ -17,6 +17,7 @@ import com.gnilc.fission.payment.entity.enums.PaymentSubTransactionType;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionStatus;
 import com.gnilc.fission.payment.entity.enums.PaymentTransactionType;
 import com.gnilc.fission.referral.service.ReferralSettlementService;
+import com.gnilc.fission.lottery.service.LotteryParticipationService;
 import com.gnilc.fission.payment.strategy.exception.PaymentChannelStrategyContractException;
 import com.gnilc.fission.withdrawal.service.WithdrawalTransferService;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,7 @@ class PaymentSubTransactionApplicationTest {
                         customers,
                         movements,
                         referrals,
+                        mock(LotteryParticipationService.class),
                         withdrawals,
                         immediateTransactions(),
                         Clock.fixed(APPLIED_AT, ZoneOffset.UTC),
@@ -84,7 +86,7 @@ class PaymentSubTransactionApplicationTest {
                 .thenReturn(transaction);
         when(subTransactions.getInitial(TRANSACTION_NO)).thenReturn(null);
         when(deposits.getById(20L, true)).thenReturn(deposit);
-        when(customers.getCustomer(30L)).thenReturn(customer);
+        when(customers.getCustomer(30L, true)).thenReturn(customer);
         when(subTransactions.insert(any())).thenReturn(true);
         when(customers.increaseDepositTotal(
                 30L, new BigDecimal("40.000000"))).thenReturn(true);
@@ -157,7 +159,7 @@ class PaymentSubTransactionApplicationTest {
         when(subTransactions.getByPaymentNo(
                 TRANSACTION_NO, "REPEAT-PAYMENT-1")).thenReturn(null);
         when(deposits.getById(20L, true)).thenReturn(deposit);
-        when(customers.getCustomer(30L)).thenReturn(customer);
+        when(customers.getCustomer(30L, true)).thenReturn(customer);
         when(subTransactions.insert(any())).thenReturn(true);
         when(customers.increaseDepositTotal(
                 30L, new BigDecimal("60.000000"))).thenReturn(true);
@@ -214,7 +216,7 @@ class PaymentSubTransactionApplicationTest {
         when(subTransactions.getByPaymentNo(
                 TRANSACTION_NO, "REPEAT-PAYMENT-1")).thenReturn(null);
         when(deposits.getById(20L, true)).thenReturn(deposit);
-        when(customers.getCustomer(30L)).thenReturn(customer);
+        when(customers.getCustomer(30L, true)).thenReturn(customer);
         when(subTransactions.insert(any())).thenReturn(true);
         when(customers.increaseDepositTotal(
                 30L, new BigDecimal("40.000000"))).thenReturn(true);
@@ -449,6 +451,7 @@ class PaymentSubTransactionApplicationTest {
                         customers,
                         movements,
                         referrals,
+                        mock(LotteryParticipationService.class),
                         withdrawals,
                         transactionTemplate,
                         Clock.fixed(APPLIED_AT, ZoneOffset.UTC),
@@ -700,6 +703,7 @@ class PaymentSubTransactionApplicationTest {
                 customers,
                 movements,
                 referrals,
+                mock(LotteryParticipationService.class),
                 withdrawals,
                 immediateTransactions(),
                 Clock.fixed(APPLIED_AT, ZoneOffset.UTC),

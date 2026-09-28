@@ -15,7 +15,7 @@ import {
 interface QuickAction {
   icon: string;
   label: string;
-  to?: string;
+  to: string;
 }
 
 const { t, locale } = useI18n();
@@ -58,7 +58,7 @@ const quickActions: QuickAction[] = [
 
 const menuItems: QuickAction[] = [
   { icon: 'friends-o', label: 'my.invite', to: '/invite' },
-  { icon: 'gift-o', label: 'my.lottery' },
+  { icon: 'gift-o', label: 'lottery.title', to: '/lottery' },
   { icon: 'shield-o', label: 'my.security', to: '/security' },
   {
     icon: 'hotel-o',
@@ -97,9 +97,6 @@ async function logout() {
     return;
   }
   await auth.logout(false);
-}
-function showComingSoon() {
-  showToast(t('my.comingSoon'));
 }
 </script>
 
@@ -165,11 +162,7 @@ function showComingSoon() {
           :aria-label="t('my.quickActions')"
         >
           <template v-for="item in quickActions" :key="item.label">
-            <RouterLink
-              v-if="item.to"
-              class="my-page__quick-action"
-              :to="item.to"
-            >
+            <RouterLink class="my-page__quick-action" :to="item.to">
               <van-icon
                 class="my-page__quick-icon"
                 :name="item.icon"
@@ -177,14 +170,6 @@ function showComingSoon() {
               />
               <span class="my-page__quick-label" v-text="t(item.label)"> </span>
             </RouterLink>
-            <button v-else class="my-page__quick-action" type="button">
-              <van-icon
-                class="my-page__quick-icon"
-                :name="item.icon"
-                aria-hidden="true"
-              />
-              <span class="my-page__quick-label" v-text="t(item.label)"> </span>
-            </button>
           </template>
         </section>
       </section>
@@ -204,25 +189,6 @@ function showComingSoon() {
               aria-hidden="true"
             />
           </RouterLink>
-          <button
-            v-else
-            class="my-page__menu-item"
-            type="button"
-            @click="showComingSoon"
-          >
-            <van-icon
-              class="my-page__menu-icon"
-              :name="item.icon"
-              aria-hidden="true"
-            />
-            <span class="my-page__menu-label" v-text="t(item.label)"> </span>
-            <small class="my-page__coming-soon">{{ t('my.comingSoon') }}</small>
-            <van-icon
-              class="my-page__menu-arrow"
-              name="arrow"
-              aria-hidden="true"
-            />
-          </button>
         </template>
       </nav>
       <section class="my-page__tiers" :aria-label="t('my.tiers')">
@@ -486,11 +452,6 @@ function showComingSoon() {
   &__logout:active {
     opacity: 0.78;
   }
-}
-
-.my-page__coming-soon {
-  font-size: 12px;
-  color: var(--color-text-2);
 }
 
 .my-page__identity {

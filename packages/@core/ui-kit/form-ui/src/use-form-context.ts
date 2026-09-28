@@ -58,7 +58,7 @@ export function useFormInitial(
         const customDefaultValue = getCustomDefaultValue(rawRules);
         zodObject[item.fieldName] = rawRules;
         if (customDefaultValue !== undefined) {
-          initialValues[item.fieldName] = customDefaultValue;
+          set(initialValues, item.fieldName, customDefaultValue);
         }
       }
     });

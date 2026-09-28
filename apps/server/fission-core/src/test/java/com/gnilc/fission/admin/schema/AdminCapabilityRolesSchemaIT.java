@@ -60,6 +60,7 @@ class AdminCapabilityRolesSchemaIT {
             "finance:withdrawal:review",
             "i18n:manager",
             "image:manager",
+            "lottery:manage",
             "market:category:manage",
             "market:product:manage",
             "rbac:manager",
@@ -76,7 +77,7 @@ class AdminCapabilityRolesSchemaIT {
             "13_customer_deposit.sql", "14_customer_referral.sql",
             "15_customer_withdrawal.sql", "16_payment_banks.sql",
             "17_customer_finance_permissions.sql", "18_content.sql", "19_market.sql",
-            "20_admin_operations.sql", "21_admin_capability_roles.sql");
+            "20_admin_operations.sql", "20_lottery.sql", "21_admin_capability_roles.sql");
 
     @Container
     @ServiceConnection
@@ -137,7 +138,7 @@ class AdminCapabilityRolesSchemaIT {
     void currentSchemaDefinesModuleRolesWithoutJobOrActionRoles() {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM az_role WHERE del = 0", Integer.class))
-                .isEqualTo(30);
+                .isEqualTo(31);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_permission binding
@@ -146,7 +147,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(209);
+                """, Integer.class)).isEqualTo(219);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_menu binding
@@ -155,7 +156,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(155);
+                """, Integer.class)).isEqualTo(162);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role

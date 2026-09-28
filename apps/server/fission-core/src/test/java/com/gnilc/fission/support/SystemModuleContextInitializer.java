@@ -30,6 +30,7 @@ public final class SystemModuleContextInitializer
                 "sql/schema/18_content.sql",
                 "sql/schema/19_market.sql",
                 "sql/schema/20_admin_operations.sql",
+                "sql/schema/20_lottery.sql",
                 "sql/schema/21_admin_capability_roles.sql");
         TestPropertyValues.of(
                 "server.servlet.context-path=/api",

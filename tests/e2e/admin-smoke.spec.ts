@@ -1,5 +1,7 @@
 import type { Page } from 'playwright/test';
 
+import type { LotteryApi } from '../../apps/admin/src/api/system/lottery';
+
 import { expect, test } from 'playwright/test';
 
 interface ApiEnvelope<T = unknown> {
@@ -81,6 +83,694 @@ async function loginSuccessfully(
 function rowContaining(page: Page, text: string) {
   return page.locator('.vxe-body--row').filter({ hasText: text });
 }
+
+async function selectTimeZone(page: Page, timeZone: string) {
+  await page
+    .locator('button')
+    .filter({
+      has: page.locator('.iconify--fluent-mdl2'),
+    })
+    .click();
+  const dialog = page.getByRole('dialog', { name: /Set Timezone|设置时区/ });
+  await dialog.getByRole('radio', { name: timeZone, exact: false }).click();
+  await dialog.getByRole('button', { name: /^(Confirm|确认)$/ }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test('Lottery times follow the Admin display timezone for listing, editing and saving', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await loginSuccessfully(page, 'admin', '123456');
+  const round: LotteryApi.Detail = {
+    id: '99002',
+    code: 'TIMEZONE-001',
+    startTime: '2026-09-26T23:00:00Z',
+    drawTime: '2026-09-27T23:00:00Z',
+    settledAt: null,
+    progressStatus: 'NOT_STARTED',
+    activityStatus: 'DISABLED',
+    virtualEntryCount: '0',
+    actualEntryCount: '0',
+    prizes: Array.from({ length: 10 }, (_, index) => ({
+      tier: index + 1,
+      slotCount: 1,
+      amount: '100.00',
+    })),
+    winners: [],
+  };
+  await page.route('**/api/setting/work', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        data: { timeZone: 'Africa/Lagos', allowedWeekdays: [] },
+      },
+    }),
+  );
+  await page.route('**/api/lottery-admin/page', (route) =>
+    route.fulfill({
+      json: { code: 0, data: { list: [round], totalCount: 1 } },
+    }),
+  );
+  await page.route('**/api/lottery-admin/info/99002', (route) =>
+    route.fulfill({
+      json: { code: 0, data: round },
+    }),
+  );
+  await page.route('**/api/lottery-admin/update/99002', (route) =>
+    route.fulfill({
+      json: { code: 0 },
+    }),
+  );
+  await selectTimeZone(page, 'Asia/Shanghai');
+  await page.goto('/lottery/round');
+  const row = rowContaining(page, round.code);
+  await expect.soft(row).toContainText('2026-09-28 07:00:00');
+  await page.getByRole('button', { name: /^(Edit|编辑)$/ }).click();
+  const drawer = page.getByRole('dialog').filter({ hasText: /Edit|编辑/ });
+  await expect
+    .soft(drawer.getByLabel(/Draw time|开奖时间/))
+    .toHaveValue('2026-09-28 07:00:00');
+  await drawer.getByLabel(/Draw time|开奖时间/).fill('2026-09-28 08:00:00');
+  await drawer.getByLabel(/Draw time|开奖时间/).press('Tab');
+  const update = page.waitForRequest('**/api/lottery-admin/update/99002');
+  await drawer.getByRole('button', { name: /Save changes|保存修改/ }).click();
+  const updateRequest = await update;
+  expect.soft(updateRequest.postDataJSON()).toMatchObject({
+    startTime: round.startTime,
+    drawTime: '2026-09-28T00:00:00.000Z',
+  });
+  await expect(drawer).toBeHidden();
+  await selectTimeZone(page, 'Africa/Lagos');
+  await expect(row).toContainText('2026-09-28 00:00:00');
+  await page.getByRole('button', { name: /^(Edit|编辑)$/ }).click();
+  await expect(drawer.getByLabel(/Draw time|开奖时间/)).toHaveValue(
+    '2026-09-28 00:00:00',
+  );
+});
+
+test('Lottery administration creates and edits rounds and saves virtual winners', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const session = await loginSuccessfully(page, 'admin', '123456');
+  const headers = { Authorization: `Bearer ${session.accessToken}` };
+  const settingResponse = await page.request.post('/api/setting/work', {
+    headers,
+    data: {},
+  });
+  const workSetting = await readApiResponse<{ timeZone: string }>(
+    settingResponse,
+  );
+  expect(workSetting.code).toBe(0);
+  const timeZone = workSetting.data.timeZone;
+  await selectTimeZone(page, timeZone);
+  const code = `LOT-${Date.now()}`;
+  const existingResponse = await page.request.post('/api/lottery-admin/page', {
+    headers,
+    data: { currentPage: 1, pageSize: 1 },
+  });
+  const existing = await readApiResponse<{ list: { drawTime: string }[] }>(
+    existingResponse,
+  );
+  expect(existing.code).toBe(0);
+  const starts = Math.max(
+    Date.now() + 86_400_000,
+    Date.parse(existing.data.list[0]?.drawTime ?? '1970-01-01T00:00:00Z'),
+  );
+  await page.goto('/lottery/round');
+  await page.getByRole('button', { name: /Create round|创建期次/ }).click();
+  let drawer = page
+    .getByRole('dialog')
+    .filter({ hasText: /Create round|创建期次/ });
+  await expect(drawer.getByText(timeZone, { exact: false })).toBeVisible();
+  await expect(drawer.getByRole('spinbutton')).toHaveCount(10);
+  await drawer
+    .getByRole('button', { name: /Cancel|取消/, exact: true })
+    .click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: /Create round|创建期次/ }).click();
+  drawer = page
+    .getByRole('dialog')
+    .filter({ hasText: /Create round|创建期次/ });
+  await drawer.getByLabel(/Round code|期次编号/).fill(code);
+  const formatter = new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+  const startValue = formatter.format(new Date(starts));
+  const drawValue = formatter.format(new Date(starts + 3_600_000));
+  await drawer.getByLabel(/Start time|开始时间/).fill(startValue);
+  await drawer.getByLabel(/Start time|开始时间/).press('Tab');
+  await drawer.getByLabel(/Draw time|开奖时间/).fill(drawValue);
+  await drawer.getByLabel(/Draw time|开奖时间/).press('Tab');
+  await drawer.getByLabel(/Virtual entry count|虚拟参与次数/).fill('25');
+  const amounts = drawer.getByLabel(/^\d+ · (Prize|奖金)$/);
+  for (let index = 0; index < 10; index++)
+    await amounts.nth(index).fill('100.00');
+  await drawer.getByRole('spinbutton').first().fill('');
+  await drawer.getByRole('spinbutton').first().press('Tab');
+  await expect(
+    drawer.getByText(
+      /Enter a whole number of at least 1|请填写至少为 1 的整数/,
+    ),
+  ).toBeVisible();
+  await expect(drawer.getByText(/Invalid input: expected number/)).toHaveCount(
+    0,
+  );
+  await expect(drawer.getByText(/NGN/)).toHaveCount(0);
+  const countError = drawer.getByText(
+    /Enter a whole number of at least 1|请填写至少为 1 的整数/,
+  );
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const errorBox = await countError.boundingBox();
+    const nextRowBox = await drawer
+      .getByRole('spinbutton')
+      .nth(1)
+      .boundingBox();
+    expect(errorBox).not.toBeNull();
+    expect(nextRowBox).not.toBeNull();
+    if (!errorBox || !nextRowBox)
+      throw new Error('Prize error row is not measurable');
+    expect(errorBox.y + errorBox.height).toBeLessThanOrEqual(nextRowBox.y);
+    expect(
+      await drawer.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`lottery-form-error-${width}.png`),
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await drawer.getByRole('spinbutton').first().fill('2');
+  await amounts.first().fill('-1');
+  await amounts.first().press('Tab');
+  await expect(
+    drawer.getByText(/amount greater than 0|大于\s*0/, { exact: false }),
+  ).toBeVisible();
+  await amounts.first().fill('100.00');
+  await amounts.first().press('Tab');
+  await expect(drawer.getByText(/amount greater than 0|大于\s*0/)).toBeHidden();
+  await drawer
+    .getByRole('heading', { name: /Basic information|基本信息/ })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-form-desktop.png'),
+    fullPage: true,
+  });
+  const createResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/api/lottery-admin/create'),
+  );
+  await drawer
+    .getByRole('button', { name: /Create round|创建期次/, exact: true })
+    .click();
+  const round = await readApiResponse<string>(await createResponse);
+  expect(round.code).toBe(0);
+  await expect(drawer).toBeHidden();
+  await page.getByLabel(/Round code|期次编号/).fill(code);
+  const row = page
+    .locator('.vxe-body--row')
+    .filter({ has: page.getByText(code, { exact: true }) });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole('button', { name: /Edit|编辑/ })).toHaveCount(1);
+  await page.getByRole('button', { name: /Edit|编辑/ }).click();
+  drawer = page.getByRole('dialog').filter({ hasText: /Edit|编辑/ });
+  await expect(drawer.getByLabel(/Start time|开始时间/)).toHaveValue(
+    startValue,
+  );
+  await expect(drawer.getByLabel(/Draw time|开奖时间/)).toHaveValue(drawValue);
+  await expect(drawer.getByRole('spinbutton').first()).toHaveValue('2');
+  await expect(drawer.getByLabel(/^\d+ · (Prize|奖金)$/).first()).toHaveValue(
+    '100.00',
+  );
+  await drawer.getByRole('spinbutton').first().fill('3');
+  await drawer
+    .getByLabel(/^\d+ · (Prize|奖金)$/)
+    .first()
+    .fill('250.50');
+  await drawer.getByLabel(/Virtual entry count|虚拟参与次数/).fill('75');
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-edit-desktop.png'),
+    fullPage: true,
+  });
+  const updateResponse = page.waitForResponse((response) =>
+    response.url().endsWith(`/api/lottery-admin/update/${round.data}`),
+  );
+  await drawer.getByRole('button', { name: /Save changes|保存修改/ }).click();
+  const updated = await readApiResponse(await updateResponse);
+  expect(updated.code).toBe(0);
+  await expect(drawer).toBeHidden();
+  await expect(row).toContainText('75');
+  await page.getByRole('button', { name: /Winners|中奖名单/ }).click();
+  drawer = page.getByRole('dialog').filter({ hasText: /Winners|中奖名单/ });
+  await expect(drawer.getByRole('tab')).toHaveCount(10);
+  await expect(page.locator('.el-message')).toHaveCount(0);
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-winners-empty.png'),
+    fullPage: true,
+  });
+  await drawer
+    .getByRole('radio', { name: /Virtual winner|虚拟中奖人/ })
+    .press('Space');
+  await expect(
+    drawer.getByRole('radio', { name: /Virtual winner|虚拟中奖人/ }),
+  ).toBeChecked();
+  await drawer.getByRole('button', { name: /Add winner|添加中奖人/ }).click();
+  await expect(
+    drawer.getByText(/No winners yet|暂无中奖人/).filter({ visible: true }),
+  ).toBeVisible();
+  await drawer.getByLabel(/Phone number|手机号/).fill('8001234567');
+  await drawer.getByRole('button', { name: /Add winner|添加中奖人/ }).click();
+  await expect(
+    drawer.getByText('+234 8001234567', { exact: true }),
+  ).toBeVisible();
+  await expect(drawer.getByLabel(/Phone number|手机号/)).toHaveValue('');
+  await expect(
+    drawer.getByText(
+      /Enter a phone number with 1–15 digits|请输入 1–15 位数字手机号/,
+    ),
+  ).toBeHidden();
+  await expect(
+    drawer.getByText(/Generated on save|保存后生成/).filter({ visible: true }),
+  ).toBeVisible();
+  await drawer.getByRole('tab', { name: /^2\s/ }).click();
+  await expect(
+    drawer.getByText('+234 8001234567', { exact: true }),
+  ).toBeHidden();
+  await expect(
+    drawer.getByRole('heading', {
+      name: /Add winner|添加中奖人/,
+    }),
+  ).toBeVisible();
+  await drawer.getByLabel(/Phone number|手机号/).fill('8007654321');
+  await drawer
+    .getByRole('button', { name: /Add winner|添加中奖人/, exact: true })
+    .click();
+  await expect(drawer.getByRole('tab', { name: /^2\s/ })).toContainText('1/1');
+  await expect(
+    drawer.getByRole('button', { name: /Add winner|添加中奖人/, exact: true }),
+  ).toBeHidden();
+  await drawer
+    .getByRole('button', { name: /Remove.*8007654321|移除.*8007654321/ })
+    .click();
+  await expect(drawer.getByRole('tab', { name: /^2\s/ })).toContainText('0/1');
+  await expect(
+    drawer.getByRole('radio', { name: /Virtual winner|虚拟中奖人/ }),
+  ).toBeChecked();
+  await expect(
+    drawer.getByRole('button', { name: /Add winner|添加中奖人/, exact: true }),
+  ).toBeVisible();
+  await drawer.getByRole('tab', { name: /^1\s/ }).click();
+  await expect(
+    drawer
+      .getByText('+234 8001234567', { exact: true })
+      .filter({ visible: true }),
+  ).toBeVisible();
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await drawer.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+    const dialCodeBounds = await drawer
+      .locator('.el-select')
+      .filter({ has: page.getByLabel(/Country code|国家码/) })
+      .boundingBox();
+    const phoneBounds = await drawer
+      .locator('.el-input')
+      .filter({ has: page.getByLabel(/Phone number|手机号/) })
+      .boundingBox();
+    if (!dialCodeBounds || !phoneBounds)
+      throw new Error('Phone inputs are not visible');
+    expect(Math.abs(dialCodeBounds.y - phoneBounds.y)).toBeLessThan(2);
+    expect(dialCodeBounds.x + dialCodeBounds.width).toBeLessThan(phoneBounds.x);
+    const numberCell = drawer
+      .getByText(/Generated on save|保存后生成/)
+      .filter({ visible: true });
+    const numberBounds = await numberCell.boundingBox();
+    const drawerBounds = await drawer.boundingBox();
+    if (!numberBounds || !drawerBounds)
+      throw new Error('Winner number is not visible');
+    expect(numberBounds.x + numberBounds.width).toBeLessThanOrEqual(
+      drawerBounds.x + drawerBounds.width,
+    );
+    const addBounds = await drawer
+      .getByRole('button', { name: /Add winner|添加中奖人/, exact: true })
+      .boundingBox();
+    if (!addBounds) throw new Error('Add winner is not visible');
+    if (width >= 768)
+      expect(addBounds.x + addBounds.width).toBeLessThan(numberBounds.x);
+    else expect(addBounds.y + addBounds.height).toBeLessThan(numberBounds.y);
+    await page.screenshot({
+      path: testInfo.outputPath(`lottery-winners-${width}.png`),
+      animations: 'disabled',
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-admin-winners.png'),
+    fullPage: true,
+  });
+  const saveResponse = page.waitForResponse((response) =>
+    response.url().endsWith(`/api/lottery-admin/winners/${round.data}`),
+  );
+  await drawer
+    .getByRole('button', { name: /Save winners|保存中奖名单/ })
+    .click();
+  const saved = await readApiResponse(await saveResponse);
+  expect(saved.code).toBe(0);
+  await expect(drawer).toBeHidden();
+  const info = await page.request.post(
+    `/api/lottery-admin/info/${round.data}`,
+    { headers, data: {} },
+  );
+  const detail = await readApiResponse<{
+    actualEntryCount: string;
+    drawTime: string;
+    prizes: LotteryApi.Prize[];
+    startTime: string;
+    winners: { number: string; phone: string }[];
+  }>(info);
+  expect(Date.parse(detail.data.startTime)).toBe(
+    Math.floor(starts / 1000) * 1000,
+  );
+  expect(Date.parse(detail.data.drawTime)).toBe(
+    Math.floor((starts + 3_600_000) / 1000) * 1000,
+  );
+  await expect(row).toContainText(startValue);
+  await expect(row).toContainText(drawValue);
+  expect(detail.data.prizes[0]).toEqual({
+    tier: 1,
+    slotCount: 3,
+    amount: '250.50',
+  });
+  expect(detail.data.actualEntryCount).toBe('0');
+  expect(detail.data.winners).toHaveLength(1);
+  expect(detail.data.winners[0]?.phone).toBe('8001234567');
+  expect(detail.data.winners[0]?.number).toMatch(
+    /^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$/u,
+  );
+  const activitySwitch = page.getByRole('switch', {
+    name: /Activity|活动状态/,
+  });
+  await expect(activitySwitch).toHaveAttribute('aria-checked', 'false');
+  await page.locator('.el-switch').filter({ has: activitySwitch }).click();
+  await page
+    .getByRole('dialog')
+    .filter({ hasText: /Scheduled progress|定时任务/ })
+    .getByRole('button', { name: /Cancel|取消/, exact: true })
+    .click();
+  await expect(activitySwitch).toHaveAttribute('aria-checked', 'false');
+  for (const action of ['Enable', 'Disable'] as const) {
+    await page.locator('.el-switch').filter({ has: activitySwitch }).click();
+    const confirmation = page.getByRole('dialog').filter({
+      hasText: /scheduled times|原时间|settlement will pause|结算将暂停/,
+    });
+    const response = page.waitForResponse((response) =>
+      response
+        .url()
+        .endsWith(`/api/lottery-admin/${action.toLowerCase()}/${round.data}`),
+    );
+    await confirmation
+      .getByRole('button', { name: /Confirm|OK|确定|确认/, exact: true })
+      .click();
+    const activityResult = await readApiResponse(await response);
+    expect(activityResult.code).toBe(0);
+    await expect(activitySwitch).toHaveAttribute(
+      'aria-checked',
+      String(action === 'Enable'),
+    );
+  }
+  await page.getByRole('button', { name: /^(Copy|复制)$/ }).click();
+  const copyDrawer = page
+    .getByRole('dialog')
+    .filter({ hasText: /Copy round|复制期次/ });
+  await expect(copyDrawer.getByLabel(/Round code|期次编号/)).toHaveValue('');
+  await expect(copyDrawer.getByLabel(/Start time|开始时间/)).toHaveValue('');
+  await expect(copyDrawer.getByLabel(/Draw time|开奖时间/)).toHaveValue('');
+  await expect(copyDrawer.getByRole('spinbutton').first()).toHaveValue('3');
+  await expect(
+    copyDrawer.getByLabel(/^\d+ · (Prize|奖金)$/).first(),
+  ).toHaveValue('250.50');
+  await expect(
+    copyDrawer.getByLabel(/Virtual entry count|虚拟参与次数/),
+  ).toHaveValue('75');
+  await copyDrawer.getByLabel(/Round code|期次编号/).fill(`00-${code}`);
+  await copyDrawer
+    .getByLabel(/Start time|开始时间/)
+    .fill(formatter.format(new Date(starts + 7_200_000)));
+  await copyDrawer.getByLabel(/Start time|开始时间/).press('Tab');
+  await copyDrawer
+    .getByLabel(/Draw time|开奖时间/)
+    .fill(formatter.format(new Date(starts + 10_800_000)));
+  await copyDrawer.getByLabel(/Draw time|开奖时间/).press('Tab');
+  const copyResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/api/lottery-admin/create'),
+  );
+  await copyDrawer
+    .getByRole('button', { name: /Create round|创建期次/, exact: true })
+    .click();
+  const copied = await readApiResponse<string>(await copyResponse);
+  expect(copied.code).toBe(0);
+  expect(copied.data).not.toBe(round.data);
+  const copyInfo = await readApiResponse<LotteryApi.Detail>(
+    await page.request.post(`/api/lottery-admin/info/${copied.data}`, {
+      headers,
+      data: {},
+    }),
+  );
+  expect(copyInfo.data).toMatchObject({
+    code: `00-${code}`,
+    activityStatus: 'DISABLED',
+    progressStatus: 'NOT_STARTED',
+    actualEntryCount: '0',
+    virtualEntryCount: '75',
+    winners: [],
+    prizes: detail.data.prizes,
+  });
+  const sourceInfo = await readApiResponse<LotteryApi.Detail>(
+    await page.request.post(`/api/lottery-admin/info/${round.data}`, {
+      headers,
+      data: {},
+    }),
+  );
+  expect(sourceInfo.data.code).toBe(code);
+  expect(sourceInfo.data.winners).toEqual(detail.data.winners);
+  await page
+    .getByRole('combobox', { name: /Activity status|活动状态/, exact: true })
+    .press('ArrowDown');
+  await page.getByRole('option', { name: /Enabled|启用/, exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole('button', { name: /Reset|重置/, exact: true }).click();
+  await expect(row).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-admin.png'),
+    fullPage: true,
+  });
+});
+
+test('Lottery winner selection follows the selected customer and locks only after settlement', async ({
+  page,
+}, testInfo) => {
+  await loginSuccessfully(page, 'admin', '123456');
+  await page
+    .locator('button')
+    .filter({ has: page.locator('.lucide-languages') })
+    .press('Enter');
+  await page
+    .getByRole('menuitem', { name: 'English', exact: true })
+    .press('Enter');
+  const now = Date.now();
+  const drawTime = new Date(now + 60_000).toISOString();
+  const round = {
+    id: '99001',
+    code: 'FIXTURE-001',
+    startTime: new Date(now - 60_000).toISOString(),
+    drawTime,
+    progressStatus: 'IN_PROGRESS',
+    activityStatus: 'ENABLED',
+    virtualEntryCount: '0',
+    actualEntryCount: '3',
+    settledAt: null,
+    prizes: Array.from({ length: 10 }, (_, index) => ({
+      tier: index + 1,
+      slotCount: 2,
+      amount: '100.00',
+    })),
+    winners: [],
+  };
+  const participants = [
+    {
+      customerId: '101',
+      dialCode: '234',
+      phone: '8000000101',
+      entryCount: '2',
+    },
+    {
+      customerId: '102',
+      dialCode: '234',
+      phone: '8000000102',
+      entryCount: '1',
+    },
+  ];
+  await page.route('**/api/lottery-admin/page', (route) =>
+    route.fulfill({
+      json: { code: 0, data: { list: [round], totalCount: 1 } },
+    }),
+  );
+  await page.route('**/api/lottery-admin/info/99001', (route) =>
+    route.fulfill({ json: { code: 0, data: round } }),
+  );
+  await page.route('**/api/lottery-admin/participants/99001', (route) =>
+    route.fulfill({
+      json: { code: 0, data: { list: participants, totalCount: 2 } },
+    }),
+  );
+  await page.route('**/api/lottery-admin/numbers/99001', (route) => {
+    const { customerId } = route.request().postDataJSON() as {
+      customerId: string;
+    };
+    const list = (customerId === '101' ? ['0A1B2C', 'D4E5F6'] : ['G7H8J9']).map(
+      (number) => ({ number }),
+    );
+    return route.fulfill({
+      json: { code: 0, data: { list, totalCount: list.length } },
+    });
+  });
+  await page.goto('/lottery/round');
+  await page.getByRole('button', { name: 'light', exact: true }).click();
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  await page.getByRole('button', { name: /^(Winners|中奖名单)$/ }).click();
+  let drawer = page.getByRole('dialog').filter({ hasText: /Winners|中奖名单/ });
+  const customerSearch = drawer.getByLabel(/Participating customer|参与客户/);
+  await customerSearch.fill('800');
+  await customerSearch.fill('');
+  await customerSearch.press('Tab');
+  await expect(drawer).not.toContainText('[object InputEvent]');
+  await expect(drawer.getByLabel(/Lottery number|抽奖号码/)).toBeDisabled();
+  await customerSearch.click();
+  await page
+    .getByRole('option', { name: '+234 8000000101', exact: true })
+    .click();
+  await drawer.getByLabel(/Lottery number|抽奖号码/).press('ArrowDown');
+  await page.getByRole('option', { name: '0A1B2C', exact: true }).click();
+  await customerSearch.fill('8000000102');
+  await customerSearch.fill('');
+  await customerSearch.press('Tab');
+  await expect(drawer).not.toContainText('[object InputEvent]');
+  await expect(
+    drawer.getByText('+234 8000000101', { exact: true }),
+  ).toBeVisible();
+  await expect(drawer.getByText('0A1B2C', { exact: true })).toBeVisible();
+  await drawer.getByRole('button', { name: /Add winner|添加中奖人/ }).click();
+  await expect(
+    drawer
+      .getByRole('row')
+      .filter({ hasText: '8000000101' })
+      .filter({ visible: true }),
+  ).toContainText('0A1B2C');
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-winners-customer-english.png'),
+    fullPage: true,
+  });
+  await drawer.getByLabel(/Participating customer|参与客户/).click();
+  await page
+    .getByRole('option', { name: '+234 8000000102', exact: true })
+    .click();
+  await drawer.getByLabel(/Lottery number|抽奖号码/).press('ArrowDown');
+  await expect(
+    page.getByRole('option', { name: '0A1B2C', exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole('option', { name: 'G7H8J9', exact: true }).click();
+  await drawer.getByRole('button', { name: /Add winner|添加中奖人/ }).click();
+  await expect(
+    drawer
+      .getByRole('row')
+      .filter({ hasText: '8000000102' })
+      .filter({ visible: true }),
+  ).toContainText('G7H8J9');
+  await expect(drawer.getByRole('tab', { name: /^1\s/ })).toContainText('2/2');
+  await expect(
+    drawer.getByRole('button', { name: /Add winner|添加中奖人/ }),
+  ).toBeHidden();
+  await expect(
+    drawer.getByRole('status').filter({ visible: true }),
+  ).toContainText(/All slots are filled|名额已满/);
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-customer-winners.png'),
+    fullPage: true,
+  });
+  await drawer
+    .getByRole('button', { name: /Cancel|取消/, exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: /Discard|放弃修改/, exact: true })
+    .click();
+  await expect(drawer).toBeHidden();
+  await page.clock.install({ time: now });
+  await page.getByRole('button', { name: /Edit|编辑/ }).click();
+  drawer = page.getByRole('dialog').filter({ hasText: /Edit|编辑/ });
+  await expect(drawer.getByLabel(/Start time|开始时间/)).toBeDisabled();
+  await expect(drawer.getByRole('spinbutton').first()).toBeEnabled();
+  await page.clock.fastForward(61_000);
+  await expect(drawer.getByRole('spinbutton').first()).toBeEnabled();
+  await expect(drawer.getByLabel(/^\d+ · (Prize|奖金)$/).first()).toBeEnabled();
+  await drawer
+    .getByRole('button', { name: /Cancel|取消/, exact: true })
+    .click();
+  await expect(drawer).toBeHidden();
+  await page.getByRole('button', { name: /^(Winners|中奖名单)$/ }).click();
+  drawer = page.getByRole('dialog');
+  await expect(
+    drawer.getByRole('button', { name: /Add winner|添加中奖人/, exact: true }),
+  ).toBeEnabled();
+  await expect(
+    drawer.getByRole('button', { name: /Save winners|保存中奖名单/ }),
+  ).toBeVisible();
+  await drawer
+    .getByRole('button', { name: /Cancel|取消/, exact: true })
+    .click();
+  await expect(drawer).toBeHidden();
+
+  round.progressStatus = 'SETTLED';
+  await page.getByRole('button', { name: /^(Winners|中奖名单)$/ }).click();
+  drawer = page.getByRole('dialog');
+  await expect(
+    drawer.getByRole('button', { name: /Add winner|添加中奖人/, exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    drawer.getByRole('button', { name: /Save winners|保存中奖名单/ }),
+  ).toHaveCount(0);
+  await drawer
+    .getByRole('button', { name: /Cancel|取消/, exact: true })
+    .click();
+  await expect(drawer).toBeHidden();
+  await page.getByRole('button', { name: /Edit|编辑/, exact: true }).click();
+  drawer = page.getByRole('dialog');
+  await expect(drawer.getByRole('spinbutton').first()).toBeDisabled();
+  await expect(
+    drawer.getByLabel(/^\d+ · (Prize|奖金)$/).first(),
+  ).toBeDisabled();
+  await expect(
+    drawer.getByRole('button', { name: /Save changes|保存修改/ }),
+  ).toHaveCount(0);
+  await page.screenshot({
+    path: testInfo.outputPath('lottery-edit-locked.png'),
+    fullPage: true,
+  });
+});
 
 test('statistics overview renders the complete acquisition metrics', async ({
   page,

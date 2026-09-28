@@ -506,7 +506,8 @@
       "REGISTRATION_GIFT": "Kyautar rajista",
       "WITHDRAWAL_HOLD": "Riƙe kuɗin cirewa",
       "WITHDRAWAL_RELEASE": "Sakin kuɗin cirewa",
-      "WORK_EARNING": "Kuɗin aiki"
+      "WORK_EARNING": "Kuɗin aiki",
+      "LOTTERY_REWARD": "Kyautar cacar sa'a"
     },
     "paymentSetting": {
       "title": "Saitunan biyan kuɗi"

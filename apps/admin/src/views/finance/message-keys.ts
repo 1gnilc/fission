@@ -14,6 +14,7 @@ export const ledgerDirectionMessageKeys = {
 
 export const ledgerTypeMessageKeys = {
   COMPANY_REWARD: 'page.finance.ledgerTypes.COMPANY_REWARD',
+  LOTTERY_REWARD: 'page.finance.ledgerTypes.LOTTERY_REWARD',
   DEPOSIT: 'page.finance.ledgerTypes.DEPOSIT',
   DEPOSIT_GIFT: 'page.finance.ledgerTypes.DEPOSIT_GIFT',
   PENALTY: 'page.finance.ledgerTypes.PENALTY',

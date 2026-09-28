@@ -78,6 +78,30 @@ afterEach(() => {
 });
 
 describe('useVbenForm integration', () => {
+  it('keeps inferred defaults and edits inside their nested array field', async () => {
+    const [Form, formApi] = useVbenForm({
+      schema: [
+        {
+          component: TestInput,
+          fieldName: 'prizes[0].amount',
+          rules: z.string().min(1),
+        },
+      ],
+      showDefaultActions: false,
+    });
+    const wrapper = mount(Form);
+    wrappers.push(wrapper);
+    await flushPromises();
+    expect(await formApi.getValues()).toEqual({ prizes: [{ amount: '' }] });
+    await formApi.setValues({ prizes: [{ amount: '100.00' }] }, false);
+    await wrapper.get('input').setValue('250.00');
+    expect(await formApi.getValues()).toEqual({
+      prizes: [{ amount: '250.00' }],
+    });
+    await formApi.reset();
+    expect(await formApi.getValues()).toEqual({ prizes: [{ amount: '' }] });
+  });
+
   it('uses model updates as the primary channel and preserves empty strings', async () => {
     const validateValue = vi.fn();
     const [Form, formApi] = useVbenForm({

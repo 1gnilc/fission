@@ -50,4 +50,5 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0042: Separate Customer Agent Classification from statistical inclusion](0042-separate-customer-agent-classification-from-statistical-inclusion.md) | Accepted |
 | [0043: Preserve Payment Bank identity when Provider support changes](0043-preserve-bank-identity-when-provider-support-changes.md) | Accepted |
 | [0044: Own Payment Endpoints in Provider protocols](0044-own-payment-endpoints-in-provider-protocols.md) | Accepted |
+| [0045: Publish Admin-selected Lottery results](0045-publish-admin-selected-lottery-results.md) | Accepted |
 | [0046: Separate Collection and Transfer Channel Codes](0046-separate-collection-and-transfer-channel-codes.md) | Accepted |

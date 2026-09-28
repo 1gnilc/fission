@@ -104,6 +104,13 @@ M|i18n:manager|System
 M|image:manager|Image
 M|image:manager|ImageRemove
 M|image:manager|System
+M|lottery:manage|Lottery
+M|lottery:manage|LotteryCreate
+M|lottery:manage|LotteryDisable
+M|lottery:manage|LotteryEnable
+M|lottery:manage|LotteryRound
+M|lottery:manage|LotteryUpdate
+M|lottery:manage|LotteryWinners
 M|market:category:manage|MarketManagement
 M|market:category:manage|ProductCategory
 M|market:category:manage|ProductCategoryCreate
@@ -228,6 +235,7 @@ P|customer|POST:/deposit/initiate
 P|customer|POST:/deposit/page
 P|customer|POST:/image/finalize
 P|customer|POST:/image/presign
+P|customer|POST:/lottery/my-entry/page
 P|customer|POST:/market/ledger/page
 P|customer|POST:/market/order/complete-work
 P|customer|POST:/market/order/page
@@ -310,6 +318,15 @@ P|i18n:manager|POST:/sys/i18n-message/save
 P|i18n:manager|POST:/sys/i18n-message/values/{messageKey}
 P|image:manager|POST:/image/page
 P|image:manager|POST:/image/remove/{id}
+P|lottery:manage|POST:/lottery-admin/create
+P|lottery:manage|POST:/lottery-admin/disable/{id}
+P|lottery:manage|POST:/lottery-admin/enable/{id}
+P|lottery:manage|POST:/lottery-admin/info/{id}
+P|lottery:manage|POST:/lottery-admin/numbers/{id}
+P|lottery:manage|POST:/lottery-admin/page
+P|lottery:manage|POST:/lottery-admin/participants/{id}
+P|lottery:manage|POST:/lottery-admin/update/{id}
+P|lottery:manage|POST:/lottery-admin/winners/{id}
 P|market:category:manage|POST:/market/category/create
 P|market:category:manage|POST:/market/category/list
 P|market:category:manage|POST:/market/category/remove/{id}
@@ -385,6 +402,7 @@ R|finance:withdrawal:execute|客户提现执行|客户提现执行能力
 R|finance:withdrawal:review|客户提现审核|客户提现审核能力
 R|i18n:manager|国际化配置管理|维护动态国际化配置
 R|image:manager|托管图片管理|查看和删除托管图片
+R|lottery:manage|抽奖管理|抽奖管理能力
 R|market:category:manage|Product Category 管理|Product Category 管理能力
 R|market:product:manage|Product 管理|Product 管理能力
 R|rbac:manager|RBAC 管理|维护后台用户、角色、权限和菜单

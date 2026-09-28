@@ -27,6 +27,7 @@ export namespace FinanceApi {
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [
     'COMPANY_REWARD',
+    'LOTTERY_REWARD',
     'DEPOSIT',
     'DEPOSIT_GIFT',
     'WITHDRAWAL_HOLD',

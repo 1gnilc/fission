@@ -19,6 +19,7 @@ const withdrawalStatusMessageKeys = {
 
 const ledgerTypeMessageKeys = {
   COMPANY_REWARD: 'ledger.types.COMPANY_REWARD',
+  LOTTERY_REWARD: 'ledger.types.LOTTERY_REWARD',
   DEPOSIT: 'ledger.types.DEPOSIT',
   DEPOSIT_GIFT: 'ledger.types.DEPOSIT_GIFT',
   PENALTY: 'ledger.types.PENALTY',
