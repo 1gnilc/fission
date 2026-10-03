@@ -19,7 +19,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.apache.ibatis.reflection.MetaObject;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -63,7 +62,6 @@ class LotteryApiIT extends AdminApiTestSupport {
     @Autowired private LotteryScheduler scheduler;
     @Autowired private LotterySettlementService settlement;
     @MockBean private Clock clock;
-    @MockBean private TaskScheduler taskScheduler;
     @SpyBean private MyMetaObjectHandler timestamps;
     @SpyBean private LotteryNumberGenerator numberGenerator;
 
@@ -130,7 +128,7 @@ class LotteryApiIT extends AdminApiTestSupport {
                 VALUES (9906001, ?, '234', '8000000001', ?)
                 """, id, java.sql.Timestamp.from(start));
         jdbc.update("INSERT INTO nv_lottery_winner (id, round_id, tier, number_id) VALUES (9906002, ?, 1, 9906001)", id);
-        new ResourceDatabasePopulator(new ClassPathResource("sql/schema/upgrade/2026-09-28-lottery-number.sql"))
+        new ResourceDatabasePopulator(new ClassPathResource("sql/schema/upgrade/lottery/2026-09-28-lottery-number.sql"))
                 .execute(dataSource);
         post(admin, "/lottery-admin/info/" + id, Map.of()).then().body("code", equalTo(0))
                 .body("data.winners[0].id", equalTo("9906002"))
@@ -231,7 +229,7 @@ class LotteryApiIT extends AdminApiTestSupport {
         // Reconstruct the previous schema, where duplicate display names were allowed.
         jdbc.execute("ALTER TABLE nv_lottery_round DROP INDEX uk_lottery_round_code, CHANGE COLUMN code name varchar(100) NOT NULL");
         jdbc.update("UPDATE nv_lottery_round SET name = 'Same legacy name'");
-        new ResourceDatabasePopulator(new ClassPathResource("sql/schema/upgrade/2026-09-27-lottery-round-code.sql"))
+        new ResourceDatabasePopulator(new ClassPathResource("sql/schema/upgrade/lottery/2026-09-27-lottery-round-code.sql"))
                 .execute(dataSource);
         for (String id : List.of(first, second)) {
             post(admin, "/lottery-admin/info/" + id, Map.of()).then()

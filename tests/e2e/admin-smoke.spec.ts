@@ -102,6 +102,10 @@ test('Lottery times follow the Admin display timezone for listing, editing and s
 }) => {
   test.setTimeout(90_000);
   await loginSuccessfully(page, 'admin', '123456');
+  const loadedPaths: string[] = [];
+  page.on('load', () => {
+    loadedPaths.push(new URL(page.url()).pathname);
+  });
   const round: LotteryApi.Detail = {
     id: '99002',
     code: 'TIMEZONE-001',
@@ -167,6 +171,7 @@ test('Lottery times follow the Admin display timezone for listing, editing and s
   await expect(drawer.getByLabel(/Draw time|开奖时间/)).toHaveValue(
     '2026-09-28 00:00:00',
   );
+  expect(loadedPaths).toEqual(['/lottery/round']);
 });
 
 test('Lottery administration creates and edits rounds and saves virtual winners', async ({

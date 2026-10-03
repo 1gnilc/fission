@@ -14,7 +14,7 @@ Provider 为 `dxpay`，币种为 NGN，原配置通道编码为 `NGN201`，拆�
 | 代付查询 | `https://global-api.dx-sys.top/merchantinterApi/GJQueryController/query` |
 | 余额查询 | `https://global-api.dx-sys.top/merchantinterApi/QueryYueController/yuequery` |
 
-已有数据库完成 XingQiuPay 与 Provider 固定地址升级后，执行 [`2026-09-23-add-dxpay.sql`](../../../apps/server/deploy/sql/upgrade/2026-09-23-add-dxpay.sql)。脚本只扩展支付通道、支付交易和银行编码三张表的 Provider 约束，可重复执行，保留全部现有记录。随后执行 [收款／转账编码拆分升级](../../../apps/server/deploy/sql/upgrade/2026-09-24-split-payment-channel-codes.sql)，再使用双编码配置版本。应用不会自动执行迁移。本次未向本地开发库或生产库执行升级。
+已有数据库完成 XingQiuPay 与 Provider 固定地址升级后，执行 [`2026-09-23-add-dxpay.sql`](../../../apps/server/deploy/sql/upgrade/payment/2026-09-23-add-dxpay.sql)。脚本只扩展支付通道、支付交易和银行编码三张表的 Provider 约束，可重复执行，保留全部现有记录。随后执行 [收款／转账编码拆分升级](../../../apps/server/deploy/sql/upgrade/payment/2026-09-24-split-payment-channel-codes.sql)，再使用双编码配置版本。应用不会自动执行迁移。本次未向本地开发库或生产库执行升级。
 
 在支付银行管理中选择 DxPay，导入 [`尼日利亚代付银行编码.xlsx`](尼日利亚代付银行编码.xlsx)。第一张表 A 列为银行编码、B 列为银行名称，共 208 家银行，编码保存为文本。来源页面包含 269 条数据及两套编码；按本次确认只采用 `NR` 编码，例如 Zenith Bank 为 `NR0090`，不混入 `ZENITHB` 等另一套编码。保持文档原名，不根据相似名称推断或合并银行。此次不接入自动银行同步。
 
