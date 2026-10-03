@@ -14,7 +14,7 @@ https://kaka126.com/api/v1/payment/
 
 五项操作使用同一商户密钥，分别填入现有操作密钥字段。商户配置不写入初始化 SQL。Callback URL 由现有 Payment Transaction 路由生成，代收和代付沿用各自的回调入口。
 
-生产副本 `qint_0917` 使用一次性升级脚本 [`2026-09-17-qint-0917-to-kakapay.sql`](../../../apps/server/deploy/sql/upgrade/2026-09-17-qint-0917-to-kakapay.sql)，同时扩展 Provider 约束与新增提现联系方式，具体基线及执行步骤见 [部署 SQL](../../../apps/server/deploy/sql/README.md)。脚本不创建通道或银行记录，不改变角色和权限。
+生产副本 `qint_0917` 使用一次性升级脚本 [`2026-09-17-qint-0917-to-kakapay.sql`](../../../apps/server/deploy/sql/upgrade/baselines/2026-09-17-qint-0917-to-kakapay.sql)，同时扩展 Provider 约束与新增提现联系方式，具体基线及执行步骤见 [部署 SQL](../../../apps/server/deploy/sql/README.md)。脚本不创建通道或银行记录，不改变角色和权限。
 
 银行管理中选择 KakaPay 后导入 [`尼日卡卡代付银行编码.xlsx`](尼日卡卡代付银行编码.xlsx)。表格按 2026-09-17 读取的「尼日卡卡代付银行编码」页面生成，共 161 家银行，第一张表的 A 列为银行编码、B 列为银行名称，编码保留前导零。不要改用「尼日原生」银行表。
 

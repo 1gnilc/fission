@@ -117,7 +117,7 @@ class AdminCapabilityRolesSchemaIT {
         jdbc.update("DELETE FROM az_permission WHERE code='POST:/payment-bank/synchronize'");
         jdbc.update("DELETE FROM az_menu WHERE name='PaymentBankSynchronize'");
         jdbc.update("DELETE FROM sys_i18n WHERE message_key='menu.finance.paymentBank.synchronize'");
-        runScript("sql/schema/upgrade/2026-09-22-payment-bank-synchronize-action.sql");
+        runScript("sql/schema/upgrade/payment/2026-09-22-payment-bank-synchronize-action.sql");
         assertThat(activeBuiltInCatalog(jdbc)).containsExactlyInAnyOrderElementsOf(expectedBuiltInRoleCatalog());
         assertThat(jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id")).isEqualTo(assignments);
         var permissions = jdbc.queryForList("SELECT * FROM az_permission ORDER BY id");
@@ -125,7 +125,7 @@ class AdminCapabilityRolesSchemaIT {
         var grants = jdbc.queryForList("SELECT * FROM az_role_permission ORDER BY id");
         var menuGrants = jdbc.queryForList("SELECT * FROM az_role_menu ORDER BY id");
         var messages = jdbc.queryForList("SELECT * FROM sys_i18n ORDER BY id");
-        runScript("sql/schema/upgrade/2026-09-22-payment-bank-synchronize-action.sql");
+        runScript("sql/schema/upgrade/payment/2026-09-22-payment-bank-synchronize-action.sql");
         assertThat(jdbc.queryForList("SELECT * FROM az_permission ORDER BY id")).isEqualTo(permissions);
         assertThat(jdbc.queryForList("SELECT * FROM az_menu ORDER BY id")).isEqualTo(menus);
         assertThat(jdbc.queryForList("SELECT * FROM az_role_permission ORDER BY id")).isEqualTo(grants);

@@ -21,7 +21,7 @@ Provider 为 `xingqiupay`，交易币种为 NGN。协议来自 [XingQiuPay 官�
 
 银行查询先使用其独立查询配置获取代付通道，再将动态 `channel_code` 传入银行列表请求。沿用现有每 45 分钟的银行同步、按 Provider 选择首个完整配置来源、完整列表校验及原子覆盖流程。空列表、数量不完整、币种错误或请求失败不会删除现有银行映射。保留银行编码前导零，不从其他 Provider 推断编码。
 
-已有数据库在完成 KakaPay 和银行同步升级后执行 [`2026-09-18-add-xingqiupay.sql`](../../../apps/server/deploy/sql/upgrade/2026-09-18-add-xingqiupay.sql)。脚本仅扩展三张表的 Provider 及应用配置约束，不创建商户、银行、权限或凭证。新库使用现有完整初始化脚本。
+已有数据库在完成 KakaPay 和银行同步升级后执行 [`2026-09-18-add-xingqiupay.sql`](../../../apps/server/deploy/sql/upgrade/payment/2026-09-18-add-xingqiupay.sql)。脚本仅扩展三张表的 Provider 及应用配置约束，不创建商户、银行、权限或凭证。新库使用现有完整初始化脚本。
 
 权限沿用 `finance:payment-channel:manage` 的支付通道配置入口及 `finance:payment-bank:manage` 的银行配置入口；公共回调沿用既有代收、代付路由。本次无新 API、Permission、Menu 或 Role 授权。
 

@@ -295,7 +295,7 @@ class CustomerFinanceSchemaIT {
                 + "bank_list_query_secret,priority,enabled,available_balance,create_time,update_time FROM nv_payment_channel";
         var channelsBefore = jdbc.queryForList(channelProjection);
         var transactionsBefore = jdbc.queryForList("SELECT * FROM nv_payment_transaction");
-        runScript("sql/schema/upgrade/2026-09-18-payment-provider-endpoints.sql");
+        runScript("sql/schema/upgrade/payment/2026-09-18-payment-provider-endpoints.sql");
         assertThat(jdbc.queryForList(channelProjection)).isEqualTo(channelsBefore);
         assertThat(jdbc.queryForList("SELECT * FROM nv_payment_transaction")).isEqualTo(transactionsBefore);
         assertThat(jdbc.queryForObject("""
@@ -412,7 +412,7 @@ class CustomerFinanceSchemaIT {
                         + ", ADD CONSTRAINT " + constraint[1]
                         + " CHECK (provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay'))");
             }
-            runScript("sql/schema/upgrade/2026-09-23-add-dxpay.sql");
+            runScript("sql/schema/upgrade/payment/2026-09-23-add-dxpay.sql");
         }
         assertThat(jdbc.queryForList("SELECT * FROM nv_payment_channel")).isEqualTo(before);
         jdbc.update("""
@@ -439,7 +439,7 @@ class CustomerFinanceSchemaIT {
                 .isInstanceOf(RuntimeException.class);
         for (String table : List.of("nv_payment_channel", "nv_payment_transaction", "nv_payment_provider_bank_code")) {
             var rows = jdbc.queryForList("SELECT * FROM " + table + " ORDER BY id");
-            runScript("sql/schema/upgrade/2026-09-23-add-dxpay.sql");
+            runScript("sql/schema/upgrade/payment/2026-09-23-add-dxpay.sql");
             assertThat(jdbc.queryForList("SELECT * FROM " + table + " ORDER BY id")).isEqualTo(rows);
         }
     }
@@ -478,7 +478,7 @@ class CustomerFinanceSchemaIT {
                         + " CHECK (provider IS NULL OR (provider = 'shpay' AND provider_channel_code IS NULL AND app_id IS NOT NULL)"
                         + " OR (provider <> 'shpay' AND provider_channel_code IS NOT NULL AND app_id IS NULL))");
             }
-            runScript("sql/schema/upgrade/2026-09-18-add-xingqiupay.sql");
+            runScript("sql/schema/upgrade/payment/2026-09-18-add-xingqiupay.sql");
             splitChannelCodes();
         }
         assertThat(jdbc.queryForList("SELECT * FROM nv_payment_channel")).isEqualTo(before);
@@ -510,7 +510,7 @@ class CustomerFinanceSchemaIT {
             var channels = jdbc.queryForList("SELECT * FROM nv_payment_channel ORDER BY id");
             var transactions = jdbc.queryForList("SELECT * FROM nv_payment_transaction");
             restoreLegacyChannelCode();
-            runScript("sql/schema/upgrade/2026-09-18-add-xingqiupay.sql");
+            runScript("sql/schema/upgrade/payment/2026-09-18-add-xingqiupay.sql");
             splitChannelCodes();
             assertThat(jdbc.queryForList("SELECT * FROM nv_payment_channel ORDER BY id")).isEqualTo(channels);
             assertThat(jdbc.queryForList("SELECT * FROM nv_payment_transaction")).isEqualTo(transactions);
@@ -533,7 +533,7 @@ class CustomerFinanceSchemaIT {
                 """);
         if (upgrade) {
             restorePreKakaPaySchema();
-            runScript("sql/schema/upgrade/2026-09-17-qint-0917-to-kakapay.sql");
+            runScript("sql/schema/upgrade/baselines/2026-09-17-qint-0917-to-kakapay.sql");
         }
         assertThat(jdbc.update("""
                 INSERT INTO nv_payment_channel (
@@ -566,7 +566,7 @@ class CustomerFinanceSchemaIT {
                 VALUES (UTC_TIMESTAMP(6), ?, 'kakapay', '044')
                 """, bankId)).isEqualTo(1);
         if (upgrade) {
-            assertThatThrownBy(() -> runScript("sql/schema/upgrade/2026-09-17-qint-0917-to-kakapay.sql"))
+            assertThatThrownBy(() -> runScript("sql/schema/upgrade/baselines/2026-09-17-qint-0917-to-kakapay.sql"))
                     .hasMessageContaining("qint_0917_upgrade_precondition");
         }
         assertThat(jdbc.queryForList("SELECT title FROM nv_payment_channel ORDER BY id", String.class))
@@ -1235,7 +1235,7 @@ class CustomerFinanceSchemaIT {
                 """);
         var history = jdbc.queryForMap("SELECT account_holder, account_number, status, amount FROM nv_withdrawal WHERE id = 41");
 
-        runScript("sql/schema/upgrade/2026-09-17-qint-0917-to-kakapay.sql");
+        runScript("sql/schema/upgrade/baselines/2026-09-17-qint-0917-to-kakapay.sql");
 
         assertThat(jdbc.queryForList("SELECT customer_id FROM nv_withdrawal_account ORDER BY customer_id", Long.class))
                 .containsExactly(41L, 42L);
@@ -1379,7 +1379,7 @@ class CustomerFinanceSchemaIT {
 
     private void splitChannelCodes() {
         com.gnilc.fission.support.DatabaseSchemaTestSupport.runMysqlScript(jdbc,
-                new ClassPathResource("sql/schema/upgrade/2026-09-24-split-payment-channel-codes.sql"));
+                new ClassPathResource("sql/schema/upgrade/payment/2026-09-24-split-payment-channel-codes.sql"));
     }
 
     private void runScript(String path) {
