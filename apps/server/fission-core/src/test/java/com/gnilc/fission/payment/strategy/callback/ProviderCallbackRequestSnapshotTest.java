@@ -49,6 +49,15 @@ class ProviderCallbackRequestSnapshotTest {
                 .doesNotContain("0000000000");
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"accountNo", "destinationAccountNumber"})
+    void redactsAllpayRecipientAccountFromDiagnostics(String field) throws Exception {
+        var snapshot = ProviderCallbackRequestSnapshot.capture(request("application/json",
+                "{\"" + field + "\":\"0123456789\",\"sign\":\"test-sign\"}"), objectMapper);
+        assertThat(snapshot.requireSingleValueFields()).containsEntry(field, "0123456789");
+        assertThat(snapshot.getSanitizedPayload()).doesNotContain("0123456789", "test-sign");
+    }
+
     @Test
     void preservesDuplicateFormFieldsForValidation() throws Exception {
         MockHttpServletRequest request = request(

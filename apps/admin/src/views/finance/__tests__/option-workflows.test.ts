@@ -399,6 +399,7 @@ describe('finance option resource workflows', () => {
         { value: 'kakapay' },
         { value: 'xingqiupay' },
         { value: 'dxpay' },
+        { value: 'allpay' },
       ],
     });
     const appId = runtime.formOptions?.schema.find(
@@ -1030,6 +1031,45 @@ describe('finance option resource workflows', () => {
       collectionChannelCode: '520',
       transferChannelCode: '520',
       title: 'Provider Pay',
+      transferSecret: 'synthetic-transfer-secret',
+    });
+  });
+
+  it('saves Allpay with merchant identity and omits hidden routing fields', async () => {
+    mountForm(PaymentChannelForm);
+    const options = drawerOptions();
+    await options.onOpenChange(true);
+    runtime.formValues = {
+      ...runtime.formValues,
+      provider: 'allpay',
+      mchId: 'merchant-test',
+      title: 'Allpay',
+      collectionSecret: 'synthetic-collection-secret',
+      transferSecret: 'synthetic-transfer-secret',
+      appId: 'stale-app',
+      collectionChannelCode: 'stale-collection',
+      transferChannelCode: 'stale-transfer',
+    };
+    for (const name of [
+      'appId',
+      'collectionChannelCode',
+      'transferChannelCode',
+    ]) {
+      const field = runtime.formOptions?.schema.find(
+        ({ fieldName }) => fieldName === name,
+      );
+      expect(
+        field?.dependencies?.resolve({ values: runtime.formValues }),
+      ).toMatchObject({ if: false });
+    }
+    await options.onConfirm();
+    expect(runtime.api.createPaymentChannel).toHaveBeenCalledWith({
+      provider: 'allpay',
+      mchId: 'merchant-test',
+      title: 'Allpay',
+      enabled: true,
+      priority: 0,
+      collectionSecret: 'synthetic-collection-secret',
       transferSecret: 'synthetic-transfer-secret',
     });
   });

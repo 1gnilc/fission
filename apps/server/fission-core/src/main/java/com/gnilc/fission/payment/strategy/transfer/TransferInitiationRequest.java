@@ -46,7 +46,7 @@ public class TransferInitiationRequest {
                 "Account Holder is missing");
         require(!isBlank(recipient.getAccountNumber()),
                 "Account Number is missing");
-        require(hasProviderExecutionIdentity(config),
+        require(hasCompatibleProviderExecutionIdentity(config),
                 "Transfer Provider execution identity is invalid");
         this.config = config;
         this.transactionNo = transactionNo;
@@ -61,11 +61,11 @@ public class TransferInitiationRequest {
         return value != null && value.isAbsolute() && value.getHost() != null;
     }
 
-    private static boolean hasProviderExecutionIdentity(
+    private static boolean hasCompatibleProviderExecutionIdentity(
             TransferChannelConfig config) {
         boolean appId = !isBlank(config.getAppId());
         boolean channelCode = !isBlank(config.getProviderChannelCode());
-        return appId != channelCode;
+        return !appId || !channelCode;
     }
 
     private static void require(boolean valid, String message) {

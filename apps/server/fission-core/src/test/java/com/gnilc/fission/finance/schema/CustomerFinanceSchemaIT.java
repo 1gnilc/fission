@@ -446,6 +446,85 @@ class CustomerFinanceSchemaIT {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
+    void allpayFreshAndUpgradedSchemasEnforceMerchantIdentityAndPreserveSnapshots(boolean upgrade) {
+        runScript("sql/schema/11_customer_finance.sql");
+        runScript("sql/schema/13_customer_deposit.sql");
+        runScript("sql/schema/14_customer_referral.sql");
+        runScript("sql/schema/15_customer_withdrawal.sql");
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id,
+                    collection_secret, transfer_secret)
+                VALUES (UTC_TIMESTAMP(6), 'Existing', 'kakapay', '15002', '15002', 'merchant', 'secret', 'secret')
+                """);
+        var before = jdbc.queryForList("SELECT * FROM nv_payment_channel");
+        if (upgrade) {
+            for (String[] constraint : List.of(
+                    new String[]{"nv_payment_channel", "ck_payment_channel_provider"},
+                    new String[]{"nv_payment_transaction", "ck_payment_transaction_provider"},
+                    new String[]{"nv_payment_provider_bank_code", "ck_payment_provider_bank_code_provider"})) {
+                jdbc.execute("ALTER TABLE " + constraint[0] + " DROP CHECK " + constraint[1]
+                        + ", ADD CONSTRAINT " + constraint[1]
+                        + " CHECK (provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay', 'dxpay'))");
+            }
+            jdbc.execute("ALTER TABLE nv_payment_channel DROP INDEX uk_payment_channel_allpay_mch");
+            jdbc.execute("""
+                    ALTER TABLE nv_payment_channel DROP CHECK ck_payment_channel_provider_configuration,
+                    ADD CONSTRAINT ck_payment_channel_provider_configuration CHECK (
+                        (provider IN ('shpay', 'xingqiupay') AND collection_channel_code IS NULL
+                            AND transfer_channel_code IS NULL AND app_id IS NOT NULL)
+                        OR (provider NOT IN ('shpay', 'xingqiupay') AND collection_channel_code IS NOT NULL
+                            AND transfer_channel_code IS NOT NULL AND app_id IS NULL))
+                    """);
+            jdbc.execute("""
+                    ALTER TABLE nv_payment_transaction DROP CHECK ck_payment_snapshot_provider_configuration,
+                    ADD CONSTRAINT ck_payment_snapshot_provider_configuration CHECK (
+                        provider IS NULL OR (provider IN ('shpay', 'xingqiupay')
+                            AND provider_channel_code IS NULL AND app_id IS NOT NULL)
+                        OR (provider NOT IN ('shpay', 'xingqiupay')
+                            AND provider_channel_code IS NOT NULL AND app_id IS NULL))
+                    """);
+            runScript("sql/schema/upgrade/payment/2026-10-04-add-allpay.sql");
+        }
+        assertThat(jdbc.queryForList("SELECT * FROM nv_payment_channel")).isEqualTo(before);
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id,
+                    collection_secret, transfer_secret)
+                VALUES (UTC_TIMESTAMP(6), 'Allpay', 'allpay', NULL, NULL, 'merchant', 'secret', 'secret')
+                """);
+        Long channelId = jdbc.queryForObject("SELECT id FROM nv_payment_channel WHERE provider='allpay'", Long.class);
+        jdbc.update("""
+                INSERT INTO nv_payment_transaction (create_time, type, ref_id, operation, transaction_no, status,
+                    amount, initiated_at, callback_url, payment_channel_id, channel_title, provider, provider_channel_code,
+                    mch_id, endpoint, secret)
+                VALUES (UTC_TIMESTAMP(6), 'DEPOSIT', 1, 'COLLECTION', 'ALL-SCHEMA', 'IN_PROGRESS', 100,
+                    UTC_TIMESTAMP(6), 'https://callback.test', ?, 'Allpay', 'allpay', NULL,
+                    'merchant', 'https://provider.test/create', 'secret')
+                """, channelId);
+        jdbc.update("INSERT INTO nv_payment_bank (create_time, name, symbol, enabled) VALUES (UTC_TIMESTAMP(6), 'ZENITH BANK', 'ZENITHBANK', 1)");
+        Long bankId = jdbc.queryForObject("SELECT id FROM nv_payment_bank", Long.class);
+        jdbc.update("INSERT INTO nv_payment_provider_bank_code (create_time, payment_bank_id, provider, bank_code)"
+                + " VALUES (UTC_TIMESTAMP(6), ?, 'allpay', '057')", bankId);
+        assertThatThrownBy(() -> jdbc.update("UPDATE nv_payment_channel SET collection_channel_code='invented' WHERE id=?", channelId))
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE nv_payment_transaction SET app_id='unexpected' WHERE transaction_no='ALL-SCHEMA'"))
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO nv_payment_channel (create_time, title, provider, mch_id, collection_secret, transfer_secret)
+                VALUES (UTC_TIMESTAMP(6), 'Duplicate merchant', 'allpay', 'merchant', 'secret', 'secret')
+                """)).isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (create_time, title, provider, mch_id, collection_secret, transfer_secret)
+                VALUES (UTC_TIMESTAMP(6), 'Another merchant', 'allpay', 'another-merchant', 'secret', 'secret')
+                """);
+        for (String table : List.of("nv_payment_channel", "nv_payment_transaction", "nv_payment_provider_bank_code")) {
+            var rows = jdbc.queryForList("SELECT * FROM " + table + " ORDER BY id");
+            runScript("sql/schema/upgrade/payment/2026-10-04-add-allpay.sql");
+            assertThat(jdbc.queryForList("SELECT * FROM " + table + " ORDER BY id")).isEqualTo(rows);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     void xingQiuPaySupportsApplicationSnapshotsAndUpgradePreservesExistingData(boolean upgrade) {
         runScript("sql/schema/11_customer_finance.sql");
         runScript("sql/schema/13_customer_deposit.sql");

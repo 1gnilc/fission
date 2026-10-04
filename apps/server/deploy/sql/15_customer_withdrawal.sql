@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS nv_payment_provider_bank_code (
         bank_code, payment_bank_id, provider
     ),
     CONSTRAINT ck_payment_provider_bank_code_provider CHECK (
-        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay', 'dxpay')
+        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay', 'dxpay', 'allpay')
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Payment Provider Bank Code';

@@ -159,6 +159,10 @@ public class PaymentChannelServiceImpl
             channel.setTransferChannelCode(null);
             channel.setAppId(dto.getProvider() == PaymentProvider.SHPAY
                     ? positiveLongIdentifier(dto.getAppId()) : required(dto.getAppId(), 191));
+        } else if (dto.getProvider() == PaymentProvider.ALLPAY) {
+            Preconditions.checkArgument(dto.getCollectionChannelCode() == null
+                            && dto.getTransferChannelCode() == null && dto.getAppId() == null,
+                    i18nMessageService.get("system.payment.channel.value.invalid"));
         } else {
             channel.setCollectionChannelCode(required(dto.getCollectionChannelCode(), 191));
             channel.setTransferChannelCode(required(dto.getTransferChannelCode(), 191));
@@ -260,6 +264,8 @@ public class PaymentChannelServiceImpl
                 .ne(excludedId != null, PaymentChannelBo::getId, excludedId);
         if (channel.getProvider() == PaymentProvider.SHPAY || channel.getProvider() == PaymentProvider.XINGQIUPAY) {
             query.eq(PaymentChannelBo::getAppId, channel.getAppId());
+        } else if (channel.getProvider() == PaymentProvider.ALLPAY) {
+            query.eq(PaymentChannelBo::getMchId, channel.getMchId());
         } else {
             query.eq(PaymentChannelBo::getCollectionChannelCode, channel.getCollectionChannelCode())
                     .eq(PaymentChannelBo::getTransferChannelCode, channel.getTransferChannelCode());

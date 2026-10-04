@@ -38,14 +38,17 @@ CREATE TABLE IF NOT EXISTS nv_payment_channel (
     PRIMARY KEY (id),
     UNIQUE KEY uk_payment_channel_provider_codes (provider, collection_channel_code, transfer_channel_code),
     UNIQUE KEY uk_payment_channel_provider_app (provider, app_id),
+    UNIQUE KEY uk_payment_channel_allpay_mch ((CASE WHEN provider = 'allpay' THEN mch_id ELSE NULL END)),
     KEY idx_payment_channel_enabled (enabled),
     CONSTRAINT ck_payment_channel_provider CHECK (
-        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay', 'dxpay')
+        provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay', 'dxpay', 'allpay')
     ),
     CONSTRAINT ck_payment_channel_provider_configuration CHECK (
         (provider IN ('shpay', 'xingqiupay') AND collection_channel_code IS NULL AND transfer_channel_code IS NULL
             AND app_id IS NOT NULL)
-        OR (provider NOT IN ('shpay', 'xingqiupay') AND collection_channel_code IS NOT NULL AND transfer_channel_code IS NOT NULL
+        OR (provider = 'allpay' AND collection_channel_code IS NULL AND transfer_channel_code IS NULL
+            AND app_id IS NULL)
+        OR (provider NOT IN ('shpay', 'xingqiupay', 'allpay') AND collection_channel_code IS NOT NULL AND transfer_channel_code IS NOT NULL
             AND app_id IS NULL)
     ),
     CONSTRAINT ck_payment_channel_priority CHECK (
@@ -163,7 +166,7 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
         status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED', 'CLOSED')
     ),
     CONSTRAINT ck_payment_transaction_provider CHECK (
-        provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay', 'dxpay')
+        provider IS NULL OR provider IN ('nekpay', 'watchpay', 'suppay', 'shpay', 'kakapay', 'xingqiupay', 'dxpay', 'allpay')
     ),
     CONSTRAINT ck_payment_amount CHECK (amount > 0),
     CONSTRAINT ck_payment_snapshot CHECK (
@@ -182,7 +185,8 @@ CREATE TABLE IF NOT EXISTS nv_payment_transaction (
         provider IS NULL
         OR (provider IN ('shpay', 'xingqiupay') AND provider_channel_code IS NULL
             AND app_id IS NOT NULL)
-        OR (provider NOT IN ('shpay', 'xingqiupay') AND provider_channel_code IS NOT NULL
+        OR (provider = 'allpay' AND provider_channel_code IS NULL AND app_id IS NULL)
+        OR (provider NOT IN ('shpay', 'xingqiupay', 'allpay') AND provider_channel_code IS NOT NULL
             AND app_id IS NULL)
     ),
     CONSTRAINT ck_payment_active_snapshot CHECK (

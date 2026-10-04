@@ -20,7 +20,8 @@ class TransferInitiationRequestTest {
             Instant.parse("2026-09-02T01:02:03Z");
 
     @Test
-    void acceptsExactlyOneProviderExecutionIdentity() {
+    void acceptsMerchantOnlyAndSingleRoutingIdentity() {
+        assertThat(request(config(null, null), recipient()).getConfig().getMchId()).isEqualTo("merchant-1");
         TransferInitiationRequest channelCodeRequest = request(
                 config(null, "BANK_TRANSFER"), recipient());
         TransferInitiationRequest appIdRequest = request(
@@ -98,8 +99,6 @@ class TransferInitiationRequestTest {
 
     @Test
     void invalidProviderExecutionIdentityIdentifiesTheFailedFact() {
-        assertInvalid("Transfer Provider execution identity is invalid",
-                () -> request(config(null, null), recipient()));
         assertInvalid("Transfer Provider execution identity is invalid",
                 () -> request(config("10001", "BANK_TRANSFER"), recipient()));
     }

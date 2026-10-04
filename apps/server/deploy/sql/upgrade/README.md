@@ -49,6 +49,12 @@ mysql --host=<host> --user=<user> --password --database=<database> \
 
 已在隔离 MySQL 中验证七个 Provider 的旧编码复制、空值及原有字段保留、历史交易快照不变、重复执行不覆盖修改，以及双编码组合唯一性。标准 `pnpm test`、完整 `pnpm verify:server`、Admin 测试、类型检查、生产构建、格式与 lint 均通过；此次未运行全栈浏览器测试。
 
+## Allpay 增量升级
+
+完成收款与转账通道编码拆分后，停止应用写入并执行 [`2026-10-04-add-allpay.sql`](payment/2026-10-04-add-allpay.sql)，再部署对应应用版本。脚本允许 `allpay` 的商户唯一配置，扩展交易快照与银行映射约束，并增加 Allpay 商户唯一索引。可重复执行，保留现有通道、密钥、交易和银行数据；不创建商户配置或修改权限。新建空库直接使用当前初始化脚本。
+
+使用 mysql 客户端时不要加 `--force`，DDL 会隐式提交。Allpay 配置和银行 Excel 见 [接入说明](../../../../../docs/channel/allpay/README.md)。完成升级后不要重跑更早的 Provider 约束迁移，以免移除 Allpay 支持。
+
 ## qint_0917 历史升级路径
 
 历史生产基线 `qint_0917` 是生产环境的 1:1 副本，2026-09-17 核对，MySQL 8.0.37。从该基线开始的 KakaPay 与提现联系方式升级执行：
