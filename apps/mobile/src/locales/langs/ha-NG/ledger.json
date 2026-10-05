@@ -67,7 +67,9 @@
     "WITHDRAWAL_HOLD": "Riƙe kuɗin cirewa",
     "WITHDRAWAL_RELEASE": "Mayar da kuɗin cirewa",
     "WORK_EARNING": "Kuɗin aiki",
-    "LOTTERY_REWARD": "Kyautar cacar sa'a"
+    "LOTTERY_REWARD": "Kyautar cacar sa'a",
+    "COMPUTE_WALLET_IN": "Saka kuɗi a Compute Wallet",
+    "COMPUTE_WALLET_OUT": "Cire kuɗi daga Compute Wallet"
   },
   "withdrawal": "Cire kuɗi"
 }

@@ -282,6 +282,22 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Withdrawal Completion**: The one-time business transition triggered by a verified successful Transfer Callback or Transfer Reconciliation. It completes the Payment Transaction, marks the Withdrawal paid, and increases Customer Withdrawal Total without allowing repeated effects. _Avoid_: Mark Paid, Payout Completion
 
+### Compute Wallet
+
+**Compute Wallet**: The Customer-owned wallet (算力钱包) funded from Customer Balance and earning daily returns that are credited back into the same wallet. “ai算力钱包” is the Mobile page-title alias for this same concept; other labels use 算力钱包. _Distinct from_: Customer Balance, Earning Balance.
+
+**Compute Wallet Balance**: The current Platform Currency amount held in a Customer's Compute Wallet, including credited Compute Wallet earnings. _Distinct from_: Customer Balance, Earning Balance.
+
+**Compute Earning Total**: The lifetime sum of earnings credited to a Customer's Compute Wallet, presented as 算力收益金额. Taking funds out of the wallet does not reduce this total. _Distinct from_: Compute Wallet Balance, Earning Balance.
+
+**Compute Wallet Earning Rate**: The Admin-configured daily percentage used for Compute Wallet earnings, independent of Earning Product rates and Customer Daily Earning Rate Override.
+
+**Compute Wallet Settlement Date**: The calendar date in the Work Schedule Time Zone for which one Compute Wallet daily earning is due, beginning on the day after the Customer's first funding. Every calendar day participates, independently of Allowed Weekdays; delayed execution retains the original settlement date.
+
+**Compute Wallet Settlement Balance**: The earning calculation base at the start of one Compute Wallet Settlement Date, consisting of net funds put in and taken out before that midnight plus earnings belonging to earlier settlement dates, including delayed earnings. It is distinct from the currently available Compute Wallet Balance; see [ADR-0048](../../docs/adr/0048-settle-compute-wallet-earnings-from-historical-balances.md).
+
+**Compute Wallet Record**: One record of funds entering or leaving a Compute Wallet, or of earnings credited to it. It is distinct from evidence of the corresponding Customer Balance movement.
+
 ## Market
 
 **Earning Product**: A purchasable Market offering with a Product Category, Product Level, period, principal amount, Daily Earning Rate, Managed Image, and enabled or disabled state. _Avoid_: Device, Device Plan, Investment Product
@@ -308,7 +324,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Complete Work**: The Customer operation that claims the current Work Date's earning for one in-progress order. It can succeed once per order and Work Date when the global Work Schedule permits it. _Avoid_: Start Device, Activate Plan, Daily Check-in
 
-**Work Schedule Time Zone**: The Admin-configured IANA Time Zone ID used to evaluate Work Schedule availability and Work Date, calculate new order expiry, date Complete Work earnings, and display Lottery Round times in Mobile, defaulting to `Africa/Lagos`. It is independent of the Admin display time zone and the Withdrawal Submission Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
+**Work Schedule Time Zone**: The Admin-configured IANA Time Zone ID used to evaluate Work Schedule availability and Work Date, calculate new order expiry, date Complete Work earnings, determine Compute Wallet Settlement Dates and their midnight boundaries, and display Lottery Round times in Mobile, defaulting to `Africa/Lagos`. It is independent of the Admin display time zone and the Withdrawal Submission Time Zone and is never supplied by a Customer or Customer Session. _Avoid_: Customer Time Zone, Browser Time Zone, Server Time Zone
 
 **Work Date**: The calendar date in the Work Schedule Time Zone on which one Customer Earning Product Order can Complete Work at most once, with no rolling 24-hour interval between adjacent dates. A new earning requires its Work Date to be strictly later than the order's last earning date, so a Time Zone rollback cannot recreate an earlier earning. _Avoid_: UTC Date, Rolling 24-hour Window, Customer Local Work Date
 

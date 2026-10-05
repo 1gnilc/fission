@@ -33,7 +33,7 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 @SuppressWarnings("resource")
 class AdminOperationsSchemaIT {
     private static final List<String> KEEP_ALIVE_MENU_NAMES = List.of(
-            "Admin", "Announcement", "Banner", "CustomerList", "Deposit",
+            "Admin", "Announcement", "Banner", "ComputeWalletRecords", "CustomerList", "Deposit",
             "DepositAmount", "I18nMessage", "Image", "Ledger", "LotteryRound", "Menu", "News",
             "PaymentBank", "PaymentChannel", "PaymentTransaction", "Permission",
             "Product", "ProductCategory", "Role", "SettingLog", "Withdrawal",
@@ -59,7 +59,7 @@ class AdminOperationsSchemaIT {
             "18_content.sql",
             "19_market.sql",
             "20_admin_operations.sql",
-            "20_lottery.sql",
+            "20_compute_wallet.sql", "20_lottery.sql",
             "21_admin_capability_roles.sql"
     );
 

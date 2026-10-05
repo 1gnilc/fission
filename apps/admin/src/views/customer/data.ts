@@ -143,6 +143,16 @@ export function useColumns(
       title: $t('page.customer.table.balance'),
     },
     {
+      field: 'computeWalletBalance',
+      minWidth: 150,
+      title: $t('page.computeWallet.balance'),
+    },
+    {
+      field: 'computeEarningTotal',
+      minWidth: 150,
+      title: $t('page.computeWallet.earningTotal'),
+    },
+    {
       field: 'depositTotal',
       minWidth: 140,
       slots: { default: 'depositTotal' },

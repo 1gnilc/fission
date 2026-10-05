@@ -38,6 +38,8 @@ export namespace FinanceApi {
     'WORK_EARNING',
     'REFERRAL_LEVEL_REWARD',
     'REFERRAL_TIER_REWARD',
+    'COMPUTE_WALLET_IN',
+    'COMPUTE_WALLET_OUT',
     'PRODUCT_PURCHASE',
     'PRODUCT_EARNING_TRANSFER',
   ] as const;

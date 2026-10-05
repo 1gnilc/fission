@@ -1,4 +1,5 @@
 export * from './admin';
+export * from './compute-wallet';
 export * from './content';
 export * from './customer';
 export * from './finance';
@@ -9,6 +10,7 @@ export * from './market';
 export * from './menu';
 export * from './permission';
 export * from './role';
+
 export * from './setting';
 
 export * from './statistics';

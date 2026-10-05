@@ -28,6 +28,8 @@ export namespace CustomerApi {
     avatarUrl?: string;
     autoTier: boolean;
     balance: string;
+    computeWalletBalance: string;
+    computeEarningTotal: string;
     createTime: string;
     currency: 'NGN';
     depositTotal: string;

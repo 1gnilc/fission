@@ -58,7 +58,8 @@ class CustomerSchemaIT {
         assertThat(columnNames("nv_customer")).containsExactly(
                 "id", "del", "create_time", "update_time", "user_id", "dial_code",
                 "phone", "password", "payment_password", "nickname", "avatar", "email",
-                "status", "real_customer", "agent", "balance", "daily_earning_rate_override",
+                "status", "real_customer", "agent", "balance", "compute_wallet_balance",
+                "compute_earning_total", "daily_earning_rate_override",
                 "deposit_total", "withdraw_total", "qualified_count",
                 "ever_purchased_product", "referral_tier", "auto_tier",
                 "invitation_code", "referrer_id", "reg_ip",
@@ -254,6 +255,21 @@ class CustomerSchemaIT {
                 """, Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM az_menu", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM az_role_menu", Integer.class)).isZero();
+    }
+
+    @Test
+    void computeWalletUpgradePreservesExistingFundsAndInitializesOnlyTheNewSnapshots() {
+        runScript("sql/schema/02_admin.sql");
+        runScript("sql/schema/08_customer.sql");
+        jdbc.update("UPDATE nv_customer SET balance = 123.456789");
+        jdbc.execute("ALTER TABLE nv_customer DROP COLUMN compute_wallet_balance, DROP COLUMN compute_earning_total");
+        runScript("sql/schema/upgrade/compute-wallet/2026-10-04-add-compute-wallet.sql");
+        assertThat(jdbc.queryForObject("SELECT balance FROM nv_customer", java.math.BigDecimal.class))
+                .isEqualByComparingTo("123.456789");
+        assertThat(jdbc.queryForObject("SELECT compute_wallet_balance FROM nv_customer", java.math.BigDecimal.class))
+                .isEqualByComparingTo("0");
+        assertThat(jdbc.queryForObject("SELECT compute_earning_total FROM nv_customer", java.math.BigDecimal.class))
+                .isEqualByComparingTo("0");
     }
 
     private java.util.List<String> columnNames(String table) {

@@ -10,6 +10,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
         "com.gnilc.fission.admin.dao",
         "com.gnilc.fission.content.dao",
         "com.gnilc.fission.customer.dao",
+        "com.gnilc.fission.compute.dao",
         "com.gnilc.fission.finance.dao",
         "com.gnilc.fission.image.dao",
         "com.gnilc.fission.i18n.dao",

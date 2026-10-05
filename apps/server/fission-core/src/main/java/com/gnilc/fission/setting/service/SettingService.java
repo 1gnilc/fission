@@ -18,6 +18,8 @@ import com.gnilc.fission.setting.entity.bo.SettingBo;
 import com.gnilc.fission.setting.entity.bo.SettingLogBo;
 import com.gnilc.fission.setting.entity.dto.CustomerSupportSettingsDto;
 import com.gnilc.fission.setting.entity.dto.PaymentSettingDto;
+import com.gnilc.fission.setting.entity.dto.ComputeWalletSettingDto;
+import com.gnilc.fission.setting.entity.vo.ComputeWalletSettingVo;
 import com.gnilc.fission.setting.entity.dto.RegSettingDto;
 import com.gnilc.fission.setting.entity.dto.ReferralLevelSettingDto;
 import com.gnilc.fission.setting.entity.dto.SettingLogPageDto;
@@ -74,6 +76,19 @@ public class SettingService {
     /** 读取并解析指定 typed Setting。 */
     public <T> T get(SettingKey<T> key) {
         return parseStoredValue(key, settingDao.selectById(key.getName()));
+    }
+
+    public ComputeWalletSettingVo getComputeWalletSetting() {
+        ComputeWalletSettingVo result = new ComputeWalletSettingVo();
+        result.setDailyEarningRate(SettingKeys.COMPUTE_WALLET_EARNING_RATE.format(get(SettingKeys.COMPUTE_WALLET_EARNING_RATE)));
+        return result;
+    }
+
+    @Transactional
+    public void updateComputeWalletSetting(ComputeWalletSettingDto dto) {
+        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.setting.computeWallet.required"));
+        updateSettings(List.of(SettingKeys.COMPUTE_WALLET_EARNING_RATE),
+                List.of(canonicalRate(SettingKeys.COMPUTE_WALLET_EARNING_RATE, dto.getDailyEarningRate())));
     }
 
     /** 查询 Reg Setting。 */

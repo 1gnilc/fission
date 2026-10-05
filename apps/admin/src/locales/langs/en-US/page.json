@@ -906,7 +906,9 @@
       "WITHDRAWAL_HOLD": "Withdrawal hold",
       "WITHDRAWAL_RELEASE": "Withdrawal release",
       "WORK_EARNING": "Work earning",
-      "LOTTERY_REWARD": "Lottery reward"
+      "LOTTERY_REWARD": "Lottery reward",
+      "COMPUTE_WALLET_IN": "Store in Compute Wallet",
+      "COMPUTE_WALLET_OUT": "Take out from Compute Wallet"
     },
     "paymentSetting": {
       "title": "Payment settings"
@@ -1385,5 +1387,20 @@
     "selectedWinners": "Selected winners",
     "scheduleLocked": "This round has started. Its start and draw times cannot be changed.",
     "prizesLocked": "This round has ended and settled. Prizes cannot be changed."
+  },
+  "computeWallet": {
+    "settingTitle": "Compute Wallet settings",
+    "records": "Compute Wallet records",
+    "balance": "Compute Wallet balance",
+    "earningTotal": "Compute earnings",
+    "rate": "Daily earning rate",
+    "rateHint": "0 to 99.99",
+    "settlementDate": "Settlement date",
+    "settlementBalance": "Earning base",
+    "types": {
+      "TRANSFER_IN": "Stored",
+      "TRANSFER_OUT": "Taken out",
+      "EARNING": "Earnings"
+    }
   }
 }

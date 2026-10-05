@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.compute.dao.ComputeWalletDao">
+    <update id="updateWallet">
+        UPDATE nv_customer SET compute_wallet_balance = #{balance}, compute_earning_total = #{earned},
+            update_time = UTC_TIMESTAMP(6) WHERE id = #{customerId} AND del = 0
+    </update>
+    <select id="firstFunding" resultType="java.time.Instant">
+        SELECT MIN(create_time) FROM nv_compute_wallet_record WHERE customer_id = #{customerId} AND type = 'TRANSFER_IN'
+    </select>
+    <select id="lastSettlement" resultType="java.time.LocalDate">
+        SELECT MAX(settlement_date) FROM nv_compute_wallet_record WHERE customer_id = #{customerId}
+    </select>
+    <select id="settlementBalance" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(CASE WHEN type = 'TRANSFER_OUT' THEN -amount ELSE amount END), 0)
+        FROM nv_compute_wallet_record WHERE customer_id = #{customerId}
+        AND ((type != 'EARNING' AND create_time &lt; #{midnight})
+          OR (type = 'EARNING' AND settlement_date &lt; #{date}))
+    </select>
+    <select id="dueCustomers" resultType="java.lang.Long">
+        SELECT r.customer_id FROM nv_compute_wallet_record r
+        JOIN nv_customer c ON c.id = r.customer_id AND c.del = 0
+        WHERE r.customer_id &gt; #{afterId}
+        GROUP BY r.customer_id
+        HAVING MIN(r.create_time) &lt; #{midnight}
+            AND (MAX(r.settlement_date) IS NULL OR MAX(r.settlement_date) &lt; #{date})
+        ORDER BY r.customer_id LIMIT 200
+    </select>
+    <select id="adminPage" resultType="com.gnilc.fission.compute.entity.vo.ComputeWalletRecordVo">
+        SELECT r.*, c.dial_code, c.phone FROM nv_compute_wallet_record r
+        JOIN nv_customer c ON c.id = r.customer_id AND c.del = 0
+        WHERE r.amount &gt; 0
+        <if test="query.type != null">AND r.type = #{query.type}</if>
+        <if test="query.dialCode != null">AND c.dial_code = #{query.dialCode}</if>
+        <if test="query.phone != null">AND c.phone = #{query.phone}</if>
+        <if test="query.createdFrom != null">AND r.create_time &gt;= #{query.createdFrom}</if>
+        <if test="query.createdTo != null">AND r.create_time &lt;= #{query.createdTo}</if>
+        ORDER BY r.id DESC
+    </select>
+</mapper>

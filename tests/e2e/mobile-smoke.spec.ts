@@ -744,6 +744,37 @@ test('Customer registration, self-service, Team, and invitation sharing work on 
     page.getByRole('button', { name: /Old password/u }),
   ).toBeVisible();
 
+  await page.goto('/#/fund');
+  await page.locator('.fund-page__wallet').click();
+  await expect(page.locator('.compute-wallet__balance')).toHaveText('₦0.00');
+  await page.getByRole('button', { name: 'Store', exact: true }).click();
+  const walletSheet = page.locator('.compute-wallet__sheet');
+  await walletSheet.locator('input[name="amount"]').fill('10.00');
+  await walletSheet.getByRole('button', { name: 'Store', exact: true }).click();
+  await enterPaymentPassword(page, 'Payment password', '012345');
+  await expect(walletSheet).not.toBeVisible();
+  await expect(page.locator('.compute-wallet__balance')).toHaveText('₦10.00');
+  await expect(page.locator('.compute-wallet__record').first()).toContainText(
+    'Stored',
+  );
+  await page.goto('/#/fund');
+  await expect(page.locator('.fund-page__summary-value').first()).toHaveText(
+    '₦15.50',
+  );
+  await page.locator('.fund-page__wallet').click();
+  await expect(page.locator('.compute-wallet__balance')).toHaveText('₦10.00');
+  await page.getByRole('button', { name: 'Take out', exact: true }).click();
+  await walletSheet.getByRole('button', { name: 'All', exact: true }).click();
+  await walletSheet
+    .getByRole('button', { name: 'Take out', exact: true })
+    .click();
+  await enterPaymentPassword(page, 'Payment password', '012345');
+  await expect(walletSheet).not.toBeVisible();
+  await expect(page.locator('.compute-wallet__balance')).toHaveText('₦0.00');
+  await expect(page.locator('.compute-wallet__record').first()).toContainText(
+    'Taken out',
+  );
+
   await page.goto('/#/team');
   await expect(page.locator('.team-page__code')).toHaveText(invitationCode);
   await page.goto('/#/invite');

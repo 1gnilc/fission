@@ -67,7 +67,9 @@
     "WITHDRAWAL_HOLD": "Withdrawal hold",
     "WITHDRAWAL_RELEASE": "Withdrawal release",
     "WORK_EARNING": "Work earning",
-    "LOTTERY_REWARD": "Lottery reward"
+    "LOTTERY_REWARD": "Lottery reward",
+    "COMPUTE_WALLET_IN": "Store in Compute Wallet",
+    "COMPUTE_WALLET_OUT": "Take out from Compute Wallet"
   },
   "withdrawal": "Withdrawal"
 }

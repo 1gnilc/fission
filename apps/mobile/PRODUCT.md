@@ -10,6 +10,10 @@ Dark is the initial theme; light and system preferences remain supported and per
 
 Messages remains removed.
 
+## Compute Wallet
+
+Funds keeps the account identity header above a prominent cash balance and two left-aligned cumulative totals. Its account actions form two rows: Deposit / Withdraw first, then Bank account / Balance details. A dedicated Compute Wallet entry remains below the account panel, with its balance, an Open wallet action and the same cool cyan photon-core artwork used on `/fund/compute-wallet`. The entry keeps its text on the left and artwork on the right. The operation-first wallet page keeps balance and Store / Take out actions in the first viewport, followed by compact earning metrics, expandable settlement details and filterable records with expandable details. Pull to refresh updates the wallet and records. The amount sheet follows Market’s Transfer out presentation: transfer direction, available balance, an amount field with All, and Cancel / action buttons. Continuing opens a separate six-digit payment-password dialog and numeric keypad following Withdrawal’s interaction; completing the PIN submits the transfer. The page retains Lamina’s native system typography and centered Mobile canvas. Business vocabulary and settlement contracts remain owned by [Compute Wallet](CONTEXT.md#compute-wallet).
+
 ## Lottery · Prize Orbit
 
 Lottery adopts the approved direction 02, Prize Orbit, within the existing Lamina visual system. The activity title and its Home and Account entries share the Lottery label and open `/lottery`; invitation, prizes and rules, and history use `/lottery/invite`, `/lottery/rewards` and `/lottery/history`. Results for the Customer’s own numbers use `/lottery/entries/:number`. The approved English copy lives in the existing localization resources, with all four supported locales retained.
@@ -34,7 +38,7 @@ The production experience uses real services and data; static prototype fixtures
 
 The latest approved asset replacement supplies 23 backend-managed images: four Banner images, four News covers, ten Product/Device images and five About Us images. The robotics, 5G, smart-city and high-technology imagery follows Lamina; operational URLs continue to come from the backend. Existing non-image catalog fields and authored About Us text/formatting are preserved.
 
-Only the three generated Gold/Platinum/Diamond badges and the reused Invitation robot background are Mobile static assets. Badge exports are 512 × 512px WebP; the Invitation background is 1200 × 800px. Source prompts, generated originals, exports and replacement manifests are retained in the project’s `.tmp/lamina-assets-20260921` work directory rather than shipped as operational Mobile assets.
+Mobile static imagery includes the three generated Gold/Platinum/Diamond badges, the reused Invitation robot background and the decorative [Compute Wallet photon core](src/assets/images/compute-core.png). Badge exports are 512 × 512px WebP; the Invitation background is 1200 × 800px; `compute-core.png` is 600 × 600px and is shared by the Funds entry and Compute Wallet header. The Lamina asset replacement’s source prompts, generated originals, exports and replacement manifests are retained in the project’s `.tmp/lamina-assets-20260921` work directory rather than shipped as operational Mobile assets.
 
 Tier detail now groups the existing rates, thresholds, progress and requirements around the selected badge identity. Loading corrections keep the initial Home fetch separate from pull refresh, preserve Team overview during level changes and keep bank search results within a stable popup. Their data, validation and cancellation contracts remain owned by the existing workflows.
 

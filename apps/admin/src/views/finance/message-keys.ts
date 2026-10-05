@@ -19,6 +19,8 @@ export const ledgerTypeMessageKeys = {
   DEPOSIT_GIFT: 'page.finance.ledgerTypes.DEPOSIT_GIFT',
   PENALTY: 'page.finance.ledgerTypes.PENALTY',
   PRODUCT_EARNING_TRANSFER: 'page.finance.ledgerTypes.PRODUCT_EARNING_TRANSFER',
+  COMPUTE_WALLET_IN: 'page.finance.ledgerTypes.COMPUTE_WALLET_IN',
+  COMPUTE_WALLET_OUT: 'page.finance.ledgerTypes.COMPUTE_WALLET_OUT',
   PRODUCT_PURCHASE: 'page.finance.ledgerTypes.PRODUCT_PURCHASE',
   REFERRAL_LEVEL_REWARD: 'page.finance.ledgerTypes.REFERRAL_LEVEL_REWARD',
   REFERRAL_TIER_REWARD: 'page.finance.ledgerTypes.REFERRAL_TIER_REWARD',

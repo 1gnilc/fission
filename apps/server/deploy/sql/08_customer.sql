@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS nv_customer (
     agent tinyint(1) NOT NULL DEFAULT '0'
         COMMENT '是否为代理 Customer',
     balance decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '可用 NGN 余额',
+    compute_wallet_balance decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '算力钱包余额',
+    compute_earning_total decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '累计算力收益金额',
     daily_earning_rate_override decimal(5,2) DEFAULT NULL
         COMMENT '覆盖所有 Product 的 Customer Daily Earning Rate',
     deposit_total decimal(23,6) NOT NULL DEFAULT '0.000000' COMMENT '累计已付 Deposit Principal',

@@ -20,6 +20,7 @@ describe('router setup', () => {
       'market/product-ledger',
       'team',
       'fund',
+      'fund/compute-wallet',
       'fund/deposit',
       'fund/deposit/records',
       'fund/withdraw',
@@ -55,6 +56,7 @@ describe('router setup', () => {
       'market-product-ledger',
       'team',
       'fund',
+      'compute-wallet',
       'deposit',
       'deposit-records',
       'withdraw',
@@ -112,6 +114,7 @@ describe('router setup', () => {
     for (const name of [
       'team',
       'fund',
+      'compute-wallet',
       'deposit',
       'deposit-records',
       'withdraw',

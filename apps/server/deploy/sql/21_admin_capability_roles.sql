@@ -24,6 +24,7 @@ VALUES
     ('customer:referral:manage', '客户推荐管理', '客户推荐管理能力'),
     ('customer:withdrawal-account:manage', '客户提现账户管理', '客户提现账户管理能力'),
     ('customer', '客户基础访问', 'Customer 基础访问'),
+    ('finance:compute-wallet:view', '算力钱包记录查看', '算力钱包记录查看能力'),
     ('finance:deposit-amount:manage', '充值金额管理', '充值金额管理能力'),
     ('finance:deposit:process', '客户充值处理', '客户充值处理能力'),
     ('finance:deposit:view', '客户充值查看', '客户充值查看能力'),
@@ -87,6 +88,13 @@ VALUES
     ('content:news:manage', 'POST:/news/update/{id}'),
     ('content:news:manage', 'POST:/news/view-count/{id}'),
     ('customer-ledger:viewer', 'POST:/customer-ledger-admin/page'),
+    ('finance:compute-wallet:view', 'POST:/compute-wallet-admin/page'),
+    ('setting:payment-withdrawal:manage', 'POST:/setting/compute-wallet'),
+    ('setting:payment-withdrawal:manage', 'POST:/setting/compute-wallet/update'),
+    ('customer', 'POST:/compute-wallet/summary'),
+    ('customer', 'POST:/compute-wallet/store'),
+    ('customer', 'POST:/compute-wallet/take-out'),
+    ('customer', 'POST:/compute-wallet/records'),
     ('customer:account:manage', 'GET:/customer/info/{id}'),
     ('customer:account:manage', 'GET:/customer/team-info/{id}'),
     ('customer:account:manage', 'POST:/customer/page'),
@@ -312,6 +320,10 @@ VALUES
     ('content:news:manage', 'NewsViewCount'),
     ('customer-ledger:viewer', 'Finance'),
     ('customer-ledger:viewer', 'Ledger'),
+    ('finance:compute-wallet:view', 'Finance'),
+    ('finance:compute-wallet:view', 'ComputeWalletRecords'),
+    ('setting:payment-withdrawal:manage', 'ComputeWalletSetting'),
+    ('setting:payment-withdrawal:manage', 'ComputeWalletSettingUpdate'),
     ('customer:account:manage', 'Customer'),
     ('customer:account:manage', 'CustomerList'),
     ('customer:account:manage', 'CustomerUpdateAgent'),
@@ -485,7 +497,7 @@ CREATE TEMPORARY TABLE admin_capability_role_gate (
 
 INSERT INTO admin_capability_role_gate (check_value)
 SELECT CASE
-           WHEN (SELECT COUNT(*) FROM admin_capability_role_seed) = 31
+           WHEN (SELECT COUNT(*) FROM admin_capability_role_seed) = 32
             AND NOT EXISTS (
                 SELECT 1
                   FROM admin_capability_role_permission_seed seed
