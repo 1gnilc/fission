@@ -39,11 +39,11 @@ public final class ProviderCallbackRequestSnapshot {
             };
     private static final Pattern JSON_SENSITIVE_VALUE = Pattern.compile(
             "(?i)(\"(?:sign|signature|secret|key|receive_account|receiveAccount"
-                    + "|account_number|accountNumber)\"\\s*:\\s*\")"
+                    + "|account_number|accountNumber|accountNo|destinationAccountNumber)\"\\s*:\\s*\")"
                     + "(?:\\\\.|[^\"\\\\])*(\")");
     private static final Pattern TEXT_SENSITIVE_VALUE = Pattern.compile(
             "(?i)(^|[&\\s])((?:sign|signature|secret|key|receive_account"
-                    + "|receiveAccount|account_number|accountNumber)=)[^&\\s]*");
+                    + "|receiveAccount|account_number|accountNumber|accountNo|destinationAccountNumber)=)[^&\\s]*");
 
     @Getter(AccessLevel.NONE)
     @ToString.Exclude
@@ -251,7 +251,9 @@ public final class ProviderCallbackRequestSnapshot {
                 || "receive_account".equalsIgnoreCase(name)
                 || "receiveAccount".equalsIgnoreCase(name)
                 || "account_number".equalsIgnoreCase(name)
-                || "accountNumber".equalsIgnoreCase(name);
+                || "accountNumber".equalsIgnoreCase(name)
+                || "accountNo".equalsIgnoreCase(name)
+                || "destinationAccountNumber".equalsIgnoreCase(name);
     }
 
     private static String encode(String value) {

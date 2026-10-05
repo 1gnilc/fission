@@ -113,7 +113,7 @@ const schema: VbenFormSchema<PaymentChannelForm>[] = [
     componentProps: { maxlength: 191 },
     dependencies: {
       resolve: ({ values }) => ({
-        if: !['shpay', 'xingqiupay'].includes(values.provider),
+        if: !['allpay', 'shpay', 'xingqiupay'].includes(values.provider),
       }),
       triggerFields: ['provider'],
     },
@@ -126,7 +126,7 @@ const schema: VbenFormSchema<PaymentChannelForm>[] = [
     componentProps: { maxlength: 191 },
     dependencies: {
       resolve: ({ values }) => ({
-        if: !['shpay', 'xingqiupay'].includes(values.provider),
+        if: !['allpay', 'shpay', 'xingqiupay'].includes(values.provider),
       }),
       triggerFields: ['provider'],
     },
@@ -244,7 +244,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       };
       if (['shpay', 'xingqiupay'].includes(values.provider)) {
         data.appId = values.appId.trim();
-      } else {
+      } else if (values.provider !== 'allpay') {
         data.collectionChannelCode = values.collectionChannelCode.trim();
         data.transferChannelCode = values.transferChannelCode.trim();
       }

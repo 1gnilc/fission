@@ -149,6 +149,28 @@ class PaymentChannelServiceTest {
     }
 
     @Test
+    void allpayAcceptsMerchantOnlyAndRejectsArtificialRoutingIdentities() {
+        doReturn(true).when(channels).save(any(PaymentChannelBo.class));
+        PaymentChannelDto dto = channel(true);
+        dto.setProvider(PaymentProvider.ALLPAY);
+        dto.setCollectionChannelCode(null);
+        dto.setTransferChannelCode(null);
+        channels.create(dto);
+        verify(channels).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.getProvider() == PaymentProvider.ALLPAY && saved.getAppId() == null
+                        && saved.getCollectionChannelCode() == null && saved.getTransferChannelCode() == null
+                        && "merchant-1".equals(saved.getMchId())));
+        dto.setCollectionChannelCode("invented");
+        assertThatThrownBy(() -> channels.create(dto)).isInstanceOf(InvalidArgumentException.class);
+        dto.setCollectionChannelCode(null);
+        dto.setTransferChannelCode("invented");
+        assertThatThrownBy(() -> channels.create(dto)).isInstanceOf(InvalidArgumentException.class);
+        dto.setTransferChannelCode(null);
+        dto.setAppId("invented");
+        assertThatThrownBy(() -> channels.create(dto)).isInstanceOf(InvalidArgumentException.class);
+    }
+
+    @Test
     void shpayRejectsNonCanonicalLongIdentifiers() {
         PaymentChannelDto invalidMerchant = channel(true);
         invalidMerchant.setProvider(PaymentProvider.SHPAY);

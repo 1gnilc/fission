@@ -27,7 +27,11 @@ public class PaymentProviderEndpoints {
             PaymentProvider.DXPAY, paths("https://global-api.dx-sys.top/merchantinterApi",
                     "/GJpaymentController/payment", "/GJpayoutController/payout",
                     "/GJQueryController/query", "/GJQueryController/query",
-                    "/QueryYueController/yuequery", null));
+                    "/QueryYueController/yuequery", null),
+            PaymentProvider.ALLPAY, paths("https://qualityintekk.nigeriaall.com",
+                    "/kk/api/v2/repay/init", "/kk/api/disbursement",
+                    "/kk/api/repay/single/summary", "/kk/api/disbursement/single/summary",
+                    "/kk/api/merchant/balance", null));
 
     URI collection;
     URI transfer;

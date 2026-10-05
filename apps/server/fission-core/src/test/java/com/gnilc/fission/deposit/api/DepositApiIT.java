@@ -175,6 +175,7 @@ class DepositApiIT extends ApiTestSupport {
                 case "https://api.suppay.net/Api/Api/Create" -> "/suppay-collection";
                 case "https://transapi.shpays.com/v1/trans/payIn" -> "/shpay-collection";
                 case "https://global-api.dx-sys.top/merchantinterApi/GJpaymentController/payment" -> "/dxpay-collection";
+                case "https://qualityintekk.nigeriaall.com/kk/api/v2/repay/init" -> "/allpay-collection";
                 case "https://openapi.xingqiupay.com/openapi/payin/create" -> "/openapi/payin/create";
                 case "https://openapi.xingqiupay.com/openapi/payin/channels" -> "/openapi/payin/channels";
                 default -> throw new AssertionError("Unexpected Provider destination: " + destination);
@@ -420,6 +421,58 @@ class DepositApiIT extends ApiTestSupport {
         }
         assertThat(jdbc.queryForObject("SELECT provider_channel_code FROM nv_payment_transaction WHERE transaction_no=?",
                 String.class, transactionNo)).isEqualTo("NGN201");
+        Long customerId = customerId("8031234567");
+        assertThat(jdbc.queryForObject("SELECT balance FROM nv_customer WHERE id=?", BigDecimal.class, customerId))
+                .isEqualByComparingTo(creditedAmount);
+        assertThat(jdbc.queryForObject("SELECT paid_amount FROM nv_deposit WHERE customer_id=?", BigDecimal.class, customerId))
+                .isEqualByComparingTo(paidAmount);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_payment_sub_transaction WHERE transaction_no=?", Integer.class, transactionNo))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT result FROM nv_provider_callback_log WHERE transaction_no=? ORDER BY id", String.class, transactionNo))
+                .containsExactly("RECORDED", "APPLIED", "DUPLICATE");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"95.25,95.25", "120.00,125.00"})
+    void allpayCreatesOrderAndCreditsSignedActualAmountOnce(String paidAmount, String creditedAmount) throws Exception {
+        var allpaySigner = new com.gnilc.fission.payment.strategy.provider.allpay.AllpaySigner();
+        provider.createContext("/allpay-collection", exchange -> {
+            Map<String, String> request = objectMapper.readValue(exchange.getRequestBody(), new TypeReference<>() {});
+            assertThat(allpaySigner.verify(request, COLLECTION_SECRET, request.get("sign"))).isTrue();
+            assertThat(exchange.getRequestHeaders().getFirst("account")).isEqualTo("merchant");
+            assertThat(request).doesNotContainKeys("account", "pay_type", "appId");
+            byte[] body = objectMapper.writeValueAsBytes(Map.of("code", 0, "data", Map.of(
+                    "transactionId", "ALL-API-1", "url", "https://cashier.test/allpay#/NGN?returnUrl=" + request.get("returnUrl"))));
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    create_time, title, provider, collection_channel_code, transfer_channel_code, mch_id, collection_secret, transfer_secret
+                ) VALUES (UTC_TIMESTAMP(6), 'Allpay', 'allpay', NULL, NULL, 'merchant', ?, ?)
+                """, COLLECTION_SECRET, COLLECTION_SECRET);
+        Long channelId = jdbc.queryForObject("SELECT id FROM nv_payment_channel WHERE provider='allpay'", Long.class);
+        String transactionNo = given().header("Authorization", bearer(login("8031234567", "Strong#123")))
+                .contentType(ContentType.JSON).body(Map.of("amount", "100", "paymentChannelId", channelId,
+                        "redirectUrl", "http://localhost:6088/#/fund/deposit?paymentReturn=1"))
+                .post("/api/deposit/initiate").then().statusCode(200).body("code", equalTo(0))
+                .body("data.checkoutUrl", equalTo("https://cashier.test/allpay#/NGN?returnUrl=http://localhost:6088/%23/fund/deposit?paymentReturn=1")).extract().path("data.transactionNo");
+        assertThat(jdbc.queryForObject("SELECT checkout_url FROM nv_payment_transaction WHERE transaction_no=?",
+                String.class, transactionNo)).isEqualTo("https://cashier.test/allpay#/NGN?returnUrl=http://localhost:6088/%23/fund/deposit?paymentReturn=1");
+        assertThat(jdbc.queryForObject("SELECT status FROM nv_payment_transaction WHERE transaction_no=?",
+                String.class, transactionNo)).isEqualTo("IN_PROGRESS");
+        jdbc.update("UPDATE nv_payment_channel SET collection_secret='rotated-secret', mch_id='rotated-merchant' WHERE id=?", channelId);
+        for (String status : List.of("2", "1", "1")) {
+            Map<String, String> callback = new LinkedHashMap<>(Map.of("status", status, "account", "merchant",
+                    "orderId", transactionNo, "transactionId", "ALL-API-1", "amount", paidAmount));
+            callback.put("sign", allpaySigner.sign(callback, COLLECTION_SECRET));
+            given().contentType(ContentType.JSON).body(callback)
+                    .post("/api/provider-callback/collection/{no}", transactionNo)
+                    .then().statusCode(200).body(equalTo("SUCCESS"));
+        }
+        assertThat(jdbc.queryForObject("SELECT provider_channel_code FROM nv_payment_transaction WHERE transaction_no=?",
+                String.class, transactionNo)).isNull();
         Long customerId = customerId("8031234567");
         assertThat(jdbc.queryForObject("SELECT balance FROM nv_customer WHERE id=?", BigDecimal.class, customerId))
                 .isEqualByComparingTo(creditedAmount);

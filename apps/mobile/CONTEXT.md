@@ -100,7 +100,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Collection Amount**: The amount requested from the Customer by Collection Initiation. It equals Deposit Principal and excludes Deposit Gift and Deposit Credit.
 
-**Collected Amount**: The exact amount that one successful Collection Callback reports the Provider received. It may differ from the Collection Amount and is applied as one Payment Sub-Transaction; current NekPay, WatchPay, and Suppay require equality, while SHPay, KakaPay, and XingQiuPay may report a different amount. _Avoid_: Requested Amount
+**Collected Amount**: The exact amount that one successful Collection Callback reports the Provider received. It may differ from the Collection Amount and is applied as one Payment Sub-Transaction; current NekPay, WatchPay, and Suppay require equality, while SHPay, KakaPay, XingQiuPay, and Allpay may report a different amount. _Avoid_: Requested Amount
 
 **Collection Outcome**: The Provider-reported result of a Collection. Current actionable payment processing applies `SUCCEEDED`; non-actionable processing, failure, and refund notifications remain distinct durable Callback Deliveries and do not create a Payment Sub-Transaction.
 
@@ -110,13 +110,13 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 ### Payment Channels And Transactions
 
-**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, disabled rather than deleted. Fixed-code Providers have independently editable Collection Channel Code and Transfer Channel Code, unique together with Payment Provider; SHPay and XingQiuPay use immutable Provider App ID. Payment Provider remains immutable. Configuration changes affect new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
+**Payment Channel**: An enabled-or-disabled Payment Provider merchant integration for Collection and Transfer, disabled rather than deleted. Fixed-code Providers have independently editable Collection Channel Code and Transfer Channel Code, unique together with Payment Provider; SHPay and XingQiuPay use immutable Provider App ID. Allpay uses Merchant ID alone, unique together with Payment Provider, and has neither operation codes nor Provider App ID. Payment Provider remains immutable. Configuration changes affect new Payment Transactions, while initiated operations continue from Payment Channel Snapshots.
 
 **Payment Channel Title**: The single human-readable name of a Payment Channel used by both Customer and Admin views. A Payment Channel has no separate internal name. _Avoid_: Display Name, Internal Name, Channel Name
 
 **Payment Channel Priority**: The non-negative integer that orders current Payment Channel lists, with larger values first and equal values resolved by Payment Channel ID ascending. It defaults to zero, may be shared by multiple Payment Channels, is not part of a Payment Channel Snapshot, determines Mobile's initial Collection choice through the existing first-option behavior, and orders Provider-compatible Transfer Channel Options. _Avoid_: Payment Channel Order, Sort Order, List Priority
 
-**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, `shpay`, `kakapay`, `xingqiupay`, and `dxpay`, displayed as NekPay, WatchPay, Suppay, SHPay, KakaPay, XingQiuPay, and DxPay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
+**Payment Provider**: The stable protocol identity that selects Provider integration behavior and qualifies Provider configuration. The supported values are `nekpay`, `watchpay`, `suppay`, `shpay`, `kakapay`, `xingqiupay`, `dxpay`, and `allpay`, displayed as NekPay, WatchPay, Suppay, SHPay, KakaPay, XingQiuPay, DxPay, and Allpay. _Avoid_: Payment Channel Type, Channel Type, Provider Display Name
 
 **Collection Channel Code**: The Provider-assigned routing code configured for initiating Collections through one Payment Channel. It is independently editable from Transfer Channel Code.
 
@@ -194,7 +194,7 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Payment Sub-Transaction**: One immutable, verified business result beneath a Payment Transaction. A Collection Sub-Transaction is one `INITIAL` or `REPEAT` successful payment; a Transfer Sub-Transaction is the single final `SUCCEEDED` or `FAILED` result. Callback retries reuse the same Sub-Transaction.
 
-**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, Suppay, KakaPay, XingQiuPay, and DxPay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
+**Payment Number**: The Provider-issued payment-level identity of a Payment Sub-Transaction. SHPay uses `reference`; current NekPay, WatchPay, Suppay, KakaPay, XingQiuPay, DxPay, and Allpay reuse their Provider Transaction Number because each parent transaction carries one payment. A REPEAT Collection requires a Payment Number.
 
 **Collection Payment Type**: The classification of a successful Collection Payment Sub-Transaction as `INITIAL` or `REPEAT`. INITIAL success completes the parent Payment Transaction and marks the Deposit paid; REPEAT success adds funds without changing those states.
 

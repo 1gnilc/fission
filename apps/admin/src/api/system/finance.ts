@@ -23,6 +23,7 @@ export namespace FinanceApi {
     'kakapay',
     'xingqiupay',
     'dxpay',
+    'allpay',
   ] as const;
   export const LedgerDirections = ['INCOME', 'EXPENSE'] as const;
   export const LedgerTypes = [

@@ -2,6 +2,7 @@ import { FinanceApi } from '#/api';
 import { $t } from '#/locales';
 
 const paymentProviderMessageKeys = {
+  allpay: 'page.finance.paymentProviders.allpay',
   dxpay: 'page.finance.paymentProviders.dxpay',
   kakapay: 'page.finance.paymentProviders.kakapay',
   xingqiupay: 'page.finance.paymentProviders.xingqiupay',
