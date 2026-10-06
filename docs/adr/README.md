@@ -54,3 +54,5 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0046: Separate Collection and Transfer Channel Codes](0046-separate-collection-and-transfer-channel-codes.md) | Accepted |
 | [0047: Identify merchant-only Payment Channels by Merchant ID](0047-identify-merchant-only-payment-channels.md) | Accepted |
 | [0048: Settle Compute Wallet earnings from historical balances](0048-settle-compute-wallet-earnings-from-historical-balances.md) | Accepted |
+| [0049: Apply Compute Wallet tiers to the entire settlement balance](0049-apply-compute-wallet-tiers-to-the-entire-settlement-balance.md) | Accepted; administration ownership superseded by 0050 |
+| [0050: Own Compute Wallet administration in its module](0050-own-compute-wallet-administration-in-its-module.md) | Accepted |

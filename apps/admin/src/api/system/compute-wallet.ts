@@ -28,3 +28,24 @@ export function getComputeWalletRecords(params: ComputeWalletQuery) {
     params,
   );
 }
+
+export interface ComputeWalletEarningTier {
+  minimumBalance: string;
+  dailyEarningRate: string;
+}
+
+export interface ComputeWalletSetting {
+  earningTiers: ComputeWalletEarningTier[];
+}
+
+export function getComputeWalletSetting() {
+  return requestClient.post<ComputeWalletSetting>(
+    '/compute-wallet-admin/settings',
+  );
+}
+export function updateComputeWalletSetting(data: ComputeWalletSetting) {
+  return requestClient.post<null>(
+    '/compute-wallet-admin/settings/update',
+    data,
+  );
+}

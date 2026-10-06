@@ -3,6 +3,8 @@ package com.gnilc.fission.setting;
 import lombok.Getter;
 
 import java.util.function.Function;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 一个由后端注册的 typed Setting 定义。
@@ -18,12 +20,21 @@ public final class SettingKey<T> {
     private final String name;
     private final Function<String, T> parser;
     private final Function<T, String> formatter;
+    @Getter
+    private final Set<String> logNames;
 
     /** 创建 typed Setting 定义。 */
-    SettingKey(String name, Function<String, T> parser, Function<T, String> formatter) {
+    public SettingKey(String name, Function<String, T> parser, Function<T, String> formatter) {
+        this(name, parser, formatter, Set.of());
+    }
+
+    public SettingKey(String name, Function<String, T> parser, Function<T, String> formatter, Set<String> historicalLogNames) {
         this.name = name;
         this.parser = parser;
         this.formatter = formatter;
+        Set<String> names = new HashSet<>(historicalLogNames);
+        names.add(name);
+        this.logNames = Set.copyOf(names);
     }
 
     /** 将持久化字符串解析为业务值。 */

@@ -157,6 +157,9 @@
                     <include>upgrade/payment/2026-10-04-add-allpay.sql</include>
                     <include>upgrade/payment/2026-09-24-split-payment-channel-codes.sql</include>
                     <include>upgrade/compute-wallet/2026-10-04-add-compute-wallet.sql</include>
+                    <include>upgrade/compute-wallet/2026-10-05-add-earning-tiers.sql</include>
+                    <include>upgrade/compute-wallet/2026-10-05-independent-module.sql</include>
+                    <include>upgrade/compute-wallet/2026-10-05-position-after-finance.sql</include>
                     <include>upgrade/lottery/2026-09-27-lottery-round-code.sql</include>
                     <include>upgrade/lottery/2026-09-28-lottery-number.sql</include>
                     <include>upgrade/payment/2026-09-18-payment-provider-endpoints.sql</include>

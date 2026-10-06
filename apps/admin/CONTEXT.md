@@ -78,13 +78,15 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 ### Settings
 
-**Setting Administration**: Admin management of the fixed runtime business rules through Registration, Withdrawal, Payment, Compute Wallet, Referral Level Reward, Work Schedule, and Customer Support groups. It does not expose arbitrary key/value creation or deletion. _Avoid_: Generic Setting CRUD
+**Setting Administration**: Admin management of the fixed runtime business rules through Registration, Withdrawal, Payment, Referral Level Reward, Work Schedule, and Customer Support groups. Compute Wallet administration is independently owned; neither surface exposes arbitrary key/value creation or deletion. _Avoid_: Generic Setting CRUD
 
-**Compute Wallet Setting Administration**: Management of the global Compute Wallet Earning Rate as part of financial rules administration. It is independent of Customer-level Earning Product rate overrides.
+### Compute Wallet Administration
+
+**Compute Wallet Setting Administration**: The independently assignable Compute Wallet capability to manage global Earning Tiers, including adding, editing, and removing their minimum balances and daily percentages. Canonical tier terminology belongs to the [Customer Platform](../mobile/CONTEXT.md#compute-wallet), independently of Customer-level Earning Product rate overrides.
 
 **Compute Wallet Record Viewing**: The independently assignable, read-only Admin capability to query Customers' Compute Wallet funding, funds taken out, and earning records. It does not grant financial adjustments, manual settlement, or Setting changes; canonical wallet terms belong to the [Customer Platform](../mobile/CONTEXT.md#compute-wallet).
 
-**Setting Log**: The historical record of one Admin change to a Setting, retaining its previous value, new value, Admin identity, and creation time.
+**Setting Log**: The historical record of one Admin change to a Setting, including independently owned Compute Wallet rules, retaining its previous value, new value, Admin identity, and creation time.
 
 ### Payments And Providers
 

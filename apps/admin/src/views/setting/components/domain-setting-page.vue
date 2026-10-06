@@ -21,13 +21,11 @@ import {
 } from 'element-plus';
 
 import {
-  getComputeWalletSetting,
   getPaymentSetting,
   getReferralLevelSetting,
   getWithdrawalSetting,
   getWorkSetting,
   SettingApi,
-  updateComputeWalletSetting,
   updatePaymentSetting,
   updateReferralLevelSetting,
   updateWithdrawalSetting,
@@ -36,16 +34,10 @@ import {
 import { $t } from '#/locales';
 import { canonicalizePositiveIntegerAmount } from '#/utils/amount';
 
-type SettingKind =
-  | 'compute-wallet'
-  | 'payment'
-  | 'referral-level'
-  | 'withdrawal'
-  | 'work';
+type SettingKind = 'payment' | 'referral-level' | 'withdrawal' | 'work';
 
 interface DomainSettingForm {
   allowedWeekdays: SettingApi.Weekday[];
-  dailyEarningRate: string;
   dailyLimit: string;
   feeRate: string;
   level1Rate: string;
@@ -81,7 +73,6 @@ const form = reactive<DomainSettingForm>(emptyForm());
 const titleKey = computed(
   () =>
     ({
-      'compute-wallet': 'page.computeWallet.settingTitle',
       payment: 'page.finance.paymentSetting.title',
       'referral-level': 'page.finance.referralLevelSetting.title',
       withdrawal: 'page.finance.withdrawalSetting.title',
@@ -91,7 +82,6 @@ const titleKey = computed(
 const updateAccessCode = computed(
   () =>
     ({
-      'compute-wallet': 'setting:compute-wallet:update',
       payment: 'setting:payment:update',
       'referral-level': 'setting:referral-level:update',
       withdrawal: 'setting:withdrawal:update',
@@ -112,9 +102,7 @@ async function load() {
   loadFailed.value = false;
   try {
     Object.assign(form, emptyForm());
-    if (props.kind === 'compute-wallet') {
-      Object.assign(form, await getComputeWalletSetting());
-    } else if (props.kind === 'payment') {
+    if (props.kind === 'payment') {
       const setting = await getPaymentSetting();
       form.redirectOrigins = setting.redirectOrigins
         ? setting.redirectOrigins.split(',').join('\n')
@@ -135,7 +123,7 @@ async function load() {
 }
 
 async function save() {
-  if (!dirty.value) return;
+  if (loading.value || saving.value || !dirty.value) return;
   let redirectOrigins = '';
   let withdrawalMinAmount = '';
   let withdrawalMaxAmount = '';
@@ -179,11 +167,7 @@ async function save() {
   }
   saving.value = true;
   try {
-    if (props.kind === 'compute-wallet') {
-      await updateComputeWalletSetting({
-        dailyEarningRate: form.dailyEarningRate,
-      });
-    } else if (props.kind === 'payment') {
+    if (props.kind === 'payment') {
       await updatePaymentSetting({
         redirectOrigins,
       });
@@ -271,7 +255,6 @@ function normalizeOrigins(value: string) {
 function emptyForm(): DomainSettingForm {
   return {
     allowedWeekdays: [],
-    dailyEarningRate: '0.00',
     dailyLimit: '1',
     feeRate: '0.00',
     level1Rate: '0.00',
@@ -342,18 +325,6 @@ watch(
           />
         </ElFormItem>
 
-        <ElFormItem
-          v-else-if="kind === 'compute-wallet'"
-          :label="$t('page.computeWallet.rate')"
-        >
-          <ElInput
-            v-model="form.dailyEarningRate"
-            inputmode="decimal"
-            :placeholder="$t('page.computeWallet.rateHint')"
-          >
-            <template #append>%</template>
-          </ElInput>
-        </ElFormItem>
         <template v-else-if="kind === 'withdrawal'">
           <ElFormItem :label="$t('page.finance.fields.feeRate')">
             <ElInput
@@ -510,7 +481,7 @@ watch(
           <ElButton
             v-access:code="updateAccessCode"
             type="primary"
-            :disabled="!dirty"
+            :disabled="loading || !dirty"
             :loading="saving"
             @click="save"
           >

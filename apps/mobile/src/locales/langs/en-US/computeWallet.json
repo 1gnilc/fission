@@ -3,7 +3,7 @@
   "name": "Compute Wallet",
   "balance": "Compute Wallet balance",
   "earningTotal": "Compute earnings",
-  "rate": "Daily earning rate",
+  "rate": "Current daily rate",
   "store": "Store",
   "takeOut": "Take out",
   "records": "Records",
@@ -37,5 +37,15 @@
   "emptyHint": "Your wallet movements and earnings will appear here.",
   "cancel": "Cancel",
   "passwordPrompt": "Enter your payment password to confirm.",
-  "openWallet": "Open wallet"
+  "openWallet": "Open wallet",
+  "viewTiers": "View earning tiers",
+  "tiersTitle": "Earning tiers",
+  "tierFrom": "From {amount}",
+  "currentTier": "Current tier",
+  "noMatchedTier": "No tier applies to this balance. The daily rate is 0%.",
+  "tierBalance": "Wallet balance",
+  "tierRate": "Daily rate",
+  "closeTiers": "Close earning tiers",
+  "tierRange": "{minimum} – {maximum}",
+  "estimatedTodayEarnings": "Est. today’s earnings"
 }

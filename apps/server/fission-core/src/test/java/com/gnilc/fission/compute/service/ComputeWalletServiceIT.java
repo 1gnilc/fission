@@ -38,13 +38,13 @@ class ComputeWalletServiceIT {
     @MockBean CustomerPaymentPasswordService passwords;
     @MockBean Clock clock;
     private Long id;
-    private String originalRate;
+    private String originalTiers;
     private String originalZone;
 
     @BeforeEach void setUp() {
-        originalRate = jdbc.queryForList("SELECT value FROM nv_setting WHERE name = 'COMPUTE_WALLET_EARNING_RATE'", String.class).stream().findFirst().orElse(null);
+        originalTiers = jdbc.queryForList("SELECT value FROM nv_setting WHERE name = 'COMPUTE_WALLET_EARNING_TIERS'", String.class).stream().findFirst().orElse(null);
         originalZone = jdbc.queryForList("SELECT value FROM nv_setting WHERE name = 'WORK_SCHEDULE_TIME_ZONE'", String.class).stream().findFirst().orElse(null);
-        jdbc.update("INSERT INTO nv_setting (name, value) VALUES ('COMPUTE_WALLET_EARNING_RATE', '1.00') ON DUPLICATE KEY UPDATE value = VALUES(value)");
+        jdbc.update("INSERT INTO nv_setting (name, value) VALUES ('COMPUTE_WALLET_EARNING_TIERS', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", tiers("0.00", "1.00"));
         jdbc.update("INSERT INTO nv_setting (name, value) VALUES ('WORK_SCHEDULE_TIME_ZONE', 'Africa/Lagos') ON DUPLICATE KEY UPDATE value = VALUES(value)");
         CustomerBo customer = new CustomerBo();
         customer.setUserId(985001L); customer.setDialCode("234"); customer.setPhone("8059850001");
@@ -62,8 +62,8 @@ class ComputeWalletServiceIT {
             jdbc.update("DELETE FROM nv_customer_ledger WHERE customer_id = ?", id);
             jdbc.update("DELETE FROM nv_customer WHERE id = ?", id);
         }
-        if (originalRate != null) jdbc.update("UPDATE nv_setting SET value = ? WHERE name = 'COMPUTE_WALLET_EARNING_RATE'", originalRate);
-        else jdbc.update("DELETE FROM nv_setting WHERE name = 'COMPUTE_WALLET_EARNING_RATE'");
+        if (originalTiers != null) jdbc.update("UPDATE nv_setting SET value = ? WHERE name = 'COMPUTE_WALLET_EARNING_TIERS'", originalTiers);
+        else jdbc.update("DELETE FROM nv_setting WHERE name = 'COMPUTE_WALLET_EARNING_TIERS'");
         if (originalZone != null) jdbc.update("UPDATE nv_setting SET value = ? WHERE name = 'WORK_SCHEDULE_TIME_ZONE'", originalZone);
         else jdbc.update("DELETE FROM nv_setting WHERE name = 'WORK_SCHEDULE_TIME_ZONE'");
     }
@@ -102,19 +102,74 @@ class ComputeWalletServiceIT {
     @Test void firstFundingEarnsAtNextLocalMidnightAndUsesCurrentRate() {
         wallets.store(amount("1000"));
         wallets.settle(id); assertThat(earningCount()).isZero();
-        jdbc.update("UPDATE nv_setting SET value = '2.00' WHERE name = 'COMPUTE_WALLET_EARNING_RATE'");
+        setTiers(tiers("0.00", "2.00"));
         at("2026-09-30T23:00:00Z"); wallets.settle(id);
         assertThat(customerDao.selectById(id).getComputeWalletBalance()).isEqualByComparingTo("1020");
         assertThat(earningCount()).isEqualTo(1);
+    }
+    @Test void catchUpSelectsWholeBalanceTiersForEachHistoricalDateIncludingExactThresholds() {
+        setTiers("""
+                [{"minimumBalance":"0.00","dailyEarningRate":"1.00"},{"minimumBalance":"1000.00","dailyEarningRate":"2.00"},{"minimumBalance":"1020.00","dailyEarningRate":"3.00"},{"minimumBalance":"1500.00","dailyEarningRate":"10.00"}]
+                """.strip());
+        wallets.store(amount("1000"));
+        at("2026-10-03T00:00:00Z");
+        wallets.store(amount("1000"));
+        wallets.settle(id);
+        wallets.settle(id);
+        assertThat(customerDao.selectById(id).getComputeWalletBalance()).isEqualByComparingTo("2082.12");
+        assertThat(customerDao.selectById(id).getComputeEarningTotal()).isEqualByComparingTo("82.12");
+        assertThat(jdbc.queryForList("SELECT amount FROM nv_compute_wallet_record WHERE customer_id = ? AND type = 'EARNING' ORDER BY settlement_date", BigDecimal.class, id))
+                .usingComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+                .containsExactly(new BigDecimal("20.00"), new BigDecimal("30.60"), new BigDecimal("31.52"));
+        assertThat(jdbc.queryForList("SELECT earning_rate FROM nv_compute_wallet_record WHERE customer_id = ? AND type = 'EARNING' ORDER BY settlement_date", BigDecimal.class, id))
+                .usingComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+                .containsExactly(new BigDecimal("2.00"), new BigDecimal("3.00"), new BigDecimal("3.00"));
+    }
+
+    @Test void emptyAndUnmatchedTiersCloseDatesWithoutReopeningAfterConfigurationChanges() {
+        wallets.store(amount("1000"));
+        setTiers(tiers("2000.00", "2.00"));
+        at("2026-09-30T23:00:00Z"); wallets.settle(id);
+        setTiers("[]");
+        at("2026-10-01T23:00:00Z"); wallets.settle(id);
+        setTiers(tiers("0.00", "50.00"));
+        wallets.settle(id);
+        assertThat(earningCount()).isEqualTo(2);
+        assertThat(customerDao.selectById(id).getComputeEarningTotal()).isEqualByComparingTo("0");
+        at("2026-10-02T23:00:00Z"); wallets.settle(id);
+        assertThat(customerDao.selectById(id).getComputeWalletBalance()).isEqualByComparingTo("1500");
+        assertThat(customerDao.selectById(id).getComputeEarningTotal()).isEqualByComparingTo("500");
+        assertThat(jdbc.queryForList("SELECT earning_rate FROM nv_compute_wallet_record WHERE customer_id = ? AND type = 'EARNING' ORDER BY settlement_date", BigDecimal.class, id))
+                .usingComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+                .containsExactly(BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("50.00"));
+    }
+
+    @Test void summaryUsesCurrentBalanceForTheDisplayedRateAndSelectedTier() {
+        setTiers("""
+                [{"minimumBalance":"1000.00","dailyEarningRate":"2.00"},{"minimumBalance":"1500.00","dailyEarningRate":"1.50"}]
+                """.strip());
+        wallets.store(amount("999.99"));
+        when(customerContext.requireCurrentCustomer()).thenReturn(customerDao.selectById(id));
+        assertThat(wallets.summary().getDailyEarningRate()).isEqualTo("0.00");
+        assertThat(wallets.summary().getCurrentTierMinimumBalance()).isNull();
+        wallets.store(amount("0.01"));
+        when(customerContext.requireCurrentCustomer()).thenReturn(customerDao.selectById(id));
+        assertThat(wallets.summary().getDailyEarningRate()).isEqualTo("2.00");
+        assertThat(wallets.summary().getCurrentTierMinimumBalance()).isEqualTo("1000.00");
+        wallets.store(amount("500"));
+        when(customerContext.requireCurrentCustomer()).thenReturn(customerDao.selectById(id));
+        assertThat(wallets.summary().getDailyEarningRate()).isEqualTo("1.50");
+        assertThat(wallets.summary().getCurrentTierMinimumBalance()).isEqualTo("1500.00");
+        assertThat(wallets.summary().getEarningTiers()).hasSize(2);
     }
     @Test void zeroRoundedDaysClosePermanentlyAndHalfCentRoundsUp() {
         wallets.store(amount("0.40"));
         at("2026-09-30T23:00:00Z"); wallets.settle(id);
         assertThat(earningCount()).isEqualTo(1);
-        jdbc.update("UPDATE nv_setting SET value = '50.00' WHERE name = 'COMPUTE_WALLET_EARNING_RATE'");
+        setTiers(tiers("0.00", "50.00"));
         wallets.settle(id);
         assertThat(customerDao.selectById(id).getComputeEarningTotal()).isEqualByComparingTo("0");
-        jdbc.update("UPDATE nv_setting SET value = '1.00' WHERE name = 'COMPUTE_WALLET_EARNING_RATE'");
+        setTiers(tiers("0.00", "1.00"));
         wallets.store(amount("0.10"));
         at("2026-10-01T23:00:00Z"); wallets.settle(id);
         assertThat(customerDao.selectById(id).getComputeEarningTotal()).isEqualByComparingTo("0.01");
@@ -149,6 +204,12 @@ class ComputeWalletServiceIT {
             assertThat(customerDao.selectById(id).getComputeWalletBalance()).isEqualByComparingTo("400");
             assertThat(customerDao.selectById(id).getBalance()).isEqualByComparingTo("9600");
         } finally { pool.shutdownNow(); }
+    }
+    private void setTiers(String value) {
+        jdbc.update("UPDATE nv_setting SET value = ? WHERE name = 'COMPUTE_WALLET_EARNING_TIERS'", value);
+    }
+    private String tiers(String minimum, String rate) {
+        return "[{\"minimumBalance\":\"" + minimum + "\",\"dailyEarningRate\":\"" + rate + "\"}]";
     }
     private int earningCount() {
         return jdbc.queryForObject("SELECT COUNT(*) FROM nv_compute_wallet_record WHERE customer_id = ? AND type = 'EARNING'", Integer.class, id);

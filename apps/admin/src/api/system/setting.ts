@@ -15,10 +15,6 @@ export namespace SettingApi {
 
   export type Weekday = (typeof Weekdays)[number];
 
-  export interface ComputeWalletSetting {
-    dailyEarningRate: string;
-  }
-
   export interface PaymentSetting {
     redirectOrigins: string;
   }
@@ -163,15 +159,4 @@ export function updateCustomerSupportSettings(
   data: SettingApi.CustomerSupportSettings,
 ) {
   return requestClient.post<null>('/setting/customer-support/update', data);
-}
-
-export function getComputeWalletSetting() {
-  return requestClient.post<SettingApi.ComputeWalletSetting>(
-    '/setting/compute-wallet',
-  );
-}
-export function updateComputeWalletSetting(
-  data: SettingApi.ComputeWalletSetting,
-) {
-  return requestClient.post<null>('/setting/compute-wallet/update', data);
 }

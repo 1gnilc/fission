@@ -9,6 +9,7 @@ import com.gnilc.fission.admin.entity.bo.AdminBo;
 import com.gnilc.fission.admin.service.AdminService;
 import com.gnilc.fission.context.UserContextService;
 import com.gnilc.fission.setting.SettingKeys;
+import com.gnilc.fission.setting.SettingKeyRegistry;
 import com.gnilc.fission.setting.dao.SettingDao;
 import com.gnilc.fission.setting.dao.SettingLogDao;
 import com.gnilc.fission.setting.entity.bo.SettingBo;
@@ -57,6 +58,7 @@ class SettingServiceTest {
         source.setBasename("i18n/system/messages");
         source.setDefaultEncoding("UTF-8");
         settings = new SettingService(
+                new SettingKeyRegistry(List.of()),
                 settingDao,
                 settingLogDao,
                 adminService,
