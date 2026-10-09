@@ -53,3 +53,4 @@ Legacy ADRs without status frontmatter are accepted. A fully replaced ADR uses `
 | [0045: Publish Admin-selected Lottery results](0045-publish-admin-selected-lottery-results.md) | Accepted |
 | [0046: Separate Collection and Transfer Channel Codes](0046-separate-collection-and-transfer-channel-codes.md) | Accepted |
 | [0047: Identify merchant-only Payment Channels by Merchant ID](0047-identify-merchant-only-payment-channels.md) | Accepted |
+| [0048: Settle Compute Wallet earnings from historical balances](0048-settle-compute-wallet-earnings-from-historical-balances.md) | Accepted |

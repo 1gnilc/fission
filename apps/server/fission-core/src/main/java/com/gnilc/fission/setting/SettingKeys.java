@@ -74,6 +74,8 @@ public final class SettingKeys {
     public static final SettingKey<BigDecimal> REFERRAL_LEVEL_REWARD_L3_RATE = percentageKey(
             "REFERRAL_LEVEL_REWARD_L3_RATE");
 
+    public static final SettingKey<BigDecimal> COMPUTE_WALLET_EARNING_RATE = percentageKey("COMPUTE_WALLET_EARNING_RATE");
+
     public static final SettingKey<BigDecimal> WITHDRAWAL_FEE_RATE = percentageKey(
             "WITHDRAWAL_FEE_RATE");
     public static final SettingKey<BigDecimal> WITHDRAWAL_MIN_AMOUNT =
@@ -98,6 +100,7 @@ public final class SettingKeys {
             "WORK_SCHEDULE_TIME_ZONE");
 
     private static final Map<String, SettingKey<?>> KEYS_BY_NAME = Map.ofEntries(
+            Map.entry(COMPUTE_WALLET_EARNING_RATE.getName(), COMPUTE_WALLET_EARNING_RATE),
             Map.entry(REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT),
             Map.entry(NORMAL_REGISTRATION_COUNTRY_CODES.getName(),
                     NORMAL_REGISTRATION_COUNTRY_CODES),

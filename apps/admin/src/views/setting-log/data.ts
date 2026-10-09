@@ -12,6 +12,10 @@ export function useGridFormSchema(): VbenFormSchema[] {
         clearable: true,
         options: [
           {
+            label: 'COMPUTE_WALLET_EARNING_RATE',
+            value: 'COMPUTE_WALLET_EARNING_RATE',
+          },
+          {
             label: 'REG_GIFT_AMOUNT',
             value: 'REG_GIFT_AMOUNT',
           },

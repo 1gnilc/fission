@@ -217,7 +217,7 @@ Principal-page compositions are specific to their tasks:
 - Home presents a full-width 1:1 Banner region, restoring the selected prototype’s image-led proportion. The image uses contain, followed by overlapping services, compact invitation rows and flat News rows.
 - Market groups product identity, contained art, price, action and earning metrics into one information card. Product art is 104 × 130px, reducing to 96 × 120px below 360px.
 - Team begins with a compact invitation code/link strip, followed by open paired statistics, slim tier progress and level controls.
-- Funds combines its dominant balance, supporting totals and financial actions in one surface, followed by flat records.
+- Funds retains its account identity header above a full-width dominant balance and two left-aligned cumulative totals. Its actions use a two-column grid: Deposit / Withdraw in the first row, Bank account / Balance details in the second. A separate Compute Wallet entry follows that panel, before the records.
 - Account uses open identity, one integrated financial summary/action surface, flat service rows and semantic Gold, Platinum and Diamond badge images for the existing tier links.
 - Authentication uses a compact brand/header and one continuous form with a clear submit action. Login and registration remain separate existing flows, without a single-option tab treatment.
 
@@ -251,7 +251,7 @@ The shared [NavBar](src/components/nav-bar/index.vue) serves principal branding/
 
 ### Cards / Containers
 
-The Home service group and consolidated Funds/Account financial surfaces carry the raised material. Funds uses the raised-panel padding token. Account identity and Team statistics remain open. Recessed groups connect supporting content; dividers and hierarchy organize record and service rows. Empty-state captions retain readable secondary text, including full opacity in dark mode. Opaque sheets provide a stable foreground for longer forms and selections.
+The Home service group and consolidated Account financial surface carry the raised material. Funds uses a recessed account panel with a quiet edge border and no panel shadow. Its padding is 16px vertically and 20px horizontally, reducing to 14px vertically and 16px horizontally below 360px. Summary and action spacing keeps the panel compact while giving identity, balances and controls distinct breathing room. The primary Deposit and secondary Withdraw actions are at least 46px high; the transparent Bank account and Balance details actions beneath them are at least 44px high. The outlined Compute Wallet entry remains separate below the account panel. Account identity and Team statistics remain open. Recessed groups connect supporting content; dividers and hierarchy organize record and service rows. Empty-state captions retain readable secondary text, including full opacity in dark mode. Opaque sheets provide a stable foreground for longer forms and selections.
 
 ### Chips / Tabs
 
@@ -264,6 +264,14 @@ The full-width media region has a 1:1 aspect ratio and contains the existing Ban
 ### Bank Selection Popup
 
 Bank selection remains a bottom Vant Popup on the binding page. Query-driven visibility lets browser Back close selection while preserving the form. The popup retains its 88dvh height during loading. Search keeps previous rows visible until replacement results arrive; rows from a different query cannot be selected, and append loading waits for the current query. Search, pagination and cancellation retain their existing behavior. Long bank names wrap while icon and selection columns remain stable. The popup adds no leaf route.
+
+### Compute Wallet / Photon Core
+
+The [Compute Wallet](src/views/fund/compute-wallet/index.vue) uses a cool cyan photon core within Lamina’s existing system-font and 430px canvas. Its decorative 600 × 600px PNG sits beside compact introductory copy, above the dominant tabular balance. A quiet cyan edge and local radial light distinguish the account surface; light mode uses a deeper teal accent. The balance scales from 36px to 48px, with a smaller treatment for long amounts. Store and Take out sit immediately below in paired buttons at least 50px high. Their action strip uses CSS sticky positioning below the NavBar, including the top safe area. Open paired metrics align their values across wrapped labels; native disclosure rows reveal settlement guidance and record details. The record filters use a recessed Vant tab track with a solid selected segment.
+
+The [Funds entry](src/views/fund/index.vue) is a separate outlined surface below the account panel, with the wallet name, current balance and Open wallet action on the left and a 150px decorative core on the right. Below 360px, the core reduces to 112px to preserve the text space. The whole entry is a link. This position and left-text/right-art arrangement are preserved while the surrounding Funds layout is refined. Both uses treat the artwork as decoration, keeping text and actions independent of the image. These compositions and the local cyan treatment belong to Compute Wallet rather than replacing the global palette or numeric scale.
+
+On the Compute Wallet page, the amount sheet follows Market’s Transfer out hierarchy: direction, an inset available-balance row, a bordered 52px amount field with a currency prefix and All action, then paired Cancel and submit buttons. Payment verification follows Withdrawal in a separate Vant dialog with six masked cells and a numeric keypad. Pull refresh replaces a dedicated refresh control. GSAP supplies the core’s 1.2-second entrance and a gentle 5px floating motion over 3.4 seconds in each direction; the record heading gains opacity and moves into place as it enters view. Reduced-motion preference skips these animations and removes local transitions while preserving the sticky action strip. No scroll pinning is used.
 
 ### Referral Tiers and Invitation
 

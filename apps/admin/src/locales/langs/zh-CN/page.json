@@ -906,7 +906,9 @@
       "WITHDRAWAL_HOLD": "提现冻结",
       "WITHDRAWAL_RELEASE": "提现释放",
       "WORK_EARNING": "工作收益",
-      "LOTTERY_REWARD": "抽奖奖金"
+      "LOTTERY_REWARD": "抽奖奖金",
+      "COMPUTE_WALLET_IN": "存入算力钱包",
+      "COMPUTE_WALLET_OUT": "算力钱包取出"
     },
     "paymentSetting": {
       "title": "支付设置"
@@ -1385,5 +1387,20 @@
     "selectedWinners": "已选中奖人",
     "scheduleLocked": "本期已开始，开始与开奖时间不可修改。",
     "prizesLocked": "本期已结束并结算，奖项不可修改。"
+  },
+  "computeWallet": {
+    "settingTitle": "算力钱包设置",
+    "records": "算力钱包记录",
+    "balance": "算力钱包余额",
+    "earningTotal": "算力收益金额",
+    "rate": "日收益比例",
+    "rateHint": "0 至 99.99",
+    "settlementDate": "结算日期",
+    "settlementBalance": "计息基数",
+    "types": {
+      "TRANSFER_IN": "存入",
+      "TRANSFER_OUT": "取出",
+      "EARNING": "收益"
+    }
   }
 }

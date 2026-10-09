@@ -248,6 +248,8 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         info.setEmail(customer.getEmail());
         info.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
         info.setBalance(customer.getBalance());
+        info.setComputeWalletBalance(customer.getComputeWalletBalance());
+        info.setComputeEarningTotal(customer.getComputeEarningTotal());
         info.setDepositTotal(customer.getDepositTotal());
         info.setWithdrawTotal(customer.getWithdrawTotal());
         info.setCurrency("NGN");
@@ -391,6 +393,8 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             }
             result.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
             result.setBalance(customer.getBalance());
+            result.setComputeWalletBalance(customer.getComputeWalletBalance());
+            result.setComputeEarningTotal(customer.getComputeEarningTotal());
             result.setDepositTotal(customer.getDepositTotal());
             result.setWithdrawTotal(customer.getWithdrawTotal());
             result.setQualifiedCount(customer.getQualifiedCount());
@@ -446,6 +450,8 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         result.setAgent(customer.getAgent());
         result.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
         result.setBalance(customer.getBalance());
+        result.setComputeWalletBalance(customer.getComputeWalletBalance());
+        result.setComputeEarningTotal(customer.getComputeEarningTotal());
         result.setDailyEarningRateOverride(customer.getDailyEarningRateOverride());
         result.setDepositTotal(customer.getDepositTotal());
         result.setWithdrawTotal(customer.getWithdrawTotal());

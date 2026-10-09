@@ -193,6 +193,14 @@ function formatNetwork(
             >
               {{ formatRate(detail.dailyEarningRateOverride) }}
             </ElDescriptionsItem>
+            <ElDescriptionsItem :label="$t('page.computeWallet.balance')">
+              {{ detail.currency }}
+              {{ display(detail.computeWalletBalance) }}
+            </ElDescriptionsItem>
+            <ElDescriptionsItem :label="$t('page.computeWallet.earningTotal')">
+              {{ detail.currency }}
+              {{ display(detail.computeEarningTotal) }}
+            </ElDescriptionsItem>
             <ElDescriptionsItem
               :label="$t('page.customer.detail.depositTotal')"
             >

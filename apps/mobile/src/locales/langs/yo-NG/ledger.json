@@ -67,7 +67,9 @@
     "WITHDRAWAL_HOLD": "Dídì owó yíyọ",
     "WITHDRAWAL_RELEASE": "Ìdásílẹ̀ owó yíyọ",
     "WORK_EARNING": "Èrè iṣẹ́",
-    "LOTTERY_REWARD": "Ẹ̀bùn eré oríire"
+    "LOTTERY_REWARD": "Ẹ̀bùn eré oríire",
+    "COMPUTE_WALLET_IN": "Fi owó pamọ́ sínú Compute Wallet",
+    "COMPUTE_WALLET_OUT": "Yọ owó láti Compute Wallet"
   },
   "withdrawal": "Yíyọ owó"
 }

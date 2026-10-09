@@ -50,6 +50,12 @@ export const routes: RouteRecordRaw[] = [
         path: 'fund',
       },
       {
+        component: () => import('#/views/fund/compute-wallet/index.vue'),
+        meta: { requiresAuth: true, title: 'computeWallet.title' },
+        name: 'compute-wallet',
+        path: 'fund/compute-wallet',
+      },
+      {
         component: () => import('#/views/fund/deposit/index.vue'),
         meta: { requiresAuth: true, title: 'deposit.title' },
         name: 'deposit',

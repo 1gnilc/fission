@@ -59,6 +59,12 @@ public class CustomerDetailVo {
     @FormatBigDecimal
     private BigDecimal balance;
 
+    @FormatBigDecimal
+    private BigDecimal computeWalletBalance;
+
+    @FormatBigDecimal
+    private BigDecimal computeEarningTotal;
+
     /** 覆盖所有 Product 的 Customer Daily Earning Rate；未指定时为空。 */
     @JsonInclude(JsonInclude.Include.ALWAYS)
     @JsonSerialize(using = ToStringSerializer.class)

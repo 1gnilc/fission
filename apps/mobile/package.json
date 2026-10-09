@@ -21,6 +21,7 @@
     "@vueuse/core": "catalog:",
     "axios": "catalog:",
     "dayjs": "catalog:",
+    "gsap": "catalog:",
     "pinia": "catalog:",
     "pinia-plugin-persistedstate": "catalog:",
     "qrcode": "catalog:",

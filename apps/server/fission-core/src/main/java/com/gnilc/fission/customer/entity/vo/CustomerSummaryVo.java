@@ -63,6 +63,12 @@ public class CustomerSummaryVo {
     @FormatBigDecimal
     private BigDecimal balance;
 
+    @FormatBigDecimal
+    private BigDecimal computeWalletBalance;
+
+    @FormatBigDecimal
+    private BigDecimal computeEarningTotal;
+
     /** 被管理 Customer 累计已付的 NGN Deposit Principal。 */
     @FormatBigDecimal
     private BigDecimal depositTotal;

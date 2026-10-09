@@ -13,6 +13,8 @@ export interface Customer {
   avatar?: string;
   avatarUrl?: string;
   balance?: string;
+  computeWalletBalance?: string;
+  computeEarningTotal?: string;
   currency?: string;
   depositTotal?: string;
   dialCode: string;

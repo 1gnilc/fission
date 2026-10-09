@@ -411,3 +411,16 @@ R|setting:log:view|设置日志查看|设置日志查看能力
 R|setting:payment-withdrawal:manage|资金规则设置管理|资金规则设置管理能力
 R|setting:referral-rules:manage|推荐规则设置管理|推荐规则设置管理能力
 R|statistics:viewer|运营统计查看|查看运营统计数据
+
+R|finance:compute-wallet:view|算力钱包记录查看|算力钱包记录查看能力
+M|finance:compute-wallet:view|Finance
+M|finance:compute-wallet:view|ComputeWalletRecords
+M|setting:payment-withdrawal:manage|ComputeWalletSetting
+M|setting:payment-withdrawal:manage|ComputeWalletSettingUpdate
+P|finance:compute-wallet:view|POST:/compute-wallet-admin/page
+P|setting:payment-withdrawal:manage|POST:/setting/compute-wallet
+P|setting:payment-withdrawal:manage|POST:/setting/compute-wallet/update
+P|customer|POST:/compute-wallet/summary
+P|customer|POST:/compute-wallet/store
+P|customer|POST:/compute-wallet/take-out
+P|customer|POST:/compute-wallet/records

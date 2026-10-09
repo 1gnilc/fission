@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | [baselines/](baselines/) | 已核对生产副本的专用升级与核对记录 | `qint_0909_1`、`qint_0912`、`qint_0917`、`qint_0922`、`qint_0928` 的实际结构 |
 | [payment/](payment/) | 支付 Provider、查询地址、通道编码和银行同步增量 | 已完成的支付结构升级步骤 |
+| [compute-wallet/](compute-wallet/README.md) | 算力钱包首次安装 | 当前库尚无算力钱包字段和记录表 |
 | [lottery/](lottery/README.md) | 抽奖首次安装及旧抽奖表升级 | 是否已安装抽奖、期次是否仍用 `name`、号码是否已有 `number` 列 |
 
 本次发布从 `qint_0928` 开始，直接阅读 [2026-09-28 核对记录与四文件执行顺序](baselines/2026-09-28-qint-0928-baseline.md)。交付包中的 `upgrade-sql/upgrade.sql` 已合并所需步骤，执行后不要再运行各个源脚本。

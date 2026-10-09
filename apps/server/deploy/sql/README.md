@@ -137,13 +137,17 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 首次初始化使用需求指定的默认密码；重复执行恢复账号与 mandatory Baseline Role，但不清除、恢复或替换任何普通 Role assignment。首次登录后必须立即修改默认密码。
 
+### `20_compute_wallet.sql`
+
+创建算力钱包记录、收益比例设置、权限和菜单。客户的算力钱包余额及累计收益字段由 `08_customer.sql` 定义；已有数据库参见 [算力钱包升级](upgrade/compute-wallet/README.md)。
+
 ### `20_lottery.sql`
 
 创建抽奖期次、奖项、号码和中奖记录及事务调度锁，初始化抽奖 Permission/Menu。新号码由 6 位数字和大写字母随机组合，同期唯一；号码同时覆盖注册客户参与和虚拟中奖展示，但只有注册客户参与计入真实参与次数。该脚本在最终角色目录之前执行；现有库的增量步骤见 [抽奖升级说明](upgrade/lottery/README.md)，已部署号码表使用 [号码升级脚本](upgrade/lottery/2026-09-28-lottery-number.sql)，保留已发出的号码及中奖关联。
 
 ### `21_admin_capability_roles.sql`
 
-作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 31 个 built-in Role（2 个 Baseline、29 个模块级 Management Role）、219 条 Role-Permission 和 162 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 29 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
+作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 31 个 built-in Role（2 个 Baseline、29 个模块级 Management Role）、219 条 Role-Permission 和 162 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 30 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
 
 ## 首次部署
 
@@ -190,6 +194,8 @@ mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/19_market.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/20_admin_operations.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/20_compute_wallet.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/20_lottery.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
@@ -264,7 +270,7 @@ ORDER BY name;
 - `19_market.sql` 会恢复 Market Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或删除 Market 业务数据；
 - `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 22 个顶层分页列表页启用页面缓存；
 - `20_admin_operations.sql` 会恢复运营统计 Permission、三个指定 Admin User 及其 mandatory `admin`，但不维护普通 Role assignments；
-- `21_admin_capability_roles.sql` 会精确恢复 31 个 built-in Role、219 条 Role-Permission 和 162 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 29 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
+- `21_admin_capability_roles.sql` 会精确恢复 32 个 built-in Role、226 条 Role-Permission 和 166 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 30 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 

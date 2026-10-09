@@ -148,6 +148,7 @@
                     <include>18_content.sql</include>
                     <include>19_market.sql</include>
                     <include>20_admin_operations.sql</include>
+                    <include>20_compute_wallet.sql</include>
                     <include>20_lottery.sql</include>
                     <include>21_admin_capability_roles.sql</include>
                     <include>upgrade/baselines/2026-09-17-qint-0917-to-kakapay.sql</include>
@@ -155,6 +156,7 @@
                     <include>upgrade/payment/2026-09-23-add-dxpay.sql</include>
                     <include>upgrade/payment/2026-10-04-add-allpay.sql</include>
                     <include>upgrade/payment/2026-09-24-split-payment-channel-codes.sql</include>
+                    <include>upgrade/compute-wallet/2026-10-04-add-compute-wallet.sql</include>
                     <include>upgrade/lottery/2026-09-27-lottery-round-code.sql</include>
                     <include>upgrade/lottery/2026-09-28-lottery-number.sql</include>
                     <include>upgrade/payment/2026-09-18-payment-provider-endpoints.sql</include>

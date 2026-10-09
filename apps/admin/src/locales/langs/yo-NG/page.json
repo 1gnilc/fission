@@ -508,7 +508,9 @@
       "WITHDRAWAL_HOLD": "Dídì owó yíyọ",
       "WITHDRAWAL_RELEASE": "Ìtúsílẹ̀ owó yíyọ",
       "WORK_EARNING": "Owó iṣẹ́",
-      "LOTTERY_REWARD": "Ẹ̀bùn eré oríire"
+      "LOTTERY_REWARD": "Ẹ̀bùn eré oríire",
+      "COMPUTE_WALLET_IN": "Store in Compute Wallet",
+      "COMPUTE_WALLET_OUT": "Take out from Compute Wallet"
     },
     "paymentSetting": {
       "title": "Ètò ìsanwó"
@@ -665,6 +667,21 @@
       "batch": {
         "noChannel": "Kò sí ọ̀nà ìsanwó tó wà fún banki olùgbà yìí."
       }
+    }
+  },
+  "computeWallet": {
+    "settingTitle": "Compute Wallet settings",
+    "records": "Compute Wallet records",
+    "balance": "Compute Wallet balance",
+    "earningTotal": "Compute earnings",
+    "rate": "Daily earning rate",
+    "rateHint": "0 to 99.99",
+    "settlementDate": "Settlement date",
+    "settlementBalance": "Earning base",
+    "types": {
+      "TRANSFER_IN": "Stored",
+      "TRANSFER_OUT": "Taken out",
+      "EARNING": "Earnings"
     }
   }
 }

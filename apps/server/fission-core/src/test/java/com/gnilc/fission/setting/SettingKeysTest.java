@@ -79,6 +79,7 @@ class SettingKeysTest {
         assertThat(SettingKeys.find("reg_gift_amount")).isEmpty();
         assertThat(SettingKeys.find("UNKNOWN")).isEmpty();
         assertThat(SettingKeys.names()).containsExactlyInAnyOrder(
+                "COMPUTE_WALLET_EARNING_RATE",
                 "REG_GIFT_AMOUNT",
                 "NORMAL_REGISTRATION_COUNTRY_CODES",
                 "TELEGRAM_SUPPORT_LINK",

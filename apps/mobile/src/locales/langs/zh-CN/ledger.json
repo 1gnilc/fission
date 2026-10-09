@@ -67,7 +67,9 @@
     "WITHDRAWAL_HOLD": "提现冻结",
     "WITHDRAWAL_RELEASE": "提现退回",
     "WORK_EARNING": "工作收益",
-    "LOTTERY_REWARD": "抽奖奖金"
+    "LOTTERY_REWARD": "抽奖奖金",
+    "COMPUTE_WALLET_IN": "算力钱包存入",
+    "COMPUTE_WALLET_OUT": "算力钱包取出"
   },
   "withdrawal": "提现"
 }

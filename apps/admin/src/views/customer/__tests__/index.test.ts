@@ -448,6 +448,8 @@ describe('customer administration page', () => {
       'directRegistrationCount',
       'referrerPhone',
       'balance',
+      'computeWalletBalance',
+      'computeEarningTotal',
       'depositTotal',
       'withdrawTotal',
       'activeTime',

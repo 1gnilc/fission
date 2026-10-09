@@ -508,7 +508,9 @@
       "WITHDRAWAL_HOLD": "Riƙe kuɗin cirewa",
       "WITHDRAWAL_RELEASE": "Sakin kuɗin cirewa",
       "WORK_EARNING": "Kuɗin aiki",
-      "LOTTERY_REWARD": "Kyautar cacar sa'a"
+      "LOTTERY_REWARD": "Kyautar cacar sa'a",
+      "COMPUTE_WALLET_IN": "Store in Compute Wallet",
+      "COMPUTE_WALLET_OUT": "Take out from Compute Wallet"
     },
     "paymentSetting": {
       "title": "Saitunan biyan kuɗi"
@@ -665,6 +667,21 @@
       "batch": {
         "noChannel": "Babu hanyar biyan kuɗi da ke tallafawa bankin wannan mai karɓa yanzu."
       }
+    }
+  },
+  "computeWallet": {
+    "settingTitle": "Compute Wallet settings",
+    "records": "Compute Wallet records",
+    "balance": "Compute Wallet balance",
+    "earningTotal": "Compute earnings",
+    "rate": "Daily earning rate",
+    "rateHint": "0 to 99.99",
+    "settlementDate": "Settlement date",
+    "settlementBalance": "Earning base",
+    "types": {
+      "TRANSFER_IN": "Stored",
+      "TRANSFER_OUT": "Taken out",
+      "EARNING": "Earnings"
     }
   }
 }
