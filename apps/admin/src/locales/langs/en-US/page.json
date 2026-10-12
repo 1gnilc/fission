@@ -1401,6 +1401,12 @@
       "TRANSFER_IN": "Stored",
       "TRANSFER_OUT": "Taken out",
       "EARNING": "Earnings"
-    }
+    },
+    "tiersHint": "Your balance determines the rate for the whole wallet. With no tiers, or a balance below the first tier, earnings are zero.",
+    "emptyTiers": "No tiers configured. Daily earnings are 0%.",
+    "minimumBalance": "Balance threshold (NGN)",
+    "addTier": "Add tier",
+    "removeTier": "Remove",
+    "tierInvalid": "Use unique non-negative thresholds and rates from 0 to 99.99, with up to two decimal places."
   }
 }

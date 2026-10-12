@@ -11,6 +11,7 @@ import com.gnilc.fission.admin.entity.bo.AdminBo;
 import com.gnilc.fission.admin.service.AdminService;
 import com.gnilc.fission.context.UserContextService;
 import com.gnilc.fission.setting.SettingKey;
+import com.gnilc.fission.setting.SettingKeyRegistry;
 import com.gnilc.fission.setting.SettingKeys;
 import com.gnilc.fission.setting.dao.SettingDao;
 import com.gnilc.fission.setting.dao.SettingLogDao;
@@ -18,8 +19,6 @@ import com.gnilc.fission.setting.entity.bo.SettingBo;
 import com.gnilc.fission.setting.entity.bo.SettingLogBo;
 import com.gnilc.fission.setting.entity.dto.CustomerSupportSettingsDto;
 import com.gnilc.fission.setting.entity.dto.PaymentSettingDto;
-import com.gnilc.fission.setting.entity.dto.ComputeWalletSettingDto;
-import com.gnilc.fission.setting.entity.vo.ComputeWalletSettingVo;
 import com.gnilc.fission.setting.entity.dto.RegSettingDto;
 import com.gnilc.fission.setting.entity.dto.ReferralLevelSettingDto;
 import com.gnilc.fission.setting.entity.dto.SettingLogPageDto;
@@ -53,6 +52,7 @@ import java.util.stream.Collectors;
 /** 读取 typed Settings、管理 Reg Setting 并查询不可变 Setting Logs。 */
 @Service
 public class SettingService {
+    private final SettingKeyRegistry keyRegistry;
     private final SettingDao settingDao;
     private final SettingLogDao settingLogDao;
     private final AdminService adminService;
@@ -61,11 +61,13 @@ public class SettingService {
 
     /** 创建 Setting 应用服务。 */
     public SettingService(
+            SettingKeyRegistry keyRegistry,
             SettingDao settingDao,
             SettingLogDao settingLogDao,
             AdminService adminService,
             UserContextService userContextService,
             I18nMessageService i18nMessageService) {
+        this.keyRegistry = keyRegistry;
         this.settingDao = settingDao;
         this.settingLogDao = settingLogDao;
         this.adminService = adminService;
@@ -76,19 +78,6 @@ public class SettingService {
     /** 读取并解析指定 typed Setting。 */
     public <T> T get(SettingKey<T> key) {
         return parseStoredValue(key, settingDao.selectById(key.getName()));
-    }
-
-    public ComputeWalletSettingVo getComputeWalletSetting() {
-        ComputeWalletSettingVo result = new ComputeWalletSettingVo();
-        result.setDailyEarningRate(SettingKeys.COMPUTE_WALLET_EARNING_RATE.format(get(SettingKeys.COMPUTE_WALLET_EARNING_RATE)));
-        return result;
-    }
-
-    @Transactional
-    public void updateComputeWalletSetting(ComputeWalletSettingDto dto) {
-        Preconditions.checkArgument(dto != null, i18nMessageService.get("system.setting.computeWallet.required"));
-        updateSettings(List.of(SettingKeys.COMPUTE_WALLET_EARNING_RATE),
-                List.of(canonicalRate(SettingKeys.COMPUTE_WALLET_EARNING_RATE, dto.getDailyEarningRate())));
     }
 
     /** 查询 Reg Setting。 */
@@ -493,7 +482,7 @@ public class SettingService {
                 i18nMessageService.get("system.setting.log.query.required"));
         String name = dto.getName();
         if (name != null) {
-            Preconditions.checkArgument(SettingKeys.find(name).isPresent(),
+            Preconditions.checkArgument(keyRegistry.supportsLogName(name),
                     i18nMessageService.get("system.setting.name.unsupported"));
         }
         Preconditions.checkArgument(dto.getAdminId() == null || dto.getAdminId() > 0,
@@ -650,6 +639,15 @@ public class SettingService {
         }
     }
 
+    @Transactional
+    public void update(SettingKey<?> key, String canonicalValue) {
+        Preconditions.checkArgument(canonicalStoredInput(key, canonicalValue), i18nMessageService.get("system.setting.value.invalid"));
+        updateSettings(List.of(key), List.of(canonicalValue));
+    }
+    private boolean canonicalStoredInput(SettingKey<?> key, String value) {
+        try { return value != null && value.equals(formatUnknownKey(key, value)); }
+        catch (IllegalArgumentException exception) { return false; }
+    }
     private void updateSettings(List<SettingKey<?>> keys, List<String> values) {
         List<SettingBo> changed = new ArrayList<>();
         List<String> oldValues = new ArrayList<>();

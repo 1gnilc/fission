@@ -5,7 +5,13 @@ export interface ComputeWallet {
   balance: string;
   earningTotal: string;
   dailyEarningRate: string;
+  earningTiers: ComputeWalletEarningTier[];
+  currentTierMinimumBalance: null | string;
   timeZone: string;
+}
+export interface ComputeWalletEarningTier {
+  minimumBalance: string;
+  dailyEarningRate: string;
 }
 export type ComputeWalletRecordType =
   | 'EARNING'

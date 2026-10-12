@@ -1,13 +1,22 @@
+import type { ComputeWallet } from '#/api/core';
+
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
-import { Dialog, NumberKeyboard, PasswordInput, Popup } from 'vant';
+import {
+  Dialog,
+  NumberKeyboard,
+  PasswordInput,
+  Popup,
+  PullRefresh,
+} from 'vant';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
 import { useAuthStore, usePreferences } from '#/stores';
+import EarningTierSheet from '#/views/fund/compute-wallet/components/earning-tier-sheet.vue';
 import ComputeWalletView from '#/views/fund/compute-wallet/index.vue';
 const api = vi.hoisted(() => ({
   getComputeWallet: vi.fn(),
@@ -21,7 +30,7 @@ vi.mock('#/api/core', async (importOriginal) => ({
   ...api,
 }));
 enableAutoUnmount(afterEach);
-async function mountView() {
+async function mountView(walletOverrides: Partial<ComputeWallet> = {}) {
   vi.resetAllMocks();
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -38,7 +47,13 @@ async function mountView() {
     balance: '500.25',
     earningTotal: '20.10',
     dailyEarningRate: '1.00',
+    earningTiers: [
+      { minimumBalance: '0.00', dailyEarningRate: '1.00' },
+      { minimumBalance: '200000.00', dailyEarningRate: '2.00' },
+    ],
+    currentTierMinimumBalance: '0.00',
     timeZone: 'Africa/Lagos',
+    ...walletOverrides,
   });
   api.getComputeWalletRecords.mockResolvedValue({
     list: [],
@@ -94,6 +109,65 @@ it('validates amounts before requesting a PIN and submits after the sixth digit'
   });
   expect(wrapper.getComponent(Popup).props('show')).toBe(false);
   expect(wrapper.getComponent(PasswordInput).props('value')).toBe('');
+});
+it('explains zero earnings when no tier is configured without marking a current tier', async () => {
+  const wrapper = await mountView({
+    earningTiers: [],
+    currentTierMinimumBalance: null,
+    dailyEarningRate: '0.00',
+  });
+  await wrapper.get('button[aria-label="View earning tiers"]').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.compute-wallet__rate-button').text()).toContain('0.00');
+  expect(wrapper.get('.compute-wallet__metric--estimate dd').text()).toBe(
+    '₦0.00',
+  );
+  expect(wrapper.get('.earning-tier-sheet__empty').text()).toContain(
+    'daily rate is 0%',
+  );
+  expect(wrapper.findAll('.earning-tier')).toHaveLength(0);
+});
+it('estimates earnings from the displayed balance and rate, updating after a refresh', async () => {
+  const wrapper = await mountView({
+    balance: '6213.03',
+    dailyEarningRate: '3.50',
+  });
+  expect(wrapper.get('.compute-wallet__metric--estimate dd').text()).toBe(
+    '₦217.46',
+  );
+  api.getComputeWallet.mockResolvedValueOnce({
+    balance: '1500.37',
+    earningTotal: '20.10',
+    dailyEarningRate: '2.00',
+    earningTiers: [
+      { minimumBalance: '0.00', dailyEarningRate: '1.00' },
+      { minimumBalance: '1000.00', dailyEarningRate: '2.00' },
+    ],
+    currentTierMinimumBalance: '1000.00',
+    timeZone: 'Africa/Lagos',
+  });
+  wrapper.getComponent(PullRefresh).vm.$emit('refresh');
+  await flushPromises();
+  expect(wrapper.get('.compute-wallet__rate-button').text()).toContain('2.00');
+  expect(wrapper.get('.compute-wallet__metric--estimate dd').text()).toBe(
+    '₦30.01',
+  );
+});
+it('opens the configured tiers from the current rate and marks the server-selected tier', async () => {
+  const wrapper = await mountView();
+  await wrapper.get('button[aria-label="View earning tiers"]').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.earning-tier-sheet').text()).toContain('Earning tiers');
+  expect(wrapper.findAll('.earning-tier')).toHaveLength(2);
+  expect(wrapper.get('.earning-tier--current').text()).toContain(
+    'Current tier',
+  );
+  expect(wrapper.get('.earning-tier--current').text()).toContain('1.00');
+  expect(wrapper.findAll('.earning-tier')[1]?.text()).toContain('₦200,000.00');
+  expect(wrapper.findAll('.earning-tier')[0]?.text()).toContain('₦199,999.99');
+  await wrapper.get('.earning-tier-sheet__close').trigger('click');
+  await flushPromises();
+  expect(wrapper.getComponent(EarningTierSheet).props('show')).toBe(false);
 });
 it('clears and closes PIN verification after a failed transfer while retaining the amount', async () => {
   const wrapper = await mountView();

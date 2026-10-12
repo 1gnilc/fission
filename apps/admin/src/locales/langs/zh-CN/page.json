@@ -1401,6 +1401,12 @@
       "TRANSFER_IN": "存入",
       "TRANSFER_OUT": "取出",
       "EARNING": "收益"
-    }
+    },
+    "tiersHint": "余额达到哪个档位，整笔余额就按该档收益率计算。未设置档位或未达到最低金额时，收益为0。",
+    "emptyTiers": "当前未配置档位，每日收益比例为0%。",
+    "minimumBalance": "余额门槛（NGN）",
+    "addTier": "添加档位",
+    "removeTier": "删除",
+    "tierInvalid": "门槛金额必须非负且不重复，比例为0至99.99，均最多两位小数。"
   }
 }

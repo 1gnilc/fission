@@ -290,7 +290,9 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Compute Earning Total**: The lifetime sum of earnings credited to a Customer's Compute Wallet, presented as 算力收益金额. Taking funds out of the wallet does not reduce this total. _Distinct from_: Compute Wallet Balance, Earning Balance.
 
-**Compute Wallet Earning Rate**: The Admin-configured daily percentage used for Compute Wallet earnings, independent of Earning Product rates and Customer Daily Earning Rate Override.
+**Compute Wallet Earning Tier**: One Admin-configured minimum balance and daily percentage for Compute Wallet earnings. The eligible tier with the greatest minimum balance not exceeding the Compute Wallet Settlement Balance supplies the rate for the entire balance. _Distinct from_: Referral Tier, Product Level.
+
+**Compute Wallet Earning Rate**: The daily percentage supplied by the applicable Compute Wallet Earning Tier, or zero when no tier is eligible, including an empty tier configuration. It is independent of Earning Product rates and Customer Daily Earning Rate Override.
 
 **Compute Wallet Settlement Date**: The calendar date in the Work Schedule Time Zone for which one Compute Wallet daily earning is due, beginning on the day after the Customer's first funding. Every calendar day participates, independently of Allowed Weekdays; delayed execution retains the original settlement date.
 

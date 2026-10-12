@@ -58,6 +58,23 @@ class CustomerFinanceSchemaIT {
     }
 
     @Test
+    void computeWalletTierUpgradePreservesTheSingleRateAuditAndLaterTierConfiguration() {
+        runScript("sql/schema/11_customer_finance.sql");
+        jdbc.update("INSERT INTO nv_setting (name, value) VALUES ('COMPUTE_WALLET_EARNING_RATE', '1.25')");
+        jdbc.update("INSERT INTO nv_setting_log (create_time, name, old_value, new_value, admin_id) VALUES (UTC_TIMESTAMP(6), 'COMPUTE_WALLET_EARNING_RATE', '0.00', '1.25', 1)");
+        String migration = "sql/schema/upgrade/compute-wallet/2026-10-05-add-earning-tiers.sql";
+        runScript(migration);
+        assertThat(jdbc.queryForObject("SELECT value FROM nv_setting WHERE name = 'COMPUTE_WALLET_EARNING_TIERS'", String.class))
+                .isEqualTo("[{\"minimumBalance\":\"0.00\",\"dailyEarningRate\":\"1.25\"}]");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_setting WHERE name = 'COMPUTE_WALLET_EARNING_RATE'", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT new_value FROM nv_setting_log WHERE name = 'COMPUTE_WALLET_EARNING_RATE'", String.class)).isEqualTo("1.25");
+        jdbc.update("UPDATE nv_setting SET value = '[]' WHERE name = 'COMPUTE_WALLET_EARNING_TIERS'");
+        runScript(migration);
+        runScript("sql/schema/20_compute_wallet.sql");
+        assertThat(jdbc.queryForObject("SELECT value FROM nv_setting WHERE name = 'COMPUTE_WALLET_EARNING_TIERS'", String.class)).isEqualTo("[]");
+    }
+
+    @Test
     void financeSchemaInitializesCanonicalSettingWithoutAuditLog() {
         runScript("sql/schema/11_customer_finance.sql");
 

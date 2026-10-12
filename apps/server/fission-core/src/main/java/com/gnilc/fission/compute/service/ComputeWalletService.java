@@ -6,6 +6,7 @@ import com.gnilc.common.base.Preconditions;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.compute.dao.ComputeWalletDao;
+import com.gnilc.fission.compute.entity.ComputeWalletEarningTier;
 import com.gnilc.fission.compute.entity.bo.ComputeWalletRecordBo;
 import com.gnilc.fission.compute.entity.dto.AdminComputeWalletPageDto;
 import com.gnilc.fission.compute.entity.dto.ComputeWalletPageDto;
@@ -31,6 +32,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 
 @Service
 public class ComputeWalletService {
@@ -40,18 +42,20 @@ public class ComputeWalletService {
     private final CustomerPaymentPasswordService paymentPasswordService;
     private final CustomerBalanceMovementService balanceMovements;
     private final SettingService settings;
+    private final ComputeWalletSettingService walletSettings;
     private final I18nMessageService messages;
     private final Clock clock;
 
     public ComputeWalletService(ComputeWalletDao walletDao, CustomerContextService customers, CustomerService customerService,
             CustomerPaymentPasswordService paymentPasswordService, CustomerBalanceMovementService balanceMovements,
-            SettingService settings, I18nMessageService messages, Clock clock) {
+            SettingService settings, ComputeWalletSettingService walletSettings, I18nMessageService messages, Clock clock) {
         this.walletDao = walletDao;
         this.customers = customers;
         this.customerService = customerService;
         this.paymentPasswordService = paymentPasswordService;
         this.balanceMovements = balanceMovements;
         this.settings = settings;
+        this.walletSettings = walletSettings;
         this.messages = messages;
         this.clock = clock;
     }
@@ -61,8 +65,11 @@ public class ComputeWalletService {
         ComputeWalletVo result = new ComputeWalletVo();
         result.setBalance(customer.getComputeWalletBalance());
         result.setEarningTotal(customer.getComputeEarningTotal());
-        result.setDailyEarningRate(SettingKeys.COMPUTE_WALLET_EARNING_RATE.format(
-                settings.get(SettingKeys.COMPUTE_WALLET_EARNING_RATE)));
+        List<ComputeWalletEarningTier> tiers = walletSettings.getTiers();
+        ComputeWalletEarningTier tier = selectTier(tiers, customer.getComputeWalletBalance());
+        result.setEarningTiers(tiers);
+        result.setDailyEarningRate(tier == null ? "0.00" : tier.getDailyEarningRate());
+        result.setCurrentTierMinimumBalance(tier == null ? null : tier.getMinimumBalance());
         result.setTimeZone(settings.get(SettingKeys.WORK_SCHEDULE_TIME_ZONE).getId());
         return result;
     }
@@ -116,12 +123,14 @@ public class ComputeWalletService {
         LocalDate last = walletDao.lastSettlement(customerId);
         LocalDate date = last == null ? firstFunding.atZone(zone).toLocalDate().plusDays(1) : last.plusDays(1);
         if (date.isAfter(today)) return;
-        BigDecimal rate = settings.get(SettingKeys.COMPUTE_WALLET_EARNING_RATE);
+        List<ComputeWalletEarningTier> tiers = walletSettings.getTiers();
         BigDecimal balance = customer.getComputeWalletBalance();
         BigDecimal earned = customer.getComputeEarningTotal();
         while (!date.isAfter(today)) {
             BigDecimal base = walletDao.settlementBalance(customerId, date, date.atStartOfDay(zone).toInstant());
             Preconditions.checkError(base.signum() >= 0, messages.get("system.computeWallet.balance.invalid"));
+            ComputeWalletEarningTier tier = selectTier(tiers, base);
+            BigDecimal rate = tier == null ? BigDecimal.ZERO : new BigDecimal(tier.getDailyEarningRate());
             BigDecimal amount = base.multiply(rate).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
             BigDecimal after = balance.add(amount);
             earned = earned.add(amount);
@@ -137,6 +146,14 @@ public class ComputeWalletService {
             date = date.plusDays(1);
         }
         update(customerId, balance, earned);
+    }
+
+    private ComputeWalletEarningTier selectTier(List<ComputeWalletEarningTier> tiers, BigDecimal balance) {
+        for (int index = tiers.size() - 1; index >= 0; index--) {
+            ComputeWalletEarningTier tier = tiers.get(index);
+            if (new BigDecimal(tier.getMinimumBalance()).compareTo(balance) <= 0) return tier;
+        }
+        return null;
     }
 
     public PageResult<ComputeWalletRecordVo> customerPage(ComputeWalletPageDto dto) {

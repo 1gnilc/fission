@@ -1,5 +1,7 @@
 package com.gnilc.fission.config;
 
+import com.gnilc.fission.compute.ComputeWalletSettingKeys;
+
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
 import com.gnilc.auth.authn.servlet.config.ServletAuthenticationAutoConfiguration;
 import com.gnilc.auth.authz.config.AuthorizationAutoConfiguration;
@@ -66,6 +68,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
         excludeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = Configuration.class))
 @EnableConfigurationProperties({Ip2LocationProperties.class, PaymentProperties.class})
 @Import({
+        ComputeWalletSettingKeys.class,
         Ip2LocationService.class,
         LongNumberJacksonConfiguration.class,
         MyMetaObjectHandler.class,

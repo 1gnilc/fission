@@ -3,7 +3,7 @@
   "name": "Compute Wallet",
   "balance": "Ìwọ̀ntúnwọ̀nsì Compute Wallet",
   "earningTotal": "Àpapọ̀ èrè ìṣírò",
-  "rate": "Oṣuwọn èrè ojoojúmọ́",
+  "rate": "Ìwọ̀n èrè ojoojúmọ́ lọwọlọwọ",
   "store": "Fi owó pamọ́",
   "takeOut": "Yọ owó",
   "records": "Àkọsílẹ̀ Compute Wallet",
@@ -37,5 +37,15 @@
   "emptyHint": "Àkọsílẹ̀ fífi owó pamọ́, yíyọ owó àti èrè yóò hàn níbí.",
   "cancel": "Fagilé",
   "passwordPrompt": "Tẹ ọ̀rọ̀ aṣínà ìsanwó rẹ láti jẹ́rìí.",
-  "openWallet": "Ṣí àpamọ́"
+  "openWallet": "Ṣí àpamọ́",
+  "viewTiers": "Wo àwọn ipele èrè",
+  "tiersTitle": "Àwọn ipele èrè",
+  "tierFrom": "Láti {amount}",
+  "currentTier": "Ipele lọwọlọwọ",
+  "noMatchedTier": "Kò sí ipele tó bá iye yìí mu. Ìwọ̀n èrè ojoojúmọ́ jẹ́ 0%.",
+  "tierBalance": "Iye owó àpamọ́",
+  "tierRate": "Ìwọ̀n èrè",
+  "closeTiers": "Pa àwọn ipele èrè",
+  "tierRange": "{minimum} – {maximum}",
+  "estimatedTodayEarnings": "Èrè tí a fojú díwọ̀n lónìí"
 }

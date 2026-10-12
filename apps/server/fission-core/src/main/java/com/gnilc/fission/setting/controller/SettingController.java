@@ -17,8 +17,6 @@ import com.gnilc.fission.setting.entity.vo.SettingLogVo;
 import com.gnilc.fission.setting.entity.vo.WithdrawalSettingVo;
 import com.gnilc.fission.setting.entity.vo.WorkSettingVo;
 import com.gnilc.fission.setting.service.SettingService;
-import com.gnilc.fission.setting.entity.dto.ComputeWalletSettingDto;
-import com.gnilc.fission.setting.entity.vo.ComputeWalletSettingVo;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,16 +33,6 @@ public class SettingController {
     /** 创建 Setting API Controller。 */
     public SettingController(SettingService settingService) {
         this.settingService = settingService;
-    }
-
-    @PostMapping("/compute-wallet")
-    public R<ComputeWalletSettingVo> getComputeWalletSetting() {
-        return R.success(settingService.getComputeWalletSetting());
-    }
-    @PostMapping("/compute-wallet/update")
-    public R<?> updateComputeWalletSetting(@RequestBody ComputeWalletSettingDto dto) {
-        settingService.updateComputeWalletSetting(dto);
-        return R.success();
     }
 
     /** 查询 Reg Setting。 */

@@ -3,7 +3,7 @@
   "name": "算力钱包",
   "balance": "算力钱包余额",
   "earningTotal": "算力收益金额",
-  "rate": "日收益率",
+  "rate": "当前日收益率",
   "store": "存入",
   "takeOut": "取出",
   "records": "算力钱包记录",
@@ -37,5 +37,15 @@
   "emptyHint": "存入、取出和收益记录都会显示在这里。",
   "cancel": "取消",
   "passwordPrompt": "请输入支付密码确认本次操作",
-  "openWallet": "查看钱包"
+  "openWallet": "查看钱包",
+  "viewTiers": "查看收益阶梯",
+  "tiersTitle": "收益阶梯",
+  "tierFrom": "{amount} 起",
+  "currentTier": "当前档位",
+  "noMatchedTier": "当前余额没有匹配档位，日收益率为0%。",
+  "tierBalance": "钱包余额",
+  "tierRate": "日收益率",
+  "closeTiers": "关闭收益阶梯",
+  "tierRange": "{minimum} – {maximum}",
+  "estimatedTodayEarnings": "预计今日收益"
 }

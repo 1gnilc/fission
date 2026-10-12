@@ -34,8 +34,11 @@ import { useAuthStore, useThemeStore } from '#/stores';
 import {
   compareMoneyStrings,
   formatNairaString,
+  multiplyMoneyByPercentage,
   parseNairaMinorUnits,
 } from '#/utils/money';
+
+import EarningTierSheet from './components/earning-tier-sheet.vue';
 
 gsap.registerPlugin(ScrollTrigger);
 const pageElement = ref<HTMLElement>();
@@ -45,6 +48,14 @@ const router = useRouter();
 const auth = useAuthStore();
 const theme = useThemeStore();
 const wallet = ref<ComputeWallet>();
+const estimatedTodayEarnings = computed(() =>
+  wallet.value
+    ? multiplyMoneyByPercentage(
+        wallet.value.balance,
+        wallet.value.dailyEarningRate,
+      )
+    : '0.00',
+);
 const loading = ref(true);
 const refreshing = ref(false);
 const failed = ref(false);
@@ -62,6 +73,7 @@ const types: ('ALL' | ComputeWalletRecordType)[] = [
 let nextPage = 1;
 let recordRequest = 0;
 const sheetOpen = ref(false);
+const tiersOpen = ref(false);
 const operation = ref<'store' | 'takeOut'>('store');
 const actionMessageKeys = {
   store: 'computeWallet.store',
@@ -405,24 +417,40 @@ onBeforeUnmount(() => motion?.revert());
           </van-button>
         </div>
         <dl class="compute-wallet__metrics">
-          <div>
+          <div class="compute-wallet__metric">
+            <dt>
+              {{ t('computeWallet.rate') }}
+            </dt>
+            <dd>
+              <button
+                type="button"
+                class="compute-wallet__rate-button"
+                :aria-label="t('computeWallet.viewTiers')"
+                @click="tiersOpen = true"
+              >
+                {{ wallet.dailyEarningRate }}<span>%</span>
+                <van-icon name="arrow" aria-hidden="true" />
+              </button>
+            </dd>
+          </div>
+          <div class="compute-wallet__metric compute-wallet__metric--estimate">
+            <dt>{{ t('computeWallet.estimatedTodayEarnings') }}</dt>
+            <dd
+              class="compute-wallet__estimate-value"
+              :class="{
+                'compute-wallet__estimate-value--compact':
+                  money(estimatedTodayEarnings).length > 12,
+              }"
+            >
+              {{ money(estimatedTodayEarnings) }}
+            </dd>
+          </div>
+          <div class="compute-wallet__metric compute-wallet__metric--total">
             <dt>
               <van-icon name="chart-trending-o" aria-hidden="true" />
               {{ t('computeWallet.earningTotal') }}
             </dt>
-            <dd>
-              {{ money(wallet.earningTotal) }}
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <van-icon name="bar-chart-o" aria-hidden="true" />
-              {{ t('computeWallet.rate') }}
-            </dt>
-            <dd>
-              {{ wallet.dailyEarningRate }}
-              <span>%</span>
-            </dd>
+            <dd>{{ money(wallet.earningTotal) }}</dd>
           </div>
         </dl>
         <details class="compute-wallet__rules" @toggle="refreshScrollLayout">
@@ -639,6 +667,7 @@ onBeforeUnmount(() => motion?.revert());
         </form>
       </section>
     </van-popup>
+    <EarningTierSheet v-if="wallet" v-model:show="tiersOpen" :wallet="wallet" />
     <van-dialog
       v-model:show="passwordOpen"
       class="compute-wallet__verification-dialog"
@@ -701,6 +730,32 @@ onBeforeUnmount(() => motion?.revert());
   padding: 0 0 24px;
   overflow-x: clip;
   background: var(--color-canvas);
+
+  &__rate-button {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+
+    .van-icon {
+      margin-left: 5px;
+      font-size: 13px;
+      color: var(--wallet-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
+  }
 
   &__title {
     margin: 0;
@@ -871,24 +926,12 @@ onBeforeUnmount(() => motion?.revert());
 
   &__metrics {
     display: grid;
-    grid-template-rows: auto auto;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 8px 12px;
-    padding: 2px 2px 22px;
+    grid-template-rows: auto auto auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 16px;
+    padding: 2px 2px 16px;
     margin: 8px var(--page-inset) 0;
     border-bottom: 1px solid var(--wallet-line);
-
-    > div {
-      display: grid;
-      grid-template-rows: subgrid;
-      grid-row: span 2;
-      min-width: 0;
-    }
-
-    > div + div {
-      padding-left: 18px;
-      border-left: 1px solid var(--wallet-line);
-    }
 
     dt {
       display: flex;
@@ -906,6 +949,10 @@ onBeforeUnmount(() => motion?.revert());
     }
 
     dd {
+      display: flex;
+      align-items: center;
+      align-self: baseline;
+      min-height: 44px;
       margin: 0;
       font-size: 25px;
       font-weight: 500;
@@ -917,6 +964,46 @@ onBeforeUnmount(() => motion?.revert());
         margin-left: 3px;
         font-size: 15px;
         color: var(--color-text-2);
+      }
+
+      &.compute-wallet__estimate-value--compact {
+        font-size: clamp(14px, 4.2vw, 18px);
+      }
+    }
+  }
+
+  &__estimate-value {
+    white-space: nowrap;
+  }
+
+  &__metric {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    min-width: 0;
+
+    &--estimate {
+      padding-left: 16px;
+      border-left: 1px solid var(--wallet-line);
+    }
+
+    &--total {
+      display: flex;
+      grid-row: auto;
+      grid-column: 1 / -1;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      margin-top: 8px;
+      border-top: 1px solid var(--wallet-line);
+
+      dd {
+        justify-content: flex-end;
+        min-width: 0;
+        min-height: 28px;
+        font-size: 18px;
+        text-align: right;
       }
     }
   }

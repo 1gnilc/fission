@@ -95,17 +95,19 @@ If any item fails, return to Branch 3 or Branch 5 instead of adding a compensati
 The leaf list routes changes; the catalog initializer and expected-catalog fixture own the exact grants.
 
 ```text
-Built-in Role Catalog (32)
+Built-in Role Catalog (33)
 ├── Baseline (2)
 │   ├── admin
 │   └── customer
+├── Compute Wallet (2)
+│   ├── compute-wallet:record:view
+│   └── compute-wallet:setting:manage
 ├── Customer (4)
 │   ├── customer:account:manage
 │   ├── customer:balance-and-earning:manage
 │   ├── customer:referral:manage
 │   └── customer:withdrawal-account:manage
-├── Finance (10)
-│   ├── finance:compute-wallet:view
+├── Finance (9)
 │   ├── finance:deposit:view
 │   ├── finance:deposit:process
 │   ├── finance:withdrawal:review
@@ -142,4 +144,4 @@ The migration-only Custom Role `setting:referral-level:manage` is not a built-in
 
 ## Frozen Decision
 
-ADR-0040 records the module-first catalog policy. Reopening a leaf or split requires an explicit new decision; ordinary feature implementation follows the tree without silently changing the policy.
+ADR-0040 records the module-first catalog policy. ADR-0050 records the independent Compute Wallet module and preserves its established record-viewing and rule-management separation. Reopening another leaf or split requires an explicit new decision; ordinary feature implementation follows the tree without silently changing the policy.

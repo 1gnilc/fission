@@ -40,6 +40,8 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 class AdminCapabilityRolesSchemaIT {
     private static final List<String> DEFAULT_ADMIN_ROLE_CODES = List.of(
             "admin",
+            "compute-wallet:record:view",
+            "compute-wallet:setting:manage",
             "content:about-us:manage",
             "content:announcement:manage",
             "content:banner:manage",
@@ -49,7 +51,6 @@ class AdminCapabilityRolesSchemaIT {
             "customer:balance-and-earning:manage",
             "customer:referral:manage",
             "customer:withdrawal-account:manage",
-            "finance:compute-wallet:view",
             "finance:deposit-amount:manage",
             "finance:deposit:process",
             "finance:deposit:view",
@@ -111,6 +112,58 @@ class AdminCapabilityRolesSchemaIT {
     }
 
     @Test
+    void computeWalletModuleUpgradePreservesEffectiveAccessAndCustomGrants() {
+        Long recordRole = jdbc.queryForObject("SELECT id FROM az_role WHERE code='compute-wallet:record:view'", Long.class);
+        Long settingsRole = jdbc.queryForObject("SELECT id FROM az_role WHERE code='compute-wallet:setting:manage'", Long.class);
+        Long financeRole = jdbc.queryForObject("SELECT id FROM az_role WHERE code='setting:payment-withdrawal:manage'", Long.class);
+        Long settingsPermission = jdbc.queryForObject("SELECT id FROM az_permission WHERE code='POST:/compute-wallet-admin/settings'", Long.class);
+        jdbc.update("UPDATE az_role SET code='finance:compute-wallet:view' WHERE id=?", recordRole);
+        jdbc.update("UPDATE az_permission SET code='POST:/setting/compute-wallet', target_identifier='/setting/compute-wallet' WHERE id=?", settingsPermission);
+        jdbc.update("UPDATE az_permission SET code='POST:/setting/compute-wallet/update', target_identifier='/setting/compute-wallet/update' WHERE code='POST:/compute-wallet-admin/settings/update'");
+        jdbc.update("INSERT INTO az_role_permission (del,create_time,role_id,permission_id) SELECT 0,UTC_TIMESTAMP(6),?,permission_id FROM az_role_permission WHERE role_id=? AND del=0", financeRole, settingsRole);
+        jdbc.update("INSERT INTO az_role_menu (del,create_time,role_id,menu_id) SELECT 0,UTC_TIMESTAMP(6),?,menu_id FROM az_role_menu binding JOIN az_menu menu ON menu.id=binding.menu_id WHERE binding.role_id=? AND menu.name IN ('ComputeWalletSetting','ComputeWalletSettingUpdate') AND binding.del=0", financeRole, settingsRole);
+        jdbc.update("DELETE FROM az_user_role WHERE role_id=?", settingsRole);
+        jdbc.update("DELETE FROM az_role_permission WHERE role_id=?", settingsRole);
+        jdbc.update("DELETE FROM az_role_menu WHERE role_id=?", settingsRole);
+        jdbc.update("DELETE FROM az_role WHERE id=?", settingsRole);
+        jdbc.update("UPDATE az_menu menu JOIN az_menu parent ON parent.name='Finance' SET menu.pid=parent.id, menu.path='/finance/compute-wallet', menu.component='/finance/compute-wallet/index' WHERE menu.name='ComputeWalletRecords'");
+        jdbc.update("UPDATE az_menu menu JOIN az_menu parent ON parent.name='System' SET menu.pid=parent.id, menu.path='/setting/compute-wallet', menu.component='/setting/compute-wallet/index' WHERE menu.name='ComputeWalletSetting'");
+        jdbc.update("UPDATE az_menu SET access_code='setting:compute-wallet:update' WHERE name='ComputeWalletSettingUpdate'");
+        jdbc.update("DELETE binding FROM az_role_menu binding JOIN az_menu menu ON menu.id=binding.menu_id WHERE menu.name='ComputeWallet'");
+        jdbc.update("DELETE FROM az_menu WHERE name='ComputeWallet'");
+        jdbc.update("INSERT INTO az_role_menu (del,create_time,role_id,menu_id) SELECT 0,UTC_TIMESTAMP(6),?,id FROM az_menu WHERE name='Finance'", recordRole);
+        jdbc.update("INSERT INTO az_user (del,create_time) VALUES (0,UTC_TIMESTAMP(6))");
+        Long manager = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        jdbc.update("INSERT INTO az_user_role (del,create_time,user_id,role_id) VALUES (0,UTC_TIMESTAMP(6),?,?)", manager, financeRole);
+        jdbc.update("INSERT INTO az_role (del,create_time,code,name,built_in) VALUES (0,UTC_TIMESTAMP(6),'wallet-custom-read','Wallet custom read',0)");
+        Long customRole = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        jdbc.update("INSERT INTO az_role_permission (del,create_time,role_id,permission_id) VALUES (0,UTC_TIMESTAMP(6),?,?)", customRole, settingsPermission);
+        jdbc.update("INSERT INTO az_role_menu (del,create_time,role_id,menu_id) SELECT 0,UTC_TIMESTAMP(6),?,id FROM az_menu WHERE name='ComputeWalletSetting'", customRole);
+        var before = effectivePermissionIds(manager);
+        var configuration = jdbc.queryForObject("SELECT value FROM nv_setting WHERE name='COMPUTE_WALLET_EARNING_TIERS'", String.class);
+        var balances = jdbc.queryForList("SELECT id,balance,compute_wallet_balance,compute_earning_total FROM nv_customer ORDER BY id");
+        String migration = "sql/schema/upgrade/compute-wallet/2026-10-05-independent-module.sql";
+        runScript(migration);
+        assertThat(effectivePermissionIds(manager)).isEqualTo(before);
+        assertThat(jdbc.queryForObject("SELECT id FROM az_role WHERE code='compute-wallet:record:view'", Long.class)).isEqualTo(recordRole);
+        assertThat(jdbc.queryForList("SELECT permission_id FROM az_role_permission WHERE role_id=? AND del=0", Long.class, customRole)).containsExactly(settingsPermission);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM az_role_menu binding JOIN az_menu menu ON menu.id=binding.menu_id WHERE binding.role_id=? AND menu.name='ComputeWallet' AND binding.del=0", Integer.class, customRole)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT value FROM nv_setting WHERE name='COMPUTE_WALLET_EARNING_TIERS'", String.class)).isEqualTo(configuration);
+        assertThat(jdbc.queryForList("SELECT id,balance,compute_wallet_balance,compute_earning_total FROM nv_customer ORDER BY id")).isEqualTo(balances);
+        var bindings = jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id");
+        runScript(migration);
+        assertThat(jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id")).isEqualTo(bindings);
+        assertThat(effectivePermissionIds(manager)).isEqualTo(before);
+        runScript("sql/schema/21_admin_capability_roles.sql");
+        assertThat(activeBuiltInCatalog(jdbc)).containsExactlyInAnyOrderElementsOf(expectedBuiltInRoleCatalog());
+        assertThat(effectivePermissionIds(manager)).isEqualTo(before);
+    }
+
+    private List<Long> effectivePermissionIds(Long userId) {
+        return jdbc.queryForList("SELECT DISTINCT binding.permission_id FROM az_user_role assignment JOIN az_role_permission binding ON binding.role_id=assignment.role_id WHERE assignment.user_id=? AND assignment.del=0 AND binding.del=0 ORDER BY binding.permission_id", Long.class, userId);
+    }
+
+    @Test
     void bankSynchronizationUpgradeAddsOnlyItsManagementGrantsAndCanRepeat() {
         var assignments = jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id");
         jdbc.update("DELETE binding FROM az_role_permission binding JOIN az_permission permission ON permission.id=binding.permission_id WHERE permission.code='POST:/payment-bank/synchronize'");
@@ -139,7 +192,7 @@ class AdminCapabilityRolesSchemaIT {
     void currentSchemaDefinesModuleRolesWithoutJobOrActionRoles() {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM az_role WHERE del = 0", Integer.class))
-                .isEqualTo(32);
+                .isEqualTo(33);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_permission binding
@@ -157,7 +210,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(166);
+                """, Integer.class)).isEqualTo(167);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role
@@ -250,7 +303,8 @@ class AdminCapabilityRolesSchemaIT {
     void moduleCatalogKeepsTheConfirmedCompleteAndSeparatedResponsibilities() {
         assertThat(activeRoleCount("setting:%")).isEqualTo(4);
         assertThat(activeRoleCount("customer:%")).isEqualTo(4);
-        assertThat(activeRoleCount("finance:%")).isEqualTo(10);
+        assertThat(activeRoleCount("finance:%")).isEqualTo(9);
+        assertThat(activeRoleCount("compute-wallet:%")).isEqualTo(2);
         assertThat(activeRoleCount("content:%")).isEqualTo(4);
         assertThat(activeRoleCount("market:%")).isEqualTo(2);
 

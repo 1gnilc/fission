@@ -3,7 +3,7 @@
   "name": "Compute Wallet",
   "balance": "Kuɗin Compute Wallet",
   "earningTotal": "Jimillar ribar ƙididdiga",
-  "rate": "Adadin ribar kullum",
+  "rate": "Kason yau na yanzu",
   "store": "Saka kuɗi",
   "takeOut": "Cire kuɗi",
   "records": "Bayanan Compute Wallet",
@@ -37,5 +37,15 @@
   "emptyHint": "Bayanan saka kuɗi, cire kuɗi da riba za su bayyana a nan.",
   "cancel": "Soke",
   "passwordPrompt": "Shigar da kalmar sirrin biyan kuɗi don tabbatarwa.",
-  "openWallet": "Buɗe walat"
+  "openWallet": "Buɗe walat",
+  "viewTiers": "Duba matakan riba",
+  "tiersTitle": "Matakan riba",
+  "tierFrom": "Daga {amount}",
+  "currentTier": "Mataki na yanzu",
+  "noMatchedTier": "Babu matakin da ya dace da wannan kuɗi. Kason ribar yau shi ne 0%.",
+  "tierBalance": "Kuɗin walat",
+  "tierRate": "Kason yau",
+  "closeTiers": "Rufe matakan riba",
+  "tierRange": "{minimum} – {maximum}",
+  "estimatedTodayEarnings": "Ribar yau da aka ƙiyasta"
 }
