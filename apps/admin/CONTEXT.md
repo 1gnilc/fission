@@ -74,7 +74,7 @@ The Admin System is the operator-facing surface for identity and access, editori
 
 **Pending Withdrawal**: A Withdrawal counted as Pending Work while its Withdrawal Status is `PENDING`, `APPROVED`, `TRANSFER_INITIATING`, `TRANSFERRING`, or `TRANSFER_RETRY_PENDING`. The count does not claim, lock, or transition a Withdrawal. _Avoid_: Unpaid Withdrawal, Failed Withdrawal
 
-**Batch Withdrawal Processing**: An Admin operation that applies approval, rejection, or initiation of a new Transfer Attempt independently to selected Withdrawals. Each Withdrawal retains its own result and committed effects; a business failure for one does not prevent processing the remaining selection.
+**Batch Withdrawal Processing**: An Admin operation that applies approval, rejection, or initiation of a new Transfer Attempt independently to selected Withdrawals. Each Withdrawal retains its own result and committed effects; a business failure for one does not prevent processing the remaining selection. Transfer selection requires a current enabled compatible Payment Channel. Confirmation rechecks selected Withdrawals and skips those without a channel. A channel-query failure leaves that Withdrawal unexecuted. Skipping or leaving a Withdrawal unexecuted does not change its Withdrawal Status or release its Withdrawal Hold.
 
 ### Settings
 

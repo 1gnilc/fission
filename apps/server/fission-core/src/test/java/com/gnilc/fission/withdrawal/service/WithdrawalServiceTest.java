@@ -179,7 +179,7 @@ class WithdrawalServiceTest {
         bank.setName("Example Bank");
         bank.setEnabled(true);
         when(banks.getById(44L)).thenReturn(bank);
-        when(banks.hasProviderBankCodes(44L)).thenReturn(true);
+        when(banks.hasEnabledTransferChannel(44L)).thenReturn(true);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
         option.setAmount(new BigDecimal("3000"));
         when(amountOptions.getByAmount(new BigDecimal("3000"))).thenReturn(option);
@@ -231,7 +231,7 @@ class WithdrawalServiceTest {
         bank.setName("Example Bank");
         bank.setEnabled(true);
         when(banks.getById(44L)).thenReturn(bank);
-        when(banks.hasProviderBankCodes(44L)).thenReturn(true);
+        when(banks.hasEnabledTransferChannel(44L)).thenReturn(true);
         WithdrawalAmountOptionBo option = new WithdrawalAmountOptionBo();
         option.setAmount(new BigDecimal("30001"));
         when(amountOptions.getByAmount(new BigDecimal("30001"))).thenReturn(option);

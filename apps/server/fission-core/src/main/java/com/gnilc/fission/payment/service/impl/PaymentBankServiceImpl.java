@@ -51,6 +51,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 @Slf4j
@@ -59,6 +60,14 @@ public class PaymentBankServiceImpl
         extends ServiceImpl<PaymentBankDao, PaymentBankBo>
         implements PaymentBankService {
     private static final int MAX_IMPORT_ROWS = 1000;
+    private static final String ENABLED_TRANSFER_CHANNEL_QUERY = """
+            SELECT 1
+              FROM nv_payment_provider_bank_code code
+              JOIN nv_payment_channel channel ON channel.provider = code.provider
+             WHERE code.payment_bank_id = nv_payment_bank.id
+               AND channel.enabled = 1
+               AND channel.del = 0
+            """;
 
     private final PaymentProviderBankCodeService providerBankCodeService;
     private final I18nMessageService i18nMessageService;
@@ -226,8 +235,7 @@ public class PaymentBankServiceImpl
                 ? new PaymentBankPageDto() : dto;
         IPage<PaymentBankBo> page = lambdaQuery()
                 .eq(PaymentBankBo::getEnabled, true)
-                .exists("SELECT 1 FROM nv_payment_provider_bank_code code "
-                        + "WHERE code.payment_bank_id = nv_payment_bank.id")
+                .exists(ENABLED_TRANSFER_CHANNEL_QUERY)
                 .like(StringUtils.isNotBlank(query.getName()),
                         PaymentBankBo::getName, query.getName())
                 .orderByAsc(PaymentBankBo::getName)
@@ -243,6 +251,25 @@ public class PaymentBankServiceImpl
     public boolean hasProviderBankCodes(Long paymentBankId) {
         return providerBankCodeService.count(Wrappers.<PaymentProviderBankCodeBo>lambdaQuery()
                 .eq(PaymentProviderBankCodeBo::getPaymentBankId, paymentBankId)) > 0;
+    }
+
+    @Override
+    public boolean hasEnabledTransferChannel(Long paymentBankId) {
+        return count(Wrappers.<PaymentBankBo>lambdaQuery()
+                .eq(PaymentBankBo::getId, paymentBankId)
+                .exists(ENABLED_TRANSFER_CHANNEL_QUERY)) > 0;
+    }
+
+    @Override
+    public Set<Long> findBankIdsWithEnabledTransferChannels(Set<Long> paymentBankIds) {
+        if (paymentBankIds.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(lambdaQuery()
+                .select(PaymentBankBo::getId)
+                .in(PaymentBankBo::getId, paymentBankIds)
+                .exists(ENABLED_TRANSFER_CHANNEL_QUERY)
+                .list().stream().map(PaymentBankBo::getId).toList());
     }
 
     @Override

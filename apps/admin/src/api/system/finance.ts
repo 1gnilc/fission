@@ -269,6 +269,7 @@ export namespace FinanceApi {
     reviewTime: null | string;
     status: WithdrawalStatus;
     terminationReason: null | string;
+    transferChannelAvailable: boolean;
     transferAttempts?: TransferAttempt[];
   }
 

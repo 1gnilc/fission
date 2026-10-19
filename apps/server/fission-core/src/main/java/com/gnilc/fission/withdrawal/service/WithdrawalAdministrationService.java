@@ -116,6 +116,8 @@ public class WithdrawalAdministrationService {
         AdminWithdrawalDetailVo result = withdrawalDao.selectAdminDetail(id);
         Preconditions.checkCondition(result != null,
                 i18nMessageService.get("system.withdrawal.notFound"));
+        result.setTransferChannelAvailable(paymentBankService.hasEnabledTransferChannel(
+                result.getPaymentBankId()));
         List<PaymentTransactionBo> attempts =
                 paymentTransactionService.getTransferHistory(id);
         enrichOne(result, attempts);
@@ -268,15 +270,19 @@ public class WithdrawalAdministrationService {
             return;
         }
         List<Long> ids = withdrawals.stream().map(AdminWithdrawalVo::getId).toList();
+        Set<Long> supportedBanks = paymentBankService.findBankIdsWithEnabledTransferChannels(
+                Set.copyOf(withdrawals.stream().map(AdminWithdrawalVo::getPaymentBankId).toList()));
         Map<Long, List<PaymentTransactionBo>> byWithdrawal = new HashMap<>();
         for (PaymentTransactionBo attempt
                 : paymentTransactionService.getTransfersByWithdrawalIds(ids)) {
             byWithdrawal.computeIfAbsent(attempt.getRefId(), ignored ->
                     new ArrayList<>()).add(attempt);
         }
-        withdrawals.forEach(withdrawal -> enrichOne(
-                withdrawal,
-                byWithdrawal.getOrDefault(withdrawal.getId(), List.of())));
+        withdrawals.forEach(withdrawal -> {
+            withdrawal.setTransferChannelAvailable(supportedBanks.contains(withdrawal.getPaymentBankId()));
+            enrichOne(withdrawal,
+                    byWithdrawal.getOrDefault(withdrawal.getId(), List.of()));
+        });
     }
 
     private void enrichOne(

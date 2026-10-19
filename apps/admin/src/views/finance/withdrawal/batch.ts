@@ -13,7 +13,20 @@ const eligibleStatuses: Record<
 
 export function isWithdrawalBatchEligible(
   operation: WithdrawalBatchOperation,
-  withdrawal: Pick<FinanceApi.Withdrawal, 'status'>,
+  withdrawal: Pick<
+    FinanceApi.Withdrawal,
+    'status' | 'transferChannelAvailable'
+  >,
 ) {
-  return eligibleStatuses[operation].has(withdrawal.status);
+  return (
+    isWithdrawalBatchStatusEligible(operation, withdrawal.status) &&
+    (operation !== 'transfer' || withdrawal.transferChannelAvailable)
+  );
+}
+
+export function isWithdrawalBatchStatusEligible(
+  operation: WithdrawalBatchOperation,
+  status: FinanceApi.WithdrawalStatus,
+) {
+  return eligibleStatuses[operation].has(status);
 }

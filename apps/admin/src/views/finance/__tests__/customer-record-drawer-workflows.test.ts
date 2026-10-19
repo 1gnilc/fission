@@ -566,7 +566,7 @@ describe('customer record Drawer workflows', () => {
     expect(drawerOptions().onBeforeClose()).toBe(true);
   });
 
-  it('uses each withdrawal first compatible channel and blocks a missing channel', async () => {
+  it('uses each withdrawal first compatible channel and skips a missing channel', async () => {
     runtime.drawerData = {
       operation: 'transfer',
       withdrawals: [
@@ -582,13 +582,23 @@ describe('customer record Drawer workflows', () => {
           phone: '8000000002',
           status: 'APPROVED',
         },
+        {
+          dialCode: '234',
+          id: 'WITH-3',
+          phone: '8000000003',
+          status: 'APPROVED',
+        },
       ],
     };
     runtime.api.getWithdrawalTransferChannels
       .mockResolvedValueOnce([
         { id: 'CHANNEL-A', provider: 'suppay', title: 'A' },
       ])
-      .mockResolvedValueOnce([]);
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: 'CHANNEL-B', provider: 'nekpay', title: 'B' },
+        { id: 'CHANNEL-C', provider: 'nekpay', title: 'C' },
+      ]);
     const wrapper = mountDrawer(WithdrawalBatch);
     await drawerOptions().onOpenChange(true);
     await flushPromises();
@@ -596,6 +606,7 @@ describe('customer record Drawer workflows', () => {
     expect(runtime.api.getWithdrawalTransferChannels.mock.calls).toEqual([
       ['WITH-1', false],
       ['WITH-2', false],
+      ['WITH-3', false],
     ]);
     expect(wrapper.text()).toContain('page.finance.withdrawal.batch.noChannel');
     expect(
@@ -603,8 +614,20 @@ describe('customer record Drawer workflows', () => {
         wrapper,
         'page.finance.withdrawal.batch.confirm.transfer',
       ).attributes('disabled'),
-    ).toBeDefined();
+    ).toBeUndefined();
     expect(runtime.api.initiateWithdrawalTransfer).not.toHaveBeenCalled();
+    await button(
+      wrapper,
+      'page.finance.withdrawal.batch.confirm.transfer',
+    ).trigger('click');
+    await flushPromises();
+    expect(runtime.api.initiateWithdrawalTransfer.mock.calls).toEqual([
+      ['WITH-1', 'CHANNEL-A', false],
+      ['WITH-3', 'CHANNEL-B', false],
+    ]);
+    expect(wrapper.findAll('.withdrawal-batch__item')[1]?.text()).toContain(
+      'page.finance.withdrawal.batch.skipped',
+    );
   });
 
   it('submits an empty batch rejection reason as null', async () => {

@@ -157,7 +157,7 @@ public class WithdrawalAccountServiceImpl
                 i18nMessageService.get("system.payment.bank.binding.notFound"));
         Preconditions.checkCondition(Boolean.TRUE.equals(bank.getEnabled()),
                 i18nMessageService.get("system.payment.bank.binding.disabled"));
-        Preconditions.checkCondition(paymentBankService.hasProviderBankCodes(bank.getId()),
+        Preconditions.checkCondition(paymentBankService.hasEnabledTransferChannel(bank.getId()),
                 i18nMessageService.get("system.payment.bank.binding.unsupported"));
         return new AccountValues(validatedHolder, validatedNumber, bank.getId(), dialCode, phone);
     }
@@ -225,7 +225,7 @@ public class WithdrawalAccountServiceImpl
             unavailableReason = i18nMessageService.get("system.payment.bank.withdrawal.notFound");
         } else if (!Boolean.TRUE.equals(bank.getEnabled())) {
             unavailableReason = i18nMessageService.get("system.payment.bank.withdrawal.disabled");
-        } else if (!paymentBankService.hasProviderBankCodes(bank.getId())) {
+        } else if (!paymentBankService.hasEnabledTransferChannel(bank.getId())) {
             unavailableReason = i18nMessageService.get("system.payment.bank.withdrawal.unsupported");
         }
         result.setAvailable(unavailableReason == null);

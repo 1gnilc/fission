@@ -299,6 +299,15 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 List.of("customer:withdrawal-account:manage"));
         String limitedAuth = bearer(loginAsLimitedAdmin().getAccessToken());
         long paymentBankId = seedPaymentBank();
+        jdbc.update("""
+                INSERT INTO nv_payment_channel (
+                    del, create_time, title, provider, collection_channel_code, transfer_channel_code,
+                    mch_id, collection_secret, transfer_secret, enabled
+                ) VALUES (
+                    0, UTC_TIMESTAMP(6), 'Withdrawal Account Channel', 'nekpay', '520', '520',
+                    'test-merchant', 'collection-test-secret', 'transfer-test-secret', 1
+                )
+                """);
         String customerId = given()
                 .header("Authorization", limitedAuth)
                 .contentType(ContentType.JSON)

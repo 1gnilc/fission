@@ -68,7 +68,7 @@ class WithdrawalAccountServiceImplTest {
         PaymentBankBo bank = bank(44L);
         bank.setEnabled(enabled);
         when(banks.getById(44L)).thenReturn(exists ? bank : null);
-        when(banks.hasProviderBankCodes(44L)).thenReturn(supported);
+        when(banks.hasEnabledTransferChannel(44L)).thenReturn(supported);
 
         assertThatThrownBy(() -> accounts.bindCurrent(dto("123456")))
                 .isInstanceOf(IllegalConditionException.class)
@@ -84,7 +84,7 @@ class WithdrawalAccountServiceImplTest {
         account.setPaymentBankId(44L);
         when(accountQuery.one()).thenReturn(account);
         when(banks.getById(44L)).thenReturn(bank(44L));
-        when(banks.hasProviderBankCodes(44L)).thenReturn(false);
+        when(banks.hasEnabledTransferChannel(44L)).thenReturn(false);
 
         var result = accounts.getCurrent();
         assertThat(result.getBankName()).isEqualTo("Example Bank");
@@ -101,7 +101,7 @@ class WithdrawalAccountServiceImplTest {
         when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(PasswordVerifyResult.CORRECT);
         when(banks.getById(44L)).thenReturn(bank(44L));
-        when(banks.hasProviderBankCodes(44L)).thenReturn(true);
+        when(banks.hasEnabledTransferChannel(44L)).thenReturn(true);
         when(accountQuery.one()).thenReturn(null);
         doAnswer(invocation -> {
             WithdrawalAccountBo account = invocation.getArgument(0);
@@ -129,7 +129,7 @@ class WithdrawalAccountServiceImplTest {
         when(paymentPasswords.verifyPaymentPassword(7L, "123456"))
                 .thenReturn(PasswordVerifyResult.CORRECT);
         when(banks.getById(44L)).thenReturn(bank(44L));
-        when(banks.hasProviderBankCodes(44L)).thenReturn(true);
+        when(banks.hasEnabledTransferChannel(44L)).thenReturn(true);
         when(accountQuery.one()).thenReturn(existing);
         assertThatThrownBy(() -> accounts.bindCurrent(dto("123456")))
                 .isInstanceOf(IllegalConditionException.class);
@@ -144,7 +144,7 @@ class WithdrawalAccountServiceImplTest {
         CustomerBo customer = customer(7L);
         when(customerContext.requireCustomer(7L)).thenReturn(customer);
         when(banks.getById(44L)).thenReturn(bank(44L));
-        when(banks.hasProviderBankCodes(44L)).thenReturn(true);
+        when(banks.hasEnabledTransferChannel(44L)).thenReturn(true);
         when(accountQuery.one()).thenReturn(null);
         doAnswer(invocation -> {
             WithdrawalAccountBo account = invocation.getArgument(0);

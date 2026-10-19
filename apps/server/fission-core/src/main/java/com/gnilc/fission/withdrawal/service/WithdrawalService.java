@@ -94,7 +94,7 @@ public class WithdrawalService {
                 i18nMessageService.get("system.payment.bank.withdrawal.notFound"));
         Preconditions.checkCondition(Boolean.TRUE.equals(bank.getEnabled()),
                 i18nMessageService.get("system.payment.bank.withdrawal.disabled"));
-        Preconditions.checkCondition(paymentBankService.hasProviderBankCodes(bank.getId()),
+        Preconditions.checkCondition(paymentBankService.hasEnabledTransferChannel(bank.getId()),
                 i18nMessageService.get("system.payment.bank.withdrawal.unsupported"));
         BigDecimal amount;
         try {
