@@ -71,6 +71,19 @@ WHERE old_permission.del = 0;
 
 DROP TEMPORARY TABLE customer_operation_permission_rename;
 
+UPDATE az_role_permission binding
+JOIN az_permission permission ON permission.id = binding.permission_id
+SET binding.del = 1,
+    binding.update_time = UTC_TIMESTAMP(6)
+WHERE permission.code = 'GET:/customer/team-info/{id}'
+  AND binding.del = 0;
+
+UPDATE az_permission
+SET del = 1,
+    update_time = UTC_TIMESTAMP(6)
+WHERE code = 'GET:/customer/team-info/{id}'
+  AND del = 0;
+
 DROP TEMPORARY TABLE IF EXISTS customer_operation_menu_rename;
 CREATE TEMPORARY TABLE customer_operation_menu_rename (
     old_name varchar(255) NOT NULL,
@@ -215,7 +228,6 @@ VALUES
     ('POST:/team-customer/page', '/team-customer/page', 'POST'),
     ('POST:/customer/page', '/customer/page', 'POST'),
     ('GET:/customer/info/{id}', '/customer/info/{id}', 'GET'),
-    ('GET:/customer/team-info/{id}', '/customer/team-info/{id}', 'GET'),
     ('POST:/customer/team/page', '/customer/team/page', 'POST'),
     ('POST:/customer/password/replace', '/customer/password/replace', 'POST'),
     ('POST:/customer/payment-password/reset', '/customer/payment-password/reset', 'POST'),
@@ -279,6 +291,9 @@ VALUES
     ('CustomerList', 'Customer', 'menu', NULL, '/customer/list',
      '/customer/index', 'lucide:users', 10,
      'menu.customer.list.title'),
+    ('CustomerTeamMembers', 'Customer', 'menu', NULL, '/customer/:customerId/team',
+     '/customer/team-members/index', 'lucide:network', 20,
+     'menu.customer.teamMembers.title'),
     ('CustomerReplacePassword', 'CustomerList', 'button',
      'customer:password:replace', NULL, NULL, NULL, 1,
      'menu.customer.replacePassword'),
@@ -355,6 +370,10 @@ SET current_menu.del = 0,
     current_menu.update_time = UTC_TIMESTAMP(6)
 WHERE seed.parent_name = 'ROOT'
    OR parent.id IS NOT NULL;
+
+UPDATE az_menu
+SET hide_in_menu = 1, active_path = '/customer/list'
+WHERE name = 'CustomerTeamMembers';
 
 DROP TEMPORARY TABLE IF EXISTS customer_operation_i18n_seed;
 CREATE TEMPORARY TABLE customer_operation_i18n_seed (
@@ -444,6 +463,10 @@ VALUES
     ('menu.system.settingLog.title', 'zh-CN', '设置日志'),
     ('menu.customer.title', 'en-US', 'Customers'),
     ('menu.customer.title', 'zh-CN', '客户管理'),
+    ('menu.customer.teamMembers.title', 'en-US', 'Team members'),
+    ('menu.customer.teamMembers.title', 'zh-CN', '团队成员'),
+    ('menu.customer.teamMembers.title', 'ha-NG', 'Mambobin tawaga'),
+    ('menu.customer.teamMembers.title', 'yo-NG', 'Àwọn ọmọ ẹgbẹ́'),
     ('menu.customer.list.title', 'en-US', 'Customer List'),
     ('menu.customer.list.title', 'zh-CN', '客户列表'),
     ('menu.customer.list.title', 'ha-NG', 'Jerin abokan ciniki'),

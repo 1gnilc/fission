@@ -1,11 +1,8 @@
 package com.gnilc.fission.customer.service;
 
 import com.gnilc.common.utils.PageResult;
-import com.gnilc.fission.customer.entity.dto.CustomerTeamPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamOverviewDto;
-import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
-import com.gnilc.fission.customer.entity.vo.CustomerTeamInfoVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
 
@@ -22,12 +19,6 @@ public interface TeamCustomerService {
 
     /** 分页查询当前 Customer 指定层级的 Team Customers。 */
     PageResult<TeamCustomerVo> getTeamCustomerPage(TeamCustomerPageDto dto);
-
-    /** 分页查询 Customer Administration 使用的指定层级 Team Customers。 */
-    PageResult<CustomerTeamVo> getCustomerTeamPage(CustomerTeamPageDto dto);
-
-    /** 查询 Customer Administration 使用的 Team Info。 */
-    CustomerTeamInfoVo getCustomerTeamInfo(Long customerId);
 
     /** 查询指定 Customer 某一层级的 Team Customer 数量。 */
     long getTeamCustomerCount(Long customerId, Integer level);

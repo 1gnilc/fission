@@ -160,37 +160,9 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
     }
 
     @Test
-    void authorizedAdminReadsMinimalTeamInfoWithoutChangingCustomerDetail() {
+    void authorizedAdminReadsCustomerDetailWithTeamCounts() {
         TokenPair admin = loginAsDefaultAdmin();
         Long customerId = customerId();
-
-        Map<String, Object> teamInfo = given()
-                .header("Authorization", bearer(admin.getAccessToken()))
-                .get("/api/customer/team-info/{id}", customerId)
-                .then().statusCode(200)
-                .extract().path("data");
-
-        assertThat(teamInfo).containsOnlyKeys(
-                "invitationCode",
-                "referralTier",
-                "autoTier",
-                "qualifiedCount",
-                "directRegistrationCount",
-                "level1TeamCount",
-                "level1EverDepositedCustomerCount",
-                "level2TeamCount",
-                "level2EverDepositedCustomerCount",
-                "level3TeamCount",
-                "level3EverDepositedCustomerCount");
-        assertThat(teamInfo)
-                .containsEntry("qualifiedCount", "0")
-                .containsEntry("directRegistrationCount", "0")
-                .containsEntry("level1TeamCount", "0")
-                .containsEntry("level1EverDepositedCustomerCount", "0")
-                .containsEntry("level2TeamCount", "0")
-                .containsEntry("level2EverDepositedCustomerCount", "0")
-                .containsEntry("level3TeamCount", "0")
-                .containsEntry("level3EverDepositedCustomerCount", "0");
 
         Map<String, Object> detail = given()
                 .header("Authorization", bearer(admin.getAccessToken()))
@@ -274,7 +246,6 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
 
     @Test
     void customerRowsExposePersistentActivityAndEachMembersDirectReferrerPhone() {
-        Long rootId = customerId();
         registerCustomer("8051234591", "123456");
         Long levelOneId = customerId("8051234591");
         registerCustomer("8051234592", invitationCode(levelOneId));
@@ -309,12 +280,12 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "currentPage", 1,
-                        "customerId", rootId,
-                        "level", 2,
+                        "customerId", levelOneId,
                         "pageSize", 20))
                 .post("/api/customer/team/page")
                 .then().statusCode(200)
                 .body("data.list[0].id", equalTo(levelTwoId.toString()))
+                .body("data.list[0].depth", equalTo(1))
                 .body("data.list[0].referrerDialCode", equalTo("234"))
                 .body("data.list[0].referrerPhone", equalTo("8051234591"));
     }

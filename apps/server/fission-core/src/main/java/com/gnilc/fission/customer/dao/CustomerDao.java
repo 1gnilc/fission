@@ -2,6 +2,7 @@ package com.gnilc.fission.customer.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
+import com.gnilc.fission.customer.entity.vo.CustomerDescendantVo;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -43,4 +44,8 @@ public interface CustomerDao extends BaseMapper<CustomerBo> {
 
     List<CustomerBo> selectReferralAncestors(
             @Param("teamCustomerId") Long teamCustomerId);
+
+    List<Long> selectChildIds(@Param("referrerIds") List<Long> referrerIds);
+
+    List<CustomerDescendantVo> selectDescendants(@Param("ids") List<Long> ids);
 }

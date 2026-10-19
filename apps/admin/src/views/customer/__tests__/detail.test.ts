@@ -49,21 +49,6 @@ const runtime = vi.hoisted(() => ({
 vi.mock('#/api', () => runtime.api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
-vi.mock('../modules/team.vue', async () => {
-  const { defineComponent, h } = await import('vue');
-  return {
-    default: defineComponent({
-      props: {
-        customerId: { required: true, type: String },
-        level: { required: true, type: Number },
-      },
-      setup(props) {
-        return () => h('div', `team-${props.level}-${props.customerId}`);
-      },
-    }),
-  };
-});
-
 vi.mock('@vben/common-ui', async () => {
   const { defineComponent, h } = await import('vue');
   const Drawer = defineComponent({

@@ -1332,7 +1332,8 @@ test('Customer administration stays read-only and handles credential and detail 
   });
   const customerActions = customerActionRow.getByRole('button').last();
   await expect(customerRow).toContainText('+234 80666888');
-  await expect(customerRow).toContainText('NGN 0.00');
+  await expect(customerRow).toContainText('0.00');
+  await expect(customerRow).not.toContainText('NGN');
   await expect(detailButton).toBeVisible();
   await expect(customerActions).toBeVisible();
   await expect(
@@ -1547,4 +1548,180 @@ test('a dynamic Message Key is created without overwriting an existing resource'
   );
   const removeRetryBody = await readApiResponse(removeRetryResponse);
   expect(removeRetryBody.code).toBe(0);
+});
+
+test('Customer descendants use the hidden route, paginate and export all members', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const session = await loginSuccessfully(page, 'admin', '123456');
+  const headers = { Authorization: `Bearer ${session.accessToken}` };
+  const suffix = String(Date.now()).slice(-6);
+  async function register(index: number, invitationCode: string) {
+    const phone = `87${suffix}${String(index).padStart(2, '0')}`;
+    const registration = await page.request.post('/api/customer/register', {
+      data: { dialCode: '234', phone, password: 'Strong#456', invitationCode },
+    });
+    const registered = await readApiResponse(registration);
+    expect(registered.code).toBe(0);
+    const response = await page.request.post('/api/customer/page', {
+      headers,
+      data: { phone, currentPage: 1, pageSize: 20 },
+    });
+    const body = await readApiResponse<{
+      list: Array<{ id: string; phone: string }>;
+    }>(response);
+    const customer = body.data.list.find((row) => row.phone === phone);
+    if (!customer) throw new Error('Registered customer is missing');
+    const detail = await page.request.get(`/api/customer/info/${customer.id}`, {
+      headers,
+    });
+    const info = await readApiResponse<{ invitationCode: string }>(detail);
+    return { ...customer, invitationCode: info.data.invitationCode };
+  }
+  const root = await register(0, '666888');
+  const first = await register(1, root.invitationCode);
+  for (let index = 2; index <= 22; index++)
+    await register(index, root.invitationCode);
+  let parent = first;
+  for (let index = 23; index <= 26; index++)
+    parent = await register(index, parent.invitationCode);
+  const deepest = parent;
+  await page.goto('/customer/list');
+  await page.getByLabel(/Phone|手机号/u).fill(root.phone);
+  await page.getByRole('button', { name: /^(Search|搜索)$/u }).click();
+  const row = rowContaining(page, root.phone);
+  await expect(row).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('customer-actions.png'),
+    fullPage: true,
+  });
+  await expect(
+    page.getByRole('button', { name: /^(Team info|团队信息)$/u }),
+  ).toHaveCount(0);
+  const listResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/api/customer/team/page'),
+  );
+  await page.getByRole('button', { name: /^(Team members|团队)$/u }).click();
+  const firstPage = await readApiResponse<{
+    list: Array<{ depth: number }>;
+    totalCount: number;
+  }>(await listResponse);
+  expect(firstPage.data.totalCount).toBe(26);
+  expect(firstPage.data.list.every((member) => member.depth === 1)).toBe(true);
+  await expect(page).toHaveURL(new RegExp(`/customer/${root.id}/team$`, 'u'));
+  await expect(
+    page.getByRole('heading', { name: /^(Team members|团队成员)$/u }),
+  ).toHaveCount(0);
+  const header = page.locator('.customer-descendants__header');
+  const backButton = header.getByRole('button', {
+    name: /Back to customer list|返回客户列表/u,
+  });
+  await expect(header.getByText(/Customer ID:|客户 ID：/u)).toHaveCount(0);
+  await expect(backButton).toBeVisible();
+  await header.screenshot({
+    path: testInfo.outputPath('customer-descendants-header-desktop.png'),
+  });
+  const desktopViewport = page.viewportSize();
+  if (!desktopViewport) throw new Error('Desktop viewport is missing');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(backButton).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /^(Team members|团队成员)$/u }),
+  ).toHaveCount(0);
+  await header.screenshot({
+    path: testInfo.outputPath('customer-descendants-header-narrow.png'),
+  });
+  await page.setViewportSize(desktopViewport);
+  await expect(page.getByRole('columnheader')).toHaveText([
+    /^(Level|层级)$/u,
+    /^(Phone number|手机号)$/u,
+    /^(Referrer phone|邀请人手机号)$/u,
+    /^(Balance|余额)$/u,
+    /^(Compute Wallet balance|算力钱包余额)$/u,
+    /^(Compute earnings|算力收益金额)$/u,
+    /^(Total deposit amount|累计充值金额)$/u,
+    /^(Total withdrawal amount|累计提现金额)$/u,
+    /^(Active time|活跃时间)$/u,
+    /^(Real customer|真实客户)$/u,
+    /^(Registered|注册时间)$/u,
+  ]);
+  await expect(
+    page.getByRole('columnheader', {
+      name: /^(Nickname|昵称|Account status|账户状态)$/u,
+    }),
+  ).toHaveCount(0);
+  await expect(rowContaining(page, first.phone)).toContainText('0.00');
+  await expect(rowContaining(page, first.phone)).not.toContainText('NGN');
+  await page.screenshot({
+    path: testInfo.outputPath('customer-descendants-columns-left.png'),
+    fullPage: true,
+  });
+  const memberScrollbar = page.locator('.vxe-table--scroll-x-handle').first();
+  await memberScrollbar.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+  });
+  await expect(
+    page.getByRole('columnheader', { name: /^(Registered|注册时间)$/u }),
+  ).toBeInViewport();
+  await page.screenshot({
+    path: testInfo.outputPath('customer-descendants-columns-right.png'),
+    fullPage: true,
+  });
+  await memberScrollbar.evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+  await expect(
+    page.getByRole('columnheader', { name: /^(Level|层级)$/u }),
+  ).toBeInViewport();
+  await expect(
+    page.locator('aside').getByText(/^(Team members|团队成员)$/u),
+  ).toHaveCount(0);
+  const nextResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/api/customer/team/page'),
+  );
+  await page.locator('.vxe-pager--next-btn').click();
+  const next = await readApiResponse<{
+    list: Array<{ depth: number; id: string }>;
+  }>(await nextResponse);
+  expect(next.data.list).toContainEqual(
+    expect.objectContaining({ id: deepest.id, depth: 5 }),
+  );
+  await expect(rowContaining(page, deepest.phone)).toBeVisible();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /^(Export|导出)$/u }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(
+    new RegExp(
+      `^(Team members|团队成员)_${root.id}_\\d{4}-\\d{2}-\\d{2}_\\d{6}\\.xlsx$`,
+      'u',
+    ),
+  );
+  await download.saveAs(testInfo.outputPath('customer-team-members.xlsx'));
+  expect(await download.failure()).toBeNull();
+  await expect(page.locator('.vxe-pager--num-btn.is--active')).toHaveText('2');
+  await expect(rowContaining(page, deepest.phone)).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('customer-descendants.png'),
+    fullPage: true,
+  });
+  const subtreeResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/api/customer/team/page'),
+  );
+  await page.goto(`/customer/${first.id}/team`);
+  const subtree = await readApiResponse<{
+    list: Array<{ depth: number; id: string }>;
+    totalCount: number;
+  }>(await subtreeResponse);
+  expect(subtree.data.totalCount).toBe(4);
+  expect(subtree.data.list).toContainEqual(
+    expect.objectContaining({ id: deepest.id, depth: 4 }),
+  );
+  await expect(header.getByText(/Customer ID:|客户 ID：/u)).toHaveCount(0);
+  await page.reload();
+  await expect(rowContaining(page, deepest.phone)).toBeVisible();
+  await page
+    .getByRole('button', { name: /Back to customer list|返回客户列表/u })
+    .click();
+  await expect(page).toHaveURL(/\/customer\/list$/u);
 });

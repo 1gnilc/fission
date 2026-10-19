@@ -95,7 +95,6 @@
       "addBalance": "Add balance",
       "deductBalance": "Deduct balance",
       "detail": "Details",
-      "team": "Team",
       "manageWithdrawalAccount": "Manage withdrawal account",
       "enableAutomaticTier": "Enable automatic tier",
       "replacePassword": "Replace password",
@@ -104,7 +103,9 @@
       "setAgent": "Set as agent",
       "setNonAgent": "Set as non-agent",
       "updateDailyEarningRate": "Edit daily earning rate",
-      "updateReferralTier": "Change referral tier"
+      "updateReferralTier": "Change referral tier",
+      "teamMembers": "Team members",
+      "backToList": "Back to customer list"
     },
     "realCustomer": {
       "true": "Real customer",
@@ -138,7 +139,6 @@
       "balanceAddTitle": "Add Customer balance",
       "balanceDeductTitle": "Deduct Customer balance",
       "detailTitle": "Customer detail",
-      "teamTitle": "Customer team",
       "dailyEarningRateTitle": "Edit daily earning rate",
       "passwordTitle": "Replace Customer password",
       "referralTierTitle": "Change referral tier",
@@ -190,21 +190,15 @@
       "everDeposited": "Deposit status"
     },
     "team": {
-      "level1": "L1 ({teamCount}/{everDepositedCustomerCount})",
-      "level2": "L2 ({teamCount}/{everDepositedCustomerCount})",
-      "level3": "L3 ({teamCount}/{everDepositedCustomerCount})",
-      "countHint": "Team customers / ever-deposited customers",
+      "export": "Export",
       "phone": "Phone number",
       "referrerPhone": "Referrer phone",
-      "nickname": "Nickname",
       "realCustomer": "Real customer",
-      "status": "Account status",
       "depositTotal": "Total deposit amount",
       "withdrawTotal": "Total withdrawal amount",
       "registrationTime": "Registered",
-      "qualifiedDirect": "Qualified direct referral",
-      "qualified": "Qualified",
-      "unqualified": "Not qualified"
+      "title": "Team members",
+      "depth": "Level"
     },
     "validation": {
       "balanceAmount": "Enter an amount greater than 0, using at most 17 integer digits and 2 decimal places",
@@ -221,7 +215,6 @@
       "balanceAdjustmentWarning": "This action directly changes the Customer balance and creates the corresponding ledger entry. Verify the amount before submitting.",
       "balanceDeductSuccess": "Customer balance deducted",
       "detailFailed": "Customer detail could not be loaded",
-      "teamInfoFailed": "Customer team information could not be loaded",
       "dailyEarningRateSuccess": "Customer daily earning rate updated",
       "passwordSuccess": "Customer password replaced",
       "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set?",

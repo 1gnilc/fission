@@ -5,11 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addCustomerBalance,
   deductCustomerBalance,
+  getCustomerDescendantPage,
   getCustomerInfo,
   getCustomerPage,
   getCustomerSupportSettings,
-  getCustomerTeamInfo,
-  getCustomerTeamPage,
   getCustomerWithdrawalAccount,
   getRegSetting,
   getSettingLogPage,
@@ -97,16 +96,14 @@ describe('customer and Setting API contracts', () => {
       status: true,
     });
     await getCustomerInfo('7/unsafe');
-    await getCustomerTeamInfo('7/unsafe');
     await replaceCustomerPassword('7', 'Replaced#456');
     await resetCustomerPaymentPassword('7');
     await updateCustomerStatus('7', false);
     await updateCustomerRealCustomer('7', false);
     await updateCustomerAgent('7', true);
-    await getCustomerTeamPage({
+    await getCustomerDescendantPage({
       currentPage: 1,
       customerId: '7',
-      level: 2,
       pageSize: 20,
     });
     await addCustomerBalance({ amount: '25.50', customerId: '7' });
@@ -122,10 +119,7 @@ describe('customer and Setting API contracts', () => {
       paymentBankId: '44',
     });
 
-    expect(request.get.mock.calls).toEqual([
-      ['/customer/info/7%2Funsafe'],
-      ['/customer/team-info/7%2Funsafe'],
-    ]);
+    expect(request.get.mock.calls).toEqual([['/customer/info/7%2Funsafe']]);
     expect(request.post.mock.calls).toEqual([
       [
         '/customer/page',
@@ -151,7 +145,7 @@ describe('customer and Setting API contracts', () => {
       ['/customer/agent/update', { agent: true, customerId: '7' }],
       [
         '/customer/team/page',
-        { currentPage: 1, customerId: '7', level: 2, pageSize: 20 },
+        { currentPage: 1, customerId: '7', pageSize: 20 },
       ],
       ['/customer/balance/add', { amount: '25.50', customerId: '7' }],
       ['/customer/balance/deduct', { amount: '5.25', customerId: '7' }],

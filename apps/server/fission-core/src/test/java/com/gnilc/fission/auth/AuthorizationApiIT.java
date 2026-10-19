@@ -10,10 +10,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ContextConfiguration;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -258,7 +261,7 @@ class AuthorizationApiIT extends AdminApiTestSupport {
     }
 
     @Test
-    void everyCustomerManagementRoleCanReadTeamInfoButUnrelatedRoleCannot() {
+    void everyCustomerManagementRoleCanReadDescendantsButUnrelatedRoleCannot() {
         String managerAuth = bearer(loginAsDefaultAdmin().getAccessToken());
         String limitedAdminId = adminId(managerAuth, "limited");
         String limitedAuth = bearer(loginAsLimitedAdmin().getAccessToken());
@@ -274,21 +277,78 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 "customer:referral:manage",
                 "customer:withdrawal-account:manage")) {
             replaceRoles(managerAuth, limitedAdminId, List.of(roleCode));
-            given()
-                    .header("Authorization", limitedAuth)
-                    .get("/api/customer/team-info/{id}", customerId)
-                    .then()
-                    .statusCode(200)
+            assertDescendantNavigation(limitedAuth);
+            given().header("Authorization", limitedAuth).contentType(ContentType.JSON)
+                    .body(Map.of("customerId", customerId, "currentPage", 1, "pageSize", 20))
+                    .post("/api/customer/team/page").then().statusCode(200)
                     .body("code", equalTo(0));
         }
 
         replaceRoles(managerAuth, limitedAdminId, List.of("statistics:viewer"));
-        given()
-                .header("Authorization", limitedAuth)
-                .get("/api/customer/team-info/{id}", customerId)
-                .then()
-                .statusCode(403)
+        assertForbiddenPost(limitedAuth, "/api/customer/team/page");
+        given().header("Authorization", limitedAuth).get("/api/sys/admin/menu/routes")
+                .then().statusCode(200).body("data.name", not(hasItem("Customer")));
+    }
+
+    @Test
+    void descendantNavigationAndApiGrantsComposeAcrossCustomRoles() {
+        String managerAuth = bearer(loginAsDefaultAdmin().getAccessToken());
+        String limitedId = adminId(managerAuth, "limited");
+        String limitedAuth = bearer(loginAsLimitedAdmin().getAccessToken());
+        String customerId = jdbc.queryForObject(
+                "SELECT CAST(id AS CHAR) FROM nv_customer WHERE phone='8031234567'", String.class);
+        jdbc.update("""
+                INSERT INTO az_role (del,create_time,code,name,built_in)
+                VALUES (0,UTC_TIMESTAMP(6),'custom:customer-navigation','Customer navigation',0),
+                       (0,UTC_TIMESTAMP(6),'custom:customer-read','Customer read',0)
+                """);
+        jdbc.update("""
+                INSERT INTO az_role_menu (del,create_time,role_id,menu_id)
+                SELECT 0,UTC_TIMESTAMP(6),role.id,menu.id FROM az_role role
+                JOIN az_menu menu ON menu.name IN ('Customer','CustomerList') AND menu.del=0
+                WHERE role.code='custom:customer-navigation'
+                """);
+        jdbc.update("""
+                INSERT INTO az_role_permission (del,create_time,role_id,permission_id)
+                SELECT 0,UTC_TIMESTAMP(6),role.id,permission.id FROM az_role role
+                JOIN az_permission permission ON permission.code IN (
+                    'POST:/customer/page','POST:/customer/team/page')
+                    AND permission.del=0
+                WHERE role.code='custom:customer-read'
+                """);
+        new ResourceDatabasePopulator(
+                new ClassPathResource(
+                        "sql/schema/upgrade/customer/2026-10-18-customer-descendants.sql"))
+                .execute(Objects.requireNonNull(jdbc.getDataSource()));
+
+        replaceRoles(managerAuth, limitedId, List.of("custom:customer-navigation"));
+        assertDescendantNavigation(limitedAuth);
+        assertForbiddenPost(limitedAuth, "/api/customer/team/page");
+        replaceRoles(managerAuth, limitedId, List.of("custom:customer-read"));
+        given().header("Authorization", limitedAuth).get("/api/sys/admin/menu/routes")
+                .then().statusCode(200).body("data.name", not(hasItem("Customer")));
+        given().header("Authorization", limitedAuth).contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId)).post("/api/customer/team/page")
+                .then().statusCode(200).body("code", equalTo(0));
+        replaceRoles(managerAuth, limitedId,
+                List.of("custom:customer-navigation", "custom:customer-read"));
+        assertDescendantNavigation(limitedAuth);
+        given().header("Authorization", limitedAuth).contentType(ContentType.JSON)
+                .body(Map.of("customerId", customerId)).post("/api/customer/team/page")
+                .then().statusCode(200).body("code", equalTo(0));
+        given().contentType(ContentType.JSON).body(Map.of("customerId", customerId))
+                .post("/api/customer/team/page").then().statusCode(403)
                 .body("code", equalTo(20003));
+    }
+
+    private void assertDescendantNavigation(String auth) {
+        given().header("Authorization", auth).get("/api/sys/admin/menu/routes")
+                .then().statusCode(200).body("code", equalTo(0))
+                .body("data.find { it.name == 'Customer' }.children.name", hasItem("CustomerTeamMembers"))
+                .body("data.find { it.name == 'Customer' }.children.find { it.name == 'CustomerTeamMembers' }.path",
+                        equalTo("/customer/:customerId/team"))
+                .body("data.find { it.name == 'Customer' }.children.find { it.name == 'CustomerTeamMembers' }.meta.hideInMenu",
+                        equalTo(true));
     }
 
     @Test
@@ -325,8 +385,7 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                 .body(Map.of(
                         "currentPage", 1,
                         "pageSize", 10,
-                        "customerId", customerId,
-                        "level", 1))
+                        "customerId", customerId))
                 .post("/api/customer/team/page")
                 .then()
                 .statusCode(200)

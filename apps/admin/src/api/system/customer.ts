@@ -65,38 +65,25 @@ export namespace CustomerApi {
     referrerId?: string;
   }
 
-  export interface TeamInfo {
-    autoTier: boolean;
-    directRegistrationCount: string;
-    invitationCode: string;
-    level1EverDepositedCustomerCount: string;
-    level1TeamCount: string;
-    level2EverDepositedCustomerCount: string;
-    level2TeamCount: string;
-    level3EverDepositedCustomerCount: string;
-    level3TeamCount: string;
-    qualifiedCount: string;
-    referralTier: ReferralTier;
-  }
-
-  export interface TeamCustomer {
+  export interface Descendant {
+    activeTime?: string;
+    balance: string;
+    computeEarningTotal: string;
+    computeWalletBalance: string;
+    depth: number;
     depositTotal: string;
     dialCode: string;
     id: string;
-    nickname: string;
     phone: string;
     referrerDialCode?: string;
     referrerPhone?: string;
-    qualified?: boolean;
     realCustomer: boolean;
     registrationTime: string;
-    status: boolean;
     withdrawTotal: string;
   }
 
-  export interface TeamQuery extends PageParams {
+  export interface DescendantQuery extends PageParams {
     customerId: string;
-    level: 1 | 2 | 3;
   }
 
   export interface WithdrawalAccount {
@@ -146,12 +133,6 @@ export function getCustomerInfo(customerId: string) {
   );
 }
 
-export function getCustomerTeamInfo(customerId: string) {
-  return requestClient.get<CustomerApi.TeamInfo>(
-    `/customer/team-info/${encodeURIComponent(customerId)}`,
-  );
-}
-
 export function replaceCustomerPassword(
   customerId: string,
   newPassword: string,
@@ -192,8 +173,8 @@ export function updateCustomerAgent(customerId: string, agent: boolean) {
   });
 }
 
-export function getCustomerTeamPage(params: CustomerApi.TeamQuery) {
-  return requestClient.post<PageResult<CustomerApi.TeamCustomer>>(
+export function getCustomerDescendantPage(params: CustomerApi.DescendantQuery) {
+  return requestClient.post<PageResult<CustomerApi.Descendant>>(
     '/customer/team/page',
     params,
   );

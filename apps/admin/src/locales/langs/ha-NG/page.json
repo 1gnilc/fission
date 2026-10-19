@@ -114,7 +114,6 @@
       "addBalance": "Ƙara ma'auni",
       "deductBalance": "Rage ma'auni",
       "detail": "Cikakkun bayanai",
-      "team": "Ƙungiya",
       "manageWithdrawalAccount": "Sarrafa Withdrawal Account",
       "enableAutomaticTier": "Kunna mataki na atomatik",
       "replacePassword": "Sauya kalmar sirri",
@@ -123,7 +122,9 @@
       "setAgent": "Saita a matsayin agent",
       "setNonAgent": "Saita a matsayin ba agent ba",
       "updateDailyEarningRate": "Gyara daily earning rate",
-      "updateReferralTier": "Canja matakin referral"
+      "updateReferralTier": "Canja matakin referral",
+      "teamMembers": "Mambobin tawaga",
+      "backToList": "Koma jerin abokan ciniki"
     },
     "realCustomer": {
       "true": "Kwastoma na gaske",
@@ -157,7 +158,6 @@
       "balanceAddTitle": "Ƙara ma'aunin Customer",
       "balanceDeductTitle": "Rage ma'aunin Customer",
       "detailTitle": "Cikakkun bayanan Customer",
-      "teamTitle": "Ƙungiyar Customer",
       "dailyEarningRateTitle": "Gyara daily earning rate",
       "passwordTitle": "Sauya kalmar sirrin Customer",
       "referralTierTitle": "Canja matakin referral",
@@ -209,21 +209,15 @@
       "everDeposited": "Matsayin caji"
     },
     "team": {
-      "level1": "L1 ({teamCount}/{everDepositedCustomerCount})",
-      "level2": "L2 ({teamCount}/{everDepositedCustomerCount})",
-      "level3": "L3 ({teamCount}/{everDepositedCustomerCount})",
-      "countHint": "Kwastomomin ƙungiya / kwastomomin da suka taɓa ajiya",
+      "export": "Fitarwa",
       "phone": "Lambar waya",
       "referrerPhone": "Lambar wayar mai gayyata",
-      "nickname": "Laƙabi",
       "realCustomer": "Kwastoma na gaske",
-      "status": "Matsayin asusu",
       "depositTotal": "Jimillar adadin ajiya",
       "withdrawTotal": "Jimillar adadin cire kuɗi",
       "registrationTime": "Lokacin rajista",
-      "qualifiedDirect": "Gayyatar kai tsaye da ta cancanta",
-      "qualified": "Ya cancanta",
-      "unqualified": "Bai cancanta ba"
+      "title": "Mambobin tawaga",
+      "depth": "Matsayi"
     },
     "validation": {
       "balanceAmount": "Shigar da adadi sama da 0, mai lambobi har 17 kafin digo da 2 bayan digo",
@@ -240,7 +234,6 @@
       "balanceAdjustmentWarning": "Wannan aikin yana canza ma'aunin Customer kai tsaye kuma yana ƙirƙirar rijistar kuɗi. A tabbatar da adadin kafin aikawa.",
       "balanceDeductSuccess": "An rage ma'aunin Customer",
       "detailFailed": "Ba a iya loda cikakkun bayanan Customer ba",
-      "teamInfoFailed": "Ba a iya loda bayanan ƙungiyar Customer ba",
       "dailyEarningRateSuccess": "An sabunta daily earning rate na Customer",
       "passwordSuccess": "An sauya kalmar sirrin Customer",
       "paymentPasswordResetConfirm": "A sake saita kalmar sirrin biyan kuɗin {name} zuwa ba a saita ba?",

@@ -189,6 +189,138 @@ class AdminCapabilityRolesSchemaIT {
     }
 
     @Test
+    void descendantPageUpgradeRetiresTeamInfoAndPreservesCustomRoleOwnership() {
+        jdbc.update("""
+                INSERT INTO az_role (del,create_time,code,name,built_in)
+                VALUES (0,UTC_TIMESTAMP(6),'custom:customer-list','Customer auditor',0),
+                       (0,UTC_TIMESTAMP(6),'custom:unrelated','Unrelated auditor',0)
+                """);
+        jdbc.update("""
+                INSERT INTO az_role_menu (del,create_time,role_id,menu_id)
+                SELECT 0,UTC_TIMESTAMP(6),role.id,menu.id FROM az_role role
+                JOIN az_menu menu ON menu.name IN ('Customer','CustomerList')
+                WHERE role.code='custom:customer-list'
+                """);
+        jdbc.update("""
+                DELETE binding FROM az_role_menu binding
+                JOIN az_menu menu ON menu.id=binding.menu_id
+                WHERE menu.name='CustomerTeamMembers'
+                """);
+        jdbc.update("DELETE FROM az_menu WHERE name='CustomerTeamMembers'");
+        jdbc.update("DELETE FROM sys_i18n WHERE message_key='menu.customer.teamMembers.title'");
+        jdbc.update("""
+                INSERT INTO az_permission
+                    (del,create_time,code,name,target_identifier,target_qualifier,built_in)
+                VALUES (0,UTC_TIMESTAMP(6),'GET:/customer/team-info/{id}',
+                        'GET:/customer/team-info/{id}','/customer/team-info/{id}','GET',1)
+                """);
+        Long retiredPermissionId = jdbc.queryForObject(
+                "SELECT id FROM az_permission WHERE code='GET:/customer/team-info/{id}'", Long.class);
+        jdbc.update("""
+                INSERT INTO az_role_permission (del,create_time,role_id,permission_id)
+                SELECT 0,UTC_TIMESTAMP(6),id,? FROM az_role
+                WHERE code IN ('customer:account:manage','customer:balance-and-earning:manage',
+                               'customer:referral:manage','customer:withdrawal-account:manage',
+                               'custom:customer-list','custom:unrelated')
+                """, retiredPermissionId);
+        jdbc.update("""
+                INSERT INTO az_role_permission (del,create_time,role_id,permission_id)
+                SELECT 0,UTC_TIMESTAMP(6),role.id,permission.id FROM az_role role
+                JOIN az_permission permission ON permission.code='GET:/customer/info/{id}'
+                WHERE role.code IN ('custom:customer-list','custom:unrelated')
+                """);
+        jdbc.update("INSERT INTO az_user (del,create_time) VALUES (0,UTC_TIMESTAMP(6))");
+        Long customUserId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        jdbc.update("""
+                INSERT INTO az_user_role (del,create_time,user_id,role_id)
+                SELECT 0,UTC_TIMESTAMP(6),?,id FROM az_role
+                WHERE code IN ('custom:customer-list','custom:unrelated')
+                """, customUserId);
+        String unrelatedPermissionsQuery = "SELECT * FROM az_permission WHERE id<>? ORDER BY id";
+        String unrelatedBindingsQuery = "SELECT * FROM az_role_permission WHERE permission_id<>? ORDER BY id";
+        var permissions = jdbc.queryForList(unrelatedPermissionsQuery, retiredPermissionId);
+        var permissionBindings = jdbc.queryForList(unrelatedBindingsQuery, retiredPermissionId);
+        var unrelatedMenus = jdbc.queryForList("SELECT * FROM az_menu ORDER BY id");
+        var unrelatedMenuBindings = jdbc.queryForList("SELECT * FROM az_role_menu ORDER BY id");
+        var assignments = jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id");
+        String migration = "sql/schema/upgrade/customer/2026-10-18-customer-descendants.sql";
+        runScript(migration);
+        assertThat(activeBuiltInCatalog(jdbc)).containsExactlyInAnyOrderElementsOf(expectedBuiltInRoleCatalog());
+        assertThat(jdbc.queryForObject("SELECT del FROM az_permission WHERE id=?",
+                Integer.class, retiredPermissionId)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_role_permission WHERE permission_id=? AND del=1
+                """, Integer.class, retiredPermissionId)).isEqualTo(6);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_role_permission WHERE permission_id=? AND del=0
+                """, Integer.class, retiredPermissionId)).isZero();
+        assertThat(jdbc.queryForList(unrelatedPermissionsQuery, retiredPermissionId)).isEqualTo(permissions);
+        assertThat(jdbc.queryForList(unrelatedBindingsQuery, retiredPermissionId)).isEqualTo(permissionBindings);
+        assertThat(jdbc.queryForList("SELECT * FROM az_menu WHERE name<>'CustomerTeamMembers' ORDER BY id"))
+                .isEqualTo(unrelatedMenus);
+        assertThat(jdbc.queryForList("""
+                SELECT binding.* FROM az_role_menu binding
+                JOIN az_menu menu ON menu.id=binding.menu_id
+                WHERE menu.name<>'CustomerTeamMembers' ORDER BY binding.id
+                """)).isEqualTo(unrelatedMenuBindings);
+        assertThat(jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id")).isEqualTo(assignments);
+        assertThat(roleMenuNames("custom:customer-list"))
+                .containsExactlyInAnyOrder("Customer", "CustomerList", "CustomerTeamMembers");
+        assertThat(roleMenuNames("custom:unrelated")).isEmpty();
+        assertThat(jdbc.queryForMap("""
+                SELECT menu.path,menu.component,menu.hide_in_menu,menu.keep_alive,
+                       menu.active_path,parent.name AS parent_name
+                FROM az_menu menu JOIN az_menu parent ON parent.id=menu.pid
+                WHERE menu.name='CustomerTeamMembers'
+                """))
+                .containsEntry("path", "/customer/:customerId/team")
+                .containsEntry("component", "/customer/team-members/index")
+                .containsEntry("hide_in_menu", true)
+                .containsEntry("keep_alive", false)
+                .containsEntry("active_path", "/customer/list")
+                .containsEntry("parent_name", "Customer");
+        var allPermissions = jdbc.queryForList("SELECT * FROM az_permission ORDER BY id");
+        var allPermissionBindings = jdbc.queryForList("SELECT * FROM az_role_permission ORDER BY id");
+        var menus = jdbc.queryForList("SELECT * FROM az_menu ORDER BY id");
+        var bindings = jdbc.queryForList("SELECT * FROM az_role_menu ORDER BY id");
+        var messages = jdbc.queryForList("SELECT * FROM sys_i18n ORDER BY id");
+        runScript(migration);
+        assertThat(jdbc.queryForList("SELECT * FROM az_menu ORDER BY id")).isEqualTo(menus);
+        assertThat(jdbc.queryForList("SELECT * FROM az_role_menu ORDER BY id")).isEqualTo(bindings);
+        assertThat(jdbc.queryForList("SELECT * FROM sys_i18n ORDER BY id")).isEqualTo(messages);
+        assertThat(jdbc.queryForList("SELECT * FROM az_permission ORDER BY id")).isEqualTo(allPermissions);
+        assertThat(jdbc.queryForList("SELECT * FROM az_role_permission ORDER BY id")).isEqualTo(allPermissionBindings);
+        assertThat(jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id")).isEqualTo(assignments);
+        jdbc.update("""
+                DELETE binding FROM az_role_menu binding
+                JOIN az_menu menu ON menu.id=binding.menu_id
+                JOIN az_role role ON role.id=binding.role_id
+                WHERE menu.name='CustomerTeamMembers' AND role.code='custom:customer-list'
+                """);
+        jdbc.update("UPDATE az_permission SET del=0 WHERE id=?", retiredPermissionId);
+        jdbc.update("UPDATE az_role_permission SET del=0 WHERE permission_id=?", retiredPermissionId);
+        runDeploymentScripts();
+        assertThat(jdbc.queryForObject("SELECT del FROM az_permission WHERE id=?",
+                Integer.class, retiredPermissionId)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM az_role_permission WHERE permission_id=? AND del=1
+                """, Integer.class, retiredPermissionId)).isEqualTo(6);
+        assertThat(jdbc.queryForList(unrelatedBindingsQuery, retiredPermissionId)).isEqualTo(permissionBindings);
+        assertThat(jdbc.queryForList("SELECT * FROM az_user_role ORDER BY id")).isEqualTo(assignments);
+        var retiredPermission = jdbc.queryForMap("SELECT * FROM az_permission WHERE id=?", retiredPermissionId);
+        var retiredBindings = jdbc.queryForList(
+                "SELECT * FROM az_role_permission WHERE permission_id=? ORDER BY id", retiredPermissionId);
+        runScript("sql/schema/12_customer_operations.sql");
+        assertThat(jdbc.queryForMap("SELECT * FROM az_permission WHERE id=?", retiredPermissionId))
+                .isEqualTo(retiredPermission);
+        assertThat(jdbc.queryForList(
+                "SELECT * FROM az_role_permission WHERE permission_id=? ORDER BY id", retiredPermissionId))
+                .isEqualTo(retiredBindings);
+        assertThat(roleMenuNames("custom:customer-list"))
+                .containsExactlyInAnyOrder("Customer", "CustomerList");
+    }
+
+    @Test
     void currentSchemaDefinesModuleRolesWithoutJobOrActionRoles() {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM az_role WHERE del = 0", Integer.class))
@@ -201,7 +333,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(226);
+                """, Integer.class)).isEqualTo(222);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_menu binding
@@ -210,7 +342,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(167);
+                """, Integer.class)).isEqualTo(171);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role
@@ -281,7 +413,6 @@ class AdminCapabilityRolesSchemaIT {
         assertThat(rolePermissionCodes("customer:withdrawal-account:manage"))
                 .containsExactlyInAnyOrder(
                         "GET:/customer/info/{id}",
-                        "GET:/customer/team-info/{id}",
                         "POST:/customer/page",
                         "POST:/customer/team/page",
                         "POST:/customer/withdrawal-account/{customerId}",
@@ -289,7 +420,7 @@ class AdminCapabilityRolesSchemaIT {
                         "POST:/payment-bank/list");
         assertThat(roleMenuNames("customer:withdrawal-account:manage"))
                 .containsExactlyInAnyOrder(
-                        "Customer", "CustomerList", "CustomerWithdrawalAccount");
+                        "Customer", "CustomerList", "CustomerTeamMembers", "CustomerWithdrawalAccount");
         assertThat(rolePermissionCodes("customer:withdrawal-account:manage"))
                 .doesNotContain(
                         "POST:/payment-bank/page",

@@ -5,6 +5,7 @@ import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { CustomerApi } from '#/api';
 
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useAccess } from '@vben/access';
 import { Page, useVbenDrawer } from '@vben/common-ui';
@@ -29,18 +30,14 @@ import DailyEarningRate from './modules/daily-earning-rate.vue';
 import Detail from './modules/detail.vue';
 import Password from './modules/password.vue';
 import ReferralTier from './modules/referral-tier.vue';
-import CustomerTeamDrawer from './modules/team-drawer.vue';
 import WithdrawalAccount from './modules/withdrawal-account.vue';
 
 const { hasAccessByCodes } = useAccess();
+const router = useRouter();
 const automaticTierUpdatingIds = ref(new Set<string>());
 
 const [DetailDrawer, detailDrawerApi] = useVbenDrawer({
   connectedComponent: Detail,
-  destroyOnClose: true,
-});
-const [TeamDrawer, teamDrawerApi] = useVbenDrawer({
-  connectedComponent: CustomerTeamDrawer,
   destroyOnClose: true,
 });
 const [PasswordDrawer, passwordDrawerApi] = useVbenDrawer({
@@ -113,8 +110,11 @@ function openDetail(row: CustomerApi.Summary) {
   detailDrawerApi.setData({ customerId: row.id }).open();
 }
 
-function openTeam(row: CustomerApi.Summary) {
-  teamDrawerApi.setData({ customerId: row.id }).open();
+function openDescendants(row: CustomerApi.Summary) {
+  void router.push({
+    name: 'CustomerTeamMembers',
+    params: { customerId: row.id },
+  });
 }
 
 function openPassword(row: CustomerApi.Summary) {
@@ -267,7 +267,6 @@ function formatNetwork(
 <template>
   <Page auto-content-height>
     <DetailDrawer />
-    <TeamDrawer />
     <PasswordDrawer @success="refresh" />
     <BalanceDrawer @success="refresh" />
     <ReferralTierDrawer @success="refresh" />
@@ -288,7 +287,7 @@ function formatNetwork(
       </template>
 
       <template #balance="{ row }">
-        <span class="tabular-nums">{{ row.currency }} {{ row.balance }}</span>
+        <span class="tabular-nums">{{ row.balance }}</span>
       </template>
 
       <template #referrerPhone="{ row }">
@@ -303,13 +302,13 @@ function formatNetwork(
 
       <template #depositTotal="{ row }">
         <span class="tabular-nums">
-          {{ row.currency }} {{ row.depositTotal }}
+          {{ row.depositTotal }}
         </span>
       </template>
 
       <template #withdrawTotal="{ row }">
         <span class="tabular-nums">
-          {{ row.currency }} {{ row.withdrawTotal }}
+          {{ row.withdrawTotal }}
         </span>
       </template>
 
@@ -354,8 +353,8 @@ function formatNetwork(
               onClick: () => openDetail(row),
             },
             {
-              text: $t('page.customer.actions.team'),
-              onClick: () => openTeam(row),
+              text: $t('page.customer.actions.teamMembers'),
+              onClick: () => openDescendants(row),
             },
           ]"
           :dropdown-actions="[

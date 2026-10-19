@@ -114,7 +114,6 @@
       "addBalance": "Fi kún ìwọ̀ntúnwọ̀nsì",
       "deductBalance": "Yọ kúrò nínú ìwọ̀ntúnwọ̀nsì",
       "detail": "Àlàyé",
-      "team": "Ẹgbẹ́",
       "manageWithdrawalAccount": "Ṣàkóso Withdrawal Account",
       "enableAutomaticTier": "Mú ìpele aládàáṣe ṣiṣẹ́",
       "replacePassword": "Rọ́pò ọ̀rọ̀ aṣínà",
@@ -123,7 +122,9 @@
       "setAgent": "Ṣètò gẹ́gẹ́ bí agent",
       "setNonAgent": "Ṣètò gẹ́gẹ́ bí kì í ṣe agent",
       "updateDailyEarningRate": "Ṣàtúnṣe daily earning rate",
-      "updateReferralTier": "Yí ìpele referral padà"
+      "updateReferralTier": "Yí ìpele referral padà",
+      "teamMembers": "Àwọn ọmọ ẹgbẹ́",
+      "backToList": "Padà sí àtòjọ oníbàárà"
     },
     "realCustomer": {
       "true": "Oníbàárà gidi",
@@ -157,7 +158,6 @@
       "balanceAddTitle": "Fi kún ìwọ̀ntúnwọ̀nsì Customer",
       "balanceDeductTitle": "Yọ kúrò nínú ìwọ̀ntúnwọ̀nsì Customer",
       "detailTitle": "Àlàyé Customer",
-      "teamTitle": "Ẹgbẹ́ Customer",
       "dailyEarningRateTitle": "Ṣàtúnṣe daily earning rate",
       "passwordTitle": "Rọ́pò ọ̀rọ̀ aṣínà Customer",
       "referralTierTitle": "Yí ìpele referral padà",
@@ -209,21 +209,15 @@
       "everDeposited": "Ipò ìfowópamọ́"
     },
     "team": {
-      "level1": "L1 ({teamCount}/{everDepositedCustomerCount})",
-      "level2": "L2 ({teamCount}/{everDepositedCustomerCount})",
-      "level3": "L3 ({teamCount}/{everDepositedCustomerCount})",
-      "countHint": "Àwọn oníbàárà ẹgbẹ́ / àwọn oníbàárà tí wọ́n ti fi owó sílẹ̀",
+      "export": "Gbé jáde",
       "phone": "Nọ́mbà fóònù",
       "referrerPhone": "Nọ́mbà fóònù olùpè",
-      "nickname": "Orúkọ àpèjáde",
       "realCustomer": "Oníbàárà gidi",
-      "status": "Ipò àkọọ́lẹ̀",
       "depositTotal": "Àpapọ̀ iye ìfowósílẹ̀",
       "withdrawTotal": "Àpapọ̀ iye yíyọ owó",
       "registrationTime": "Àkókò ìforúkọsílẹ̀",
-      "qualifiedDirect": "Ìpè tààrà tó péye",
-      "qualified": "Ó péye",
-      "unqualified": "Kò péye"
+      "title": "Àwọn ọmọ ẹgbẹ́",
+      "depth": "Ìpele"
     },
     "validation": {
       "balanceAmount": "Tẹ iye tó ju 0 lọ, pẹ̀lú díjítì 17 ní ọ̀pọ̀ jù ṣáájú àmì-ojuami àti 2 lẹ́yìn rẹ̀",
@@ -240,7 +234,6 @@
       "balanceAdjustmentWarning": "Ìṣe yìí máa yí ìwọ̀ntúnwọ̀nsì Customer padà lẹ́sẹ̀kẹsẹ̀, ó sì máa dá àkọsílẹ̀ owó tó bá a mu sílẹ̀. Ṣàyẹ̀wò iye náà kí o tó fi ránṣẹ́.",
       "balanceDeductSuccess": "A ti yọ kúrò nínú ìwọ̀ntúnwọ̀nsì Customer",
       "detailFailed": "A kò lè gba àlàyé Customer",
-      "teamInfoFailed": "A kò lè gba àlàyé ẹgbẹ́ Customer",
       "dailyEarningRateSuccess": "A ti ṣàtúnṣe daily earning rate Customer",
       "passwordSuccess": "A ti rọ́pò ọ̀rọ̀ aṣínà Customer",
       "paymentPasswordResetConfirm": "Tun ọ̀rọ̀ aṣínà ìsanwó {name} ṣe sí àìṣètò?",

@@ -8,9 +8,7 @@ import com.gnilc.common.config.MybatisPlusConfiguration;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
 import com.gnilc.fission.customer.entity.bo.TeamCustomerBo;
-import com.gnilc.fission.customer.entity.bo.CustomerTeamCounts;
 import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
-import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.support.SystemContainerContextInitializer;
 import org.junit.jupiter.api.Test;
@@ -103,41 +101,6 @@ class TeamCustomerMapperIT {
         assertThat(counts.getLevel2Count()).isEqualTo(1L);
         assertThat(counts.getLevel3Count()).isZero();
         assertThat(counts.getTodayTeamSize()).isEqualTo(3L);
-    }
-
-    @Test
-    void getCustomerTeamCountsAggregatesEachLevelAndEverDepositedMembers() {
-        CustomerBo root = insertCustomer("8050000051", "100051", 9151L);
-        CustomerBo levelOneEverDeposited = insertCustomer(
-                "8050000052", "100052", 9152L);
-        CustomerBo levelOneNotDeposited = insertCustomer(
-                "8050000053", "100053", 9153L);
-        CustomerBo levelTwoEverDeposited = insertCustomer(
-                "8050000054", "100054", 9154L);
-        CustomerBo levelThreeNotDeposited = insertCustomer(
-                "8050000055", "100055", 9155L);
-        insertRelationships(List.of(
-                relationship(root, levelOneEverDeposited, 1),
-                relationship(root, levelOneNotDeposited, 1),
-                relationship(root, levelTwoEverDeposited, 2),
-                relationship(root, levelThreeNotDeposited, 3)));
-        jdbcTemplate.update("""
-                UPDATE nv_customer
-                   SET ever_deposited = 1,
-                       real_customer = 0,
-                       agent = 1,
-                       status = 0
-                 WHERE id IN (?, ?)
-                """, levelOneEverDeposited.getId(), levelTwoEverDeposited.getId());
-
-        CustomerTeamCounts counts = teamCustomerDao.getCustomerTeamCounts(root.getId());
-
-        assertThat(counts.getLevel1TeamCount()).isEqualTo(2L);
-        assertThat(counts.getLevel1EverDepositedCustomerCount()).isEqualTo(1L);
-        assertThat(counts.getLevel2TeamCount()).isEqualTo(1L);
-        assertThat(counts.getLevel2EverDepositedCustomerCount()).isEqualTo(1L);
-        assertThat(counts.getLevel3TeamCount()).isEqualTo(1L);
-        assertThat(counts.getLevel3EverDepositedCustomerCount()).isZero();
     }
 
     /** Overview 按触发 Deposit 所属层级聚合 Referral Level Reward。 */
@@ -239,46 +202,6 @@ class TeamCustomerMapperIT {
         assertThat(secondPage.getRecords()).singleElement()
                 .extracting(TeamCustomerVo::getPhone)
                 .isEqualTo(older.getPhone());
-    }
-
-    /** Admin Team Customer 查询返回未脱敏的完整运营字段。 */
-    @Test
-    void getCustomerTeamPageReturnsAdministrationFields() {
-        CustomerBo root = insertCustomer("8050000031", "100031", 9131L);
-        CustomerBo member = insertCustomer("8050000032", "100032", 9132L);
-        insertRelationships(List.of(relationship(root, member, 1)));
-        jdbcTemplate.update("""
-                UPDATE nv_customer
-                   SET real_customer = 0,
-                       agent = 1,
-                       referrer_id = ?,
-                       status = 0,
-                       deposit_total = 123.45,
-                       withdraw_total = 67.89
-                 WHERE id = ?
-                """, root.getId(), member.getId());
-        jdbcTemplate.update("""
-                UPDATE nv_team_customer
-                   SET qualified = 1
-                 WHERE customer_id = ? AND team_customer_id = ?
-                """, root.getId(), member.getId());
-
-        IPage<CustomerTeamVo> page = teamCustomerDao.getCustomerTeamPage(
-                Page.of(1, 20), root.getId(), 1);
-
-        assertThat(page.getRecords()).singleElement().satisfies(teamCustomer -> {
-            assertThat(teamCustomer.getId()).isEqualTo(member.getId());
-            assertThat(teamCustomer.getDialCode()).isEqualTo("234");
-            assertThat(teamCustomer.getPhone()).isEqualTo("8050000032");
-            assertThat(teamCustomer.getReferrerDialCode()).isEqualTo("234");
-            assertThat(teamCustomer.getReferrerPhone()).isEqualTo("8050000031");
-            assertThat(teamCustomer.getNickname()).isEqualTo("8050000032");
-            assertThat(teamCustomer.getRealCustomer()).isFalse();
-            assertThat(teamCustomer.getStatus()).isFalse();
-            assertThat(teamCustomer.getDepositTotal()).isEqualByComparingTo("123.45");
-            assertThat(teamCustomer.getWithdrawTotal()).isEqualByComparingTo("67.89");
-            assertThat(teamCustomer.getQualified()).isTrue();
-        });
     }
 
     /** L1 直接注册人数按多个团队所属 Customer 一次聚合，忽略非 L1 关系。 */
