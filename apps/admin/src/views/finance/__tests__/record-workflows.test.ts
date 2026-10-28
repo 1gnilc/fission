@@ -228,6 +228,7 @@ vi.mock('#/adapter/vxe-table', async () => {
             getCheckboxReserveRecords: () => runtime.checkboxReserveRecords,
           },
           query,
+          setGridOptions: vi.fn(),
         },
       ];
     },

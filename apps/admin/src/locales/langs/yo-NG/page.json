@@ -665,7 +665,21 @@
       "recipientPhone": "Fóònù olùgbà",
       "phoneInvalid": "Yan kóòdù orílẹ̀-èdè àti nọ́mbà fóònù tó péye (234: díjítì 10).",
       "batch": {
-        "noChannel": "Kò sí ọ̀nà ìsanwó tó wà fún banki olùgbà yìí."
+        "noChannel": "Kò sí ọ̀nà ìsanwó tó wà fún banki olùgbà yìí.",
+        "channelUnavailable": "Kò sí ọ̀nà ìsanwó tó wà",
+        "preparing": "A ń ṣàyẹ̀wò àwọn ọ̀nà ìsanwó…",
+        "ready": "{count} ti ṣetán láti bẹ̀rẹ̀",
+        "willSkip": "A ó foju kọ {count}",
+        "queryFailedCount": "Ìbéèrè ọ̀nà ìsanwó {count} kùnà; a kò ní ṣe wọ́n",
+        "willSkipLabel": "A ó foju kọ ọ́",
+        "skipped": "A ti foju kọ ọ́",
+        "notExecuted": "A kò ṣe é",
+        "resultFailed": "Ó kùnà",
+        "noExecutableTransfer": "Kò sí yíyọ owó tí a lè bẹ̀rẹ̀. Wo ìdí fún àkọsílẹ̀ kọ̀ọ̀kan.",
+        "succeededCount": "A ti bẹ̀rẹ̀ {count}",
+        "failedCount": "{count} kùnà",
+        "skippedCount": "A ti foju kọ {count}",
+        "notExecutedCount": "A kò ṣe {count}"
       }
     }
   },

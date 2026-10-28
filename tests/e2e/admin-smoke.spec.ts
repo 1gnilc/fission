@@ -1,5 +1,6 @@
 import type { Page } from 'playwright/test';
 
+import type { FinanceApi } from '../../apps/admin/src/api/system/finance';
 import type { LotteryApi } from '../../apps/admin/src/api/system/lottery';
 
 import { expect, test } from 'playwright/test';
@@ -884,6 +885,7 @@ test('withdrawal batch approval selects eligible rows before confirmation', asyn
     reviewTime: null,
     status,
     terminationReason: null,
+    transferChannelAvailable: true,
     transactionNo: `PT-${id}-202609090000000000`,
   });
   await page.route('**/api/withdrawal-admin/page', async (route) => {
@@ -1058,6 +1060,303 @@ test('withdrawal batch approval selects eligible rows before confirmation', asyn
   await resultDrawer.screenshot({
     path: test.info().outputPath('batch-inline-results.png'),
   });
+});
+
+function batchTransferWithdrawal(
+  id: string,
+  transferChannelAvailable = true,
+): FinanceApi.Withdrawal {
+  return {
+    accountHolder: `Batch Customer ${id}`,
+    accountNumber: `0000000${id}`,
+    amount: '1000.00',
+    bankName: `Batch Bank ${id}`,
+    channelTitle: null,
+    createTime: '2026-10-13T09:00:00Z',
+    customerId: id,
+    dialCode: '234',
+    errorMsg: null,
+    fee: '10.00',
+    id,
+    netAmount: '990.00',
+    nickname: `Batch Customer ${id}`,
+    paidTime: null,
+    paymentBankId: id,
+    paymentChannelId: null,
+    phone: `8000000${id}`,
+    provider: null,
+    providerChannelCode: null,
+    recipientDialCode: '234',
+    recipientPhone: `8000000${id}`,
+    rejectionReason: null,
+    remark: null,
+    reviewTime: '2026-10-13T09:10:00Z',
+    status: 'APPROVED',
+    terminationReason: null,
+    transactionNo: null,
+    transferChannelAvailable,
+  };
+}
+
+async function openTransferBatch(
+  page: Page,
+  {
+    withdrawals,
+    unavailableIds = [],
+    queryFailedIds = [],
+    initiationFailedIds = [],
+  }: {
+    initiationFailedIds?: string[];
+    queryFailedIds?: string[];
+    unavailableIds?: string[];
+    withdrawals: FinanceApi.Withdrawal[];
+  },
+) {
+  const initiatedIds: string[] = [];
+  const acceptedIds = new Set<string>();
+  await page.route('**/api/withdrawal-admin/page', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        data: { list: withdrawals, totalCount: withdrawals.length },
+      },
+    }),
+  );
+  await page.route('**/api/withdrawal-admin/transfer-channels/*', (route) => {
+    const id = route.request().url().split('/').at(-1);
+    return route.fulfill({
+      json: queryFailedIds.includes(id ?? '')
+        ? { code: 10_002, message: 'Withdrawal state has changed.', data: null }
+        : {
+            code: 0,
+            data: unavailableIds.includes(id ?? '')
+              ? []
+              : [
+                  {
+                    id: '5',
+                    title: 'Batch test channel',
+                    provider: 'nekpay',
+                    providerChannelCode: '520',
+                  },
+                ],
+          },
+    });
+  });
+  await page.route('**/api/withdrawal-admin/initiate-transfer/*', (route) => {
+    const id = route.request().url().split('/').at(-1);
+    if (!id) throw new Error('Withdrawal identity is missing');
+    expect(route.request().postDataJSON()).toEqual({ paymentChannelId: '5' });
+    initiatedIds.push(id);
+    const failed = initiationFailedIds.includes(id);
+    if (!failed) acceptedIds.add(id);
+    return route.fulfill({
+      json: failed
+        ? {
+            code: 10_002,
+            message: 'Payment channel is unavailable.',
+            data: null,
+          }
+        : {
+            code: 0,
+            data: {
+              transactionNo: `PT-BATCH-${id}`,
+              providerTransactionNo: `PROVIDER-${id}`,
+            },
+          },
+    });
+  });
+  await page.route('**/api/withdrawal-admin/info/*', (route) => {
+    const id = route.request().url().split('/').at(-1);
+    const withdrawal = withdrawals.find((row) => row.id === id);
+    if (!withdrawal) throw new Error('Withdrawal fixture is missing');
+    return route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          ...withdrawal,
+          status: acceptedIds.has(withdrawal.id)
+            ? 'TRANSFERRING'
+            : withdrawal.status,
+        },
+      },
+    });
+  });
+  await page.goto('/customer/withdrawal');
+  await expect(
+    page.locator('.vxe-table--main-wrapper .vxe-body--row'),
+  ).toHaveCount(withdrawals.length);
+  await page
+    .getByRole('button', { name: /Batch initiate transfers|批量发起打款/ })
+    .click();
+  return initiatedIds;
+}
+
+async function confirmTransferSelection(page: Page) {
+  const selectAll = page
+    .locator('.vxe-table--main-wrapper .vxe-header--column')
+    .first()
+    .locator('.vxe-cell--checkbox');
+  await selectAll.click();
+  await expect(selectAll).toBeVisible();
+  await page
+    .locator('.withdrawal-list__batch-toolbar')
+    .getByRole('button', { name: /^(Next|下一步)$/u })
+    .click();
+  const drawer = page
+    .getByRole('dialog')
+    .filter({ has: page.locator('.withdrawal-batch__items') });
+  await expect(drawer.locator('.withdrawal-batch__items')).toHaveAttribute(
+    'aria-busy',
+    'false',
+  );
+  return drawer;
+}
+
+test('withdrawal transfer batch prevents selecting banks without channels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await loginSuccessfully(page, 'admin', '123456');
+  await openTransferBatch(page, {
+    withdrawals: [
+      batchTransferWithdrawal('401'),
+      batchTransferWithdrawal('402', false),
+    ],
+  });
+  const selectionColumn = page.locator(
+    '.vxe-table--main-wrapper .vxe-header--column.col--checkbox',
+  );
+  await expect(selectionColumn).toBeVisible();
+  await page
+    .locator('.withdrawal-list__batch-toolbar')
+    .getByRole('button', { name: /^(Cancel|取消)$/u })
+    .click();
+  await expect(selectionColumn).toHaveCount(0);
+  await page
+    .getByRole('button', { name: /Batch initiate transfers|批量发起打款/ })
+    .click();
+  await expect(selectionColumn).toBeVisible();
+  const unavailable = rowContaining(page, '8000000402').first();
+  await expect(unavailable.locator('.vxe-cell--checkbox')).toHaveClass(
+    /is--disabled/u,
+  );
+  await expect(unavailable).toContainText(
+    /No available payment channel|无可用支付通道/,
+  );
+  await page.screenshot({
+    path: test.info().outputPath('batch-transfer-list.png'),
+    fullPage: true,
+  });
+  const drawer = await confirmTransferSelection(page);
+  await expect(drawer.locator('.withdrawal-batch__item')).toHaveCount(1);
+});
+
+test('withdrawal transfer batch skips newly unavailable banks and initiates ready rows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1080 });
+  await loginSuccessfully(page, 'admin', '123456');
+  const initiatedIds = await openTransferBatch(page, {
+    withdrawals: [
+      batchTransferWithdrawal('401'),
+      batchTransferWithdrawal('403'),
+    ],
+    unavailableIds: ['403'],
+  });
+  const drawer = await confirmTransferSelection(page);
+  const confirm = drawer.getByRole('button', {
+    name: /Confirm.*transfer|确认发起打款/,
+  });
+  await expect(confirm).toBeEnabled();
+  await expect(confirm).toHaveText(
+    /Confirm.*transfer.*\(1\)|确认发起打款（1 笔）/,
+  );
+  const summary = drawer.locator('.withdrawal-batch__summary');
+  await expect(summary).toContainText(/2 selected|已选 2 笔/);
+  await expect(summary).toContainText(/1 ready to initiate|可发起 1 笔/);
+  await expect(summary).toContainText(/1 will be skipped|将跳过 1 笔/);
+  for (const viewport of [
+    { width: 1440, height: 1080 },
+    { width: 1280, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(confirm).toBeInViewport();
+    await expect(summary).toBeInViewport();
+    await drawer.screenshot({
+      path: test
+        .info()
+        .outputPath(`batch-transfer-preview-${viewport.width}.png`),
+    });
+  }
+  await confirm.click();
+  await expect.poll(() => initiatedIds).toEqual(['401']);
+  await expect(
+    drawer.locator('.withdrawal-batch__item').filter({ hasText: 'ID 403' }),
+  ).toContainText(/Skipped|已跳过/);
+  await expect(
+    drawer.locator('.withdrawal-batch__item').filter({ hasText: 'ID 403' }),
+  ).toContainText(
+    /No available payment channel supports|当前没有支持该收款银行的可用支付通道/,
+  );
+  await drawer.screenshot({
+    path: test.info().outputPath('batch-transfer-mixed-results.png'),
+  });
+});
+
+test('withdrawal transfer batch keeps query errors separate and continues after initiation failures', async ({
+  page,
+}) => {
+  await loginSuccessfully(page, 'admin', '123456');
+  const initiatedIds = await openTransferBatch(page, {
+    withdrawals: ['401', '402', '403'].map((id) => batchTransferWithdrawal(id)),
+    queryFailedIds: ['402'],
+    initiationFailedIds: ['401'],
+  });
+  const drawer = await confirmTransferSelection(page);
+  await expect(
+    drawer.locator('.withdrawal-batch__item').filter({ hasText: 'ID 402' }),
+  ).toContainText(/Payment channels could not be loaded|支付通道加载失败/);
+  const confirm = drawer.getByRole('button', {
+    name: /Confirm.*transfer|确认发起打款/,
+  });
+  await expect(confirm).toBeEnabled();
+  await expect(confirm).toHaveText(
+    /Confirm.*transfer.*\(2\)|确认发起打款（2 笔）/,
+  );
+  await confirm.click();
+  await expect.poll(() => initiatedIds).toEqual(['401', '403']);
+  await expect(
+    drawer.locator('.withdrawal-batch__item').filter({ hasText: 'ID 401' }),
+  ).toContainText('Payment channel is unavailable.');
+  await expect(
+    drawer.locator('.withdrawal-batch__item').filter({ hasText: 'ID 402' }),
+  ).toContainText(/Not executed|未执行/);
+  await expect(
+    drawer.locator('.withdrawal-batch__item').filter({ hasText: 'ID 403' }),
+  ).toContainText(/Transfer initiation accepted|转账发起已受理/);
+});
+
+test('withdrawal transfer batch cannot confirm when every selected bank loses its channels', async ({
+  page,
+}) => {
+  await loginSuccessfully(page, 'admin', '123456');
+  const initiatedIds = await openTransferBatch(page, {
+    withdrawals: [
+      batchTransferWithdrawal('401'),
+      batchTransferWithdrawal('403'),
+    ],
+    unavailableIds: ['401', '403'],
+  });
+  const drawer = await confirmTransferSelection(page);
+  await expect(drawer).toContainText(
+    /No withdrawals can be initiated|当前没有可发起打款的记录/,
+  );
+  await expect(
+    drawer.getByRole('button', {
+      name: /Confirm.*transfer.*\(0\)|确认发起打款（0 笔）/,
+    }),
+  ).toBeDisabled();
+  expect(initiatedIds).toEqual([]);
 });
 
 test('failed login can be retried and the resulting session can log out', async ({

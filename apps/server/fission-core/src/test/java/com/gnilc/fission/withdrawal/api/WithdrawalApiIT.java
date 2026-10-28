@@ -15,6 +15,8 @@ import io.restassured.response.Response;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.context.annotation.Import;
@@ -208,6 +210,108 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 .body("code", equalTo(10002))
                 .body("message", equalTo("The selected bank currently does not support withdrawals. Select another bank."));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal_account", Integer.class)).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void noEnabledCompatibleChannelRejectsSubmissionWithoutHoldingBalance(
+            boolean unrelatedChannelEnabled) {
+        jdbc.update("UPDATE nv_payment_channel SET enabled=0");
+        if (unrelatedChannelEnabled) {
+            jdbc.update("UPDATE nv_payment_channel SET provider='watchpay', enabled=1 WHERE id=?",
+                    otherPaymentChannelId);
+        }
+        String reason = "The bank linked to your withdrawal account currently does not support withdrawals. Contact your account manager to update the account.";
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit").then().statusCode(200)
+                .body("code", equalTo(10002)).body("message", equalTo(reason));
+        assertThat(customerBalance()).isEqualByComparingTo("2000.00");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal", Integer.class)).isZero();
+        given().header("Authorization", bearer(customerToken))
+                .post("/api/withdrawal-account/query").then().statusCode(200)
+                .body("data.available", equalTo(false))
+                .body("data.unavailableReason", equalTo(reason));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void noEnabledCompatibleChannelRejectsBinding(boolean unrelatedChannelEnabled) {
+        jdbc.update("UPDATE nv_payment_channel SET enabled=0");
+        if (unrelatedChannelEnabled) {
+            jdbc.update("UPDATE nv_payment_channel SET provider='watchpay', enabled=1 WHERE id=?",
+                    otherPaymentChannelId);
+        }
+        jdbc.update("DELETE FROM nv_withdrawal_account WHERE customer_id=?", customerId);
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("accountHolder", "API Customer", "dialCode", "234", "phone", "8098765432",
+                        "accountNumber", "1000000099", "paymentBankId", paymentBankId,
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal-account/bind").then().statusCode(200)
+                .body("code", equalTo(10002))
+                .body("message", equalTo("The selected bank currently does not support withdrawals. Select another bank."));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal_account", Integer.class)).isZero();
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON).body(Map.of("currentPage", 1, "pageSize", 20))
+                .post("/api/payment-bank/enabled/page").then().statusCode(200)
+                .body("data.totalCount", equalTo(0));
+    }
+
+    @Test
+    void oneCompatibleEnabledChannelAllowsBindingAndWithdrawal() {
+        jdbc.update("UPDATE nv_payment_channel SET enabled=0 WHERE id=?", otherPaymentChannelId);
+        jdbc.update("DELETE FROM nv_withdrawal_account WHERE customer_id=?", customerId);
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("accountHolder", "API Customer", "dialCode", "234", "phone", "8098765432",
+                        "accountNumber", "1000000099", "paymentBankId", paymentBankId,
+                        "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal-account/bind").then().statusCode(200)
+                .body("code", equalTo(0));
+        given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit").then().statusCode(200)
+                .body("code", equalTo(0));
+        assertThat(customerBalance()).isEqualByComparingTo("1000.00");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_withdrawal", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void adminWithdrawalReadsReflectCurrentCompatibleEnabledChannelsWithoutChangingTheHold() {
+        long withdrawalId = given().header("Authorization", bearer(customerToken))
+                .contentType(ContentType.JSON)
+                .body(Map.of("amount", "1000", "paymentPassword", PAYMENT_PASSWORD))
+                .post("/api/withdrawal/submit").then().statusCode(200)
+                .body("code", equalTo(0)).extract().jsonPath().getLong("data.id");
+        String auth = bearer(loginAsDefaultAdmin().getAccessToken());
+        given().header("Authorization", auth)
+                .post("/api/withdrawal-admin/approve/{id}", withdrawalId)
+                .then().statusCode(200).body("code", equalTo(0));
+
+        for (int step = 0; step < 4; step++) {
+            if (step == 1) jdbc.update("UPDATE nv_payment_channel SET enabled=0");
+            if (step == 2) jdbc.update(
+                    "UPDATE nv_payment_channel SET provider='watchpay', enabled=1 WHERE id=?",
+                    otherPaymentChannelId);
+            if (step == 3) jdbc.update(
+                    "UPDATE nv_payment_channel SET enabled=1 WHERE id=?", paymentChannelId);
+            boolean available = step == 0 || step == 3;
+            given().header("Authorization", auth).contentType(ContentType.JSON)
+                    .body(Map.of("currentPage", 1, "pageSize", 20))
+                    .post("/api/withdrawal-admin/page").then().statusCode(200)
+                    .body("code", equalTo(0))
+                    .body("data.list[0].transferChannelAvailable", equalTo(available))
+                    .body("data.list[0].status", equalTo("APPROVED"));
+            given().header("Authorization", auth)
+                    .post("/api/withdrawal-admin/info/{id}", withdrawalId)
+                    .then().statusCode(200).body("code", equalTo(0))
+                    .body("data.transferChannelAvailable", equalTo(available));
+        }
+        assertThat(customerBalance()).isEqualByComparingTo("1000.00");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_payment_transaction", Integer.class)).isZero();
     }
 
     @Test

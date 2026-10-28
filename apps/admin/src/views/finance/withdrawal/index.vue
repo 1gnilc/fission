@@ -8,7 +8,7 @@ import type {
 } from '#/adapter/vxe-table';
 import type { FinanceApi } from '#/api';
 
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 import { Page, useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { trimToNull } from '@vben/utils';
@@ -27,7 +27,10 @@ import { $t } from '#/locales';
 
 import { toUtcRange } from '../../query';
 import { withdrawalStatusMessageKeys } from '../message-keys';
-import { isWithdrawalBatchEligible } from './batch';
+import {
+  isWithdrawalBatchEligible,
+  isWithdrawalBatchStatusEligible,
+} from './batch';
 import { useColumns, useGridFormSchema } from './data';
 import Batch from './modules/batch.vue';
 import Detail from './modules/detail.vue';
@@ -43,13 +46,14 @@ const batchMode = ref<WithdrawalBatchOperation>();
 const selectedRows = ref<FinanceApi.Withdrawal[]>([]);
 let preserveBatchSelectionForNextQuery = false;
 
-function createWithdrawalColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
+function createWithdrawalColumns(
+  batchSelectionVisible = false,
+): VxeTableGridColumns<FinanceApi.Withdrawal> {
   return [
     {
-      className: 'withdrawal-list__batch-selection',
       field: 'batchSelection',
-      headerClassName: 'withdrawal-list__batch-selection',
       type: 'checkbox',
+      visible: batchSelectionVisible,
       width: 52,
     },
     ...(useColumns() ?? []),
@@ -154,6 +158,12 @@ const [Grid, gridApi] = useVbenVxeGrid<FinanceApi.Withdrawal>({
     pageChange: preserveBatchSelectionOnPageChange,
   },
 });
+
+watch(
+  () => Boolean(batchMode.value),
+  (visible) =>
+    gridApi.setGridOptions({ columns: createWithdrawalColumns(visible) }),
+);
 
 function syncBatchSelection() {
   const records = [
@@ -318,11 +328,7 @@ function onDrawerSuccess() {
 </script>
 
 <template>
-  <Page
-    auto-content-height
-    class="withdrawal-list"
-    :class="{ 'withdrawal-list--batch': batchMode }"
-  >
+  <Page auto-content-height class="withdrawal-list">
     <DetailDrawer />
     <OperationDrawer @refresh="onDrawerSuccess" @success="onDrawerSuccess" />
     <RecipientDrawer @success="onDrawerSuccess" />
@@ -411,6 +417,18 @@ function onDrawerSuccess() {
         <div>{{ row.bankName }}</div>
         <div>{{ row.accountNumber }}</div>
         <div>{{ row.accountHolder }}</div>
+        <ElTag
+          v-if="
+            batchMode === 'transfer' &&
+            isWithdrawalBatchStatusEligible('transfer', row.status) &&
+            !row.transferChannelAvailable
+          "
+          class="withdrawal-list__channel-unavailable"
+          size="small"
+          type="warning"
+        >
+          {{ $t('page.finance.withdrawal.batch.channelUnavailable') }}
+        </ElTag>
       </template>
 
       <template #status="{ row }">
@@ -519,6 +537,10 @@ function onDrawerSuccess() {
 </template>
 
 <style scoped>
+.withdrawal-list__channel-unavailable {
+  margin-top: 0.375rem;
+}
+
 .withdrawal-list__batch-mode {
   font-weight: 600;
 }
@@ -583,18 +605,5 @@ function onDrawerSuccess() {
 .withdrawal-list__batch-action {
   min-width: 4rem;
   height: 2rem;
-}
-
-.withdrawal-list:not(.withdrawal-list--batch)
-  :deep(.withdrawal-list__batch-selection) {
-  visibility: hidden;
-  width: 0 !important;
-  min-width: 0 !important;
-  padding: 0 !important;
-}
-
-.withdrawal-list:not(.withdrawal-list--batch)
-  :deep(.vxe-table--main-wrapper col:first-child) {
-  width: 0 !important;
 }
 </style>

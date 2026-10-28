@@ -23,6 +23,7 @@ import {
   initiateWithdrawalTransfer,
   rejectWithdrawal,
 } from '#/api';
+import { getPublicRequestErrorMessage } from '#/api/error-message';
 import { $t } from '#/locales';
 
 import { withdrawalStatusMessageKeys } from '../../message-keys';
@@ -32,18 +33,29 @@ interface BatchData {
   withdrawals: FinanceApi.Withdrawal[];
 }
 
-interface BatchItem {
-  channels: FinanceApi.TransferChannelOption[];
-  paymentChannelId: string;
-  preparationError?: string;
+type BatchItem = (
+  | {
+      channels: [
+        FinanceApi.TransferChannelOption,
+        ...FinanceApi.TransferChannelOption[],
+      ];
+      kind: 'ready';
+      paymentChannelId: string;
+    }
+  | { kind: 'plain' }
+  | { kind: 'query-failed' }
+  | { kind: 'unavailable' }
+) & {
   withdrawal: FinanceApi.Withdrawal;
-}
+};
+
+type BatchOutcome = 'failed' | 'not-executed' | 'skipped' | 'succeeded';
 
 interface BatchResult {
   id: string;
   message: string;
+  outcome: BatchOutcome;
   status?: FinanceApi.WithdrawalStatus;
-  success: boolean;
 }
 
 const emit = defineEmits<{ complete: [] }>();
@@ -64,20 +76,41 @@ const preparing = ref(false);
 const processing = ref(false);
 let loadSequence = 0;
 
-const hasUnavailableChannel = computed(
+const readyCount = computed(
+  () => items.value.filter((item) => item.kind === 'ready').length,
+);
+const skippedCount = computed(
+  () => items.value.filter((item) => item.kind === 'unavailable').length,
+);
+const queryFailedCount = computed(
+  () => items.value.filter((item) => item.kind === 'query-failed').length,
+);
+const noExecutableTransfer = computed(
   () =>
     operation.value === 'transfer' &&
-    items.value.some((item) => !item.paymentChannelId),
+    !preparing.value &&
+    readyCount.value === 0,
 );
+const resultCounts = computed(() => ({
+  failed: results.value.filter((result) => result.outcome === 'failed').length,
+  notExecuted: results.value.filter(
+    (result) => result.outcome === 'not-executed',
+  ).length,
+  skipped: results.value.filter((result) => result.outcome === 'skipped')
+    .length,
+  succeeded: results.value.filter((result) => result.outcome === 'succeeded')
+    .length,
+}));
 const confirmDisabled = computed(
   () =>
     preparing.value ||
     processing.value ||
     items.value.length === 0 ||
-    hasUnavailableChannel.value,
+    noExecutableTransfer.value,
 );
 const confirmText = computed(() => {
-  const count = items.value.length;
+  const count =
+    operation.value === 'transfer' ? readyCount.value : items.value.length;
   return $t(`page.finance.withdrawal.batch.confirm.${operation.value}`, {
     count,
   });
@@ -92,6 +125,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       loadSequence++;
       items.value = [];
       results.value = [];
+      preparing.value = false;
       return;
     }
     const sequence = ++loadSequence;
@@ -101,8 +135,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     validationError.value = '';
     results.value = [];
     items.value = data.withdrawals.map((withdrawal) => ({
-      channels: [],
-      paymentChannelId: '',
+      kind: 'plain',
       withdrawal: { ...withdrawal },
     }));
     drawerApi.setState({
@@ -115,25 +148,20 @@ const [Drawer, drawerApi] = useVbenDrawer({
       const prepared = await Promise.all(
         items.value.map(async (item): Promise<BatchItem> => {
           try {
-            const channels = await getWithdrawalTransferChannels(
-              item.withdrawal.id,
-              false,
-            );
-            return {
-              ...item,
-              channels,
-              paymentChannelId: channels[0]?.id ?? '',
-              preparationError:
-                channels.length === 0
-                  ? $t('page.finance.withdrawal.batch.noChannel')
-                  : undefined,
-            };
+            const [firstChannel, ...remainingChannels] =
+              await getWithdrawalTransferChannels(item.withdrawal.id, false);
+            return firstChannel
+              ? {
+                  channels: [firstChannel, ...remainingChannels],
+                  kind: 'ready',
+                  paymentChannelId: firstChannel.id,
+                  withdrawal: item.withdrawal,
+                }
+              : { kind: 'unavailable', withdrawal: item.withdrawal };
           } catch {
             return {
-              ...item,
-              preparationError: $t(
-                'page.finance.withdrawal.batch.channelLoadFailed',
-              ),
+              kind: 'query-failed',
+              withdrawal: item.withdrawal,
             };
           }
         }),
@@ -156,12 +184,6 @@ function validateReason() {
   return true;
 }
 
-function failureMessage(error: unknown) {
-  return error instanceof Error && error.message
-    ? error.message
-    : $t('page.finance.withdrawal.batch.failed');
-}
-
 async function readCurrentStatus(withdrawalId: string) {
   try {
     const current = await getAdminWithdrawalDetail(withdrawalId, false);
@@ -169,6 +191,32 @@ async function readCurrentStatus(withdrawalId: string) {
   } catch {
     return undefined;
   }
+}
+
+function failureMessage(error: unknown) {
+  return (
+    getPublicRequestErrorMessage(error) ||
+    (error instanceof Error && error.message
+      ? error.message
+      : $t('page.finance.withdrawal.batch.failed'))
+  );
+}
+
+function resultLabel(result: BatchResult) {
+  if (result.outcome === 'succeeded') return result.message;
+  const messageKeys = {
+    failed: 'page.finance.withdrawal.batch.resultFailed',
+    'not-executed': 'page.finance.withdrawal.batch.notExecuted',
+    skipped: 'page.finance.withdrawal.batch.skipped',
+  };
+  return $t(messageKeys[result.outcome]);
+}
+
+function resultType(outcome: BatchOutcome) {
+  if (outcome === 'succeeded') return 'success';
+  if (outcome === 'failed') return 'danger';
+  if (outcome === 'skipped') return 'warning';
+  return 'info';
 }
 
 async function confirmBatch() {
@@ -180,6 +228,20 @@ async function confirmBatch() {
   drawerApi.lock();
   try {
     for (const item of items.value) {
+      if (operation.value === 'transfer' && item.kind !== 'ready') {
+        const skipped = item.kind === 'unavailable';
+        results.value.push({
+          id: item.withdrawal.id,
+          message: $t(
+            skipped
+              ? 'page.finance.withdrawal.batch.noChannel'
+              : 'page.finance.withdrawal.batch.channelLoadFailed',
+          ),
+          outcome: skipped ? 'skipped' : 'not-executed',
+          status: await readCurrentStatus(item.withdrawal.id),
+        });
+        continue;
+      }
       try {
         if (operation.value === 'approve') {
           await approveWithdrawal(item.withdrawal.id, false);
@@ -189,7 +251,7 @@ async function confirmBatch() {
             reason.value || null,
             false,
           );
-        } else {
+        } else if (item.kind === 'ready') {
           await initiateWithdrawalTransfer(
             item.withdrawal.id,
             item.paymentChannelId,
@@ -202,14 +264,14 @@ async function confirmBatch() {
             `page.finance.withdrawal.batch.succeeded.${operation.value}`,
           ),
           status: await readCurrentStatus(item.withdrawal.id),
-          success: true,
+          outcome: 'succeeded',
         });
       } catch (error) {
         results.value.push({
           id: item.withdrawal.id,
           message: failureMessage(error),
           status: await readCurrentStatus(item.withdrawal.id),
-          success: false,
+          outcome: 'failed',
         });
       }
     }
@@ -230,9 +292,61 @@ function close() {
 
 <template>
   <Drawer class="w-full sm:max-w-4xl">
+    <div
+      v-if="operation === 'transfer'"
+      class="withdrawal-batch__summary"
+      role="status"
+      aria-live="polite"
+    >
+      <span>{{
+        $t('page.finance.withdrawal.batch.selected', { count: items.length })
+      }}</span>
+      <span v-if="preparing">{{
+        $t('page.finance.withdrawal.batch.preparing')
+      }}</span>
+      <template v-else-if="results.length === 0">
+        <span>{{
+          $t('page.finance.withdrawal.batch.ready', { count: readyCount })
+        }}</span>
+        <span>{{
+          $t('page.finance.withdrawal.batch.willSkip', { count: skippedCount })
+        }}</span>
+        <span v-if="queryFailedCount">
+          {{
+            $t('page.finance.withdrawal.batch.queryFailedCount', {
+              count: queryFailedCount,
+            })
+          }}
+        </span>
+      </template>
+      <template v-else>
+        <span>{{
+          $t('page.finance.withdrawal.batch.succeededCount', {
+            count: resultCounts.succeeded,
+          })
+        }}</span>
+        <span>{{
+          $t('page.finance.withdrawal.batch.failedCount', {
+            count: resultCounts.failed,
+          })
+        }}</span>
+        <span>{{
+          $t('page.finance.withdrawal.batch.skippedCount', {
+            count: resultCounts.skipped,
+          })
+        }}</span>
+        <span v-if="resultCounts.notExecuted">
+          {{
+            $t('page.finance.withdrawal.batch.notExecutedCount', {
+              count: resultCounts.notExecuted,
+            })
+          }}
+        </span>
+      </template>
+    </div>
     <ElAlert
-      v-if="hasUnavailableChannel"
-      :title="$t('page.finance.withdrawal.batch.channelRequired')"
+      v-if="noExecutableTransfer"
+      :title="$t('page.finance.withdrawal.batch.noExecutableTransfer')"
       class="withdrawal-batch__alert"
       show-icon
       type="error"
@@ -261,13 +375,9 @@ function close() {
                   ? $t(withdrawalStatusMessageKeys[result.status])
                   : undefined
               "
-              :type="result.success ? 'success' : 'danger'"
+              :type="resultType(result.outcome)"
             >
-              {{
-                result.success
-                  ? result.message
-                  : $t('page.finance.withdrawal.batch.failed')
-              }}
+              {{ resultLabel(result) }}
             </ElTag>
           </span>
         </div>
@@ -292,7 +402,9 @@ function close() {
         <div
           v-if="
             result &&
-            (!result.status || !result.success || operation === 'transfer')
+            (!result.status ||
+              result.outcome !== 'succeeded' ||
+              operation === 'transfer')
           "
           class="withdrawal-batch__result"
           aria-live="polite"
@@ -304,16 +416,21 @@ function close() {
             {{ $t('page.finance.withdrawal.batch.currentStateUnavailable') }}
           </span>
           <span
-            v-if="!result.success"
-            :class="{ 'withdrawal-batch__error': !result.success }"
+            v-if="result.outcome !== 'succeeded'"
+            :class="
+              result.outcome === 'failed'
+                ? 'withdrawal-batch__error'
+                : 'withdrawal-batch__notice'
+            "
           >
             {{ result.message }}
           </span>
         </div>
         <template v-if="operation === 'transfer'">
           <ElSelect
+            v-if="item.kind === 'ready'"
             v-model="item.paymentChannelId"
-            :disabled="preparing || processing || item.channels.length === 0"
+            :disabled="processing || results.length > 0"
             :placeholder="$t('page.finance.withdrawal.selectChannel')"
           >
             <ElOption
@@ -323,8 +440,23 @@ function close() {
               :value="channel.id"
             />
           </ElSelect>
-          <span v-if="item.preparationError" class="withdrawal-batch__error">
-            {{ item.preparationError }}
+          <span
+            v-else-if="item.kind === 'unavailable' && !result"
+            class="withdrawal-batch__notice"
+          >
+            <ElTag size="small" type="warning">
+              {{ $t('page.finance.withdrawal.batch.willSkipLabel') }}
+            </ElTag>
+            {{ $t('page.finance.withdrawal.batch.noChannel') }}
+          </span>
+          <span
+            v-else-if="item.kind === 'query-failed' && !result"
+            class="withdrawal-batch__notice"
+          >
+            <ElTag size="small" type="info">
+              {{ $t('page.finance.withdrawal.batch.notExecuted') }}
+            </ElTag>
+            {{ $t('page.finance.withdrawal.batch.channelLoadFailed') }}
           </span>
         </template>
       </article>
@@ -375,6 +507,22 @@ function close() {
 </template>
 
 <style scoped>
+.withdrawal-batch__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+.withdrawal-batch__notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--el-text-color-regular);
+}
+
 .withdrawal-batch__alert,
 .withdrawal-batch__reason-label {
   margin-bottom: 1rem;

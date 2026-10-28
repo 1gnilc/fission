@@ -665,7 +665,21 @@
       "recipientPhone": "Wayar mai karɓa",
       "phoneInvalid": "Zaɓi lambar ƙasa da ingantacciyar waya (234: lambobi 10).",
       "batch": {
-        "noChannel": "Babu hanyar biyan kuɗi da ke tallafawa bankin wannan mai karɓa yanzu."
+        "noChannel": "Babu hanyar biyan kuɗi da ke tallafawa bankin wannan mai karɓa yanzu.",
+        "channelUnavailable": "Babu hanyar biyan kuɗi",
+        "preparing": "Ana duba hanyoyin biyan kuɗi…",
+        "ready": "{count} sun shirya don farawa",
+        "willSkip": "Za a tsallake {count}",
+        "queryFailedCount": "Neman hanyoyin {count} ya gaza; ba za a aiwatar da su ba",
+        "willSkipLabel": "Za a tsallake",
+        "skipped": "An tsallake",
+        "notExecuted": "Ba a aiwatar ba",
+        "resultFailed": "Ya gaza",
+        "noExecutableTransfer": "Babu cire kuɗin da za a iya farawa. Duba dalilin kowane rikodi.",
+        "succeededCount": "An fara {count}",
+        "failedCount": "{count} sun gaza",
+        "skippedCount": "An tsallake {count}",
+        "notExecutedCount": "Ba a aiwatar da {count} ba"
       }
     }
   },

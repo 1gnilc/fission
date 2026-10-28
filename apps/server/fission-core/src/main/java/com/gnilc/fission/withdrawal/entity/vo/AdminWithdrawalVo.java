@@ -22,6 +22,7 @@ public class AdminWithdrawalVo {
     private String providerChannelCode;
     private String transactionNo;
     private Long paymentBankId;
+    private boolean transferChannelAvailable;
     private String accountHolder;
     private String recipientDialCode;
     private String recipientPhone;

@@ -143,7 +143,7 @@ export function useColumns(): VxeTableGridColumns<FinanceApi.Withdrawal> {
       fixed: 'right',
       slots: { default: 'action' },
       title: $t('page.rbacCommon.actions'),
-      width: 200,
+      width: 280,
     },
   ];
 }

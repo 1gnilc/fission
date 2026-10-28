@@ -4,8 +4,11 @@ import { FinanceApi } from '#/api';
 
 import { isWithdrawalBatchEligible } from './batch';
 
-function withdrawal(status: FinanceApi.WithdrawalStatus) {
-  return { status };
+function withdrawal(
+  status: FinanceApi.WithdrawalStatus,
+  transferChannelAvailable = true,
+) {
+  return { status, transferChannelAvailable };
 }
 
 describe('withdrawal batch eligibility', () => {
@@ -27,5 +30,23 @@ describe('withdrawal batch eligibility', () => {
         isWithdrawalBatchEligible('transfer', withdrawal(status)),
       ),
     ).toEqual(['APPROVED', 'TRANSFER_RETRY_PENDING']);
+  });
+
+  it('prevents selecting a transfer when the bank has no available channel', () => {
+    expect(
+      isWithdrawalBatchEligible('transfer', withdrawal('APPROVED', false)),
+    ).toBe(false);
+    expect(
+      isWithdrawalBatchEligible(
+        'transfer',
+        withdrawal('TRANSFER_RETRY_PENDING', false),
+      ),
+    ).toBe(false);
+    expect(
+      isWithdrawalBatchEligible('approve', withdrawal('PENDING', false)),
+    ).toBe(true);
+    expect(
+      isWithdrawalBatchEligible('reject', withdrawal('APPROVED', false)),
+    ).toBe(true);
   });
 });

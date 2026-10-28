@@ -1069,7 +1069,7 @@
         "confirm": {
           "approve": "确认通过（{count}）",
           "reject": "确认拒绝（{count}）",
-          "transfer": "确认发起打款（{count}）"
+          "transfer": "确认发起打款（{count} 笔）"
         },
         "succeeded": {
           "approve": "已批准",
@@ -1089,9 +1089,22 @@
         "rejectionReasonInvalid": "拒绝原因填写时须首尾无空白且不超过 500 个字符",
         "noChannel": "当前没有支持该收款银行的可用支付通道。",
         "channelLoadFailed": "支付通道加载失败",
-        "channelRequired": "存在无可用支付通道的记录，请返回选择调整",
         "failed": "操作失败，请以刷新后的提现状态为准",
-        "currentStateUnavailable": "最新状态读取失败"
+        "currentStateUnavailable": "最新状态读取失败",
+        "channelUnavailable": "无可用支付通道",
+        "preparing": "正在检查支付通道…",
+        "ready": "可发起 {count} 笔",
+        "willSkip": "将跳过 {count} 笔",
+        "queryFailedCount": "查询失败 {count} 笔，本次未执行",
+        "willSkipLabel": "将跳过",
+        "skipped": "已跳过",
+        "notExecuted": "未执行",
+        "resultFailed": "执行失败",
+        "noExecutableTransfer": "当前没有可发起打款的记录，请查看每条记录的原因。",
+        "succeededCount": "已发起 {count} 笔",
+        "failedCount": "发起失败 {count} 笔",
+        "skippedCount": "已跳过 {count} 笔",
+        "notExecutedCount": "未执行 {count} 笔"
       },
       "reconciliationReason": "请输入外部对账原因",
       "remark": "备注",

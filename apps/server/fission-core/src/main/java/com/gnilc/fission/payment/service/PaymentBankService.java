@@ -12,6 +12,7 @@ import com.gnilc.fission.payment.entity.vo.PaymentBankOptionVo;
 import com.gnilc.fission.payment.entity.vo.PaymentBankVo;
 
 import java.util.List;
+import java.util.Set;
 
 public interface PaymentBankService extends IService<PaymentBankBo> {
     Long create(PaymentBankDto dto);
@@ -27,6 +28,10 @@ public interface PaymentBankService extends IService<PaymentBankBo> {
     PageResult<PaymentBankOptionVo> getEnabledOptionsPage(PaymentBankPageDto dto);
 
     boolean hasProviderBankCodes(Long paymentBankId);
+
+    boolean hasEnabledTransferChannel(Long paymentBankId);
+
+    Set<Long> findBankIdsWithEnabledTransferChannels(Set<Long> paymentBankIds);
 
     PaymentBankSynchronizationVo synchronizeBanks();
 
