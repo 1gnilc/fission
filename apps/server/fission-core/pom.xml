@@ -162,6 +162,7 @@
                     <include>upgrade/compute-wallet/2026-10-05-position-after-finance.sql</include>
                     <include>upgrade/lottery/2026-09-27-lottery-round-code.sql</include>
                     <include>upgrade/lottery/2026-09-28-lottery-number.sql</include>
+                    <include>upgrade/customer/2026-10-18-customer-descendants.sql</include>
                     <include>upgrade/payment/2026-09-18-payment-provider-endpoints.sql</include>
                     <include>upgrade/payment/2026-09-22-payment-bank-synchronize-action.sql</include>
                 </includes>

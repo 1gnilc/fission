@@ -100,6 +100,7 @@ const runtime = vi.hoisted(() => ({
   drawerApis: [] as CustomerDrawerApi[],
   gridConfigs: [] as CustomerGridConfig[],
   query: vi.fn(),
+  push: vi.fn(),
   row: {
     autoTier: false,
     agent: false,
@@ -115,6 +116,8 @@ const runtime = vi.hoisted(() => ({
     referralTier: 'REGULAR',
   },
 }));
+
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: runtime.push }) }));
 
 vi.mock('#/adapter/vxe-table', async () => {
   const { defineComponent, h } = await import('vue');
@@ -156,11 +159,6 @@ vi.mock('#/adapter/vxe-table', async () => {
 });
 
 vi.mock('../modules/detail.vue', async () => {
-  const { defineComponent } = await import('vue');
-  return { default: defineComponent({ render: () => null }) };
-});
-
-vi.mock('../modules/team-drawer.vue', async () => {
   const { defineComponent } = await import('vue');
   return { default: defineComponent({ render: () => null }) };
 });
@@ -268,7 +266,7 @@ describe('customer administration page', () => {
     runtime.confirm.mockResolvedValue(undefined);
   });
 
-  it('opens the selected Customer detail and team from separate primary actions', async () => {
+  it('opens the selected Customer detail and team members from primary actions', async () => {
     const wrapper = mount(CustomerPage, {
       global: { directives: { access: () => undefined } },
     });
@@ -276,7 +274,7 @@ describe('customer administration page', () => {
 
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.replacePassword',
       'page.customer.actions.resetPaymentPassword',
       'page.customer.actions.setAgent',
@@ -306,10 +304,10 @@ describe('customer administration page', () => {
     expect(runtime.drawerApis[0]?.open).toHaveBeenCalledOnce();
 
     await runtime.actions[1]?.onClick();
-    expect(runtime.drawerApis[1]?.setData).toHaveBeenCalledWith({
-      customerId: '7',
+    expect(runtime.push).toHaveBeenCalledWith({
+      name: 'CustomerTeamMembers',
+      params: { customerId: '7' },
     });
-    expect(runtime.drawerApis[1]?.open).toHaveBeenCalledOnce();
     expect(wrapper.text()).not.toContain('create');
     expect(wrapper.text()).not.toContain('remove');
     expect(wrapper.text()).not.toContain('edit');
@@ -323,7 +321,7 @@ describe('customer administration page', () => {
 
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.replacePassword',
     ]);
     const firstConfig = runtime.gridConfigs.at(-1);
@@ -337,7 +335,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.resetPaymentPassword',
     ]);
     const secondConfig = runtime.gridConfigs.at(-1);
@@ -351,7 +349,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
     ]);
     const thirdConfig = runtime.gridConfigs.at(-1);
     if (!thirdConfig) throw new Error('Grid configuration is missing');
@@ -364,7 +362,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.setAgent',
     ]);
     wrapper.unmount();
@@ -375,7 +373,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.addBalance',
     ]);
     wrapper.unmount();
@@ -386,7 +384,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.deductBalance',
     ]);
     wrapper.unmount();
@@ -397,7 +395,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.updateReferralTier',
     ]);
     wrapper.unmount();
@@ -408,7 +406,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.enableAutomaticTier',
     ]);
     wrapper.unmount();
@@ -419,7 +417,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.updateDailyEarningRate',
     ]);
     wrapper.unmount();
@@ -430,7 +428,7 @@ describe('customer administration page', () => {
     await flushPromises();
     expect(runtime.actions.map((action) => action.text)).toEqual([
       'page.customer.actions.detail',
-      'page.customer.actions.team',
+      'page.customer.actions.teamMembers',
       'page.customer.actions.manageWithdrawalAccount',
     ]);
     wrapper.unmount();
@@ -616,7 +614,7 @@ describe('customer administration page', () => {
       throw new Error('Referral tier actions are missing');
 
     await tierAction.onClick();
-    const tierDrawerApi = runtime.drawerApis[4];
+    const tierDrawerApi = runtime.drawerApis[3];
     if (!tierDrawerApi) throw new Error('Referral tier drawer is missing');
     expect(tierDrawerApi.setData).toHaveBeenCalledWith({
       customerId: '7',

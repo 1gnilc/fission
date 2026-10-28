@@ -15,6 +15,10 @@
 
 所有执行路径均先停止应用写入并备份，使用 mysql 客户端选择目标库，不加 `--force`。MySQL DDL 会隐式提交；中途失败时停止核对，不靠整体事务回滚或跳过错误重跑。下文的历史验证数据仅属于对应副本，不作为其他数据库的版本证明。
 
+## Customer 全部下级成员页面
+
+已有当前 Customer 角色目录的数据库，在部署对应 Server/Admin 前执行 [`2026-10-18-customer-descendants.sql`](customer/2026-10-18-customer-descendants.sql)。脚本新增隐藏的团队成员页面，将导航授予四个内置 Customer 管理角色，并复制给已经持有 CustomerList 的 Custom Roles。它同时软删除已退役的客户团队信息 API 权限及其活动角色授权，仅匹配 `GET:/customer/team-info/{id}`，不改变其他 API 权限或用户角色分配。可重复执行；重复初始化不维护 Custom Role 授权。执行前停止写入并备份，执行后清除 `sys:admin:menu-routes:*` 再启动应用。新建空库使用当前初始化脚本。
+
 ## qint_0928 升级到 4483672c
 
 2026-09-28 核对的生产副本 `qint_0928` 与 `8304e724` / `8e56b0ba` 的数据库结构相容，不能通过数据库唯一确认应用构建 SHA。按 [qint_0928 核对与升级记录](baselines/2026-09-28-qint-0928-baseline.md) 中的四文件顺序升级；发布包已合并为一个 `upgrade-sql/upgrade.sql`。此路径包含支付结构、银行手动同步、抽奖初始化及内置角色目录，不与下文其他历史迁移重复执行。源副本保持原样，实际合并 SQL 已在隔离 MySQL 8.0.37 中通过结构、数据保留及重复执行拒绝验证。

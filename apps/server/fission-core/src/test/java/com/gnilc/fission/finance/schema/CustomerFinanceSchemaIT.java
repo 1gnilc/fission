@@ -1042,9 +1042,8 @@ class CustomerFinanceSchemaIT {
         assertThat(operationPermissionCount(
                 "POST:/team-customer/overview",
                 "POST:/team-customer/page",
-                "GET:/customer/info/{id}",
-                "GET:/customer/team-info/{id}"))
-                .isEqualTo(4);
+                "GET:/customer/info/{id}"))
+                .isEqualTo(3);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_permission
@@ -1128,9 +1127,8 @@ class CustomerFinanceSchemaIT {
         assertThat(operationPermissionCount(
                 "POST:/team-customer/overview",
                 "POST:/team-customer/page",
-                "GET:/customer/info/{id}",
-                "GET:/customer/team-info/{id}"))
-                .isEqualTo(4);
+                "GET:/customer/info/{id}"))
+                .isEqualTo(3);
         assertThat(operationPermissionCount(
                 "GET:/customer/team/overview",
                 "POST:/customer/team/members/page",
@@ -1250,7 +1248,7 @@ class CustomerFinanceSchemaIT {
                 SELECT COUNT(*)
                   FROM sys_i18n
                  WHERE message_key LIKE 'menu.customer.%'
-                """, Integer.class)).isEqualTo(20);
+                """, Integer.class)).isEqualTo(24);
     }
 
     private int operationPermissionCount(String... codes) {

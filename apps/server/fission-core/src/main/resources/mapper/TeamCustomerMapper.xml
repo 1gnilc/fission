@@ -91,26 +91,6 @@
          WHERE customer_id = #{customerId}
     </select>
 
-    <select id="getCustomerTeamCounts"
-            resultType="com.gnilc.fission.customer.entity.bo.CustomerTeamCounts">
-        SELECT COALESCE(SUM(relationship.level = 1), 0) AS level1_team_count,
-               COALESCE(SUM(relationship.level = 1
-                   AND member.ever_deposited = 1), 0)
-                   AS level1_ever_deposited_customer_count,
-               COALESCE(SUM(relationship.level = 2), 0) AS level2_team_count,
-               COALESCE(SUM(relationship.level = 2
-                   AND member.ever_deposited = 1), 0)
-                   AS level2_ever_deposited_customer_count,
-               COALESCE(SUM(relationship.level = 3), 0) AS level3_team_count,
-               COALESCE(SUM(relationship.level = 3
-                   AND member.ever_deposited = 1), 0)
-                   AS level3_ever_deposited_customer_count
-          FROM nv_team_customer relationship
-          LEFT JOIN nv_customer member
-            ON member.id = relationship.team_customer_id
-         WHERE relationship.customer_id = #{customerId}
-    </select>
-
     <select id="getTeamCustomerPage"
             resultType="com.gnilc.fission.customer.entity.vo.TeamCustomerVo">
         SELECT member.avatar,
@@ -125,32 +105,6 @@
           JOIN nv_customer member
             ON member.id = relationship.team_customer_id
            AND member.del = 0
-         WHERE relationship.customer_id = #{customerId}
-           AND relationship.level = #{level}
-         ORDER BY member.create_time DESC, member.id DESC
-    </select>
-
-    <select id="getCustomerTeamPage"
-            resultType="com.gnilc.fission.customer.entity.vo.CustomerTeamVo">
-        SELECT member.id,
-               member.dial_code,
-               member.phone,
-               referrer.dial_code AS referrer_dial_code,
-               referrer.phone AS referrer_phone,
-               member.nickname,
-               member.create_time AS registration_time,
-               member.real_customer,
-               member.status,
-               member.deposit_total,
-               member.withdraw_total,
-               relationship.qualified
-          FROM nv_team_customer relationship
-          JOIN nv_customer member
-            ON member.id = relationship.team_customer_id
-           AND member.del = 0
-          LEFT JOIN nv_customer referrer
-            ON referrer.id = member.referrer_id
-           AND referrer.del = 0
          WHERE relationship.customer_id = #{customerId}
            AND relationship.level = #{level}
          ORDER BY member.create_time DESC, member.id DESC

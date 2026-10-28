@@ -358,6 +358,10 @@ The Customer Platform defines the Customer-facing business model delivered throu
 
 **Customer Team**: The aggregate of Team Customers owned by one Customer across L1, L2, and L3. _Distinct from_: Team Customer
 
+**Customer Descendant**: A Customer reached by following one or more direct invitation relationships downward from a selected Customer, at any depth. The selected Customer is not their own descendant. _Distinct from_: Team Customer
+
+**Customer Descendant Depth**: The number of direct invitation relationships between a selected Customer and one Customer Descendant. Direct referrals have depth 1; deeper descendants have successively greater depths, independently of the three Referral Level Reward levels. _Avoid_: Referral Tier
+
 **Referral Level Reward**: A Deposit-funded reward independently calculated for the depositor's L1, L2, and L3 referrers using the configured rate for each relationship level. _Avoid_: Level Rebate, Level Commission
 
 **Referral Tier Reward**: A Deposit-funded reward calculated only for the depositor's direct referrer using that referrer's current Referral Tier rate. _Avoid_: Tier Rebate, Benefit Reward

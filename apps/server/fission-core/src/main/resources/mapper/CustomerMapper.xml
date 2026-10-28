@@ -92,4 +92,41 @@
          WHERE relationship.team_customer_id = #{teamCustomerId}
          ORDER BY relationship.level ASC
     </select>
+    <select id="selectChildIds" resultType="java.lang.Long">
+        SELECT id
+          FROM nv_customer
+         WHERE del = 0
+           AND referrer_id IN
+        <foreach collection="referrerIds" item="referrerId"
+                 open="(" separator="," close=")">
+            #{referrerId}
+        </foreach>
+    </select>
+
+    <select id="selectDescendants"
+            resultType="com.gnilc.fission.customer.entity.vo.CustomerDescendantVo">
+        SELECT member.id,
+               member.dial_code,
+               member.phone,
+               referrer.dial_code AS referrer_dial_code,
+               referrer.phone AS referrer_phone,
+               member.balance,
+               member.compute_wallet_balance,
+               member.compute_earning_total,
+               member.deposit_total,
+               member.withdraw_total,
+               member.active_time,
+               member.real_customer,
+               member.create_time AS registration_time
+          FROM nv_customer member
+          LEFT JOIN nv_customer referrer
+            ON referrer.id = member.referrer_id
+           AND referrer.del = 0
+         WHERE member.del = 0
+           AND member.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
 </mapper>

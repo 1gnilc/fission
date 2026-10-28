@@ -10,10 +10,8 @@ import com.gnilc.fission.customer.dao.TeamCustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.bo.CustomerDirectRegistrationCount;
 import com.gnilc.fission.customer.entity.bo.TeamOverviewCounts;
-import com.gnilc.fission.customer.entity.dto.CustomerTeamPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamCustomerPageDto;
 import com.gnilc.fission.customer.entity.dto.TeamOverviewDto;
-import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
 import com.gnilc.fission.customer.entity.vo.TeamCustomerVo;
 import com.gnilc.fission.customer.entity.vo.TeamOverviewVo;
 import com.gnilc.fission.customer.service.impl.TeamCustomerServiceImpl;
@@ -207,64 +205,6 @@ class TeamCustomerServiceTest {
 
         verify(customerContextService, never()).requireCurrentCustomer();
         verify(teamCustomerDao, never()).getTeamCustomerPage(any(), any(), any());
-    }
-
-    /** Admin Team Customer 分页保留完整身份与运营字段。 */
-    @Test
-    void getCustomerTeamPageReturnsUnmaskedAdministrationFields() {
-        CustomerTeamVo row = new CustomerTeamVo();
-        row.setId(52L);
-        row.setDialCode("234");
-        row.setPhone("8051234582");
-        row.setNickname("Ada");
-        row.setRegistrationTime(Instant.parse("2026-08-01T12:00:00Z"));
-        row.setRealCustomer(false);
-        row.setStatus(true);
-        row.setDepositTotal(new BigDecimal("123.45"));
-        row.setWithdrawTotal(new BigDecimal("67.89"));
-        row.setQualified(true);
-        Page<CustomerTeamVo> page = new Page<>(1, 20, 1);
-        page.setRecords(List.of(row));
-        when(teamCustomerDao.getCustomerTeamPage(any(), any(), any())).thenReturn(page);
-        CustomerTeamPageDto dto = new CustomerTeamPageDto();
-        dto.setCustomerId(41L);
-        dto.setCurrentPage(1L);
-        dto.setPageSize(20L);
-        dto.setLevel(1);
-
-        PageResult<CustomerTeamVo> result = teamCustomerService.getCustomerTeamPage(dto);
-
-        assertThat(result.getList()).singleElement().satisfies(teamCustomer -> {
-            assertThat(teamCustomer.getPhone()).isEqualTo("8051234582");
-            assertThat(teamCustomer.getNickname()).isEqualTo("Ada");
-            assertThat(teamCustomer.getRealCustomer()).isFalse();
-            assertThat(teamCustomer.getStatus()).isTrue();
-            assertThat(teamCustomer.getQualified()).isTrue();
-        });
-        verify(teamCustomerDao).getCustomerTeamPage(any(),
-                org.mockito.ArgumentMatchers.eq(41L),
-                org.mockito.ArgumentMatchers.eq(1));
-    }
-
-    @Test
-    void administrationTeamQueryDistinguishesCustomerSelectionAndLevel() {
-        CustomerTeamPageDto missingCustomer = new CustomerTeamPageDto();
-        missingCustomer.setLevel(1);
-        CustomerTeamPageDto invalidLevel = new CustomerTeamPageDto();
-        invalidLevel.setCustomerId(41L);
-        invalidLevel.setLevel(4);
-
-        assertThatThrownBy(() -> teamCustomerService.getCustomerTeamPage(
-                missingCustomer))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Select a valid Customer for the Team query.");
-        assertThatThrownBy(() -> teamCustomerService.getCustomerTeamPage(
-                invalidLevel))
-                .isInstanceOf(InvalidArgumentException.class)
-                .hasMessage("Team level must be 1, 2, or 3.");
-
-        verify(customerContextService, never()).requireCustomer(any());
-        verify(teamCustomerDao, never()).getCustomerTeamPage(any(), any(), any());
     }
 
     /** Customer Administration 列表使用一次批量查询返回每个 Customer 的 L1 注册人数。 */

@@ -2,12 +2,9 @@ package com.gnilc.fission.customer.controller;
 
 import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
-import com.gnilc.fission.customer.entity.dto.CustomerTeamPageDto;
-import com.gnilc.fission.customer.entity.vo.CustomerTeamVo;
-import com.gnilc.fission.customer.entity.vo.CustomerTeamInfoVo;
-import com.gnilc.fission.customer.service.TeamCustomerService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
+import com.gnilc.fission.customer.entity.dto.CustomerDescendantPageDto;
+import com.gnilc.fission.customer.entity.vo.CustomerDescendantVo;
+import com.gnilc.fission.customer.service.CustomerDescendantService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,23 +14,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/customer")
 public class CustomerTeamAdministrationController {
-    private final TeamCustomerService teamCustomerService;
+    private final CustomerDescendantService customerDescendantService;
 
     /** 创建 Customer Team Administration Controller。 */
-    public CustomerTeamAdministrationController(TeamCustomerService teamCustomerService) {
-        this.teamCustomerService = teamCustomerService;
+    public CustomerTeamAdministrationController(
+            CustomerDescendantService customerDescendantService) {
+        this.customerDescendantService = customerDescendantService;
     }
 
-    /** 分页查询指定 Customer 某一层级的 Team Customers。 */
+    /** 分页查询指定 Customer 的所有 Customer Descendants。 */
     @PostMapping("/team/page")
-    public R<PageResult<CustomerTeamVo>> getCustomerTeamPage(
-            @RequestBody CustomerTeamPageDto dto) {
-        return R.success(teamCustomerService.getCustomerTeamPage(dto));
-    }
-
-    /** 查询指定 Customer 的 Team Info。 */
-    @GetMapping("/team-info/{id}")
-    public R<CustomerTeamInfoVo> getCustomerTeamInfo(@PathVariable("id") Long id) {
-        return R.success(teamCustomerService.getCustomerTeamInfo(id));
+    public R<PageResult<CustomerDescendantVo>> getCustomerDescendantPage(
+            @RequestBody CustomerDescendantPageDto dto) {
+        return R.success(customerDescendantService.getPage(dto));
     }
 }
