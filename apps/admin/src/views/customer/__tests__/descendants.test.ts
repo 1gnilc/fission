@@ -25,6 +25,13 @@ const runtime = vi.hoisted(() => ({
   api: { getCustomerDescendantPage: vi.fn() },
   configs: new Array<TeamGridConfig>(),
   download: vi.fn(),
+  member: {
+    dialCode: '234',
+    id: '52',
+    phone: '8012345678',
+    vipExperience: '0.00',
+    vipLevel: 0,
+  },
 }));
 
 vi.mock('#/api', () => runtime.api);
@@ -64,7 +71,7 @@ vi.mock('#/adapter/vxe-table', async () => {
             return () =>
               h('div', [
                 slots['toolbar-tools']?.(),
-                slots.phone?.({ row: {} }),
+                slots.phone?.({ row: runtime.member }),
               ]);
           },
         }),
@@ -82,7 +89,7 @@ describe('customer team grid', () => {
     vi.clearAllMocks();
     runtime.configs.length = 0;
     runtime.api.getCustomerDescendantPage.mockResolvedValue({
-      list: [{ id: '52' }],
+      list: [runtime.member],
       totalCount: 8,
     });
   });
@@ -100,7 +107,7 @@ describe('customer team grid', () => {
       config.gridOptions.proxyConfig.ajax.query({
         page: { currentPage: 2, pageSize: 20 },
       }),
-    ).resolves.toEqual({ list: [{ id: '52' }], total: 8 });
+    ).resolves.toEqual({ list: [runtime.member], total: 8 });
     expect(runtime.api.getCustomerDescendantPage).toHaveBeenCalledWith({
       currentPage: 2,
       customerId: '7',
@@ -110,6 +117,8 @@ describe('customer team grid', () => {
       'depth',
       'phone',
       'referrerPhone',
+      'vipLevel',
+      'vipExperience',
       'balance',
       'computeWalletBalance',
       'computeEarningTotal',

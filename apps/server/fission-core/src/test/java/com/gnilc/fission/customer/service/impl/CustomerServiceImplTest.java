@@ -17,6 +17,7 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.fission.common.ip2.Ip2LocationResult;
 import com.gnilc.fission.common.ip2.Ip2LocationService;
 import com.gnilc.fission.customer.dao.CustomerDao;
+import com.gnilc.fission.customer.dao.VipLevelDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.dto.CustomerBalanceAdjustmentDto;
 import com.gnilc.fission.customer.entity.dto.CustomerDailyEarningRateDto;
@@ -32,6 +33,7 @@ import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerLoginPasswordService;
 import com.gnilc.fission.customer.service.CustomerPresenceService;
 import com.gnilc.fission.customer.service.TeamCustomerService;
+import com.gnilc.fission.customer.service.VipLevelService;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
 import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.image.service.ImageService;
@@ -114,6 +116,7 @@ class CustomerServiceImplTest {
                 imageService,
                 ip2LocationService,
                 customerContextService,
+                new VipLevelService(mock(VipLevelDao.class), customerContextService, messages),
                 validator,
                 messages));
         when(validator.validateValue(any(), anyString(), any())).thenReturn(Set.of());

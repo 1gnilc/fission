@@ -250,6 +250,7 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
         Long levelOneId = customerId("8051234591");
         registerCustomer("8051234592", invitationCode(levelOneId));
         Long levelTwoId = customerId("8051234592");
+        jdbc.update("UPDATE nv_customer SET vip_level = 2, vip_experience = 5200.50 WHERE id = ?", levelTwoId);
         assertThat(jdbc.queryForObject(
                 "SELECT agent FROM nv_customer WHERE id = ?",
                 Boolean.class,
@@ -285,6 +286,8 @@ class CustomerManagementApiIT extends AdminApiTestSupport {
                 .post("/api/customer/team/page")
                 .then().statusCode(200)
                 .body("data.list[0].id", equalTo(levelTwoId.toString()))
+                .body("data.list[0].vipLevel", equalTo(2))
+                .body("data.list[0].vipExperience", equalTo("5200.50"))
                 .body("data.list[0].depth", equalTo(1))
                 .body("data.list[0].referrerDialCode", equalTo("234"))
                 .body("data.list[0].referrerPhone", equalTo("8051234591"));

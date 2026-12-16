@@ -85,6 +85,58 @@ function rowContaining(page: Page, text: string) {
   return page.locator('.vxe-body--row').filter({ hasText: text });
 }
 
+test('VIP thresholds are saved as a complete set and survive reload', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ height: 1000, width: 1340 });
+  await loginSuccessfully(page, 'admin', '123456');
+  await page.goto('/system/vip-level');
+  const thresholds = page.getByRole('textbox', {
+    name: /Cumulative experience required for VIP|升级至 VIP/u,
+  });
+  await expect(thresholds).toHaveCount(10, { timeout: 30_000 });
+  const bonuses = page.getByRole('textbox', {
+    name: /VIP\d+ (?:bonus rate|收益加成比例)/u,
+  });
+  const first =
+    (await thresholds.first().inputValue()) === '1000.00' ? 1000.25 : 1000;
+  const rules = [
+    [first, '0.00'],
+    [5000, '0.10'],
+    [10_000, '0.20'],
+    [20_000, '0.30'],
+    [35_000, '0.40'],
+    [50_000, '0.50'],
+    [75_000, '0.60'],
+    [100_000, '0.70'],
+    [150_000, '0.80'],
+    [200_000, '1.00'],
+  ] as const;
+  for (const [i, [threshold, bonus]] of rules.entries()) {
+    await thresholds.nth(i).fill(String(threshold));
+    await bonuses.nth(i).fill(bonus);
+  }
+  const saved = page.waitForResponse((response) =>
+    response.url().endsWith('/api/setting/vip-level/update'),
+  );
+  await page.getByRole('button', { name: /^(Save|保存)$/u }).click();
+  const result = await readApiResponse(await saved);
+  expect(result.code).toBe(0);
+  await page.reload();
+  await expect(thresholds).toHaveCount(10, { timeout: 30_000 });
+  for (const [i, [threshold, bonus]] of rules.entries()) {
+    await expect(thresholds.nth(i)).toHaveValue(threshold.toFixed(2));
+    await expect(bonuses.nth(i)).toHaveValue(bonus);
+  }
+  await expect(page.locator('#__app-loading__')).toBeHidden();
+  await expect(page.locator('.el-message:visible')).toHaveCount(0);
+  await page.screenshot({
+    fullPage: true,
+    path: testInfo.outputPath('vip-level-settings.png'),
+  });
+});
+
 async function selectTimeZone(page: Page, timeZone: string) {
   await page
     .locator('button')
@@ -1936,6 +1988,8 @@ test('Customer descendants use the hidden route, paginate and export all members
     /^(Level|层级)$/u,
     /^(Phone number|手机号)$/u,
     /^(Referrer phone|邀请人手机号)$/u,
+    /^(VIP level|VIP 等级)$/u,
+    /^(Cumulative experience|累计经验)$/u,
     /^(Balance|余额)$/u,
     /^(Compute Wallet balance|算力钱包余额)$/u,
     /^(Compute earnings|算力收益金额)$/u,

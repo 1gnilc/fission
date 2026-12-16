@@ -54,6 +54,16 @@ export namespace SettingApi {
     name?: string;
   }
 
+  export interface VipLevelRule {
+    experienceThreshold: string;
+    vipBonusRate: string;
+    vipLevel: number;
+  }
+
+  export interface VipLevelSetting {
+    rules: VipLevelRule[];
+  }
+
   export interface WithdrawalSetting {
     dailyLimit: string;
     feeRate: string;
@@ -123,6 +133,14 @@ export function getWorkSetting() {
 
 export function updateWorkSetting(data: SettingApi.WorkSetting) {
   return requestClient.post<null>('/setting/work/update', data);
+}
+
+export function getVipLevelSetting() {
+  return requestClient.post<SettingApi.VipLevelSetting>('/setting/vip-level');
+}
+
+export function updateVipLevelSetting(data: SettingApi.VipLevelSetting) {
+  return requestClient.post<null>('/setting/vip-level/update', data);
 }
 
 export function getReferralLevelSetting() {

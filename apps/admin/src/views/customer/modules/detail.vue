@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CustomerApi } from '#/api';
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import { useVbenDrawer, VbenButton } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
@@ -16,6 +16,11 @@ import {
 
 import { getCustomerInfo } from '#/api';
 import { $t } from '#/locales';
+import {
+  createVipExperienceFormatter,
+  formatVipLevel,
+  MAX_VIP_LEVEL,
+} from '#/utils/vip';
 
 import ReferralSummary from './referral-summary.vue';
 
@@ -23,6 +28,7 @@ const customerId = ref('');
 const detail = ref<CustomerApi.Detail>();
 const loading = ref(false);
 const failed = ref(false);
+const formatVipExperience = computed(createVipExperienceFormatter);
 
 const [Drawer, drawerApi] = useVbenDrawer({
   footer: false,
@@ -56,7 +62,7 @@ function display(value: null | number | string | undefined) {
 }
 
 function formatRate(value: null | string | undefined) {
-  return value ? `${value}%` : '-';
+  return value ? `${value}%` : $t('page.customer.detail.useProductRate');
 }
 
 function formatNetwork(
@@ -214,6 +220,41 @@ function formatNetwork(
               <span class="tabular-nums">
                 {{ detail.currency }} {{ display(detail.withdrawTotal) }}
               </span>
+            </ElDescriptionsItem>
+            <ElDescriptionsItem :label="$t('page.vip.level')">
+              {{ formatVipLevel(detail.vipLevel) }}
+            </ElDescriptionsItem>
+            <ElDescriptionsItem :label="$t('page.vip.experience')">
+              <span class="tabular-nums">
+                {{ formatVipExperience(detail.vipExperience) }}
+              </span>
+            </ElDescriptionsItem>
+            <ElDescriptionsItem
+              :label="$t('page.vip.upgradeProgress')"
+              :span="2"
+            >
+              <template
+                v-if="
+                  detail.nextVipLevel !== undefined &&
+                  detail.remainingExperience !== undefined
+                "
+              >
+                {{
+                  $t('page.vip.remainingExperience', {
+                    experience: formatVipExperience(detail.remainingExperience),
+                    level: formatVipLevel(detail.nextVipLevel),
+                  })
+                }}
+              </template>
+              <template v-else>
+                {{
+                  $t(
+                    detail.vipLevel === MAX_VIP_LEVEL
+                      ? 'page.vip.maximumLevelReached'
+                      : 'page.vip.unconfigured',
+                  )
+                }}
+              </template>
             </ElDescriptionsItem>
           </ElDescriptions>
         </section>

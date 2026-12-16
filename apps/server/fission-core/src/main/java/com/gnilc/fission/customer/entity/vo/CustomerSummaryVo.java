@@ -16,6 +16,10 @@ public class CustomerSummaryVo {
     /** 被管理 Customer 的主键。 */
     private Long id;
 
+    private Integer vipLevel;
+    @FormatBigDecimal
+    private BigDecimal vipExperience;
+
     /** 被管理 Customer 的注册时间。 */
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Instant createTime;

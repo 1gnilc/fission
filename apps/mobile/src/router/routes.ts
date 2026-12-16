@@ -123,6 +123,12 @@ export const routes: RouteRecordRaw[] = [
         path: 'my',
       },
       {
+        component: () => import('#/views/my/vip-level.vue'),
+        meta: { requiresAuth: true, title: 'vipLevel.title' },
+        name: 'vip-level',
+        path: 'vip-level',
+      },
+      {
         component: () => import('#/views/my/setting/index.vue'),
         meta: {
           requiresAuth: true,

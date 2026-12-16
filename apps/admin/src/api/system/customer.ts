@@ -17,7 +17,12 @@ export namespace CustomerApi {
     customerId: string;
   }
 
-  export interface Summary {
+  interface VipMembership {
+    vipExperience: string;
+    vipLevel: number;
+  }
+
+  export interface Summary extends VipMembership {
     everDeposited: boolean;
     agent: boolean;
     activeCity?: string;
@@ -62,10 +67,12 @@ export namespace CustomerApi {
     level1TeamCount: string;
     level2TeamCount: string;
     level3TeamCount: string;
+    nextVipLevel?: number;
     referrerId?: string;
+    remainingExperience?: string;
   }
 
-  export interface Descendant {
+  export interface Descendant extends VipMembership {
     activeTime?: string;
     balance: string;
     computeEarningTotal: string;
@@ -117,6 +124,7 @@ export namespace CustomerApi {
     phone?: string;
     realCustomer?: boolean;
     status?: boolean;
+    vipLevel?: number;
   }
 }
 

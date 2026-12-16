@@ -13,6 +13,10 @@ import java.time.Instant;
 public class CustomerDescendantVo {
     private Long id;
 
+    private Integer vipLevel;
+    @FormatBigDecimal
+    private BigDecimal vipExperience;
+
     private String dialCode;
 
     private String phone;

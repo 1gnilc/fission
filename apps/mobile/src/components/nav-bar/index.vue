@@ -32,6 +32,7 @@ const props = defineProps({
     default: true,
     type: Boolean,
   },
+  showTheme: Boolean,
 });
 
 const emit = defineEmits<{
@@ -51,7 +52,7 @@ const slots = useSlots();
 const { t } = useI18n();
 
 const navBarBindings = computed(() => {
-  const { leftArrowFallback, locale, ...bindings } = props;
+  const { leftArrowFallback, locale, showTheme, ...bindings } = props;
 
   return {
     ...bindings,
@@ -109,8 +110,11 @@ function onClickRight(event: MouseEvent) {
     <template v-if="$slots.title && !tabbarPage" #title>
       <slot name="title"> </slot>
     </template>
-    <template v-if="tabbarPage || $slots.right" #right>
-      <div v-if="tabbarPage" class="nav-bar__tools">
+    <template v-if="tabbarPage || showTheme || $slots.right" #right>
+      <div
+        v-if="tabbarPage || showTheme"
+        :class="{ 'nav-bar__tools': tabbarPage }"
+      >
         <button
           class="nav-bar__tool"
           type="button"
@@ -145,17 +149,19 @@ function onClickRight(event: MouseEvent) {
             />
           </svg>
         </button>
-        <Locale />
-        <button
-          class="nav-bar__tool"
-          type="button"
-          :aria-label="t('service.title')"
-          @click.stop="router.push({ name: 'service' })"
-        >
-          <van-icon name="service-o" aria-hidden="true" />
-        </button>
+        <template v-if="tabbarPage">
+          <Locale />
+          <button
+            class="nav-bar__tool"
+            type="button"
+            :aria-label="t('service.title')"
+            @click.stop="router.push({ name: 'service' })"
+          >
+            <van-icon name="service-o" aria-hidden="true" />
+          </button>
+        </template>
       </div>
-      <slot v-else name="right"> </slot>
+      <slot v-if="!tabbarPage" name="right"> </slot>
     </template>
   </van-nav-bar>
 </template>

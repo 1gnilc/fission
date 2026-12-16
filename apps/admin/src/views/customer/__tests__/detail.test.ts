@@ -26,6 +26,7 @@ const customer = {
   level1TeamCount: '8',
   level2TeamCount: '5',
   level3TeamCount: '3',
+  nextVipLevel: 3,
   online: true,
   paymentPasswordSet: true,
   phone: '8012345678',
@@ -37,7 +38,10 @@ const customer = {
   regCountryCode: 'NG',
   regIp: '203.0.113.1',
   regRegion: 'Lagos',
+  remainingExperience: '2499.90',
   status: true,
+  vipExperience: '7500.10',
+  vipLevel: 2,
   withdrawTotal: '80.00',
 };
 
@@ -47,7 +51,10 @@ const runtime = vi.hoisted(() => ({
 }));
 
 vi.mock('#/api', () => runtime.api);
-vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+vi.mock('#/locales', () => ({
+  $t: (key: string, values?: Record<string, number | string>) =>
+    values ? `${key} ${Object.values(values).join(' ')}` : key,
+}));
 
 vi.mock('@vben/common-ui', async () => {
   const { defineComponent, h } = await import('vue');
@@ -123,6 +130,11 @@ describe('customer detail drawer', () => {
     expect(wrapper.text()).toContain('page.referralTiers.REGULAR');
     expect(wrapper.text()).toContain('3');
     expect(wrapper.text()).toContain('8.25%');
+    expect(wrapper.text()).toContain('page.vip.levelName 2');
+    expect(wrapper.text()).toContain('7,500.1');
+    expect(wrapper.text()).toContain(
+      'page.vip.remainingExperience 2,499.9 page.vip.levelName 3',
+    );
     expect(wrapper.text()).toContain('page.customer.detail.realCustomer');
     expect(wrapper.text()).toContain('page.customer.realCustomer.false');
     expect(wrapper.text()).toContain('page.customer.detail.everDeposited');
@@ -144,4 +156,28 @@ describe('customer detail drawer', () => {
     expect(runtime.api.getCustomerInfo).toHaveBeenCalledWith('7');
     wrapper.unmount();
   });
+
+  it.each([
+    { vipLevel: 10, status: 'maximumLevelReached' },
+    { vipLevel: 0, status: 'unconfigured' },
+  ])(
+    'shows $status when no next threshold exists at level $vipLevel',
+    async ({ vipLevel, status }) => {
+      runtime.api.getCustomerInfo.mockResolvedValue({
+        ...customer,
+        nextVipLevel: undefined,
+        remainingExperience: undefined,
+        vipLevel,
+      });
+      const wrapper = mount(CustomerDetailDrawer, {
+        global: { directives: { loading: () => undefined } },
+      });
+      await runtime.drawerOptions?.onOpenChange(true);
+
+      expect(wrapper.text()).toContain(`page.vip.${status}`);
+      expect(wrapper.text()).toContain('7,500.1');
+      expect(wrapper.text()).not.toContain('page.vip.remainingExperience');
+      wrapper.unmount();
+    },
+  );
 });

@@ -6,12 +6,23 @@ import type { CustomerApi } from '#/api';
 import { formatDateTime, getCurrentTimezone } from '@vben/utils';
 
 import { $t } from '#/locales';
+import {
+  createVipExperienceFormatter,
+  formatVipLevel,
+  VIP_LEVELS,
+} from '#/utils/vip';
 
 type DescendantColumn = CustomerDescendantExportColumn &
   NonNullable<VxeTableGridColumns<CustomerApi.Descendant>>[number];
 
 export function useColumns(): DescendantColumn[] {
   const timezone = getCurrentTimezone();
+  const vipLevels = VIP_LEVELS.map((level) => formatVipLevel(level));
+  const formatVipExperience = createVipExperienceFormatter();
+  const vipLevel = (row: CustomerApi.Descendant) =>
+    vipLevels[row.vipLevel] ?? '-';
+  const vipExperience = (row: CustomerApi.Descendant) =>
+    formatVipExperience(row.vipExperience);
   const realCustomer = {
     false: $t('page.customer.realCustomer.false'),
     true: $t('page.customer.realCustomer.true'),
@@ -40,6 +51,20 @@ export function useColumns(): DescendantColumn[] {
       minWidth: 170,
       slots: { default: 'referrerPhone' },
       title: $t('page.customer.team.referrerPhone'),
+    },
+    {
+      exportValue: vipLevel,
+      field: 'vipLevel',
+      formatter: ({ row }) => vipLevel(row),
+      minWidth: 130,
+      title: $t('page.vip.level'),
+    },
+    {
+      exportValue: vipExperience,
+      field: 'vipExperience',
+      formatter: ({ row }) => vipExperience(row),
+      minWidth: 200,
+      title: $t('page.vip.experience'),
     },
     {
       exportValue: (row) => row.balance,

@@ -17,7 +17,10 @@ vi.mock('#/api', () => ({
   getCustomerDescendantPage: runtime.getCustomerDescendantPage,
 }));
 vi.mock('#/locales', () => ({
-  $t: (key: string) => `${runtime.locale}:${key}`,
+  $t: (key: string, values?: { level: number }) =>
+    values
+      ? `${runtime.locale}:${key}:${values.level}`
+      : `${runtime.locale}:${key}`,
 }));
 
 function descendant(index: number): CustomerApi.Descendant {
@@ -35,6 +38,8 @@ function descendant(index: number): CustomerApi.Descendant {
     referrerDialCode: '1',
     referrerPhone: '0012345678',
     registrationTime: '2026-10-18T10:20:30Z',
+    vipExperience: '123456789012345678901.10',
+    vipLevel: index % 11,
     withdrawTotal: '98765432109876543.654321',
   };
 }
@@ -92,6 +97,8 @@ describe('customer descendant spreadsheet', () => {
       'translated:page.customer.team.depth',
       'translated:page.customer.team.phone',
       'translated:page.customer.team.referrerPhone',
+      'translated:page.vip.level',
+      'translated:page.vip.experience',
       'translated:page.customer.table.balance',
       'translated:page.computeWallet.balance',
       'translated:page.computeWallet.earningTotal',
@@ -108,6 +115,8 @@ describe('customer descendant spreadsheet', () => {
       1,
       '+234 00100000000',
       '+1 0012345678',
+      'translated:page.vip.standardMember',
+      '123,456,789,012,345,678,901.1',
       '11223344556677889.112233',
       '22334455667788990.223344',
       '33445566778899001.334455',
@@ -117,7 +126,8 @@ describe('customer descendant spreadsheet', () => {
       'translated:page.customer.realCustomer.true',
       '2026-10-18 11:20:30',
     ]);
-    expect(values[2]?.slice(8, 10)).toEqual([
+    expect(values[2]?.[3]).toBe('translated:page.vip.levelName:1');
+    expect(values[2]?.slice(10, 12)).toEqual([
       '',
       'translated:page.customer.realCustomer.false',
     ]);
@@ -127,15 +137,28 @@ describe('customer descendant spreadsheet', () => {
       '+1 0012345678',
     ]);
     expect(worksheet.A2).toMatchObject({ t: 'n', v: 1 });
-    for (const column of ['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']) {
+    for (const column of [
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'H',
+      'I',
+      'J',
+      'K',
+      'L',
+      'M',
+    ]) {
       expect(worksheet[`${column}2`]).toMatchObject({ t: 's' });
       expect(worksheet[`${column}2`]).not.toHaveProperty('f');
     }
-    expect(worksheet['!cols']).toHaveLength(11);
+    expect(worksheet['!cols']).toHaveLength(13);
     expect(worksheet['!cols']?.every(({ wch }) => wch && wch >= 12)).toBe(true);
   });
 
-  it('keeps the eleven headers when no descendants exist', async () => {
+  it('keeps the column headers when no descendants exist', async () => {
     runtime.getCustomerDescendantPage.mockResolvedValue({
       list: [],
       totalPage: 0,

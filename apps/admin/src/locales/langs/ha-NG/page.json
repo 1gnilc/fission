@@ -99,6 +99,38 @@
       "removeSuccess": "An share sanarwa"
     }
   },
+  "vip": {
+    "experience": "Jimillar ƙwarewa",
+    "level": "Matakin VIP",
+    "levelName": "VIP{level}",
+    "maximumLevelReached": "An kai matakin VIP mafi girma",
+    "standardMember": "Memba na yau da kullum",
+    "remainingExperience": "Ana buƙatar ƙarin ƙwarewa {experience} don kaiwa {level}",
+    "unconfigured": "Ba a riga an saita matakan VIP ba",
+    "upgradeProgress": "Ci gaban haɓaka mataki"
+  },
+  "vipLevelSetting": {
+    "ascending": "Dole wannan adadin ya fi na matakin da ya gabata.",
+    "invalidThreshold": "Shigar da adadin da ya fi sifili. Yi amfani da lambobi har 21 kafin digo da har biyu bayan digo.",
+    "saved": "An ajiye saitunan matakan VIP",
+    "threshold": "Jimillar ƙwarewar da ake buƙata don haɓaka mataki",
+    "thresholdForLevel": "Jimillar ƙwarewar da ake buƙata don {level}",
+    "title": "Saitunan matakin VIP",
+    "bonusRate": "Ƙarin ribar VIP (%)",
+    "bonusForLevel": "Ƙarin ribar {level} (%)",
+    "invalidBonus": "Shigar da 0.00 zuwa 100.00 da lambobi biyu kacal bayan aya.",
+    "decreasingBonus": "Ƙarin ribar mataki ba zai gaza na matakin da ya gabata ba.",
+    "levelHelp": "Jimillar maki tana ƙaruwa a kowane mataki. Ba a rage matakin VIP da aka samu.",
+    "bonusHelp": "Ana lissafa ƙarin ribar VIP daga asalin kuɗin oda. Saita 0 don babu ƙari.",
+    "effectiveHelp": "Sabon adadi zai fara aiki a kammala aiki na gaba. Ribar da aka riga aka samu ba za ta canza ba."
+  },
+  "rbacCommon": {
+    "discard": "Watsar da canje-canje",
+    "keepEditing": "Ci gaba da gyara",
+    "save": "Ajiye",
+    "unsavedConfirm": "Akwai canje-canje da ba a ajiye ba. A watsar da su?",
+    "unsavedTitle": "Canje-canje da ba a ajiye ba"
+  },
   "customer": {
     "title": "Customers",
     "filters": {
@@ -121,7 +153,7 @@
       "retry": "Sake gwadawa",
       "setAgent": "Saita a matsayin agent",
       "setNonAgent": "Saita a matsayin ba agent ba",
-      "updateDailyEarningRate": "Gyara daily earning rate",
+      "updateDailyEarningRate": "Gyara adadin ribar asali ta kullum",
       "updateReferralTier": "Canja matakin referral",
       "teamMembers": "Mambobin tawaga",
       "backToList": "Koma jerin abokan ciniki"
@@ -158,7 +190,7 @@
       "balanceAddTitle": "Ƙara ma'aunin Customer",
       "balanceDeductTitle": "Rage ma'aunin Customer",
       "detailTitle": "Cikakkun bayanan Customer",
-      "dailyEarningRateTitle": "Gyara daily earning rate",
+      "dailyEarningRateTitle": "Gyara adadin ribar asali ta kullum",
       "passwordTitle": "Sauya kalmar sirrin Customer",
       "referralTierTitle": "Canja matakin referral",
       "withdrawalAccountTitle": "Sarrafa Withdrawal Account"
@@ -169,8 +201,8 @@
       "accountNumber": "Lambar asusu",
       "newPassword": "Sabuwar kalmar sirri",
       "confirmPassword": "Tabbatar da kalmar sirri",
-      "dailyEarningRate": "Adadin ribar yau da kullum (%)",
-      "dailyEarningRateHelp": "Bar shi babu komai don amfani da adadin ribar kowane Product",
+      "dailyEarningRate": "Adadin ribar asali ta kullum (%)",
+      "dailyEarningRateHelp": "Wannan adadi ya shafi duk samfuran da abokin ciniki ya saya. A bar shi babu komai don amfani da adadin kowane samfurin. Ana lissafa ƙarin ribar VIP daban.",
       "referralTier": "Matakin referral",
       "withdrawalBank": "Bankin Withdrawal"
     },
@@ -189,7 +221,7 @@
       "offlineValue": "Ba ya kan layi",
       "created": "Lokacin rajista",
       "balance": "Ma'aunin da ake da shi",
-      "dailyEarningRateOverride": "Adadin ribar yau da kullum",
+      "dailyEarningRateOverride": "Adadin ribar asali ta kullum",
       "depositTotal": "Jimillar adadin ajiya",
       "withdrawTotal": "Jimillar adadin cire kuɗi",
       "invitationCode": "Lambar gayyata",
@@ -206,7 +238,8 @@
         "team": "Tawaga",
         "network": "Bayanan cibiyar sadarwa"
       },
-      "everDeposited": "Matsayin caji"
+      "everDeposited": "Matsayin caji",
+      "useProductRate": "Yi amfani da adadin ribar asali na samfurin"
     },
     "team": {
       "export": "Fitarwa",
@@ -234,7 +267,7 @@
       "balanceAdjustmentWarning": "Wannan aikin yana canza ma'aunin Customer kai tsaye kuma yana ƙirƙirar rijistar kuɗi. A tabbatar da adadin kafin aikawa.",
       "balanceDeductSuccess": "An rage ma'aunin Customer",
       "detailFailed": "Ba a iya loda cikakkun bayanan Customer ba",
-      "dailyEarningRateSuccess": "An sabunta daily earning rate na Customer",
+      "dailyEarningRateSuccess": "An sabunta adadin ribar asali ta kullum na abokin ciniki",
       "passwordSuccess": "An sauya kalmar sirrin Customer",
       "paymentPasswordResetConfirm": "A sake saita kalmar sirrin biyan kuɗin {name} zuwa ba a saita ba?",
       "paymentPasswordResetTitle": "Sake saita kalmar sirrin biyan kuɗi",

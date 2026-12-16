@@ -16,6 +16,9 @@ interface CustomerColumn {
     props?: Record<string, unknown>;
   };
   field: string;
+  formatter?: (context: {
+    row: { vipExperience: string; vipLevel: number };
+  }) => string;
   slots?: { default?: string };
   title?: string;
   titleSuffix?: { content?: string };
@@ -114,6 +117,8 @@ const runtime = vi.hoisted(() => ({
     countryAbnormal: true,
     everDeposited: true,
     referralTier: 'REGULAR',
+    vipExperience: '7500.10',
+    vipLevel: 0,
   },
 }));
 
@@ -443,6 +448,8 @@ describe('customer administration page', () => {
       'phone',
       'online',
       'referralTier',
+      'vipLevel',
+      'vipExperience',
       'directRegistrationCount',
       'referrerPhone',
       'balance',
@@ -487,6 +494,48 @@ describe('customer administration page', () => {
     const missingCountWrapper = mount(CustomerPage);
     expect(missingCountWrapper.text()).toContain('0/3');
     missingCountWrapper.unmount();
+  });
+
+  it('offers every VIP level and sends the Standard member filter as zero', async () => {
+    const wrapper = mount(CustomerPage);
+    const config = runtime.gridConfigs.at(-1);
+    if (!config) throw new Error('Grid configuration not captured');
+
+    const vipFilter = config.formOptions.schema.find(
+      ({ fieldName }) => fieldName === 'vipLevel',
+    );
+    expect(vipFilter).toMatchObject({
+      component: 'Select',
+      componentProps: {
+        clearable: true,
+        options: [
+          { label: 'page.vip.standardMember', value: 0 },
+          ...Array.from({ length: 10 }, (_, index) => ({
+            label: 'page.vip.levelName',
+            value: index + 1,
+          })),
+        ],
+      },
+    });
+
+    await config.gridOptions.proxyConfig.ajax.query(
+      { page: { currentPage: 1, pageSize: 20 } },
+      { vipLevel: 0 },
+    );
+    expect(runtime.api.getCustomerPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ vipLevel: 0 }),
+    );
+    const vipLevel = config.gridOptions.columns.find(
+      ({ field }) => field === 'vipLevel',
+    );
+    const vipExperience = config.gridOptions.columns.find(
+      ({ field }) => field === 'vipExperience',
+    );
+    expect(vipLevel?.formatter?.({ row: runtime.row })).toBe(
+      'page.vip.standardMember',
+    );
+    expect(vipExperience?.formatter?.({ row: runtime.row })).toBe('7,500.1');
+    wrapper.unmount();
   });
 
   it('changes agent classification from the Customer action menu', async () => {
