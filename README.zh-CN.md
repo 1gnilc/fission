@@ -46,4 +46,4 @@ pnpm verify:server
 
 服务端说明见 [apps/server/README.zh-CN.md](apps/server/README.zh-CN.md)，强制测试规范见 [docs/test/testing-guide.md](docs/test/testing-guide.md)。
 
-共享 Agent 指令位于根目录 `AGENTS.md`。领域发现从根目录的[上下文索引](CONTEXT.md)开始，持久决策则查阅集中的 [ADR 索引](docs/adr/README.md)；加载规则见 [docs/agents/instruction-files.md](docs/agents/instruction-files.md)。
+参阅[仓库开发指令](AGENTS.md)、[领域术语索引](CONTEXT.md)和 [Agent 配置指南](docs/agents/instruction-files.md)。

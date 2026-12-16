@@ -26,7 +26,7 @@
 
 正文参数按字段名升序拼接为 `key=value&...`，追加 `&key=<secret>`，计算小写 MD5。排除 `sign`、空白值和数组；文档特别将全角空格、制表符、换行符列入空白。通知有签名，同步响应没有文档定义的签名字段。
 
-查询状态为 `0` 排队、`1` 成功、`2` 失败、`3` 处理中；通知仅定义成功和失败。代付下单响应 `status=0` 表示受理排队。回调成功确认正文为大写 `SUCCESS`。回调仍应沿用现有快照验签、业务处理及持久化后确认机制，见 [ADR-0024](../../adr/0024-route-provider-callbacks-through-payment-transaction-snapshots.md) 与 [ADR-0035](../../adr/0035-model-provider-payments-as-payment-sub-transactions.md)。
+查询状态为 `0` 排队、`1` 成功、`2` 失败、`3` 处理中；通知仅定义成功和失败。代付下单响应 `status=0` 表示受理排队。回调成功确认正文为大写 `SUCCESS`。回调仍应沿用现有快照验签、业务处理及持久化后确认机制。
 
 代付金额至少 100 NGN，账号约束为 10 位，`narration` 最多 40 个英文字母、数字或空格。通道对超过两位小数的代付金额进行四舍五入；当前平台 Transfer 使用整数 NGN，无需增加取整行为。低于最低金额的请求可在外呼前通过现有明确未发送失败流程处理，不改变平台全局提现门槛。
 
@@ -34,7 +34,7 @@
 
 ## 接入决策与验证边界
 
-- **通道身份（已确认）**：以 Payment Provider 与 Merchant ID 作为 Allpay 通道唯一身份，Collection Channel Code、Transfer Channel Code、Provider App ID 均为空。通道校验、数据库约束和代付请求约束同步适配；不将商户号复制为虚构通道编码。见 [ADR-0047](../../adr/0047-identify-merchant-only-payment-channels.md)。
+- **通道身份（已确认）**：以 Payment Provider 与 Merchant ID 作为 Allpay 通道唯一身份，Collection Channel Code、Transfer Channel Code、Provider App ID 均为空。通道校验、数据库约束和代付请求约束同步适配；不将商户号复制为虚构通道编码。
 - **实收金额（已确认）**：用户确认成功代收通知的 `amount` 是实收金额，允许少付或多付。按此金额创建 INITIAL Payment Sub-Transaction；`transactionId` 同时作为 Provider Transaction Number 与 Payment Number。查单保留 `amount` 为申请金额、`actualAmount` 为实收金额，只提供证据而不自动结算。
 - **签名样例**：PDF 没有可独立验证的签名向量，也未明确数字 `500` 与 `500.00` 的签名表示。实现验证需要区分本地协议测试与通道真实验签证据。
 

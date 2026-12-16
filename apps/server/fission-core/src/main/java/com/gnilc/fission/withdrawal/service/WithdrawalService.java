@@ -79,7 +79,6 @@ public class WithdrawalService {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.withdrawal.request.required"));
         CustomerBo sessionCustomer = customerContextService.requireCurrentCustomer();
-        // ADR-0037 requires the locked Customer as the eligibility source before a Withdrawal exists.
         CustomerBo customer = customerService.getCustomer(sessionCustomer.getId(), true);
         Preconditions.checkCondition(customer != null,
                 i18nMessageService.get("system.customer.notFound"));

@@ -1,6 +1,6 @@
 # Internationalization
 
-This document maps the current internationalization owners. Domain meaning remains in the [Admin System glossary](../../apps/admin/CONTEXT.md), while durable message-lifecycle decisions remain in [ADR-0010](../adr/0010-keep-dynamic-i18n-auxiliary-to-business-resources.md) and [ADR-0011](../adr/0011-use-global-message-keys-and-category-scoped-bundles.md).
+See the [Admin System glossary](../../apps/admin/CONTEXT.md#dynamic-internationalization) for dynamic message terminology.
 
 ## Message Sources
 
@@ -25,7 +25,7 @@ Adding a static locale requires matching frontend and Server bundles. Adding a d
 
 Each Maven module owns its message keys and localized `.properties` files. The application composition lists the active basenames; shared modules do not own business-specific text.
 
-Requests select a supported locale through `Accept-Language`. Missing or unsupported values fall back to `en-US`. Backend errors are resolved at their owning source as recorded by [ADR-0003](../adr/0003-resolve-client-facing-backend-errors-at-source.md); frontend request-error presentation remains at each application's boundary under [ADR-0018](../adr/0018-inject-request-error-messages-at-the-application-boundary.md).
+Requests select a supported locale through `Accept-Language`. Missing or unsupported values fall back to `en-US`. The backend localizes its errors at the source. Each frontend handles request errors at its application boundary.
 
 ## Dynamic Messages
 
@@ -49,7 +49,7 @@ Admin loads the `admin` bundle after authentication. [`dynamic.ts`](../../apps/a
 
 The Admin message page creates, edits, queries, and removes dynamic messages. Message Key is immutable during edit; changing identity requires creating a new message and removing the old one. Saving a message may move all of its locale rows to another supported category.
 
-`I18nMessageInput` is the reusable Message Key editor for business forms. Its implementation and interface are owned by [`packages/effects/common-ui`](../../packages/effects/common-ui/src/components/i18n-message-input/). It saves dynamic text independently from the enclosing business resource, as required by ADR-0010.
+[`I18nMessageInput`](../../packages/effects/common-ui/src/components/i18n-message-input/) edits Message Keys in business forms. It saves dynamic text independently of the enclosing business resource.
 
 ## Change Checklist
 

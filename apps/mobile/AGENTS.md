@@ -1,45 +1,23 @@
-# Mobile Application Instructions
+# Mobile instructions
 
-## Scope
+## Application boundaries
 
-- Build Mobile as a standard Vue 3, TypeScript, Vite, and Vant application.
-- Keep Customer terminology aligned with the root [`CONTEXT.md`](../../CONTEXT.md), the Customer Platform [`CONTEXT.md`](CONTEXT.md), and the relevant ADRs. Read the [`Shared Server Vocabulary`](../server/CONTEXT.md) when changing shared backend boundaries and the Admin context when changing operator-managed behavior.
+- Use Vue 3, TypeScript, Vite, and Vant. Use Vant as the only UI library and load components, functions, and styles on demand through the configured resolvers.
+- Define static client routes. Mark protected pages with `meta.requiresAuth: true`. Keep route state in the router and authentication prompts at the application boundary. Avoid authentication guards and backend-generated routes.
+- Keep preferences in the Mobile Pinia store with its existing persistence setup. Keep `vue-i18n`, Vant, and Day.js locale handling local to Mobile.
+- Reuse UI-independent workspace packages. Keep Admin layouts, stores, preferences, adapters, and locales out of Mobile.
+- Keep `@vben/request` independent of UI and localization. Translate request errors and show feedback at the Mobile application boundary.
+- Preserve decimal strings for API money values. Use the integer helpers in `src/utils/money.ts` for comparison, calculation, and formatting. Never convert monetary values to floating-point `Number`.
+- Use Sass nesting for BEM selectors when it clarifies the relationship between a block and its elements or modifiers.
 
-## Boundaries
-
-- Use Vant as the only UI component library.
-- Keep routes static and client-side. Do not add authentication router guards or backend route generation.
-- Mark protected pages with `meta.requiresAuth: true`.
-- Keep the global login prompt derived from the current route and authentication state; do not copy route state into a Store.
-- Do not depend on Admin layouts, adapters, stores, dynamic locales, or UI packages.
-- Keep Mobile preferences in its own typed Pinia store and persist them through the existing Mobile Pinia persistence setup. Do not depend on `@vben/preferences` or add Admin preference fields, UI, layout, or theme behavior.
-- Keep the Mobile `vue-i18n`, Vant, and Day.js locale pipeline local to the application. Do not depend on `@vben/locales` or add Admin dynamic messages.
-- Keep `@vben/request` independent from Mobile UI and localization. Resolve classified request errors against the current Mobile locale at the application boundary and display them through the Mobile-owned feedback component, as defined by [ADR-0018](../../docs/adr/0018-inject-request-error-messages-at-the-application-boundary.md).
-- Reuse only UI-independent workspace capabilities at concrete Mobile use sites, as bounded by [ADR-0013](../../docs/adr/0013-keep-mobile-independent-from-admin-application-infrastructure.md). Do not import Admin application infrastructure merely because a workspace package exists.
-
-## Dependencies
+## Build tooling
 
 - Use workspace packages and root catalog versions.
-- Keep Vant components, function APIs, and styles on-demand through the configured resolvers.
-
-## Vite
-
-- Keep Mobile-only build-time and toolchain modules under the top-level `internal/` directory, separate from browser runtime code in `src/`. Each capability owns one cohesive subdirectory so future modules can sit beside `internal/vite-config/` without expanding `vite.config.ts`.
-- Keep `vite.config.ts` as the thin entry point for `internal/vite-config/`. That module owns Mobile environment conversion, Vite plugins, dev-server behavior, and build configuration.
-- Declare Mobile environment variables through the canonical environment type used by both `ImportMetaEnv` and the Vite loader. Add later Vite build capabilities, such as obfuscation, inside `internal/vite-config/` only when a current requirement needs them.
-
-## Money
-
-- Keep API monetary values as decimal strings. Reuse the integer helpers in `src/utils/money.ts` for comparison, arithmetic, and formatting; do not convert money to floating-point `Number` values.
-
-## Styling
-
-- Use Sass nesting such as `&__element` and `&--modifier` when it makes the BEM relationship clearer.
+- Place build-time modules under `internal/`. Keep `vite.config.ts` thin and put Vite configuration in `internal/vite-config/`.
+- Share one environment type between `ImportMetaEnv` and the Vite loader.
 
 ## Verification
 
-- Run repository formatting with `pnpm format` when Mobile files require formatting, then inspect the resulting diff for unrelated changes.
-- Run repository lint with `pnpm lint`; Mobile does not expose package-local formatter or lint scripts.
-- Run Mobile type checking with `pnpm --filter=@app/mobile run typecheck`.
-- Run Mobile tests with `pnpm test:mobile`.
-- Run the production build with `pnpm build:mobile` when the change can affect bundling, routes, or on-demand component resolution.
+- Use `pnpm format` and `pnpm lint` at the repository root. Check for unrelated formatting changes.
+- Use `pnpm --filter=@app/mobile run typecheck` and `pnpm test:mobile`.
+- Run `pnpm build:mobile` when changes affect bundling, routes, or on-demand component resolution.
