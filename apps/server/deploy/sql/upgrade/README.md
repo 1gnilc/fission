@@ -6,14 +6,51 @@
 
 | 目录 | 内容 | 选择依据 |
 | --- | --- | --- |
-| [baselines/](baselines/) | 已核对生产副本的专用升级与核对记录 | `qint_0909_1`、`qint_0912`、`qint_0917`、`qint_0922`、`qint_0928` 的实际结构 |
+| [baselines/](baselines/) | 已核对生产副本的专用升级与核对记录 | `qint_0909_1`、`qint_0912`、`qint_0917`、`qint_0922`、`qint_0928`、[`qint_1215`](#qint_1215-升级) 的实际结构 |
 | [payment/](payment/) | 支付 Provider、查询地址、通道编码和银行同步增量 | 已完成的支付结构升级步骤 |
 | [compute-wallet/](compute-wallet/README.md) | 算力钱包首次安装 | 当前库尚无算力钱包字段和记录表 |
 | [lottery/](lottery/README.md) | 抽奖首次安装及旧抽奖表升级 | 是否已安装抽奖、期次是否仍用 `name`、号码是否已有 `number` 列 |
+| [vip-level/](#vip-等级与收益产品) | VIP 等级与收益产品升级、历史经验补计 | 尚未安装 VIP 等级，或已安装但尚无收益加成字段 |
 
-本次发布从 `qint_0928` 开始，直接阅读 [2026-09-28 核对记录与四文件执行顺序](baselines/2026-09-28-qint-0928-baseline.md)。交付包中的 `upgrade-sql/upgrade.sql` 已合并所需步骤，执行后不要再运行各个源脚本。
+从 `qint_0928` 基线升级到 2026-09-28 发布版本时，参照 [核对记录与四文件执行顺序](baselines/2026-09-28-qint-0928-baseline.md)。该版本交付包中的 `upgrade-sql/upgrade.sql` 已合并所需步骤，执行后不要再运行各个源脚本。
 
-所有执行路径均先停止应用写入并备份，使用 mysql 客户端选择目标库，不加 `--force`。MySQL DDL 会隐式提交；中途失败时停止核对，不靠整体事务回滚或跳过错误重跑。下文的历史验证数据仅属于对应副本，不作为其他数据库的版本证明。
+结构和权限升级均先停止应用写入并备份，使用 mysql 客户端选择目标库，不加 `--force`。MySQL DDL 会隐式提交；中途失败时停止核对，不靠整体事务回滚或跳过错误重跑。下文的历史验证数据仅属于对应副本，不作为其他数据库的版本证明。
+
+## qint_1215 升级
+
+适用于已安装算力钱包和抽奖、仍有旧团队查询权限 `GET:/customer/team-info/{id}`、产品和流水仍有 `level`、尚无 VIP 规则表的数据库。已使用本地 `qint_1215` 的 MySQL 8.0.37 备份恢复并验证。
+
+1. 停写并备份后，选定目标库，使用 mysql 客户端一次执行 [qint_1215 增量升级](baselines/2026-12-16-qint-1215-upgrade.sql)。脚本包含团队成员菜单与授权、产品排序和限购、工作接口权限、VIP 等级及收益加成。不要再执行单独的团队成员、VIP 结构或收益加成脚本。
+2. 核对脚本末尾的订单、流水及金额汇总。部署配套版本，使用独立 Redis 或清除目标环境的 `sys:admin:menu-access-codes:*` 和 `sys:admin:menu-routes:*` 菜单缓存。管理员在「系统管理 → VIP 等级设置」保存十档累计经验门槛和加成比例。门槛须为正且严格递增，加成比例可全部为零，须逐级不降低。
+3. 按下节第 3、4 步暂停购买并执行 [历史经验补计](vip-level/2026-12-15-vip-experience-backfill.sql)。只补计购买经验与等级，历史收益保持原值。
+
+## VIP 等级与收益产品
+
+按目标库结构选择一条路径。停写、备份并检查字段后再执行，两个升级脚本不可串联。
+
+- **已安装上一版 VIP 等级**。若已有 `nv_vip_level_rule`，且规则表没有 `vip_bonus_rate`、产品流水表没有 `vip_bonus_amount`，只执行 [VIP 收益加成增量升级](vip-level/2026-12-16-vip-bonus.sql)。既有规则和历史流水的加成值均初始化为零。部署匹配的 Server、Admin 和 Mobile，再在「VIP 等级设置」中配置加成。无需重新补计已处理的经验。
+- **已有两个加成字段**。跳过结构升级。若仅有一个字段，先核查上次升级结果。
+- **尚未安装 VIP 等级**。执行下列步骤。结构升级已包含加成字段，历史收益不补发。
+
+1. 核对目标库已使用当前内置角色目录，`nv_product` 和 `nv_customer_product_ledger` 仍有 `level`，工作权限仍为 `POST:/market/order/complete-work`。停写并备份后，执行 [结构与权限升级](vip-level/2026-12-15-vip-levels.sql) 一次。
+
+   ```bash
+   mysql --host=<host> --user=<user> --password --database=<database> \
+     < deploy/sql/upgrade/vip-level/2026-12-15-vip-levels.sql
+   ```
+
+   脚本保留订单、流水、产品展示顺序和原工作权限 ID，将该权限转到 `POST:/market/product/complete-work`。每个产品的限购数量初始为 1。已有客户运营设置管理角色的用户获得 VIP 等级设置菜单和读写权限，`customer` 角色获得个人进度查询权限。
+
+2. 清除部署环境 Redis 的 `sys:admin:menu-access-codes:*` 和 `sys:admin:menu-routes:*`，部署匹配的 Server、Admin 和 Mobile。由有权管理员保存全部十档正数、严格递增的累计经验门槛及非递减的 VIP 收益加成比例（默认 0.00%）。新版本购买成功时开始累计 VIP 经验。
+
+3. 准备补计时暂停购买写入，等待正在处理的购买事务结束，再在独立 mysql 会话中执行 [历史经验补计](vip-level/2026-12-15-vip-experience-backfill.sql)。十档配置无效时，脚本以 `ck_vip_experience_backfill_rules` 约束错误退出。
+
+   ```bash
+   mysql --host=<host> --user=<user> --password --database=<database> \
+     < deploy/sql/upgrade/vip-level/2026-12-15-vip-experience-backfill.sql
+   ```
+
+4. 在恢复购买前核对累计经验及等级。上线前购买 10,000、上线后购买 3,000 的客户，补计后累计经验为 13,000。保持购买暂停并复跑补计，核对结果一致后恢复购买。
 
 ## Customer 全部下级成员页面
 

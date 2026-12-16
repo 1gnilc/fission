@@ -6,7 +6,7 @@
 
 ## 现有数据库升级
 
-先查阅 [升级目录与执行路径](upgrade/README.md)，按实际数据库基线选择脚本。本次 `qint_0928` 发布的完整步骤见 [基线核对记录](upgrade/baselines/2026-09-28-qint-0928-baseline.md)。
+先查阅 [升级目录与执行路径](upgrade/README.md)，按实际数据库基线选择脚本。VIP 等级与收益产品升级及历史经验补计见 [上线步骤](upgrade/README.md#vip-等级与收益产品)。`qint_0928` 的历史发布步骤见 [基线核对记录](upgrade/baselines/2026-09-28-qint-0928-baseline.md)。
 
 ## 脚本说明
 
@@ -79,6 +79,8 @@
 
 创建 `nv_customer`、`nv_team_customer` 表及内置 `customer` 角色；Customer 支持独立的真实客户和代理分类、可空的全产品 Daily Earning Rate Override，并在离线转在线时同步持久记录活跃时间和网络信息，以及是否曾成功购买过 Earning Product。脚本同时初始化一个无推荐人的顶层 Customer，作为首个邀请分支的根节点，并为每个未删除且 RBAC 身份仍有效的 Customer 幂等补齐缺失的有效 `customer` 角色绑定；Customer 是否启用不影响该基线绑定。
 
+Customer 的 VIP 等级及累计经验初始均为零。
+
 默认 Mobile Customer 凭据：国家区号 `234`、手机号 `80666888`、初始密码不在仓库文档中记录、邀请码 `666888`。邀请码只在首次创建该顶层 Customer 时赋值，后续重跑保留其既有不可变值。该账号仅作为邀请根节点，不代表绕过邀请码的注册路径；新 Customer 仍必须提交有效邀请码注册。
 
 ### `09_customer_permissions.sql`
@@ -123,7 +125,9 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `19_market.sql`
 
-创建 Product Category、Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 表，初始化 Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API Permission。Market 管理角色关系由 `21_admin_capability_roles.sql` 维护。Market 关系使用保留查找索引的标识符，不建立数据库外键；引用存在性与关联写入由拥有行为的 Market module 校验并在同一事务提交。Product Category 与未使用 Product 由专用 Mapper 物理删除。
+创建 Product Category、Product、Customer Earning Product Order 和 Customer Earning Product Ledger Entry 表，初始化 Admin 菜单、中英文菜单标题，以及 Admin 与 Customer Market API Permission。Product 的排序优先级默认为 0，限购数量默认为 1。Market 关系使用保留查找索引的标识符，不建立数据库外键；引用存在性与关联写入由拥有行为的 Market module 校验并在同一事务提交。Product Category 与未使用 Product 由专用 Mapper 物理删除。
+
+创建初始为空的 `nv_vip_level_rule`，初始化 VIP 等级设置菜单、保存按钮、四种语言的标题及 VIP API Permission。Market 和 VIP 等级的角色授权由 `21_admin_capability_roles.sql` 维护。
 
 `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会把 Admin 中使用分页表格的 22 个顶层列表页规范化为页面缓存路由；设置、详情、可编辑规则及嵌套 Drawer 表格不启用页面缓存。重复执行这些脚本会恢复各自内置菜单的 `keep_alive` 规范值。
 
@@ -147,7 +151,7 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `21_admin_capability_roles.sql`
 
-作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 31 个 built-in Role（2 个 Baseline、29 个模块级 Management Role）、219 条 Role-Permission 和 162 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 30 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
+作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 33 个 built-in Role（2 个 Baseline、31 个 Management Role）、225 条 Role-Permission 和 173 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 31 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
 
 ## 首次部署
 
@@ -267,10 +271,10 @@ ORDER BY name;
 - `13_customer_deposit.sql` 至 `16_payment_banks.sql` 会恢复缺失的当前结构、Setting 和基础选项，不会写入 Payment Channel 密钥，也不会重复插入已有业务记录或 Payment Bank 路由；
 - `17_customer_finance_permissions.sql` 会恢复 Finance、充值、提现、账本和推荐设置的 Permission/Menu 资源，但不创建管理角色或用户绑定；
 - `18_content.sql` 会恢复 Content 与 Customer Support 的当前结构、Setting 和 Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或内容数据；
-- `19_market.sql` 会恢复 Market Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或删除 Market 业务数据；
+- `19_market.sql` 会恢复 Market 和 VIP 等级的 Permission/Menu 资源，并保留已配置的等级规则；
 - `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 22 个顶层分页列表页启用页面缓存；
 - `20_admin_operations.sql` 会恢复运营统计 Permission、三个指定 Admin User 及其 mandatory `admin`，但不维护普通 Role assignments；
-- `21_admin_capability_roles.sql` 会精确恢复 32 个 built-in Role、226 条 Role-Permission 和 166 条 Role-Menu，并保持 Custom Role 与普通用户绑定不变；仅在全新空库状态下为 Default Admin 一次性绑定全部 30 个 Management Role，重复执行不恢复后来解除的角色；若发现 active Legacy Role 或目标目录外的其他 active built-in Role则拒绝执行，避免 current-schema 初始化掩盖未迁移角色或删除普通用户绑定；
+- `21_admin_capability_roles.sql` 会精确恢复上文定义的角色目录，保留 Custom Role 与已有用户绑定；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
 
