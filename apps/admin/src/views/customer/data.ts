@@ -3,6 +3,11 @@ import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 
 import { CustomerApi } from '#/api';
 import { $t } from '#/locales';
+import {
+  createVipExperienceFormatter,
+  formatVipLevel,
+  VIP_LEVELS,
+} from '#/utils/vip';
 
 export type CustomerBalanceOperation = 'ADD' | 'DEDUCT';
 
@@ -35,6 +40,18 @@ export function useGridFormSchema(): VbenFormSchema[] {
       component: 'Input',
       fieldName: 'phone',
       label: $t('page.customer.filters.phone'),
+    },
+    {
+      component: 'Select',
+      componentProps: {
+        clearable: true,
+        options: VIP_LEVELS.map((value) => ({
+          label: formatVipLevel(value),
+          value,
+        })),
+      },
+      fieldName: 'vipLevel',
+      label: $t('page.vip.level'),
     },
     {
       component: 'Select',
@@ -98,6 +115,7 @@ export function useColumns(
     row: CustomerApi.Summary,
   ) => PromiseLike<boolean | undefined>,
 ): VxeTableGridColumns<CustomerApi.Summary> {
+  const formatVipExperience = createVipExperienceFormatter();
   return [
     {
       field: 'phone',
@@ -120,6 +138,18 @@ export function useColumns(
       minWidth: 130,
       slots: { default: 'referralTier' },
       title: $t('page.customer.table.referralTier'),
+    },
+    {
+      field: 'vipLevel',
+      formatter: ({ row }) => formatVipLevel(row.vipLevel),
+      minWidth: 130,
+      title: $t('page.vip.level'),
+    },
+    {
+      field: 'vipExperience',
+      formatter: ({ row }) => formatVipExperience(row.vipExperience),
+      minWidth: 200,
+      title: $t('page.vip.experience'),
     },
     {
       field: 'directRegistrationCount',

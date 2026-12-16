@@ -1,7 +1,7 @@
 package com.gnilc.fission.market.controller;
 
 import com.gnilc.fission.market.entity.vo.ProductCustomerSummaryVo;
-import com.gnilc.fission.market.entity.vo.ProductOrderVo;
+import com.gnilc.fission.market.entity.vo.ProductPurchaseVo;
 import com.gnilc.fission.market.entity.vo.WorkConfigVo;
 import com.gnilc.fission.market.service.ProductOrderService;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +36,7 @@ class ProductOrderControllerTest {
         ProductCustomerSummaryVo summary = new ProductCustomerSummaryVo();
         summary.setProductId(9L);
         when(service.getProductSummaries()).thenReturn(List.of(summary));
-        ProductOrderVo order = new ProductOrderVo();
+        ProductPurchaseVo order = new ProductPurchaseVo();
         order.setId(10L);
         when(service.purchase(argThat(dto -> dto.getProductId() == 9L))).thenReturn(order);
         WorkConfigVo work = new WorkConfigVo();

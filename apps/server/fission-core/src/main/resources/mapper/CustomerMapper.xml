@@ -111,6 +111,8 @@
                referrer.dial_code AS referrer_dial_code,
                referrer.phone AS referrer_phone,
                member.balance,
+               member.vip_level,
+               member.vip_experience,
                member.compute_wallet_balance,
                member.compute_earning_total,
                member.deposit_total,

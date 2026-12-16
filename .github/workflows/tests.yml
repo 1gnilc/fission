@@ -13,6 +13,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Testcontainers defaults to API 1.32, below the Docker runner's minimum.
+  JAVA_TOOL_OPTIONS: -Dapi.version=1.44
+
 jobs:
   changes:
     name: Classify changes

@@ -545,7 +545,7 @@ class AuthorizationApiIT extends AdminApiTestSupport {
                         "periodDays", 30,
                         "amount", "100.00",
                         "dailyEarningRate", "1.00",
-                        "level", 1,
+                        "priority", 1,
                         "status", "DISABLED"))
                 .post("/api/market/product/update")
                 .then()
@@ -786,7 +786,7 @@ class AuthorizationApiIT extends AdminApiTestSupport {
         jdbc.update("""
                 INSERT INTO nv_product (
                     del, create_time, update_time, category_id, name, image,
-                    period_days, amount, daily_earning_rate, level, status
+                    period_days, amount, daily_earning_rate, priority, status
                 ) VALUES (
                     0, UTC_TIMESTAMP(6), NULL, ?, 'Authorization Product',
                     'images/authz-product.png', 30, 100.00, 1.00, 1, 'ENABLED'

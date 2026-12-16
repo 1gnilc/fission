@@ -13,10 +13,11 @@ public class ProductLedgerVo {
     private Long id;
     private Long orderId;
     private String orderNo;
-    private Integer level;
     private ProductLedgerType type;
     @FormatBigDecimal
     private BigDecimal amount;
+    @FormatBigDecimal
+    private BigDecimal vipBonusAmount;
     private LocalDate workDate;
     private Instant createTime;
     private ProductVo product;

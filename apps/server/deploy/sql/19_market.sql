@@ -1,4 +1,4 @@
--- Market Earning Product schema, permissions, and Admin menus.
+-- Earning Product and VIP Level schema, permissions, and Admin menus.
 -- Depends on scripts 01 through 18.
 
 SET NAMES utf8mb4;
@@ -38,12 +38,13 @@ CREATE TABLE IF NOT EXISTS nv_product (
     period_days smallint unsigned NOT NULL,
     amount decimal(23,6) NOT NULL,
     daily_earning_rate decimal(5,2) NOT NULL COMMENT 'Percentage per Work Date',
-    level tinyint unsigned NOT NULL,
+    priority int NOT NULL DEFAULT 0,
+    max_active_orders int NOT NULL DEFAULT 1,
     status varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uk_product_name (name),
-    UNIQUE KEY uk_product_category_level (category_id, level),
     KEY idx_product_category (category_id),
+    KEY idx_product_priority (priority DESC, id),
     CONSTRAINT ck_product_name CHECK (
         CHAR_LENGTH(name) BETWEEN 1 AND 100
         AND name NOT REGEXP '^[[:space:]]|[[:space:]]$'
@@ -52,7 +53,8 @@ CREATE TABLE IF NOT EXISTS nv_product (
     CONSTRAINT ck_product_period CHECK (period_days BETWEEN 1 AND 3650),
     CONSTRAINT ck_product_amount CHECK (amount BETWEEN 0.01 AND 9999999999.99),
     CONSTRAINT ck_product_daily_rate CHECK (daily_earning_rate BETWEEN 0.01 AND 100.00),
-    CONSTRAINT ck_product_level CHECK (level BETWEEN 1 AND 255),
+    CONSTRAINT ck_product_priority CHECK (priority >= 0),
+    CONSTRAINT ck_product_max_active_orders CHECK (max_active_orders > 0),
     CONSTRAINT ck_product_status CHECK (status IN ('ENABLED', 'DISABLED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Market Earning Product';
@@ -95,9 +97,9 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
     order_no varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     customer_id bigint NOT NULL,
     product_id bigint NOT NULL,
-    level tinyint unsigned NOT NULL,
     type tinyint unsigned NOT NULL COMMENT '1 EARNING, 2 TRANSFER_IN, 3 TRANSFER_OUT',
     amount decimal(23,6) NOT NULL,
+    vip_bonus_amount decimal(23,6) NOT NULL DEFAULT 0.000000,
     work_date date DEFAULT NULL COMMENT 'UTC Work Date for EARNING only',
     PRIMARY KEY (id),
     UNIQUE KEY uk_product_ledger_work (order_id, type, work_date),
@@ -106,15 +108,28 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
     KEY idx_product_ledger_product (product_id),
     KEY idx_product_ledger_earning_statistics
         (type, del, create_time, customer_id, id),
-    CONSTRAINT ck_product_ledger_level CHECK (level BETWEEN 1 AND 255),
     CONSTRAINT ck_product_ledger_type CHECK (type IN (1, 2, 3)),
     CONSTRAINT ck_product_ledger_amount CHECK (amount > 0),
+    CONSTRAINT ck_product_ledger_vip_bonus CHECK (
+        vip_bonus_amount BETWEEN 0 AND amount AND (type = 1 OR vip_bonus_amount = 0)
+    ),
     CONSTRAINT ck_product_ledger_work_date CHECK (
         (type = 1 AND work_date IS NOT NULL)
         OR (type IN (2, 3) AND work_date IS NULL)
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Customer Earning Product Ledger Entry';
+
+CREATE TABLE IF NOT EXISTS nv_vip_level_rule (
+    vip_level tinyint unsigned NOT NULL,
+    experience_threshold decimal(23,2) NOT NULL,
+    vip_bonus_rate decimal(5,2) NOT NULL DEFAULT 0.00,
+    PRIMARY KEY (vip_level),
+    CONSTRAINT ck_vip_level_rule_level CHECK (vip_level BETWEEN 1 AND 10),
+    CONSTRAINT ck_vip_level_rule_threshold CHECK (experience_threshold > 0),
+    CONSTRAINT ck_vip_level_rule_bonus CHECK (vip_bonus_rate BETWEEN 0.00 AND 100.00)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='VIP Level Rule';
 
 DROP TEMPORARY TABLE IF EXISTS market_permission_seed;
 CREATE TEMPORARY TABLE market_permission_seed (
@@ -137,12 +152,15 @@ VALUES
     ('POST:/market/product/remove/{id}', '/market/product/remove/{id}', 'POST', NULL, 0),
     ('POST:/market/product/page', '/market/product/page', 'POST', NULL, 0),
     ('POST:/market/product/list', '/market/product/list', 'POST', NULL, 1),
+    ('POST:/market/product/complete-work', '/market/product/complete-work', 'POST', 'customer', 0),
     ('POST:/market/product/summary', '/market/product/summary', 'POST', 'customer', 0),
     ('POST:/market/order/purchase', '/market/order/purchase', 'POST', 'customer', 0),
-    ('POST:/market/order/complete-work', '/market/order/complete-work', 'POST', 'customer', 0),
     ('POST:/market/order/transfer-out', '/market/order/transfer-out', 'POST', 'customer', 0),
     ('POST:/market/order/page', '/market/order/page', 'POST', 'customer', 0),
-    ('POST:/market/ledger/page', '/market/ledger/page', 'POST', 'customer', 0);
+    ('POST:/market/ledger/page', '/market/ledger/page', 'POST', 'customer', 0),
+    ('POST:/setting/vip-level', '/setting/vip-level', 'POST', NULL, 0),
+    ('POST:/setting/vip-level/update', '/setting/vip-level/update', 'POST', NULL, 0),
+    ('POST:/vip-level/progress', '/vip-level/progress', 'POST', 'customer', 0);
 
 INSERT INTO az_permission (
     del, create_time, update_time, code, name, target_identifier,
@@ -210,7 +228,12 @@ VALUES
     ('ProductUpdate', 'Product', 'button', 'market:product:update',
      NULL, NULL, NULL, 2, 'menu.market.product.update'),
     ('ProductRemove', 'Product', 'button', 'market:product:remove',
-     NULL, NULL, NULL, 3, 'menu.market.product.remove');
+     NULL, NULL, NULL, 3, 'menu.market.product.remove'),
+    ('VipLevelSetting', 'System', 'menu', NULL,
+     '/system/vip-level', '/setting/vip-level/index', 'lucide:shield-check', 75,
+     'menu.system.vipLevelSetting.title'),
+    ('VipLevelSettingUpdate', 'VipLevelSetting', 'button', 'setting:vip-level:update',
+     NULL, NULL, NULL, 1, 'menu.system.update');
 
 UPDATE market_menu_seed
 SET keep_alive = 1
@@ -297,7 +320,11 @@ VALUES
     ('menu.market.product.update', 'en-US', 'Update product'),
     ('menu.market.product.update', 'zh-CN', '修改收益产品'),
     ('menu.market.product.remove', 'en-US', 'Delete product'),
-    ('menu.market.product.remove', 'zh-CN', '删除收益产品');
+    ('menu.market.product.remove', 'zh-CN', '删除收益产品'),
+    ('menu.system.vipLevelSetting.title', 'en-US', 'VIP Level Settings'),
+    ('menu.system.vipLevelSetting.title', 'zh-CN', 'VIP 等级设置'),
+    ('menu.system.vipLevelSetting.title', 'ha-NG', 'Saitunan matakin VIP'),
+    ('menu.system.vipLevelSetting.title', 'yo-NG', 'Ètò ìpele VIP');
 
 INSERT INTO sys_i18n (category, message_key, locale, i18n_value, create_time)
 SELECT 'admin', seed.message_key, seed.locale, seed.i18n_value, UTC_TIMESTAMP(6)

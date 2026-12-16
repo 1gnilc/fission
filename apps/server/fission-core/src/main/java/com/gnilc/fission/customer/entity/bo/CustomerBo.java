@@ -102,7 +102,14 @@ public class CustomerBo implements Serializable {
     private Boolean everDeposited;
 
     /** 是否曾经成功购买过 Earning Product。 */
+    @TableField(updateStrategy = FieldStrategy.NEVER)
     private Boolean everPurchasedProduct;
+
+    @TableField(updateStrategy = FieldStrategy.NEVER)
+    private Integer vipLevel = 0;
+
+    @TableField(updateStrategy = FieldStrategy.NEVER)
+    private BigDecimal vipExperience = BigDecimal.ZERO;
 
     /** Customer 当前 Referral Tier。 */
     private String referralTier = TeamCustomerConstant.REFERRAL_TIER_REGULAR;

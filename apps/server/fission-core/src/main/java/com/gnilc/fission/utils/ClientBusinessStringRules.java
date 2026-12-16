@@ -1,6 +1,5 @@
 package com.gnilc.fission.utils;
 
-/** accepted ADR-0022 下客户端业务字符串的无状态格式规则。 */
 public final class ClientBusinessStringRules {
     private ClientBusinessStringRules() {
     }

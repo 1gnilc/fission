@@ -1,0 +1,19 @@
+@mixin surface {
+  --vip-foreground: #edf9f7;
+  --vip-muted: #d6ebec;
+  --vip-gold: #ffe4ac;
+
+  color: var(--vip-foreground);
+  background:
+    radial-gradient(ellipse at 80% 0%, #527673a8, transparent 62%),
+    radial-gradient(
+      ellipse at 82% -45%,
+      transparent 65%,
+      #a6d4d315 65% 70%,
+      #a6d4d30a 70% 75%,
+      #a6d4d305 75% 80%,
+      transparent 80%
+    ),
+    linear-gradient(120deg, #16343f, #20505b 75%, #254554);
+  box-shadow: inset 0 0 0 1px #b9e9e033;
+}

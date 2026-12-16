@@ -3,14 +3,14 @@ package com.gnilc.fission.market.service.impl;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gnilc.common.base.Preconditions;
-import com.gnilc.common.exception.IllegalConditionException;
 import com.gnilc.common.i18n.I18nMessageService;
 import com.gnilc.common.utils.PageResult;
+import com.gnilc.fission.customer.entity.VipPurchaseResult;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import com.gnilc.fission.customer.entity.enums.PasswordVerifyResult;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerPaymentPasswordService;
-import com.gnilc.fission.customer.service.CustomerService;
+import com.gnilc.fission.customer.service.VipLevelService;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
 import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.market.dao.ProductOrderDao;
@@ -29,7 +29,9 @@ import com.gnilc.fission.market.entity.vo.ProductCustomerSummaryVo;
 import com.gnilc.fission.market.entity.vo.ProductLedgerVo;
 import com.gnilc.fission.market.entity.vo.ProductOrderBalanceVo;
 import com.gnilc.fission.market.entity.vo.ProductOrderVo;
+import com.gnilc.fission.market.entity.vo.ProductPurchaseVo;
 import com.gnilc.fission.market.entity.vo.ProductVo;
+import com.gnilc.fission.market.entity.vo.ProductWorkResultVo;
 import com.gnilc.fission.market.entity.vo.WorkConfigVo;
 import com.gnilc.fission.market.service.ProductLedgerService;
 import com.gnilc.fission.market.service.ProductOrderService;
@@ -37,8 +39,6 @@ import com.gnilc.fission.market.service.ProductService;
 import com.gnilc.fission.setting.service.SettingService;
 import com.gnilc.fission.setting.service.WorkSchedule;
 import com.gnilc.fission.utils.DecimalRules;
-import com.google.common.util.concurrent.Striped;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -51,21 +51,18 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.locks.Lock;
 
 @Service
 public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, ProductOrderBo>
         implements ProductOrderService {
     private static final BigDecimal MIN_AMOUNT = new BigDecimal("0.01");
 
-    private final Striped<Lock> locks;
     private final ProductService productService;
     private final ProductLedgerService productLedgerService;
     private final CustomerContextService customerContextService;
     private final CustomerPaymentPasswordService paymentPasswordService;
-    private final CustomerService customerService;
+    private final VipLevelService vipLevelService;
     private final CustomerBalanceMovementService balanceMovements;
     private final SettingService settingService;
     private final TransactionTemplate transactionTemplate;
@@ -77,18 +74,17 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
             ProductLedgerService productLedgerService,
             CustomerContextService customerContextService,
             CustomerPaymentPasswordService paymentPasswordService,
-            CustomerService customerService,
+            VipLevelService vipLevelService,
             CustomerBalanceMovementService balanceMovements,
             SettingService settingService,
             TransactionTemplate transactionTemplate,
             I18nMessageService i18nMessageService,
             Clock clock) {
-        this.locks = Striped.lock(1024);
         this.productService = productService;
         this.productLedgerService = productLedgerService;
         this.customerContextService = customerContextService;
         this.paymentPasswordService = paymentPasswordService;
-        this.customerService = customerService;
+        this.vipLevelService = vipLevelService;
         this.balanceMovements = balanceMovements;
         this.settingService = settingService;
         this.transactionTemplate = transactionTemplate;
@@ -97,28 +93,17 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
     }
 
     @Override
-    public ProductOrderVo purchase(ProductPurchaseDto dto) {
+    public ProductPurchaseVo purchase(ProductPurchaseDto dto) {
         Preconditions.checkArgument(dto != null && dto.getProductId() != null && dto.getProductId() > 0,
                 i18nMessageService.get("system.market.product.selection.required"));
-        CustomerBo customer = customerContextService.requireCurrentCustomer();
-        Lock lock = locks.get(Objects.hash(customer.getId(), dto.getProductId()));
-        lock.lock();
-        try {
-            return transactionTemplate.execute(status -> purchaseInTransaction(dto));
-        } finally {
-            lock.unlock();
-        }
+        return transactionTemplate.execute(status -> purchaseInTransaction(dto));
     }
 
     @Override
-    public ProductOrderVo completeWork(ProductCompleteWorkDto dto) {
-        Preconditions.checkArgument(dto != null && dto.getOrderId() != null && dto.getOrderId() > 0,
-                i18nMessageService.get("system.market.order.selection.required"));
-        try {
-            return transactionTemplate.execute(status -> completeWorkInTransaction(dto.getOrderId()));
-        } catch (DataIntegrityViolationException exception) {
-            throw new IllegalConditionException(i18nMessageService.get("system.market.order.work.completed"), exception);
-        }
+    public ProductWorkResultVo completeWork(ProductCompleteWorkDto dto) {
+        Preconditions.checkArgument(dto != null && dto.getProductId() != null && dto.getProductId() > 0,
+                i18nMessageService.get("system.market.product.selection.required"));
+        return transactionTemplate.execute(status -> completeWorkInTransaction(dto.getProductId()));
     }
 
     @Override
@@ -202,14 +187,12 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
             summary.setEarnedAmount(entry.getValue().stream()
                     .map(ProductOrderBo::getEarnedAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
             summary.setYesterdayEarnings(yesterdayByProduct.getOrDefault(entry.getKey(), BigDecimal.ZERO));
-            ProductOrderBo active = entry.getValue().stream()
+            List<ProductOrderBo> active = entry.getValue().stream()
                     .filter(order -> !now.isBefore(order.getStartTime()) && now.isBefore(order.getEndTime()))
-                    .findFirst()
-                    .orElse(null);
-            summary.setActiveOrderId(active == null ? null : active.getId());
-            summary.setWorkCompletedToday(active != null
-                    && active.getLastEarningDate() != null
-                    && !today.isAfter(active.getLastEarningDate()));
+                    .toList();
+            summary.setActiveOrderCount(active.size());
+            summary.setWorkCompletedToday(!active.isEmpty() && active.stream()
+                    .noneMatch(order -> canEarnOn(order, today)));
             summary.setWithdrawableOrders(entry.getValue().stream()
                     .filter(order -> order.getEarningBalance().compareTo(BigDecimal.ZERO) > 0)
                     .map(this::toBalanceVo)
@@ -227,14 +210,16 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         return result;
     }
 
-    private ProductOrderVo purchaseInTransaction(ProductPurchaseDto dto) {
-        CustomerBo customer = customerContextService.requireCurrentCustomer();
+    private ProductPurchaseVo purchaseInTransaction(ProductPurchaseDto dto) {
+        // Serialize purchases before the first snapshot read, including across server instances.
         ProductBo product = productService.requireForUpdate(dto.getProductId());
+        CustomerBo customer = customerContextService.requireCurrentCustomer();
         Preconditions.checkCondition(product.getStatus() == ProductStatus.ENABLED,
                 i18nMessageService.get("system.market.product.disabled"));
         Instant now = clock.instant();
-        Preconditions.checkCondition(baseMapper.selectActiveOrder(customer.getId(), product.getId(), now) == null,
-                i18nMessageService.get("system.market.order.active.duplicate"));
+        long activeCount = baseMapper.countActiveOrders(customer.getId(), product.getId(), now);
+        Preconditions.checkCondition(activeCount < product.getMaxActiveOrders(),
+                i18nMessageService.get("system.market.order.limit.reached"));
         verifyPaymentPassword(customer.getId(), dto.getPaymentPassword());
 
         ProductOrderBo order = new ProductOrderBo();
@@ -249,53 +234,65 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         order.setEarnedAmount(BigDecimal.ZERO.setScale(2));
         order.setEarningBalance(BigDecimal.ZERO.setScale(2));
         order.setLastEarning(BigDecimal.ZERO.setScale(2));
-        save(order);
+        Preconditions.checkError(save(order), i18nMessageService.get("system.market.order.save.failed"));
 
-        ProductLedgerBo productLedger = productLedger(
-                order, product, ProductLedgerType.TRANSFER_IN, product.getAmount(), null);
-        productLedgerService.save(productLedger);
+        ProductLedgerBo productLedger = saveLedger(
+                order, ProductLedgerType.TRANSFER_IN, order.getAmount(), null, BigDecimal.ZERO);
+        VipPurchaseResult vip = vipLevelService.recordPurchase(customer.getId(), order.getAmount());
         balanceMovements.apply(
                 customer.getId(),
                 LedgerType.PRODUCT_PURCHASE,
                 product.getAmount(),
                 productLedger.getId().toString());
-        customerService.markEverPurchasedProduct(customer.getId());
-        return toVo(order, productService.toVo(product), now);
+        ProductPurchaseVo result = new ProductPurchaseVo();
+        fillOrder(result, order, productService.toVo(product), now);
+        result.setEarnedExperience(order.getAmount());
+        result.setPreviousVipLevel(vip.getPreviousVipLevel());
+        result.setVipLevel(vip.getVipLevel());
+        result.setVipExperience(vip.getVipExperience());
+        return result;
     }
 
-    private ProductOrderVo completeWorkInTransaction(Long orderId) {
+    private boolean canEarnOn(ProductOrderBo order, LocalDate workDate) {
+        return order.getLastEarningDate() == null || workDate.isAfter(order.getLastEarningDate());
+    }
+
+    private ProductWorkResultVo completeWorkInTransaction(Long productId) {
         CustomerBo customer = customerContextService.requireCurrentCustomer();
-        ProductOrderBo order = getById(orderId);
-        Preconditions.checkCondition(order != null && order.getCustomerId().equals(customer.getId()),
-                i18nMessageService.get("system.market.order.notFound"));
         Instant now = clock.instant();
-        Preconditions.checkCondition(!now.isBefore(order.getStartTime()) && now.isBefore(order.getEndTime()),
-                i18nMessageService.get("system.market.order.work.unavailable"));
         WorkSchedule workSchedule = settingService.getWorkSchedule();
         Preconditions.checkCondition(workSchedule.isWorkAllowed(now),
                 i18nMessageService.get("system.market.order.work.unavailable"));
         LocalDate workDate = workSchedule.getWorkDate(now);
-        Preconditions.checkCondition(order.getLastEarningDate() == null
-                        || workDate.isAfter(order.getLastEarningDate()),
+        List<ProductOrderBo> active = baseMapper.selectActiveOrdersForUpdate(customer.getId(), productId, now);
+        Preconditions.checkCondition(!active.isEmpty(),
+                i18nMessageService.get("system.market.order.work.unavailable"));
+        List<ProductOrderBo> pending = active.stream().filter(order -> canEarnOn(order, workDate)).toList();
+        Preconditions.checkCondition(!pending.isEmpty(),
                 i18nMessageService.get("system.market.order.work.completed"));
-        ProductBo product = productService.require(order.getProductId());
-        CustomerBo latestCustomer = customerService.getCustomer(customer.getId());
-        Preconditions.checkCondition(latestCustomer != null,
-                i18nMessageService.get("system.customer.notFound"));
-        BigDecimal dailyEarningRate = latestCustomer.getDailyEarningRateOverride() == null
-                ? product.getDailyEarningRate()
-                : latestCustomer.getDailyEarningRateOverride();
-        BigDecimal earning = order.getAmount()
-                .multiply(dailyEarningRate)
-                .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP)
-                .max(MIN_AMOUNT);
-        Preconditions.checkCondition(baseMapper.addEarning(order.getId(), workDate, earning) == 1,
-                i18nMessageService.get("system.market.order.work.completed"));
-        ProductLedgerBo ledger = productLedger(
-                order, product, ProductLedgerType.EARNING, earning, workDate);
-        productLedgerService.save(ledger);
-        ProductOrderBo updated = getById(order.getId());
-        return toVo(updated, productService.toVo(product), now);
+        BigDecimal baseEarningRate = customer.getDailyEarningRateOverride();
+        if (baseEarningRate == null) {
+            baseEarningRate = productService.require(productId).getDailyEarningRate();
+        }
+        BigDecimal vipBonusRate = vipLevelService.bonusRateFor(customer.getVipLevel());
+        BigDecimal total = BigDecimal.ZERO;
+        for (ProductOrderBo order : pending) {
+            BigDecimal baseEarningAmount = earningAtRate(order.getAmount(), baseEarningRate).max(MIN_AMOUNT);
+            BigDecimal vipBonusAmount = earningAtRate(order.getAmount(), vipBonusRate);
+            BigDecimal earning = baseEarningAmount.add(vipBonusAmount);
+            Preconditions.checkCondition(baseMapper.addEarning(order.getId(), workDate, earning) == 1,
+                    i18nMessageService.get("system.market.order.work.completed"));
+            saveLedger(order, ProductLedgerType.EARNING, earning, workDate, vipBonusAmount);
+            total = total.add(earning);
+        }
+        ProductWorkResultVo result = new ProductWorkResultVo();
+        result.setCompletedOrderCount(pending.size());
+        result.setTotalEarnings(total);
+        return result;
+    }
+
+    private BigDecimal earningAtRate(BigDecimal principal, BigDecimal rate) {
+        return principal.multiply(rate).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
     }
 
     private void transferOutInTransaction(ProductTransferOutDto dto) {
@@ -307,10 +304,8 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         Preconditions.checkCondition(baseMapper.decreaseEarningBalance(
                         order.getId(), customer.getId(), dto.getAmount()) == 1,
                 i18nMessageService.get("system.market.order.earningBalance.insufficient"));
-        ProductBo product = productService.require(order.getProductId());
-        ProductLedgerBo productLedger = productLedger(
-                order, product, ProductLedgerType.TRANSFER_OUT, dto.getAmount(), null);
-        productLedgerService.save(productLedger);
+        ProductLedgerBo productLedger = saveLedger(
+                order, ProductLedgerType.TRANSFER_OUT, dto.getAmount(), null, BigDecimal.ZERO);
         balanceMovements.apply(
                 customer.getId(),
                 LedgerType.PRODUCT_EARNING_TRANSFER,
@@ -326,26 +321,33 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
                 i18nMessageService.get("system.customer.paymentPassword.current.incorrect"));
     }
 
-    private ProductLedgerBo productLedger(
+    private ProductLedgerBo saveLedger(
             ProductOrderBo order,
-            ProductBo product,
             ProductLedgerType type,
             BigDecimal amount,
-            LocalDate workDate) {
+            LocalDate workDate,
+            BigDecimal vipBonusAmount) {
         ProductLedgerBo ledger = new ProductLedgerBo();
         ledger.setOrderId(order.getId());
         ledger.setOrderNo(order.getOrderNo());
         ledger.setCustomerId(order.getCustomerId());
-        ledger.setProductId(product.getId());
-        ledger.setLevel(product.getLevel());
+        ledger.setProductId(order.getProductId());
         ledger.setType(type);
         ledger.setAmount(amount);
+        ledger.setVipBonusAmount(vipBonusAmount);
         ledger.setWorkDate(workDate);
+        Preconditions.checkError(productLedgerService.save(ledger),
+                i18nMessageService.get("system.market.order.save.failed"));
         return ledger;
     }
 
     private ProductOrderVo toVo(ProductOrderBo order, ProductVo product, Instant now) {
         ProductOrderVo result = new ProductOrderVo();
+        fillOrder(result, order, product, now);
+        return result;
+    }
+
+    private void fillOrder(ProductOrderVo result, ProductOrderBo order, ProductVo product, Instant now) {
         result.setId(order.getId());
         result.setOrderNo(order.getOrderNo());
         result.setStartTime(order.getStartTime());
@@ -360,7 +362,6 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
                 ? ProductOrderStatus.IN_PROGRESS : ProductOrderStatus.EXPIRED);
         result.setProduct(product);
         result.setCreateTime(order.getCreateTime());
-        return result;
     }
 
     private ProductLedgerVo toVo(ProductLedgerBo ledger, ProductVo product) {
@@ -368,9 +369,9 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         result.setId(ledger.getId());
         result.setOrderId(ledger.getOrderId());
         result.setOrderNo(ledger.getOrderNo());
-        result.setLevel(ledger.getLevel());
         result.setType(ledger.getType());
         result.setAmount(ledger.getAmount());
+        result.setVipBonusAmount(ledger.getVipBonusAmount());
         result.setWorkDate(ledger.getWorkDate());
         result.setCreateTime(ledger.getCreateTime());
         result.setProduct(product);

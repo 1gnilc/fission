@@ -94,6 +94,7 @@ describe('customer and Setting API contracts', () => {
       phone: '8031234567',
       realCustomer: true,
       status: true,
+      vipLevel: 0,
     });
     await getCustomerInfo('7/unsafe');
     await replaceCustomerPassword('7', 'Replaced#456');
@@ -130,6 +131,7 @@ describe('customer and Setting API contracts', () => {
           phone: '8031234567',
           realCustomer: true,
           status: true,
+          vipLevel: 0,
         },
       ],
       [

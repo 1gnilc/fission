@@ -76,7 +76,7 @@ describe('mobile request client', () => {
     requestClient.instance.defaults.adapter = vi.fn(async (config) =>
       response(config, {
         code: 10_002,
-        error: '请先成为vip后再提现',
+        error: '购买收益产品后才能提现。',
       }),
     );
 
@@ -88,7 +88,7 @@ describe('mobile request client', () => {
     ).rejects.toBeDefined();
 
     expect(vantApi.showToast).toHaveBeenCalledWith({
-      message: '请先成为vip后再提现',
+      message: '购买收益产品后才能提现。',
       type: 'fail',
     });
   });

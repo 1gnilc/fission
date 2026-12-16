@@ -113,12 +113,34 @@ describe('market subpages', () => {
       '−₦5.00',
     );
     expect(wrapper.text()).toContain('Earning');
+    expect(wrapper.findAll('.product-ledger-page__bonus')).toHaveLength(1);
+    expect(wrapper.get('.product-ledger-page__bonus').text()).toContain(
+      'Includes a VIP bonus of ₦3.00',
+    );
+    expect(wrapper.text()).not.toContain('%');
     expect(wrapper.text()).toContain('Principal transfer in');
     expect(wrapper.text()).toContain('Solar One');
+    expect(
+      wrapper
+        .findAll('.product-ledger-page__entry')
+        .map((entry) => entry.get('dd').text()),
+    ).toEqual(['Order MKT-001', 'Order MKT-001', 'Order MKT-000']);
     expect(wrapper.findAll('.product-ledger-page__entry-time')[0]?.text()).toBe(
       '2026-08-15 16:00:00',
     );
     expect(wrapper.text()).not.toContain('UTC');
+  });
+
+  it('omits the bonus line for earnings without a posted bonus', async () => {
+    mocks.getProductLedgerEntryPage.mockResolvedValue(
+      page(LEDGER.map((entry) => ({ ...entry, vipBonusAmount: '0.00' }))),
+    );
+    const wrapper = await mountView(
+      ProductLedgerView,
+      '/market/product-ledger',
+    );
+    await vi.waitFor(() => expect(wrapper.text()).toContain('+₦15.00'));
+    expect(wrapper.find('.product-ledger-page__bonus').exists()).toBe(false);
   });
 
   it('loads every Product order and ledger page', async () => {
@@ -175,13 +197,13 @@ const PRODUCT = {
   categoryCode: 'SOLAR',
   categoryId: 'category-1',
   categoryName: 'Solar Products',
-  dailyEarningRate: '0.50',
   id: 'product-1',
   image: 'images/solar-one.png',
   imageUrl: 'https://example.test/solar-one.png',
-  level: 1,
+  maxActiveOrders: 3,
   name: 'Solar One',
   periodDays: 30,
+  priority: 1,
   status: 'ENABLED' as const,
 };
 
@@ -223,33 +245,33 @@ const LEDGER: ProductLedgerEntry[] = [
     amount: '15.00',
     createTime: '2026-08-15T08:00:00Z',
     id: 'ledger-3',
-    level: 1,
     orderId: 'order-1',
     orderNo: 'MKT-001',
     product: PRODUCT,
     type: 'EARNING',
+    vipBonusAmount: '3.00',
     workDate: '2026-08-15',
   },
   {
     amount: '3000.00',
     createTime: '2026-08-14T08:00:00Z',
     id: 'ledger-1',
-    level: 1,
     orderId: 'order-1',
     orderNo: 'MKT-001',
     product: PRODUCT,
     type: 'TRANSFER_IN',
+    vipBonusAmount: '0.00',
     workDate: null,
   },
   {
     amount: '5.00',
     createTime: '2026-08-16T08:00:00Z',
     id: 'ledger-4',
-    level: 1,
-    orderId: 'order-1',
-    orderNo: 'MKT-001',
+    orderId: 'order-0',
+    orderNo: 'MKT-000',
     product: PRODUCT,
     type: 'TRANSFER_OUT',
+    vipBonusAmount: '0.00',
     workDate: null,
   },
 ];

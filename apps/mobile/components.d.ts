@@ -49,6 +49,9 @@ declare module 'vue' {
     VanTabbarItem: typeof import('vant/es')['TabbarItem']
     VanTabs: typeof import('vant/es')['Tabs']
     VanUploader: typeof import('vant/es')['Uploader']
+    VipLevelEntry: typeof import('./src/components/vip-level/vip-level-entry.vue')['default']
+    VipProgressBar: typeof import('./src/components/vip-level/vip-progress-bar.vue')['default']
+    VipUpgradeDialog: typeof import('./src/components/vip-level/vip-upgrade-dialog.vue')['default']
   }
 }
 
@@ -91,4 +94,7 @@ declare global {
   const VanTabbarItem: typeof import('vant/es')['TabbarItem']
   const VanTabs: typeof import('vant/es')['Tabs']
   const VanUploader: typeof import('vant/es')['Uploader']
+  const VipLevelEntry: typeof import('./src/components/vip-level/vip-level-entry.vue')['default']
+  const VipProgressBar: typeof import('./src/components/vip-level/vip-progress-bar.vue')['default']
+  const VipUpgradeDialog: typeof import('./src/components/vip-level/vip-upgrade-dialog.vue')['default']
 }

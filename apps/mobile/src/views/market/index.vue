@@ -3,10 +3,11 @@ import type {
   Product,
   ProductCustomerSummary,
   ProductOrderBalance,
+  ProductPurchaseResult,
   WorkConfig,
 } from '#/api/core';
 
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
@@ -20,22 +21,20 @@ import {
 } from '#/api/core';
 import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
+import { useVipLevelFormat } from '#/components/vip-level/model';
+import VipLevelEntry from '#/components/vip-level/vip-level-entry.vue';
+import VipUpgradeDialog from '#/components/vip-level/vip-upgrade-dialog.vue';
+import { useVipLevelProgress } from '#/composables/use-vip-level-progress';
 import { weekdayMessageKeys } from '#/locales/message-keys';
 import { useAuthStore } from '#/stores';
 import { formatNairaString, parseNairaMinorUnits } from '#/utils/money';
 
-type ProductActionStatus =
-  | 'available'
-  | 'closed'
-  | 'completed'
-  | 'disabled'
-  | 'ready';
 type PendingOperation =
-  | { amount: string; orderId: string; type: 'transfer' }
-  | { productId: string; type: 'purchase' };
+  | { amount: string; kind: 'transfer'; orderId: string }
+  | { kind: 'purchase'; product: Product };
 
 const EMPTY_SUMMARY: ProductCustomerSummary = {
-  activeOrderId: null,
+  activeOrderCount: 0,
   earnedAmount: '0.00',
   earningBalance: '0.00',
   productId: '',
@@ -43,28 +42,63 @@ const EMPTY_SUMMARY: ProductCustomerSummary = {
   workCompletedToday: false,
   yesterdayEarnings: '0.00',
 };
+const workActionKeys = {
+  completed: 'market.workCompleted',
+  ready: 'market.startWork',
+  unavailable: 'market.workUnavailable',
+};
 
 const { locale, t } = useI18n();
+const formatVip = useVipLevelFormat();
+const { loadProgress: loadVipProgress, state: vipProgress } =
+  useVipLevelProgress();
 const auth = useAuthStore();
 const loading = ref(true);
 const loadFailed = ref(false);
-const operationProductId = ref<string>();
 const paymentPassword = ref('');
+const paymentTitleId = useId();
 const pendingOperation = ref<PendingOperation>();
 const products = ref<Product[]>([]);
 const summaries = ref<ProductCustomerSummary[]>([]);
 const showTransfer = ref(false);
-const showPaymentPasswordDialog = ref(false);
 const showPaymentKeyboard = ref(false);
 const router = useRouter();
 const selectedOrderId = ref('');
 const selectedProduct = ref<Product>();
 const submittingPassword = ref(false);
 const transferAmount = ref('');
+const vipUpgrade = shallowRef<ProductPurchaseResult>();
 const workConfig = ref<WorkConfig>();
+const workingProductId = ref<string>();
 
 const summaryByProduct = computed(
   () => new Map(summaries.value.map((summary) => [summary.productId, summary])),
+);
+const marketBusy = computed(
+  () => submittingPassword.value || Boolean(workingProductId.value),
+);
+const checkoutProduct = computed(() =>
+  pendingOperation.value?.kind === 'purchase'
+    ? pendingOperation.value.product
+    : undefined,
+);
+
+const productCards = computed(() =>
+  products.value.map((product) => {
+    const summary = summaryFor(product);
+    const remainingPurchases = Math.max(
+      product.maxActiveOrders - summary.activeOrderCount,
+      0,
+    );
+    return {
+      canPurchase: product.status === 'ENABLED' && remainingPurchases > 0,
+      price: formatMoney(product.amount),
+      product,
+      quota: formatQuota(product, summary.activeOrderCount, remainingPurchases),
+      summary,
+      workStatus: getWorkStatus(summary),
+    };
+  }),
 );
 
 const selectedOrder = computed(() =>
@@ -81,21 +115,34 @@ watch(paymentPassword, async (value) => {
   if (!operation) return;
   submittingPassword.value = true;
   try {
-    if (operation.type === 'purchase') {
-      await purchaseProduct(operation.productId, value);
-      showToast({ message: t('market.purchaseSuccess'), type: 'success' });
+    if (operation.kind === 'purchase') {
+      const result = await purchaseProduct({
+        paymentPassword: value,
+        productId: operation.product.id,
+      });
+      if (result.vipLevel > result.previousVipLevel) {
+        vipUpgrade.value = result;
+      } else {
+        showToast({
+          message: t('market.purchaseSuccess', {
+            experience: formatVip.experience(result.earnedExperience),
+          }),
+          wordBreak: 'break-word',
+        });
+      }
     } else {
       await transferProductEarnings(operation.orderId, operation.amount, value);
       showToast({ message: t('market.transferSuccess'), type: 'success' });
       showTransfer.value = false;
     }
     closePaymentPassword();
-    await Promise.all([loadSummaries(), auth.getUserInfo()]);
+    const refreshes = [refreshSummaries(), auth.getUserInfo()];
+    if (operation.kind === 'purchase') refreshes.push(loadVipProgress());
+    await Promise.allSettled(refreshes);
   } catch {
     paymentPassword.value = '';
   } finally {
     submittingPassword.value = false;
-    operationProductId.value = undefined;
   }
 });
 
@@ -104,7 +151,10 @@ function formatMoney(value: string) {
 }
 
 function summaryFor(product: Product) {
-  return summaryByProduct.value.get(product.id) ?? EMPTY_SUMMARY;
+  return (
+    (auth.authenticated && summaryByProduct.value.get(product.id)) ||
+    EMPTY_SUMMARY
+  );
 }
 
 function selectedSummary() {
@@ -113,30 +163,59 @@ function selectedSummary() {
     : EMPTY_SUMMARY;
 }
 
-function getProductStatus(product: Product): ProductActionStatus {
-  const summary = summaryFor(product);
-  if (summary.activeOrderId) {
-    if (summary.workCompletedToday) return 'completed';
-    return workConfig.value?.workAllowed === false ? 'closed' : 'ready';
-  }
-  return product.status === 'DISABLED' ? 'disabled' : 'available';
+function getWorkStatus(
+  summary: ProductCustomerSummary,
+): keyof typeof workActionKeys | undefined {
+  if (summary.activeOrderCount === 0) return;
+  if (summary.workCompletedToday) return 'completed';
+  return workConfig.value?.workAllowed === false ? 'unavailable' : 'ready';
 }
 
-function getActionLabel(product: Product) {
-  const status = getProductStatus(product);
-  if (status === 'ready') return t('market.startWork');
-  if (status === 'completed') return t('market.workCompleted');
-  if (status === 'closed') return t('market.workUnavailable');
-  if (status === 'disabled') return t('market.disabled');
-  return t('market.purchase');
+function formatCount(value: number) {
+  return new Intl.NumberFormat(locale.value).format(value);
+}
+
+function formatQuota(
+  product: Product,
+  activeOrderCount: number,
+  remainingPurchases: number,
+) {
+  if (activeOrderCount === 0) {
+    return product.status === 'ENABLED'
+      ? t(
+          'market.purchaseLimit',
+          { count: formatCount(product.maxActiveOrders) },
+          product.maxActiveOrders,
+        )
+      : '';
+  }
+  const activeOrders = t(
+    'market.activeOrders',
+    { count: formatCount(activeOrderCount) },
+    activeOrderCount,
+  );
+  if (product.status === 'DISABLED') return activeOrders;
+
+  const capacity =
+    remainingPurchases > 0
+      ? t(
+          'market.remainingPurchases',
+          { count: formatCount(remainingPurchases) },
+          remainingPurchases,
+        )
+      : t('market.purchaseLimitReached');
+  return `${activeOrders} · ${capacity}`;
 }
 
 async function loadMarket() {
   loading.value = true;
   loadFailed.value = false;
   try {
-    products.value = await getProductList();
-    if (auth.authenticated) await loadSummaries();
+    const [nextProducts] = await Promise.all([
+      getProductList(),
+      loadSummaries(),
+    ]);
+    products.value = nextProducts;
   } catch {
     loadFailed.value = true;
   } finally {
@@ -158,6 +237,14 @@ async function loadSummaries() {
   workConfig.value = nextWorkConfig;
 }
 
+async function refreshSummaries() {
+  try {
+    await loadSummaries();
+  } catch {
+    loadFailed.value = true;
+  }
+}
+
 async function requireAuthentication() {
   if (auth.authenticated) return true;
   await router.push({
@@ -167,26 +254,35 @@ async function requireAuthentication() {
   return false;
 }
 
-async function onProductAction(product: Product) {
-  if (!(await requireAuthentication())) return;
-  const summary = summaryFor(product);
-  if (summary.activeOrderId) {
-    if (summary.workCompletedToday || workConfig.value?.workAllowed === false) {
-      return;
-    }
-    operationProductId.value = product.id;
-    try {
-      await completeWork(summary.activeOrderId);
-      showToast({ message: t('market.workSuccess'), type: 'success' });
-      await loadSummaries();
-    } finally {
-      operationProductId.value = undefined;
-    }
+async function startWork(product: Product) {
+  if (marketBusy.value || getWorkStatus(summaryFor(product)) !== 'ready')
     return;
+  workingProductId.value = product.id;
+  try {
+    const result = await completeWork(product.id).catch(() => undefined);
+    if (!result) return;
+    const { completedOrderCount, totalEarnings } = result;
+    const earnings = t(
+      'market.workSuccess',
+      {
+        count: formatCount(completedOrderCount),
+        total: formatMoney(totalEarnings),
+      },
+      completedOrderCount,
+    );
+    showToast({
+      message: `${t('market.workCompleted')}\n${earnings}`,
+      wordBreak: 'break-word',
+    });
+    await refreshSummaries();
+  } finally {
+    workingProductId.value = undefined;
   }
-  if (product.status === 'DISABLED') return;
-  operationProductId.value = product.id;
-  openPaymentPassword({ productId: product.id, type: 'purchase' });
+}
+
+async function openPurchase(product: Product) {
+  if (marketBusy.value || !(await requireAuthentication())) return;
+  openPaymentPassword({ kind: 'purchase', product });
 }
 
 async function openProductLedger(product: Product) {
@@ -232,24 +328,25 @@ function confirmTransfer() {
   }
   openPaymentPassword({
     amount: transferAmount.value,
+    kind: 'transfer',
     orderId: order.orderId,
-    type: 'transfer',
   });
 }
 
 function openPaymentPassword(operation: PendingOperation) {
   pendingOperation.value = operation;
   paymentPassword.value = '';
-  showPaymentPasswordDialog.value = true;
   showPaymentKeyboard.value = true;
 }
 
 function closePaymentPassword() {
-  showPaymentPasswordDialog.value = false;
   showPaymentKeyboard.value = false;
   paymentPassword.value = '';
   pendingOperation.value = undefined;
-  operationProductId.value = undefined;
+}
+
+function cancelPaymentPassword() {
+  if (!submittingPassword.value) closePaymentPassword();
 }
 
 function orderLabel(order: ProductOrderBalance) {
@@ -279,6 +376,8 @@ function formatWeekdays() {
       </button>
     </header>
 
+    <VipLevelEntry class="market-page__vip" compact :state="vipProgress" />
+
     <section v-if="loading" class="market-page__state">
       <van-loading vertical>{{ t('market.loading') }}</van-loading>
     </section>
@@ -289,27 +388,28 @@ function formatWeekdays() {
         </van-button>
       </EmptyState>
     </section>
-    <section v-else-if="products.length === 0" class="market-page__state">
+    <section v-else-if="productCards.length === 0" class="market-page__state">
       <EmptyState :description="t('market.empty')" />
     </section>
     <section v-else class="market-page__plans" :aria-label="t('market.title')">
-      <p v-if="workConfig" class="market-page__work-schedule">
+      <p
+        v-if="auth.authenticated && workConfig"
+        class="market-page__work-schedule"
+      >
         {{ t('market.allowedWeekdays', { days: formatWeekdays() }) }}
       </p>
       <article
-        v-for="(product, productIndex) in products"
+        v-for="(
+          { canPurchase, price, product, quota, summary, workStatus },
+          productIndex
+        ) in productCards"
         :key="product.id"
         class="market-page__plan"
       >
         <header class="market-page__product-header">
-          <div class="market-page__product-identity">
-            <span class="market-page__product-index">
-              {{ String(product.level).padStart(2, '0') }}
-            </span>
-            <h2 class="market-page__product-title">
-              {{ product.name }}
-            </h2>
-          </div>
+          <h2 class="market-page__product-title">
+            {{ product.name }}
+          </h2>
           <span class="market-page__term">
             <van-icon name="clock-o" aria-hidden="true" />
             {{ product.periodDays }} {{ t('market.days') }}
@@ -335,58 +435,76 @@ function formatWeekdays() {
             <strong
               class="market-page__price"
               :class="{
-                'market-page__price--compact':
-                  formatMoney(product.amount).length > 10,
+                'market-page__price--compact': price.length > 10,
               }"
             >
-              {{ formatMoney(product.amount) }}
+              {{ price }}
             </strong>
-            <button
-              class="market-page__action"
-              :class="{
-                'market-page__action--working':
-                  getProductStatus(product) === 'completed',
-              }"
-              type="button"
-              :disabled="
-                getProductStatus(product) === 'completed' ||
-                getProductStatus(product) === 'closed' ||
-                getProductStatus(product) === 'disabled' ||
-                operationProductId === product.id
-              "
-              @click="onProductAction(product)"
+            <p
+              v-if="product.status === 'ENABLED'"
+              class="market-page__experience"
             >
-              <van-loading
-                v-if="operationProductId === product.id"
-                color="currentColor"
-                size="18"
-              />
-              <van-icon
-                v-else
-                :name="
-                  getProductStatus(product) === 'completed'
-                    ? 'checked'
-                    : 'play-circle-o'
-                "
-                aria-hidden="true"
-              />
-              <span>{{ getActionLabel(product) }}</span>
-            </button>
+              <van-icon name="star-o" aria-hidden="true" />
+              {{
+                t('market.earnExperience', {
+                  experience: formatVip.experience(product.amount),
+                })
+              }}
+            </p>
           </div>
+        </div>
+
+        <p v-if="quota" class="market-page__quota">{{ quota }}</p>
+        <div class="market-page__actions">
+          <van-button
+            v-if="workStatus"
+            class="market-page__action"
+            type="primary"
+            :disabled="
+              workStatus !== 'ready' ||
+              (marketBusy && workingProductId !== product.id)
+            "
+            :loading="workingProductId === product.id"
+            @click="startWork(product)"
+          >
+            <van-icon
+              v-if="workStatus !== 'unavailable'"
+              :name="workStatus === 'completed' ? 'success' : 'play-circle-o'"
+              aria-hidden="true"
+            />
+            {{ t(workActionKeys[workStatus]) }}
+          </van-button>
+          <van-button
+            v-if="canPurchase"
+            class="market-page__action"
+            type="primary"
+            :disabled="marketBusy"
+            :plain="workStatus === 'ready'"
+            @click="openPurchase(product)"
+          >
+            {{ t('market.purchase') }}
+          </van-button>
+          <van-button
+            v-else-if="!workStatus"
+            class="market-page__action"
+            disabled
+          >
+            {{ t('market.disabled') }}
+          </van-button>
         </div>
 
         <dl class="market-page__stats">
           <div class="market-page__stat">
             <dt>{{ t('market.balance') }}</dt>
-            <dd>{{ formatMoney(summaryFor(product).earningBalance) }}</dd>
+            <dd>{{ formatMoney(summary.earningBalance) }}</dd>
           </div>
           <div class="market-page__stat">
             <dt>{{ t('market.yesterdayEarnings') }}</dt>
-            <dd>{{ formatMoney(summaryFor(product).yesterdayEarnings) }}</dd>
+            <dd>{{ formatMoney(summary.yesterdayEarnings) }}</dd>
           </div>
           <div class="market-page__stat">
             <dt>{{ t('market.totalEarnings') }}</dt>
-            <dd>{{ formatMoney(summaryFor(product).earnedAmount) }}</dd>
+            <dd>{{ formatMoney(summary.earnedAmount) }}</dd>
           </div>
         </dl>
 
@@ -471,41 +589,92 @@ function formatWeekdays() {
   </van-popup>
 
   <van-dialog
-    v-model:show="showPaymentPasswordDialog"
     class="market-page__verification-dialog"
+    :class="{
+      'market-page__verification-dialog--keyboard':
+        showPaymentKeyboard && !submittingPassword,
+    }"
+    :aria-labelledby="paymentTitleId"
     :cancel-button-text="t('market.cancel')"
-    show-cancel-button
+    :show="Boolean(pendingOperation)"
+    :show-cancel-button="!checkoutProduct && !submittingPassword"
     :show-confirm-button="false"
-    :title="t('market.paymentPassword')"
-    @cancel="closePaymentPassword"
+    @keydown.esc="cancelPaymentPassword"
+    @update:show="!$event && cancelPaymentPassword()"
   >
+    <template #title>
+      <span :id="paymentTitleId">{{
+        t(checkoutProduct ? 'market.confirmPurchase' : 'market.paymentPassword')
+      }}</span>
+      <button
+        v-if="checkoutProduct && !submittingPassword"
+        class="market-page__cancel-payment"
+        type="button"
+        :aria-label="t('market.cancel')"
+        @click="cancelPaymentPassword"
+      >
+        <van-icon name="cross" aria-hidden="true" />
+      </button>
+    </template>
     <div class="market-page__verification">
+      <dl v-if="checkoutProduct" class="market-page__purchase-review">
+        <div>
+          <dt>{{ t('market.productName') }}</dt>
+          <dd>{{ checkoutProduct.name }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('market.purchaseAmount') }}</dt>
+          <dd>{{ formatMoney(checkoutProduct.amount) }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('market.experienceAvailable') }}</dt>
+          <dd class="market-page__purchase-experience">
+            +{{ formatVip.experience(checkoutProduct.amount) }}
+          </dd>
+        </div>
+      </dl>
       <p>{{ t('market.paymentPasswordPrompt') }}</p>
       <div
         class="market-page__pin-control"
         role="button"
-        tabindex="0"
+        :tabindex="submittingPassword ? -1 : 0"
+        :aria-disabled="submittingPassword"
         :aria-label="`${t('market.paymentPassword')} ${paymentPassword.length}/6`"
-        @click="showPaymentKeyboard = true"
-        @keydown.enter.prevent="showPaymentKeyboard = true"
-        @keydown.space.prevent="showPaymentKeyboard = true"
+        @click="showPaymentKeyboard = !submittingPassword"
+        @keydown.enter.prevent="showPaymentKeyboard = !submittingPassword"
+        @keydown.space.prevent="showPaymentKeyboard = !submittingPassword"
       >
         <van-password-input
-          :focused="showPaymentKeyboard"
+          class="market-page__pin"
+          :focused="showPaymentKeyboard && !submittingPassword"
+          :gutter="6"
           :value="paymentPassword"
-          @focus="showPaymentKeyboard = true"
+          @focus="showPaymentKeyboard = !submittingPassword"
         />
       </div>
+      <van-loading
+        v-if="submittingPassword"
+        size="20"
+        class="market-page__verification-loading"
+      />
     </div>
   </van-dialog>
 
   <van-number-keyboard
     v-model="paymentPassword"
     :maxlength="6"
-    :show="showPaymentPasswordDialog && showPaymentKeyboard"
+    :show="
+      Boolean(pendingOperation) && showPaymentKeyboard && !submittingPassword
+    "
     :title="t('market.paymentPassword')"
     :z-index="2100"
     @blur="showPaymentKeyboard = false"
+  />
+
+  <VipUpgradeDialog
+    v-if="vipUpgrade"
+    :result="vipUpgrade"
+    @close="vipUpgrade = undefined"
   />
 </template>
 
@@ -536,8 +705,12 @@ function formatWeekdays() {
 
   &__plans {
     display: grid;
-    gap: 20px;
-    padding: 16px var(--page-inset) 24px;
+    gap: 16px;
+    padding: 12px var(--page-inset) 24px;
+  }
+
+  &__vip {
+    margin: 14px var(--page-inset) 0;
   }
 
   &__work-schedule {
@@ -568,21 +741,6 @@ function formatWeekdays() {
     align-items: center;
     justify-content: space-between;
     padding: 18px 18px 0;
-  }
-
-  &__product-identity {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    min-width: 0;
-  }
-
-  &__product-index {
-    flex: 0 0 auto;
-    padding-right: 10px;
-    font-size: 12px;
-    color: var(--color-text-2);
-    border-right: 1px solid var(--color-edge);
   }
 
   &__product-title {
@@ -641,7 +799,7 @@ function formatWeekdays() {
 
   &__price {
     display: block;
-    margin: 6px 0 14px;
+    margin-top: 4px;
     font-size: clamp(24px, 7vw, 30px);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -651,45 +809,61 @@ function formatWeekdays() {
     overflow-wrap: anywhere;
   }
 
-  &__action {
+  &__experience {
     display: flex;
-    gap: 7px;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-height: 46px;
-    padding: 6px 10px;
-    font-size: 16px;
+    gap: 5px;
+    align-items: baseline;
+    margin: 7px 0 0;
+    font-size: 12px;
     font-weight: 550;
-    line-height: 1.2;
-    color: var(--color-on-primary);
-    cursor: pointer;
-    background: var(--color-primary);
-    border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
-    border-radius: var(--radius-button);
+    color: var(--color-warning);
+    overflow-wrap: anywhere;
 
     .van-icon {
       flex: 0 0 auto;
-      font-size: 18px;
+    }
+  }
+
+  &__quota {
+    margin: -4px 18px 12px;
+    font-size: 12px;
+    color: var(--color-text-2);
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    margin: 0 18px 18px;
+  }
+
+  &__action {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    min-height: 46px;
+    padding: 7px;
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+
+    .van-icon {
+      margin-inline-end: 3px;
+      font-size: 15px;
     }
 
-    &--working {
-      color: var(--color-on-status);
-      cursor: default;
-      background: var(--color-success);
+    &.van-button--disabled {
+      color: var(--color-text-2);
+      background: var(--color-field);
+      border-color: var(--color-edge);
       opacity: 1;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
     }
   }
 
   &__stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
     padding: 0 0 16px;
     margin: 0 18px;
   }
@@ -698,8 +872,8 @@ function formatWeekdays() {
     min-width: 0;
 
     dt {
-      min-height: 34px;
-      margin: 0 0 6px;
+      min-height: 32px;
+      margin: 0 0 3px;
       font-size: 12px;
       line-height: 1.4;
       color: var(--color-text-2);
@@ -707,7 +881,7 @@ function formatWeekdays() {
 
     dd {
       margin: 0;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 500;
       font-variant-numeric: tabular-nums;
       line-height: 1.3;
@@ -888,15 +1062,63 @@ function formatWeekdays() {
   }
 
   &__verification {
-    padding: 0 18px 18px;
+    padding: 12px 18px 16px;
 
     p {
-      margin: 0 0 14px;
-      font-size: 14px;
+      margin: 0 0 10px;
+      font-size: 13px;
       line-height: 1.5;
       color: var(--color-text-2);
       text-align: center;
     }
+  }
+
+  &__cancel-payment {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+    color: var(--color-text-2);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-round);
+  }
+
+  &__purchase-review {
+    display: grid;
+    gap: 7px;
+    padding-bottom: 10px;
+    margin: 0 0 10px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--color-edge);
+
+    div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      align-items: baseline;
+    }
+
+    dt {
+      color: var(--color-text-2);
+    }
+
+    dd {
+      margin: 0;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__purchase-experience {
+    color: var(--color-warning);
   }
 
   &__pin-control {
@@ -907,6 +1129,32 @@ function formatWeekdays() {
       outline-offset: 2px;
     }
   }
+
+  :deep(.van-password-input.market-page__pin) {
+    margin: 0;
+  }
+
+  :deep(.market-page__pin .van-password-input__security li) {
+    border-radius: var(--radius-button);
+  }
+
+  &__verification-loading {
+    margin: 12px auto 0;
+    text-align: center;
+  }
+}
+
+:global(.van-dialog.market-page__verification-dialog) {
+  --van-dialog-header-padding-top: 20px;
+  --van-dialog-radius: var(--radius-popup);
+}
+
+:global(.van-dialog.market-page__verification-dialog--keyboard) {
+  --market-keyboard-height: calc(284px + env(safe-area-inset-bottom));
+
+  top: calc((100% - var(--market-keyboard-height)) / 2);
+  max-height: calc(100dvh - var(--market-keyboard-height) - 16px);
+  overflow-y: auto;
 }
 
 .market-page__heading {
@@ -949,9 +1197,10 @@ function formatWeekdays() {
       font-size: 16px;
     }
 
+    &__quota,
+    &__actions,
     &__stats {
-      gap: 8px;
-      padding-inline: 14px;
+      margin-inline: 14px;
     }
   }
 }

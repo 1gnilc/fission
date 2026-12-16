@@ -80,6 +80,31 @@
       "createTime": "创建时间"
     }
   },
+  "vip": {
+    "experience": "累计经验",
+    "level": "VIP 等级",
+    "levelName": "VIP{level}",
+    "maximumLevelReached": "已达到最高 VIP 等级",
+    "standardMember": "普通会员",
+    "remainingExperience": "距 {level} 还差 {experience} 经验",
+    "unconfigured": "尚未配置 VIP 等级",
+    "upgradeProgress": "升级进度"
+  },
+  "vipLevelSetting": {
+    "ascending": "累计经验门槛必须高于上一级。",
+    "invalidThreshold": "请输入大于零的数值，整数最多 21 位，小数最多两位。",
+    "saved": "VIP 等级设置已保存",
+    "threshold": "升级所需累计经验",
+    "thresholdForLevel": "升级至 {level} 所需累计经验",
+    "title": "VIP 等级设置",
+    "bonusRate": "VIP 收益加成比例（%）",
+    "bonusForLevel": "{level} 收益加成比例（%）",
+    "invalidBonus": "请输入 0.00 至 100.00，最多两位小数。",
+    "decreasingBonus": "高等级的收益加成比例不得低于低等级。",
+    "levelHelp": "升级所需累计经验必须逐级递增，已获得的 VIP 等级不会降低。",
+    "bonusHelp": "VIP 加成收益按订单本金计算，设置为 0 时无加成。",
+    "effectiveHelp": "修改后的加成比例将在下次工作结算时生效，已结算的收益不受影响。"
+  },
   "customer": {
     "title": "客户管理",
     "filters": {
@@ -102,7 +127,7 @@
       "retry": "重试",
       "setAgent": "设为代理",
       "setNonAgent": "设为非代理",
-      "updateDailyEarningRate": "修改每日收益率",
+      "updateDailyEarningRate": "修改每日基础收益率",
       "updateReferralTier": "修改推荐等级",
       "teamMembers": "团队",
       "backToList": "返回客户列表"
@@ -139,7 +164,7 @@
       "balanceAddTitle": "为客户添加余额",
       "balanceDeductTitle": "扣减客户余额",
       "detailTitle": "客户详情",
-      "dailyEarningRateTitle": "修改每日收益率",
+      "dailyEarningRateTitle": "修改每日基础收益率",
       "passwordTitle": "重置客户密码",
       "referralTierTitle": "修改推荐等级",
       "withdrawalAccountTitle": "管理提现账户"
@@ -150,8 +175,8 @@
       "accountNumber": "银行账号",
       "newPassword": "新密码",
       "confirmPassword": "确认密码",
-      "dailyEarningRate": "每日收益率（%）",
-      "dailyEarningRateHelp": "留空则使用各产品自身的收益率",
+      "dailyEarningRate": "每日基础收益率（%）",
+      "dailyEarningRateHelp": "设置后，该客户购买的所有收益产品均使用此基础收益率。留空则使用各产品的基础收益率。VIP 收益加成单独计算。",
       "referralTier": "推荐等级",
       "withdrawalBank": "提现银行"
     },
@@ -170,7 +195,7 @@
       "offlineValue": "离线",
       "created": "注册时间",
       "balance": "可用余额",
-      "dailyEarningRateOverride": "每日收益率",
+      "dailyEarningRateOverride": "每日基础收益率",
       "depositTotal": "累计充值金额",
       "withdrawTotal": "累计提现金额",
       "invitationCode": "邀请码",
@@ -187,7 +212,8 @@
         "team": "团队",
         "network": "网络信息"
       },
-      "everDeposited": "充值状态"
+      "everDeposited": "充值状态",
+      "useProductRate": "使用产品基础收益率"
     },
     "team": {
       "export": "导出",
@@ -215,7 +241,7 @@
       "balanceAdjustmentWarning": "该操作会直接变更客户余额并生成对应资金流水，请核对金额后提交。",
       "balanceDeductSuccess": "客户余额已扣减",
       "detailFailed": "客户详情加载失败",
-      "dailyEarningRateSuccess": "客户每日收益率已更新",
+      "dailyEarningRateSuccess": "客户每日基础收益率已更新",
       "passwordSuccess": "客户密码已重置",
       "paymentPasswordResetConfirm": "确定将“{name}”的支付密码重置为未设置吗？",
       "paymentPasswordResetTitle": "重置支付密码",
@@ -595,9 +621,8 @@
       "image": "图片",
       "name": "产品名称",
       "category": "产品分类",
-      "level": "产品等级",
       "amount": "金额",
-      "dailyEarningRate": "每日收益比例（%）",
+      "dailyEarningRate": "每日基础收益率（%）",
       "periodDays": "周期（天）",
       "status": "状态"
     },
@@ -606,9 +631,12 @@
       "imageHint": "支持不超过 3 MiB 的 JPEG、PNG 或 WebP 图片 建议使用 480 × 600px（4:5）的 WebP 图片，体积尽量小于 60KB。主体完整并适当留白，展示时不裁切。推荐尺寸不强制。",
       "name": "产品名称",
       "category": "产品分类",
-      "level": "产品等级",
+      "priority": "排序优先级",
+      "priorityHint": "数值越大，展示越靠前。",
+      "maxActiveOrders": "限购数量",
+      "maxActiveOrdersHint": "每位客户最多可同时购买该产品的份数，订单到期后可再次购买。",
       "amount": "金额",
-      "dailyEarningRate": "每日收益比例（%）",
+      "dailyEarningRate": "每日基础收益率（%）",
       "periodDays": "周期（天）",
       "status": "启用状态"
     },
@@ -617,7 +645,8 @@
       "imageRequired": "请选择产品图片",
       "singleImage": "只能选择一张产品图片",
       "name": "请输入 1 至 100 个字符，且不能包含首尾空格或控制字符",
-      "level": "请输入 1 至 255 的整数",
+      "priority": "请输入 0 至 2147483647 的整数",
+      "maxActiveOrders": "请输入 1 至 2147483647 的整数",
       "periodDays": "请输入 1 至 3650 的整数",
       "amount": "请输入 0.01 至 9999999999.99，最多两位小数",
       "dailyEarningRate": "请输入 0.01 至 100.00，最多两位小数"

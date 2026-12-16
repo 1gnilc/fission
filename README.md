@@ -50,4 +50,4 @@ See [apps/server/README.md](apps/server/README.md) for the server architecture a
 
 ## Repository guidance
 
-Shared agent instructions live in `AGENTS.md`. Start domain discovery from the root [context index](CONTEXT.md), then use the centralized [ADR index](docs/adr/README.md) for durable decisions. See [docs/agents/instruction-files.md](docs/agents/instruction-files.md).
+See the [repository instructions](AGENTS.md), [domain glossary index](CONTEXT.md), and [agent setup guide](docs/agents/instruction-files.md).

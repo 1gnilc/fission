@@ -7,3 +7,4 @@ export * from './market';
 export * from './referral';
 
 export * from './schedule';
+export * from './vip-level';

@@ -31,11 +31,13 @@ import com.gnilc.fission.customer.entity.vo.CustomerDetailVo;
 import com.gnilc.fission.customer.entity.vo.CustomerInfoVo;
 import com.gnilc.fission.customer.entity.vo.CustomerSummaryVo;
 import com.gnilc.fission.customer.entity.vo.CustomerTokenVo;
+import com.gnilc.fission.customer.entity.vo.VipProgressVo;
 import com.gnilc.fission.customer.service.CustomerContextService;
 import com.gnilc.fission.customer.service.CustomerService;
 import com.gnilc.fission.customer.service.CustomerLoginPasswordService;
 import com.gnilc.fission.customer.service.CustomerPresenceService;
 import com.gnilc.fission.customer.service.TeamCustomerService;
+import com.gnilc.fission.customer.service.VipLevelService;
 import com.gnilc.fission.finance.entity.enums.LedgerType;
 import com.gnilc.fission.finance.service.CustomerBalanceMovementService;
 import com.gnilc.fission.image.service.ImageService;
@@ -102,6 +104,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     private final ImageService imageService;
     private final Ip2LocationService ip2LocationService;
     private final CustomerContextService customerContextService;
+    private final VipLevelService vipLevelService;
     private final Validator validator;
     private final I18nMessageService i18nMessageService;
 
@@ -119,6 +122,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
             ImageService imageService,
             Ip2LocationService ip2LocationService,
             CustomerContextService customerContextService,
+            VipLevelService vipLevelService,
             Validator validator,
             I18nMessageService i18nMessageService) {
         this.sessionManager = sessionManager;
@@ -133,6 +137,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         this.imageService = imageService;
         this.ip2LocationService = ip2LocationService;
         this.customerContextService = customerContextService;
+        this.vipLevelService = vipLevelService;
         this.validator = validator;
         this.i18nMessageService = i18nMessageService;
     }
@@ -327,6 +332,9 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     public PageResult<CustomerSummaryVo> getCustomerPage(CustomerPageDto dto) {
         Preconditions.checkArgument(dto != null,
                 i18nMessageService.get("system.customer.query.required"));
+        Integer vipLevel = dto.getVipLevel();
+        Preconditions.checkArgument(vipLevel == null || vipLevel >= 0 && vipLevel <= VipLevelService.MAX_LEVEL,
+                i18nMessageService.get("system.vip.level.invalid"));
         String dialCode = dto.getDialCode();
         String phone = dto.getPhone();
         boolean dialCodeSpecified = StringUtils.isNotBlank(dialCode);
@@ -346,6 +354,7 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
         IPage<CustomerBo> page = lambdaQuery()
                 .eq(dialCodeSpecified, CustomerBo::getDialCode, dialCode)
                 .eq(phoneSpecified, CustomerBo::getPhone, phone)
+                .eq(vipLevel != null, CustomerBo::getVipLevel, vipLevel)
                 .eq(dto.getEverDeposited() != null, CustomerBo::getEverDeposited, dto.getEverDeposited())
                 .ge(dto.getActiveTimeFrom() != null, CustomerBo::getActiveTime, dto.getActiveTimeFrom())
                 .le(dto.getActiveTimeTo() != null, CustomerBo::getActiveTime, dto.getActiveTimeTo())
@@ -392,6 +401,8 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
                 result.setReferrerPhone(referrer.getPhone());
             }
             result.setPaymentPasswordSet(StringUtils.isNotBlank(customer.getPaymentPassword()));
+            result.setVipLevel(customer.getVipLevel());
+            result.setVipExperience(customer.getVipExperience());
             result.setBalance(customer.getBalance());
             result.setComputeWalletBalance(customer.getComputeWalletBalance());
             result.setComputeEarningTotal(customer.getComputeEarningTotal());
@@ -434,9 +445,15 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
 
     /** 查询指定 Customer 信息。 */
     @Override
+    @Transactional(readOnly = true)
     public CustomerDetailVo getCustomerInfo(Long customerId) {
         CustomerBo customer = customerContextService.requireCustomer(customerId);
         CustomerDetailVo result = new CustomerDetailVo();
+        VipProgressVo vip = vipLevelService.progressFor(customer);
+        result.setVipLevel(vip.getVipLevel());
+        result.setVipExperience(vip.getVipExperience());
+        result.setNextVipLevel(vip.getNextVipLevel());
+        result.setRemainingExperience(vip.getRemainingExperience());
         result.setId(customer.getId());
         result.setCreateTime(customer.getCreateTime());
         result.setDialCode(customer.getDialCode());
@@ -616,17 +633,6 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerDao, CustomerBo>
     public boolean markEverDeposited(Long customerId) {
         validateCustomerId(customerId);
         return customerDao.markEverDeposited(customerId) == 1;
-    }
-
-    @Transactional
-    @Override
-    public void markEverPurchasedProduct(Long customerId) {
-        validateCustomerId(customerId);
-        lambdaUpdate()
-                .set(CustomerBo::getEverPurchasedProduct, true)
-                .eq(CustomerBo::getId, customerId)
-                .eq(CustomerBo::getEverPurchasedProduct, false)
-                .update();
     }
 
     @Override

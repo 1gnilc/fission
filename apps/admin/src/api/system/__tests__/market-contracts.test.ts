@@ -1,3 +1,5 @@
+import type { MarketApi } from '../market';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -25,11 +27,12 @@ describe('market API contracts', () => {
       categoryId: '1',
       dailyEarningRate: 1,
       image: 'images/solar.png',
-      level: 1,
+      maxActiveOrders: 3,
       name: 'Solar One',
       periodDays: 30,
-      status: 'ENABLED' as const,
-    };
+      priority: 0,
+      status: 'ENABLED',
+    } satisfies MarketApi.ProductCreateInput;
 
     await getProductCategoryList();
     await createProductCategory(category);

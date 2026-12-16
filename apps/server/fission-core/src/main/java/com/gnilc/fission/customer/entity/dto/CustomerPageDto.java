@@ -1,6 +1,8 @@
 package com.gnilc.fission.customer.entity.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.gnilc.common.utils.PageParams;
+import com.gnilc.fission.utils.ExactIntegerConverter;
 import lombok.Data;
 import java.time.Instant;
 import lombok.EqualsAndHashCode;
@@ -15,6 +17,8 @@ public class CustomerPageDto extends PageParams {
     /** 精确匹配的本地手机号。 */
     private String phone;
 
+    @JsonDeserialize(converter = ExactIntegerConverter.class)
+    private Integer vipLevel;
     private Boolean everDeposited;
     private Instant activeTimeFrom;
     private Instant activeTimeTo;

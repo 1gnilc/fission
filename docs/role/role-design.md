@@ -2,7 +2,7 @@
 
 This document is the mandatory routing guide for every new or changed Admin-facing API, Permission, Menu, Button Menu access code, page, drawer, batch action, Setting group, or managed business workflow. It decides whether the change belongs to an existing Administration Module, requires a new module, or has evidence for a role split.
 
-The repeatable current Role catalog is owned by the [final catalog initializer](../../apps/server/deploy/sql/21_admin_capability_roles.sql) and its [exact expected-catalog fixture](../../apps/server/fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt). Domain terms come from the [Admin System glossary](../../apps/admin/CONTEXT.md), and the durable module-first decision is recorded by [ADR-0040](../adr/0040-prefer-module-level-admin-management-roles.md).
+The repeatable current Role catalog is owned by the [final catalog initializer](../../apps/server/deploy/sql/21_admin_capability_roles.sql) and its [exact expected-catalog fixture](../../apps/server/fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt). Domain terms come from the [Admin System glossary](../../apps/admin/CONTEXT.md).
 
 ## Invariants
 
@@ -86,7 +86,6 @@ If any item fails, return to Branch 3 or Branch 5 instead of adding a compensati
 - Update the final catalog initializer and exact expected-catalog fixture together.
 - Update this tree only when a module leaf, split rule, or routing branch changes.
 - Update `apps/admin/CONTEXT.md` only when domain vocabulary changes; keep Permission/Menu implementation details out of the glossary.
-- Record a new or superseding ADR only for a hard-to-reverse, surprising trade-off.
 - Update initialization SQL, migrations, and tests only after the role decision is confirmed.
 - Verify exact allowlists, Menu closure, self-contained use, adjacent-module denial, and existing Admin User Effective Access before completion.
 
@@ -141,7 +140,3 @@ Built-in Role Catalog (33)
 ```
 
 The migration-only Custom Role `setting:referral-level:manage` is not a built-in leaf and must not enter repeatable initialization. After migration it is operator-owned Custom Role data.
-
-## Frozen Decision
-
-ADR-0040 records the module-first catalog policy. ADR-0050 records the independent Compute Wallet module and preserves its established record-viewing and rule-management separation. Reopening another leaf or split requires an explicit new decision; ordinary feature implementation follows the tree without silently changing the policy.

@@ -4,6 +4,7 @@ import com.gnilc.common.utils.PageResult;
 import com.gnilc.common.utils.R;
 import com.gnilc.fission.market.entity.dto.ProductDto;
 import com.gnilc.fission.market.entity.dto.ProductPageDto;
+import com.gnilc.fission.market.entity.vo.AdminProductVo;
 import com.gnilc.fission.market.entity.vo.ProductVo;
 import com.gnilc.fission.market.service.ProductService;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,7 +43,7 @@ public class ProductController {
     }
 
     @PostMapping("/page")
-    public R<PageResult<ProductVo>> page(@RequestBody ProductPageDto dto) {
+    public R<PageResult<AdminProductVo>> page(@RequestBody ProductPageDto dto) {
         return R.success(productService.page(dto));
     }
 

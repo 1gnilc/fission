@@ -31,6 +31,8 @@ type ProductForm = MarketApi.ProductCreateInput & {
   id?: string;
 };
 
+const MAX_PRODUCT_INTEGER = 2_147_483_647;
+
 const categoryOptions = ref<{ label: string; value: string }[]>([]);
 const initialValues = ref<Partial<ProductForm>>();
 const saved = ref(false);
@@ -65,19 +67,27 @@ const schema: VbenFormSchema<ProductForm>[] = [
   },
   {
     component: 'InputNumber',
-    componentProps: { controls: false, max: 255, min: 1, precision: 0 },
-    dependencies: {
-      resolve: ({ values }) => ({
-        componentProps: { disabled: Boolean(values.id) },
-      }),
-      triggerFields: ['id'],
-    },
-    fieldName: 'level',
-    label: $t('page.marketProduct.form.level'),
+    componentProps: { controls: false, max: MAX_PRODUCT_INTEGER, min: 0 },
+    description: $t('page.marketProduct.form.priorityHint'),
+    fieldName: 'priority',
+    label: $t('page.marketProduct.form.priority'),
     rules: createRequiredNumberRule({
       integer: true,
-      max: 255,
-      message: $t('page.marketProduct.validation.level'),
+      max: MAX_PRODUCT_INTEGER,
+      message: $t('page.marketProduct.validation.priority'),
+      min: 0,
+    }),
+  },
+  {
+    component: 'InputNumber',
+    componentProps: { controls: false, max: MAX_PRODUCT_INTEGER, min: 1 },
+    description: $t('page.marketProduct.form.maxActiveOrdersHint'),
+    fieldName: 'maxActiveOrders',
+    label: $t('page.marketProduct.form.maxActiveOrders'),
+    rules: createRequiredNumberRule({
+      integer: true,
+      max: MAX_PRODUCT_INTEGER,
+      message: $t('page.marketProduct.validation.maxActiveOrders'),
       min: 1,
     }),
   },
@@ -204,9 +214,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
         categoryId: values.categoryId,
         dailyEarningRate: values.dailyEarningRate,
         image: uploaded?.objectKey ?? values.image,
-        level: values.level,
+        maxActiveOrders: values.maxActiveOrders,
         name: values.name,
         periodDays: values.periodDays,
+        priority: values.priority,
         status: values.status,
       };
       await (values.id
@@ -239,10 +250,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
       files: row.imageUrl ? [{ name: row.image ?? '', url: row.imageUrl }] : [],
       id: row.id,
       image: row.image ?? '',
+      maxActiveOrders: row.maxActiveOrders ?? 1,
       name: row.name ?? '',
+      priority: row.priority ?? 0,
       status: row.status ?? 'ENABLED',
     };
-    if (row.level !== undefined) values.level = row.level;
     if (row.periodDays !== undefined) values.periodDays = row.periodDays;
     drawerApi.setState({
       title: row.id

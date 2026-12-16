@@ -15,12 +15,13 @@ import com.gnilc.fission.market.entity.bo.ProductOrderBo;
 import com.gnilc.fission.market.entity.dto.ProductDto;
 import com.gnilc.fission.market.entity.dto.ProductPageDto;
 import com.gnilc.fission.market.entity.enums.ProductStatus;
+import com.gnilc.fission.market.entity.vo.AdminProductVo;
 import com.gnilc.fission.market.entity.vo.ProductVo;
 import com.gnilc.fission.market.service.ProductCategoryService;
 import com.gnilc.fission.market.service.ProductService;
 import com.gnilc.fission.utils.DecimalRules;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,10 +65,9 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
         ProductBo product = new ProductBo();
         apply(product, dto);
         product.setCategoryId(dto.getCategoryId());
-        product.setLevel(dto.getLevel());
         try {
             save(product);
-        } catch (DataIntegrityViolationException exception) {
+        } catch (DuplicateKeyException exception) {
             throw duplicate(exception);
         }
     }
@@ -82,8 +82,6 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
         }
         Preconditions.checkCondition(product.getCategoryId().equals(dto.getCategoryId()),
                 i18nMessageService.get("system.market.product.category.immutable"));
-        Preconditions.checkCondition(product.getLevel().equals(dto.getLevel()),
-                i18nMessageService.get("system.market.product.level.immutable"));
         boolean used = productOrderDao.selectCount(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ProductOrderBo>()
                         .eq(ProductOrderBo::getProductId, product.getId())) > 0;
@@ -95,7 +93,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
         apply(product, dto);
         try {
             updateById(product);
-        } catch (DataIntegrityViolationException exception) {
+        } catch (DuplicateKeyException exception) {
             throw duplicate(exception);
         }
     }
@@ -113,27 +111,32 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
     }
 
     @Override
-    public PageResult<ProductVo> page(ProductPageDto dto) {
+    public PageResult<AdminProductVo> page(ProductPageDto dto) {
         ProductPageDto query = dto == null ? new ProductPageDto() : dto;
         IPage<ProductBo> page = lambdaQuery()
                 .eq(query.getCategoryId() != null, ProductBo::getCategoryId, query.getCategoryId())
                 .like(StringUtils.isNotBlank(query.getName()), ProductBo::getName, query.getName())
                 .eq(query.getStatus() != null, ProductBo::getStatus, query.getStatus())
-                .orderByAsc(ProductBo::getCategoryId)
-                .orderByAsc(ProductBo::getLevel)
+                .orderByDesc(ProductBo::getPriority)
+                .orderByAsc(ProductBo::getId)
                 .page(query.getPage());
         Map<Long, ProductCategoryBo> categories = productCategoryService.findByIds(
                 page.getRecords().stream().map(ProductBo::getCategoryId).toList());
         return PageResult.of(page, page.getRecords().stream()
-                .map(product -> toVo(product, categories.get(product.getCategoryId())))
+                .map(product -> {
+                    AdminProductVo result = new AdminProductVo();
+                    fillProduct(result, product, categories.get(product.getCategoryId()));
+                    result.setDailyEarningRate(product.getDailyEarningRate());
+                    return result;
+                })
                 .toList());
     }
 
     @Override
     public List<ProductVo> listProducts() {
         List<ProductBo> products = lambdaQuery()
-                .orderByAsc(ProductBo::getCategoryId)
-                .orderByAsc(ProductBo::getLevel)
+                .orderByDesc(ProductBo::getPriority)
+                .orderByAsc(ProductBo::getId)
                 .list();
         Map<Long, ProductCategoryBo> categories = productCategoryService.findByIds(
                 products.stream().map(ProductBo::getCategoryId).toList());
@@ -179,8 +182,13 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
     }
 
     private ProductVo toVo(ProductBo product, ProductCategoryBo category) {
-        Preconditions.checkCondition(category != null, i18nMessageService.get("system.market.category.notFound"));
         ProductVo result = new ProductVo();
+        fillProduct(result, product, category);
+        return result;
+    }
+
+    private void fillProduct(ProductVo result, ProductBo product, ProductCategoryBo category) {
+        Preconditions.checkCondition(category != null, i18nMessageService.get("system.market.category.notFound"));
         result.setId(product.getId());
         result.setCategoryId(category.getId());
         result.setCategoryName(category.getName());
@@ -189,12 +197,11 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
         result.setImage(product.getImage());
         result.setPeriodDays(product.getPeriodDays());
         result.setAmount(product.getAmount());
-        result.setDailyEarningRate(product.getDailyEarningRate());
-        result.setLevel(product.getLevel());
+        result.setPriority(product.getPriority());
+        result.setMaxActiveOrders(product.getMaxActiveOrders());
         result.setStatus(product.getStatus());
         result.setCreateTime(product.getCreateTime());
         result.setUpdateTime(product.getUpdateTime());
-        return result;
     }
 
     private void validate(ProductDto dto, boolean update) {
@@ -214,8 +221,10 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
                 i18nMessageService.get("system.market.product.amount.invalid"));
         Preconditions.checkArgument(validDecimal(dto.getDailyEarningRate(), MIN_AMOUNT, MAX_RATE),
                 i18nMessageService.get("system.market.product.rate.invalid"));
-        Preconditions.checkArgument(dto.getLevel() != null && dto.getLevel() >= 1 && dto.getLevel() <= 255,
-                i18nMessageService.get("system.market.product.level.invalid"));
+        Preconditions.checkArgument(dto.getPriority() != null && dto.getPriority() >= 0,
+                i18nMessageService.get("system.market.product.priority.invalid"));
+        Preconditions.checkArgument(dto.getMaxActiveOrders() != null && dto.getMaxActiveOrders() > 0,
+                i18nMessageService.get("system.market.product.maxActiveOrders.invalid"));
         Preconditions.checkArgument(dto.getStatus() != null,
                 i18nMessageService.get("system.market.product.status.required"));
         dto.setAmount(dto.getAmount().setScale(2, RoundingMode.UNNECESSARY));
@@ -244,6 +253,8 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
     }
 
     private void apply(ProductBo product, ProductDto dto) {
+        product.setPriority(dto.getPriority());
+        product.setMaxActiveOrders(dto.getMaxActiveOrders());
         product.setName(dto.getName());
         product.setImage(dto.getImage());
         product.setPeriodDays(dto.getPeriodDays());
@@ -252,7 +263,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductDao, ProductBo>
         product.setStatus(dto.getStatus());
     }
 
-    private IllegalConditionException duplicate(DataIntegrityViolationException cause) {
+    private IllegalConditionException duplicate(DuplicateKeyException cause) {
         return new IllegalConditionException(i18nMessageService.get("system.market.product.duplicate"), cause);
     }
 }

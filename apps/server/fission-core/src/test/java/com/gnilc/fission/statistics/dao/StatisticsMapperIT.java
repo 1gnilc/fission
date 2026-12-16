@@ -441,7 +441,7 @@ class StatisticsMapperIT {
         jdbc.update("""
                 INSERT INTO nv_product (
                     del, create_time, category_id, name, image, period_days,
-                    amount, daily_earning_rate, level, status
+                    amount, daily_earning_rate, priority, status
                 ) VALUES (0, ?, ?, ?, 'images/statistics.webp', 30,
                           100.00, 1.00, 1, 'ENABLED')
                 """, createTime, categoryId, orderNo);
@@ -459,8 +459,8 @@ class StatisticsMapperIT {
         jdbc.update("""
                 INSERT INTO nv_customer_product_ledger (
                     del, create_time, order_id, order_no, customer_id,
-                    product_id, level, type, amount, work_date
-                ) VALUES (0, ?, ?, ?, ?, ?, 1, 1, ?, ?)
+                    product_id, type, amount, work_date
+                ) VALUES (0, ?, ?, ?, ?, ?, 1, ?, ?)
                 """, createTime, orderId, orderNo, customerId, productId, amount, workDate);
     }
 }

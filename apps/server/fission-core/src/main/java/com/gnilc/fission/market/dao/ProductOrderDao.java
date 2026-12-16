@@ -10,16 +10,24 @@ import org.apache.ibatis.annotations.Update;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 @Mapper
 public interface ProductOrderDao extends BaseMapper<ProductOrderBo> {
-    @Select("""
-            SELECT * FROM nv_customer_product_order
+    String ACTIVE_ORDERS = """
+            FROM nv_customer_product_order
             WHERE customer_id = #{customerId} AND product_id = #{productId}
-              AND del = 0 AND end_time > #{now}
-            ORDER BY id DESC LIMIT 1
-            """)
-    ProductOrderBo selectActiveOrder(
+              AND del = 0 AND start_time <= #{now} AND end_time > #{now}
+            """;
+
+    @Select("SELECT COUNT(*) " + ACTIVE_ORDERS)
+    long countActiveOrders(
+            @Param("customerId") Long customerId,
+            @Param("productId") Long productId,
+            @Param("now") Instant now);
+
+    @Select("SELECT * " + ACTIVE_ORDERS + " ORDER BY id FOR UPDATE")
+    List<ProductOrderBo> selectActiveOrdersForUpdate(
             @Param("customerId") Long customerId,
             @Param("productId") Long productId,
             @Param("now") Instant now);

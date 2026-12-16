@@ -124,9 +124,6 @@ components:
     textColor: '{colors.dark-text-2}'
     height: '64px'
     rounded: '{rounded.dock}'
-  product-index:
-    textColor: '{colors.dark-text-2}'
-    padding: '0 10px 0 0'
   raised-panel:
     backgroundColor: '{colors.dark-surface}'
     textColor: '{colors.dark-text}'
@@ -255,7 +252,7 @@ The Home service group and consolidated Account financial surface carry the rais
 
 ### Chips / Tabs
 
-Team level tabs divide the available width evenly inside a recessed track. Active tabs use the primary pair and panel shadow; qualification badges remain attached to actual state. Product index labels sit alongside product titles with a fine divider. Finance record tabs retain full status names at intrinsic width and use Vant horizontal navigation instead of ellipsizing business labels.
+Team level tabs divide the available width evenly inside a recessed track. Active tabs use the primary pair and panel shadow. Qualification badges reflect the current status. Finance record tabs retain full status names at intrinsic width and use Vant horizontal navigation instead of ellipsizing business labels.
 
 ### Home Media and Services
 

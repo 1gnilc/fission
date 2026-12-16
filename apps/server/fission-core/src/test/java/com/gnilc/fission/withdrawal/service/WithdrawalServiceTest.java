@@ -136,14 +136,14 @@ class WithdrawalServiceTest {
         customer.setEverPurchasedProduct(false);
         when(customerService.getCustomer(7L, true)).thenReturn(customer);
         when(i18nMessageService.get("system.withdrawal.eligibility.required"))
-                .thenReturn("Please become a VIP before withdrawing.");
+                .thenReturn("Purchase an Earning Product before withdrawing.");
         WithdrawalSubmitDto dto = new WithdrawalSubmitDto();
         dto.setAmount("1000.00");
         dto.setPaymentPassword("123456");
 
         assertThatThrownBy(() -> withdrawalService.submit(dto))
                 .isInstanceOf(IllegalConditionException.class)
-                .hasMessage("Please become a VIP before withdrawing.");
+                .hasMessage("Purchase an Earning Product before withdrawing.");
 
         verifyNoInteractions(
                 accounts,

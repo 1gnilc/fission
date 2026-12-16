@@ -150,6 +150,8 @@ M|setting:customer-operations:manage|CustomerSupportSettingUpdate
 M|setting:customer-operations:manage|RegSetting
 M|setting:customer-operations:manage|RegSettingUpdate
 M|setting:customer-operations:manage|System
+M|setting:customer-operations:manage|VipLevelSetting
+M|setting:customer-operations:manage|VipLevelSettingUpdate
 M|setting:customer-operations:manage|WorkSetting
 M|setting:customer-operations:manage|WorkSettingUpdate
 M|setting:log:view|SettingLog
@@ -237,10 +239,10 @@ P|customer|POST:/image/finalize
 P|customer|POST:/image/presign
 P|customer|POST:/lottery/my-entry/page
 P|customer|POST:/market/ledger/page
-P|customer|POST:/market/order/complete-work
 P|customer|POST:/market/order/page
 P|customer|POST:/market/order/purchase
 P|customer|POST:/market/order/transfer-out
+P|customer|POST:/market/product/complete-work
 P|customer|POST:/market/product/summary
 P|customer|POST:/market/work/config
 P|customer|POST:/payment-bank/enabled/page
@@ -248,6 +250,7 @@ P|customer|POST:/referral-level/rates
 P|customer|POST:/referral-tier/rules
 P|customer|POST:/team-customer/overview
 P|customer|POST:/team-customer/page
+P|customer|POST:/vip-level/progress
 P|customer|POST:/withdrawal-account/bind
 P|customer|POST:/withdrawal-account/query
 P|customer|POST:/withdrawal/config
@@ -367,6 +370,8 @@ P|setting:customer-operations:manage|POST:/setting/customer-support/query
 P|setting:customer-operations:manage|POST:/setting/customer-support/update
 P|setting:customer-operations:manage|POST:/setting/reg
 P|setting:customer-operations:manage|POST:/setting/reg/update
+P|setting:customer-operations:manage|POST:/setting/vip-level
+P|setting:customer-operations:manage|POST:/setting/vip-level/update
 P|setting:customer-operations:manage|POST:/setting/work
 P|setting:customer-operations:manage|POST:/setting/work/update
 P|setting:log:view|POST:/setting/log/page

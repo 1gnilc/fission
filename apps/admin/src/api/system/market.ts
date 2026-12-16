@@ -24,9 +24,10 @@ export namespace MarketApi {
     id: string;
     image: string;
     imageUrl: string;
-    level: number;
+    maxActiveOrders: number;
     name: string;
     periodDays: number;
+    priority: number;
     status: ProductStatus;
     updateTime: null | string;
   }
@@ -51,9 +52,10 @@ export namespace MarketApi {
       | 'categoryId'
       | 'dailyEarningRate'
       | 'image'
-      | 'level'
+      | 'maxActiveOrders'
       | 'name'
       | 'periodDays'
+      | 'priority'
       | 'status'
     >,
     'amount' | 'dailyEarningRate'

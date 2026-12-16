@@ -61,7 +61,7 @@ class CustomerSchemaIT {
                 "status", "real_customer", "agent", "balance", "compute_wallet_balance",
                 "compute_earning_total", "daily_earning_rate_override",
                 "deposit_total", "withdraw_total", "qualified_count",
-                "ever_purchased_product", "referral_tier", "auto_tier",
+                "ever_purchased_product", "vip_level", "vip_experience", "referral_tier", "auto_tier",
                 "invitation_code", "referrer_id", "reg_ip",
                 "reg_country_code", "reg_region", "reg_city", "active_ip",
                 "active_country_code", "active_region", "active_city",

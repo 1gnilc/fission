@@ -5,6 +5,8 @@ import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import NavBar from '#/components/nav-bar/index.vue';
+import VipLevelEntry from '#/components/vip-level/vip-level-entry.vue';
+import { useVipLevelProgress } from '#/composables/use-vip-level-progress';
 import { useAuthStore } from '#/stores';
 import { formatNairaString } from '#/utils/money';
 import {
@@ -20,6 +22,7 @@ interface QuickAction {
 
 const { t, locale } = useI18n();
 const auth = useAuthStore();
+const { state: vipProgress } = useVipLevelProgress();
 
 const accountSummary = computed(() => [
   { amount: auth.userInfo?.balance ?? '0.00', label: 'my.balance' },
@@ -144,6 +147,7 @@ async function logout() {
           />
         </RouterLink>
       </section>
+      <VipLevelEntry v-if="auth.authenticated" :state="vipProgress" />
       <section class="my-page__overview">
         <dl class="my-page__summary" :aria-label="t('my.accountSummary')">
           <div

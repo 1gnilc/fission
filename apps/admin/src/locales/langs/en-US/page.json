@@ -80,6 +80,31 @@
       "createTime": "Created"
     }
   },
+  "vip": {
+    "experience": "Cumulative experience",
+    "level": "VIP level",
+    "levelName": "VIP{level}",
+    "maximumLevelReached": "Maximum VIP level reached",
+    "standardMember": "Standard member",
+    "remainingExperience": "{experience} more experience to reach {level}",
+    "unconfigured": "VIP levels have yet to be configured",
+    "upgradeProgress": "Upgrade progress"
+  },
+  "vipLevelSetting": {
+    "ascending": "Enter a threshold higher than the previous level’s.",
+    "invalidThreshold": "Enter a positive amount with at most 21 whole digits and two decimal places.",
+    "saved": "VIP level settings saved",
+    "threshold": "Cumulative experience required to upgrade",
+    "thresholdForLevel": "Cumulative experience required for {level}",
+    "title": "VIP Level Settings",
+    "bonusRate": "VIP bonus rate (%)",
+    "bonusForLevel": "{level} bonus rate (%)",
+    "invalidBonus": "Enter 0.00 to 100.00 with up to two decimal places.",
+    "decreasingBonus": "The bonus rate cannot be lower than the rate for the previous level.",
+    "levelHelp": "Each level must require more total XP than the previous one. Customers keep levels they have earned.",
+    "bonusHelp": "The VIP bonus is based on the order principal. Set the rate to 0 for no bonus.",
+    "effectiveHelp": "Rate changes apply the next time customers complete work. Past earnings stay the same."
+  },
   "customer": {
     "title": "Customers",
     "filters": {
@@ -102,7 +127,7 @@
       "retry": "Retry",
       "setAgent": "Set as agent",
       "setNonAgent": "Set as non-agent",
-      "updateDailyEarningRate": "Edit daily earning rate",
+      "updateDailyEarningRate": "Edit daily base earning rate",
       "updateReferralTier": "Change referral tier",
       "teamMembers": "Team members",
       "backToList": "Back to customer list"
@@ -139,7 +164,7 @@
       "balanceAddTitle": "Add Customer balance",
       "balanceDeductTitle": "Deduct Customer balance",
       "detailTitle": "Customer detail",
-      "dailyEarningRateTitle": "Edit daily earning rate",
+      "dailyEarningRateTitle": "Edit daily base earning rate",
       "passwordTitle": "Replace Customer password",
       "referralTierTitle": "Change referral tier",
       "withdrawalAccountTitle": "Manage withdrawal account"
@@ -150,8 +175,8 @@
       "accountNumber": "Account number",
       "newPassword": "New password",
       "confirmPassword": "Confirm password",
-      "dailyEarningRate": "Daily earning rate (%)",
-      "dailyEarningRateHelp": "Leave empty to use each Product's rate",
+      "dailyEarningRate": "Daily base earning rate (%)",
+      "dailyEarningRateHelp": "This base rate applies to all earning products purchased by this customer. Leave it blank to use each product’s base rate. The VIP bonus is calculated separately.",
       "referralTier": "Referral tier",
       "withdrawalBank": "Withdrawal bank"
     },
@@ -170,7 +195,7 @@
       "offlineValue": "Offline",
       "created": "Registered",
       "balance": "Available balance",
-      "dailyEarningRateOverride": "Daily earning rate",
+      "dailyEarningRateOverride": "Daily base earning rate",
       "depositTotal": "Total deposit amount",
       "withdrawTotal": "Total withdrawal amount",
       "invitationCode": "Invitation Code",
@@ -187,7 +212,8 @@
         "team": "Team",
         "network": "Network information"
       },
-      "everDeposited": "Deposit status"
+      "everDeposited": "Deposit status",
+      "useProductRate": "Use product base rate"
     },
     "team": {
       "export": "Export",
@@ -215,7 +241,7 @@
       "balanceAdjustmentWarning": "This action directly changes the Customer balance and creates the corresponding ledger entry. Verify the amount before submitting.",
       "balanceDeductSuccess": "Customer balance deducted",
       "detailFailed": "Customer detail could not be loaded",
-      "dailyEarningRateSuccess": "Customer daily earning rate updated",
+      "dailyEarningRateSuccess": "Customer daily base earning rate updated",
       "passwordSuccess": "Customer password replaced",
       "paymentPasswordResetConfirm": "Reset {name}'s payment password to not set?",
       "paymentPasswordResetTitle": "Reset payment password",
@@ -595,9 +621,8 @@
       "image": "Image",
       "name": "Name",
       "category": "Category",
-      "level": "Level",
       "amount": "Amount",
-      "dailyEarningRate": "Daily rate (%)",
+      "dailyEarningRate": "Daily base earning rate (%)",
       "periodDays": "Period (days)",
       "status": "Status"
     },
@@ -606,9 +631,12 @@
       "imageHint": "JPEG, PNG, or WebP up to 3 MiB Recommended: 480 × 600 px (4:5), WebP, ideally under 60 KB. Keep the full product visible with some space around it. Images are fitted without cropping. Size recommendations are optional.",
       "name": "Name",
       "category": "Product category",
-      "level": "Product level",
+      "priority": "Sort priority",
+      "priorityHint": "Higher numbers appear first.",
+      "maxActiveOrders": "Purchase limit",
+      "maxActiveOrdersHint": "Maximum number of active orders each customer can hold for this product. Customers can buy again when an order expires.",
       "amount": "Amount",
-      "dailyEarningRate": "Daily earning rate (%)",
+      "dailyEarningRate": "Daily base earning rate (%)",
       "periodDays": "Period (days)",
       "status": "Enabled"
     },
@@ -617,10 +645,11 @@
       "imageRequired": "Select a product image",
       "singleImage": "Select only one product image",
       "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
-      "level": "Enter an integer from 1 to 255",
+      "priority": "Enter a whole number from 0 to 2,147,483,647",
+      "maxActiveOrders": "Enter a whole number from 1 to 2,147,483,647",
       "periodDays": "Enter an integer from 1 to 3650",
       "amount": "Enter an amount from 0.01 to 9999999999.99 with at most two decimal places",
-      "dailyEarningRate": "Enter a daily rate from 0.01 to 100.00 with at most two decimal places"
+      "dailyEarningRate": "Enter a daily base earning rate from 0.01 to 100.00 with at most two decimal places"
     },
     "drawer": {
       "createTitle": "Create earning product",

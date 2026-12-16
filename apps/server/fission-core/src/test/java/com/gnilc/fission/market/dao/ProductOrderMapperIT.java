@@ -51,7 +51,7 @@ class ProductOrderMapperIT {
         jdbc.update("""
                 INSERT INTO nv_product (
                     del, create_time, category_id, name, image,
-                    period_days, amount, daily_earning_rate, level, status
+                    period_days, amount, daily_earning_rate, priority, status
                 ) VALUES (
                     0, UTC_TIMESTAMP(6), ?, 'Mapper Product', 'images/mapper.png',
                     30, 100.00, 1.00, 1, 'ENABLED'
@@ -73,12 +73,11 @@ class ProductOrderMapperIT {
         order.setLastEarning(new BigDecimal("0.00"));
         orders.insert(order);
 
-        assertThat(orders.selectActiveOrder(
-                customerId, productId, Instant.parse("2026-08-15T00:00:00Z")).getId())
-                .isEqualTo(order.getId());
-        assertThat(orders.selectActiveOrder(
+        assertThat(orders.countActiveOrders(
+                customerId, productId, Instant.parse("2026-08-15T00:00:00Z"))).isOne();
+        assertThat(orders.countActiveOrders(
                 customerId, productId, Instant.parse("2026-08-16T00:00:00Z")))
-                .isNull();
+                .isZero();
 
         LocalDate workDate = LocalDate.parse("2026-08-15");
         assertThat(orders.addEarning(order.getId(), workDate, new BigDecimal("1.00")))

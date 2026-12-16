@@ -11,13 +11,15 @@ import com.gnilc.fission.market.entity.dto.ProductTransferOutDto;
 import com.gnilc.fission.market.entity.vo.ProductCustomerSummaryVo;
 import com.gnilc.fission.market.entity.vo.ProductLedgerVo;
 import com.gnilc.fission.market.entity.vo.ProductOrderVo;
+import com.gnilc.fission.market.entity.vo.ProductPurchaseVo;
+import com.gnilc.fission.market.entity.vo.ProductWorkResultVo;
 import com.gnilc.fission.market.entity.vo.WorkConfigVo;
 
 import java.util.List;
 
 public interface ProductOrderService extends IService<ProductOrderBo> {
-    ProductOrderVo purchase(ProductPurchaseDto dto);
-    ProductOrderVo completeWork(ProductCompleteWorkDto dto);
+    ProductPurchaseVo purchase(ProductPurchaseDto dto);
+    ProductWorkResultVo completeWork(ProductCompleteWorkDto dto);
     void transferOut(ProductTransferOutDto dto);
     PageResult<ProductOrderVo> pageOrders(ProductOrderPageDto dto);
     PageResult<ProductLedgerVo> pageLedgers(ProductLedgerPageDto dto);

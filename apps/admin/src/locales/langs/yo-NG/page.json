@@ -99,6 +99,55 @@
       "removeSuccess": "A ti pa ìkéde rẹ́"
     }
   },
+  "vip": {
+    "experience": "Àpapọ̀ ìrírí",
+    "level": "Ìpele VIP",
+    "levelName": "VIP{level}",
+    "maximumLevelReached": "A ti dé ìpele VIP tó ga jù",
+    "standardMember": "Ọmọ ẹgbẹ́ déédéé",
+    "remainingExperience": "Ìrírí {experience} sí i láti dé {level}",
+    "unconfigured": "A kò tíì ṣètò àwọn ìpele VIP",
+    "upgradeProgress": "Ìlọsíwájú sí ìpele tó kàn"
+  },
+  "vipLevelSetting": {
+    "ascending": "Iye yìí gbọ́dọ̀ ju ti ìpele tó ṣáájú lọ.",
+    "invalidThreshold": "Tẹ iye tó ju òdo lọ. Lo tó nọ́ńbà 21 ṣáájú àmì dé́símà àti tó nọ́ńbà méjì lẹ́yìn rẹ̀.",
+    "saved": "A ti fi ètò àwọn ìpele VIP pamọ́",
+    "threshold": "Àpapọ̀ ìrírí tí a nílò láti gòkè ìpele",
+    "thresholdForLevel": "Àpapọ̀ ìrírí tí a nílò fún {level}",
+    "title": "Ètò ìpele VIP",
+    "bonusRate": "Ìwọ̀n àfikún VIP (%)",
+    "bonusForLevel": "Ìwọ̀n àfikún {level} (%)",
+    "invalidBonus": "Tẹ 0.00 sí 100.00 pẹ̀lú nọ́ńbà méjì péré lẹ́yìn àmì ẹlẹ́ẹ̀mẹ́wàá.",
+    "decreasingBonus": "Ìwọ̀n àfikún kò gbọdọ̀ kéré sí ti ipò tó ṣáájú.",
+    "levelHelp": "Àpapọ̀ àmì gbọ́dọ̀ pọ̀ sí i ní ipò kọ̀ọ̀kan. Ipò VIP tí a ti dé kò ní sọ̀ kalẹ̀.",
+    "bonusHelp": "A fi olú owó àṣẹ ṣe ìṣirò àfikún VIP. Yan 0 fún àìsí àfikún.",
+    "effectiveHelp": "Ìyípadà bẹ̀rẹ̀ nígbà tí a bá parí iṣẹ́ tó kàn. Èrè tẹ́lẹ̀ kò ní yí padà."
+  },
+  "marketProduct": {
+    "form": {
+      "priority": "Ipò àkọ́kọ́ nínú àtòjọ",
+      "priorityHint": "Iye tó ga jù máa ń hàn ṣáájú.",
+      "maxActiveOrders": "Ààlà ríra",
+      "maxActiveOrdersHint": "Iye àṣẹ ríra ọjà yìí tó pọ̀ jù tí oníbàárà lè ní lọ́wọ́ ní àkókò kan. Ó lè tún rà nígbà tí àṣẹ kan bá parí.",
+      "dailyEarningRate": "Ìwọ̀n èrè ìpìlẹ̀ ojoojúmọ́ (%)"
+    },
+    "validation": {
+      "priority": "Tẹ odidi nọ́ńbà láti 0 sí 2,147,483,647",
+      "maxActiveOrders": "Tẹ odidi nọ́ńbà láti 1 sí 2,147,483,647",
+      "dailyEarningRate": "Tẹ 0.01 sí 100.00 pẹ̀lú nọ́ńbà méjì péré lẹ́yìn àmì ẹlẹ́ẹ̀mẹ́wàá"
+    },
+    "table": {
+      "dailyEarningRate": "Ìwọ̀n èrè ìpìlẹ̀ ojoojúmọ́ (%)"
+    }
+  },
+  "rbacCommon": {
+    "discard": "Pa àwọn àyípadà rẹ́",
+    "keepEditing": "Tẹ̀síwájú pẹ̀lú àtúnṣe",
+    "save": "Fi pamọ́",
+    "unsavedConfirm": "Àwọn àyípadà kan kò tíì wà ní ìpamọ́. Ṣé kí a pa wọ́n rẹ́?",
+    "unsavedTitle": "Àwọn àyípadà tí kò tíì wà ní ìpamọ́"
+  },
   "customer": {
     "title": "Àwọn Customer",
     "filters": {
@@ -121,7 +170,7 @@
       "retry": "Tún gbìyànjú",
       "setAgent": "Ṣètò gẹ́gẹ́ bí agent",
       "setNonAgent": "Ṣètò gẹ́gẹ́ bí kì í ṣe agent",
-      "updateDailyEarningRate": "Ṣàtúnṣe daily earning rate",
+      "updateDailyEarningRate": "Ṣàtúnṣe ìwọ̀n èrè ìpìlẹ̀ ojoojúmọ́",
       "updateReferralTier": "Yí ìpele referral padà",
       "teamMembers": "Àwọn ọmọ ẹgbẹ́",
       "backToList": "Padà sí àtòjọ oníbàárà"
@@ -158,7 +207,7 @@
       "balanceAddTitle": "Fi kún ìwọ̀ntúnwọ̀nsì Customer",
       "balanceDeductTitle": "Yọ kúrò nínú ìwọ̀ntúnwọ̀nsì Customer",
       "detailTitle": "Àlàyé Customer",
-      "dailyEarningRateTitle": "Ṣàtúnṣe daily earning rate",
+      "dailyEarningRateTitle": "Ṣàtúnṣe ìwọ̀n èrè ìpìlẹ̀ ojoojúmọ́",
       "passwordTitle": "Rọ́pò ọ̀rọ̀ aṣínà Customer",
       "referralTierTitle": "Yí ìpele referral padà",
       "withdrawalAccountTitle": "Ṣàkóso Withdrawal Account"
@@ -169,8 +218,8 @@
       "accountNumber": "Nọ́mbà àkọọ́lẹ̀",
       "newPassword": "Ọ̀rọ̀ aṣínà tuntun",
       "confirmPassword": "Jẹ́rìí ọ̀rọ̀ aṣínà",
-      "dailyEarningRate": "Ìwọ̀n èrè ojoojúmọ́ (%)",
-      "dailyEarningRateHelp": "Fi sí òfo láti lo ìwọ̀n èrè Product kọ̀ọ̀kan",
+      "dailyEarningRate": "Ìwọ̀n èrè ìpìlẹ̀ ojoojúmọ́ (%)",
+      "dailyEarningRateHelp": "Ìwọ̀n yìí kan gbogbo ọjà tí oníbàárà yìí rà. Fi sí òfo láti lo ìwọ̀n èrè ìpìlẹ̀ ọjà kọ̀ọ̀kan. A ṣe ìṣirò àfikún VIP lọ́tọ̀.",
       "referralTier": "Ìpele referral",
       "withdrawalBank": "Báńkì Withdrawal"
     },
@@ -189,7 +238,7 @@
       "offlineValue": "Kò sí lórí ayélujára",
       "created": "Àkókò ìforúkọsílẹ̀",
       "balance": "Ìwọ̀ntúnwọ̀nsì tó wà",
-      "dailyEarningRateOverride": "Ìwọ̀n èrè ojoojúmọ́",
+      "dailyEarningRateOverride": "Ìwọ̀n èrè ìpìlẹ̀ ojoojúmọ́",
       "depositTotal": "Àpapọ̀ iye ìfowósílẹ̀",
       "withdrawTotal": "Àpapọ̀ iye yíyọ owó",
       "invitationCode": "Kóòdù ìpè",
@@ -206,7 +255,8 @@
         "team": "Ẹgbẹ́",
         "network": "Àlàyé nẹ́tíwọ́ọ̀kì"
       },
-      "everDeposited": "Ipò ìfowópamọ́"
+      "everDeposited": "Ipò ìfowópamọ́",
+      "useProductRate": "Lo ìwọ̀n èrè ìpìlẹ̀ ọjà"
     },
     "team": {
       "export": "Gbé jáde",
@@ -234,7 +284,7 @@
       "balanceAdjustmentWarning": "Ìṣe yìí máa yí ìwọ̀ntúnwọ̀nsì Customer padà lẹ́sẹ̀kẹsẹ̀, ó sì máa dá àkọsílẹ̀ owó tó bá a mu sílẹ̀. Ṣàyẹ̀wò iye náà kí o tó fi ránṣẹ́.",
       "balanceDeductSuccess": "A ti yọ kúrò nínú ìwọ̀ntúnwọ̀nsì Customer",
       "detailFailed": "A kò lè gba àlàyé Customer",
-      "dailyEarningRateSuccess": "A ti ṣàtúnṣe daily earning rate Customer",
+      "dailyEarningRateSuccess": "A ti ṣàtúnṣe ìwọ̀n èrè ìpìlẹ̀ ojoojúmọ́ oníbàárà",
       "passwordSuccess": "A ti rọ́pò ọ̀rọ̀ aṣínà Customer",
       "paymentPasswordResetConfirm": "Tun ọ̀rọ̀ aṣínà ìsanwó {name} ṣe sí àìṣètò?",
       "paymentPasswordResetTitle": "Tun ọ̀rọ̀ aṣínà ìsanwó ṣe",

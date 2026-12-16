@@ -109,7 +109,6 @@ class ProductServiceImplTest {
         existing.setPeriodDays(dto.getPeriodDays());
         existing.setAmount(dto.getAmount());
         existing.setDailyEarningRate(dto.getDailyEarningRate());
-        existing.setLevel(dto.getLevel());
         existing.setStatus(ProductStatus.ENABLED);
         doReturn(existing).when(service).requireForUpdate(dto.getId());
         when(orderDao.selectCount(any())).thenReturn(0L);
@@ -131,7 +130,6 @@ class ProductServiceImplTest {
         dto.setPeriodDays(30);
         dto.setAmount(new BigDecimal("100.00"));
         dto.setDailyEarningRate(new BigDecimal("1.00"));
-        dto.setLevel(1);
         dto.setStatus(ProductStatus.ENABLED);
         return dto;
     }

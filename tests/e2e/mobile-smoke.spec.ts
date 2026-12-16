@@ -58,7 +58,7 @@ test('Lottery opens from Account and shows configured prizes and personal histor
   );
   const enabledBody = await readApiResponse(enabled);
   expect(enabledBody.code).toBe(0);
-  await signInLotteryCustomer(page);
+  await signInNewCustomer(page);
   await page.goto('/#/my');
   await expect(
     page.getByRole('heading', { name: 'Account', exact: true }),
@@ -202,7 +202,7 @@ test('Lottery opens from Account and shows configured prizes and personal histor
   });
 });
 
-async function signInLotteryCustomer(page: Page) {
+async function signInNewCustomer(page: Page) {
   const phone = `8${String(Date.now()).slice(-10)}`;
   const registration = await page.request.post('/api/customer/register', {
     data: {
@@ -226,7 +226,7 @@ test('Lottery result pages show published prizes and preserve the selected numbe
 }, testInfo) => {
   test.setTimeout(90_000);
   page.setDefaultTimeout(15_000);
-  await signInLotteryCustomer(page);
+  await signInNewCustomer(page);
   const prizeTiers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
   const activity: LotteryApi.Activity = {
     id: '24',
@@ -445,7 +445,7 @@ test('Lottery matches upcoming, inactive, empty and non-winning home states', as
   page,
 }, testInfo) => {
   test.setTimeout(90_000);
-  await signInLotteryCustomer(page);
+  await signInNewCustomer(page);
   const round: LotteryApi.Activity = {
     id: 'STATE-24',
     code: '00024',
@@ -1004,3 +1004,130 @@ async function enterPaymentPassword(
       .tap();
   }
 }
+
+test('VIP progress, repeat purchases and daily work use the same customer and product', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const admin = await readApiResponse<{ accessToken: string }>(
+    await page.request.post('/api/sys/admin/login', {
+      data: { password: '123456', username: 'admin' },
+    }),
+  );
+  const headers = { Authorization: `Bearer ${admin.data.accessToken}` };
+  async function configure(path: string, data: object) {
+    const response = await page.request.post(`/api/${path}`, { data, headers });
+    const result = await readApiResponse(response);
+    expect(result.code, path).toBe(0);
+  }
+  await configure('setting/reg/update', { regGiftAmount: '25.50' });
+  await configure('setting/vip-level/update', {
+    rules: Array.from({ length: 10 }, (_, i) => ({
+      experienceThreshold: String((i + 1) * 2),
+      vipBonusRate: (i / 10).toFixed(2),
+      vipLevel: i + 1,
+    })),
+  });
+  await configure('setting/work/update', {
+    allowedWeekdays: [
+      'MONDAY',
+      'TUESDAY',
+      'WEDNESDAY',
+      'THURSDAY',
+      'FRIDAY',
+      'SATURDAY',
+      'SUNDAY',
+    ],
+    timeZone: 'Africa/Lagos',
+  });
+  const code = `VIP_${Date.now()}`;
+  await configure('market/category/create', { code, name: code });
+  const categories = await readApiResponse<{ code: string; id: string }[]>(
+    await page.request.post('/api/market/category/list', { headers }),
+  );
+  const categoryId = categories.data.find(
+    (category) => category.code === code,
+  )?.id;
+  await configure('market/product/create', {
+    amount: '5.25',
+    categoryId,
+    dailyEarningRate: '1.00',
+    image: 'images/e2e-product.png',
+    maxActiveOrders: 2,
+    name: code,
+    periodDays: 30,
+    priority: 1,
+    status: 'ENABLED',
+  });
+  await page.route(
+    'https://images.example.test/images/e2e-product.png',
+    (route) =>
+      route.fulfill({
+        path: 'apps/mobile/src/assets/images/logo/logo-less.png',
+      }),
+  );
+  await page.goto('/#/market');
+  await expect(page.locator('.vip-level-entry')).toContainText(
+    /sign in|log in/iu,
+  );
+  await signInNewCustomer(page);
+  await page.goto('/#/security/payment-password');
+  await enterPaymentPassword(page, 'New password', '012345');
+  await enterPaymentPassword(page, 'Confirm new password', '012345');
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page).toHaveURL(/\/#\/security$/u);
+  await page.goto('/#/market');
+  const card = page.getByRole('article').filter({ hasText: code });
+  const buy = card.getByRole('button', { name: 'Purchase now' });
+  const work = card.getByRole('button', { name: 'Start work' });
+  await expect(work).toHaveCount(0);
+  for (const level of ['VIP2', 'VIP5']) {
+    await buy.click();
+    await expect(page.locator('.market-page__purchase-experience')).toHaveText(
+      '+5.25',
+    );
+    await enterPaymentPassword(page, 'Payment password', '012345');
+    const dialog = page.locator('.vip-upgrade-dialog');
+    await expect(dialog.getByRole('heading')).toContainText(level);
+    await dialog.locator('.vip-upgrade-dialog__dismiss').click();
+    await expect(work).toBeEnabled();
+    await expect(page.locator('.vip-level-entry__title')).toHaveText(level);
+  }
+  await expect(buy).toHaveCount(0);
+  await work.click();
+  await expect(page.getByText(/2 orders earned ₦0\.14/u)).toBeVisible();
+  await expect(card).toContainText('₦0.14');
+  await expect(
+    card.getByRole('button', { name: "Today's work complete" }),
+  ).toBeDisabled();
+  await expect(page.getByText(/2 orders earned ₦0\.14/u)).toBeHidden();
+  await page.goto('/#/my');
+  await page.locator('.vip-level-entry').click();
+  await expect(page).toHaveURL(/\/#\/vip-level$/u);
+  await expect(page.getByRole('heading', { name: 'VIP5' })).toBeVisible();
+  await expect(page.locator('.vip-level-page__experience')).toContainText(
+    '10.5',
+  );
+  await expect(page.locator('tbody tr')).toHaveCount(10);
+  await expect(page.locator('.vip-level-page__bonus')).toContainText('0.40%');
+  await expect(
+    page.locator('tr[aria-current="true"] td:last-child'),
+  ).toHaveText('0.40%');
+  await page.screenshot({
+    path: testInfo.outputPath('vip-progress.png'),
+    fullPage: true,
+  });
+  await page.goto('/#/market');
+  await card.getByRole('button', { name: 'Product ledger' }).click();
+  const earnings = page.locator('.product-ledger-page__entry--earning');
+  await expect(earnings).toHaveCount(2);
+  await expect(earnings.locator('.product-ledger-page__amount')).toHaveText([
+    '+₦0.07',
+    '+₦0.07',
+  ]);
+  await expect(page.locator('.product-ledger-page__bonus')).toHaveText([
+    'Includes a VIP bonus of ₦0.02',
+    'Includes a VIP bonus of ₦0.02',
+  ]);
+  await expect(page.locator('.product-ledger-page')).not.toContainText('%');
+});
