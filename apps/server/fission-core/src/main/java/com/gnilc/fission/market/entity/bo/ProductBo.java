@@ -32,6 +32,7 @@ public class ProductBo implements Serializable {
     private Integer periodDays;
     private BigDecimal amount;
     private BigDecimal dailyEarningRate;
-    private Integer level;
+    private Integer priority;
+    private Integer maxActiveOrders;
     private ProductStatus status;
 }

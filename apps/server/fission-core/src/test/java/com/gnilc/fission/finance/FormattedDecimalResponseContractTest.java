@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gnilc.fission.customer.entity.vo.CustomerInfoVo;
 import com.gnilc.fission.deposit.entity.vo.AdminDepositVo;
 import com.gnilc.fission.finance.entity.vo.CustomerLedgerVo;
-import com.gnilc.fission.market.entity.vo.ProductVo;
+import com.gnilc.fission.market.entity.vo.AdminProductVo;
 import com.gnilc.fission.withdrawal.entity.vo.WithdrawalVo;
 import com.gnilc.fission.withdrawal.entity.vo.WithdrawalConfigVo;
 import org.junit.jupiter.api.Test;
@@ -25,7 +25,7 @@ class FormattedDecimalResponseContractTest {
         customer.setBalance(new BigDecimal("100.000000"));
         customer.setDepositTotal(new BigDecimal("100.123400"));
         customer.setWithdrawTotal(new BigDecimal("0.000000"));
-        ProductVo product = new ProductVo();
+        AdminProductVo product = new AdminProductVo();
         product.setAmount(new BigDecimal("3000.100000"));
         product.setDailyEarningRate(new BigDecimal("1.00000"));
 

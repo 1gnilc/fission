@@ -31,7 +31,6 @@ public class ProductLedgerBo implements Serializable {
     private String orderNo;
     private Long customerId;
     private Long productId;
-    private Integer level;
     private ProductLedgerType type;
     private BigDecimal amount;
     private LocalDate workDate;

@@ -47,9 +47,15 @@ export function useColumns(): VxeTableGridColumns<MarketApi.Product> {
     },
     {
       align: 'center',
-      field: 'level',
-      title: $t('page.marketProduct.table.level'),
-      width: 90,
+      field: 'priority',
+      minWidth: 130,
+      title: $t('page.marketProduct.form.priority'),
+    },
+    {
+      align: 'center',
+      field: 'maxActiveOrders',
+      minWidth: 130,
+      title: $t('page.marketProduct.form.maxActiveOrders'),
     },
     {
       field: 'amount',
@@ -59,7 +65,7 @@ export function useColumns(): VxeTableGridColumns<MarketApi.Product> {
     {
       field: 'dailyEarningRate',
       title: $t('page.marketProduct.table.dailyEarningRate'),
-      width: 150,
+      minWidth: 200,
     },
     {
       align: 'center',

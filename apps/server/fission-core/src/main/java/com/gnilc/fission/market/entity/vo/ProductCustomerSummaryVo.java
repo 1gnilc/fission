@@ -15,7 +15,7 @@ public class ProductCustomerSummaryVo {
     private BigDecimal yesterdayEarnings;
     @FormatBigDecimal
     private BigDecimal earnedAmount;
-    private Long activeOrderId;
+    private Integer activeOrderCount;
     private Boolean workCompletedToday;
     private List<ProductOrderBalanceVo> withdrawableOrders;
 }

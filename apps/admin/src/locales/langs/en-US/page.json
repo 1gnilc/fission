@@ -621,9 +621,8 @@
       "image": "Image",
       "name": "Name",
       "category": "Category",
-      "level": "Level",
       "amount": "Amount",
-      "dailyEarningRate": "Daily rate (%)",
+      "dailyEarningRate": "Daily base earning rate (%)",
       "periodDays": "Period (days)",
       "status": "Status"
     },
@@ -632,9 +631,12 @@
       "imageHint": "JPEG, PNG, or WebP up to 3 MiB Recommended: 480 × 600 px (4:5), WebP, ideally under 60 KB. Keep the full product visible with some space around it. Images are fitted without cropping. Size recommendations are optional.",
       "name": "Name",
       "category": "Product category",
-      "level": "Product level",
+      "priority": "Sort priority",
+      "priorityHint": "Higher numbers appear first.",
+      "maxActiveOrders": "Purchase limit",
+      "maxActiveOrdersHint": "Maximum number of active orders each customer can hold for this product. Customers can buy again when an order expires.",
       "amount": "Amount",
-      "dailyEarningRate": "Daily earning rate (%)",
+      "dailyEarningRate": "Daily base earning rate (%)",
       "periodDays": "Period (days)",
       "status": "Enabled"
     },
@@ -643,10 +645,11 @@
       "imageRequired": "Select a product image",
       "singleImage": "Select only one product image",
       "name": "Enter 1 to 100 characters without surrounding spaces or control characters",
-      "level": "Enter an integer from 1 to 255",
+      "priority": "Enter a whole number from 0 to 2,147,483,647",
+      "maxActiveOrders": "Enter a whole number from 1 to 2,147,483,647",
       "periodDays": "Enter an integer from 1 to 3650",
       "amount": "Enter an amount from 0.01 to 9999999999.99 with at most two decimal places",
-      "dailyEarningRate": "Enter a daily rate from 0.01 to 100.00 with at most two decimal places"
+      "dailyEarningRate": "Enter a daily base earning rate from 0.01 to 100.00 with at most two decimal places"
     },
     "drawer": {
       "createTitle": "Create earning product",

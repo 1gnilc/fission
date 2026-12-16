@@ -52,7 +52,7 @@ class MarketSchemaIT {
     }
 
     @Test
-    void marketSchemaEnforcesNamesAndLevelsAndAllowsLedgerMutation() {
+    void marketSchemaAllowsEqualPrioritiesAndEnforcesPositiveLimits() {
         runScript("sql/schema/19_market.sql");
 
         jdbc.update("""
@@ -77,7 +77,8 @@ class MarketSchemaIT {
         Long categoryId = jdbc.queryForObject(
                 "SELECT id FROM nv_product_category WHERE code = 'SOLAR'", Long.class);
         insertProduct(categoryId, "Solar One", 1);
-        assertThatThrownBy(() -> insertProduct(categoryId, "Solar Two", 1))
+        insertProduct(categoryId, "Solar Two", 1);
+        assertThatThrownBy(() -> jdbc.update("UPDATE nv_product SET max_active_orders = 0"))
                 .isInstanceOf(RuntimeException.class);
 
         Long customerId = jdbc.queryForObject(
@@ -98,6 +99,11 @@ class MarketSchemaIT {
         Long orderId = jdbc.queryForObject(
                 "SELECT id FROM nv_customer_product_order WHERE order_no = 'ORDER-1'", Long.class);
         insertEarning(orderId, customerId, productId);
+        jdbc.update("INSERT INTO nv_vip_level_rule (vip_level, experience_threshold) VALUES (1, 100)");
+        assertThat(jdbc.queryForObject("SELECT vip_bonus_rate FROM nv_vip_level_rule WHERE vip_level = 1",
+                java.math.BigDecimal.class)).isZero();
+        assertThatThrownBy(() -> jdbc.update("UPDATE nv_vip_level_rule SET vip_bonus_rate = 100.01"))
+                .isInstanceOf(org.springframework.dao.DataAccessException.class);
 
         assertThatThrownBy(() -> insertEarning(orderId, customerId, productId))
                 .isInstanceOf(RuntimeException.class);
@@ -128,7 +134,7 @@ class MarketSchemaIT {
                     'POST:/market/product/remove/{id}', 'POST:/market/product/page',
                     'POST:/market/product/list', 'POST:/market/product/summary',
                     'POST:/market/order/purchase',
-                    'POST:/market/order/complete-work', 'POST:/market/order/transfer-out',
+                    'POST:/market/product/complete-work', 'POST:/market/order/transfer-out',
                     'POST:/market/order/page', 'POST:/market/ledger/page')
                   AND del = 0
                 """, Integer.class)).isEqualTo(15);
@@ -186,22 +192,22 @@ class MarketSchemaIT {
                 "uk_product_ledger_work");
     }
 
-    private void insertProduct(Long categoryId, String name, int level) {
+    private void insertProduct(Long categoryId, String name, int priority) {
         jdbc.update("""
                 INSERT INTO nv_product (
                     del, create_time, category_id, name, image, period_days,
-                    amount, daily_earning_rate, level, status
+                    amount, daily_earning_rate, priority, status
                 ) VALUES (0, UTC_TIMESTAMP(6), ?, ?, 'images/product.png', 30,
                           100.00, 1.00, ?, 'ENABLED')
-                """, categoryId, name, level);
+                """, categoryId, name, priority);
     }
 
     private void insertEarning(Long orderId, Long customerId, Long productId) {
         jdbc.update("""
                 INSERT INTO nv_customer_product_ledger (
                     del, create_time, order_id, order_no, customer_id,
-                    product_id, level, type, amount, work_date
-                ) VALUES (0, UTC_TIMESTAMP(6), ?, 'ORDER-1', ?, ?, 1, 1, 1.00, UTC_DATE())
+                    product_id, type, amount, work_date
+                ) VALUES (0, UTC_TIMESTAMP(6), ?, 'ORDER-1', ?, ?, 1, 1.00, UTC_DATE())
                 """, orderId, customerId, productId);
     }
 

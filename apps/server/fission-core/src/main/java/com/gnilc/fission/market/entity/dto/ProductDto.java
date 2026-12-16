@@ -1,6 +1,8 @@
 package com.gnilc.fission.market.entity.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.gnilc.fission.market.entity.enums.ProductStatus;
+import com.gnilc.fission.utils.ExactIntegerConverter;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -14,6 +16,9 @@ public class ProductDto {
     private Integer periodDays;
     private BigDecimal amount;
     private BigDecimal dailyEarningRate;
-    private Integer level;
+    @JsonDeserialize(converter = ExactIntegerConverter.class)
+    private Integer priority = 0;
+    @JsonDeserialize(converter = ExactIntegerConverter.class)
+    private Integer maxActiveOrders = 1;
     private ProductStatus status;
 }

@@ -124,6 +124,23 @@
     "bonusHelp": "Ana lissafa ƙarin ribar VIP daga asalin kuɗin oda. Saita 0 don babu ƙari.",
     "effectiveHelp": "Sabon adadi zai fara aiki a kammala aiki na gaba. Ribar da aka riga aka samu ba za ta canza ba."
   },
+  "marketProduct": {
+    "form": {
+      "priority": "Fifiko wajen jeri",
+      "priorityHint": "Lamba mafi girma tana sa samfurin ya bayyana a gaba.",
+      "maxActiveOrders": "Iyakacin saye",
+      "maxActiveOrdersHint": "Iyakar odar wannan samfurin da kowane abokin ciniki zai iya riƙewa a lokaci guda. Zai iya sake saya idan oda ta ƙare.",
+      "dailyEarningRate": "Adadin ribar asali ta kullum (%)"
+    },
+    "validation": {
+      "priority": "Shigar da cikakkiyar lamba daga 0 zuwa 2,147,483,647",
+      "maxActiveOrders": "Shigar da cikakkiyar lamba daga 1 zuwa 2,147,483,647",
+      "dailyEarningRate": "Shigar da 0.01 zuwa 100.00 da lambobi biyu kacal bayan aya"
+    },
+    "table": {
+      "dailyEarningRate": "Adadin ribar asali ta kullum (%)"
+    }
+  },
   "rbacCommon": {
     "discard": "Watsar da canje-canje",
     "keepEditing": "Ci gaba da gyara",

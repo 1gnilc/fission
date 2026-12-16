@@ -124,6 +124,23 @@
     "bonusHelp": "A fi olú owó àṣẹ ṣe ìṣirò àfikún VIP. Yan 0 fún àìsí àfikún.",
     "effectiveHelp": "Ìyípadà bẹ̀rẹ̀ nígbà tí a bá parí iṣẹ́ tó kàn. Èrè tẹ́lẹ̀ kò ní yí padà."
   },
+  "marketProduct": {
+    "form": {
+      "priority": "Ipò àkọ́kọ́ nínú àtòjọ",
+      "priorityHint": "Iye tó ga jù máa ń hàn ṣáájú.",
+      "maxActiveOrders": "Ààlà ríra",
+      "maxActiveOrdersHint": "Iye àṣẹ ríra ọjà yìí tó pọ̀ jù tí oníbàárà lè ní lọ́wọ́ ní àkókò kan. Ó lè tún rà nígbà tí àṣẹ kan bá parí.",
+      "dailyEarningRate": "Ìwọ̀n èrè ìpìlẹ̀ ojoojúmọ́ (%)"
+    },
+    "validation": {
+      "priority": "Tẹ odidi nọ́ńbà láti 0 sí 2,147,483,647",
+      "maxActiveOrders": "Tẹ odidi nọ́ńbà láti 1 sí 2,147,483,647",
+      "dailyEarningRate": "Tẹ 0.01 sí 100.00 pẹ̀lú nọ́ńbà méjì péré lẹ́yìn àmì ẹlẹ́ẹ̀mẹ́wàá"
+    },
+    "table": {
+      "dailyEarningRate": "Ìwọ̀n èrè ìpìlẹ̀ ojoojúmọ́ (%)"
+    }
+  },
   "rbacCommon": {
     "discard": "Pa àwọn àyípadà rẹ́",
     "keepEditing": "Tẹ̀síwájú pẹ̀lú àtúnṣe",

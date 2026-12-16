@@ -1,5 +1,6 @@
 import type { PageResult } from './customer';
 import type { Weekday } from './schedule';
+import type { VipLevelProgress } from './vip-level';
 
 import { requestClient } from '#/api/request';
 
@@ -20,13 +21,13 @@ export interface Product {
   categoryCode: string;
   categoryId: string;
   categoryName: string;
-  dailyEarningRate: string;
   id: string;
   image: string;
   imageUrl: string;
-  level: number;
+  maxActiveOrders: number;
   name: string;
   periodDays: number;
+  priority: number;
   status: ProductStatus;
 }
 
@@ -50,7 +51,6 @@ export interface ProductLedgerEntry {
   amount: string;
   createTime: string;
   id: string;
-  level: number;
   orderId: string;
   orderNo: string;
   product: Product;
@@ -65,13 +65,24 @@ export interface ProductOrderBalance {
 }
 
 export interface ProductCustomerSummary {
-  activeOrderId: null | string;
+  activeOrderCount: number;
   earnedAmount: string;
   earningBalance: string;
   productId: string;
   withdrawableOrders: ProductOrderBalance[];
   workCompletedToday: boolean;
   yesterdayEarnings: string;
+}
+
+export interface ProductPurchaseResult
+  extends Pick<VipLevelProgress, 'vipExperience' | 'vipLevel'>, ProductOrder {
+  earnedExperience: string;
+  previousVipLevel: number;
+}
+
+export interface ProductWorkResult {
+  completedOrderCount: number;
+  totalEarnings: string;
 }
 
 export interface WorkConfig {
@@ -93,17 +104,23 @@ export function getWorkConfig() {
   return requestClient.post<WorkConfig>('/market/work/config');
 }
 
-export function purchaseProduct(productId: string, paymentPassword: string) {
-  return requestClient.post<ProductOrder>('/market/order/purchase', {
-    paymentPassword,
-    productId,
-  });
+export function purchaseProduct(params: {
+  paymentPassword: string;
+  productId: string;
+}) {
+  return requestClient.post<ProductPurchaseResult>(
+    '/market/order/purchase',
+    params,
+  );
 }
 
-export function completeWork(orderId: string) {
-  return requestClient.post<ProductOrder>('/market/order/complete-work', {
-    orderId,
-  });
+export function completeWork(productId: string) {
+  return requestClient.post<ProductWorkResult>(
+    '/market/product/complete-work',
+    {
+      productId,
+    },
+  );
 }
 
 export function transferProductEarnings(

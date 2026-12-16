@@ -8,6 +8,8 @@ import com.gnilc.fission.market.entity.dto.ProductPurchaseDto;
 import com.gnilc.fission.market.entity.dto.ProductTransferOutDto;
 import com.gnilc.fission.market.entity.vo.ProductCustomerSummaryVo;
 import com.gnilc.fission.market.entity.vo.ProductOrderVo;
+import com.gnilc.fission.market.entity.vo.ProductPurchaseVo;
+import com.gnilc.fission.market.entity.vo.ProductWorkResultVo;
 import com.gnilc.fission.market.entity.vo.WorkConfigVo;
 import com.gnilc.fission.market.service.ProductOrderService;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,12 +40,12 @@ public class ProductOrderController {
     }
 
     @PostMapping("/order/purchase")
-    public R<ProductOrderVo> purchase(@RequestBody ProductPurchaseDto dto) {
+    public R<ProductPurchaseVo> purchase(@RequestBody ProductPurchaseDto dto) {
         return R.success(productOrderService.purchase(dto));
     }
 
-    @PostMapping("/order/complete-work")
-    public R<ProductOrderVo> completeWork(@RequestBody ProductCompleteWorkDto dto) {
+    @PostMapping("/product/complete-work")
+    public R<ProductWorkResultVo> completeWork(@RequestBody ProductCompleteWorkDto dto) {
         return R.success(productOrderService.completeWork(dto));
     }
 

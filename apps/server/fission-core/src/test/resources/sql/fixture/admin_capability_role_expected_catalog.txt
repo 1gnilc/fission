@@ -239,10 +239,10 @@ P|customer|POST:/image/finalize
 P|customer|POST:/image/presign
 P|customer|POST:/lottery/my-entry/page
 P|customer|POST:/market/ledger/page
-P|customer|POST:/market/order/complete-work
 P|customer|POST:/market/order/page
 P|customer|POST:/market/order/purchase
 P|customer|POST:/market/order/transfer-out
+P|customer|POST:/market/product/complete-work
 P|customer|POST:/market/product/summary
 P|customer|POST:/market/work/config
 P|customer|POST:/payment-bank/enabled/page

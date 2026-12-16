@@ -141,10 +141,6 @@ function sumAmounts(values: ProductOrder[]) {
             />
           </figure>
           <div class="product-orders-page__product-info">
-            <span class="product-orders-page__product-index">
-              {{ t('market.productLevel') }}
-              {{ String(order.product.level).padStart(2, '0') }}
-            </span>
             <h1 class="product-orders-page__product-title">
               {{ order.product.name }}
             </h1>
@@ -371,15 +367,6 @@ function sumAmounts(values: ProductOrder[]) {
 
   &__product-info {
     min-width: 0;
-  }
-
-  &__product-index {
-    display: inline-block;
-    margin-bottom: 3px;
-    font-size: 13px;
-    font-weight: 550;
-    line-height: 1.2;
-    color: var(--color-info);
   }
 
   &__product-title {

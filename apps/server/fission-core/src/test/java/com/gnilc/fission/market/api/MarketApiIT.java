@@ -38,6 +38,8 @@ import static com.gnilc.fission.admin.support.AdminApiTestConfiguration.grantDef
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 
 @ApiTest
 @Import({AdminApiTestConfiguration.class, RestExceptionHandlingConfiguration.class})
@@ -106,6 +108,131 @@ class MarketApiIT extends AdminApiTestSupport {
     }
 
     @Test
+    void vipUsesCumulativeExperienceAndPromotesImmediatelyWithoutDowngrading() {
+        grantDefaultAdminRoles(jdbc, "setting:customer-operations:manage", "customer:account:manage");
+        MarketFixture fixture = prepareMarket("VIP", "VIP", "Membership", "100.25", "1.00");
+        String admin = bearer(loginAsDefaultAdmin().getAccessToken());
+        given().header("Authorization", fixture.getCustomerBearer())
+                .post("/api/setting/vip-level").then().statusCode(403);
+        given().header("Authorization", admin).post("/api/setting/vip-level").then()
+                .statusCode(200).body("data.rules.size()", equalTo(0));
+        purchase(fixture).then().body("data.vipLevel", equalTo(0))
+                .body("data.vipExperience", equalTo("100.25"));
+        updateVipRules(admin, "100.25").then().body("code", equalTo(0));
+        vipProgress(fixture).then().body("data.vipLevel", equalTo(1))
+                .body("data.remainingExperience", equalTo("100.25"));
+        updateVipRules(admin, "0.001").then().body("code", org.hamcrest.Matchers.not(0));
+        vipProgress(fixture).then().body("data.rules[0].experienceThreshold", equalTo("100.25"));
+
+        jdbc.update("UPDATE nv_product SET max_active_orders = 3 WHERE id = ?", fixture.getProductId());
+        updateVipRules(admin, "30.00").then().body("code", equalTo(0));
+        vipProgress(fixture).then().body("data.vipLevel", equalTo(3));
+        purchase(fixture).then().body("data.previousVipLevel", equalTo(3))
+                .body("data.vipLevel", equalTo(6))
+                .body("data.earnedExperience", equalTo("100.25"))
+                .body("data.vipExperience", equalTo("200.50"));
+        updateVipRules(admin, "100.00").then().body("code", equalTo(0));
+        vipProgress(fixture).then().body("data.vipLevel", equalTo(6))
+                .body("data.nextVipLevel", equalTo(7))
+                .body("data.remainingExperience", equalTo("499.50"));
+        given().header("Authorization", admin).contentType(ContentType.JSON)
+                .body(Map.of("vipLevel", 6, "currentPage", 1, "pageSize", 10))
+                .post("/api/customer/page").then()
+                .body("data.list.size()", equalTo(1))
+                .body("data.list[0].vipExperience", equalTo("200.50"));
+        given().header("Authorization", admin).get("/api/customer/info/{id}", fixture.getCustomerId())
+                .then().body("data.vipLevel", equalTo(6))
+                .body("data.remainingExperience", equalTo("499.50"));
+        updateVipRules(admin, "10.00").then().body("code", equalTo(0));
+        purchase(fixture).then().body("data.previousVipLevel", equalTo(10))
+                .body("data.vipLevel", equalTo(10))
+                .body("data.vipExperience", equalTo("300.75"));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_setting_log", Integer.class)).isZero();
+    }
+
+    private Response updateVipRules(String admin, String step) {
+        return updateVipRules(admin, step, level -> "0.00");
+    }
+
+    private Response updateVipRules(String admin, String step, java.util.function.IntFunction<String> bonus) {
+        var rules = java.util.stream.IntStream.rangeClosed(1, 10)
+                .mapToObj(level -> Map.of("vipLevel", level, "experienceThreshold",
+                        new BigDecimal(step).multiply(BigDecimal.valueOf(level)).toPlainString(),
+                        "vipBonusRate", bonus.apply(level)))
+                .toList();
+        return given().header("Authorization", admin).contentType(ContentType.JSON)
+                .body(Map.of("rules", rules)).post("/api/setting/vip-level/update");
+    }
+
+    private Response vipProgress(MarketFixture fixture) {
+        return given().header("Authorization", fixture.getCustomerBearer())
+                .post("/api/vip-level/progress");
+    }
+
+    @Test
+    void concurrentPurchasesRespectTheLimitAndWorkOnlyCreditsPendingOrders() {
+        MarketFixture fixture = prepareMarket("Batch", "BATCH", "Batch One");
+        jdbc.update("UPDATE nv_product SET max_active_orders = 3 WHERE id = ?", fixture.getProductId());
+        purchase(fixture).then().body("code", equalTo(0));
+        work(fixture).then().body("data.completedOrderCount", equalTo(1));
+        List<Response> purchases = concurrently(3, () -> purchase(fixture));
+        assertThat(purchases.stream().filter(this::succeeded)).hasSize(2);
+        vipProgress(fixture).then().body("data.vipExperience", equalTo("300.00"));
+        given().header("Authorization", fixture.getCustomerBearer())
+                .post("/api/market/product/summary").then()
+                .body("data[0].activeOrderCount", equalTo(3))
+                .body("data[0].workCompletedToday", equalTo(false));
+
+        jdbc.update("UPDATE nv_product SET max_active_orders = 1, status = 'DISABLED' WHERE id = ?",
+                fixture.getProductId());
+        List<Response> work = concurrently(2, () -> work(fixture));
+        assertThat(work.stream().filter(this::succeeded)).singleElement().satisfies(response ->
+                response.then().body("data.completedOrderCount", equalTo(2))
+                        .body("data.totalEarnings", equalTo("2.00")));
+        assertThat(jdbc.queryForList("""
+                SELECT completed_days FROM nv_customer_product_order WHERE product_id = ?
+                """, Integer.class, fixture.getProductId())).containsExactly(1, 1, 1);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT order_no) FROM nv_customer_product_ledger
+                WHERE product_id = ? AND type = 1
+                """, Integer.class, fixture.getProductId())).isEqualTo(3);
+        jdbc.update("UPDATE nv_product SET status = 'ENABLED' WHERE id = ?", fixture.getProductId());
+        purchase(fixture).then().body("error", equalTo("You have reached the purchase limit for this product."));
+    }
+
+    @Test
+    void failureOnTheSecondOrderRollsBackTheEntireWorkBatch() {
+        MarketFixture fixture = prepareMarket("Work rollback", "WORK_ROLLBACK", "Batch rollback");
+        jdbc.update("UPDATE nv_product SET max_active_orders = 2 WHERE id = ?", fixture.getProductId());
+        purchase(fixture).then().body("code", equalTo(0));
+        String second = purchase(fixture).then().body("code", equalTo(0)).extract().path("data.id");
+        jdbc.execute("""
+                CREATE TRIGGER reject_second_work_earning BEFORE INSERT ON nv_customer_product_ledger
+                FOR EACH ROW BEGIN
+                    IF NEW.order_id = %d THEN
+                        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'test second earning failure';
+                    END IF;
+                END
+                """.formatted(Long.parseLong(second)));
+        try {
+            work(fixture).then().statusCode(500).body("code", equalTo(10000));
+        } finally {
+            jdbc.execute("DROP TRIGGER IF EXISTS reject_second_work_earning");
+        }
+        assertThat(jdbc.queryForList("SELECT completed_days FROM nv_customer_product_order", Integer.class))
+                .containsExactly(0, 0);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_customer_product_ledger WHERE type = 1",
+                Integer.class)).isZero();
+        work(fixture).then().body("data.totalEarnings", equalTo("2.00"));
+    }
+
+    private Response work(MarketFixture fixture) {
+        return given().header("Authorization", fixture.getCustomerBearer())
+                .contentType(ContentType.JSON).body(Map.of("productId", fixture.getProductId()))
+                .post("/api/market/product/complete-work");
+    }
+
+    @Test
     void customerPurchaseWorkAndTransferRemainAtomicAndTraceable() {
         String admin = bearer(loginAsDefaultAdmin().getAccessToken());
         createCategory(admin, "Compute", "COMPUTE");
@@ -130,6 +257,12 @@ class MarketApiIT extends AdminApiTestSupport {
                 .body("data.product.imageUrl", equalTo("https://images.example.test/" + image))
                 .extract().response();
         String orderId = purchase.path("data.id");
+        purchase.then().body("data.product", not(hasKey("dailyEarningRate")));
+        given().post("/api/market/product/list").then().body("data[0]", not(hasKey("dailyEarningRate")));
+        given().header("Authorization", admin).contentType(ContentType.JSON)
+                .body(Map.of("currentPage", 1, "pageSize", 20)).post("/api/market/product/page").then()
+                .body("data.list[0].dailyEarningRate", equalTo("1.00"))
+                .body("data.list[0].imageUrl", equalTo("https://images.example.test/" + image));
 
         assertThat(jdbc.queryForObject(
                 "SELECT balance FROM nv_customer WHERE id = ?", BigDecimal.class, customerId))
@@ -146,7 +279,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 .body(Map.of("productId", productId, "paymentPassword", "123456"))
                 .post("/api/market/order/purchase")
                 .then().statusCode(200)
-                .body("error", equalTo("An in-progress order already exists for this product."));
+                .body("error", equalTo("You have reached the purchase limit for this product."));
 
         String currentImage = readyImage("images/market-compute-current.png");
         given().header("Authorization", admin)
@@ -163,17 +296,16 @@ class MarketApiIT extends AdminApiTestSupport {
 
         given().header("Authorization", customer)
                 .contentType(ContentType.JSON)
-                .body(Map.of("orderId", orderId))
-                .post("/api/market/order/complete-work")
+                .body(Map.of("productId", productId))
+                .post("/api/market/product/complete-work")
                 .then().statusCode(200)
                 .body("code", equalTo(0))
-                .body("data.completedDays", equalTo(1))
-                .body("data.earnedAmount", equalTo("1.00"))
-                .body("data.earningBalance", equalTo("1.00"));
+                .body("data.completedOrderCount", equalTo(1))
+                .body("data.totalEarnings", equalTo("1.00"));
         given().header("Authorization", customer)
                 .contentType(ContentType.JSON)
-                .body(Map.of("orderId", orderId))
-                .post("/api/market/order/complete-work")
+                .body(Map.of("productId", productId))
+                .post("/api/market/product/complete-work")
                 .then().statusCode(200)
                 .body("error", equalTo("Today's work task has already been completed."));
 
@@ -247,13 +379,14 @@ class MarketApiIT extends AdminApiTestSupport {
                 .post("/api/market/product/update")
                 .then().statusCode(200)
                 .body("error", equalTo(
-                        "This product is in use, so its period, amount, and daily earning rate cannot be changed."));
+                        "This product is in use, so its period, amount, and daily base earning rate cannot be changed."));
 
         given().header("Authorization", customer)
                 .contentType(ContentType.JSON)
                 .body(Map.of("currentPage", 1, "pageSize", 20))
                 .post("/api/market/order/page")
                 .then().statusCode(200)
+                .body("data.list[0].product", not(hasKey("dailyEarningRate")))
                 .body("data.list[0].product.name", equalTo("Compute Current"))
                 .body("data.list[0].product.categoryName", equalTo("Compute Current Category"))
                 .body("data.list[0].product.categoryCode", equalTo("COMPUTE"))
@@ -265,6 +398,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 .post("/api/market/ledger/page")
                 .then().statusCode(200)
                 .body("data.list.type", hasItems("TRANSFER_IN", "EARNING", "TRANSFER_OUT"))
+                .body("data.list[0].product", not(hasKey("dailyEarningRate")))
                 .body("data.list[0].product.name", equalTo("Compute Current"))
                 .body("data.list[0].product.categoryName", equalTo("Compute Current Category"))
                 .body("data.list[0].product.imageUrl", equalTo("https://images.example.test/" + currentImage))
@@ -314,11 +448,19 @@ class MarketApiIT extends AdminApiTestSupport {
         assertProductCreateFails(admin,
                 productBody(null, categoryId, "Bad Rate", image, 1,
                         "100.00", "100.01", "ENABLED"),
-                "Daily earning rate must be between 0.01 and 100.00 with at most two decimal places.");
+                "Daily base earning rate must be between 0.01 and 100.00 with at most two decimal places.");
+        Map<String, Object> badLimit = productBody(null, categoryId, "Bad Limit", image, 0,
+                "100.00", "1.00", "ENABLED");
+        badLimit.put("maxActiveOrders", 0);
+        assertProductCreateFails(admin, badLimit, "Purchase limit must be a positive integer.");
+        badLimit.put("maxActiveOrders", 1.5);
+        given().header("Authorization", admin).contentType(ContentType.JSON)
+                .body(badLimit).post("/api/market/product/create")
+                .then().body("code", org.hamcrest.Matchers.not(0));
         assertProductCreateFails(admin,
-                productBody(null, categoryId, "Bad Level", image, 0,
+                productBody(null, categoryId, "Bad Priority", image, -1,
                         "100.00", "1.00", "ENABLED"),
-                "Product level must be between 1 and 255.");
+                "Sort priority must be a non-negative integer.");
     }
 
     @Test
@@ -335,7 +477,7 @@ class MarketApiIT extends AdminApiTestSupport {
         assertProductCreateFails(admin,
                 productBody(null, otherCategoryId, "identity one", image, 2,
                         "100.00", "1.00", "ENABLED"),
-                "Product name or category level already exists.");
+                "Product name already exists.");
 
         Map<String, Object> missingStatus = productBody(
                 null, otherCategoryId, "Missing Status", image, 2,
@@ -356,7 +498,12 @@ class MarketApiIT extends AdminApiTestSupport {
                         "100.00", "1.00", "ENABLED"))
                 .post("/api/market/product/update")
                 .then().statusCode(200)
-                .body("error", equalTo("Product level cannot be changed after creation."));
+                .body("code", equalTo(0));
+        createProduct(admin, categoryId, "Identity Two", image, 2, "100.00", "1.00");
+        createProduct(admin, otherCategoryId, "First", image, 5, "100.00", "1.00");
+        given().post("/api/market/product/list").then().statusCode(200)
+                .body("data.name", equalTo(List.of("First", "Identity One", "Identity Two")))
+                .body("data[0].maxActiveOrders", equalTo(1));
     }
 
     @Test
@@ -427,6 +574,9 @@ class MarketApiIT extends AdminApiTestSupport {
         purchase(fixture).then().statusCode(200)
                 .body("error", equalTo("Available balance is insufficient."));
         assertThat(jdbc.queryForObject(
+                "SELECT vip_experience FROM nv_customer WHERE id = ?", BigDecimal.class, fixture.getCustomerId()))
+                .isEqualByComparingTo("0");
+        assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_order", Integer.class)).isZero();
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_ledger", Integer.class)).isZero();
@@ -439,17 +589,17 @@ class MarketApiIT extends AdminApiTestSupport {
                 .body("code", equalTo(0)).extract().path("data.id");
         given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
-                .body(Map.of("orderId", firstOrderId))
-                .post("/api/market/order/complete-work")
+                .body(Map.of("productId", fixture.getProductId()))
+                .post("/api/market/product/complete-work")
                 .then().statusCode(200)
-                .body("data.lastEarning", equalTo("0.01"));
+                .body("data.totalEarnings", equalTo("0.01"));
 
         jdbc.update("UPDATE nv_customer_product_order SET end_time = UTC_TIMESTAMP(6) WHERE id = ?",
                 Long.valueOf(firstOrderId));
         given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
-                .body(Map.of("orderId", firstOrderId))
-                .post("/api/market/order/complete-work")
+                .body(Map.of("productId", fixture.getProductId()))
+                .post("/api/market/product/complete-work")
                 .then().statusCode(200)
                 .body("error", equalTo("Work is not available for this order today."));
         given().header("Authorization", fixture.getCustomerBearer())
@@ -491,16 +641,16 @@ class MarketApiIT extends AdminApiTestSupport {
                 .then().statusCode(200).body("data.list.size()", equalTo(0));
         given().header("Authorization", otherCustomer)
                 .contentType(ContentType.JSON)
-                .body(Map.of("orderId", orderId))
-                .post("/api/market/order/complete-work")
-                .then().statusCode(200).body("error", equalTo("Product order was not found."));
+                .body(Map.of("productId", fixture.getProductId()))
+                .post("/api/market/product/complete-work")
+                .then().statusCode(200).body("error", equalTo("Work is not available for this order today."));
 
         jdbc.update("UPDATE nv_customer SET status = 0 WHERE id = ?", fixture.getCustomerId());
         purchase(fixture).then().statusCode(401);
         given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
-                .body(Map.of("orderId", orderId))
-                .post("/api/market/order/complete-work")
+                .body(Map.of("productId", fixture.getProductId()))
+                .post("/api/market/product/complete-work")
                 .then().statusCode(401);
         given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
@@ -520,7 +670,7 @@ class MarketApiIT extends AdminApiTestSupport {
 
         assertThat(responses.stream().filter(this::succeeded)).hasSize(1);
         assertThat(responses.stream().map(response -> response.path("error")).toList())
-                .contains("An in-progress order already exists for this product.");
+                .contains("You have reached the purchase limit for this product.");
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_order WHERE customer_id = ? AND product_id = ?",
                 Integer.class, fixture.getCustomerId(), fixture.getProductId())).isEqualTo(1);
@@ -551,7 +701,7 @@ class MarketApiIT extends AdminApiTestSupport {
         Response updateResponse = raceResponses.get(1);
         assertThat(succeeded(purchaseResponse)).isTrue();
         assertThat(succeeded(updateResponse)
-                || "This product is in use, so its period, amount, and daily earning rate cannot be changed."
+                || "This product is in use, so its period, amount, and daily base earning rate cannot be changed."
                 .equals(updateResponse.path("error"))).isTrue();
         BigDecimal orderAmount = jdbc.queryForObject(
                 "SELECT amount FROM nv_customer_product_order WHERE product_id = ?",
@@ -696,10 +846,10 @@ class MarketApiIT extends AdminApiTestSupport {
         jdbc.update("""
                 INSERT INTO nv_customer_product_ledger (
                     del, create_time, order_id, order_no, customer_id,
-                    product_id, level, type, amount, work_date
+                    product_id, type, amount, work_date
                 )
                 SELECT 0, UTC_TIMESTAMP(6), id, order_no, customer_id,
-                       product_id, 1, 1, 1.00, ?
+                       product_id, 1, 1.00, ?
                 FROM nv_customer_product_order WHERE id = ?
                 """, PREVIOUS_WORK_DATE, Long.valueOf(orderId));
         ZoneId workTimeZone = workScheduleTimeZone();
@@ -708,8 +858,8 @@ class MarketApiIT extends AdminApiTestSupport {
         List<Response> responses = concurrently(2, () -> given()
                 .header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
-                .body(Map.of("orderId", orderId))
-                .post("/api/market/order/complete-work"));
+                .body(Map.of("productId", fixture.getProductId()))
+                .post("/api/market/product/complete-work"));
         LocalDate workDateAfterRequests = LocalDate.now(workTimeZone);
 
         assertThat(responses.stream().filter(this::succeeded)).hasSize(1);
@@ -749,14 +899,17 @@ class MarketApiIT extends AdminApiTestSupport {
                 .then().statusCode(200)
                 .body("error", equalTo("Current payment password is incorrect."));
         assertThat(jdbc.queryForObject(
+                "SELECT vip_experience FROM nv_customer WHERE id = ?", BigDecimal.class, fixture.getCustomerId()))
+                .isEqualByComparingTo("0");
+        assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nv_customer_product_order", Integer.class)).isZero();
 
         String orderId = purchase(fixture).then().statusCode(200)
                 .body("code", equalTo(0)).extract().path("data.id");
         given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
-                .body(Map.of("orderId", orderId))
-                .post("/api/market/order/complete-work")
+                .body(Map.of("productId", fixture.getProductId()))
+                .post("/api/market/product/complete-work")
                 .then().statusCode(200).body("code", equalTo(0));
 
         for (int attempt = 0; attempt < 4; attempt++) {
@@ -791,8 +944,8 @@ class MarketApiIT extends AdminApiTestSupport {
         String orderId = purchase(fixture).path("data.id");
         given().header("Authorization", fixture.getCustomerBearer())
                 .contentType(ContentType.JSON)
-                .body(Map.of("orderId", orderId))
-                .post("/api/market/order/complete-work")
+                .body(Map.of("productId", fixture.getProductId()))
+                .post("/api/market/product/complete-work")
                 .then().statusCode(200).body("code", equalTo(0));
 
         List<Response> responses = concurrently(2, () -> given()
@@ -829,11 +982,11 @@ class MarketApiIT extends AdminApiTestSupport {
                 "Transfer B", "TRANSFER_B", "Transfer Product B");
         String firstOrderId = purchase(first).path("data.id");
         String secondOrderId = purchase(second).path("data.id");
-        for (String orderId : List.of(firstOrderId, secondOrderId)) {
+        for (MarketFixture fixture : List.of(first, second)) {
             given().header("Authorization", first.getCustomerBearer())
                     .contentType(ContentType.JSON)
-                    .body(Map.of("orderId", orderId))
-                    .post("/api/market/order/complete-work")
+                    .body(Map.of("productId", fixture.getProductId()))
+                    .post("/api/market/product/complete-work")
                     .then().statusCode(200).body("code", equalTo(0));
         }
 
@@ -985,12 +1138,12 @@ class MarketApiIT extends AdminApiTestSupport {
             Long categoryId,
             String name,
             String image,
-            int level,
+            int priority,
             String amount,
             String rate) {
         given().header("Authorization", admin)
                 .contentType(ContentType.JSON)
-                .body(productBody(null, categoryId, name, image, level, amount, rate, "ENABLED"))
+                .body(productBody(null, categoryId, name, image, priority, amount, rate, "ENABLED"))
                 .post("/api/market/product/create")
                 .then().statusCode(200).body("code", equalTo(0));
     }
@@ -1000,7 +1153,7 @@ class MarketApiIT extends AdminApiTestSupport {
             Long categoryId,
             String name,
             String image,
-            int level,
+            int priority,
             String amount,
             String rate,
             String status) {
@@ -1012,7 +1165,7 @@ class MarketApiIT extends AdminApiTestSupport {
         body.put("periodDays", 30);
         body.put("amount", amount);
         body.put("dailyEarningRate", rate);
-        body.put("level", level);
+        body.put("priority", priority);
         body.put("status", status);
         return body;
     }

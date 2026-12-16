@@ -122,8 +122,11 @@ function entryModifier(type: ProductLedgerType) {
           <dl class="product-ledger-page__product">
             <dt>{{ entry.product.name }}</dt>
             <dd>
-              {{ t('market.productLevel') }}
-              {{ String(entry.level).padStart(2, '0') }}
+              {{
+                t('market.productLedger.orderReference', {
+                  orderNo: entry.orderNo,
+                })
+              }}
             </dd>
           </dl>
         </div>

@@ -42,9 +42,10 @@ function flattenMessages(
 }
 
 function getPlaceholders(value: unknown) {
-  return [...String(value).matchAll(/\{([^}]+)\}/g)]
-    .map((match) => match[1])
-    .toSorted();
+  const placeholders = [...String(value).matchAll(/\{([^}]+)\}/g)].map(
+    (match) => match[1],
+  );
+  return [...new Set(placeholders)].toSorted();
 }
 
 describe('locale setup', () => {

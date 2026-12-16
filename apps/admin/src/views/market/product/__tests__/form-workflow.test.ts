@@ -1,4 +1,6 @@
 /* eslint-disable vue/one-component-per-file -- 局部桩让工作流测试聚焦表单行为。 */
+import type { z } from '#/adapter/form';
+
 import { shallowMount } from '@vue/test-utils';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +20,7 @@ interface CapturedFormField {
     resolve: (context: { values: Record<string, unknown> }) => unknown;
   };
   fieldName: string;
-  rules?: unknown;
+  rules?: string | z.ZodType;
 }
 
 interface CapturedFormOptions {
@@ -115,9 +117,10 @@ describe('product form workflow', () => {
       id: '2',
       image: 'images/solar.png',
       imageUrl: 'https://images.example.test/images/solar.png',
-      level: 1,
+      maxActiveOrders: 3,
       name: 'Solar One',
       periodDays: 30,
+      priority: 8,
       status: 'ENABLED',
     });
     runtime.formApi.getValues.mockImplementation(async () => ({
@@ -136,39 +139,50 @@ describe('product form workflow', () => {
     });
   });
 
-  it('reports localized validation when number controls emit null', () => {
+  it('enforces the numeric bounds and reports localized validation errors', () => {
     const wrapper = shallowMount(ProductForm);
     const form = runtime.formOptions;
     if (!form) throw new Error('Form options were not captured');
 
-    const validationKeysByField = {
-      amount: 'page.marketProduct.validation.amount',
-      dailyEarningRate: 'page.marketProduct.validation.dailyEarningRate',
-      level: 'page.marketProduct.validation.level',
-      periodDays: 'page.marketProduct.validation.periodDays',
+    const numberFields = {
+      amount: { invalid: [null], valid: [1] },
+      dailyEarningRate: { invalid: [null], valid: [1] },
+      maxActiveOrders: {
+        invalid: [null, 0, 1.5, 2_147_483_648],
+        valid: [1, 2_147_483_647],
+      },
+      periodDays: { invalid: [null], valid: [30] },
+      priority: {
+        invalid: [null, -1, 0.5, 2_147_483_648],
+        valid: [0, 2_147_483_647],
+      },
     };
-    for (const [fieldName, message] of Object.entries(validationKeysByField)) {
+    for (const [fieldName, { invalid, valid }] of Object.entries(
+      numberFields,
+    )) {
       const rules = form.schema.find(
         (field) => field.fieldName === fieldName,
       )?.rules;
-      if (
-        !rules ||
-        typeof rules !== 'object' ||
-        !('safeParse' in rules) ||
-        typeof rules.safeParse !== 'function'
-      ) {
+      if (!rules || typeof rules === 'string') {
         throw new Error(`${fieldName} Zod rules were not captured`);
       }
-      const result = rules.safeParse(null);
-      expect(result.success).toBe(false);
-      if (result.success) throw new Error(`${fieldName} accepted null`);
-      expect(result.error.issues[0]?.message).toBe(message);
+      for (const value of invalid) {
+        const result = rules.safeParse(value);
+        expect(result.success).toBe(false);
+        if (result.success) throw new Error(`${fieldName} accepted ${value}`);
+        expect(result.error.issues[0]?.message).toBe(
+          `page.marketProduct.validation.${fieldName}`,
+        );
+      }
+      for (const value of valid) {
+        expect(rules.safeParse(value).success).toBe(true);
+      }
     }
 
     wrapper.unmount();
   });
 
-  it('disables only permanently immutable edit fields', async () => {
+  it('loads and updates priority and purchase limit without enabling category changes', async () => {
     const wrapper = shallowMount(ProductForm);
     const drawer = runtime.drawerOptions;
     const form = runtime.formOptions;
@@ -178,18 +192,18 @@ describe('product form workflow', () => {
     const category = form.schema.find(
       (field) => field.fieldName === 'categoryId',
     );
-    const level = form.schema.find((field) => field.fieldName === 'level');
-    for (const field of [category, level]) {
-      if (!field?.dependencies) {
-        throw new Error('Immutable field dependencies were not captured');
-      }
-      expect(
-        field.dependencies.resolve({ values: runtime.formValues }),
-      ).toEqual({
-        componentProps: { disabled: true },
-      });
-    }
-    for (const fieldName of ['periodDays', 'amount', 'dailyEarningRate']) {
+    expect(
+      category?.dependencies?.resolve({ values: runtime.formValues }),
+    ).toEqual({
+      componentProps: { disabled: true },
+    });
+    for (const fieldName of [
+      'periodDays',
+      'amount',
+      'dailyEarningRate',
+      'maxActiveOrders',
+      'priority',
+    ]) {
       expect(
         form.schema.find((field) => field.fieldName === fieldName)
           ?.dependencies,
@@ -204,6 +218,8 @@ describe('product form workflow', () => {
           url: 'https://images.example.test/images/solar.png',
         },
       ],
+      maxActiveOrders: 3,
+      priority: 8,
     });
     expect(form.wrapperClass).toBe('grid-cols-1');
     expect(
@@ -216,22 +232,36 @@ describe('product form workflow', () => {
     }
     expect(runtime.api).not.toHaveProperty('getImagePage');
 
+    runtime.formValues.maxActiveOrders = 4;
+    runtime.formValues.priority = 12;
     await drawer.onConfirm();
-    expect(runtime.api.updateProduct).toHaveBeenCalledWith(
-      expect.objectContaining({ categoryId: '1', id: '2', level: 1 }),
-    );
+    expect(runtime.api.updateProduct).toHaveBeenCalledWith({
+      amount: 100,
+      categoryId: '1',
+      dailyEarningRate: 1,
+      id: '2',
+      image: 'images/solar.png',
+      maxActiveOrders: 4,
+      name: 'Solar One',
+      periodDays: 30,
+      priority: 12,
+      status: 'ENABLED',
+    });
     expect(wrapper.emitted('success')).toHaveLength(1);
     wrapper.unmount();
   });
 
-  it('does not default required level or period and stops invalid submission', async () => {
+  it('defaults the purchase limit to one and priority to zero on creation', async () => {
     runtime.drawerApi.getData.mockReturnValueOnce({});
     const wrapper = shallowMount(ProductForm);
     const drawer = runtime.drawerOptions;
     if (!drawer) throw new Error('Drawer options were not captured');
     await drawer.onOpenChange(true);
 
-    expect(runtime.formValues).not.toHaveProperty('level');
+    expect(runtime.formValues).toMatchObject({
+      maxActiveOrders: 1,
+      priority: 0,
+    });
     expect(runtime.formValues).not.toHaveProperty('periodDays');
     runtime.formApi.validate.mockResolvedValueOnce({ valid: false });
     await drawer.onConfirm();
@@ -240,12 +270,12 @@ describe('product form workflow', () => {
 
     runtime.formApi.validate.mockResolvedValueOnce({ valid: true });
     runtime.formValues = {
+      ...runtime.formValues,
       amount: 100,
       categoryId: '1',
       dailyEarningRate: 1,
       files: [{ raw: new File(['image'], 'product.png') }],
       image: '',
-      level: 1,
       name: 'Solar One',
       periodDays: 30,
       status: 'ENABLED',
@@ -257,9 +287,10 @@ describe('product form workflow', () => {
       categoryId: '1',
       dailyEarningRate: 1,
       image: 'images/uploaded.png',
-      level: 1,
+      maxActiveOrders: 1,
       name: 'Solar One',
       periodDays: 30,
+      priority: 0,
       status: 'ENABLED',
     });
     expect(wrapper.emitted('success')).toHaveLength(1);

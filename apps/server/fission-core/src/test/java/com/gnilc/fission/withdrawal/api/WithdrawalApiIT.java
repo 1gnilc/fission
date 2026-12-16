@@ -897,29 +897,29 @@ class WithdrawalApiIT extends AdminApiTestSupport {
                 INSERT INTO nv_product_category (
                     del, create_time, name, code
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), 'VIP Qualification',
-                    'VIP_WITHDRAWAL'
+                    0, UTC_TIMESTAMP(6), 'Withdrawal Eligibility',
+                    'WITHDRAWAL_ELIGIBILITY'
                 )
                 """);
         Long categoryId = jdbc.queryForObject("""
                 SELECT id
                   FROM nv_product_category
-                 WHERE code = 'VIP_WITHDRAWAL'
+                 WHERE code = 'WITHDRAWAL_ELIGIBILITY'
                 """, Long.class);
         jdbc.update("""
                 INSERT INTO nv_product (
                     del, create_time, category_id, name, image,
-                    period_days, amount, daily_earning_rate, level, status
+                    period_days, amount, daily_earning_rate, priority, status
                 ) VALUES (
-                    0, UTC_TIMESTAMP(6), ?, 'VIP Qualification Product',
-                    'images/vip-qualification.png', 1, 100.00,
+                    0, UTC_TIMESTAMP(6), ?, 'Withdrawal Eligibility Product',
+                    'images/withdrawal-eligibility.png', 1, 100.00,
                     1.00, 1, 'ENABLED'
                 )
                 """, categoryId);
         return jdbc.queryForObject("""
                 SELECT id
                   FROM nv_product
-                 WHERE name = 'VIP Qualification Product'
+                 WHERE name = 'Withdrawal Eligibility Product'
                 """, Long.class);
     }
 

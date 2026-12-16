@@ -38,12 +38,13 @@ CREATE TABLE IF NOT EXISTS nv_product (
     period_days smallint unsigned NOT NULL,
     amount decimal(23,6) NOT NULL,
     daily_earning_rate decimal(5,2) NOT NULL COMMENT 'Percentage per Work Date',
-    level tinyint unsigned NOT NULL,
+    priority int NOT NULL DEFAULT 0,
+    max_active_orders int NOT NULL DEFAULT 1,
     status varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uk_product_name (name),
-    UNIQUE KEY uk_product_category_level (category_id, level),
     KEY idx_product_category (category_id),
+    KEY idx_product_priority (priority DESC, id),
     CONSTRAINT ck_product_name CHECK (
         CHAR_LENGTH(name) BETWEEN 1 AND 100
         AND name NOT REGEXP '^[[:space:]]|[[:space:]]$'
@@ -52,7 +53,8 @@ CREATE TABLE IF NOT EXISTS nv_product (
     CONSTRAINT ck_product_period CHECK (period_days BETWEEN 1 AND 3650),
     CONSTRAINT ck_product_amount CHECK (amount BETWEEN 0.01 AND 9999999999.99),
     CONSTRAINT ck_product_daily_rate CHECK (daily_earning_rate BETWEEN 0.01 AND 100.00),
-    CONSTRAINT ck_product_level CHECK (level BETWEEN 1 AND 255),
+    CONSTRAINT ck_product_priority CHECK (priority >= 0),
+    CONSTRAINT ck_product_max_active_orders CHECK (max_active_orders > 0),
     CONSTRAINT ck_product_status CHECK (status IN ('ENABLED', 'DISABLED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Market Earning Product';
@@ -95,7 +97,6 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
     order_no varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     customer_id bigint NOT NULL,
     product_id bigint NOT NULL,
-    level tinyint unsigned NOT NULL,
     type tinyint unsigned NOT NULL COMMENT '1 EARNING, 2 TRANSFER_IN, 3 TRANSFER_OUT',
     amount decimal(23,6) NOT NULL,
     work_date date DEFAULT NULL COMMENT 'UTC Work Date for EARNING only',
@@ -106,7 +107,6 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
     KEY idx_product_ledger_product (product_id),
     KEY idx_product_ledger_earning_statistics
         (type, del, create_time, customer_id, id),
-    CONSTRAINT ck_product_ledger_level CHECK (level BETWEEN 1 AND 255),
     CONSTRAINT ck_product_ledger_type CHECK (type IN (1, 2, 3)),
     CONSTRAINT ck_product_ledger_amount CHECK (amount > 0),
     CONSTRAINT ck_product_ledger_work_date CHECK (
@@ -148,7 +148,7 @@ VALUES
     ('POST:/market/product/remove/{id}', '/market/product/remove/{id}', 'POST', NULL, 0),
     ('POST:/market/product/page', '/market/product/page', 'POST', NULL, 0),
     ('POST:/market/product/list', '/market/product/list', 'POST', NULL, 1),
-    ('POST:/market/order/complete-work', '/market/order/complete-work', 'POST', 'customer', 0),
+    ('POST:/market/product/complete-work', '/market/product/complete-work', 'POST', 'customer', 0),
     ('POST:/market/product/summary', '/market/product/summary', 'POST', 'customer', 0),
     ('POST:/market/order/purchase', '/market/order/purchase', 'POST', 'customer', 0),
     ('POST:/market/order/transfer-out', '/market/order/transfer-out', 'POST', 'customer', 0),
