@@ -164,6 +164,49 @@ class MarketApiIT extends AdminApiTestSupport {
                 .body(Map.of("rules", rules)).post("/api/setting/vip-level/update");
     }
 
+    @Test
+    void workUsesCurrentVipLevelOncePerBatchAndPreservesPostedBonuses() {
+        grantDefaultAdminRoles(jdbc, "setting:customer-operations:manage");
+        MarketFixture fixture = prepareMarket("Bonus", "BONUS", "Bonus Product", "10000.00", "2.00");
+        String admin = bearer(loginAsDefaultAdmin().getAccessToken());
+        jdbc.update("UPDATE nv_customer SET balance = 50000 WHERE id = ?", fixture.getCustomerId());
+        jdbc.update("UPDATE nv_product SET max_active_orders = 3 WHERE id = ?", fixture.getProductId());
+        updateVipRules(admin, "10000", level -> level == 1 ? "0.25" : "0.50").then()
+                .statusCode(200).body("code", equalTo(0));
+        for (String invalid : List.of("-0.01", "0.001", "100.01", "0.10", "")) {
+            updateVipRules(admin, "5000", level -> level == 2 ? invalid : "0.25").then()
+                    .statusCode(200).body("code", not(0));
+        }
+        vipProgress(fixture).then().body("data.rules[1].vipBonusRate", equalTo("0.50"))
+                .body("data.rules[0].experienceThreshold", equalTo("10000.00"));
+
+        String first = purchase(fixture).then().body("data.vipLevel", equalTo(1)).extract().path("data.id");
+        purchase(fixture).then().body("data.vipLevel", equalTo(2));
+        work(fixture).then().statusCode(200).body("data.totalEarnings", equalTo("500.00"))
+                .body("data.completedOrderCount", equalTo(2));
+        transfer(fixture, first, "250.00", "123456").then().body("code", equalTo(0));
+
+        updateVipRules(admin, "50000", level -> "0.10").then().body("code", equalTo(0));
+        vipProgress(fixture).then().body("data.vipLevel", equalTo(2))
+                .body("data.vipExperience", equalTo("20000.00"));
+        jdbc.update("UPDATE nv_customer SET daily_earning_rate_override = 3.00 WHERE id = ?",
+                fixture.getCustomerId());
+        purchase(fixture).then().body("code", equalTo(0));
+        work(fixture).then().body("data.totalEarnings", equalTo("310.00"))
+                .body("data.completedOrderCount", equalTo(1));
+        given().header("Authorization", fixture.getCustomerBearer())
+                .post("/api/market/product/summary").then()
+                .body("data[0].earnedAmount", equalTo("810.00"))
+                .body("data[0].earningBalance", equalTo("560.00"));
+        given().header("Authorization", fixture.getCustomerBearer()).contentType(ContentType.JSON)
+                .body(Map.of("currentPage", 1, "pageSize", 20))
+                .post("/api/market/ledger/page").then()
+                .body("data.list.findAll { it.type == 'EARNING' }.vipBonusAmount",
+                        equalTo(List.of("10.00", "50.00", "50.00")))
+                .body("data.list.findAll { it.type != 'EARNING' }.vipBonusAmount",
+                        equalTo(List.of("0.00", "0.00", "0.00", "0.00")));
+    }
+
     private Response vipProgress(MarketFixture fixture) {
         return given().header("Authorization", fixture.getCustomerBearer())
                 .post("/api/vip-level/progress");
@@ -202,7 +245,10 @@ class MarketApiIT extends AdminApiTestSupport {
 
     @Test
     void failureOnTheSecondOrderRollsBackTheEntireWorkBatch() {
+        grantDefaultAdminRoles(jdbc, "setting:customer-operations:manage");
         MarketFixture fixture = prepareMarket("Work rollback", "WORK_ROLLBACK", "Batch rollback");
+        updateVipRules(bearer(loginAsDefaultAdmin().getAccessToken()), "100", level -> "0.50")
+                .then().body("code", equalTo(0));
         jdbc.update("UPDATE nv_product SET max_active_orders = 2 WHERE id = ?", fixture.getProductId());
         purchase(fixture).then().body("code", equalTo(0));
         String second = purchase(fixture).then().body("code", equalTo(0)).extract().path("data.id");
@@ -223,7 +269,7 @@ class MarketApiIT extends AdminApiTestSupport {
                 .containsExactly(0, 0);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM nv_customer_product_ledger WHERE type = 1",
                 Integer.class)).isZero();
-        work(fixture).then().body("data.totalEarnings", equalTo("2.00"));
+        work(fixture).then().body("data.totalEarnings", equalTo("3.00"));
     }
 
     private Response work(MarketFixture fixture) {

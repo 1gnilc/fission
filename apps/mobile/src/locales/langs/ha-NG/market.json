@@ -56,6 +56,7 @@
     "transferIn": "Shigar da jari",
     "transferOut": "Fitar da riba",
     "orderReference": "Lambar oda {orderNo}",
-    "empty": "Babu bayanan kuɗin samfur tukuna."
+    "empty": "Babu bayanan kuɗin samfur tukuna.",
+    "includedBonus": "Ya haɗa da ƙarin ribar VIP ta {amount}"
   }
 }

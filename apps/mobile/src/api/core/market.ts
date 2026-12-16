@@ -55,6 +55,7 @@ export interface ProductLedgerEntry {
   orderNo: string;
   product: Product;
   type: ProductLedgerType;
+  vipBonusAmount: string;
   workDate: null | string;
 }
 

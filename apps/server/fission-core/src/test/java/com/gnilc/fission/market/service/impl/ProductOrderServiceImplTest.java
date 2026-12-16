@@ -27,6 +27,8 @@ import com.gnilc.fission.setting.service.WorkSchedule;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.TransactionStatus;
@@ -181,6 +183,7 @@ class ProductOrderServiceImplTest {
         when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
 
         ProductOrderBo current = order(0, "0.00", null);
+        when(vipLevelService.bonusRateFor(0)).thenReturn(BigDecimal.ZERO);
         when(orderDao.selectActiveOrdersForUpdate(7L, 13L, Instant.parse("2026-08-14T12:00:00Z")))
                 .thenReturn(List.of(current));
 
@@ -209,14 +212,25 @@ class ProductOrderServiceImplTest {
                 11L, LocalDate.parse("2026-08-14"), new BigDecimal("0.01"));
     }
 
-    @Test
-    void completeWorkUsesTheCustomerRateOverrideForEveryProduct() {
+    @ParameterizedTest
+    @CsvSource({
+            "100.00, 2.50, 0.00, 0.00, 2.50",
+            "10000.00, 3.00, 0.50, 50.00, 350.00",
+            "1.50, 1.00, 0.50, 0.01, 0.03",
+            "0.50, 2.00, 0.50, 0.00, 0.01",
+            "10000.00, 100.00, 0.50, 50.00, 10050.00"
+    })
+    void completeWorkRoundsTheOverrideAndVipBonusSeparately(
+            BigDecimal principal, BigDecimal override, BigDecimal bonusRate,
+            BigDecimal expectedBonus, BigDecimal expectedTotal) {
         CustomerBo customer = new CustomerBo();
         customer.setId(7L);
-        customer.setDailyEarningRateOverride(new BigDecimal("2.50"));
+        customer.setDailyEarningRateOverride(override);
+        customer.setVipLevel(3);
+        when(vipLevelService.bonusRateFor(3)).thenReturn(bonusRate);
         when(customerContextService.requireCurrentCustomer()).thenReturn(customer);
         ProductOrderBo current = order(0, "0.00", null);
-        current.setAmount(new BigDecimal("100.00"));
+        current.setAmount(principal);
         when(orderDao.selectActiveOrdersForUpdate(7L, 13L, Instant.parse("2026-08-14T12:00:00Z")))
                 .thenReturn(List.of(current));
         ProductBo product = new ProductBo();
@@ -224,16 +238,19 @@ class ProductOrderServiceImplTest {
         product.setDailyEarningRate(new BigDecimal("1.00"));
         when(productService.require(13L)).thenReturn(product);
         when(orderDao.addEarning(
-                11L, LocalDate.parse("2026-08-14"), new BigDecimal("2.50")))
+                11L, LocalDate.parse("2026-08-14"), expectedTotal))
                 .thenReturn(1);
         when(productLedgerService.save(any(ProductLedgerBo.class))).thenReturn(true);
         ProductCompleteWorkDto dto = new ProductCompleteWorkDto();
         dto.setProductId(13L);
 
-        service.completeWork(dto);
-
+        assertThat(service.completeWork(dto).getTotalEarnings()).isEqualByComparingTo(expectedTotal);
+        var ledger = org.mockito.ArgumentCaptor.forClass(ProductLedgerBo.class);
+        verify(productLedgerService).save(ledger.capture());
+        assertThat(ledger.getValue().getVipBonusAmount()).isEqualByComparingTo(expectedBonus);
+        assertThat(ledger.getValue().getAmount()).isEqualByComparingTo(expectedTotal);
         verify(orderDao).addEarning(
-                11L, LocalDate.parse("2026-08-14"), new BigDecimal("2.50"));
+                11L, LocalDate.parse("2026-08-14"), expectedTotal);
     }
 
     @Test

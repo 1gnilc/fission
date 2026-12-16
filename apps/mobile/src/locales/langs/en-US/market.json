@@ -56,6 +56,7 @@
     "transferIn": "Principal transfer in",
     "transferOut": "Earnings transfer out",
     "orderReference": "Order {orderNo}",
-    "empty": "No Product ledger entries yet."
+    "empty": "No Product ledger entries yet.",
+    "includedBonus": "Includes a VIP bonus of {amount}"
   }
 }

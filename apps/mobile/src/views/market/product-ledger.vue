@@ -10,7 +10,7 @@ import { formatDateTime } from '@vben/utils';
 import { getProductLedgerEntryPage } from '#/api/core';
 import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
-import { formatNairaString } from '#/utils/money';
+import { compareMoneyStrings, formatNairaString } from '#/utils/money';
 
 const HISTORY_PAGE_SIZE = 100;
 const entries = ref<ProductLedgerEntry[]>([]);
@@ -97,11 +97,6 @@ function entryModifier(type: ProductLedgerType) {
         class="product-ledger-page__entry"
         :class="`product-ledger-page__entry--${entryModifier(entry.type)}`"
       >
-        <span class="product-ledger-page__icon" aria-hidden="true">
-          <van-icon
-            :name="entry.type === 'TRANSFER_OUT' ? 'upgrade' : 'down'"
-          />
-        </span>
         <div class="product-ledger-page__entry-card">
           <header class="product-ledger-page__entry-header">
             <div>
@@ -113,6 +108,20 @@ function entryModifier(type: ProductLedgerType) {
               {{ formatAmount(entry) }}
             </strong>
           </header>
+          <div
+            v-if="
+              entry.type === 'EARNING' &&
+              compareMoneyStrings(entry.vipBonusAmount, '0') > 0
+            "
+            class="product-ledger-page__bonus"
+          >
+            <van-icon name="star-o" aria-hidden="true" />
+            {{
+              t('market.productLedger.includedBonus', {
+                amount: formatNairaString(entry.vipBonusAmount, locale),
+              })
+            }}
+          </div>
           <time
             class="product-ledger-page__entry-time"
             :datetime="entry.createTime"
@@ -145,23 +154,35 @@ function entryModifier(type: ProductLedgerType) {
   }
 
   &__timeline {
-    padding: 0 16px;
-    margin: 16px var(--page-inset) max(24px, env(safe-area-inset-bottom));
-    background: var(--color-recessed);
-    border: 1px solid var(--color-edge);
-    border-radius: var(--radius-card);
+    padding-left: 16px;
+    margin: 16px var(--page-inset) max(24px, env(safe-area-inset-bottom))
+      calc(var(--page-inset) + 6px);
+    border-left: 1px solid var(--color-border);
   }
 
   &__entry {
     --entry-color: var(--color-success);
 
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 12px;
-    padding: 20px 0;
+    position: relative;
+    padding: 13px 15px;
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
+
+    &::before {
+      position: absolute;
+      top: 20px;
+      left: -21px;
+      width: 9px;
+      height: 9px;
+      content: '';
+      background: var(--color-primary);
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px var(--color-canvas);
+    }
 
     & + & {
-      border-top: 1px solid var(--color-edge);
+      margin-top: 14px;
     }
 
     &--transfer-out {
@@ -169,19 +190,18 @@ function entryModifier(type: ProductLedgerType) {
     }
   }
 
-  &__icon {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 34px;
-    font-size: 18px;
-    color: var(--color-text-2);
-    background: var(--color-surface-soft);
-    border-radius: var(--radius-button);
-  }
-
-  &__entry-card {
-    min-width: 0;
+  &__bonus {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: flex-end;
+    margin: 2px 0 6px;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-warning);
+    text-align: end;
+    overflow-wrap: anywhere;
   }
 
   &__entry-header {
@@ -222,10 +242,13 @@ function entryModifier(type: ProductLedgerType) {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 10px;
-    margin: 6px 0 0;
+    justify-content: space-between;
+    padding-top: 10px;
+    margin: 10px 0 0;
     font-size: 12px;
     line-height: 18px;
     color: var(--color-text-2);
+    border-top: 1px solid var(--color-border);
 
     dt {
       min-width: 0;
@@ -234,25 +257,8 @@ function entryModifier(type: ProductLedgerType) {
 
     dd {
       margin: 0;
-    }
-  }
-}
-
-@media (max-width: 359px) {
-  .product-ledger-page {
-    &__timeline {
-      padding: 0 12px;
-    }
-
-    &__entry {
-      grid-template-columns: 28px minmax(0, 1fr);
-      gap: 10px;
-    }
-
-    &__icon {
-      width: 28px;
-      height: 30px;
-      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
   }
 }

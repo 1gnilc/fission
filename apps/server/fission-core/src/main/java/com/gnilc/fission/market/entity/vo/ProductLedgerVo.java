@@ -16,6 +16,8 @@ public class ProductLedgerVo {
     private ProductLedgerType type;
     @FormatBigDecimal
     private BigDecimal amount;
+    @FormatBigDecimal
+    private BigDecimal vipBonusAmount;
     private LocalDate workDate;
     private Instant createTime;
     private ProductVo product;

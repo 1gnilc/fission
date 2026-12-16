@@ -237,7 +237,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         Preconditions.checkError(save(order), i18nMessageService.get("system.market.order.save.failed"));
 
         ProductLedgerBo productLedger = saveLedger(
-                order, ProductLedgerType.TRANSFER_IN, order.getAmount(), null);
+                order, ProductLedgerType.TRANSFER_IN, order.getAmount(), null, BigDecimal.ZERO);
         VipPurchaseResult vip = vipLevelService.recordPurchase(customer.getId(), order.getAmount());
         balanceMovements.apply(
                 customer.getId(),
@@ -274,12 +274,15 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         if (baseEarningRate == null) {
             baseEarningRate = productService.require(productId).getDailyEarningRate();
         }
+        BigDecimal vipBonusRate = vipLevelService.bonusRateFor(customer.getVipLevel());
         BigDecimal total = BigDecimal.ZERO;
         for (ProductOrderBo order : pending) {
-            BigDecimal earning = earningAtRate(order.getAmount(), baseEarningRate).max(MIN_AMOUNT);
+            BigDecimal baseEarningAmount = earningAtRate(order.getAmount(), baseEarningRate).max(MIN_AMOUNT);
+            BigDecimal vipBonusAmount = earningAtRate(order.getAmount(), vipBonusRate);
+            BigDecimal earning = baseEarningAmount.add(vipBonusAmount);
             Preconditions.checkCondition(baseMapper.addEarning(order.getId(), workDate, earning) == 1,
                     i18nMessageService.get("system.market.order.work.completed"));
-            saveLedger(order, ProductLedgerType.EARNING, earning, workDate);
+            saveLedger(order, ProductLedgerType.EARNING, earning, workDate, vipBonusAmount);
             total = total.add(earning);
         }
         ProductWorkResultVo result = new ProductWorkResultVo();
@@ -302,7 +305,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
                         order.getId(), customer.getId(), dto.getAmount()) == 1,
                 i18nMessageService.get("system.market.order.earningBalance.insufficient"));
         ProductLedgerBo productLedger = saveLedger(
-                order, ProductLedgerType.TRANSFER_OUT, dto.getAmount(), null);
+                order, ProductLedgerType.TRANSFER_OUT, dto.getAmount(), null, BigDecimal.ZERO);
         balanceMovements.apply(
                 customer.getId(),
                 LedgerType.PRODUCT_EARNING_TRANSFER,
@@ -322,7 +325,8 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
             ProductOrderBo order,
             ProductLedgerType type,
             BigDecimal amount,
-            LocalDate workDate) {
+            LocalDate workDate,
+            BigDecimal vipBonusAmount) {
         ProductLedgerBo ledger = new ProductLedgerBo();
         ledger.setOrderId(order.getId());
         ledger.setOrderNo(order.getOrderNo());
@@ -330,6 +334,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         ledger.setProductId(order.getProductId());
         ledger.setType(type);
         ledger.setAmount(amount);
+        ledger.setVipBonusAmount(vipBonusAmount);
         ledger.setWorkDate(workDate);
         Preconditions.checkError(productLedgerService.save(ledger),
                 i18nMessageService.get("system.market.order.save.failed"));
@@ -366,6 +371,7 @@ public class ProductOrderServiceImpl extends ServiceImpl<ProductOrderDao, Produc
         result.setOrderNo(ledger.getOrderNo());
         result.setType(ledger.getType());
         result.setAmount(ledger.getAmount());
+        result.setVipBonusAmount(ledger.getVipBonusAmount());
         result.setWorkDate(ledger.getWorkDate());
         result.setCreateTime(ledger.getCreateTime());
         result.setProduct(product);

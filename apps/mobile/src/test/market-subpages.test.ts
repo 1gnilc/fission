@@ -113,6 +113,10 @@ describe('market subpages', () => {
       '−₦5.00',
     );
     expect(wrapper.text()).toContain('Earning');
+    expect(wrapper.findAll('.product-ledger-page__bonus')).toHaveLength(1);
+    expect(wrapper.get('.product-ledger-page__bonus').text()).toContain(
+      'Includes a VIP bonus of ₦3.00',
+    );
     expect(wrapper.text()).not.toContain('%');
     expect(wrapper.text()).toContain('Principal transfer in');
     expect(wrapper.text()).toContain('Solar One');
@@ -125,6 +129,18 @@ describe('market subpages', () => {
       '2026-08-15 16:00:00',
     );
     expect(wrapper.text()).not.toContain('UTC');
+  });
+
+  it('omits the bonus line for earnings without a posted bonus', async () => {
+    mocks.getProductLedgerEntryPage.mockResolvedValue(
+      page(LEDGER.map((entry) => ({ ...entry, vipBonusAmount: '0.00' }))),
+    );
+    const wrapper = await mountView(
+      ProductLedgerView,
+      '/market/product-ledger',
+    );
+    await vi.waitFor(() => expect(wrapper.text()).toContain('+₦15.00'));
+    expect(wrapper.find('.product-ledger-page__bonus').exists()).toBe(false);
   });
 
   it('loads every Product order and ledger page', async () => {
@@ -233,6 +249,7 @@ const LEDGER: ProductLedgerEntry[] = [
     orderNo: 'MKT-001',
     product: PRODUCT,
     type: 'EARNING',
+    vipBonusAmount: '3.00',
     workDate: '2026-08-15',
   },
   {
@@ -243,6 +260,7 @@ const LEDGER: ProductLedgerEntry[] = [
     orderNo: 'MKT-001',
     product: PRODUCT,
     type: 'TRANSFER_IN',
+    vipBonusAmount: '0.00',
     workDate: null,
   },
   {
@@ -253,6 +271,7 @@ const LEDGER: ProductLedgerEntry[] = [
     orderNo: 'MKT-000',
     product: PRODUCT,
     type: 'TRANSFER_OUT',
+    vipBonusAmount: '0.00',
     workDate: null,
   },
 ];

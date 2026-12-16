@@ -99,6 +99,11 @@ class MarketSchemaIT {
         Long orderId = jdbc.queryForObject(
                 "SELECT id FROM nv_customer_product_order WHERE order_no = 'ORDER-1'", Long.class);
         insertEarning(orderId, customerId, productId);
+        assertThat(jdbc.queryForObject(
+                "SELECT vip_bonus_amount FROM nv_customer_product_ledger WHERE order_id = ?",
+                java.math.BigDecimal.class, orderId)).isZero();
+        assertThatThrownBy(() -> jdbc.update("UPDATE nv_customer_product_ledger SET vip_bonus_amount = amount + 1"))
+                .isInstanceOf(org.springframework.dao.DataAccessException.class);
         jdbc.update("INSERT INTO nv_vip_level_rule (vip_level, experience_threshold) VALUES (1, 100)");
         assertThat(jdbc.queryForObject("SELECT vip_bonus_rate FROM nv_vip_level_rule WHERE vip_level = 1",
                 java.math.BigDecimal.class)).isZero();

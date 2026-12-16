@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
     product_id bigint NOT NULL,
     type tinyint unsigned NOT NULL COMMENT '1 EARNING, 2 TRANSFER_IN, 3 TRANSFER_OUT',
     amount decimal(23,6) NOT NULL,
+    vip_bonus_amount decimal(23,6) NOT NULL DEFAULT 0.000000,
     work_date date DEFAULT NULL COMMENT 'UTC Work Date for EARNING only',
     PRIMARY KEY (id),
     UNIQUE KEY uk_product_ledger_work (order_id, type, work_date),
@@ -109,6 +110,9 @@ CREATE TABLE IF NOT EXISTS nv_customer_product_ledger (
         (type, del, create_time, customer_id, id),
     CONSTRAINT ck_product_ledger_type CHECK (type IN (1, 2, 3)),
     CONSTRAINT ck_product_ledger_amount CHECK (amount > 0),
+    CONSTRAINT ck_product_ledger_vip_bonus CHECK (
+        vip_bonus_amount BETWEEN 0 AND amount AND (type = 1 OR vip_bonus_amount = 0)
+    ),
     CONSTRAINT ck_product_ledger_work_date CHECK (
         (type = 1 AND work_date IS NOT NULL)
         OR (type IN (2, 3) AND work_date IS NULL)

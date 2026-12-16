@@ -33,5 +33,6 @@ public class ProductLedgerBo implements Serializable {
     private Long productId;
     private ProductLedgerType type;
     private BigDecimal amount;
+    private BigDecimal vipBonusAmount;
     private LocalDate workDate;
 }
