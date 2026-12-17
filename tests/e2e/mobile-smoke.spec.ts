@@ -1071,14 +1071,16 @@ test('VIP progress, repeat purchases and daily work use the same customer and pr
     /sign in|log in/iu,
   );
   await signInNewCustomer(page);
-  await page.goto('/#/security/payment-password');
+  await page.goto('/#/market');
+  const card = page.getByRole('article').filter({ hasText: code });
+  const buy = card.getByRole('button', { name: 'Purchase now' });
+  await buy.click();
+  await expect(page).toHaveURL(/\/#\/security\/payment-password$/u);
   await enterPaymentPassword(page, 'New password', '012345');
   await enterPaymentPassword(page, 'Confirm new password', '012345');
   await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page).toHaveURL(/\/#\/security$/u);
   await page.goto('/#/market');
-  const card = page.getByRole('article').filter({ hasText: code });
-  const buy = card.getByRole('button', { name: 'Purchase now' });
   const work = card.getByRole('button', { name: 'Start work' });
   await expect(work).toHaveCount(0);
   for (const level of ['VIP2', 'VIP5']) {

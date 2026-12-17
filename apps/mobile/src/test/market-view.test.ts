@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   completeWork,
+  getCustomerUserInfo,
   getProductList,
   getProductSummaryList,
   getVipLevelProgress,
@@ -27,22 +28,20 @@ import { setupI18n } from '#/locales';
 import { useAuthStore, usePreferences } from '#/stores';
 import MarketView from '#/views/market/index.vue';
 
-vi.mock('#/api/core', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('#/api/core')>();
-  return {
-    ...actual,
-    completeWork: vi.fn(),
-    getProductList: vi.fn(),
-    getProductSummaryList: vi.fn(),
-    getVipLevelProgress: vi.fn(),
-    getWorkConfig: vi.fn(),
-    purchaseProduct: vi.fn(),
-    transferProductEarnings: vi.fn(),
-  };
-});
+vi.mock('#/api/core', () => ({
+  completeWork: vi.fn(),
+  getCustomerUserInfo: vi.fn(),
+  getProductList: vi.fn(),
+  getProductSummaryList: vi.fn(),
+  getVipLevelProgress: vi.fn(),
+  getWorkConfig: vi.fn(),
+  purchaseProduct: vi.fn(),
+  transferProductEarnings: vi.fn(),
+}));
 
 const mocks = {
   completeWork: vi.mocked(completeWork),
+  getCustomerUserInfo: vi.mocked(getCustomerUserInfo),
   getProductList: vi.mocked(getProductList),
   getProductSummaryList: vi.mocked(getProductSummaryList),
   getVipLevelProgress: vi.mocked(getVipLevelProgress),
@@ -57,6 +56,7 @@ afterEach(() => closeToast(true));
 describe('market view', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getCustomerUserInfo.mockResolvedValue(CUSTOMER);
     mocks.getProductList.mockResolvedValue(PRODUCTS);
     mocks.getProductSummaryList.mockResolvedValue(SUMMARIES);
     mocks.getVipLevelProgress.mockResolvedValue(VIP_PROGRESS);
@@ -381,6 +381,7 @@ describe('market view', () => {
     ).toEqual(['Purchase now']);
     expect(mocks.getVipLevelProgress).not.toHaveBeenCalled();
     expect(mocks.getProductSummaryList).not.toHaveBeenCalled();
+    expect(mocks.getCustomerUserInfo).not.toHaveBeenCalled();
 
     await card.get('button.market-page__action').trigger('click');
     await vi.waitFor(() => {
@@ -389,6 +390,27 @@ describe('market view', () => {
         query: { redirect: '%2Fmarket' },
       });
     });
+  });
+
+  it('directs a returning customer without a payment password to setup before checkout', async () => {
+    mocks.getProductSummaryList.mockResolvedValueOnce([]);
+    mocks.getCustomerUserInfo.mockResolvedValueOnce({
+      ...CUSTOMER,
+      paymentPasswordSet: false,
+    });
+    const { router, wrapper } = await mountView(true);
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.market-page__plan')).toHaveLength(2),
+    );
+    await wrapper.get('button.market-page__action').trigger('click');
+
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.name).toBe('security-payment-password'),
+    );
+    expect(wrapper.find('.market-page__verification-dialog').exists()).toBe(
+      false,
+    );
+    expect(mocks.purchaseProduct).not.toHaveBeenCalled();
   });
 
   it('transfers a partial earning amount from the selected order', async () => {
@@ -460,7 +482,6 @@ describe('market view', () => {
     usePreferences().setLocale(locale);
     const auth = useAuthStore();
     if (authenticated) auth.setAccessToken('access');
-    vi.spyOn(auth, 'getUserInfo').mockResolvedValue(CUSTOMER);
     const i18n = await setupI18n(createApp(MarketView));
     const router = createRouter({
       history: createMemoryHistory(),
@@ -477,6 +498,11 @@ describe('market view', () => {
           path: '/market/product-ledger',
         },
         { component: { template: '<main />' }, name: 'login', path: '/login' },
+        {
+          component: { template: '<main />' },
+          name: 'security-payment-password',
+          path: '/security/payment-password',
+        },
         {
           component: { template: '<main />' },
           name: 'vip-level',
@@ -551,6 +577,7 @@ const PRODUCTS: Product[] = [
 const CUSTOMER = {
   dialCode: '234',
   nickname: 'Customer',
+  paymentPasswordSet: true,
   phone: '8012345678',
 };
 

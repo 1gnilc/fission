@@ -30,6 +30,7 @@
   "selectOrder": "Select an order",
   "invalidTransferAmount": "Enter an amount between ₦0.01 and the selected order balance.",
   "paymentPassword": "Payment password",
+  "setPaymentPassword": "Set your payment password before making a purchase.",
   "paymentPasswordPrompt": "Enter your six-digit payment password to continue.",
   "confirm": "Confirm",
   "cancel": "Cancel",
