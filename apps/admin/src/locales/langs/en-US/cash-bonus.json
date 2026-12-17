@@ -1,0 +1,119 @@
+{
+  "estimate": {
+    "eligible": "Eligible customers yet to claim",
+    "failed": "Could not estimate the payout. Try again.",
+    "hint": "This estimate uses your draft settings and includes eligible customers who have yet to join. It excludes customers who have already received a bonus.",
+    "recalculate": "Recalculate estimate",
+    "run": "Estimate payout",
+    "title": "Estimated payout"
+  },
+  "export": {
+    "button": "Export Excel",
+    "description": "The Excel workbook includes all {count} records matching the applied filters.",
+    "failed": "Export failed. Try again.",
+    "title": "Export {title}"
+  },
+  "fields": {
+    "actions": "Actions",
+    "customerId": "Customer ID",
+    "enabled": "Campaign status",
+    "finalFriendCount": "Task 3 · Qualified friends",
+    "finalFriendsAtVip": "Task 3 · {level} or higher",
+    "finalInviteCount": "Task 3 · Friends required",
+    "finalVipLevel": "Task 3 · Minimum VIP level for friends",
+    "invitationFriendCount": "Task 2 · Qualified friends",
+    "invitationFriendsAtVip": "Task 2 · {level} or higher",
+    "inviteCount": "Task 2 · Friends required",
+    "inviteVipLevel": "Task 2 · Minimum VIP level for friends",
+    "joinedAt": "Joined at",
+    "ledgerId": "Balance ledger ID",
+    "paidAmount": "Amount paid",
+    "paidAt": "Paid at",
+    "phone": "Phone number",
+    "progress": "Current progress",
+    "referralTier": "Referral tier",
+    "requiredReferralTier": "Task 3 · Minimum referral tier",
+    "requiredVipLevel": "Task 1 · Minimum VIP level",
+    "rewardAmount": "Bonus amount per person",
+    "rewardId": "Payment ID",
+    "status": "Campaign stage"
+  },
+  "friends": {
+    "accountStatus": "Account status",
+    "active": "Active",
+    "disabled": "Disabled",
+    "empty": "This customer has no direct invitations.",
+    "excluded": "Excluded",
+    "loadFailed": "Could not load directly invited friends.",
+    "qualified": "Qualified",
+    "title": "Directly invited friends",
+    "unqualified": "Not yet qualified"
+  },
+  "participants": {
+    "close": "Close participation details",
+    "currentAndRequired": "{current} · Requires {required}",
+    "currentQualification": "Current membership and invitations",
+    "detail": "Participation details",
+    "detailFailed": "Could not load participation details.",
+    "empty": "No participants match the search.",
+    "loadFailed": "Could not load participants.",
+    "payment": "Bonus received",
+    "resetFilters": "Reset filters",
+    "taskField": "{task} · {field}",
+    "statisticsFailed": "Could not load campaign statistics.",
+    "title": "Participants",
+    "viewDetail": "View details"
+  },
+  "rewards": {
+    "empty": "No payments match the search.",
+    "loadFailed": "Could not load payments.",
+    "maxAmount": "Maximum amount paid",
+    "minAmount": "Minimum amount paid",
+    "title": "Payments"
+  },
+  "settings": {
+    "availability": "Closing pauses new participation and claims. Reopening uses current settings and customer activity.",
+    "closing": "The home page entry will disappear and customers will be unable to join or claim. Customers can still access their paid receipts.",
+    "closeTitle": "Close the cash bonus campaign?",
+    "confirmClose": "Confirm closure",
+    "confirmSave": "Confirm save",
+    "confirmTitle": "Confirm settings changes",
+    "disabled": "Closed",
+    "discard": "Discard changes",
+    "effectTitle": "Effect of changes",
+    "enabled": "Open",
+    "groups": {
+      "final": "Task 3",
+      "invitation": "Task 2",
+      "member": "Task 1",
+      "reward": "Bonus amount and availability"
+    },
+    "impact": "Saving applies the new settings immediately to customers who have yet to receive the bonus.",
+    "loadFailed": "Could not load bonus settings.",
+    "logLabel": "Cash bonus · {field}",
+    "save": "Save settings",
+    "saveFailed": "Could not save. Your changes are still here. Try again.",
+    "saved": "Bonus settings saved.",
+    "title": "Bonus settings"
+  },
+  "statistics": {
+    "paidCount": "Customers paid",
+    "participantCount": "Total participants",
+    "readyCount": "Ready to claim",
+    "title": "Campaign statistics",
+    "todayPaidAmount": "Paid today",
+    "todayParticipantCount": "Joined today",
+    "totalPaidAmount": "Total paid"
+  },
+  "status": {
+    "FINAL": "Task 3",
+    "INVITE": "Task 2",
+    "PAID": "Received",
+    "READY": "Ready to claim",
+    "VIP": "Task 1"
+  },
+  "validation": {
+    "amount": "Enter a positive amount with up to two decimal places.",
+    "count": "Enter a whole number from 1 to 2,147,483,647."
+  }
+}

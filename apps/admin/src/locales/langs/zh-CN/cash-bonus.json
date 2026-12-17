@@ -1,0 +1,119 @@
+{
+  "estimate": {
+    "eligible": "符合条件且未领取",
+    "failed": "暂时无法估算发放金额，请重试。",
+    "hint": "按当前草稿估算，包含符合条件但尚未参与的客户。已领取的客户不计入。",
+    "recalculate": "重新估算",
+    "run": "估算发放金额",
+    "title": "预计发放金额"
+  },
+  "export": {
+    "button": "导出 Excel",
+    "description": "Excel 将包含符合当前查询条件的全部 {count} 条记录。",
+    "failed": "导出失败，请重试。",
+    "title": "导出{title}"
+  },
+  "fields": {
+    "actions": "操作",
+    "customerId": "客户 ID",
+    "enabled": "活动状态",
+    "finalFriendCount": "任务三达标好友数",
+    "finalFriendsAtVip": "任务三 · {level} 起",
+    "finalInviteCount": "任务三 · 需达标好友人数",
+    "finalVipLevel": "任务三 · 好友最低 VIP 等级",
+    "invitationFriendCount": "任务二达标好友数",
+    "invitationFriendsAtVip": "任务二 · {level} 起",
+    "inviteCount": "任务二 · 需达标好友人数",
+    "inviteVipLevel": "任务二 · 好友最低 VIP 等级",
+    "joinedAt": "参与时间",
+    "ledgerId": "余额流水号",
+    "paidAmount": "实发金额",
+    "paidAt": "到账时间",
+    "phone": "手机号",
+    "progress": "当前进度",
+    "referralTier": "推荐等级",
+    "requiredReferralTier": "任务三 · 本人最低推荐等级",
+    "requiredVipLevel": "任务一 · 本人最低 VIP 等级",
+    "rewardAmount": "每人可领取金额",
+    "rewardId": "奖励记录号",
+    "status": "活动阶段"
+  },
+  "friends": {
+    "accountStatus": "账号状态",
+    "active": "正常",
+    "disabled": "已停用",
+    "empty": "该客户暂无直接邀请的好友。",
+    "excluded": "不计入",
+    "loadFailed": "无法加载直接邀请的好友。",
+    "qualified": "已达标",
+    "title": "直接邀请的好友",
+    "unqualified": "未达标"
+  },
+  "participants": {
+    "close": "关闭参与详情",
+    "currentAndRequired": "{current} · 要求达到 {required}",
+    "currentQualification": "当前会员与邀请情况",
+    "detail": "参与详情",
+    "detailFailed": "无法加载参与详情。",
+    "empty": "没有符合条件的参与记录。",
+    "loadFailed": "无法加载参与记录。",
+    "payment": "奖励已到账",
+    "resetFilters": "重置查询条件",
+    "taskField": "{task} · {field}",
+    "statisticsFailed": "无法加载活动统计。",
+    "title": "参与记录",
+    "viewDetail": "查看详情"
+  },
+  "rewards": {
+    "empty": "没有符合条件的发奖记录。",
+    "loadFailed": "无法加载发奖记录。",
+    "maxAmount": "最高实发金额",
+    "minAmount": "最低实发金额",
+    "title": "发奖记录"
+  },
+  "settings": {
+    "availability": "关闭期间暂停参与和领取。重开后按当时的设置和客户情况计算。",
+    "closing": "首页将隐藏活动入口，客户暂时无法参与或领取。已到账的客户仍可查看凭证。",
+    "closeTitle": "确认关闭现金奖励活动？",
+    "confirmClose": "确认关闭",
+    "confirmSave": "确认保存",
+    "confirmTitle": "确认保存活动设置？",
+    "disabled": "已关闭",
+    "discard": "放弃修改",
+    "effectTitle": "生效范围",
+    "enabled": "已开启",
+    "groups": {
+      "final": "任务三",
+      "invitation": "任务二",
+      "member": "任务一",
+      "reward": "活动状态与奖励金额"
+    },
+    "impact": "保存后，所有还未领取奖励的客户立即适用新设置。",
+    "loadFailed": "无法加载活动设置。",
+    "logLabel": "现金奖励 · {field}",
+    "save": "保存设置",
+    "saveFailed": "保存失败，已保留本次修改，请重试。",
+    "saved": "活动设置已保存。",
+    "title": "活动设置"
+  },
+  "statistics": {
+    "paidCount": "已领取人数",
+    "participantCount": "累计参与人数",
+    "readyCount": "待领取人数",
+    "title": "活动统计",
+    "todayPaidAmount": "今日发奖金额",
+    "todayParticipantCount": "今日参与人数",
+    "totalPaidAmount": "累计发奖金额"
+  },
+  "status": {
+    "FINAL": "任务三",
+    "INVITE": "任务二",
+    "PAID": "已领取",
+    "READY": "待领取",
+    "VIP": "任务一"
+  },
+  "validation": {
+    "amount": "请输入大于零且最多保留两位小数的金额。",
+    "count": "请输入 1 至 2,147,483,647 之间的整数。"
+  }
+}

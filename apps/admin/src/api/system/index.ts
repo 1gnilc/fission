@@ -1,4 +1,5 @@
 export * from './admin';
+export * from './cash-bonus';
 export * from './compute-wallet';
 export * from './content';
 export * from './customer';

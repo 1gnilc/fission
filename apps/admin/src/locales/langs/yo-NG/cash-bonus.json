@@ -1,0 +1,119 @@
+{
+  "estimate": {
+    "eligible": "Àwọn oníbàárà tó yẹ tí wọn kò tíì gbà",
+    "failed": "A kò lè ṣírò owó tí a lè san. Gbìyànjú lẹ́ẹ̀kan sí i.",
+    "hint": "Ìṣírò yìí ń lo ètò tí ò ń ṣàtúnṣe, ó sì ka àwọn oníbàárà tó yẹ tí wọn kò tíì kópa sí. Ó yọ àwọn tó ti gba ẹ̀bùn kúrò.",
+    "recalculate": "Tún ìṣírò ṣe",
+    "run": "Ṣírò owó tí a lè san",
+    "title": "Ìṣírò owó tí a lè san"
+  },
+  "export": {
+    "button": "Gba fáìlì Excel",
+    "description": "Fáìlì Excel yóò ní gbogbo àkọsílẹ̀ {count} tó bá àwọn àsẹ̀ tí a lò mu.",
+    "failed": "A kò lè dá fáìlì sílẹ̀. Gbìyànjú lẹ́ẹ̀kan sí i.",
+    "title": "Gba {title}"
+  },
+  "fields": {
+    "actions": "Àwọn ìṣe",
+    "customerId": "Nọ́mbà oníbàárà",
+    "enabled": "Ipò ìpolongo",
+    "finalFriendCount": "Iṣẹ́ 3 · Àwọn ọ̀rẹ́ tó yẹ",
+    "finalFriendsAtVip": "Iṣẹ́ 3 · {level} tàbí jù bẹ́ẹ̀ lọ",
+    "finalInviteCount": "Iṣẹ́ 3 · Iye ọ̀rẹ́ tí a nílò",
+    "finalVipLevel": "Iṣẹ́ 3 · Ìpele VIP tó kéré jù fún ọ̀rẹ́",
+    "invitationFriendCount": "Iṣẹ́ 2 · Àwọn ọ̀rẹ́ tó yẹ",
+    "invitationFriendsAtVip": "Iṣẹ́ 2 · {level} tàbí jù bẹ́ẹ̀ lọ",
+    "inviteCount": "Iṣẹ́ 2 · Iye ọ̀rẹ́ tí a nílò",
+    "inviteVipLevel": "Iṣẹ́ 2 · Ìpele VIP tó kéré jù fún ọ̀rẹ́",
+    "joinedAt": "Àkókò ìkópa",
+    "ledgerId": "Nọ́mbà àkọsílẹ̀ owó inú àkáǹtì",
+    "paidAmount": "Iye tí a san",
+    "paidAt": "Àkókò tí a sanwó",
+    "phone": "Nọ́mbà fóònù",
+    "progress": "Ìtẹ̀síwájú lọ́wọ́lọ́wọ́",
+    "referralTier": "Ìpele ìpè ọ̀rẹ́",
+    "requiredReferralTier": "Iṣẹ́ 3 · Ìpele ìpè ọ̀rẹ́ tó kéré jù",
+    "requiredVipLevel": "Iṣẹ́ 1 · Ìpele VIP tó kéré jù",
+    "rewardAmount": "Iye ẹ̀bùn fún ẹnìkọ̀ọ̀kan",
+    "rewardId": "Nọ́mbà ìsanwó",
+    "status": "Ìgbésẹ̀ ìpolongo"
+  },
+  "friends": {
+    "accountStatus": "Ipò àkáǹtì",
+    "active": "Ń ṣiṣẹ́",
+    "disabled": "A ti dá a dúró",
+    "empty": "Oníbàárà yìí kò tíì pe ọ̀rẹ́ kankan taara.",
+    "excluded": "A kò kà á sí",
+    "loadFailed": "A kò lè ṣàfihàn àwọn ọ̀rẹ́ tí a pè taara.",
+    "qualified": "Ó yẹ",
+    "title": "Àwọn ọ̀rẹ́ tí a pè taara",
+    "unqualified": "Kò tíì yẹ"
+  },
+  "participants": {
+    "close": "Pa àlàyé ìkópa dé",
+    "currentAndRequired": "{current} · A nílò {required}",
+    "currentQualification": "Ipò ọmọ ẹgbẹ́ àti ìpè lọ́wọ́lọ́wọ́",
+    "detail": "Àlàyé ìkópa",
+    "detailFailed": "A kò lè ṣàfihàn àlàyé ìkópa.",
+    "empty": "Kò sí olùkópa tó bá àwárí mu.",
+    "loadFailed": "A kò lè ṣàfihàn àwọn olùkópa.",
+    "payment": "A ti gba ẹ̀bùn",
+    "resetFilters": "Tún àwọn àsẹ̀ tò",
+    "taskField": "{task} · {field}",
+    "statisticsFailed": "A kò lè ṣàfihàn ìṣírò ìpolongo.",
+    "title": "Àwọn olùkópa",
+    "viewDetail": "Wo àlàyé"
+  },
+  "rewards": {
+    "empty": "Kò sí ìsanwó tó bá àwárí mu.",
+    "loadFailed": "A kò lè ṣàfihàn àwọn ìsanwó.",
+    "maxAmount": "Iye owó tí a san tó pọ̀ jù",
+    "minAmount": "Iye owó tí a san tó kéré jù",
+    "title": "Àkọsílẹ̀ ìsanwó"
+  },
+  "settings": {
+    "availability": "Pípa ìpolongo yóò dá ìkópa tuntun àti gbígba ẹ̀bùn dúró. Nígbà tí a bá tún ṣí i, ètò àti ìṣe àwọn oníbàárà lọ́wọ́lọ́wọ́ ni a ó lò.",
+    "closing": "Ọ̀nà ìwọlé yóò kúrò ní ojú-ìwé àkọ́kọ́. Àwọn oníbàárà yóò dúró kí wọ́n tó kópa tàbí gba ẹ̀bùn. Wọ́n ṣì lè wo ìwé ẹ̀rí ìsanwó wọn.",
+    "closeTitle": "Ṣé kí a pa ìpolongo ẹ̀bùn owó?",
+    "confirmClose": "Fìdí pípa múlẹ̀",
+    "confirmSave": "Fìdí fífi pamọ́ múlẹ̀",
+    "confirmTitle": "Fìdí àwọn àyípadà ètò múlẹ̀",
+    "disabled": "A ti pa á",
+    "discard": "Pa àwọn àyípadà rẹ́",
+    "effectTitle": "Ipa àwọn àyípadà",
+    "enabled": "Ó ṣí sílẹ̀",
+    "groups": {
+      "final": "Iṣẹ́ 3",
+      "invitation": "Iṣẹ́ 2",
+      "member": "Iṣẹ́ 1",
+      "reward": "Iye ẹ̀bùn àti wíwà ìpolongo"
+    },
+    "impact": "Tí a bá fi ètò pamọ́, ètò tuntun yóò bẹ̀rẹ̀ lẹ́sẹ̀kẹsẹ̀ fún àwọn oníbàárà tí wọn kò tíì gba ẹ̀bùn.",
+    "loadFailed": "A kò lè ṣàfihàn ètò ẹ̀bùn.",
+    "logLabel": "Ẹ̀bùn owó · {field}",
+    "save": "Fi ètò pamọ́",
+    "saveFailed": "A kò lè fi ètò pamọ́. Àwọn àyípadà rẹ ṣì wà. Gbìyànjú lẹ́ẹ̀kan sí i.",
+    "saved": "A ti fi ètò ẹ̀bùn pamọ́.",
+    "title": "Ètò ẹ̀bùn owó"
+  },
+  "statistics": {
+    "paidCount": "Àwọn oníbàárà tí a sanwó fún",
+    "participantCount": "Gbogbo olùkópa",
+    "readyCount": "Tó ṣetán láti gbà",
+    "title": "Ìṣírò ìpolongo",
+    "todayPaidAmount": "Owó tí a san lónìí",
+    "todayParticipantCount": "Àwọn tó kópa lónìí",
+    "totalPaidAmount": "Gbogbo owó tí a san"
+  },
+  "status": {
+    "FINAL": "Iṣẹ́ 3",
+    "INVITE": "Iṣẹ́ 2",
+    "PAID": "A ti gbà á",
+    "READY": "Ó ṣetán láti gbà",
+    "VIP": "Iṣẹ́ 1"
+  },
+  "validation": {
+    "amount": "Tẹ iye tó ju òdo lọ, tó ní nọ́mbà méjì péré lẹ́yìn àmì eleemewa.",
+    "count": "Tẹ nọ́mbà odindi láàárín 1 àti 2,147,483,647."
+  }
+}
