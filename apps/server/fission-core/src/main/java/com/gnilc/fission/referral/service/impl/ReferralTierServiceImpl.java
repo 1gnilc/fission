@@ -21,20 +21,14 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import static com.gnilc.fission.customer.constant.TeamCustomerConstant.ALL_TIERS;
+import static com.gnilc.fission.customer.constant.TeamCustomerConstant.MANAGED_TIERS;
+
 /** Referral Tier 持久化管理实现。 */
 @Service
 public class ReferralTierServiceImpl
         extends ServiceImpl<ReferralTierDao, ReferralTierBo>
         implements ReferralTierService {
-    private static final List<String> MANAGED_TIERS = List.of(
-            TeamCustomerConstant.REFERRAL_TIER_GOLD,
-            TeamCustomerConstant.REFERRAL_TIER_PLATINUM,
-            TeamCustomerConstant.REFERRAL_TIER_DIAMOND);
-    private static final List<String> ALL_TIERS = List.of(
-            TeamCustomerConstant.REFERRAL_TIER_REGULAR,
-            TeamCustomerConstant.REFERRAL_TIER_GOLD,
-            TeamCustomerConstant.REFERRAL_TIER_PLATINUM,
-            TeamCustomerConstant.REFERRAL_TIER_DIAMOND);
     private static final Pattern RATE_PATTERN = Pattern.compile(
             "(?:0|[1-9][0-9]{0,2})\\.[0-9]{2}");
 

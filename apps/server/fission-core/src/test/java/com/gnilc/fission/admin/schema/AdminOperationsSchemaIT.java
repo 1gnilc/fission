@@ -33,7 +33,8 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 @SuppressWarnings("resource")
 class AdminOperationsSchemaIT {
     private static final List<String> KEEP_ALIVE_MENU_NAMES = List.of(
-            "Admin", "Announcement", "Banner", "ComputeWalletRecords", "CustomerList", "Deposit",
+            "Admin", "Announcement", "Banner", "CashBonusParticipants", "CashBonusRewards",
+            "ComputeWalletRecords", "CustomerList", "Deposit",
             "DepositAmount", "I18nMessage", "Image", "Ledger", "LotteryRound", "Menu", "News",
             "PaymentBank", "PaymentChannel", "PaymentTransaction", "Permission",
             "Product", "ProductCategory", "Role", "SettingLog", "Withdrawal",
@@ -59,7 +60,7 @@ class AdminOperationsSchemaIT {
             "18_content.sql",
             "19_market.sql",
             "20_admin_operations.sql",
-            "20_compute_wallet.sql", "20_lottery.sql",
+            "20_cash_bonus.sql", "20_compute_wallet.sql", "20_lottery.sql",
             "21_admin_capability_roles.sql"
     );
 
@@ -82,11 +83,18 @@ class AdminOperationsSchemaIT {
         runDeploymentScripts();
         Map<String, Integer> firstRunTableRowCounts = tableRowCounts();
         Map<String, Integer> firstRunRoleMenuRowCounts = roleMenuRowCounts();
+        assertThat(jdbc.queryForObject("SELECT value FROM nv_setting WHERE name = 'CASH_BONUS_ENABLED'", String.class))
+                .isEqualTo("false");
+        jdbc.update("UPDATE nv_setting SET value = '1250000.50' WHERE name = 'CASH_BONUS_AMOUNT'");
+        jdbc.update("""
+                UPDATE sys_i18n SET i18n_value = 'Cash rewards'
+                 WHERE message_key = 'menu.cashBonus.title' AND locale = 'en-US'
+                """);
         jdbc.update("""
                 UPDATE az_menu
                    SET keep_alive = 0
                  WHERE name IN (
-                       'Admin', 'Announcement', 'Banner', 'CustomerList',
+                       'Admin', 'Announcement', 'Banner', 'CashBonusParticipants', 'CashBonusRewards', 'CustomerList',
                        'Deposit', 'DepositAmount', 'I18nMessage', 'Image',
                        'Ledger', 'Menu', 'News', 'PaymentBank', 'PaymentChannel',
                        'PaymentTransaction', 'Permission', 'Product',
@@ -100,6 +108,12 @@ class AdminOperationsSchemaIT {
         assertThat(tableRowCounts()).isEqualTo(firstRunTableRowCounts);
         assertThat(keepAliveMenuNames())
                 .containsExactlyInAnyOrderElementsOf(KEEP_ALIVE_MENU_NAMES);
+        assertThat(jdbc.queryForObject("SELECT value FROM nv_setting WHERE name = 'CASH_BONUS_AMOUNT'", String.class))
+                .isEqualTo("1250000.50");
+        assertThat(jdbc.queryForObject("""
+                SELECT i18n_value FROM sys_i18n
+                 WHERE message_key = 'menu.cashBonus.title' AND locale = 'en-US'
+                """, String.class)).isEqualTo("Cash rewards");
 
         assertThat(columnNames("nv_announcement")).containsExactly(
                 "id", "del", "create_time", "update_time", "enabled",

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gnilc.fission.cashbonus.dao.CashBonusDao">
+    <sql id="rewardFields">
+        c.id AS customer_id, c.dial_code, c.phone, p.create_time AS joined_at,
+        r.id AS reward_id, r.amount AS paid_amount, r.ledger_id, r.create_time AS paid_at
+    </sql>
+
+    <!-- referrer_id is the single, immutable direct parent. First-deposit qualification is unrelated. -->
+    <sql id="counts">
+        COUNT(CASE WHEN f.vip_level >= #{rules.inviteVipLevel} THEN 1 END) AS qualified_friend_count,
+        COUNT(CASE WHEN f.vip_level >= #{rules.finalVipLevel} THEN 1 END) AS final_qualified_friend_count,
+        c.referral_tier IN
+        <foreach collection="rules.eligibleTiers" item="tier" open="(" close=")" separator=",">
+            #{tier}
+        </foreach> AS meets_referral_tier
+    </sql>
+    <sql id="enabledDirectFriends">
+        LEFT JOIN nv_customer f ON f.referrer_id = c.id
+            AND f.del = 0 AND f.status = 1
+    </sql>
+
+    <sql id="stage">
+        CASE
+            WHEN reward_id IS NOT NULL THEN 'PAID'
+            WHEN vip_level &lt; #{rules.requiredVipLevel} THEN 'VIP'
+            WHEN qualified_friend_count &lt; #{rules.inviteCount} THEN 'INVITE'
+            WHEN NOT meets_referral_tier OR final_qualified_friend_count &lt; #{rules.finalInviteCount}
+                THEN 'FINAL'
+            ELSE 'READY'
+        END
+    </sql>
+    <sql id="participantProjection">
+        SELECT staged.*,
+               #{rules.requiredVipLevel} AS required_vip_level, #{rules.inviteVipLevel} AS invite_vip_level,
+               #{rules.inviteCount} AS invite_count, #{rules.requiredReferralTier} AS required_referral_tier,
+               #{rules.finalVipLevel} AS final_vip_level, #{rules.finalInviteCount} AS final_invite_count,
+               CASE status
+                   WHEN 'VIP' THEN 90
+                   WHEN 'INVITE' THEN 95 + (qualified_friend_count * 4 DIV #{rules.inviteCount})
+                   WHEN 'FINAL' THEN 99
+                   ELSE 100
+               END AS progress
+          FROM (
+            SELECT facts.*, <include refid="stage"/> AS status
+              FROM (
+                SELECT <include refid="rewardFields"/>, c.vip_level, c.referral_tier, c.status AS enabled,
+                       <include refid="counts"/>
+                  FROM nv_cash_bonus_participation p
+                  JOIN nv_customer c ON c.id = p.customer_id
+                  LEFT JOIN nv_cash_bonus_reward r ON r.customer_id = c.id AND r.ledger_id IS NOT NULL
+                  <include refid="enabledDirectFriends"/>
+                 WHERE c.del = 0
+                <if test="customerId != null">AND c.id = #{customerId}</if>
+                <if test="query != null">
+                    <include refid="customerFilter"/>
+                    <if test="query.vipLevel != null">AND c.vip_level = #{query.vipLevel}</if>
+                    <if test="query.referralTier != null">AND c.referral_tier = #{query.referralTier}</if>
+                    <if test="query.joinedFrom != null">AND p.create_time >= #{query.joinedFrom}</if>
+                    <if test="query.joinedTo != null">AND p.create_time &lt;= #{query.joinedTo}</if>
+                </if>
+                 GROUP BY c.id, p.id, r.id
+              ) facts
+          ) staged
+    </sql>
+    <sql id="customerFilter">
+        <if test="query.customerId != null">AND c.id = #{query.customerId}</if>
+        <if test="query.phone != null and query.phone != ''">AND c.phone = #{query.phone}</if>
+    </sql>
+
+    <select id="participant" resultType="com.gnilc.fission.cashbonus.entity.vo.CashBonusParticipantVo">
+        <bind name="query" value="null"/>
+        <include refid="participantProjection"/>
+    </select>
+
+    <select id="participants" resultType="com.gnilc.fission.cashbonus.entity.vo.CashBonusParticipantVo">
+        <bind name="customerId" value="null"/>
+        SELECT * FROM (<include refid="participantProjection"/>) result
+        <where>
+            <if test="query.status != null">AND status = #{query.status}</if>
+            <if test="query.progress != null">AND progress = #{query.progress}</if>
+        </where>
+        ORDER BY joined_at DESC, customer_id DESC
+    </select>
+
+    <select id="statistics" resultType="com.gnilc.fission.cashbonus.entity.vo.CashBonusStatisticsVo">
+        <bind name="customerId" value="null"/>
+        <bind name="query" value="null"/>
+        SELECT COUNT(*) AS participant_count,
+               COUNT(CASE WHEN joined_at >= #{from} AND joined_at &lt; #{until} THEN 1 END) AS today_participant_count,
+               COUNT(CASE WHEN enabled AND status = 'READY' THEN 1 END) AS ready_count,
+               COUNT(reward_id) AS paid_count,
+               COALESCE(SUM(paid_amount), 0) AS total_paid_amount,
+               COALESCE(SUM(CASE WHEN paid_at >= #{from} AND paid_at &lt; #{until} THEN paid_amount END), 0)
+                   AS today_paid_amount
+          FROM (<include refid="participantProjection"/>) result
+    </select>
+
+    <select id="countEligible" resultType="int">
+        SELECT COUNT(*) FROM (
+            SELECT NULL AS reward_id, c.vip_level, <include refid="counts"/>
+              FROM nv_customer c
+              <include refid="enabledDirectFriends"/>
+             WHERE c.del = 0 AND c.status = 1
+               AND NOT EXISTS (SELECT 1 FROM nv_cash_bonus_reward r WHERE r.customer_id = c.id)
+             GROUP BY c.id
+        ) facts
+        WHERE <include refid="stage"/> = 'READY'
+    </select>
+
+    <select id="friends" resultType="com.gnilc.fission.cashbonus.entity.vo.CashBonusAdminFriendVo">
+        SELECT id AS customer_id, dial_code, phone, vip_level, status AS enabled,
+               (status = 1 AND vip_level >= #{rules.inviteVipLevel}) AS qualified,
+               (status = 1 AND vip_level >= #{rules.finalVipLevel}) AS final_qualified
+          FROM nv_customer
+         WHERE referrer_id = #{customerId} AND del = 0
+        <if test="enabledOnly">AND status = 1</if>
+         ORDER BY id DESC
+    </select>
+
+    <select id="rewards" resultType="com.gnilc.fission.cashbonus.entity.vo.CashBonusRewardVo">
+        SELECT <include refid="rewardFields"/>
+          FROM nv_cash_bonus_reward r
+          JOIN nv_cash_bonus_participation p ON p.customer_id = r.customer_id
+          JOIN nv_customer c ON c.id = r.customer_id
+         WHERE r.ledger_id IS NOT NULL
+        <include refid="customerFilter"/>
+        <if test="query.minAmount != null">AND r.amount >= #{query.minAmount}</if>
+        <if test="query.maxAmount != null">AND r.amount &lt;= #{query.maxAmount}</if>
+        <if test="query.paidFrom != null">AND r.create_time >= #{query.paidFrom}</if>
+        <if test="query.paidTo != null">AND r.create_time &lt;= #{query.paidTo}</if>
+        ORDER BY r.create_time DESC, r.id DESC
+    </select>
+</mapper>

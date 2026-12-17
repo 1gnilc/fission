@@ -129,7 +129,7 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 创建初始为空的 `nv_vip_level_rule`，初始化 VIP 等级设置菜单、保存按钮、四种语言的标题及 VIP API Permission。Market 和 VIP 等级的角色授权由 `21_admin_capability_roles.sql` 维护。
 
-`06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会把 Admin 中使用分页表格的 22 个顶层列表页规范化为页面缓存路由；设置、详情、可编辑规则及嵌套 Drawer 表格不启用页面缓存。重复执行这些脚本会恢复各自内置菜单的 `keep_alive` 规范值。
+部署脚本为需要保留分页状态的顶层列表路由设置 `keep_alive`。重复执行会恢复这些内置菜单的缓存设置。
 
 ### `20_admin_operations.sql`
 
@@ -141,6 +141,10 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 首次初始化使用需求指定的默认密码；重复执行恢复账号与 mandatory Baseline Role，但不清除、恢复或替换任何普通 Role assignment。首次登录后必须立即修改默认密码。
 
+### `20_cash_bonus.sql`
+
+创建现金奖励活动的参与表和奖励表，并在 `nv_setting` 中写入缺失的活动设置。首次部署时 `CASH_BONUS_ENABLED` 为 `false`。脚本初始化公开活动说明接口、受保护的 Customer 接口，以及活动设置、参与记录和发奖记录的 Admin Permission、Menu 与四种语言的菜单文案。`21_admin_capability_roles.sql` 为 `customer` 和 `cash-bonus:manage` 分别维护授权。现有数据库参见 [现金奖励活动升级](upgrade/README.md#现金奖励活动)。
+
 ### `20_compute_wallet.sql`
 
 创建算力钱包记录、收益比例设置、权限和菜单。客户的算力钱包余额及累计收益字段由 `08_customer.sql` 定义；已有数据库参见 [算力钱包升级](upgrade/compute-wallet/README.md)。
@@ -151,7 +155,9 @@ Payment Bank 在新部署中保持为空。Finance Admin 通过带 Payment Provi
 
 ### `21_admin_capability_roles.sql`
 
-作为当前 Admin 内置角色目录的最终权威来源，创建并精确同步 33 个 built-in Role（2 个 Baseline、31 个 Management Role）、225 条 Role-Permission 和 173 条 Role-Menu。每个模块角色自包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。脚本检测到全新空库状态时，会给 Default Admin 一次性绑定全部 31 个 Management Role；`customer` Customer Baseline 和迁移专用 Custom Role不在该集合中。只要 Default Admin 曾有任一目标角色绑定，重复执行就不会重新授权，因此之后人工解除的角色保持解除。脚本不创建迁移专用 Custom Role，也不修改其他 Custom Role 或普通 Admin User assignment。若仍检测到 active Legacy Role 或目标目录外的其他 active built-in Role，脚本会在持久写入前拒绝，已有数据库必须先完成受控迁移或修复。精确目录由本脚本维护，并由 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 固定测试预期；后续新增 Admin 接口或功能先按 [`docs/role/role-design.md`](../../../../docs/role/role-design.md) 归类。
+创建并精确同步 34 个 built-in Role（2 个 Baseline、32 个 Management Role）、239 条 Role-Permission 和 182 条 Role-Menu。每个模块角色包含完成职责所需的查询、菜单、按钮和有界跨模块只读依赖。精确目录由本脚本维护，并通过 [`admin_capability_role_expected_catalog.txt`](../../fission-core/src/test/resources/sql/fixture/admin_capability_role_expected_catalog.txt) 验证。新增 Admin 接口或功能按 [Role design](../../../../docs/role/role-design.md) 归类。
+
+全新空库的 Default Admin 一次性获授全部 32 个 Management Role。重复执行时，脚本保留 Custom Role 与已有用户绑定。人工解除的绑定维持解除状态。检测到 active Legacy Role 或目录外的 active built-in Role 时，脚本在持久写入前停止。先完成对应的迁移或修复，再运行脚本。
 
 ## 首次部署
 
@@ -199,6 +205,8 @@ mysql --host=<host> --user=<user> --password --database=<database> \
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/20_admin_operations.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/20_cash_bonus.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/20_compute_wallet.sql
 mysql --host=<host> --user=<user> --password --database=<database> \
   < deploy/sql/20_lottery.sql
@@ -220,13 +228,14 @@ SELECT id, username, status FROM sys_admin
 WHERE username IN ('admin', 'qi176531', 'qi298743') AND del = 0;
 SELECT id, code, built_in FROM az_role
 WHERE code IN (
-    'admin', 'customer', 'rbac:manager', 'customer:account:manage',
+    'admin', 'customer', 'rbac:manager', 'cash-bonus:manage', 'customer:account:manage',
     'customer:withdrawal-account:manage', 'finance:deposit:view',
     'finance:withdrawal:review', 'content:banner:manage'
 ) AND del = 0;
 SELECT name, value FROM nv_setting WHERE name = 'REG_GIFT_AMOUNT';
 SELECT name, value FROM nv_setting
 WHERE name = 'NORMAL_REGISTRATION_COUNTRY_CODES';
+SELECT name, value FROM nv_setting WHERE name = 'CASH_BONUS_ENABLED';
 SELECT id, code, built_in FROM az_role
 WHERE code = 'statistics:viewer' AND del = 0;
 SELECT COUNT(*) AS active_built_in_role_count
@@ -272,8 +281,8 @@ ORDER BY name;
 - `17_customer_finance_permissions.sql` 会恢复 Finance、充值、提现、账本和推荐设置的 Permission/Menu 资源，但不创建管理角色或用户绑定；
 - `18_content.sql` 会恢复 Content 与 Customer Support 的当前结构、Setting 和 Permission/Menu 资源，但不创建管理角色或用户绑定，也不会覆盖已有动态翻译值或内容数据；
 - `19_market.sql` 会恢复 Market 和 VIP 等级的 Permission/Menu 资源，并保留已配置的等级规则；
-- `06_i18n.sql`、`07_rbac_admin.sql`、`10_image.sql`、`12_customer_operations.sql`、`17_customer_finance_permissions.sql`、`18_content.sql` 和 `19_market.sql` 会恢复各自内置菜单的 `keep_alive` 规范值，确保只有声明的 22 个顶层分页列表页启用页面缓存；
 - `20_admin_operations.sql` 会恢复运营统计 Permission、三个指定 Admin User 及其 mandatory `admin`，但不维护普通 Role assignments；
+- `20_cash_bonus.sql` 会补齐缺失的活动设置和菜单翻译，并保留已有设置值、翻译、参与记录和奖励记录；
 - `21_admin_capability_roles.sql` 会精确恢复上文定义的角色目录，保留 Custom Role 与已有用户绑定；
 - 脚本不会删除额外的业务数据；
 - 历史版本升级、字段变更和索引变更仍需专门的迁移脚本。
@@ -306,7 +315,7 @@ mvn verify
 ## 安全要求
 
 - 不要把数据库密码写入 SQL、文档、脚本参数或提交记录；使用客户端交互式密码输入或安全的凭据管理方式。
-- Admin 当前用户相关的 6 项权限默认要求 `admin` 角色；Customer 自助接口要求 `customer` 角色；Admin 业务能力由 `21_admin_capability_roles.sql` 中的模块级 Management Role 组合提供；后台用户、角色、权限和菜单管理接口要求 `rbac:manager`；只有注册、登录、刷新和退出等会话端点保持公开访问。
+- Admin 当前用户相关的 6 项权限默认要求 `admin` 角色。Customer 自助接口要求 `customer` 角色。Admin 业务能力由 `21_admin_capability_roles.sql` 中的模块级 Management Role 组合提供。后台用户、角色、权限和菜单管理接口要求 `rbac:manager`。公开目标包括客户会话端点和明确开放的查询，例如 `POST:/cash-bonus/offer`。
 - 不要在共享数据库或未备份的现有数据库上试运行初始化脚本。
 - 自动化测试只能连接由 Testcontainers 管理的临时数据库。
 - 本目录只处理 MySQL 结构和基础数据，不负责 Redis 初始化。

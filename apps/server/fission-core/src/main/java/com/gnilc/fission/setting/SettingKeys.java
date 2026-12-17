@@ -97,7 +97,31 @@ public final class SettingKeys {
     public static final SettingKey<ZoneId> WORK_SCHEDULE_TIME_ZONE = timeZoneKey(
             "WORK_SCHEDULE_TIME_ZONE");
 
+    public static final SettingKey<BigDecimal> CASH_BONUS_AMOUNT = new SettingKey<>(
+            "CASH_BONUS_AMOUNT", SettingKeys::parseAmount, SettingKeys::formatAmount);
+    public static final SettingKey<Boolean> CASH_BONUS_ENABLED = booleanKey("CASH_BONUS_ENABLED");
+    public static final SettingKey<Integer> CASH_BONUS_FINAL_INVITE_COUNT = new SettingKey<>(
+            "CASH_BONUS_FINAL_INVITE_COUNT", SettingKeys::parsePositiveCount, SettingKeys::formatPositiveCount);
+    public static final SettingKey<Integer> CASH_BONUS_FINAL_VIP_LEVEL = new SettingKey<>(
+            "CASH_BONUS_FINAL_VIP_LEVEL", SettingKeys::parsePositiveCount, SettingKeys::formatPositiveCount);
+    public static final SettingKey<Integer> CASH_BONUS_INVITE_COUNT = new SettingKey<>(
+            "CASH_BONUS_INVITE_COUNT", SettingKeys::parsePositiveCount, SettingKeys::formatPositiveCount);
+    public static final SettingKey<Integer> CASH_BONUS_INVITE_VIP_LEVEL = new SettingKey<>(
+            "CASH_BONUS_INVITE_VIP_LEVEL", SettingKeys::parsePositiveCount, SettingKeys::formatPositiveCount);
+    public static final SettingKey<String> CASH_BONUS_REFERRAL_TIER = new SettingKey<>(
+            "CASH_BONUS_REFERRAL_TIER", SettingKeys::parseText, SettingKeys::formatText);
+    public static final SettingKey<Integer> CASH_BONUS_VIP_LEVEL = new SettingKey<>(
+            "CASH_BONUS_VIP_LEVEL", SettingKeys::parsePositiveCount, SettingKeys::formatPositiveCount);
+
     private static final Map<String, SettingKey<?>> KEYS_BY_NAME = Map.ofEntries(
+            Map.entry(CASH_BONUS_AMOUNT.getName(), CASH_BONUS_AMOUNT),
+            Map.entry(CASH_BONUS_ENABLED.getName(), CASH_BONUS_ENABLED),
+            Map.entry(CASH_BONUS_FINAL_INVITE_COUNT.getName(), CASH_BONUS_FINAL_INVITE_COUNT),
+            Map.entry(CASH_BONUS_FINAL_VIP_LEVEL.getName(), CASH_BONUS_FINAL_VIP_LEVEL),
+            Map.entry(CASH_BONUS_INVITE_COUNT.getName(), CASH_BONUS_INVITE_COUNT),
+            Map.entry(CASH_BONUS_INVITE_VIP_LEVEL.getName(), CASH_BONUS_INVITE_VIP_LEVEL),
+            Map.entry(CASH_BONUS_REFERRAL_TIER.getName(), CASH_BONUS_REFERRAL_TIER),
+            Map.entry(CASH_BONUS_VIP_LEVEL.getName(), CASH_BONUS_VIP_LEVEL),
             Map.entry(REG_GIFT_AMOUNT.getName(), REG_GIFT_AMOUNT),
             Map.entry(NORMAL_REGISTRATION_COUNTRY_CODES.getName(),
                     NORMAL_REGISTRATION_COUNTRY_CODES),

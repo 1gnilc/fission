@@ -36,7 +36,7 @@ public class CustomerBalanceMovementService {
 
     /** 在所属工作流事务中应用一个 delta，并追加唯一 Ledger Entry。 */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void apply(Long customerId, LedgerType type, BigDecimal amount, String reference) {
+    public Long apply(Long customerId, LedgerType type, BigDecimal amount, String reference) {
         Preconditions.checkArgument(customerId != null && customerId > 0,
                 messages.get("system.customer.selection.required"));
         Preconditions.checkArgument(type != null,
@@ -52,14 +52,14 @@ public class CustomerBalanceMovementService {
                 messages.get("system.customer.balance.movement.reference.invalid"));
 
         try {
-            applyMovement(customerId, type, amount, reference);
+            return applyMovement(customerId, type, amount, reference);
         } catch (DataAccessException exception) {
             throw new UnknownErrorException(
                     messages.get("system.customer.balance.update.failed"), exception);
         }
     }
 
-    private void applyMovement(
+    private Long applyMovement(
             Long customerId,
             LedgerType type,
             BigDecimal amount,
@@ -100,6 +100,7 @@ public class CustomerBalanceMovementService {
         entry.setBalanceAfter(balanceAfter);
         Preconditions.checkError(customerLedgerDao.insert(entry) == 1,
                 messages.get("system.customer.balance.update.failed"));
+        return entry.getId();
     }
 
     private String insufficientBalanceMessage(LedgerType type) {

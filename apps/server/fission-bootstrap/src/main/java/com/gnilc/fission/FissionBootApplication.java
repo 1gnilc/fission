@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication(scanBasePackages = "com.gnilc.fission.inspector")
 @MapperScan({
         "com.gnilc.fission.admin.dao",
+        "com.gnilc.fission.cashbonus.dao",
         "com.gnilc.fission.content.dao",
         "com.gnilc.fission.customer.dao",
         "com.gnilc.fission.compute.dao",

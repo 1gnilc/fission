@@ -49,6 +49,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
         "com.gnilc.fission.admin",
         "com.gnilc.fission.auth",
         "com.gnilc.fission.authz",
+        "com.gnilc.fission.cashbonus",
         "com.gnilc.fission.content",
         "com.gnilc.fission.compute",
         "com.gnilc.fission.customer",

@@ -40,6 +40,7 @@ import static org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTest
 class AdminCapabilityRolesSchemaIT {
     private static final List<String> DEFAULT_ADMIN_ROLE_CODES = List.of(
             "admin",
+            "cash-bonus:manage",
             "compute-wallet:record:view",
             "compute-wallet:setting:manage",
             "content:about-us:manage",
@@ -79,7 +80,8 @@ class AdminCapabilityRolesSchemaIT {
             "13_customer_deposit.sql", "14_customer_referral.sql",
             "15_customer_withdrawal.sql", "16_payment_banks.sql",
             "17_customer_finance_permissions.sql", "18_content.sql", "19_market.sql",
-            "20_admin_operations.sql", "20_compute_wallet.sql", "20_lottery.sql", "21_admin_capability_roles.sql");
+            "20_admin_operations.sql", "20_cash_bonus.sql", "20_compute_wallet.sql", "20_lottery.sql",
+            "21_admin_capability_roles.sql");
 
     @Container
     @ServiceConnection
@@ -324,7 +326,7 @@ class AdminCapabilityRolesSchemaIT {
     void currentSchemaDefinesModuleRolesWithoutJobOrActionRoles() {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM az_role WHERE del = 0", Integer.class))
-                .isEqualTo(33);
+                .isEqualTo(34);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_permission binding
@@ -333,7 +335,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(225);
+                """, Integer.class)).isEqualTo(239);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role_menu binding
@@ -342,7 +344,7 @@ class AdminCapabilityRolesSchemaIT {
                    AND role.del = 0
                    AND role.built_in = 1
                  WHERE binding.del = 0
-                """, Integer.class)).isEqualTo(173);
+                """, Integer.class)).isEqualTo(182);
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*)
                   FROM az_role
@@ -406,6 +408,33 @@ class AdminCapabilityRolesSchemaIT {
     void capabilityRoleCatalogMatchesTheExactApprovedMatrix() {
         assertThat(activeBuiltInCatalog(jdbc))
                 .containsExactlyInAnyOrderElementsOf(expectedBuiltInRoleCatalog());
+    }
+
+    @Test
+    void cashBonusPublishesOnlyTheOfferAndGrantsMenuAncestorsAndActions() {
+        assertThat(jdbc.queryForList("""
+                SELECT code FROM az_permission
+                 WHERE del = 0 AND public_access = 1
+                   AND (target_identifier LIKE '/cash-bonus/%' OR target_identifier LIKE '/cash-bonus-admin/%')
+                """, String.class)).containsExactly("POST:/cash-bonus/offer");
+        assertThat(jdbc.queryForList("""
+                SELECT CONCAT(COALESCE(parent.name, ''), '|', menu.name, '|', menu.type, '|',
+                              COALESCE(menu.path, menu.access_code), '|', COALESCE(menu.component, ''))
+                  FROM az_role role
+                  JOIN az_role_menu binding ON binding.role_id = role.id AND binding.del = 0
+                  JOIN az_menu menu ON menu.id = binding.menu_id AND menu.del = 0 AND menu.status = 1
+                  LEFT JOIN az_menu parent ON parent.id = menu.pid AND parent.del = 0 AND parent.status = 1
+                 WHERE role.code = 'cash-bonus:manage' AND role.del = 0
+                """, String.class)).containsExactlyInAnyOrder(
+                        "|CashBonus|catalog|/cash-bonus|BasicLayout",
+                        "CashBonus|CashBonusSettings|menu|/cash-bonus/settings|/cash-bonus/settings/index",
+                        "CashBonus|CashBonusParticipants|menu|/cash-bonus/participants|/cash-bonus/participants/index",
+                        "CashBonus|CashBonusRewards|menu|/cash-bonus/rewards|/cash-bonus/rewards/index",
+                        "CashBonusSettings|CashBonusSettingsUpdate|button|cash-bonus:settings:update|",
+                        "CashBonusSettings|CashBonusSettingsEstimate|button|cash-bonus:settings:estimate|",
+                        "CashBonusParticipants|CashBonusParticipantsDetail|button|cash-bonus:participants:detail|",
+                        "CashBonusParticipants|CashBonusParticipantsExport|button|cash-bonus:participants:export|",
+                        "CashBonusRewards|CashBonusRewardsExport|button|cash-bonus:rewards:export|");
     }
 
     @Test
@@ -615,13 +644,13 @@ class AdminCapabilityRolesSchemaIT {
                   JOIN sys_admin admin ON admin.user_id = binding.user_id
                  JOIN az_role role ON role.id = binding.role_id
                  WHERE admin.username = 'admin'
-                   AND role.code = 'customer:account:manage'
+                   AND role.code IN ('customer:account:manage', 'cash-bonus:manage')
                 """);
         runDeploymentScripts();
 
         assertThat(adminRoleCodes("admin")).containsExactlyElementsOf(
                 DEFAULT_ADMIN_ROLE_CODES.stream()
-                        .filter(code -> !code.equals("customer:account:manage"))
+                        .filter(code -> !code.equals("customer:account:manage") && !code.equals("cash-bonus:manage"))
                         .toList());
     }
 
