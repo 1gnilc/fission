@@ -1133,3 +1133,72 @@ test('VIP progress, repeat purchases and daily work use the same customer and pr
   ]);
   await expect(page.locator('.product-ledger-page')).not.toContainText('%');
 });
+
+test('Cash Bonus starts from Home, restores progress and does not reopen on return', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const login = await page.request.post('/api/sys/admin/login', {
+    data: { username: 'admin', password: '123456' },
+  });
+  const admin = await readApiResponse<{ accessToken: string }>(login);
+  expect(admin.code).toBe(0);
+  const headers = { Authorization: `Bearer ${admin.data.accessToken}` };
+  const url = '/api/cash-bonus-admin/settings';
+  const saved = await readApiResponse<Record<string, unknown>>(
+    await page.request.post(url, { data: {}, headers }),
+  );
+  expect(saved.code).toBe(0);
+  async function setEnabled(enabled: boolean) {
+    const result = await page.request.post(`${url}/update`, {
+      data: { ...saved.data, enabled },
+      headers,
+    });
+    const update = await readApiResponse(result);
+    expect(update.code).toBe(0);
+  }
+
+  await signInNewCustomer(page);
+  try {
+    await setEnabled(true);
+    await page.goto('/#/');
+    await page.reload();
+    const promo = page.getByRole('dialog', { name: /cash bonus/iu });
+    await expect(promo).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath('cash-bonus-popup.png'),
+      scale: 'css',
+    });
+    await promo.getByRole('button', { name: 'Close', exact: true }).click();
+    await page
+      .getByRole('button', { name: /cash bonus.*get started/iu })
+      .click();
+    await expect(page).toHaveURL(/\/#\/cash-bonus$/u);
+    const progress = page.getByRole('progressbar');
+    await expect(progress).toHaveAttribute('aria-valuenow', '90');
+    await expect(page.getByText('90%', { exact: true })).toBeVisible();
+    await expect(page.getByText(/reach vip1/iu).first()).toBeVisible();
+    await expect(page.getByText(/diamond/iu)).toHaveCount(0);
+    await page.screenshot({
+      path: testInfo.outputPath('cash-bonus-vip.png'),
+      scale: 'css',
+    });
+    await page.goBack();
+    await expect(page).toHaveURL(/\/#\/$/u);
+    const banner = page.getByRole('button', { name: /cash bonus.*continue/iu });
+    await expect(banner).toBeVisible();
+    await expect(promo).not.toBeVisible();
+    await banner.evaluate((item) =>
+      item.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await page.screenshot({
+      path: testInfo.outputPath('cash-bonus-banner.png'),
+      scale: 'css',
+    });
+    await banner.click();
+    await page.reload();
+    await expect(progress).toHaveAttribute('aria-valuenow', '90');
+  } finally {
+    await setEnabled(Boolean(saved.data.enabled));
+  }
+});

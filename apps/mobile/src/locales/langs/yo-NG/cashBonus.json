@@ -1,0 +1,114 @@
+{
+  "changed": {
+    "help": "Tún ojú ìwé ṣe láti rí iye owó tuntun àti ìlọsíwájú rẹ.",
+    "refresh": "Tún ojú ìwé ṣe",
+    "title": "Àlàyé ẹ̀bùn ti yí padà"
+  },
+  "claim": {
+    "pending": "A ń gba ẹ̀bùn…",
+    "submit": "Gba ẹ̀bùn"
+  },
+  "close": "Pa dé",
+  "closed": {
+    "help": "Ètò ẹ̀bùn yìí ti pa dé fún ìgbà yìí.",
+    "home": "Padà sí ojú ìwé àkọ́kọ́",
+    "title": "Ẹ̀bùn kò sí fún ìgbà yìí"
+  },
+  "completed": "Ó ti parí",
+  "completedSteps": "Àwọn ìgbésẹ̀ tí o ti parí",
+  "continue": "Tẹ̀síwájú",
+  "failed": {
+    "help": "A kò lè fi ẹ̀bùn náà sínú àkọọ́lẹ̀ rẹ. Jọ̀wọ́ tún gbìyànjú.",
+    "title": "Ẹ̀bùn kò tíì wọlé"
+  },
+  "final": {
+    "both": "Mú àwọn ìpèníjà méjèèjì ṣẹ láti dé 100% kí o sì gba ẹ̀bùn owó {amount}.",
+    "done": "{tier} · Ọ̀rẹ́ {count} ní VIP{level} tàbí lókè",
+    "friends": "Àwọn ọ̀rẹ́ ní VIP{level} tàbí lókè",
+    "how": "Bí a ṣe ń dé {tier}",
+    "one": "Parí ohun tó kù láti dé 100% kí o sì gba ẹ̀bùn owó {amount}.",
+    "tier": "Ìpele ìtọ́kasí {tier}",
+    "title": "Ìgbésẹ̀ tó kẹ́yìn!"
+  },
+  "friends": {
+    "count": "Àwọn ọ̀rẹ́ tó kúnjú òṣùwọ̀n",
+    "empty": "Kò sí ọ̀rẹ́ láti fi hàn",
+    "level": "VIP{level} tàbí lókè",
+    "loading": "A ń kó àtòjọ ọ̀rẹ́ jọ…",
+    "more": "Wo àwọn míì",
+    "moreFailed": "A kò lè ṣí àtòjọ ọ̀rẹ́. Jọ̀wọ́ tún gbìyànjú.",
+    "pending": "Kò tíì kúnjú òṣùwọ̀n",
+    "qualified": "Ó kúnjú òṣùwọ̀n",
+    "rule": "Àwọn ọ̀rẹ́ tí ìwọ fúnra rẹ pè nìkan ni a ń kà.",
+    "share": "Pín ọ̀nà asopọ rẹ láti pe àwọn ọ̀rẹ́.",
+    "title": "Àwọn ọ̀rẹ́ tí o pè",
+    "unavailable": "Àtòjọ ọ̀rẹ́ yìí kò sí fún ìgbà yìí."
+  },
+  "ineligible": {
+    "count": "O ní ọ̀rẹ́ {count} nínú {target} tí o nílò báyìí.",
+    "help": "Wo ìlọsíwájú rẹ láti mọ ohun tó kù.",
+    "title": "Ìlọsíwájú rẹ ti yí padà",
+    "view": "Wo ìlọsíwájú"
+  },
+  "intro": "Dé 100% láti gba ẹ̀bùn owó rẹ.",
+  "invite": {
+    "description": "Ọ̀rẹ́ {count} tí ìwọ fúnra rẹ pè gbọ́dọ̀ dé VIP{level} tàbí jù bẹ́ẹ̀ lọ.",
+    "done": "O ti pe ọ̀rẹ́ {count} tó wà ní VIP{level} tàbí lókè",
+    "finish": "Ọ̀rẹ́ {count} ló kù láti parí ìgbésẹ̀ yìí.",
+    "next": "Ọ̀rẹ́ {count} ló kù láti dé {progress}%.",
+    "title": "Pe àwọn ọ̀rẹ́",
+    "view": "Wo àwọn ọ̀rẹ́ tí o pè"
+  },
+  "joinFailed": "A kò lè bẹ̀rẹ̀. Jọ̀wọ́ tún gbìyànjú.",
+  "loadFailed": {
+    "help": "Ṣàyẹ̀wò ìsopọ̀ Íńtánẹ́ẹ̀tì rẹ kí o sì tún gbìyànjú.",
+    "title": "A kò lè fi ìlọsíwájú rẹ hàn"
+  },
+  "loading": "A ń ṣàyẹ̀wò ìlọsíwájú rẹ…",
+  "name": "Ẹ̀bùn owó {amount}",
+  "progress": "Ìlọsíwájú rẹ",
+  "ready": {
+    "description": "O ti parí gbogbo rẹ̀! O lè gba ẹ̀bùn rẹ.",
+    "done": "O ti mú gbogbo ohun tí a béèrè ṣẹ",
+    "title": "Ẹ̀bùn rẹ ti ṣetán"
+  },
+  "receipt": {
+    "amount": "Iye owó",
+    "balance": "A ti fi sínú àkọọ́lẹ̀ rẹ.",
+    "heading": "Àlàyé ìsanwó",
+    "ledger": "Wo àlàyé owó inú àkọọ́lẹ̀",
+    "reference": "Nọ́mbà ìtọ́kasí",
+    "success": "O ti gba ẹ̀bùn!",
+    "time": "Ọjọ́ àti àkókò",
+    "title": "Ẹ̀bùn ti wọlé",
+    "view": "Wo ìwé ẹ̀rí"
+  },
+  "retry": "Tún gbìyànjú",
+  "rules": {
+    "accept": "Mo lóye",
+    "changes": "Iye ẹ̀bùn àti ohun tí a béèrè lè yí padà kí o tó gbà á.",
+    "credit": "A ó fi ẹ̀bùn sínú àkọọ́lẹ̀ rẹ nígbà tí o bá gbà á.",
+    "eligible": "Dé 100% láti gba ẹ̀bùn rẹ.",
+    "once": "Ẹ̀ẹ̀kan ṣoṣo ni o lè gba ẹ̀bùn yìí.",
+    "open": "Àwọn òfin ètò yìí",
+    "short": "Àwọn òfin"
+  },
+  "start": "Bẹ̀rẹ̀",
+  "step": {
+    "title": "O ti parí ìgbésẹ̀ yìí!"
+  },
+  "title": "Ẹ̀bùn owó",
+  "unknown": {
+    "check": "Ṣàyẹ̀wò lẹ́ẹ̀kan sí i",
+    "help": "A kò tíì lè fìdí ìsanwó múlẹ̀. Ṣàyẹ̀wò lẹ́ẹ̀kan sí i láti mọ̀ bóyá ẹ̀bùn rẹ ti wọlé.",
+    "title": "Ṣé ẹ̀bùn rẹ ti wọlé?"
+  },
+  "vip": {
+    "buy": "Lọ sí ọjà",
+    "current": "Ìpele VIP rẹ",
+    "description": "O máa ń gba àmì VIP nígbà tí o bá ra ọjà ní Ọjà.",
+    "done": "O ti dé VIP{level}",
+    "level": "VIP{level}",
+    "title": "Dé VIP{level}"
+  }
+}

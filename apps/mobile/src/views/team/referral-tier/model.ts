@@ -1,6 +1,7 @@
 import tierDiamondImage from '#/assets/images/my/tier-diamond.webp';
 import tierGoldImage from '#/assets/images/my/tier-gold.webp';
 import tierPlatinumImage from '#/assets/images/my/tier-platinum.webp';
+import { referralTierMessageKeys } from '#/locales/message-keys';
 
 const REFERRAL_TIERS = ['gold', 'platinum', 'diamond'] as const;
 
@@ -26,21 +27,21 @@ const REFERRAL_TIER_DESCRIPTIONS: Record<ReferralTier, TierDescription> = {
     benefit: 'team.referralTier.goldBenefit',
     downgradeNote: 'team.referralTier.canceledDowngradeNote',
     downgradeTarget: 'team.referralTier.regularReferralTier',
-    name: 'team.referralTier.gold',
+    name: referralTierMessageKeys.GOLD,
   },
   platinum: {
     applicationHeading: 'team.referralTier.applicationRequirements',
     benefit: 'team.referralTier.limitedBenefit',
     downgradeNote: 'team.referralTier.revokedDowngradeNote',
     downgradeTarget: 'team.referralTier.goldReferralTier',
-    name: 'team.referralTier.platinum',
+    name: referralTierMessageKeys.PLATINUM,
   },
   diamond: {
     applicationHeading: 'team.referralTier.applicationRequirements',
     benefit: 'team.referralTier.limitedBenefit',
     downgradeNote: 'team.referralTier.revokedDowngradeNote',
-    downgradeTarget: 'team.referralTier.platinum',
-    name: 'team.referralTier.diamond',
+    downgradeTarget: referralTierMessageKeys.PLATINUM,
+    name: referralTierMessageKeys.DIAMOND,
   },
 };
 

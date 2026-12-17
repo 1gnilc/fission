@@ -14,6 +14,8 @@ import {
 import Logo from '#/assets/images/logo/logo-less.png';
 import NavBar from '#/components/nav-bar/index.vue';
 import { useHomeStore } from '#/stores';
+import { useCashBonusStore } from '#/stores/cash-bonus';
+import HomePromotion from '#/views/cash-bonus/components/home-promotion.vue';
 import NoticeDialog from '#/views/components/notice/index.vue';
 
 const HOME_NEWS_PAGE_SIZE = 4;
@@ -21,6 +23,7 @@ const HOME_NEWS_PAGE_SIZE = 4;
 const { t } = useI18n();
 const router = useRouter();
 const homeStore = useHomeStore();
+const cashBonus = useCashBonusStore();
 
 const announcementQueue = ref<ContentApi.AnnouncementDetail[]>([]);
 const banners = ref<ContentApi.BannerCarouselItem[]>([]);
@@ -33,7 +36,7 @@ const bannerLoading = ref(true);
 const bannerFailed = ref(false);
 const newsLoading = ref(true);
 const newsFailed = ref(false);
-const announcementFailed = ref(false);
+const announcementState = ref<'failed' | 'idle' | 'loading' | 'ready'>('idle');
 const supportLoading = ref(true);
 const supportFailed = ref(false);
 
@@ -70,17 +73,19 @@ async function loadNews() {
 }
 
 async function loadAnnouncements() {
+  if (announcementState.value === 'loading') return;
   announcementQueue.value = [];
   announcementOpen.value = false;
-  announcementFailed.value = false;
+  announcementState.value = 'loading';
   try {
     const announcements = await getApplicableAnnouncements();
     announcementQueue.value = announcements.filter(
       ({ id }) => !homeStore.hasAnnouncementBeenShown(id),
     );
     announcementOpen.value = announcementQueue.value.length > 0;
+    announcementState.value = 'ready';
   } catch {
-    announcementFailed.value = true;
+    announcementState.value = 'failed';
   }
 }
 
@@ -117,7 +122,7 @@ async function loadHome() {
 async function refreshHome() {
   refreshing.value = true;
   try {
-    await loadHome();
+    await Promise.all([loadHome(), cashBonus.refresh()]);
   } finally {
     refreshing.value = false;
   }
@@ -207,7 +212,7 @@ function openLottery() {
           </van-swipe>
         </section>
         <div
-          v-if="announcementFailed"
+          v-if="announcementState === 'failed'"
           class="home-page__announcement-state"
           role="status"
         >
@@ -274,6 +279,13 @@ function openLottery() {
             }}</span>
           </button>
         </section>
+        <HomePromotion
+          :announcements-done="
+            (announcementState === 'ready' || announcementState === 'failed') &&
+            !announcement &&
+            !supportSheetOpen
+          "
+        />
         <div class="home-page__promotions">
           <button
             class="home-page__invite-action"

@@ -1,0 +1,114 @@
+{
+  "changed": {
+    "help": "Sabunta shafin don ganin sabon adadi da ci gabanka.",
+    "refresh": "Sabunta",
+    "title": "Bayanan ladan sun canza"
+  },
+  "claim": {
+    "pending": "Ana karɓar lada…",
+    "submit": "Karɓi lada"
+  },
+  "close": "Rufe",
+  "closed": {
+    "help": "An rufe wannan shiri a yanzu.",
+    "home": "Koma shafin farko",
+    "title": "Ba a samun ladan yanzu"
+  },
+  "completed": "An kammala",
+  "completedSteps": "Matakan da aka kammala",
+  "continue": "Ci gaba",
+  "failed": {
+    "help": "Ba mu iya ƙara ladan a asusunka ba. Sake gwadawa.",
+    "title": "Ladan bai shiga ba"
+  },
+  "final": {
+    "both": "Cika waɗannan sharuɗɗa biyu don kaiwa 100% ka karɓi ladan kuɗi na {amount}.",
+    "done": "{tier} · Aboki 1 a VIP{level} ko sama | {tier} · Abokai {count} a VIP{level} ko sama",
+    "friends": "Abokai a VIP{level} ko sama",
+    "how": "Yadda ake kaiwa {tier}",
+    "one": "Cika sauran sharadin don kaiwa 100% ka karɓi ladan kuɗi na {amount}.",
+    "tier": "Matakin gayyata na {tier}",
+    "title": "Mataki na ƙarshe!"
+  },
+  "friends": {
+    "count": "Abokan da suka cancanta",
+    "empty": "Babu abokan da za a nuna",
+    "level": "VIP{level} ko sama",
+    "loading": "Ana loda jerin abokai…",
+    "more": "Duba ƙari",
+    "moreFailed": "Ba a iya loda jerin abokai ba. Sake gwadawa.",
+    "pending": "Bai cancanta ba tukuna",
+    "qualified": "Ya cancanta",
+    "rule": "Ana ƙirga abokan da ka gayyata kai tsaye kawai.",
+    "share": "Raba hanyar haɗinka don gayyatar abokai.",
+    "title": "Abokan da ka gayyata",
+    "unavailable": "Ba a iya duba wannan jerin abokai a yanzu."
+  },
+  "ineligible": {
+    "count": "Yanzu kana da abokai {count} cikin {target} da ake buƙata.",
+    "help": "Duba ci gabanka don ganin abin da ya rage.",
+    "title": "Ci gabanka ya canza",
+    "view": "Duba ci gaba"
+  },
+  "intro": "Kai 100% don karɓar ladan kuɗinka.",
+  "invite": {
+    "description": "Aboki 1 da ka gayyata kai tsaye yana buƙatar kaiwa VIP{level} ko sama. | Abokai {count} da ka gayyata kai tsaye suna buƙatar kaiwa VIP{level} ko sama.",
+    "done": "Ka gayyaci aboki 1 a VIP{level} ko sama | Ka gayyaci abokai {count} a VIP{level} ko sama",
+    "finish": "Aboki 1 ya rage don kammala wannan matakin. | Abokai {count} sun rage don kammala wannan matakin.",
+    "next": "Aboki 1 ya rage don kaiwa {progress}%. | Abokai {count} sun rage don kaiwa {progress}%.",
+    "title": "Gayyaci abokai",
+    "view": "Duba abokan da ka gayyata"
+  },
+  "joinFailed": "Ba a iya fara shiga ba. Sake gwadawa.",
+  "loadFailed": {
+    "help": "Duba haɗin intanet ɗinka ka sake gwadawa.",
+    "title": "Ba a iya duba ci gabanka ba"
+  },
+  "loading": "Ana loda ci gabanka…",
+  "name": "Ladan kuɗi na {amount}",
+  "progress": "Ci gabanka",
+  "ready": {
+    "description": "Ka kammala komai! Za ka iya karɓar ladanka.",
+    "done": "An cika duk sharuɗɗa",
+    "title": "Lada ya shirya"
+  },
+  "receipt": {
+    "amount": "Adadi",
+    "balance": "An ƙara a ma’aunin asusunka.",
+    "heading": "Bayanan biyan kuɗi",
+    "ledger": "Duba bayanan ma’aunin asusu",
+    "reference": "Lambar biyan kuɗi",
+    "success": "Ka karɓi ladan!",
+    "time": "Rana da lokaci",
+    "title": "An karɓi lada",
+    "view": "Duba rasit"
+  },
+  "retry": "Sake gwadawa",
+  "rules": {
+    "accept": "Na gane",
+    "changes": "Adadin lada da sharuɗɗansa na iya canzawa kafin ka karɓa.",
+    "credit": "Za mu ƙara ladan a ma’aunin asusunka idan ka karɓa.",
+    "eligible": "Kai 100% don karɓar ladanka.",
+    "once": "Za ka iya karɓar wannan lada sau ɗaya.",
+    "open": "Dokokin shirin",
+    "short": "Dokoki"
+  },
+  "start": "Fara shiga",
+  "step": {
+    "title": "An kammala mataki!"
+  },
+  "title": "Ladan kuɗi",
+  "unknown": {
+    "check": "Duba kuma",
+    "help": "Ba mu iya tabbatar da biyan kuɗin tukuna ba. Sake dubawa don ganin ko ladan ya shiga.",
+    "title": "Ladanka ya shiga?"
+  },
+  "vip": {
+    "buy": "Je kasuwa",
+    "current": "Matakin VIP ɗinka",
+    "description": "Kana samun maki na VIP idan ka sayi kayayyaki a kasuwa.",
+    "done": "Ka kai VIP{level}",
+    "level": "VIP{level}",
+    "title": "Kai VIP{level}"
+  }
+}

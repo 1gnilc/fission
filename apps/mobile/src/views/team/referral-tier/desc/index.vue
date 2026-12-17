@@ -7,6 +7,7 @@ import { useRoute } from 'vue-router';
 
 import { getReferralTierRules, getTeamOverview, ReferralApi } from '#/api/core';
 import NavBar from '#/components/nav-bar/index.vue';
+import { referralTierMessageKeys } from '#/locales/message-keys';
 
 import {
   DEFAULT_REFERRAL_TIER,
@@ -24,12 +25,6 @@ const rules = ref<ReferralApi.TierRule[]>([]);
 const currentTier = ref<ReferralApi.Tier>('REGULAR');
 const qualifiedDirectReferralCount = ref(0);
 type TierProgressStatus = 'current' | 'reached' | 'unreached';
-const referralTierMessageKeys = {
-  DIAMOND: 'team.referralTier.diamond',
-  GOLD: 'team.referralTier.gold',
-  PLATINUM: 'team.referralTier.platinum',
-  REGULAR: 'team.referralTier.regular',
-} as const satisfies Record<ReferralApi.Tier, string>;
 const tierProgressStatusMessageKeys = {
   current: 'team.referralTier.status.current',
   reached: 'team.referralTier.status.reached',

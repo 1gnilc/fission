@@ -12,6 +12,7 @@ export const useHomeStore = defineStore('home', {
     },
   },
   state: () => ({
+    dismissedCashBonusPromotions: new Set<string>(),
     shownAnnouncementIds: [] as string[],
   }),
 });
