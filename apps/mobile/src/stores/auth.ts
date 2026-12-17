@@ -27,6 +27,7 @@ export const useAuthStore = defineStore(
     const refreshToken = ref<Token>(null);
     const userInfo = ref<null | UserInfo>(null);
     const loginLoading = ref(false);
+    const sessionRevision = ref(0);
     const authenticated = computed(() => Boolean(accessToken.value));
 
     async function login(params: LoginParams) {
@@ -35,6 +36,7 @@ export const useAuthStore = defineStore(
         refreshToken: refreshToken.value,
         userInfo: userInfo.value,
       };
+      let sessionReplaced = false;
       try {
         loginLoading.value = true;
         const session = await loginCustomer(
@@ -42,17 +44,13 @@ export const useAuthStore = defineStore(
           params.phone,
           params.password,
         );
+        sessionReplaced = true;
+        sessionRevision.value += 1;
         setAccessToken(session.accessToken);
         setRefreshToken(session.refreshToken);
-        try {
-          await getUserInfo();
-        } catch (error) {
-          accessToken.value = previousSession.accessToken;
-          refreshToken.value = previousSession.refreshToken;
-          userInfo.value = previousSession.userInfo;
-          throw error;
-        }
+        await getUserInfo();
       } catch (error) {
+        if (sessionReplaced) sessionRevision.value += 1;
         accessToken.value = previousSession.accessToken;
         refreshToken.value = previousSession.refreshToken;
         userInfo.value = previousSession.userInfo;
@@ -94,6 +92,7 @@ export const useAuthStore = defineStore(
 
     function $reset() {
       setAccessToken(null);
+      sessionRevision.value += 1;
       setRefreshToken(null);
       userInfo.value = null;
       loginLoading.value = false;
@@ -108,6 +107,7 @@ export const useAuthStore = defineStore(
       loginLoading,
       logout,
       refreshToken,
+      sessionRevision,
       setAccessToken,
       setRefreshToken,
       userInfo,

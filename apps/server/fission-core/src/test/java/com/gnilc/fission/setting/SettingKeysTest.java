@@ -79,6 +79,14 @@ class SettingKeysTest {
         assertThat(SettingKeys.find("reg_gift_amount")).isEmpty();
         assertThat(SettingKeys.find("UNKNOWN")).isEmpty();
         assertThat(SettingKeys.names()).containsExactlyInAnyOrder(
+                "CASH_BONUS_AMOUNT",
+                "CASH_BONUS_ENABLED",
+                "CASH_BONUS_FINAL_INVITE_COUNT",
+                "CASH_BONUS_FINAL_VIP_LEVEL",
+                "CASH_BONUS_INVITE_COUNT",
+                "CASH_BONUS_INVITE_VIP_LEVEL",
+                "CASH_BONUS_REFERRAL_TIER",
+                "CASH_BONUS_VIP_LEVEL",
                 "REG_GIFT_AMOUNT",
                 "NORMAL_REGISTRATION_COUNTRY_CODES",
                 "TELEGRAM_SUPPORT_LINK",

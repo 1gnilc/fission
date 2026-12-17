@@ -105,3 +105,10 @@
 - A **Lottery Prize Tier** groups prizes of the same value. A **Lottery Prize Slot** is one award place for a winning number. One person can occupy several slots.
 - A **Virtual Lottery Winner** is an operator-defined winner without a participating customer account. **Virtual Lottery Entry Count** is a separate addition to the displayed participation count.
 - The **Lottery Draw** finalizes the winners selected by the operator. A **Lottery Reward** is the amount awarded for one winning customer number.
+
+## Cash Bonus
+
+- The **Cash Bonus** is a one-time reward credited to Customer Balance after the customer claims it.
+- **Cash Bonus Participation** records the customer's decision to join. Earlier purchases and invitations count.
+- **Cash Bonus Progress** measures the current stage of eligibility. A customer who can claim has not necessarily been paid.
+- A **Qualifying Friend** is an enabled direct invitee who has reached the VIP Level required for the step. This is independent of first-deposit qualification for a Referral Tier.

@@ -55,6 +55,7 @@
   "transactionNo": "Payment transaction number",
   "transferFailedNotice": "The transfer failed and the full held amount {amount} has been released.",
   "types": {
+    "CASH_BONUS": "Cash Bonus",
     "COMPANY_REWARD": "Company reward",
     "DEPOSIT": "Deposit principal",
     "DEPOSIT_GIFT": "Deposit gift",

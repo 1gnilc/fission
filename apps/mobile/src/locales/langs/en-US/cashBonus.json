@@ -1,0 +1,114 @@
+{
+  "changed": {
+    "help": "Refresh to see the latest amount and your progress.",
+    "refresh": "Refresh",
+    "title": "Bonus details changed"
+  },
+  "claim": {
+    "pending": "Claiming…",
+    "submit": "Claim Bonus"
+  },
+  "close": "Close",
+  "closed": {
+    "help": "This offer is currently closed.",
+    "home": "Back to home",
+    "title": "Bonus unavailable"
+  },
+  "completed": "Completed",
+  "completedSteps": "Completed steps",
+  "continue": "Continue",
+  "failed": {
+    "help": "We couldn’t add the bonus to your balance. Please try again.",
+    "title": "Bonus not received"
+  },
+  "final": {
+    "both": "Meet both requirements to reach 100% and claim your {amount} cash bonus.",
+    "done": "{tier} · 1 friend at VIP{level} or higher | {tier} · {count} friends at VIP{level} or higher",
+    "friends": "Friends at VIP{level} or higher",
+    "how": "How to reach {tier}",
+    "one": "Meet the remaining requirement to reach 100% and claim your {amount} cash bonus.",
+    "tier": "{tier} referral tier",
+    "title": "One last step!"
+  },
+  "friends": {
+    "count": "Qualified friends",
+    "empty": "No friends to display",
+    "level": "VIP{level} or higher",
+    "loading": "Loading friends…",
+    "more": "Load more",
+    "moreFailed": "Can’t load the friends list. Please try again.",
+    "pending": "Not yet",
+    "qualified": "Qualified",
+    "rule": "Only friends you invited directly count.",
+    "share": "Share your link to invite friends.",
+    "title": "Invited friends",
+    "unavailable": "This friends list is unavailable right now."
+  },
+  "ineligible": {
+    "count": "You now have {count} of the {target} friends you need.",
+    "help": "Check your current progress to see what’s left.",
+    "title": "Your progress has changed",
+    "view": "View progress"
+  },
+  "intro": "Reach 100% to claim your cash bonus.",
+  "invite": {
+    "description": "1 friend you invite directly needs to reach VIP{level} or higher. | {count} friends you invite directly need to reach VIP{level} or higher.",
+    "done": "Invited 1 friend at VIP{level} or higher | Invited {count} friends at VIP{level} or higher",
+    "finish": "1 more friend to complete this step. | {count} more friends to complete this step.",
+    "next": "1 more friend to reach {progress}%. | {count} more friends to reach {progress}%.",
+    "title": "Invite friends",
+    "view": "View invited friends"
+  },
+  "joinFailed": "Couldn’t start. Please try again.",
+  "loadFailed": {
+    "help": "Check your connection and try again.",
+    "title": "Can’t load your progress"
+  },
+  "loading": "Loading your progress…",
+  "name": "{amount} Cash Bonus",
+  "progress": "Your progress",
+  "ready": {
+    "description": "All done! Your bonus is ready to claim.",
+    "done": "All requirements met",
+    "title": "Bonus unlocked"
+  },
+  "receipt": {
+    "amount": "Amount",
+    "balance": "Added to your account balance.",
+    "heading": "Payment details",
+    "ledger": "View balance details",
+    "reference": "Reference",
+    "success": "Bonus received!",
+    "time": "Date",
+    "title": "Bonus received",
+    "view": "View receipt"
+  },
+  "retry": "Try again",
+  "rules": {
+    "accept": "Got it",
+    "changes": "The bonus amount and requirements may change before you claim.",
+    "credit": "We’ll add the bonus to your account balance when you claim it.",
+    "eligible": "Reach 100% to claim your bonus.",
+    "once": "You can claim this bonus once.",
+    "open": "Activity rules",
+    "short": "Rules"
+  },
+  "start": "Get Started",
+  "step": {
+    "title": "Step completed!"
+  },
+  "title": "Cash Bonus",
+  "unknown": {
+    "check": "Check again",
+    "help": "We can’t confirm your payment yet. Check again to see if your bonus has arrived.",
+    "title": "Has your bonus arrived?"
+  },
+  "vip": {
+    "buy": "Go to Market",
+    "current": "Your VIP level",
+    "description": "Earn VIP experience when you buy products in the Market.",
+    "done": "Reached VIP{level}",
+    "level": "VIP{level}",
+    "title": "Reach VIP{level}"
+  }
+}

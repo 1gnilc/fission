@@ -1,4 +1,12 @@
 import type { Weekday } from '#/api/core';
+import type { ReferralApi } from '#/api/core/referral';
+
+const referralTierMessageKeys = {
+  DIAMOND: 'team.referralTier.diamond',
+  GOLD: 'team.referralTier.gold',
+  PLATINUM: 'team.referralTier.platinum',
+  REGULAR: 'team.referralTier.regular',
+} as const satisfies Record<ReferralApi.Tier, string>;
 
 const weekdayMessageKeys = {
   FRIDAY: 'weekdays.FRIDAY',
@@ -10,4 +18,4 @@ const weekdayMessageKeys = {
   WEDNESDAY: 'weekdays.WEDNESDAY',
 } as const satisfies Record<Weekday, string>;
 
-export { weekdayMessageKeys };
+export { referralTierMessageKeys, weekdayMessageKeys };

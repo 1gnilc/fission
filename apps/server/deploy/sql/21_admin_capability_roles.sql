@@ -14,6 +14,7 @@ CREATE TEMPORARY TABLE admin_capability_role_seed (
 INSERT INTO admin_capability_role_seed (code, name, remark)
 VALUES
     ('admin', 'Admin 基础访问', 'Admin User 基础访问'),
+    ('cash-bonus:manage', '现金奖励活动管理', '现金奖励活动管理能力'),
     ('content:about-us:manage', 'About Us 管理', 'About Us 管理能力'),
     ('content:announcement:manage', 'Announcement 管理', 'Announcement 管理能力'),
     ('content:banner:manage', 'Banner 管理', 'Banner 管理能力'),
@@ -65,6 +66,16 @@ VALUES
     ('admin', 'POST:/sys/admin/password/update'),
     ('admin', 'POST:/sys/admin/user-info/update'),
     ('admin', 'POST:/sys/i18n-message/bundle/{category}'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/estimate'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/participants/detail/{customerId}'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/participants/export'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/participants/friends/page'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/participants/page'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/rewards/export'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/rewards/page'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/settings'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/settings/update'),
+    ('cash-bonus:manage', 'POST:/cash-bonus-admin/statistics'),
     ('content:about-us:manage', 'POST:/about-us/info'),
     ('content:about-us:manage', 'POST:/about-us/update'),
     ('content:announcement:manage', 'POST:/announcement/create'),
@@ -122,6 +133,10 @@ VALUES
     ('customer:withdrawal-account:manage', 'POST:/customer/withdrawal-account/{customerId}'),
     ('customer:withdrawal-account:manage', 'POST:/payment-bank/list'),
     ('customer', 'GET:/customer/user-info'),
+    ('customer', 'POST:/cash-bonus/claim'),
+    ('customer', 'POST:/cash-bonus/friends/page'),
+    ('customer', 'POST:/cash-bonus/join'),
+    ('customer', 'POST:/cash-bonus/progress'),
     ('customer', 'POST:/customer-ledger/page'),
     ('customer', 'POST:/customer/password/update'),
     ('customer', 'POST:/customer/payment-password/update'),
@@ -293,6 +308,15 @@ INSERT INTO admin_capability_role_menu_seed (role_code, menu_name)
 VALUES
     ('admin', 'Dashboard'),
     ('admin', 'Profile'),
+    ('cash-bonus:manage', 'CashBonus'),
+    ('cash-bonus:manage', 'CashBonusParticipants'),
+    ('cash-bonus:manage', 'CashBonusParticipantsDetail'),
+    ('cash-bonus:manage', 'CashBonusParticipantsExport'),
+    ('cash-bonus:manage', 'CashBonusRewards'),
+    ('cash-bonus:manage', 'CashBonusRewardsExport'),
+    ('cash-bonus:manage', 'CashBonusSettings'),
+    ('cash-bonus:manage', 'CashBonusSettingsEstimate'),
+    ('cash-bonus:manage', 'CashBonusSettingsUpdate'),
     ('content:about-us:manage', 'AboutUs'),
     ('content:about-us:manage', 'AboutUsUpdate'),
     ('content:about-us:manage', 'Content'),
@@ -504,7 +528,7 @@ CREATE TEMPORARY TABLE admin_capability_role_gate (
 
 INSERT INTO admin_capability_role_gate (check_value)
 SELECT CASE
-           WHEN (SELECT COUNT(*) FROM admin_capability_role_seed) = 33
+           WHEN (SELECT COUNT(*) FROM admin_capability_role_seed) = 34
             AND NOT EXISTS (
                 SELECT 1
                   FROM admin_capability_role_permission_seed seed

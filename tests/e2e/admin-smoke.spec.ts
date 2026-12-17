@@ -2078,3 +2078,36 @@ test('Customer descendants use the hidden route, paginate and export all members
     .click();
   await expect(page).toHaveURL(/\/customer\/list$/u);
 });
+
+test('Cash Bonus settings preview a draft without publishing it', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  await loginSuccessfully(page, 'admin', '123456');
+  await page.goto('/cash-bonus/settings');
+  const amount = page.getByRole('textbox', {
+    name: /Bonus amount per person|每人可领取金额/u,
+  });
+  await expect(amount).toBeVisible({ timeout: 30_000 });
+  const original = await amount.inputValue();
+  await amount.fill('720015.25');
+  const calculated = page.waitForResponse((response) =>
+    response.url().endsWith('/api/cash-bonus-admin/estimate'),
+  );
+  await page
+    .getByRole('button', { name: /Estimate payout|估算发放金额/u })
+    .click();
+  const estimate = await readApiResponse(await calculated);
+  expect(estimate.code).toBe(0);
+  await page.getByRole('button', { name: /Save settings|保存设置/u }).click();
+  const review = page.getByRole('dialog');
+  await expect(review).toContainText('720,015.25');
+  await page.screenshot({
+    animations: 'disabled',
+    path: testInfo.outputPath('cash-bonus-review.png'),
+    fullPage: true,
+  });
+  await review.getByRole('button', { name: /Cancel|取消/u }).click();
+  await page.reload();
+  await expect(amount).toHaveValue(original);
+});

@@ -929,6 +929,7 @@
       "WITHDRAWAL_RELEASE": "Withdrawal release",
       "WORK_EARNING": "Work earning",
       "LOTTERY_REWARD": "Lottery reward",
+      "CASH_BONUS": "Cash bonus",
       "COMPUTE_WALLET_IN": "Store in Compute Wallet",
       "COMPUTE_WALLET_OUT": "Take out from Compute Wallet"
     },

@@ -1,0 +1,114 @@
+{
+  "changed": {
+    "help": "请刷新查看最新金额和进度。",
+    "refresh": "刷新",
+    "title": "奖励信息已更新"
+  },
+  "claim": {
+    "pending": "领取中…",
+    "submit": "领取奖励"
+  },
+  "close": "关闭",
+  "closed": {
+    "help": "活动暂未开放。",
+    "home": "返回首页",
+    "title": "奖励暂不可领"
+  },
+  "completed": "已完成",
+  "completedSteps": "已完成的步骤",
+  "continue": "继续",
+  "failed": {
+    "help": "奖励未能存入你的账户，请重试。",
+    "title": "奖励未到账"
+  },
+  "final": {
+    "both": "完成以下两项，进度即可达到 100%，领取 {amount} 现金奖励。",
+    "done": "{tier} · {count} 位好友达到 VIP{level} 或以上",
+    "friends": "VIP{level} 及以上好友",
+    "how": "如何升到{tier}",
+    "one": "完成剩下的一项，进度即可达到 100%，领取 {amount} 现金奖励。",
+    "tier": "{tier}推荐等级",
+    "title": "最后一步！"
+  },
+  "friends": {
+    "count": "达标人数",
+    "empty": "暂无可显示的好友",
+    "level": "VIP{level} 及以上",
+    "loading": "正在加载好友…",
+    "more": "加载更多",
+    "moreFailed": "暂时无法加载好友，请重试。",
+    "pending": "未达标",
+    "qualified": "已达标",
+    "rule": "只统计你直接邀请的好友。",
+    "share": "分享你的邀请链接，邀请好友加入。",
+    "title": "已邀请的好友",
+    "unavailable": "暂时无法查看此好友名单。"
+  },
+  "ineligible": {
+    "count": "需要 {target} 位好友达标，目前已有 {count} 位。",
+    "help": "请查看当前进度和剩余条件。",
+    "title": "你的进度已更新",
+    "view": "查看进度"
+  },
+  "intro": "达到 100% 即可领取现金奖励。",
+  "invite": {
+    "description": "你直接邀请的好友中，需有 {count} 人达到 VIP{level} 或以上。",
+    "done": "已有 {count} 位好友达到 VIP{level} 或以上",
+    "finish": "再有 {count} 人达标即可完成这一步。",
+    "next": "还差 {count} 人，进度即可达到 {progress}%。",
+    "title": "邀请好友",
+    "view": "查看已邀请的好友"
+  },
+  "joinFailed": "暂时无法参与，请重试。",
+  "loadFailed": {
+    "help": "请检查网络后重试。",
+    "title": "暂时无法查看进度"
+  },
+  "loading": "正在获取进度…",
+  "name": "{amount} 现金奖励",
+  "progress": "当前进度",
+  "ready": {
+    "description": "全部完成，可以领取奖励了！",
+    "done": "已满足所有条件",
+    "title": "奖励已解锁"
+  },
+  "receipt": {
+    "amount": "到账金额",
+    "balance": "已存入你的账户余额。",
+    "heading": "到账详情",
+    "ledger": "查看余额明细",
+    "reference": "余额流水号",
+    "success": "奖励已到账！",
+    "time": "到账时间",
+    "title": "奖励已到账",
+    "view": "查看凭证"
+  },
+  "retry": "重试",
+  "rules": {
+    "accept": "知道了",
+    "changes": "领取前，奖励金额和领取条件可能调整。",
+    "credit": "领取成功后，奖励将计入你的账户余额。",
+    "eligible": "进度达到 100% 后即可领取。",
+    "once": "每人只能领取一次。",
+    "open": "活动规则",
+    "short": "规则"
+  },
+  "start": "立即参与",
+  "step": {
+    "title": "这一步已完成！"
+  },
+  "title": "现金奖励",
+  "unknown": {
+    "check": "再次查询",
+    "help": "暂时无法确认是否到账，请再次查询。",
+    "title": "奖励到账了吗？"
+  },
+  "vip": {
+    "buy": "去市场选购",
+    "current": "我的 VIP 等级",
+    "description": "在市场购买产品可获得 VIP 经验。",
+    "done": "已达到 VIP{level}",
+    "level": "VIP{level}",
+    "title": "达到 VIP{level}"
+  }
+}

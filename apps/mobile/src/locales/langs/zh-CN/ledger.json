@@ -55,6 +55,7 @@
   "transactionNo": "支付交易号",
   "transferFailedNotice": "转账失败，已释放全部预扣金额 {amount}。",
   "types": {
+    "CASH_BONUS": "现金活动奖励",
     "COMPANY_REWARD": "公司奖励",
     "DEPOSIT": "充值本金",
     "DEPOSIT_GIFT": "充值赠送",

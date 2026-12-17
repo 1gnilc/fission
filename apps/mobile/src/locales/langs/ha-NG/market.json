@@ -30,6 +30,7 @@
   "selectOrder": "Zaɓi oda",
   "invalidTransferAmount": "Shigar da adadi tsakanin ₦0.01 da ma'aunin odar da aka zaɓa.",
   "paymentPassword": "Kalmar sirrin biyan kuɗi",
+  "setPaymentPassword": "Saita kalmar sirrin biyan kuɗi kafin ka sayi samfur.",
   "paymentPasswordPrompt": "Shigar da kalmar sirrin biyan kuɗi mai lambobi shida.",
   "confirm": "Tabbatar",
   "cancel": "Soke",

@@ -26,6 +26,8 @@ describe('router setup', () => {
       'fund/withdraw',
       'fund/withdraw/records',
       'fund/ledger',
+      'cash-bonus',
+      'cash-bonus/friends',
       'lottery',
       'lottery/rewards',
       'lottery/invite',
@@ -63,6 +65,8 @@ describe('router setup', () => {
       'withdraw',
       'withdraw-records',
       'ledger',
+      'cash-bonus',
+      'cash-bonus-friends',
       'lottery',
       'lottery-rewards',
       'lottery-invite',
@@ -90,6 +94,9 @@ describe('router setup', () => {
     const children = rootRoute?.children ?? [];
     expect(
       children.find(({ name }) => name === 'market')?.meta?.requiresAuth,
+    ).toBeUndefined();
+    expect(
+      children.find(({ name }) => name === 'cash-bonus')?.meta?.requiresAuth,
     ).toBeUndefined();
     expect(
       children.find(({ name }) => name === 'market-product-orders')?.meta
@@ -122,6 +129,7 @@ describe('router setup', () => {
       'withdraw',
       'withdraw-records',
       'ledger',
+      'cash-bonus-friends',
       'lottery',
       'lottery-rewards',
       'lottery-invite',

@@ -80,6 +80,26 @@ public class SettingService {
         return parseStoredValue(key, settingDao.selectById(key.getName()));
     }
 
+    public SettingGroup readGroup(List<SettingKey<?>> keys, boolean sharedLock) {
+        var query = new LambdaQueryWrapper<SettingBo>()
+                .in(SettingBo::getName, keys.stream().map(SettingKey::getName).toList())
+                .orderByAsc(SettingBo::getName)
+                .last(sharedLock, "FOR SHARE");
+        return new SettingGroup(settingDao.selectList(query));
+    }
+
+    public final class SettingGroup {
+        private final Map<String, SettingBo> byName;
+
+        private SettingGroup(List<SettingBo> rows) {
+            byName = rows.stream().collect(Collectors.toMap(SettingBo::getName, Function.identity()));
+        }
+
+        public <T> T get(SettingKey<T> key) {
+            return parseStoredValue(key, byName.get(key.getName()));
+        }
+    }
+
     /** 查询 Reg Setting。 */
     public RegSettingVo getRegSetting() {
         RegSettingVo result = new RegSettingVo();
@@ -641,9 +661,20 @@ public class SettingService {
 
     @Transactional
     public void update(SettingKey<?> key, String canonicalValue) {
-        Preconditions.checkArgument(canonicalStoredInput(key, canonicalValue), i18nMessageService.get("system.setting.value.invalid"));
-        updateSettings(List.of(key), List.of(canonicalValue));
+        updateGroup(List.of(key), List.of(canonicalValue));
     }
+
+    @Transactional
+    public void updateGroup(List<SettingKey<?>> keys, List<String> values) {
+        Preconditions.checkArgument(keys.size() == values.size(),
+                i18nMessageService.get("system.setting.value.invalid"));
+        for (int i = 0; i < keys.size(); i++) {
+            Preconditions.checkArgument(canonicalStoredInput(keys.get(i), values.get(i)),
+                    i18nMessageService.get("system.setting.value.invalid"));
+        }
+        updateSettings(keys, values);
+    }
+
     private boolean canonicalStoredInput(SettingKey<?> key, String value) {
         try { return value != null && value.equals(formatUnknownKey(key, value)); }
         catch (IllegalArgumentException exception) { return false; }

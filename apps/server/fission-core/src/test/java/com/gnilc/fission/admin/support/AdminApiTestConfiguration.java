@@ -115,6 +115,8 @@ public class AdminApiTestConfiguration {
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/20_admin_operations.sql"))
                     .execute(dataSource);
+            new ResourceDatabasePopulator(new ClassPathResource("sql/schema/20_cash_bonus.sql"))
+                    .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/20_compute_wallet.sql"))
                     .execute(dataSource);
             new ResourceDatabasePopulator(new ClassPathResource("sql/schema/20_lottery.sql"))

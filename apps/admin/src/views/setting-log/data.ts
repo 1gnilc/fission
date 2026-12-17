@@ -3,6 +3,31 @@ import type { VxeTableGridColumns } from '#/adapter/vxe-table';
 import type { SettingApi } from '#/api';
 
 import { $t } from '#/locales';
+import {
+  formatCashBonusSettingName,
+  formatCashBonusSettingValue,
+  settingDefinitions,
+} from '#/views/cash-bonus/settings/data';
+
+function cashBonusSettingField(name: string) {
+  return settingDefinitions.find((setting) => setting.name === name)?.field;
+}
+
+function settingLabel(name: string) {
+  const field = cashBonusSettingField(name);
+  return field
+    ? $t('cash-bonus.settings.logLabel', {
+        field: formatCashBonusSettingName(field),
+      })
+    : name;
+}
+
+function settingValue(name: string, value: null | string) {
+  const field = cashBonusSettingField(name);
+  return field && value !== null
+    ? formatCashBonusSettingValue(field, value)
+    : (value ?? '');
+}
 
 export function useGridFormSchema(): VbenFormSchema[] {
   return [
@@ -10,7 +35,12 @@ export function useGridFormSchema(): VbenFormSchema[] {
       component: 'Select',
       componentProps: {
         clearable: true,
+        filterable: true,
         options: [
+          ...settingDefinitions.map(({ name }) => ({
+            label: settingLabel(name),
+            value: name,
+          })),
           {
             label: 'COMPUTE_WALLET_EARNING_TIERS',
             value: 'COMPUTE_WALLET_EARNING_TIERS',
@@ -63,16 +93,19 @@ export function useColumns(): VxeTableGridColumns<SettingApi.SettingLog> {
   return [
     {
       field: 'name',
+      formatter: ({ row }) => settingLabel(row.name),
       minWidth: 240,
       title: $t('page.settingLog.table.name'),
     },
     {
       field: 'oldValue',
+      formatter: ({ row }) => settingValue(row.name, row.oldValue),
       minWidth: 150,
       title: $t('page.settingLog.table.oldValue'),
     },
     {
       field: 'newValue',
+      formatter: ({ row }) => settingValue(row.name, row.newValue),
       minWidth: 150,
       title: $t('page.settingLog.table.newValue'),
     },

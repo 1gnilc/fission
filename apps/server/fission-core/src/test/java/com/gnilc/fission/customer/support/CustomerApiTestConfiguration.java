@@ -39,7 +39,7 @@ public class CustomerApiTestConfiguration {
             "18_content.sql",
             "19_market.sql",
             "20_admin_operations.sql",
-            "20_compute_wallet.sql", "20_lottery.sql",
+            "20_cash_bonus.sql", "20_compute_wallet.sql", "20_lottery.sql",
             "21_admin_capability_roles.sql"
     };
 

@@ -55,6 +55,7 @@
   "transactionNo": "Payment Transaction Number",
   "transferFailedNotice": "Transfer kùnà, a sì ti tú gbogbo iye tí a dì mú {amount} sílẹ̀.",
   "types": {
+    "CASH_BONUS": "Ẹ̀bùn owó",
     "COMPANY_REWARD": "Ẹ̀san ilé-iṣẹ́",
     "DEPOSIT": "Owó fífi kún",
     "DEPOSIT_GIFT": "Ẹ̀bùn fífi owó kún",

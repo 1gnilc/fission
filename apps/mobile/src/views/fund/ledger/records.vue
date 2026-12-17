@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import { formatDateTime } from '@vben/utils';
 
@@ -43,7 +43,7 @@ const WITHDRAWAL_RECORD_TAB_IDS = [
 type WithdrawalRecordTabId = (typeof WITHDRAWAL_RECORD_TAB_IDS)[number];
 type RecordTabId =
   | 'ALL'
-  | 'ledger'
+  | 'CASH_BONUS'
   | FinanceApi.DepositStatus
   | WithdrawalRecordTabId;
 
@@ -126,6 +126,7 @@ function createTabState(): RecordTabState {
 
 const { locale, t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const recordTabs = computed<RecordTab[]>(() => {
   if (props.kind === 'deposit') {
     return [
@@ -158,12 +159,35 @@ const recordTabs = computed<RecordTab[]>(() => {
   return [
     {
       emptyKey: 'ledger.noBalanceRecords',
-      id: 'ledger',
-      labelKey: 'ledger.balanceDetails',
+      id: 'ALL',
+      labelKey: 'ledger.statuses.all',
+    },
+    {
+      emptyKey: 'ledger.noBalanceRecords',
+      id: 'CASH_BONUS',
+      labelKey: ledgerTypeMessageKeys.CASH_BONUS,
     },
   ];
 });
-const activeTab = ref<RecordTabId>(props.kind === 'ledger' ? 'ledger' : 'ALL');
+const businessRecordTab = ref<RecordTabId>('ALL');
+const activeTab = computed<RecordTabId>({
+  get: () => {
+    if (props.kind !== 'ledger') return businessRecordTab.value;
+    return route.query.type === 'CASH_BONUS' ? 'CASH_BONUS' : 'ALL';
+  },
+  set: (tabId) => {
+    if (props.kind !== 'ledger') {
+      businessRecordTab.value = tabId;
+      return;
+    }
+    void router.replace({
+      query: {
+        ...route.query,
+        type: tabId === 'CASH_BONUS' ? tabId : undefined,
+      },
+    });
+  },
+});
 const detailOpen = ref(false);
 const detailLoading = ref(false);
 const detailError = ref(false);
@@ -174,7 +198,7 @@ const withdrawalDetail = ref<FinanceApi.Withdrawal>();
 const continuing = ref(false);
 const recordTabIds = new Set<RecordTabId>([
   'ALL',
-  'ledger',
+  'CASH_BONUS',
   ...FinanceApi.DepositStatuses,
   ...WITHDRAWAL_RECORD_TAB_IDS,
 ]);
@@ -312,6 +336,7 @@ async function requestPage(tabId: RecordTabId, currentPage: number) {
   const page = await getCustomerLedgerPage({
     currentPage,
     pageSize: PAGE_SIZE,
+    ...(tabId === 'CASH_BONUS' ? { type: tabId } : {}),
   });
   return {
     ...page,
@@ -348,6 +373,31 @@ async function loadTab(tabId: RecordTabId, refresh = false) {
 
 function refreshTab(tabId: RecordTabId) {
   return loadTab(tabId, true);
+}
+
+function onLedgerTabKeydown(event: KeyboardEvent) {
+  const { key, target } = event;
+  if (
+    props.kind !== 'ledger' ||
+    !(target instanceof HTMLElement) ||
+    target.getAttribute('role') !== 'tab' ||
+    !['ArrowLeft', 'ArrowRight', 'End', 'Home'].includes(key)
+  )
+    return;
+
+  const tabs = [
+    ...(target.parentElement?.querySelectorAll<HTMLElement>('[role="tab"]') ??
+      []),
+  ];
+  const destination = { End: tabs.at(-1), Home: tabs[0] };
+  const next =
+    key === 'End' || key === 'Home'
+      ? destination[key]
+      : tabs.find((tab) => tab !== target);
+  if (!next) return;
+  event.preventDefault();
+  next.click();
+  next.focus();
 }
 
 async function openRecordDetail(record: DisplayRecord) {
@@ -422,13 +472,14 @@ onMounted(() => {
     :lazy-render="false"
     :ellipsis="false"
     swipeable
+    @keydown="onLedgerTabKeydown"
   >
     <van-tab
       v-for="tab in recordTabs"
       :key="tab.id"
       :name="tab.id"
       :title="t(tab.labelKey)"
-      :title-class="props.kind === 'ledger' ? undefined : 'ledger-records__tab'"
+      title-class="ledger-records__tab"
     >
       <section
         v-if="activeTab === tab.id"
@@ -749,10 +800,6 @@ onMounted(() => {
     min-height: 0;
   }
 
-  &--ledger :deep(.van-tabs__wrap) {
-    display: none;
-  }
-
   :deep(.van-tabs__wrap) {
     position: sticky;
     top: calc(var(--van-nav-bar-height) + env(safe-area-inset-top));
@@ -804,11 +851,6 @@ onMounted(() => {
   &__panel {
     min-height: calc(100dvh - var(--van-nav-bar-height) - 72px);
     padding: 8px var(--page-inset) max(24px, env(safe-area-inset-bottom));
-  }
-
-  &--ledger &__panel {
-    min-height: calc(100dvh - var(--van-nav-bar-height));
-    padding-top: 16px;
   }
 
   &--embedded &__panel {

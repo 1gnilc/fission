@@ -29,6 +29,7 @@ export namespace FinanceApi {
   export const LedgerTypes = [
     'COMPANY_REWARD',
     'LOTTERY_REWARD',
+    'CASH_BONUS',
     'DEPOSIT',
     'DEPOSIT_GIFT',
     'WITHDRAWAL_HOLD',

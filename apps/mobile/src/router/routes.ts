@@ -86,6 +86,18 @@ export const routes: RouteRecordRaw[] = [
         path: 'fund/ledger',
       },
       {
+        component: () => import('#/views/cash-bonus/index.vue'),
+        meta: { title: 'cashBonus.title' },
+        name: 'cash-bonus',
+        path: 'cash-bonus',
+      },
+      {
+        component: () => import('#/views/cash-bonus/friends.vue'),
+        meta: { requiresAuth: true, title: 'cashBonus.friends.title' },
+        name: 'cash-bonus-friends',
+        path: 'cash-bonus/friends',
+      },
+      {
         component: () => import('#/views/lottery/index.vue'),
         meta: { requiresAuth: true, title: 'lottery.title' },
         name: 'lottery',

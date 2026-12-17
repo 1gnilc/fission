@@ -7,6 +7,8 @@ import com.gnilc.fission.context.UserContextService;
 import com.gnilc.fission.customer.dao.CustomerDao;
 import com.gnilc.fission.customer.entity.bo.CustomerBo;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /** 将可信 Access Identity 解析为 Customer，并统一执行 Customer 查询前置校验。 */
 @Service
@@ -27,7 +29,16 @@ public class CustomerContextService {
 
     /** 获取当前 Access Identity 对应的已启用 Customer。 */
     public CustomerBo requireCurrentCustomer() {
-        CustomerBo customer = findCurrentCustomer();
+        return requireCurrentCustomer(false);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CustomerBo requireCurrentCustomerForUpdate() {
+        return requireCurrentCustomer(true);
+    }
+
+    private CustomerBo requireCurrentCustomer(boolean lock) {
+        CustomerBo customer = findCurrentCustomer(lock);
         Preconditions.checkCondition(customer != null,
                 i18nMessageService.get("system.customer.notFound"));
         return customer;
@@ -35,8 +46,13 @@ public class CustomerContextService {
 
     /** 查询当前已启用 Customer；Access Identity 尚未绑定 Customer 时返回 {@code null}。 */
     public CustomerBo findCurrentCustomer() {
+        return findCurrentCustomer(false);
+    }
+
+    private CustomerBo findCurrentCustomer(boolean lock) {
         CustomerBo customer = customerDao.selectOne(new LambdaQueryWrapper<CustomerBo>()
-                .eq(CustomerBo::getUserId, userContextService.getUserId()));
+                .eq(CustomerBo::getUserId, userContextService.getUserId())
+                .last(lock, "FOR UPDATE"));
         Preconditions.checkCondition(customer == null || Boolean.TRUE.equals(customer.getStatus()),
                 i18nMessageService.get("system.customer.login.disabled"));
         return customer;

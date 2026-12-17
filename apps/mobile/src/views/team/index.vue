@@ -8,8 +8,10 @@ import { useRouter } from 'vue-router';
 import { formatDateTime } from '@vben/utils';
 
 import { getTeamCustomers, getTeamOverview } from '#/api/core';
+import { ReferralApi } from '#/api/core/referral';
 import EmptyState from '#/components/empty-state/index.vue';
 import NavBar from '#/components/nav-bar/index.vue';
+import { referralTierMessageKeys } from '#/locales/message-keys';
 import { formatNairaString } from '#/utils/money';
 
 type TeamLevel = 1 | 2 | 3;
@@ -159,13 +161,10 @@ function formatAmount(value: string) {
 }
 
 function formatReferralTier(value: string) {
-  const tierKeys: Record<string, string> = {
-    diamond: 'team.referralTier.diamond',
-    gold: 'team.referralTier.gold',
-    platinum: 'team.referralTier.platinum',
-    regular: 'team.referralTier.regular',
-  };
-  return t(tierKeys[value.toLowerCase()] ?? 'team.referralTier.regular');
+  const candidate = value.toUpperCase();
+  const tier =
+    ReferralApi.Tiers.find((item) => item === candidate) ?? 'REGULAR';
+  return t(referralTierMessageKeys[tier]);
 }
 
 async function loadOverview() {

@@ -214,6 +214,9 @@ async function loadMarket() {
     const [nextProducts] = await Promise.all([
       getProductList(),
       loadSummaries(),
+      auth.authenticated && auth.userInfo?.paymentPasswordSet === undefined
+        ? auth.getUserInfo()
+        : undefined,
     ]);
     products.value = nextProducts;
   } catch {
@@ -282,6 +285,11 @@ async function startWork(product: Product) {
 
 async function openPurchase(product: Product) {
   if (marketBusy.value || !(await requireAuthentication())) return;
+  if (auth.userInfo?.paymentPasswordSet === false) {
+    showToast({ message: t('market.setPaymentPassword'), type: 'fail' });
+    await router.push({ name: 'security-payment-password' });
+    return;
+  }
   openPaymentPassword({ kind: 'purchase', product });
 }
 

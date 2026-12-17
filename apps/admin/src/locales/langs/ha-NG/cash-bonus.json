@@ -1,0 +1,119 @@
+{
+  "estimate": {
+    "eligible": "Kwastomomin da suka cancanta kuma ba su karɓa ba",
+    "failed": "An kasa ƙididdige kuɗin da za a biya. Sake gwadawa.",
+    "hint": "Ana amfani da saitunan da kake gyarawa. An haɗa masu cancanta da ba su shiga ba tukuna. An cire waɗanda suka riga suka karɓi kyautar.",
+    "recalculate": "Sake ƙididdige hasashe",
+    "run": "Ƙididdige kuɗin da za a biya",
+    "title": "Hasashen kuɗin da za a biya"
+  },
+  "export": {
+    "button": "Fitar da Excel",
+    "description": "Fayil ɗin Excel zai ƙunshi duk bayanai {count} da suka dace da matatun da aka yi amfani da su.",
+    "failed": "An kasa fitar da fayil. Sake gwadawa.",
+    "title": "Fitar da {title}"
+  },
+  "fields": {
+    "actions": "Ayyuka",
+    "customerId": "Lambar kwastoma",
+    "enabled": "Halin kamfen",
+    "finalFriendCount": "Aiki na 3 · Abokan da suka cancanta",
+    "finalFriendsAtVip": "Aiki na 3 · {level} ko sama",
+    "finalInviteCount": "Aiki na 3 · Adadin abokan da ake buƙata",
+    "finalVipLevel": "Aiki na 3 · Mafi ƙarancin matakin VIP na abokai",
+    "invitationFriendCount": "Aiki na 2 · Abokan da suka cancanta",
+    "invitationFriendsAtVip": "Aiki na 2 · {level} ko sama",
+    "inviteCount": "Aiki na 2 · Adadin abokan da ake buƙata",
+    "inviteVipLevel": "Aiki na 2 · Mafi ƙarancin matakin VIP na abokai",
+    "joinedAt": "Lokacin shiga",
+    "ledgerId": "Lambar rajistar ma'auni",
+    "paidAmount": "Adadin da aka biya",
+    "paidAt": "Lokacin biya",
+    "phone": "Lambar waya",
+    "progress": "Ci gaban yanzu",
+    "referralTier": "Matakin gayyata",
+    "requiredReferralTier": "Aiki na 3 · Mafi ƙarancin matakin gayyata",
+    "requiredVipLevel": "Aiki na 1 · Mafi ƙarancin matakin VIP",
+    "rewardAmount": "Adadin kyauta ga kowane mutum",
+    "rewardId": "Lambar biyan kuɗi",
+    "status": "Matakin kamfen"
+  },
+  "friends": {
+    "accountStatus": "Halin asusu",
+    "active": "Yana aiki",
+    "disabled": "An kashe",
+    "empty": "Wannan kwastoman bai gayyaci kowa kai tsaye ba.",
+    "excluded": "Ba a ƙirga ba",
+    "loadFailed": "An kasa loda abokan da aka gayyata kai tsaye.",
+    "qualified": "Ya cancanta",
+    "title": "Abokan da aka gayyata kai tsaye",
+    "unqualified": "Bai cancanta ba tukuna"
+  },
+  "participants": {
+    "close": "Rufe bayanan shiga",
+    "currentAndRequired": "{current} · Ana buƙatar {required}",
+    "currentQualification": "Membobinci da gayyatar yanzu",
+    "detail": "Bayanan shiga",
+    "detailFailed": "An kasa loda bayanan shiga.",
+    "empty": "Babu mahalarta da suka dace da binciken.",
+    "loadFailed": "An kasa loda mahalarta.",
+    "payment": "An karɓi kyauta",
+    "resetFilters": "Sake saita matatu",
+    "taskField": "{task} · {field}",
+    "statisticsFailed": "An kasa loda ƙididdigar kamfen.",
+    "title": "Masu shiga",
+    "viewDetail": "Duba bayanai"
+  },
+  "rewards": {
+    "empty": "Babu biyan kuɗin da ya dace da binciken.",
+    "loadFailed": "An kasa loda bayanan biyan kuɗi.",
+    "maxAmount": "Mafi girman adadin biyan kuɗi",
+    "minAmount": "Mafi ƙarancin adadin biyan kuɗi",
+    "title": "Biyan kyauta"
+  },
+  "settings": {
+    "availability": "Rufewa na dakatar da sabon shiga da karɓar kyauta. Idan an sake buɗewa, ana amfani da saitunan yanzu da ayyukan kwastomomi.",
+    "closing": "Za a ɓoye hanyar shiga a shafin gida. Kwastomomi za su jira kafin su shiga ko su karɓa. Za su iya duba rasit ɗin kuɗin da aka biya.",
+    "closeTitle": "A rufe kamfen ɗin kyautar kuɗi?",
+    "confirmClose": "Tabbatar da rufewa",
+    "confirmSave": "Tabbatar da ajiyewa",
+    "confirmTitle": "Tabbatar da canje-canjen saituna",
+    "disabled": "A rufe",
+    "discard": "Yi watsi da canje-canje",
+    "effectTitle": "Tasirin canje-canje",
+    "enabled": "A buɗe",
+    "groups": {
+      "final": "Aiki na 3",
+      "invitation": "Aiki na 2",
+      "member": "Aiki na 1",
+      "reward": "Adadin kyauta da buɗewar kamfen"
+    },
+    "impact": "Bayan ajiyewa, sabbin saituna za su fara aiki nan take ga kwastomomin da ba su karɓi kyautar ba tukuna.",
+    "loadFailed": "An kasa loda saitunan kyauta.",
+    "logLabel": "Kyautar kuɗi · {field}",
+    "save": "Ajiye saituna",
+    "saveFailed": "An kasa ajiyewa. Canje-canjenka suna nan. Sake gwadawa.",
+    "saved": "An ajiye saitunan kyauta.",
+    "title": "Saitunan kyautar kuɗi"
+  },
+  "statistics": {
+    "paidCount": "Kwastomomin da aka biya",
+    "participantCount": "Jimillar mahalarta",
+    "readyCount": "Sun shirya karɓa",
+    "title": "Ƙididdigar kamfen",
+    "todayPaidAmount": "Kuɗin da aka biya yau",
+    "todayParticipantCount": "Waɗanda suka shiga yau",
+    "totalPaidAmount": "Jimillar kuɗin da aka biya"
+  },
+  "status": {
+    "FINAL": "Aiki na 3",
+    "INVITE": "Aiki na 2",
+    "PAID": "An karɓa",
+    "READY": "A shirye don karɓa",
+    "VIP": "Aiki na 1"
+  },
+  "validation": {
+    "amount": "Shigar da adadin da ya fi sifili da lambobi har biyu bayan aya.",
+    "count": "Shigar da cikakkiyar lamba daga 1 zuwa 2,147,483,647."
+  }
+}

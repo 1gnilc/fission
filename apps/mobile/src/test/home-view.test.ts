@@ -1,13 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createApp, nextTick } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
 import { createPinia, setActivePinia } from 'pinia';
 import { PullRefresh, Swipe, SwipeItem } from 'vant';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupI18n } from '#/locales';
-import { useHomeStore, usePreferences } from '#/stores';
+import { useAuthStore, useHomeStore, usePreferences } from '#/stores';
 import NoticeDialog from '#/views/components/notice/index.vue';
 import HomeView from '#/views/home/index.vue';
 
@@ -18,7 +18,15 @@ const api = vi.hoisted(() => ({
   getEnabledNewsPage: vi.fn(),
 }));
 
+const bonusApi = vi.hoisted(() => ({
+  getCashBonusOffer: vi.fn(),
+  getCashBonusProgress: vi.fn(),
+  claimCashBonus: vi.fn(),
+  joinCashBonus: vi.fn(),
+}));
+
 vi.mock('#/api/core', () => api);
+vi.mock('#/api/core/cash-bonus', () => bonusApi);
 
 const banners = [
   {
@@ -63,7 +71,18 @@ function createHomeRouter() {
     history: createMemoryHistory(),
     routes: [
       { component: HomeView, name: 'home', path: '/', meta: { tabbar: true } },
+      {
+        component: () => import('#/views/cash-bonus/index.vue'),
+        name: 'cash-bonus',
+        path: '/cash-bonus',
+      },
       { component: { template: '<main />' }, name: 'invite', path: '/invite' },
+      { component: { template: '<main />' }, name: 'login', path: '/login' },
+      {
+        component: { template: '<main />' },
+        name: 'cash-bonus-friends',
+        path: '/cash-bonus/friends',
+      },
       {
         component: { template: '<main />' },
         name: 'lottery',
@@ -101,6 +120,11 @@ function createHomeRouter() {
 describe('home view', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    bonusApi.getCashBonusOffer.mockResolvedValue({
+      currency: 'NGN',
+      enabled: false,
+      rewardAmount: '1000000.00',
+    });
     api.getEnabledBanners.mockResolvedValue(banners);
     api.getEnabledNewsPage.mockResolvedValue({
       currentPage: 1,
@@ -111,6 +135,193 @@ describe('home view', () => {
     });
     api.getApplicableAnnouncements.mockResolvedValue([announcement]);
     api.getCustomerSupportSettings.mockResolvedValue(supportSettings);
+  });
+
+  it('opens the Cash Bonus after all announcements and remembers dismissal across Home visits', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    bonusApi.getCashBonusOffer.mockResolvedValue({
+      currency: 'NGN',
+      enabled: true,
+      rewardAmount: '1250000.00',
+    });
+    api.getApplicableAnnouncements.mockResolvedValue([
+      announcement,
+      secondAnnouncement,
+    ]);
+    const i18n = await setupI18n(createApp(HomeView));
+    const router = createHomeRouter();
+    await router.push('/');
+    const options = {
+      global: { plugins: [pinia, i18n, router], stubs: { NavBar: true } },
+    };
+    const wrapper = mount(HomeView, options);
+    await flushPromises();
+    expect(wrapper.find('dialog[open]').exists()).toBe(false);
+    expect(wrapper.get('.cash-bonus-promotion').text()).toContain('₦1,250,000');
+
+    const notice = wrapper.findComponent(NoticeDialog);
+    notice.vm.$emit('acknowledge');
+    await nextTick();
+    expect(wrapper.find('dialog[open]').exists()).toBe(false);
+    notice.vm.$emit('acknowledge');
+    await nextTick();
+    expect(wrapper.get('dialog[open]').text()).toContain('Get Started');
+
+    await wrapper
+      .get('dialog[open] button[aria-label="Close"]')
+      .trigger('click');
+    expect(wrapper.find('dialog[open]').exists()).toBe(false);
+    wrapper.findComponent(PullRefresh).vm.$emit('refresh');
+    await flushPromises();
+    expect(wrapper.find('dialog[open]').exists()).toBe(false);
+    wrapper.unmount();
+
+    const revisit = mount(HomeView, options);
+    await flushPromises();
+    expect(revisit.get('.cash-bonus-promotion').text()).toContain(
+      'Get Started',
+    );
+    expect(revisit.find('dialog[open]').exists()).toBe(false);
+    await revisit.get('.cash-bonus-promotion').trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('login');
+    expect(bonusApi.joinCashBonus).not.toHaveBeenCalled();
+    revisit.unmount();
+  });
+
+  it('keeps the promotion available after an announcement error and remembers each account separately', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const auth = useAuthStore();
+    const offer = {
+      currency: 'NGN',
+      enabled: true,
+      rewardAmount: '1000000.00',
+    };
+    api.getApplicableAnnouncements.mockRejectedValueOnce(new Error('offline'));
+    bonusApi.getCashBonusOffer.mockResolvedValue(offer);
+    const router = createHomeRouter();
+    await router.push('/');
+    const i18n = await setupI18n(createApp(HomeView));
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia, i18n, router], stubs: { NavBar: true } },
+    });
+    await flushPromises();
+    const close = () =>
+      wrapper.get('dialog[open] button[aria-label="Close"]').trigger('click');
+    async function switchAccount(invitationCode: string) {
+      auth.$reset();
+      bonusApi.getCashBonusProgress.mockResolvedValue({
+        ...offer,
+        invitationCode,
+        status: 'NEW',
+      });
+      auth.setAccessToken('session');
+      await flushPromises();
+    }
+    expect(wrapper.find('.home-page__announcement-state').exists()).toBe(true);
+    await close();
+    await switchAccount('100001');
+    await close();
+    await switchAccount('100002');
+    await close();
+    await switchAccount('100001');
+    expect(wrapper.find('dialog[open]').exists()).toBe(false);
+    expect(bonusApi.joinCashBonus).not.toHaveBeenCalled();
+    bonusApi.joinCashBonus.mockResolvedValueOnce({
+      ...offer,
+      invitationCode: '100001',
+      status: 'VIP',
+      progress: 90,
+      vipLevel: 0,
+      requiredVipLevel: 1,
+    });
+    await wrapper.get('.cash-bonus-promotion').trigger('click');
+    expect(bonusApi.joinCashBonus).toHaveBeenCalledOnce();
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.name).toBe('cash-bonus'),
+    );
+    wrapper.unmount();
+  });
+
+  it('requires review after a fast homepage claim finds changed bonus settings', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    useAuthStore().setAccessToken('current-customer-token');
+    api.getApplicableAnnouncements.mockResolvedValue([]);
+    const ready = {
+      currency: 'NGN',
+      enabled: true,
+      invitationCode: '100001',
+      finalInviteCount: 5,
+      finalQualifiedFriendCount: 5,
+      finalVipLevel: 5,
+      inviteCount: 20,
+      inviteVipLevel: 1,
+      meetsReferralTier: true,
+      progress: 100,
+      qualifiedFriendCount: 20,
+      referralTier: 'DIAMOND',
+      requiredReferralTier: 'DIAMOND',
+      requiredVipLevel: 1,
+      rewardAmount: '1000000.00',
+      settingsFingerprint: 'old-settings',
+      status: 'READY',
+    };
+    const updated = {
+      ...ready,
+      rewardAmount: '1250000.00',
+      settingsFingerprint: 'new-settings',
+    };
+    bonusApi.getCashBonusProgress
+      .mockResolvedValueOnce(ready)
+      .mockResolvedValue(updated);
+    bonusApi.claimCashBonus.mockResolvedValueOnce({
+      ...updated,
+      outcome: 'CHANGED',
+    });
+    const i18n = await setupI18n(createApp(HomeView));
+    const router = createHomeRouter();
+    await router.push('/');
+    const wrapper = mount(RouterView, {
+      global: { plugins: [pinia, i18n, router], stubs: { NavBar: true } },
+    });
+    await flushPromises();
+
+    expect(wrapper.get('dialog[open] .van-button').text()).toBe('Claim Bonus');
+    expect(wrapper.get('.cash-bonus-promotion').text()).toContain(
+      'Claim Bonus',
+    );
+    expect(wrapper.find('a[href="/cash-bonus/friends"]').exists()).toBe(false);
+    await wrapper.get('dialog[open] .van-button').trigger('click');
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.name).toBe('cash-bonus'),
+    );
+    await flushPromises();
+    expect(bonusApi.claimCashBonus).toHaveBeenCalledWith(
+      'old-settings',
+      expect.any(AbortSignal),
+    );
+    expect(wrapper.get('dialog[open]').text()).toContain(
+      'Bonus details changed',
+    );
+    expect(
+      wrapper
+        .get('.cash-bonus-hero .cash-bonus-gold-button')
+        .attributes('disabled'),
+    ).toBeDefined();
+
+    await wrapper.get('dialog[open] .van-button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('dialog[open]').exists()).toBe(false);
+    expect(wrapper.get('.cash-bonus-hero').text()).toContain('₦1,250,000');
+    expect(
+      wrapper
+        .get('.cash-bonus-hero .cash-bonus-gold-button')
+        .attributes('disabled'),
+    ).toBeUndefined();
+    wrapper.unmount();
   });
 
   it('does not pull the page down while initial requests are pending', async () => {

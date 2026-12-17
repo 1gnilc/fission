@@ -30,6 +30,7 @@
   "selectOrder": "选择订单",
   "invalidTransferAmount": "请输入 0.01 元至所选订单收益余额之间的金额。",
   "paymentPassword": "支付密码",
+  "setPaymentPassword": "请先设置支付密码再购买产品",
   "paymentPasswordPrompt": "请输入六位支付密码以继续。",
   "confirm": "确认",
   "cancel": "取消",

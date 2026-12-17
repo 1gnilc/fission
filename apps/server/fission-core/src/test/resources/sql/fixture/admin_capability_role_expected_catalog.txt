@@ -1,6 +1,15 @@
 # Exact built-in Admin Role catalog approved in Issue #54.
 M|admin|Dashboard
 M|admin|Profile
+M|cash-bonus:manage|CashBonus
+M|cash-bonus:manage|CashBonusParticipants
+M|cash-bonus:manage|CashBonusParticipantsDetail
+M|cash-bonus:manage|CashBonusParticipantsExport
+M|cash-bonus:manage|CashBonusRewards
+M|cash-bonus:manage|CashBonusRewardsExport
+M|cash-bonus:manage|CashBonusSettings
+M|cash-bonus:manage|CashBonusSettingsEstimate
+M|cash-bonus:manage|CashBonusSettingsUpdate
 M|content:about-us:manage|AboutUs
 M|content:about-us:manage|AboutUsUpdate
 M|content:about-us:manage|Content
@@ -176,6 +185,16 @@ P|admin|POST:/image/presign
 P|admin|POST:/sys/admin/password/update
 P|admin|POST:/sys/admin/user-info/update
 P|admin|POST:/sys/i18n-message/bundle/{category}
+P|cash-bonus:manage|POST:/cash-bonus-admin/estimate
+P|cash-bonus:manage|POST:/cash-bonus-admin/participants/detail/{customerId}
+P|cash-bonus:manage|POST:/cash-bonus-admin/participants/export
+P|cash-bonus:manage|POST:/cash-bonus-admin/participants/friends/page
+P|cash-bonus:manage|POST:/cash-bonus-admin/participants/page
+P|cash-bonus:manage|POST:/cash-bonus-admin/rewards/export
+P|cash-bonus:manage|POST:/cash-bonus-admin/rewards/page
+P|cash-bonus:manage|POST:/cash-bonus-admin/settings
+P|cash-bonus:manage|POST:/cash-bonus-admin/settings/update
+P|cash-bonus:manage|POST:/cash-bonus-admin/statistics
 P|content:about-us:manage|POST:/about-us/info
 P|content:about-us:manage|POST:/about-us/update
 P|content:announcement:manage|POST:/announcement/create
@@ -226,6 +245,10 @@ P|customer:withdrawal-account:manage|POST:/customer/withdrawal-account/save
 P|customer:withdrawal-account:manage|POST:/customer/withdrawal-account/{customerId}
 P|customer:withdrawal-account:manage|POST:/payment-bank/list
 P|customer|GET:/customer/user-info
+P|customer|POST:/cash-bonus/claim
+P|customer|POST:/cash-bonus/friends/page
+P|customer|POST:/cash-bonus/join
+P|customer|POST:/cash-bonus/progress
 P|customer|POST:/customer-ledger/page
 P|customer|POST:/customer/password/update
 P|customer|POST:/customer/payment-password/update
@@ -386,6 +409,7 @@ P|setting:referral-rules:manage|POST:/setting/referral-level/update
 P|statistics:viewer|POST:/statistics/overview
 P|statistics:viewer|POST:/statistics/range
 R|admin|Admin 基础访问|Admin User 基础访问
+R|cash-bonus:manage|现金奖励活动管理|现金奖励活动管理能力
 R|content:about-us:manage|About Us 管理|About Us 管理能力
 R|content:announcement:manage|Announcement 管理|Announcement 管理能力
 R|content:banner:manage|Banner 管理|Banner 管理能力
