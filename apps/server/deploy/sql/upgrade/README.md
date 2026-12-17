@@ -6,15 +6,27 @@
 
 | 目录 | 内容 | 选择依据 |
 | --- | --- | --- |
-| [baselines/](baselines/) | 已核对生产副本的专用升级与核对记录 | `qint_0909_1`、`qint_0912`、`qint_0917`、`qint_0922`、`qint_0928`、[`qint_1215`](#qint_1215-升级) 的实际结构 |
+| [baselines/](baselines/) | 已核对生产副本的专用升级与核对记录 | `qint_0909_1`、`qint_0912`、`qint_0917`、`qint_0922`、`qint_0928`、[`qint_1215`](#qint_1215-升级)、[`qint_1216`](#qint_1216-升级) 的实际结构 |
 | [payment/](payment/) | 支付 Provider、查询地址、通道编码和银行同步增量 | 已完成的支付结构升级步骤 |
 | [compute-wallet/](compute-wallet/README.md) | 算力钱包首次安装 | 当前库尚无算力钱包字段和记录表 |
 | [lottery/](lottery/README.md) | 抽奖首次安装及旧抽奖表升级 | 是否已安装抽奖、期次是否仍用 `name`、号码是否已有 `number` 列 |
 | [vip-level/](#vip-等级与收益产品) | VIP 等级与收益产品升级、历史经验补计 | 尚未安装 VIP 等级，或已安装但尚无收益加成字段 |
+| [现金奖励活动](#现金奖励活动) | 参与、发奖和活动管理 | 已完成 VIP 等级及收益加成升级 |
 
 从 `qint_0928` 基线升级到 2026-09-28 发布版本时，参照 [核对记录与四文件执行顺序](baselines/2026-09-28-qint-0928-baseline.md)。该版本交付包中的 `upgrade-sql/upgrade.sql` 已合并所需步骤，执行后不要再运行各个源脚本。
 
 结构和权限升级均先停止应用写入并备份，使用 mysql 客户端选择目标库，不加 `--force`。MySQL DDL 会隐式提交；中途失败时停止核对，不靠整体事务回滚或跳过错误重跑。下文的历史验证数据仅属于对应副本，不作为其他数据库的版本证明。
+
+## qint_1216 升级
+
+适用于仍使用产品和产品流水 `level`、旧团队查询及工作接口权限的库。升级前有 33 个有效内置角色，尚未安装团队成员菜单、VIP 等级和现金奖励。脚本根据结构和权限检查基线，不限制数据库名称。
+
+1. 停写、备份后，在独立的 mysql 会话中选定目标库，一次执行 [qint_1216 增量升级](baselines/2026-12-17-qint-1216-upgrade.sql)。该脚本已包含团队成员、产品排序和限购、VIP 等级与加成、现金奖励及对应权限。不要再执行 qint_1215、单项结构升级、`20_cash_bonus.sql` 或全量角色目录。重复执行会被前置检查拒绝。
+2. 核对末尾订单和流水汇总、空的 VIP 规则表及关闭的活动开关。使用独立 Redis 或清理目标环境的 `sys:admin:menu-access-codes:*` 和 `sys:admin:menu-routes:*` 缓存，再启动匹配版本。保留原用户角色分配。
+3. 由具备客户运营设置管理权限的管理员在「系统管理 → VIP 等级设置」保存全部十档累计经验门槛和收益加成比例。门槛须为正且严格递增，加成比例在 0% 至 100% 之间且逐级不降低，可全为零。
+4. 保持购买暂停，按下文「VIP 等级与收益产品」第 3、4 步执行并复核[历史经验补计](vip-level/2026-12-15-vip-experience-backfill.sql)。补计不会补发历史加成。由有权管理员另行授予所需运营人员 `cash-bonus:manage`，核对活动设置和奖励支出预估后再决定是否开启。
+
+本地 MySQL 8.0.37 副本已通过备份恢复、升级及重复执行拒绝验证。升级后字段与当前初始化一致，保留原有两个产品关联索引。34 个内置角色、239 项接口授权和 182 项菜单授权与角色目录一致。
 
 ## qint_1215 升级
 
@@ -51,6 +63,21 @@
    ```
 
 4. 在恢复购买前核对累计经验及等级。上线前购买 10,000、上线后购买 3,000 的客户，补计后累计经验为 13,000。保持购买暂停并复跑补计，核对结果一致后恢复购买。
+
+## 现金奖励活动
+
+适用于已完成 VIP 等级及收益加成升级、并采用当前模块级角色目录的数据库。先备份并停止应用写入。从 `apps/server` 依次执行活动资源脚本和最终角色目录。
+
+```bash
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/20_cash_bonus.sql
+mysql --host=<host> --user=<user> --password --database=<database> \
+  < deploy/sql/21_admin_capability_roles.sql
+```
+
+首次执行后检查 `nv_cash_bonus_participation` 和 `nv_cash_bonus_reward` 已建立、`CASH_BONUS_ENABLED` 为 `false`、`cash-bonus:manage` 已创建。重复执行会保留活动设置及记录。已有管理员的角色绑定沿用原值，由拥有 RBAC 管理能力的管理员向活动运营人员授予 `cash-bonus:manage`。
+
+在启动匹配版本的 Server 前清理部署环境 Redis 的 `sys:admin:menu-access-codes:*` 和 `sys:admin:menu-routes:*`。部署匹配版本的 Admin 与 Mobile。获得角色的运营人员可在「现金奖励 → 活动设置」中开启活动。客户主动加入后，历史购买和邀请计入当前资格。
 
 ## Customer 全部下级成员页面
 
