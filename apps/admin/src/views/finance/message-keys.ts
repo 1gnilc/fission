@@ -13,6 +13,7 @@ export const ledgerDirectionMessageKeys = {
 } satisfies Record<FinanceApi.LedgerDirection, string>;
 
 export const ledgerTypeMessageKeys = {
+  CASH_BONUS: 'page.finance.ledgerTypes.CASH_BONUS',
   COMPANY_REWARD: 'page.finance.ledgerTypes.COMPANY_REWARD',
   LOTTERY_REWARD: 'page.finance.ledgerTypes.LOTTERY_REWARD',
   DEPOSIT: 'page.finance.ledgerTypes.DEPOSIT',

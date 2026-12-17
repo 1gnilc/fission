@@ -929,6 +929,7 @@
       "WITHDRAWAL_RELEASE": "提现释放",
       "WORK_EARNING": "工作收益",
       "LOTTERY_REWARD": "抽奖奖金",
+      "CASH_BONUS": "现金活动奖励",
       "COMPUTE_WALLET_IN": "存入算力钱包",
       "COMPUTE_WALLET_OUT": "算力钱包取出"
     },

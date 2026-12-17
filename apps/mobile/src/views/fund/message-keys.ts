@@ -18,6 +18,7 @@ const withdrawalStatusMessageKeys = {
 } as const satisfies Record<FinanceApi.WithdrawalStatus, string>;
 
 const ledgerTypeMessageKeys = {
+  CASH_BONUS: 'ledger.types.CASH_BONUS',
   COMPANY_REWARD: 'ledger.types.COMPANY_REWARD',
   LOTTERY_REWARD: 'ledger.types.LOTTERY_REWARD',
   DEPOSIT: 'ledger.types.DEPOSIT',

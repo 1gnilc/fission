@@ -55,6 +55,7 @@
   "transactionNo": "Payment Transaction Number",
   "transferFailedNotice": "Transfer ya gaza kuma an saki cikakken adadin da aka riƙe {amount}.",
   "types": {
+    "CASH_BONUS": "Ladan kuɗi",
     "COMPANY_REWARD": "Ladan kamfani",
     "DEPOSIT": "Babban kuɗin ajiya",
     "DEPOSIT_GIFT": "Kyautar ajiya",

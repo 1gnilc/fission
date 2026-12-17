@@ -32,11 +32,9 @@ describe('ledger view', () => {
   beforeEach(() => setCurrentTimezone('Asia/Shanghai'));
   afterEach(() => setCurrentTimezone());
 
-  it('loads unfiltered ledger records without business record tabs', async () => {
+  it('loads unfiltered ledger records on the All tab', async () => {
     const wrapper = await mountView();
 
-    expect(wrapper.findAll('.ledger-records__tab')).toHaveLength(0);
-    expect(wrapper.find('.ledger-records__filters').exists()).toBe(false);
     expect(wrapper.get('.ledger-records').classes()).not.toContain(
       'ledger-records--embedded',
     );
@@ -78,6 +76,42 @@ describe('ledger view', () => {
     });
     expect(financeApi.getDepositPage).not.toHaveBeenCalled();
     expect(financeApi.getWithdrawalPage).not.toHaveBeenCalled();
+  });
+
+  it('filters the ledger by Cash Bonus using the keyboard', async () => {
+    const wrapper = await mountView();
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.ledger-records__record')).toHaveLength(3),
+    );
+    financeApi.getCustomerLedgerPage.mockResolvedValueOnce(
+      page([
+        {
+          amount: '1250000.00',
+          balanceAfter: '1254000.00',
+          balanceBefore: '4000.00',
+          createTime: '2026-08-14T09:00:00Z',
+          direction: 'INCOME',
+          type: 'CASH_BONUS',
+        },
+      ]),
+    );
+    await wrapper
+      .get('[role="tab"][aria-selected="true"]')
+      .trigger('keydown', { key: 'ArrowRight' });
+    await vi.waitFor(() =>
+      expect(wrapper.get('.ledger-records__record').text()).toContain(
+        '+₦1,250,000.00',
+      ),
+    );
+    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(
+      '现金活动奖励',
+    );
+    expect(financeApi.getCustomerLedgerPage).toHaveBeenLastCalledWith({
+      currentPage: 1,
+      pageSize: 10,
+      type: 'CASH_BONUS',
+    });
+    expect(wrapper.text()).not.toContain('注册赠送');
   });
 
   async function mountView() {
